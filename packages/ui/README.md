@@ -44,5 +44,5 @@ The component uses the React API. Preact apps alias `react` to `preact/compat`.
 | `Facts`                                           | label–value rows at the top of a chosen item                                                                      |
 | `Notice`                                          | one calm line with a soft fill: info, good, warn, bad                                                             |
 | `EntryList`, `ListEntry`                          | the list in the middle: "Name · id", tag, quiet line, chosen with an accent bar                                   |
-| `SideNav`                                         | views of an area: search, groups with titles, counts, steps, hints, a note and a foot                             |
+| `SideNav`                                         | views of an area: search, groups with titles, counts, steps, hints, foldable parts, a note and a foot             |
 | `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card` | heads with over-line, small-capital section titles with an action, button rows, quiet cards                       |
