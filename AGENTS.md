@@ -1,0 +1,50 @@
+# Working rules for Ablago, DomusVox, laserlog and basis-app
+
+These rules hold in every repository of the family. Each app links here from its own `AGENTS.md` and adds only what is special to it (personas, milestones, checks). Where an app says something different, the app wins for that app.
+
+## Language
+
+- Code, commit messages, pull requests and docs in **English**. German is the first further language: every text a person sees exists in German too, complete.
+- Talk with Thomas in **German**.
+
+## Commits and pull requests
+
+- The **author** of every commit is a human (Thomas, `motom001`). Claude appears only as co-author, with exactly one line at the end: `Co-Authored-By: Claude …`.
+- **No session links** and no other links to Claude sessions, chats or artifacts: not in commits, pull requests, issues or code. The only exception is the one automatic footer "Generated with Claude Code" at the end of a pull request description.
+- Commit messages follow **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:` …); versions and changelogs are derived from them.
+- **Squash merge** with a message written for the purpose: a short summary, exactly **one** `Co-Authored-By` line at the very end, no chained single commits, no duplicate co-author lines.
+- Pull requests of the development perspective (Claude) **may be merged after green CI** when these rules are met.
+- Open a pull request as a **draft** while still pushing to it; mark it ready when it is done. Put small changes on the same topic into one pull request.
+- Pull requests that change a screen show screenshots, made with the demo data.
+
+## Issues
+
+- **Title:** short and to the point, naming the core ("Columns cannot be resized", "Connect to Home Assistant").
+- **Body** in one of two forms:
+  - "As <persona> I have <need or problem>, so that I <…>, and what matters to me is <…>."
+  - "As <persona> I wish for <…>, so that I <…>."
+- **Always tag:** persona, type, size (and severity for bugs), milestone. The labels of each app are defined as code in its `.github/labels.yml`.
+
+## Personas
+
+Every feature and every issue starts from a persona of the app: who needs it, in which situation. Each app keeps its personas in its own docs (Ablago: `motom001/dms-grundlagen/personas`, DomusVox: `docs/concept/02-personas-use-cases.md`).
+
+## Releases
+
+Releases run automatically in three channels:
+
+- `next`: from every merge (or bundled nightly),
+- `beta`: weekly, the release pull request is merged automatically once its checks pass,
+- `latest`: after at least 7 days without a critical bug.
+
+## Never personal data
+
+No real addresses, names, photos, floor plans, scans, device IDs, tokens or keys: not in code, issues, screenshots, examples or test data. Use made-up data (Ablago's demo files, DomusVox's demo house).
+
+## Costs
+
+No extra money. Repositories stay public so GitHub Actions minutes are free; keep CI lean (cancel superseded runs, skip code checks for docs-only changes).
+
+## Shared base
+
+What more than one app needs (building blocks, three-column frame, Workbench, accounts, backup …) goes into `basis-app` as a package, not into one app. A fix there reaches every app through a new version; never copy code between the apps.

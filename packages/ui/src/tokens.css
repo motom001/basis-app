@@ -1,0 +1,93 @@
+/*
+ * Design tokens of the shared base (after Ablago's web/src/tokens.css): colours, type, radius and
+ * layers as variables, light and dark. Apps load this file first; a design overrides the values on
+ * :root or on [data-ba-theme="…"]. Fixed colours live only here.
+ */
+:root {
+  --ba-ground: #eceff3;
+  --ba-surface: #ffffff;
+  --ba-sunken: #f5f6f8;
+  --ba-ink: #17202b;
+  --ba-muted: #5a6475;
+  --ba-line: #d8dde4;
+  --ba-line-strong: #c3cad4;
+  /* Border of inputs: at least 3:1 against surface and sunken (WCAG 1.4.11). */
+  --ba-input-border: #868f9d;
+  --ba-accent: #1f4e79;
+  --ba-accent-ink: #ffffff;
+  --ba-accent-soft: #e4eaef;
+  --ba-good: #2b7656;
+  --ba-good-soft: #e1f0e8;
+  --ba-bad: #b42318;
+  --ba-bad-soft: #fbe9e7;
+  --ba-warn: #835700;
+  --ba-warn-soft: #faf0d9;
+  --ba-shadow-soft: rgb(15 23 42 / 0.12);
+  --ba-shadow: rgb(15 23 42 / 0.18);
+  --ba-veil: rgb(0 0 0 / 0.35);
+  --ba-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ba-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ba-radius: 8px;
+  /* Layers: every z-index is one of these steps, never a free number. */
+  --ba-layer-inner: 1;
+  --ba-layer-sticky: 2;
+  --ba-layer-bar: 3;
+  --ba-layer-header: 5;
+  --ba-layer-grip: 15;
+  --ba-layer-dropdown: 20;
+  --ba-layer-menu: 30;
+  --ba-layer-sheet: 40;
+  --ba-layer-tour: 1000;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-ba-scheme="light"]) {
+    --ba-ground: #11151b;
+    --ba-surface: #1a2029;
+    --ba-sunken: #151a22;
+    --ba-ink: #e5e9ef;
+    --ba-muted: #98a2b2;
+    --ba-line: #2b3340;
+    --ba-line-strong: #3a4452;
+    --ba-input-border: #646e7e;
+    --ba-accent: #8db8e0;
+    --ba-accent-ink: #111111;
+    --ba-accent-soft: #1b2b3c;
+    --ba-good: #6cc39b;
+    --ba-good-soft: #18302a;
+    --ba-bad: #f28b82;
+    --ba-bad-soft: #3a1f1e;
+    --ba-warn: #e3b655;
+    --ba-warn-soft: #34291a;
+    --ba-shadow-soft: rgb(0 0 0 / 0.3);
+    --ba-shadow: rgb(0 0 0 / 0.45);
+    --ba-veil: rgb(0 0 0 / 0.55);
+    color-scheme: dark;
+  }
+}
+
+/* Dark chosen by the person, whatever the system says. */
+:root[data-ba-scheme="dark"] {
+  --ba-ground: #11151b;
+  --ba-surface: #1a2029;
+  --ba-sunken: #151a22;
+  --ba-ink: #e5e9ef;
+  --ba-muted: #98a2b2;
+  --ba-line: #2b3340;
+  --ba-line-strong: #3a4452;
+  --ba-input-border: #646e7e;
+  --ba-accent: #8db8e0;
+  --ba-accent-ink: #111111;
+  --ba-accent-soft: #1b2b3c;
+  --ba-good: #6cc39b;
+  --ba-good-soft: #18302a;
+  --ba-bad: #f28b82;
+  --ba-bad-soft: #3a1f1e;
+  --ba-warn: #e3b655;
+  --ba-warn-soft: #34291a;
+  --ba-shadow-soft: rgb(0 0 0 / 0.3);
+  --ba-shadow: rgb(0 0 0 / 0.45);
+  --ba-veil: rgb(0 0 0 / 0.55);
+  color-scheme: dark;
+}

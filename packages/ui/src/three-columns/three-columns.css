@@ -1,0 +1,135 @@
+/*
+ * The three-column frame (ThreeColumns.tsx), after Ablago's rahmen.css. Values come from
+ * tokens.css; an app can pass its own through the same variables.
+ */
+.ba-three {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.ba-three--wide {
+  /* The width comes from the component (grid-template-columns); this is the fallback. */
+  grid-template-columns: 220px 340px minmax(0, 1fr);
+  height: 100%;
+}
+
+.ba-col {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ba-three--wide > .ba-col--left {
+  border-right: 1px solid var(--ba-line);
+}
+
+.ba-three--wide > .ba-col--middle {
+  border-right: 1px solid var(--ba-line);
+  background: var(--ba-surface);
+}
+
+/* A folded column stays in the page, hidden, so it keeps its state and its title. */
+.ba-three--left-folded > .ba-col--left,
+.ba-three--right-folded > .ba-col--right {
+  visibility: hidden;
+}
+
+/* The grip: a round pill with an arrow, centred on the line, 44 px wide to grab. */
+.ba-grip {
+  position: absolute;
+  top: 50%;
+  z-index: var(--ba-layer-grip, 15);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  color: var(--ba-muted);
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 999px;
+  cursor: col-resize;
+  touch-action: none;
+  transform: translate(-50%, -50%);
+}
+
+.ba-grip::before {
+  content: "";
+  position: absolute;
+  inset: -4px -11px;
+}
+
+.ba-grip:hover,
+.ba-grip:focus-visible {
+  color: var(--ba-accent);
+  border-color: var(--ba-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ba-accent-soft);
+}
+
+/* While dragging, nothing else reacts and no text gets selected. */
+body.ba-dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* The tab of a folded column: a narrow bar at the edge, full height, with an arrow and its name. */
+.ba-tab {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: var(--ba-layer-grip, 15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 32px;
+  margin: 0;
+  padding: 10px 0;
+  color: var(--ba-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  background: var(--ba-sunken);
+  border: 0;
+  cursor: pointer;
+}
+
+.ba-tab--left {
+  left: 0;
+  border-right: 1px solid var(--ba-line);
+}
+
+.ba-tab--right {
+  right: 0;
+  border-left: 1px solid var(--ba-line);
+}
+
+.ba-tab:hover,
+.ba-tab:focus-visible {
+  color: var(--ba-accent);
+  outline: 2px solid var(--ba-accent);
+  outline-offset: -2px;
+}
+
+.ba-tab__text {
+  min-height: 0;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ba-tab--left .ba-tab__text {
+  transform: rotate(180deg);
+}
+
+@media (pointer: coarse) {
+  .ba-tab {
+    width: 44px;
+  }
+}
