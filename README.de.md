@@ -1,0 +1,31 @@
+# basis-app
+
+Die gemeinsame Grundlage von [Ablago](https://github.com/motom001/dms), [DomusVox](https://github.com/motom001/domusvox) und [laserlog](https://github.com/motom001/laserlog): Bausteine, die dreispaltige Ansicht und die Werkbank, einmal gebaut und in jeder App genutzt.
+
+[English](README.md) · **Deutsch**
+
+## Warum
+
+Jede App hat dieselben Dinge für sich gelöst: verschiebbare Spalten, Knöpfe, Farben, Designs, Rundgänge, Sicherung, Anmeldung. Eine Fehlerbehebung in einer App kam bei den anderen nicht an. Hier gibt es jedes Teil nur einmal, als Paket. Eine App holt die neue Version, und die Korrektur ist da.
+
+Das ist kein Template-Repository. Nichts wird kopiert; jede App hängt von den Paketen ab und bekommt Neuerungen über neue Versionen.
+
+## Pakete
+
+| Paket | Was es ist | Stand |
+| --- | --- | --- |
+| `@basis-app/ui` | Gestaltungswerte, Designs, Bausteine, die dreispaltige Ansicht | in Arbeit |
+| `@basis-app/workbench` | Übersicht, Bereiche ein- und ausblenden, Paketverwaltung, Rundgänge, Tipps, Region, Sprache | geplant |
+| `@basis-app/server` | Konten, Anmeldeschutz, Notfallzugang, Sicherung, Papierkorb, E-Mail, Protokoll, Wartungsmodus | geplant |
+
+Die Bausteine sind gegen die React-Schnittstelle geschrieben. Preact-Apps (DomusVox) nutzen sie über `preact/compat`.
+
+## Regeln
+
+- Code und Doku auf Englisch, Deutsch ist die erste weitere Sprache jedes Textes.
+- Niemals personenbezogene Daten: Beispiele nutzen erfundene Daten.
+- Apache License 2.0.
+
+## Lizenz
+
+[Apache-2.0](LICENSE)
