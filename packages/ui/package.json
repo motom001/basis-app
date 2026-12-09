@@ -1,6 +1,6 @@
 {
   "name": "@basis-app/ui",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Design tokens, designs, building blocks and the three-column frame shared by Ablago, DomusVox and laserlog",
   "license": "Apache-2.0",
   "type": "module",

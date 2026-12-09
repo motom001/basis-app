@@ -46,7 +46,9 @@
   display: grid;
   place-items: center;
   width: 22px;
+  min-width: 0;
   height: 48px;
+  min-height: 0;
   margin: 0;
   padding: 0;
   color: var(--ba-muted);
@@ -64,8 +66,8 @@
   inset: -4px -11px;
 }
 
-.ba-grip:hover,
-.ba-grip:focus-visible {
+.ba-grip.ba-grip:hover,
+.ba-grip.ba-grip:focus-visible {
   color: var(--ba-accent);
   border-color: var(--ba-accent);
   outline: none;
@@ -88,7 +90,10 @@ body.ba-dragging {
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  justify-content: flex-start;
   width: 32px;
+  min-width: 0;
+  min-height: 0;
   margin: 0;
   padding: 10px 0;
   color: var(--ba-muted);
@@ -109,8 +114,8 @@ body.ba-dragging {
   border-left: 1px solid var(--ba-line);
 }
 
-.ba-tab:hover,
-.ba-tab:focus-visible {
+.ba-tab.ba-tab:hover,
+.ba-tab.ba-tab:focus-visible {
   color: var(--ba-accent);
   outline: 2px solid var(--ba-accent);
   outline-offset: -2px;

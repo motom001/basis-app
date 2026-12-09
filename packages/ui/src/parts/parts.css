@@ -1,4 +1,8 @@
 /*
+ * Apps keep their own global rules for <button> (centred, a minimum size, a hover colour). The
+ * building blocks set every such property themselves, and their states use a doubled class, so an
+ * app's `button:hover:not(…)` never wins against them.
+ *
  * Building blocks of the shared base (after Ablago's web/src/bausteine and gemeinsam-listen.css).
  * Values only from tokens.css. Every class starts with "ba-".
  */
@@ -19,6 +23,8 @@
 .ba-button {
   position: relative;
   display: inline-flex;
+  min-width: 0;
+  line-height: 1.2;
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -66,12 +72,12 @@
   border: 0;
 }
 
-.ba-button:is(.ba-button--secondary, .ba-button--danger):hover:not(:disabled) {
+.ba-button.ba-button:is(.ba-button--secondary, .ba-button--danger):hover:not(:disabled) {
   background: var(--ba-sunken);
   border-color: var(--ba-muted);
 }
 
-.ba-button:is(.ba-button--primary, .ba-button--create):hover:not(:disabled) {
+.ba-button.ba-button:is(.ba-button--primary, .ba-button--create):hover:not(:disabled) {
   filter: brightness(0.9);
 }
 
@@ -84,7 +90,7 @@
   border-color: var(--ba-bad);
 }
 
-.ba-button:focus-visible {
+.ba-button.ba-button:focus-visible {
   outline: 2px solid var(--ba-accent);
   outline-offset: 2px;
 }
@@ -93,7 +99,7 @@
   outline-color: var(--ba-bad);
 }
 
-.ba-button:disabled {
+.ba-button.ba-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -108,12 +114,12 @@
   gap: 6px;
 }
 
-.ba-button[aria-busy="true"] {
+.ba-button.ba-button[aria-busy="true"] {
   opacity: 1;
   cursor: progress;
 }
 
-.ba-button[aria-busy="true"] .ba-button__label {
+.ba-button.ba-button[aria-busy="true"] .ba-button__label {
   opacity: 0;
 }
 
@@ -236,6 +242,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 0;
+  font-size: inherit;
+  line-height: inherit;
   gap: 2px 8px;
   width: 100%;
   padding: 6px 10px;
@@ -249,11 +260,11 @@
   cursor: pointer;
 }
 
-.ba-disclosure:hover {
+.ba-disclosure.ba-disclosure:hover {
   background: var(--ba-sunken);
 }
 
-.ba-disclosure:focus-visible {
+.ba-disclosure.ba-disclosure:focus-visible {
   outline: 2px solid var(--ba-accent);
   outline-offset: 2px;
 }
@@ -388,7 +399,12 @@
 .ba-entry {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  line-height: inherit;
   width: 100%;
   padding: 9px 10px;
   color: inherit;
@@ -402,17 +418,17 @@
   cursor: pointer;
 }
 
-.ba-entry:hover {
+.ba-entry.ba-entry:hover {
   background: var(--ba-sunken);
 }
 
-.ba-entry:focus-visible {
+.ba-entry.ba-entry:focus-visible {
   outline: 2px solid var(--ba-accent);
   outline-offset: -2px;
 }
 
-.ba-entry--current,
-.ba-entry--current:hover {
+.ba-entry.ba-entry--current,
+.ba-entry.ba-entry--current:hover {
   background: var(--ba-accent-soft);
   border-left-color: var(--ba-accent);
 }
@@ -572,8 +588,8 @@
   outline-offset: -2px;
 }
 
-.ba-sidenav__item--current,
-.ba-sidenav__item--current:hover {
+.ba-sidenav__item.ba-sidenav__item--current,
+.ba-sidenav__item.ba-sidenav__item--current:hover {
   color: var(--ba-accent);
   font-weight: 600;
   background: var(--ba-accent-soft);
