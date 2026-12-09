@@ -1,0 +1,133 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Button } from "./Button.js";
+import { Count } from "./Count.js";
+import { Disclosure } from "./Disclosure.js";
+import { Facts } from "./Facts.js";
+import { EntryList, ListEntry } from "./ListEntry.js";
+import { Notice } from "./Notice.js";
+import { SideNav } from "./SideNav.js";
+
+afterEach(cleanup);
+
+describe("Button", () => {
+  it("is a secondary button by default and says what it is", () => {
+    render(<Button>Look for new versions</Button>);
+    const button = screen.getByRole("button", { name: "Look for new versions" });
+    expect(button.dataset.button).toBe("secondary");
+    expect(button.getAttribute("type")).toBe("button");
+  });
+
+  it("keeps its name but cannot be pressed while busy", () => {
+    const press = vi.fn();
+    render(
+      <Button kind="primary" busy onClick={press}>
+        Update all
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: /Update all/ });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(button);
+    expect(press).not.toHaveBeenCalled();
+  });
+});
+
+describe("Count", () => {
+  it("shows 0 and treats nothing waiting as an amount", () => {
+    render(<Count value={0} kind="waiting" />);
+    expect(screen.getByText("0").dataset.count).toBe("amount");
+  });
+
+  it("gives screen readers its own words", () => {
+    render(<Count value={5} kind="warning" label="5 new versions" />);
+    expect(screen.getByText("5 new versions")).toBeTruthy();
+  });
+});
+
+describe("Disclosure", () => {
+  it("says whether it is open and toggles", () => {
+    const toggle = vi.fn();
+    render(
+      <Disclosure open={false} onToggle={toggle} controls="expert" hint="More sources">
+        Expert mode
+      </Disclosure>,
+    );
+    const head = screen.getByRole("button", { name: /Expert mode/ });
+    expect(head.getAttribute("aria-expanded")).toBe("false");
+    expect(head.getAttribute("aria-controls")).toBe("expert");
+    fireEvent.click(head);
+    expect(toggle).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Facts", () => {
+  it("leaves out rows without a value", () => {
+    render(
+      <Facts
+        rows={[
+          { label: "Installed", value: "1.4.0" },
+          { label: "Updated", value: undefined },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Installed")).toBeTruthy();
+    expect(screen.queryByText("Updated")).toBeNull();
+  });
+});
+
+describe("Notice", () => {
+  it("is a polite status, a problem an alert", () => {
+    render(<Notice>5 new versions</Notice>);
+    expect(screen.getByRole("status").textContent).toContain("5 new versions");
+    cleanup();
+    render(<Notice tone="bad">Could not reach the catalogue</Notice>);
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
+});
+
+describe("ListEntry", () => {
+  it("marks the chosen entry and calls back", () => {
+    const pick = vi.fn();
+    render(
+      <EntryList label="Installed">
+        <ListEntry title="Furniture" id="home.furniture" sub="Version 1.0" current />
+        <ListEntry title="Lights" id="home.lights" sub="Version 2.0" onSelect={pick} />
+      </EntryList>,
+    );
+    expect(screen.getByRole("button", { name: /Furniture/ }).getAttribute("aria-current")).toBe(
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Lights/ }));
+    expect(pick).toHaveBeenCalledOnce();
+  });
+});
+
+describe("SideNav", () => {
+  const groups = [
+    { items: [{ id: "overview", label: "Overview", href: "#overview" }] },
+    {
+      title: "Data",
+      items: [
+        { id: "backup", label: "Backup", href: "#backup", keywords: ["restore"] },
+        { id: "bin", label: "Recycle bin", href: "#bin", count: 82 },
+      ],
+    },
+  ];
+  const texts = { label: "Views", search: "Search areas …", nothing: "No area fits." };
+
+  it("marks the chosen view and shows counts", () => {
+    render(<SideNav groups={groups} current="backup" texts={texts} locale="en" />);
+    expect(screen.getByRole("link", { name: "Backup" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: /Recycle bin/ }).textContent).toContain("82");
+  });
+
+  it("filters by name and keywords, and says when nothing fits", () => {
+    render(<SideNav groups={groups} texts={texts} />);
+    const search = screen.getByRole("searchbox", { name: "Search areas …" });
+    fireEvent.change(search, { target: { value: "restore" } });
+    expect(screen.getByRole("link", { name: "Backup" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Overview" })).toBeNull();
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.getByText("No area fits.")).toBeTruthy();
+  });
+});
