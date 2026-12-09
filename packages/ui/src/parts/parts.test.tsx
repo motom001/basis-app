@@ -131,3 +131,53 @@ describe("SideNav", () => {
     expect(screen.getByText("No area fits.")).toBeTruthy();
   });
 });
+
+describe("SideNav with parts of a view", () => {
+  const groups = [
+    {
+      items: [
+        {
+          id: "house",
+          label: "House",
+          href: "#house",
+          children: [
+            { id: "floors", label: "Floors", href: "#floors", current: true, note: "3" },
+            { id: "garden", label: "Garden" },
+          ],
+        },
+        { id: "people", label: "People", href: "#people" },
+      ],
+    },
+  ];
+  const texts = {
+    label: "Views",
+    search: "Search areas …",
+    nothing: "No area fits.",
+    parts: "Parts of {view}",
+    later: "later",
+  };
+
+  it("shows the parts, marks the chosen one and folds them away", () => {
+    const fold = vi.fn();
+    render(<SideNav groups={groups} current="house" texts={texts} onFold={fold} />);
+    expect(screen.getByRole("link", { name: /Floors/ }).getAttribute("aria-current")).toBe(
+      "location",
+    );
+    expect(screen.getByText("Garden").tagName).toBe("SPAN");
+    const arrow = screen.getByRole("button", { name: "Parts of House" });
+    expect(arrow.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(arrow);
+    expect(arrow.getAttribute("aria-expanded")).toBe("false");
+    expect(fold).toHaveBeenCalledWith(["house"]);
+  });
+
+  it("starts folded as the person left it and finds a view by its parts", () => {
+    render(<SideNav groups={groups} texts={texts} closed={["house"]} />);
+    expect(
+      screen.getByRole("button", { name: "Parts of House" }).getAttribute("aria-expanded"),
+    ).toBe("false");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "garden" } });
+    expect(screen.getByRole("link", { name: "House" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "People" })).toBeNull();
+  });
+});

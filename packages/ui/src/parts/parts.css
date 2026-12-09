@@ -632,6 +632,110 @@
   white-space: nowrap;
 }
 
+/* Parts of a view, folded by a small arrow in front of it. */
+.ba-sidenav__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ba-sidenav__row > .ba-sidenav__item {
+  flex: 1;
+  min-width: 0;
+}
+
+.ba-sidenav__spacer {
+  flex: none;
+  width: 22px;
+}
+
+.ba-sidenav .ba-sidenav__fold {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  color: var(--ba-muted);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ba-sidenav .ba-sidenav__fold::before {
+  width: 6px;
+  height: 6px;
+  content: "";
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.ba-sidenav .ba-sidenav__fold[aria-expanded="true"]::before {
+  transform: rotate(45deg);
+}
+
+.ba-sidenav .ba-sidenav__fold:hover {
+  color: var(--ba-ink);
+  background: var(--ba-surface);
+}
+
+.ba-sidenav .ba-sidenav__fold:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 0;
+}
+
+.ba-sidenav__item.ba-sidenav__item--within,
+.ba-sidenav__item.ba-sidenav__item--within:hover {
+  background: none;
+}
+
+.ba-sidenav ul.ba-sidenav__parts {
+  margin: 2px 0 4px 34px;
+  padding-left: 8px;
+  border-left: 1px solid var(--ba-line);
+}
+
+.ba-sidenav__parts[hidden] {
+  display: none !important;
+}
+
+.ba-sidenav__part {
+  display: block;
+  padding: 4px 8px;
+  color: inherit;
+  font-size: 0.88rem;
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+a.ba-sidenav__part:hover {
+  background: var(--ba-surface);
+}
+
+a.ba-sidenav__part:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: -2px;
+}
+
+a.ba-sidenav__part[aria-current] {
+  color: var(--ba-accent);
+  font-weight: 600;
+  background: var(--ba-accent-soft);
+}
+
+.ba-sidenav__part--later {
+  color: var(--ba-muted);
+}
+
+.ba-sidenav__note-text {
+  color: var(--ba-muted);
+  font-weight: 400;
+}
+
 .ba-sidenav__nothing {
   margin: 0;
   padding: 0 10px;
