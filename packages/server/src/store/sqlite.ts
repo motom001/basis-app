@@ -9,6 +9,9 @@ import {
   type LogInput,
   type LogRepo,
   type NewAccount,
+  type PasswordRepo,
+  type Session,
+  type SessionRepo,
   type Store,
   StoreConflict,
   normalizeEmail,
@@ -202,9 +205,100 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
     },
   };
 
+  const passwords: PasswordRepo = {
+    async get(id) {
+      const r = db.prepare("SELECT hash, updated_at FROM passwords WHERE account_id = ?").get(id);
+      return r ? { hash: String(r.hash), updatedAt: Number(r.updated_at) } : null;
+    },
+    async set(id, hash, now) {
+      db.prepare(
+        `INSERT INTO passwords (account_id, hash, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT (account_id) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at`,
+      ).run(id, hash, now);
+    },
+    async remove(id) {
+      db.prepare("DELETE FROM passwords WHERE account_id = ?").run(id);
+    },
+  };
+
+  const sessionRow = (r: Record<string, unknown> | undefined): Session | null =>
+    r
+      ? {
+          id: String(r.id),
+          tokenHash: String(r.token_hash),
+          accountId: String(r.account_id),
+          createdAt: Number(r.created_at),
+          lastUsedAt: Number(r.last_used_at),
+          expiresAt: Number(r.expires_at),
+          userAgent: String(r.user_agent),
+          address: String(r.address),
+          freshUntil: r.fresh_until == null ? null : Number(r.fresh_until),
+        }
+      : null;
+
+  const sessions: SessionRepo = {
+    async create(x) {
+      db.prepare(
+        `INSERT INTO sessions (id, token_hash, account_id, created_at, last_used_at, expires_at, user_agent, address,
+           fresh_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        x.id,
+        x.tokenHash,
+        x.accountId,
+        x.createdAt,
+        x.lastUsedAt,
+        x.expiresAt,
+        x.userAgent,
+        x.address,
+        x.freshUntil,
+      );
+    },
+    async get(id) {
+      return sessionRow(db.prepare("SELECT * FROM sessions WHERE id = ?").get(id));
+    },
+    async findByTokenHash(tokenHash) {
+      return sessionRow(db.prepare("SELECT * FROM sessions WHERE token_hash = ?").get(tokenHash));
+    },
+    async listByAccount(accountId) {
+      return db
+        .prepare("SELECT * FROM sessions WHERE account_id = ? ORDER BY last_used_at DESC")
+        .all(accountId)
+        .map((r) => sessionRow(r)!);
+    },
+    async touch(id, lastUsedAt, freshUntil) {
+      if (freshUntil === undefined)
+        db.prepare("UPDATE sessions SET last_used_at = ? WHERE id = ?").run(lastUsedAt, id);
+      else
+        db.prepare("UPDATE sessions SET last_used_at = ?, fresh_until = ? WHERE id = ?").run(
+          lastUsedAt,
+          freshUntil,
+          id,
+        );
+    },
+    async delete(id) {
+      return Number(db.prepare("DELETE FROM sessions WHERE id = ?").run(id).changes) > 0;
+    },
+    async deleteByAccount(accountId, exceptId) {
+      return Number(
+        db
+          .prepare("DELETE FROM sessions WHERE account_id = ? AND id IS NOT ?")
+          .run(accountId, exceptId ?? null).changes,
+      );
+    },
+    async deleteStale(now, idleBefore) {
+      return Number(
+        db
+          .prepare("DELETE FROM sessions WHERE expires_at <= ? OR last_used_at < ?")
+          .run(now, idleBefore).changes,
+      );
+    },
+  };
+
   return {
     accounts,
     log,
+    passwords,
+    sessions,
     async close() {
       db.close();
     },
