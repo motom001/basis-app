@@ -1,0 +1,70 @@
+name: Demo image
+
+# The demo pantry as a container image (#164), for trying the claude.ai flow without Node or npm.
+# Pull requests: builds the image (amd64) once they are ready or carry the label "preview", pushes nothing.
+# main and by hand: builds amd64 and arm64 and pushes ghcr.io/motom001/basis-app-demo with the tags
+# "next" and "sha-<commit>". Free: public repository, GITHUB_TOKEN, no extra secrets.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths:
+      - "examples/demo/**"
+      - "packages/server/**"
+      - "packages/ui/**"
+      - "package-lock.json"
+      - ".dockerignore"
+      - ".github/workflows/demo-image.yml"
+  push:
+    branches: [main]
+    paths:
+      - "examples/demo/**"
+      - "packages/server/**"
+      - "packages/ui/**"
+      - "package-lock.json"
+      - ".dockerignore"
+      - ".github/workflows/demo-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    name: Build demo image
+    if: >-
+      github.event_name != 'pull_request' ||
+      !github.event.pull_request.draft ||
+      contains(github.event.pull_request.labels.*.name, 'preview')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: github.event_name != 'pull_request'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: examples/demo/Dockerfile
+          platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/basis-app-demo:next
+            ghcr.io/${{ github.repository_owner }}/basis-app-demo:sha-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
