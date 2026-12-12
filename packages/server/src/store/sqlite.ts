@@ -1,9 +1,13 @@
 import { DatabaseSync } from "node:sqlite";
+import { GENESIS, canonical, entryHash } from "../log/chain.js";
 import { MIGRATIONS } from "./migrations.js";
 import {
   type Account,
   type AccountPatch,
   type AccountRepo,
+  type LogEntry,
+  type LogInput,
+  type LogRepo,
   type NewAccount,
   type Store,
   StoreConflict,
@@ -104,8 +108,92 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
     },
   };
 
+  const logRow = (r: Record<string, unknown>): LogEntry => ({
+    seq: Number(r.seq),
+    at: Number(r.at),
+    actor: r.actor == null ? null : String(r.actor),
+    via: String(r.via) as LogEntry["via"],
+    viaId: r.via_id == null ? null : String(r.via_id),
+    action: String(r.action),
+    target: r.target == null ? null : String(r.target),
+    result: String(r.result) as LogEntry["result"],
+    details: JSON.parse(String(r.details)) as Record<string, unknown>,
+    prevHash: String(r.prev_hash),
+    hash: String(r.hash),
+  });
+
+  const log: LogRepo = {
+    async append(input: LogInput) {
+      // node:sqlite is synchronous: nothing else runs between reading the last entry and writing the next.
+      // BEGIN IMMEDIATE also keeps a second process on the same file out until COMMIT.
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        const last = db.prepare("SELECT seq, hash FROM log ORDER BY seq DESC LIMIT 1").get() as
+          { seq: number; hash: string } | undefined;
+        const seq = (last ? Number(last.seq) : 0) + 1;
+        const prevHash = last ? String(last.hash) : GENESIS;
+        const hash = entryHash(prevHash, seq, input);
+        db.prepare(
+          `INSERT INTO log (seq, at, actor, via, via_id, action, target, result, details, prev_hash, hash)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ).run(
+          seq,
+          input.at,
+          input.actor,
+          input.via,
+          input.viaId,
+          input.action,
+          input.target,
+          input.result,
+          canonical(input.details),
+          prevHash,
+          hash,
+        );
+        db.exec("COMMIT");
+        return {
+          ...input,
+          details: JSON.parse(canonical(input.details)) as Record<string, unknown>,
+          seq,
+          prevHash,
+          hash,
+        };
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+    },
+    async query(q) {
+      const where: string[] = [];
+      const args: (string | number)[] = [];
+      if (q.actor !== undefined) (where.push("actor = ?"), args.push(q.actor));
+      if (q.target !== undefined) (where.push("target = ?"), args.push(q.target));
+      if (q.action !== undefined)
+        (where.push("substr(action, 1, ?) = ?"), args.push(q.action.length, q.action));
+      if (q.before !== undefined) (where.push("seq < ?"), args.push(q.before));
+      const sql = `SELECT * FROM log ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY seq DESC LIMIT ?`;
+      return db
+        .prepare(sql)
+        .all(...args, q.limit ?? 100)
+        .map(logRow);
+    },
+    async range(from, limit) {
+      return db
+        .prepare("SELECT * FROM log WHERE seq >= ? ORDER BY seq LIMIT ?")
+        .all(from, limit)
+        .map(logRow);
+    },
+    async trimBefore(at) {
+      // The newest entry always stays, so that the chain goes on from it.
+      return Number(
+        db.prepare("DELETE FROM log WHERE at < ? AND seq < (SELECT MAX(seq) FROM log)").run(at)
+          .changes,
+      );
+    },
+  };
+
   return {
     accounts,
+    log,
     async close() {
       db.close();
     },
