@@ -73,3 +73,12 @@ export {
   type RunnerOptions,
   type CallInput,
 } from "./runner/manager.js";
+export {
+  readZip,
+  writeZip,
+  zipNames,
+  ZipError,
+  PACKAGE_ZIP_LIMITS,
+  type ZipLimits,
+} from "./zip.js";
+export * from "./bundle.js";
