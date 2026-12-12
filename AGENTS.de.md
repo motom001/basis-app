@@ -55,6 +55,7 @@ Alle Repositories der Familie teilen sich dieselben Runner. Ein Push, der viele 
 - **Ein neuer Push bricht den alten Lauf ab.** Jeder Workflow hat `concurrency`, gruppiert nach PR-Nummer (`${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}`), mit `cancel-in-progress: true`, auch bei Label-Ereignissen. Nur das Veröffentlichen bricht nie ab.
 - **Gemeinsame Workflows, keine Kopien.** Die Apps rufen die wiederverwendbaren Workflows der basis-app auf (`node-ci.yml`, `pr-title.yml`, `registry.yml`), statt sie zu kopieren; ein CI-Fix wird einmal in der basis-app gemacht (`docs/guides/ci.de.md`).
 - **PR-Titel folgen Conventional Commits**, auch bei Dependabot (Präfix `chore` oder `ci`, gruppiert, 7 Tage Wartezeit, höchstens 3 offene Pull Requests).
+- **Audit-Ausnahmen laufen ab.** `npm audit` schlägt bei hohen Meldungen fehl. Eine Meldung, die nicht zutrifft, kommt mit Begründung und Enddatum (`until`) in `.github/audit-exceptions.json`; läuft sie ab, schlägt die CI fehl, bis jemand wieder hinschaut.
 - Jeder Job hat ein `timeout-minutes`; Actions sind auf einen Commit festgelegt.
 
 ## Gemeinsame Grundlage

@@ -62,18 +62,55 @@ export interface Actor {
 }
 
 /**
- * Content kinds of the app (Ablago: folder types, views, numbering, automations). Filled in by the install issue;
- * the catalogue only shows the summary per kind.
+ * A content kind of the app (Ablago: folder types, views, numbering, automations; CustosHome its own). The extension
+ * point of the install step: the app checks, previews and applies the contents of its kinds. Without `apply`, the
+ * contents are only kept in the store (`PackageManager.contents`), where the app reads them.
  */
 export interface ContentKind {
   /** Key in the manifest and in the catalogue's content summary, e.g. `folderTypes`. */
   kind: string;
   /** Text key of the name of the kind, e.g. "Folder types". */
   label: string;
+  /** Problems of one content file (short texts in the account's language); none: it can be installed. */
+  check?(content: unknown, pkg: PackageRef): string[];
+  /** What installing or updating changes, as names; `before` is the installed content or null. */
+  preview?(content: unknown, before: unknown, pkg: PackageRef): ContentChange;
+  /**
+   * Applies a content: `content` null removes it (`keepData` false: also what people made with it). Must undo
+   * itself when called again with the earlier content, since a failed step is rolled back that way.
+   */
+  apply?(
+    pkg: PackageRef,
+    content: unknown,
+    before: unknown,
+    o: { keepData: boolean },
+  ): Promise<void>;
+  /** What stays when the package is removed with its data kept, as names (e.g. "12 folders"). */
+  kept?(before: unknown, pkg: PackageRef): string[];
+}
+
+export interface PackageRef {
+  id: string;
+  name: string;
+  version: string;
+}
+
+/** What a content brings or changes, by name. */
+export interface ContentChange {
+  added: string[];
+  changed: string[];
+  removed: string[];
 }
 
 export interface Contents {
   kinds(): readonly ContentKind[];
+}
+
+/** Bytes the package manager keeps: the code module of each package with code. */
+export interface Blobs {
+  get(key: string): Promise<Uint8Array | undefined>;
+  set(key: string, value: Uint8Array): Promise<void>;
+  delete(key: string): Promise<void>;
 }
 
 /** A request of a package to the app's API. The app decides which paths exist. */

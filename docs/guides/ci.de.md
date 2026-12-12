@@ -42,6 +42,20 @@ Eingaben: `node-version` (Standard `22`), `command` (Standard `npm run check`), 
 keiner) und `ignore`, ein regulärer Ausdruck für Pfade, die kein Code sind (Standard: Markdown-Dateien,
 `docs/`, `.github/labels.yml`).
 
+`audit-level` (Standard `high`, leer für kein Audit) und `audit-exceptions` (Standard
+`.github/audit-exceptions.json`) steuern das Audit. Eine Ausnahme sieht so aus; ist `until` vorbei, schlägt
+das Audit fehl, bis jemand wieder hinschaut:
+
+```json
+[
+  {
+    "advisory": "GHSA-xxxx-xxxx-xxxx",
+    "reason": "Warum sie hier nicht zutrifft",
+    "until": "2027-01-31"
+  }
+]
+```
+
 Das Gate meldet sich immer. Hat sich nur Doku geändert, werden die Prüfungen übersprungen und das Gate ist
 bestanden. Schlägt eine Prüfung fehl oder wird sie abgebrochen, schlägt das Gate fehl.
 
