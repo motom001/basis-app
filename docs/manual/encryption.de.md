@@ -1,0 +1,79 @@
+# Verschlüsselung und Notfallblatt
+
+[English](encryption.md) · **Deutsch**
+
+Passwörter und andere Geheimnisse, die die App speichert – das Passwort des Mailservers, die Geheimnisse der Zwei-Faktor-Anmeldung, geheime Felder in Paket-Einstellungen – liegen verschlüsselt in der Datenbank. Den Schlüssel dazu hält die App in einer **eigenen Datei**, nie in der Datenbank. Eine gestohlene Datenbank oder Sicherung allein verrät also keine Geheimnisse. Das kommt aus Ablago; `@basis-app/server` enthält Logik und Routen, die App zeigt die Seite **Werkbank → Verschlüsselung**.
+
+## Die Schlüsseldatei
+
+Der Schlüssel liegt in einem eigenen **Geheimnis-Ordner**, am besten einem eigenen Volume, z. B. in der Compose-Datei:
+
+```yaml
+- /volume1/docker/app/secrets:/secrets
+```
+
+Beim allerersten Start legt die App den Schlüssel dort an (`server.key`, nur für die App lesbar). Eine App kann das stattdessen der Werkbank überlassen: **Werkbank → Verschlüsselung → Schlüssel erzeugen** – ein Neustart ist nicht nötig. Danach zeigt die Seite den Zustand **vorhanden** und den **Fingerabdruck** des Schlüssels (z. B. `5E27-9473-05C5-D6A0`). In der Datenbank steht nur dieser Fingerabdruck – damit erkennt die App, ob der Schlüssel fehlt oder ein anderer ist.
+
+Die Seite warnt, wenn der Geheimnis-Ordner auf demselben Volume liegt wie die Daten: Dann steckt der Schlüssel in jeder Kopie der Daten mit drin, und im Container geht er beim nächsten Update womöglich verloren.
+
+!!! warning "Schlüssel getrennt sichern"
+Bewahre das Notfallblatt (unten) oder eine Kopie der Schlüsseldatei an einem sicheren Ort auf, getrennt von den Sicherungen. Ohne den Schlüssel sind die Geheimnisse in einer Sicherung nicht lesbar.
+
+## Was verschlüsselt ist
+
+Der Abschnitt **Was verschlüsselt ist** zählt jede Art verschlüsselter Werte – auch mit 0. Die App und ihre Pakete melden ihre Arten an, zum Beispiel:
+
+| Art                                           | Wo du ihn neu eingibst                                      |
+| --------------------------------------------- | ----------------------------------------------------------- |
+| **E-Mail-Versand** (Passwort des Mailservers) | Werkbank → E-Mail und Adresse                               |
+| **Zwei-Faktor-Anmeldung**                     | unter Benutzer zurücksetzen; die Person richtet sie neu ein |
+| **Paket-Einstellungen (Geheimnisse)**         | in den Einstellungen des Pakets                             |
+
+Werte, die sich mit dem vorhandenen Schlüssel nicht lesen lassen, und Werte, die unverschlüsselt gespeichert sind, stehen darunter unter _Nicht lesbare oder unverschlüsselte Werte_ – mit dem Ort, an dem du sie neu eingibst. Sicherungen verschlüsselt die App mit einem Schlüssel, der daraus abgeleitet ist; ein **Prüfwort** zeigt nach einer Wiederherstellung, ob der richtige Schlüssel da ist.
+
+## Zustände
+
+| Zustand         | Bedeutung                                                                                      | Was tun                                                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **fehlt**       | Es gab noch nie einen Schlüssel.                                                               | Schlüssel erzeugen.                                                                                                                    |
+| **vorhanden**   | Alles in Ordnung.                                                                              | –                                                                                                                                      |
+| **verloren**    | Es gab einen Schlüssel, aber die Datei fehlt.                                                  | Datei aus deiner Kopie zurücklegen und neu starten. Ist sie verloren, einen neuen Schlüssel erzeugen und die Geheimnisse neu eingeben. |
+| **passt nicht** | Im Geheimnis-Ordner liegt ein anderer Schlüssel als der, mit dem die Werte verschlüsselt sind. | Die richtige Datei ablegen und neu starten – oder die falsche entfernen, neu starten und einen neuen Schlüssel erzeugen.               |
+
+## Schlüssel wechseln
+
+Wenn der Schlüssel bekannt geworden sein könnte – etwa weil ein ausgedrucktes Notfallblatt verloren ging – **Werkbank → Verschlüsselung → Schlüssel wechseln**:
+
+1. Die App erzeugt einen neuen Schlüssel neben dem alten,
+2. verschlüsselt jeden angemeldeten Wert neu (unverschlüsselt gespeicherte Werte werden dabei verschlüsselt),
+3. setzt das Prüfwort neu und
+4. ersetzt die Schlüsseldatei. Der alte Schlüssel wird nicht aufbewahrt.
+
+Bricht der Wechsel mittendrin ab (Stromausfall), geht nichts verloren: Jeder Wert ist mit dem alten oder dem neuen Schlüssel lesbar, und der nächste Start oder ein weiteres **Schlüssel wechseln** schließt ihn ab. Werte, die schon vorher nicht lesbar waren, bleiben, wie sie sind; die App sagt, wie viele. Danach ein **neues Notfallblatt** herunterladen und eine neue Sicherung anlegen – ältere Sicherungen brauchen weiter das alte Blatt.
+
+## Notfallblatt
+
+**Notfallblatt herunterladen** erzeugt ein PDF mit einer Seite A4 in **deiner Sprache** mit:
+
+1. dem **Schlüssel** in Vierergruppen zum Abtippen, mit einer Zeile zu leicht verwechselbaren Zeichen (`0` und `O`, `l`, `I` und `1`, `-` und `_`),
+2. seinem **Fingerabdruck**,
+3. der **Adresse** der App,
+4. **Ausgesperrt?** – dem **Notfallcode**: 28 Zeichen in Vierergruppen und die Adresse mit `/emergency`.
+
+**Jedes Blatt hat einen neuen Notfallcode.** Gespeichert ist nur sein Hash; der Code eines früheren Blatts gilt sofort nicht mehr. Bewahre also immer das zuletzt heruntergeladene Blatt auf. Die Seite zeigt, wann und von wem es zuletzt heruntergeladen wurde. Bis ein Blatt zum aktuellen Schlüssel heruntergeladen ist – oder nachdem sein Code benutzt wurde – steht ein Hinweis in der Übersicht, und die automatische Sicherung lässt sich nicht einschalten.
+
+**Aufbewahren:** ausgedruckt an einem sicheren Ort oder als PDF in einem Passwortsafe – getrennt vom Gerät und nicht neben den Sicherungen. Wer das Blatt hat, kann die Sicherungen lesen.
+
+## Mit dem Notfallcode wieder hinein
+
+1. Öffne die Adresse vom Blatt **im Heimnetz**, z. B. `http://nas.home.arpa:8080/emergency`. Aus dem Internet geht das nur, wenn jemand mit Verwaltungsrecht es erlaubt hat (Einstellung unter Anmeldeschutz).
+2. Tippe den **Notfallcode** ein. Groß- und Kleinschreibung, Leerzeichen und Bindestriche zählen nicht. **Nicht den Schlüssel** – der gehört nie in den Browser.
+3. Tippst du dich vertan, steht dort „Der Notfallcode war falsch“, und die Eingabe ist **30 Sekunden gesperrt** – nur für dein Gerät bzw. deinen Anschluss.
+4. Stimmt der Code, wählst du das **Konto**, für das du ein neues Passwort festlegst. Zur Wahl stehen nur aktive Personen mit Verwaltungsrecht.
+5. Leg das **neue Passwort** fest. Die App beendet alle Anmeldungen dieses Kontos und setzt die Zwei-Faktor-Anmeldung zurück.
+6. **Melde dich an** mit dem neuen Passwort und lade dann ein **neues Notfallblatt** herunter – der alte Code gilt nur einmal.
+
+Wer verwaltet, erfährt es, bevor sich etwas ändert (wenn die App Mails verschickt), viele Fehlversuche werden gebündelt gemeldet, und das Protokoll hält alles fest. Ohne Notfallblatt bleibt die [RESCUE-Datei](../guides/server.de.md) auf dem Gerät als zweiter Weg.
+
+!!! warning "Notfallblatt verloren oder gestohlen?"
+Lade sofort ein neues Notfallblatt herunter: Damit gilt der alte Code nicht mehr. Wechsle außerdem den Schlüssel, denn auch er stand auf dem Blatt.
