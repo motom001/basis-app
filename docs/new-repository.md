@@ -31,15 +31,16 @@ Straight to `main`, before the ruleset is active:
 
 ## 4. Protect `main`
 
-- [ ] Settings → Rules → Rulesets → New ruleset → **Import a ruleset**, and pick [`templates/ruleset-main.json`](templates/ruleset-main.json). Or from a shell:
+- [ ] Set up CI first (step 7), so the required checks exist.
+- [ ] Settings → Rules → Rulesets → New ruleset → **Import a ruleset**, and pick [`.github/rulesets/main.json`](../.github/rulesets/main.json). Or from a shell:
 
   ```sh
-  gh api repos/OWNER/REPO/rulesets --input docs/templates/ruleset-main.json
+  curl -fsSL https://raw.githubusercontent.com/motom001/basis-app/main/.github/rulesets/main.json -o main.json
+  gh api -X POST repos/OWNER/REPO/rulesets --input main.json
   ```
 
-  The ruleset protects the default branch: no deletion, no force push, linear history, changes only through a pull request, squash merge only, open review threads must be resolved. Admins may bypass it only when merging a pull request, never by pushing.
+  The ruleset protects the default branch: no deletion, no force push, linear history, changes only through a pull request, squash merge only, open review threads must be resolved, and the checks `CI / Gate` and `Title / Conventional Commits` must pass. The gate always reports, so docs-only pull requests do not wait. Admins may bypass it only when merging a pull request, never by pushing. Details: [`.github/rulesets/README.md`](../.github/rulesets/README.md).
 
-- [ ] Once CI runs on **every** pull request, add its check as required (rule "Require status checks to pass", the job name, e.g. `Format, types, tests, build`). A workflow that skips docs-only changes with `paths-ignore` never reports, and such a pull request would wait forever; then leave the check optional or let a small job always run.
 - [ ] Once CodeQL has run once (step 5), add the rule "Require code scanning results" for CodeQL (security alerts: high or higher; alerts: errors).
 
 ## 5. Settings → Advanced Security
@@ -59,7 +60,7 @@ Straight to `main`, before the ruleset is active:
 
 ## 7. Workflows and labels
 
-- [ ] `ci.yml`: `concurrency` with `cancel-in-progress`, docs-only changes skip the code checks.
+- [ ] `ci.yml` and the title check calling the reusable workflows of basis-app, as in the [CI guide](guides/ci.md); docs-only changes skip the code checks, the gate still reports.
 - [ ] `.github/labels.yml` (persona, type, size, severity, the app's areas) and the `labels.yml` workflow that syncs it; copy from basis-app and adapt.
 - [ ] Personas in the app's docs, milestones created.
 - [ ] Releases in the three channels `next`, `beta`, `latest` as soon as there is something to release (see [AGENTS.md](../AGENTS.md#releases)).
