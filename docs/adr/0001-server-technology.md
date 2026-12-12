@@ -36,6 +36,14 @@ Everything the package keeps goes through a `Store` interface (accounts, credent
 
 `better-sqlite3` was weighed and left out: native build per platform (NAS, ARM), while `node:sqlite` comes with Node.
 
+**Does every app need a database?** Not a database server. The package needs a few things that plain files do badly: a unique e-mail address, "use this code only once" when two requests arrive together, counters of failed sign-ins shared by all processes, and a log that only grows. SQLite gives all of that in one file next to the app's other data, with nothing extra to run, and a backup is a copy of that file (with the server key). It carries the load of a household or a small office easily. PostgreSQL is worth it only where an app already runs it (Ablago) or runs several servers on one database; then the app uses a PostgreSQL store behind the same interface. Apps that keep their own data in files (DomusVox) stay with files and add one SQLite file for accounts.
+
+| Storage                     | For                                                    | Against                                                                          |
+| --------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| **SQLite file** (default)   | nothing to run, atomic, one file to back up            | one machine only                                                                 |
+| PostgreSQL (optional store) | several processes and machines, what Ablago runs today | a second container to run and back up                                            |
+| JSON files                  | no dependency                                          | no atomic "only once", no shared counters, every app would build its own locking |
+
 ### 3. Passwords: Argon2id
 
 Argon2id with OWASP parameters (m = 19 MiB, t = 2, p = 1), PHC string format (`$argon2id$v=19$m=…,t=…,p=…$salt$hash`), so that parameters can rise later; weaker hashes are rehashed after the next successful sign-in. Implementation: `crypto.argon2` built into Node (from 24.7) when present, otherwise `@node-rs/argon2` (prebuilt binaries, runs off the main thread) as an optional dependency. A pure-WASM build was left out because it blocks the event loop for every check. Like Ablago, at most a few hash runs at a time per process; a full queue answers `503` with `Retry-After`.

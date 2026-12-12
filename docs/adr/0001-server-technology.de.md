@@ -36,6 +36,14 @@ Alles, was das Paket speichert, läuft über eine Schnittstelle `Store` (Konten,
 
 `better-sqlite3` wurde erwogen und verworfen: nativer Build je Plattform (NAS, ARM), während `node:sqlite` mit Node kommt.
 
+**Braucht jede App eine Datenbank?** Keinen Datenbankserver. Das Paket braucht ein paar Dinge, die einfache Dateien schlecht können: eine eindeutige E-Mail-Adresse, „diesen Code nur einmal“ auch bei zwei gleichzeitigen Anfragen, Zähler der Fehlanmeldungen für alle Prozesse und ein Protokoll, das nur wächst. SQLite bietet das alles in einer Datei neben den übrigen Daten der App, ohne dass etwas zusätzlich laufen muss, und eine Sicherung ist eine Kopie dieser Datei (mit dem Serverschlüssel). Das trägt einen Haushalt oder ein kleines Büro mühelos. PostgreSQL lohnt nur, wo eine App es schon betreibt (Ablago) oder mehrere Server auf einer Datenbank laufen; dann nutzt die App einen PostgreSQL-Speicher hinter derselben Schnittstelle. Apps, die ihre Daten in Dateien halten (DomusVox), bleiben bei Dateien und bekommen für die Konten eine SQLite-Datei dazu.
+
+| Speicher                         | Dafür                                                     | Dagegen                                                                                |
+| -------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| **SQLite-Datei** (Standard)      | nichts zu betreiben, atomar, eine Datei zu sichern        | nur ein Rechner                                                                        |
+| PostgreSQL (optionaler Speicher) | mehrere Prozesse und Rechner, das, was Ablago heute nutzt | ein zweiter Container zum Betreiben und Sichern                                        |
+| JSON-Dateien                     | keine Abhängigkeit                                        | kein atomares „nur einmal“, keine gemeinsamen Zähler, jede App bräuchte eigene Sperren |
+
 ### 3. Passwörter: Argon2id
 
 Argon2id mit OWASP-Werten (m = 19 MiB, t = 2, p = 1), im PHC-Format (`$argon2id$v=19$m=…,t=…,p=…$salz$hash`), damit die Werte später steigen können; schwächere Hashes werden nach der nächsten erfolgreichen Anmeldung neu gespeichert. Umsetzung: das in Node eingebaute `crypto.argon2` (ab 24.7), sonst `@node-rs/argon2` (fertig gebaute Binärdateien, rechnet außerhalb des Haupt-Threads) als optionale Abhängigkeit. Eine reine WASM-Fassung wurde verworfen, weil sie bei jeder Prüfung die Ereignisschleife blockiert. Wie in Ablago laufen je Prozess nur wenige Hash-Prüfungen gleichzeitig; ist die Warteschlange voll, kommt `503` mit `Retry-After`.
