@@ -219,6 +219,14 @@ Das Token gilt einmal, fünf Minuten lang, nur für dieselbe Person, Verbindung,
 
 Jeder Dienst schreibt ins Protokoll: Anmeldungen, Kontoänderungen, Rechte, OAuth-Verbindungen, Werkzeugaufrufe mit `previewed` und `confirmed`. Die Einträge sind per Hash verkettet; `log.verify()` findet einen veränderten Eintrag. Admins lesen alles, alle anderen nur ihre eigenen Einträge: `log.read(account, { action: "tool.call" })`. Schreib nie Geheimnisse in `details`.
 
+## 8a. Konto- und Protokoll-Routen für die Workbench
+
+`accountRoutes({ store, accounts, passwords: password, sessions, secondFactor, oauth, links, authenticate })` liefert JSON für das eigene Konto unter `/api/account` (Profil, E-Mail, Passwort, angemeldete Geräte, zweiter Faktor, verbundene Apps) und für Admins unter `/api/accounts` (Liste, Anlegen mit Einladung, Ändern, Sperren, Löschen, Links, zweiten Faktor zurücksetzen, Sitzungen). `logRoutes({ log, retention, authenticate })` liefert `/api/log` (filtern und blättern; Admins sehen alles, alle anderen ihre eigenen Einträge), `/api/log/verify` und `/api/log/retention`. Die Seite „Mein Konto“ der Workbench baut darauf auf.
+
+`authenticate` ist meist `async (req) => (await sessionOf(sessions, req, info))?.actor ?? null`. Änderungen gehen nur als JSON; eine Ablehnung antwortet `{ error, code }` mit einem festen Satz in der Sprache der Person, und `code: "not-fresh"` heißt: Schick die Person zu `/signin/fresh?next=…` und versuch es danach noch einmal.
+
+**Aufbewahrung.** `new LogRetention(store, log, clock)` behält alles, bis ein Admin die Tage festlegt (30 bis 3650, frische Anmeldung). `retention.start()` kürzt alle sechs Stunden ältere Einträge; die Änderung und jedes Kürzen stehen im Protokoll.
+
 ## 9. Notfallzugang
 
 Wenn sich kein Admin mehr anmelden kann, öffnet sich der Zugang nur lokal (ADR 0001, Entscheidung 9). Wer in den Datenordner schreiben kann, legt dort eine Datei `RESCUE` an; der Server schaut alle 30 Sekunden nach.

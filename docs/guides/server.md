@@ -219,6 +219,14 @@ The token works once, for five minutes, only for the same person, connection, to
 
 Every service writes to the log: sign-ins, account changes, rights, OAuth connections, tool calls with `previewed` and `confirmed`. Entries are chained by hash; `log.verify()` finds a changed entry. Admins read everything, everyone else only their own entries: `log.read(account, { action: "tool.call" })`. Never put secrets into `details`.
 
+## 8a. Account and log routes for the Workbench
+
+`accountRoutes({ store, accounts, passwords: password, sessions, secondFactor, oauth, links, authenticate })` serves JSON for one's own account under `/api/account` (profile, e-mail, password, signed-in devices, second factor, connected apps) and, for admins, `/api/accounts` (list, create with an invitation, change, lock, delete, links, reset the second factor, sessions). `logRoutes({ log, retention, authenticate })` serves `/api/log` (filter and page; admins see everything, everyone else their own entries), `/api/log/verify` and `/api/log/retention`. The Workbench's "My account" page builds on them.
+
+`authenticate` is usually `async (req) => (await sessionOf(sessions, req, info))?.actor ?? null`. Changes are accepted only as JSON; a refusal answers `{ error, code }` with a fixed sentence in the person's language, and `code: "not-fresh"` means: send the person to `/signin/fresh?next=…` and try again.
+
+**Retention.** `new LogRetention(store, log, clock)` keeps everything until an admin sets the days (30 to 3650, fresh sign-in). `retention.start()` trims older entries every six hours; the change and every trim are logged.
+
 ## 9. Emergency access
 
 When no admin can sign in, access is opened locally only (ADR 0001, decision 9). Whoever can write into the data folder puts a file `RESCUE` there; the server checks it every 30 seconds.
