@@ -73,7 +73,12 @@ Ein Befehl im Container (`basis-server rescue`) oder eine Datei `RESCUE` im Date
 
 ### 10. Single Sign-on später, aber nicht verbaut
 
-Konten haben feste, zufällige IDs, jede Installation hat eine Aussteller-Adresse (Issuer), und der Autorisierungsserver ist ein eigenes Modul. Später kann er als OpenID-Connect-Anbieter für die anderen Apps eines Hauses dienen, oder eine App vertraut dem Aussteller einer anderen. Nichts in der ersten Stufe setzt einen Kontenspeicher je App voraus.
+Konten haben feste, zufällige IDs, jede Installation hat eine Aussteller-Adresse (Issuer), und der Autorisierungsserver ist ein eigenes Modul. Zwei Wege bleiben offen, keiner davon in der ersten Stufe:
+
+- **Anmeldung über einen OpenID-Connect-Anbieter** (#39), wie Ablago es heute kann: Alle Apps eines Hauses vertrauen demselben Anbieter (Authentik, Keycloak, Entra ID …), Konten werden über die E-Mail-Adresse zugeordnet, eine Admin-Gruppe kommt aus einem Claim, und die Passwort-Anmeldung kann für Admins als Notzugang bleiben. Das ist der günstigere Weg zu einer Anmeldung für mehrere Apps, weil es den Anbieter in vielen Haushalten schon gibt.
+- **Eine App als Anbieter für die anderen**: Der Autorisierungsserver stellt den anderen Apps ID-Tokens aus (OpenID Connect).
+
+Der Anmeldeschritt ist deshalb ein Modul mit mehreren Verfahren (jetzt Passwort und zweiter Faktor, später Anbieter), und der Kontenspeicher geht nicht davon aus, dass jedes Konto ein Passwort hat.
 
 ## Folgen
 

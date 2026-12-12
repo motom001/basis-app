@@ -73,7 +73,12 @@ A command in the container (`basis-server rescue`) or a `RESCUE` file in the dat
 
 ### 10. Single sign-on later, not blocked
 
-Accounts have stable random IDs, each installation has an issuer URL, and the authorization server is a separate module. Later it can act as an OpenID Connect provider for the other apps of a home, or an app can trust another app's issuer. Nothing in the first stage assumes one app per account store.
+Accounts have stable random IDs, each installation has an issuer URL, and the authorization server is a separate module. Two paths stay open, neither in the first stage:
+
+- **Sign in through an OpenID Connect provider** (#39), as Ablago does today: every app of a home trusts the same provider (Authentik, Keycloak, Entra ID …), accounts are matched by e-mail, an admin group comes from a claim, and password sign-in can be kept for admins as emergency access. This is the cheaper way to one sign-in for several apps, because the provider already exists in many homes.
+- **One app as provider for the others**: the authorization server issues ID tokens (OpenID Connect) to the other apps.
+
+The sign-in step is therefore one module with several methods (password + second factor now, provider later), and the account store does not assume that every account has a password.
 
 ## Consequences
 
