@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { GENESIS, canonical, entryHash } from "../log/chain.js";
 import { MIGRATIONS } from "./migrations.js";
+import { sqliteAuthRepos } from "./sqlite-auth.js";
 import {
   type Account,
   type AccountPatch,
@@ -296,6 +297,7 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
 
   return {
     accounts,
+    ...sqliteAuthRepos(db),
     log,
     passwords,
     sessions,

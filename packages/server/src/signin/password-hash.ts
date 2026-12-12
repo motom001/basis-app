@@ -1,11 +1,15 @@
 import * as nodeCrypto from "node:crypto";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
 /**
  * Argon2id password hashes in PHC format (ADR 0001, decision 3): `$argon2id$v=19$m=…,t=…,p=…$salt$hash`.
  * Each hash carries its parameters, so they can rise later; a weaker hash is reported as `stale` and rehashed
  * after the next successful sign-in. Node's built-in `crypto.argon2` (from 24.7) runs when present, otherwise
- * the optional dependency `@node-rs/argon2`; both run off the main thread.
+ * the optional dependency `@node-rs/argon2`; both run off the main thread. Passwords are normalised (NFKC)
+ * first, as in Ablago, so that the same characters typed on different devices give the same hash.
+ *
+ * Ablago's scrypt hashes (`scrypt$N$r$p$salt$hash`) are still accepted and reported as `stale`, so an app that
+ * moves to this package keeps its passwords and rehashes each one to Argon2id at the next sign-in.
  */
 export interface Argon2Parameters {
   /** Memory in KiB. */
@@ -123,7 +127,7 @@ export async function hashPassword(password: string): Promise<string> {
   const p = current;
   const salt = randomBytes(16);
   const fn = await argon2();
-  const hash = await queued(() => fn(password, salt, p));
+  const hash = await queued(() => fn(password.normalize("NFKC"), salt, p));
   return ["", "argon2id", "v=19", `m=${p.m},t=${p.t},p=${p.p}`, b64(salt), b64(hash)].join("$");
 }
 
@@ -154,14 +158,60 @@ export async function verifyPassword(
   password: string,
   stored: string | null,
 ): Promise<{ ok: boolean; stale: boolean }> {
+  const normalized = password.normalize("NFKC");
+  const legacy = stored?.startsWith("scrypt$") ? parseScrypt(stored) : null;
+  if (legacy) {
+    const computed = await queued(() =>
+      scryptRun(normalized, legacy.salt, legacy.hash.length, legacy),
+    );
+    const ok = computed.length === legacy.hash.length && timingSafeEqual(computed, legacy.hash);
+    return { ok, stale: ok };
+  }
   const parsed = stored ? parseHash(stored) : null;
   const fn = await argon2();
   if (!parsed) {
-    await queued(() => fn(password, randomBytes(16), current));
+    await queued(() => fn(normalized, randomBytes(16), current));
     return { ok: false, stale: false };
   }
-  const computed = await queued(() => fn(password, parsed.salt, parsed));
+  const computed = await queued(() => fn(normalized, parsed.salt, parsed));
   const ok = computed.length === parsed.hash.length && timingSafeEqual(computed, parsed.hash);
   const stale = ok && (parsed.m < current.m || parsed.t < current.t);
   return { ok, stale };
+}
+
+interface Scrypt {
+  N: number;
+  r: number;
+  p: number;
+  salt: Buffer;
+  hash: Buffer;
+}
+
+/** Ablago's format `scrypt$N$r$p$salt$hash` (base64); null for anything else or for greedy parameters. */
+export function parseScrypt(stored: string): Scrypt | null {
+  const [kind, n, r, p, salt, hash, ...rest] = stored.split("$");
+  if (kind !== "scrypt" || !salt || !hash || rest.length) return null;
+  const x = { N: Number(n), r: Number(r), p: Number(p) };
+  const whole = (v: number, max: number) => Number.isInteger(v) && v >= 1 && v <= max;
+  if (
+    !whole(x.N, 2 ** 24) ||
+    x.N < 2 ||
+    (x.N & (x.N - 1)) !== 0 ||
+    !whole(x.r, 64) ||
+    !whole(x.p, 64)
+  )
+    return null;
+  if (128 * x.N * x.r * x.p > MAX_MEMORY_KIB * 1024) return null;
+  const expected = Buffer.from(hash, "base64");
+  if (expected.length < 16 || expected.length > 128) return null;
+  return { ...x, salt: Buffer.from(salt, "base64"), hash: expected };
+}
+
+function scryptRun(password: string, salt: Buffer, length: number, x: Scrypt): Promise<Buffer> {
+  const maxmem = 128 * x.N * x.r * x.p + 2 ** 20;
+  return new Promise((resolve, reject) =>
+    scrypt(password, salt, length, { N: x.N, r: x.r, p: x.p, maxmem }, (error, key) =>
+      error ? reject(error) : resolve(key),
+    ),
+  );
 }

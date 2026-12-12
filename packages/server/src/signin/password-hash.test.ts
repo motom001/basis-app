@@ -1,4 +1,10 @@
-import { hashPassword, parseHash, setTestParameters, verifyPassword } from "./password-hash.js";
+import {
+  hashPassword,
+  parseHash,
+  parseScrypt,
+  setTestParameters,
+  verifyPassword,
+} from "./password-hash.js";
 
 // Made with @node-rs/argon2 (argon2 reference code): password "x", OWASP parameters.
 const KNOWN = [
@@ -40,6 +46,24 @@ describe("password hashes", () => {
     const weak = await hashPassword("pw-123456789");
     setTestParameters({ m: 128, t: 1, p: 1 });
     expect(await verifyPassword("pw-123456789", weak)).toEqual({ ok: true, stale: true });
+  });
+
+  it("accepts Ablago's scrypt hashes and asks for a rehash", async () => {
+    const { scryptSync, randomBytes } = await import("node:crypto");
+    const salt = randomBytes(16);
+    const hash = scryptSync("demo-pässword".normalize("NFKC"), salt, 32, { N: 1024, r: 8, p: 1 });
+    const stored = ["scrypt", 1024, 8, 1, salt.toString("base64"), hash.toString("base64")].join(
+      "$",
+    );
+    expect(await verifyPassword("demo-pässword", stored)).toEqual({ ok: true, stale: true });
+    expect(await verifyPassword("demo-password", stored)).toEqual({ ok: false, stale: false });
+    expect(parseScrypt(["scrypt", 3, 8, 1, "AAAA", "A".repeat(43)].join("$"))).toBeNull();
+  });
+
+  it("normalises passwords, so composed and decomposed umlauts match", async () => {
+    setTestParameters({ m: 64, t: 1, p: 1 });
+    const stored = await hashPassword("gr\u00fc\u00dfe-demo-1");
+    expect((await verifyPassword("gru\u0308\u00dfe-demo-1", stored)).ok).toBe(true);
   });
 
   it("refuses unknown formats and planted hashes that ask for too much memory", async () => {
