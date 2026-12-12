@@ -169,9 +169,22 @@
                 "maxLength": 200
               },
               "description": "Where the element is, for screen readers; needed with target."
+            },
+            "for": {
+              "enum": ["everyone", "admins"],
+              "description": "Who sees it: everyone signed in (default) or only people who may manage something."
             }
           }
         }
+      },
+      "for": {
+        "enum": ["everyone", "admins"],
+        "description": "Who sees it: everyone signed in (default) or only people who may manage something."
+      },
+      "open": {
+        "type": "string",
+        "pattern": "^/[a-z0-9/_.-]{0,200}$",
+        "description": "A page of the app to open before the first step, e.g. /workbench/backup."
       }
     }
   }

@@ -356,3 +356,84 @@ export {
   type PageTiming,
 } from "./timing/measurement.js";
 export { readServerTiming, timingText, type RequestTiming } from "./timing/timing.js";
+export {
+  TOURS,
+  TIPS,
+  TOURS_AREA,
+  TIPS_AREA,
+  OWN,
+  OFFER_DAYS,
+  localise,
+  speaks,
+  tourFor,
+  tipFits,
+  tipOfTheDay,
+  tipAction,
+  isNew,
+  type Origin,
+  type Audience,
+  type TourStart,
+  type Localised,
+  type Anchor,
+  type Tour,
+  type TourStep,
+  type Tip,
+  type TipData,
+  type TipAction,
+  type TipMemory,
+  type ShownTour,
+  type ShownStep,
+  type ShownTip,
+  type DiscoverState,
+  type WorkbenchTour,
+  type WorkbenchTip,
+  type ToursAnswer,
+  type TipsAnswer,
+  type TourCheck,
+  type LineError,
+} from "./discover/discover.js";
+export {
+  createDiscover,
+  useDiscover,
+  useRunning,
+  anchor,
+  findAnchor,
+  waitForAnchor,
+  onAnchorWanted,
+  highlight,
+  ANCHOR_ATTRIBUTE,
+  type Discover,
+  type DiscoverOptions,
+  type Running,
+} from "./discover/state.js";
+export { TourPlayer, lightFor, type TourPlayerProps } from "./discover/TourPlayer.js";
+export {
+  TipOfTheDay,
+  DiscoverPage,
+  useFirstVisit,
+  type TipOfTheDayProps,
+  type DiscoverPageProps,
+} from "./discover/TipOfTheDay.js";
+export {
+  DiscoverTools,
+  tryTour,
+  tryTip,
+  pickAnchor,
+  pickedAnchor,
+  type DiscoverToolsProps,
+} from "./discover/tools.js";
+export {
+  TourList,
+  TourDetail,
+  NEW_TOUR,
+  type TourListProps,
+  type TourDetailProps,
+} from "./discover/ToursPage.js";
+export {
+  TipList,
+  TipDetail,
+  NEW_TIP,
+  type TipListProps,
+  type TipDetailProps,
+} from "./discover/TipsPage.js";
+export { AnchorHelp } from "./discover/AnchorHelp.js";

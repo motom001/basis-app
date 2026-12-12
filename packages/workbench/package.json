@@ -30,6 +30,7 @@
     "./report.css": "./src/report/report.css",
     "./log.css": "./src/log/log.css",
     "./timing.css": "./src/timing/timing.css",
+    "./discover.css": "./src/discover/discover.css",
     "./packages.css": "./src/packages/packages.css"
   },
   "sideEffects": [
@@ -40,7 +41,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@basis-app/ui": "^0.6.0"
+    "@basis-app/ui": "^0.6.0",
+    "yaml": "^2.9.1"
   },
   "peerDependencies": {
     "react": ">=18",

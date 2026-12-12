@@ -4,6 +4,7 @@
     "types": ["vitest/globals", "node"],
     "paths": {
       "@basis-app/ui": ["../ui/src/index.ts"],
+      "@basis-app/packages/registry": ["../packages/src/registry/index.ts"],
       "@basis-app/packages": ["../packages/src/index.ts"]
     }
   },
