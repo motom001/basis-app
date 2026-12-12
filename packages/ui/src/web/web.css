@@ -186,14 +186,14 @@
   outline-offset: 2px;
 }
 
-.ba-site-on-deep .ba-site-button {
+.ba-site .ba-site-on-deep .ba-site-button {
   color: var(--ba-deep-ink);
   background: transparent;
   border-color: var(--ba-deep-muted);
 }
 
-.ba-site-on-deep .ba-site-button--primary,
-.ba-site-header--deep .ba-site-button--primary {
+.ba-site .ba-site-on-deep .ba-site-button--primary,
+.ba-site .ba-site-header--deep .ba-site-button--primary {
   color: var(--ba-deep);
   background: var(--ba-deep-ink);
   border-color: var(--ba-deep-ink);
@@ -368,6 +368,7 @@ a.ba-site-card:focus-visible {
 .ba-site-card__media {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   object-position: top left;
@@ -436,6 +437,7 @@ a.ba-site-card:focus-visible {
 .ba-site-preview {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 1;
   object-fit: contain;
   background: #f1f0ec;
@@ -664,4 +666,47 @@ a.ba-site-card:focus-visible {
 
 .ba-site-footer .ba-site-brand {
   color: var(--ba-deep-ink);
+}
+
+/* Phones: the header stays one brand row and one row of links that scrolls sideways. */
+@media (max-width: 720px) {
+  .ba-site-header__bar {
+    gap: 0 12px;
+    min-height: 56px;
+    padding-block: 6px 0;
+  }
+
+  .ba-site-header__end {
+    margin-left: auto;
+  }
+
+  .ba-site-nav {
+    order: 3;
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ba-site-nav a {
+    white-space: nowrap;
+  }
+
+  .ba-site-brand__part {
+    display: none;
+  }
+
+  .ba-site-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ba-site-facts > div,
+  .ba-site-facts > div:first-child {
+    padding: 16px 12px 16px 0;
+    border-left: 0;
+  }
+
+  .ba-site-facts strong {
+    font-size: 1.375rem;
+  }
 }
