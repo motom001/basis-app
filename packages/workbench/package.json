@@ -22,7 +22,8 @@
       "types": "./dist/server.d.ts",
       "import": "./dist/server.js"
     },
-    "./workbench.css": "./src/web/workbench.css"
+    "./workbench.css": "./src/web/workbench.css",
+    "./services.css": "./src/services/services.css"
   },
   "sideEffects": [
     "*.css"

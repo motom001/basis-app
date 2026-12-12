@@ -1,3 +1,5 @@
+import { servicesEn } from "../services/texts.js";
+
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
 export const en = {
   "workbench.name": "Workbench",
@@ -60,4 +62,5 @@ export const en = {
   "workbench.overview.card.version.current": "up to date",
   "workbench.overview.card.version.newer": "version {version} is out",
   "workbench.overview.card.version.unknown": "update state unknown",
+  ...servicesEn,
 } as const;

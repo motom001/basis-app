@@ -74,3 +74,13 @@ export {
   type OverviewState,
 } from "./web/Overview.js";
 export type { OverviewAnswer } from "./server/overview.js";
+export { ServicesPage, type ServicesPageProps } from "./services/ServicesPage.js";
+export {
+  figures,
+  percentile,
+  type Call,
+  type CallResult,
+  type KeptCall,
+  type ServiceLine,
+  type ServicesAnswer,
+} from "./services/services.js";
