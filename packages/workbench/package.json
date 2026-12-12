@@ -1,0 +1,45 @@
+{
+  "name": "@basis-app/workbench",
+  "version": "0.1.0",
+  "description": "The Workbench of Ablago, DomusVox, laserlog and CustosHome: frame, areas, counts and search in the browser, rights per area on the server",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/basis-app.git",
+    "directory": "packages/workbench"
+  },
+  "files": [
+    "dist",
+    "src/**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./workbench.css": "./src/web/workbench.css"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@basis-app/ui": "^0.5.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

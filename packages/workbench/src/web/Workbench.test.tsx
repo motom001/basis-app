@@ -1,0 +1,238 @@
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DEMO_TEXTS, demoAreaList } from "../demo/demo.js";
+import { parseLocation } from "../location.js";
+import { createTexts } from "../texts/texts.js";
+import type { FrameState } from "./frame.js";
+import { useFrame, useWorkbench } from "./frame.js";
+import { Workbench } from "./Workbench.js";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const en = createTexts("en", DEMO_TEXTS);
+const de = createTexts("de", DEMO_TEXTS);
+
+const frame = (over: Partial<FrameState> = {}): FrameState => ({
+  managed: null,
+  counts: { packages: 5, rooms: 3, accounts: 0 },
+  loading: false,
+  failed: false,
+  reload: async () => {},
+  setCount: () => {},
+  ...over,
+});
+
+function phone(narrow: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: narrow && query.includes("767"),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+const content = (area: string, id: string | undefined) => ({
+  list: <p>List of {area}</p>,
+  ...(id ? { page: <p>Entry {id}</p> } : area === "region" ? { page: <p>Region page</p> } : {}),
+});
+
+describe("Workbench frame", () => {
+  it("shows the overview on top, groups with their areas and counts, also the 0", () => {
+    phone(false);
+    const areas = demoAreaList();
+    render(
+      <Workbench
+        areas={areas}
+        texts={en}
+        location={parseLocation(areas, "/workbench/rooms")}
+        frame={frame()}
+        content={content}
+      />,
+    );
+    const nav = screen.getByRole("navigation", { name: "Areas of the Workbench" });
+    const titles = within(nav)
+      .getAllByRole("heading")
+      .map((h) => h.textContent);
+    expect(titles).toEqual([
+      "Build",
+      "Your home",
+      "Accounts and security",
+      "Keep data safe",
+      "Settings",
+      "Maintenance and troubleshooting",
+    ]);
+    expect(within(nav).getByRole("link", { name: /Rooms/ }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(within(nav).getByRole("link", { name: /Accounts/ }).textContent).toContain("0");
+    expect(within(nav).getByText("5 entries")).toBeTruthy();
+    expect(screen.getByText("List of rooms")).toBeTruthy();
+    expect(screen.getByText("Pick an item in the list.")).toBeTruthy();
+  });
+
+  it("shows only the areas a person may manage, and refuses an area without the right", () => {
+    phone(false);
+    const areas = demoAreaList();
+    render(
+      <Workbench
+        areas={areas}
+        texts={de}
+        location={parseLocation(areas, "/workbench/log")}
+        frame={frame({ managed: ["rooms"] })}
+        content={content}
+      />,
+    );
+    const nav = screen.getByRole("navigation", { name: "Bereiche der Werkbank" });
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((l) => l.getAttribute("href")),
+    ).toEqual(["/workbench", "/workbench/rooms"]);
+    expect(screen.getByText("Diesen Bereich der Werkbank darfst du nicht verwalten.")).toBeTruthy();
+    expect(screen.queryByText("List of log")).toBeNull();
+  });
+
+  it("shows only the overview while rights are loading", () => {
+    phone(false);
+    const areas = demoAreaList();
+    render(
+      <Workbench
+        areas={areas}
+        texts={en}
+        location={parseLocation(areas, "/workbench")}
+        frame={frame({ managed: undefined, loading: true })}
+        content={content}
+      />,
+    );
+    const nav = screen.getByRole("navigation", { name: "Areas of the Workbench" });
+    expect(within(nav).getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByText("Loading areas …")).toBeTruthy();
+  });
+
+  it("shows notices in yellow, also for an area hidden by the level", () => {
+    phone(false);
+    const areas = demoAreaList();
+    render(
+      <Workbench
+        areas={areas}
+        texts={en}
+        location={parseLocation(areas, "/workbench")}
+        frame={frame()}
+        content={content}
+        shown={(path) => areas.inLevel("start", path)}
+        notices={{ log: { count: 2, title: "Errors in the last hour" } }}
+      />,
+    );
+    const nav = screen.getByRole("navigation", { name: "Areas of the Workbench" });
+    expect(within(nav).queryByRole("link", { name: /Tours/ })).toBeNull();
+    const log = within(nav).getByRole("link", { name: /Log/ });
+    expect(log.querySelector("[data-count]")?.getAttribute("data-count")).toBe("warning");
+    expect(within(log).getByText("2 – Errors in the last hour")).toBeTruthy();
+  });
+
+  it("follows areas that a package adds at run time", () => {
+    phone(false);
+    const areas = demoAreaList();
+    render(
+      <Workbench
+        areas={areas}
+        texts={en}
+        location={parseLocation(areas, "/workbench")}
+        frame={frame()}
+        content={content}
+      />,
+    );
+    act(() => {
+      areas.add({ path: "heating", group: "home" });
+    });
+    expect(screen.getByRole("link", { name: /workbench\.area\.heating\.name/ })).toBeTruthy();
+  });
+
+  it("goes step by step on the phone: areas, then the list with the way back", () => {
+    phone(true);
+    const areas = demoAreaList();
+    const { container, rerender } = render(
+      <Workbench
+        areas={areas}
+        texts={en}
+        location={parseLocation(areas, "/workbench", "?areas")}
+        frame={frame()}
+        content={content}
+      />,
+    );
+    expect(container.querySelector(".ba-wb")?.getAttribute("data-step")).toBe("areas");
+    const nav = screen.getByRole("navigation", { name: "Areas of the Workbench" });
+    const titles = within(nav)
+      .getAllByRole("heading")
+      .map((h) => h.textContent);
+    expect(titles[0]).toBe("On the go");
+    const first = within(nav)
+      .getAllByRole("link")
+      .slice(0, 5)
+      .map((l) => l.getAttribute("href"));
+    expect(first).toEqual([
+      "/workbench",
+      "/workbench/backup",
+      "/workbench/health",
+      "/workbench/accounts",
+      "/workbench/packages",
+    ]);
+    rerender(
+      <Workbench
+        areas={areas}
+        texts={en}
+        location={parseLocation(areas, "/workbench/rooms")}
+        frame={frame()}
+        content={content}
+      />,
+    );
+    expect(container.querySelector(".ba-wb")?.getAttribute("data-step")).toBe("list");
+    expect(screen.getByRole("link", { name: "‹ Your home" }).getAttribute("href")).toBe(
+      "/workbench?areas=home",
+    );
+    expect(screen.getByText("Easier on a computer or tablet.")).toBeTruthy();
+  });
+});
+
+describe("frame state", () => {
+  it("loads rights and counts once, and lets a page set its own count", async () => {
+    phone(false);
+    const load = vi.fn(async () => ({ managed: null, counts: { rooms: 3 } }));
+    const areas = demoAreaList();
+    function Rooms() {
+      const { setCount } = useWorkbench();
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            setCount("rooms", 4);
+          }}
+        >
+          Add room
+        </button>
+      );
+    }
+    function App() {
+      const state = useFrame(load);
+      return (
+        <Workbench
+          areas={areas}
+          texts={en}
+          location={parseLocation(areas, "/workbench/rooms")}
+          frame={state}
+          content={() => ({ list: <Rooms /> })}
+        />
+      );
+    }
+    render(<App />);
+    const nav = await screen.findByRole("link", { name: /Rooms.*3/ });
+    expect(nav).toBeTruthy();
+    act(() => {
+      screen.getByRole("button", { name: "Add room" }).click();
+    });
+    expect(screen.getByRole("link", { name: /Rooms.*4/ })).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+});
