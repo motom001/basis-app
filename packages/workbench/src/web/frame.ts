@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { AreaList } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
 import type { FrameAnswer } from "../server/handler.js";
+import type { HelpInfo } from "../help.js";
 
 /**
  * The person's rights and the counts, fetched once on entering the Workbench (one request), so the
@@ -15,7 +16,11 @@ export interface FrameState {
   readonly counts: Readonly<Record<string, number | null>>;
   readonly loading: boolean;
   readonly failed: boolean;
+  /** Manual and support link (#53); `null` without them, `undefined` while loading. */
+  readonly help?: HelpInfo | null | undefined;
   reload(): Promise<void>;
+  /** After "Help online or offline" changed. */
+  setHelp?(help: HelpInfo | null): void;
   setCount(area: string, count: number | null): void;
 }
 
@@ -36,6 +41,7 @@ export function useFrame(load: () => Promise<FrameAnswer>): FrameState {
   const [counts, setCounts] = useState<Readonly<Record<string, number | null>>>({});
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [help, setHelp] = useState<HelpInfo | null | undefined>(undefined);
   const latest = useRef(load);
   latest.current = load;
   const reload = useCallback(async () => {
@@ -44,6 +50,7 @@ export function useFrame(load: () => Promise<FrameAnswer>): FrameState {
       const answer = await latest.current();
       setManaged(answer.managed);
       setCounts(answer.counts);
+      setHelp(answer.help ?? null);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -57,7 +64,7 @@ export function useFrame(load: () => Promise<FrameAnswer>): FrameState {
   const setCount = useCallback((area: string, count: number | null) => {
     setCounts((now) => (now[area] === count ? now : { ...now, [area]: count }));
   }, []);
-  return { managed, counts, loading, failed, reload, setCount };
+  return { managed, counts, loading, failed, help, reload, setCount, setHelp };
 }
 
 /** What a page inside the Workbench may use. */
@@ -65,6 +72,8 @@ export interface WorkbenchContextValue {
   readonly areas: AreaList;
   readonly texts: Texts;
   readonly narrow: boolean;
+  /** Link into the admin manual for an area (its `help`), or `undefined`. */
+  helpHref(area: string): string | undefined;
   setCount(area: string, count: number | null): void;
   reloadCounts(): Promise<void>;
 }
