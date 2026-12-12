@@ -23,7 +23,7 @@
       "import": "./dist/server.js"
     },
     "./workbench.css": "./src/web/workbench.css",
-    "./health.css": "./src/health/health.css"
+    "./health.css": "./src/health/health.css",
     "./services.css": "./src/services/services.css"
   },
   "sideEffects": [

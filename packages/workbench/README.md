@@ -197,6 +197,7 @@ In the browser `<HealthPage texts={texts} />` with `@basis-app/workbench/health.
 | Desktop                                                          | Phone                                                                               |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | ![System health](../../docs/screenshots/workbench/health-de.png) | ![System health on the phone](../../docs/screenshots/workbench/health-phone-en.png) |
+
 ## External services (#66)
 
 Every outgoing call of the app and of packages is measured: service, package, purpose, account, time, duration until the first answer and in total, bytes out and in, result. Never contents, URLs or secrets. Single calls are kept 35 days, then monthly sums for 24 months, in memory or in SQLite (`sqliteCallStore(new DatabaseSync(path))`, own tables); Ablago passes its PostgreSQL store behind the same `CallStore`.
