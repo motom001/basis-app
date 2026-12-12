@@ -7,14 +7,17 @@ import type { AppInfo, CountSource, Logger, OverviewSource, Rights, Store } from
 import { memoryStore, SILENT } from "../ports.js";
 import { createOverview, OverviewError } from "./overview.js";
 import { createViews, ViewError } from "./customise.js";
+import { safeLink, type HelpInfo, type HelpMode } from "../help.js";
 import { workbenchCounts, type Counts } from "./counts.js";
-import { areasOfRoute, EVERYONE, mayUseRoute, rule, type RouteRule } from "./routes.js";
+import { areasOfRoute, EVERYONE, FULL_ADMIN, mayUseRoute, rule, type RouteRule } from "./routes.js";
 
 /** What `GET <api>/frame` answers: the person's rights and the counts, in one request. */
 export interface FrameAnswer {
   /** Areas the person may manage; `null` = all. */
   readonly managed: readonly string[] | null;
   readonly counts: Counts;
+  /** Manual and support link (#53); `null` when the app gave no `AppInfo`. */
+  readonly help: HelpInfo | null;
 }
 
 export interface WorkbenchServerOptions {
@@ -66,6 +69,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     rule("*", `${api}/overview*`, EVERYONE),
     // Own view for everyone; the view for everyone is checked inside (full admins only).
     rule("*", `${api}/view`, EVERYONE),
+    // Help online or offline: for the whole installation, full admins only.
+    rule("PUT", `${api}/help`, FULL_ADMIN),
   ];
   const rules = [...own, ...(options.rules ?? [])];
   const fallbackStore = memoryStore();
@@ -83,6 +88,24 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     setUp: options.setUp ?? {},
     ...(options.defaultLevel ? { defaultLevel: options.defaultLevel } : {}),
   });
+  const HELP = "workbench.help";
+  async function help(): Promise<HelpInfo | null> {
+    const app = options.app;
+    if (!app) return null;
+    const stored = await (options.store ?? fallbackStore).get<{ mode?: HelpMode }>(HELP);
+    const online = safeLink(app.manualUrl);
+    const offline = safeLink(app.manualOffline);
+    const sponsor = safeLink(app.sponsorUrl);
+    // Without a choice: offline when the app ships its manual (works without internet), else online.
+    const mode: HelpMode = stored?.mode ?? (offline ? "offline" : "online");
+    return {
+      mode,
+      version: app.version,
+      ...(online ? { online } : {}),
+      ...(offline ? { offline } : {}),
+      ...(sponsor ? { sponsor } : {}),
+    };
+  }
   const actor = async (request: Request) => (await options.rights.actor?.(request)) ?? "unknown";
   const body = async (request: Request): Promise<Record<string, unknown>> => {
     try {
@@ -115,7 +138,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const path = new URL(request.url).pathname;
       const method = request.method.toUpperCase();
       const reading = method === "GET" || method === "HEAD";
-      const routes: Record<string, "read" | "write" | "both"> = {
+      const routes: Record<string, "read" | "write" | "both" | "put"> = {
         [`${api}/frame`]: "read",
         [`${api}/counts`]: "read",
         [`${api}/overview`]: "read",
@@ -123,6 +146,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         [`${api}/overview/lift`]: "write",
         [`${api}/overview/done`]: "write",
         [`${api}/view`]: "both",
+        [`${api}/help`]: "put",
       };
       const kind = routes[path];
       if (!kind) return null;
@@ -130,11 +154,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         read: reading,
         write: method === "POST",
         both: reading || method === "PUT",
+        put: method === "PUT",
       };
       if (!allowed[kind])
         return new Response(null, {
           status: 405,
-          headers: { allow: { read: "GET, HEAD", write: "POST", both: "GET, HEAD, PUT" }[kind] },
+          headers: {
+            allow: { read: "GET, HEAD", write: "POST", both: "GET, HEAD, PUT", put: "PUT" }[kind],
+          },
         });
       const result = await check(request);
       if ("answer" in result) return result.answer;
@@ -151,6 +178,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           await overview.done(request, managed, await actor(request), await body(request));
           return new Response(null, { status: 204 });
         }
+        if (path === `${api}/help`) {
+          const mode = (await body(request)).mode;
+          if (mode !== "online" && mode !== "offline")
+            return json({ error: "online-or-offline" }, 422);
+          await (options.store ?? fallbackStore).set(HELP, { mode });
+          logger.info("Workbench help switched", { mode, by: await actor(request) });
+          return json(await help());
+        }
         if (path === `${api}/view`)
           return json(
             reading
@@ -164,7 +199,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       }
       const counts = await workbenchCounts(options.areas, counters, managed, logger);
       if (path === `${api}/counts`) return json(counts);
-      const answer: FrameAnswer = { managed, counts };
+      const answer: FrameAnswer = { managed, counts, help: await help() };
       return json(answer);
     },
   };
