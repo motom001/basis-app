@@ -1,0 +1,124 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { createTexts, type Texts } from "../texts/texts.js";
+import { demoPackagesFetcher } from "./demo.js";
+import { PACKAGE_PAGES } from "./packages.js";
+import { PackageList, PackagePage, usePackages } from "./PackagesPage.js";
+
+afterEach(cleanup);
+
+function Area({ texts, id, fetcher }: { texts: Texts; id?: string; fetcher: typeof fetch }) {
+  const view = usePackages({ fetcher });
+  const hrefOf = (x: string) => `/workbench/packages/${x}`;
+  return (
+    <>
+      <PackageList view={view} texts={texts} hrefOf={hrefOf} {...(id ? { current: id } : {})} />
+      <PackagePage view={view} texts={texts} hrefOf={hrefOf} {...(id ? { id } : {})} />
+    </>
+  );
+}
+
+const click = async (name: string | RegExp) => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+};
+
+describe("package pages", () => {
+  it("lists what is installed and fetches the catalogue only on button press", async () => {
+    const calls: string[] = [];
+    render(<Area texts={createTexts("en")} fetcher={demoPackagesFetcher(calls)} />);
+    expect(await screen.findByText("Weather forecast")).toBeTruthy();
+    expect(screen.getByText("came along as a dependency")).toBeTruthy();
+    expect(screen.getByText("Catalogue not fetched yet.")).toBeTruthy();
+    expect(calls).toEqual(["GET /api/workbench/packages"]);
+
+    await click("Fetch catalogue");
+    expect(calls.at(-1)).toBe("POST /api/workbench/packages/catalogues");
+    expect(screen.getByText("Heating schedule")).toBeTruthy();
+    expect(screen.getByText("for the start")).toBeTruthy();
+    expect(screen.getByText(/garden-club\.demo\.invalid.*no answer within 10 s/u)).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "Category" }), {
+      target: { value: "language" },
+    });
+    expect(screen.getByText("French")).toBeTruthy();
+    expect(screen.queryByText("Heating schedule")).toBeNull();
+  });
+
+  it("searches new versions and opens one preview for all, locked until confirmed", async () => {
+    const calls: string[] = [];
+    render(<Area texts={createTexts("en")} fetcher={demoPackagesFetcher(calls)} />);
+    await screen.findByText("Weather forecast");
+    await click("Search for new versions");
+    expect(screen.getByText("1.3.0 available")).toBeTruthy();
+    await click("Update all (2)");
+    expect(calls.at(-1)).toBe("POST /api/workbench/packages/plan");
+    expect(screen.getByRole("heading", { name: "Preview: install" })).toBeTruthy();
+    expect(screen.getByText("1.2.0 → 1.3.0")).toBeTruthy();
+    const run = screen.getByRole("button", { name: "Install" });
+    expect((run as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Its code may do what is listed/u }));
+    expect((run as HTMLButtonElement).disabled).toBe(false);
+    await click("Install");
+    expect(calls).toContain("POST /api/workbench/packages/run");
+    expect(screen.getByText("1 done, 1 failed, 0 skipped.")).toBeTruthy();
+    expect(screen.getByText(/does not match its checksum/u)).toBeTruthy();
+  });
+
+  it("shows one package with its code, data and history, in German", async () => {
+    render(<Area texts={createTexts("de")} id="weather" fetcher={demoPackagesFetcher()} />);
+    expect(await screen.findByRole("heading", { name: "Wettervorhersage" })).toBeTruthy();
+    expect(await screen.findByText("41 Aufrufe, 1 fehlgeschlagen")).toBeTruthy();
+    expect(
+      screen.getByText("weather service did not answer in time", { exact: false }),
+    ).toBeTruthy();
+    expect(screen.getByText("Der Code hält 2 Einträge (18 kB).")).toBeTruthy();
+    expect(screen.getByText("kein Text")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Aktion starten" })).toBeTruthy();
+    expect(screen.getByText(/aktualisiert von 1\.1\.0 auf 1\.2\.0/u)).toBeTruthy();
+    await click("Entfernen");
+    expect(screen.getByRole("heading", { name: "Vorschau: entfernen" })).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("checkbox", {
+          name: "Damit entstandene Daten behalten",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+  });
+
+  it("shows catalogues, history and the upload with the manager's message", async () => {
+    const calls: string[] = [];
+    const { rerender } = render(
+      <Area
+        texts={createTexts("en")}
+        id={PACKAGE_PAGES.sources}
+        fetcher={demoPackagesFetcher(calls)}
+      />,
+    );
+    expect(await screen.findByText("Key SHA256:demo-1f2e3d4c")).toBeTruthy();
+    expect(screen.getByText("official")).toBeTruthy();
+    rerender(
+      <Area
+        texts={createTexts("en")}
+        id={PACKAGE_PAGES.history}
+        fetcher={demoPackagesFetcher(calls)}
+      />,
+    );
+    expect(await screen.findByText(/Plant care 0\.9\.0 installed/u)).toBeTruthy();
+    rerender(
+      <Area
+        texts={createTexts("en")}
+        id={PACKAGE_PAGES.upload}
+        fetcher={demoPackagesFetcher(calls)}
+      />,
+    );
+    const input = screen.getByLabelText("Package or bundle file (.zip)");
+    fireEvent.change(input, {
+      target: { files: [new File([new Uint8Array([1, 2])], "plants.zip")] },
+    });
+    await click("Check and show preview");
+    expect(calls.at(-1)).toBe("POST /api/workbench/packages/plan/upload");
+    expect(screen.getByRole("alert").textContent).toBe("This file is not a package.");
+  });
+});
