@@ -23,6 +23,9 @@
 .ba-button {
   position: relative;
   display: inline-flex;
+  /* A link styled as a button (<a class="ba-button">) is content-box by default and grew by its
+     padding and border: 10 px taller than a real button (#172). */
+  box-sizing: border-box;
   min-width: 0;
   line-height: 1.2;
   align-items: center;
@@ -149,6 +152,30 @@
   .ba-button {
     min-height: 44px;
   }
+}
+
+/* Head of a list column (#172): title and a compact action on one line, a lead below. */
+.ba-list-head {
+  margin: 0 0 12px;
+}
+
+.ba-list-head__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ba-list-head__row h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.ba-list-head__lead {
+  margin: 4px 0 0;
+  color: var(--ba-muted);
+  font-size: 0.875rem;
 }
 
 .ba-button-row {
@@ -520,20 +547,21 @@
   gap: 14px;
 }
 
-.ba-sidenav__search {
+/* Search field (#172): the navigation and list columns. */
+.ba-search {
   position: relative;
   display: flex;
   align-items: center;
   color: var(--ba-muted);
 }
 
-.ba-sidenav__search svg {
+.ba-search svg {
   position: absolute;
   left: 12px;
   pointer-events: none;
 }
 
-.ba-sidenav__search input {
+.ba-search input {
   width: 100%;
   min-height: 40px;
   padding: 8px 12px 8px 36px;
@@ -544,7 +572,7 @@
   border-radius: 6px;
 }
 
-.ba-sidenav__search input:focus-visible {
+.ba-search input:focus-visible {
   outline: 2px solid var(--ba-accent);
   outline-offset: 1px;
 }

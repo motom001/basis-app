@@ -258,6 +258,7 @@ export {
   type ErrorDetailProps,
 } from "./errors/ErrorsPage.js";
 export { installErrorReporter, type Reporter, type ReporterOptions } from "./errors/reporter.js";
+export { COUNTS_CHANGED, countsChanged } from "./web/changed.js";
 export {
   scrub,
   fingerprint,

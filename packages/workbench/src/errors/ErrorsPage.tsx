@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button, ButtonRow, EntryList, Facts, ListEntry, Notice, Tag } from "@basis-app/ui";
+import {
+  Button,
+  ButtonRow,
+  EntryList,
+  Facts,
+  ListEntry,
+  Notice,
+  Tag,
+  ListHead,
+} from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import { errorIssue, githubIssueUrl, type ErrorGroup } from "./errors.js";
@@ -73,7 +82,7 @@ export function ErrorList({
   }, [load]);
   return (
     <div className="ba-errors-list">
-      <h2 className="ba-errors-list__title">{t("workbench.errors.title")}</h2>
+      <ListHead title={t("workbench.errors.title")} />
       <label className="ba-errors-list__done">
         <input
           type="checkbox"

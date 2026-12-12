@@ -13,6 +13,7 @@ export { Count, type CountKind } from "./parts/Count.js";
 export { Disclosure } from "./parts/Disclosure.js";
 export { Facts, type Fact } from "./parts/Facts.js";
 export { Notice } from "./parts/Notice.js";
+export { SearchField } from "./parts/SearchField.js";
 export { ListEntry, EntryList } from "./parts/ListEntry.js";
 export {
   SideNav,
@@ -20,7 +21,7 @@ export {
   type SideNavItem,
   type SideNavTexts,
 } from "./parts/SideNav.js";
-export { ColumnHead, SectionTitle, ButtonRow, Card } from "./parts/Heading.js";
+export { ColumnHead, ListHead, SectionTitle, ButtonRow, Card } from "./parts/Heading.js";
 export {
   SaveBar,
   useDraft,

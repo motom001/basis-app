@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { Count, type CountKind } from "./Count.js";
+import { SearchField } from "./SearchField.js";
 
 /**
  * SideNav (after Ablago's Werkbank bar, #354, #1287): the views of an area in the left column. A
@@ -90,7 +91,6 @@ export function SideNav({
     setClosed(next);
     onFold?.(next);
   };
-  const searchId = useId();
   const navId = useId();
   const simple = (text: string) =>
     text
@@ -114,27 +114,12 @@ export function SideNav({
     .filter((group) => group.items.length > 0);
   return (
     <nav className="ba-sidenav" aria-label={texts.label}>
-      <label className="ba-sidenav__search" htmlFor={searchId}>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-          <circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <path
-            d="M10.5 10.5 14 14"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-        </svg>
-        <span className="ba-sr">{texts.search}</span>
-        <input
-          id={searchId}
-          type="search"
-          placeholder={texts.search}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.currentTarget.value);
-          }}
-        />
-      </label>
+      <SearchField
+        className="ba-sidenav__search"
+        label={texts.search}
+        value={query}
+        onChange={setQuery}
+      />
       {shown.length === 0 && <p className="ba-sidenav__nothing">{texts.nothing}</p>}
       {shown.map((group, index) => (
         <div className="ba-sidenav__group" key={group.title ?? `top-${String(index)}`}>

@@ -27,6 +27,32 @@ export function ColumnHead({
   );
 }
 
+/**
+ * The head of a list column, as in Ablago's "Users" (#172): the title with a compact action on the
+ * same line ("+ User"), a short lead below. Search and filters follow under it.
+ */
+export function ListHead({
+  title,
+  action,
+  lead,
+  id,
+}: {
+  readonly title: ReactNode;
+  readonly action?: ReactNode;
+  readonly lead?: ReactNode;
+  readonly id?: string;
+}) {
+  return (
+    <header className="ba-list-head">
+      <div className="ba-list-head__row">
+        <h2 id={id}>{title}</h2>
+        {action}
+      </div>
+      {lead && <p className="ba-list-head__lead">{lead}</p>}
+    </header>
+  );
+}
+
 /** A section title in small capitals ("INSTALLED") with an action on the right ("Update all (5)"). */
 export function SectionTitle({
   id,
