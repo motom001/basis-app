@@ -37,6 +37,7 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
           role: String(r.role),
           locked: r.locked === 1,
           locale: r.locale == null ? null : String(r.locale),
+          lastSignInAt: r.last_signin_at == null ? null : Number(r.last_signin_at),
           createdAt: Number(r.created_at),
           updatedAt: Number(r.updated_at),
         }
@@ -70,7 +71,7 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
       } catch (error) {
         conflict(error);
       }
-      return { ...input, email, createdAt: now, updatedAt: now };
+      return { ...input, email, lastSignInAt: null, createdAt: now, updatedAt: now };
     },
     async get(id) {
       return row(db.prepare("SELECT * FROM accounts WHERE id = ?").get(id));
@@ -96,8 +97,18 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
       next.email = normalizeEmail(next.email);
       try {
         db.prepare(
-          `UPDATE accounts SET email = ?, name = ?, role = ?, locked = ?, locale = ?, updated_at = ? WHERE id = ?`,
-        ).run(next.email, next.name, next.role, next.locked ? 1 : 0, next.locale, now, id);
+          `UPDATE accounts SET email = ?, name = ?, role = ?, locked = ?, locale = ?, last_signin_at = ?, updated_at = ?
+           WHERE id = ?`,
+        ).run(
+          next.email,
+          next.name,
+          next.role,
+          next.locked ? 1 : 0,
+          next.locale,
+          next.lastSignInAt,
+          now,
+          id,
+        );
       } catch (error) {
         conflict(error);
       }

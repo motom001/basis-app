@@ -19,13 +19,17 @@ export interface Account {
   locked: boolean;
   /** Preferred language of the pages, for example `de` or `en`; null follows the browser. */
   locale: string | null;
+  /** Last successful sign-in; null if the account was never used (then it may still be deleted). */
+  lastSignInAt: number | null;
   /** Milliseconds since 1970. */
   createdAt: number;
   updatedAt: number;
 }
 
-export type NewAccount = Omit<Account, "createdAt" | "updatedAt">;
-export type AccountPatch = Partial<Pick<Account, "email" | "name" | "role" | "locked" | "locale">>;
+export type NewAccount = Omit<Account, "createdAt" | "updatedAt" | "lastSignInAt">;
+export type AccountPatch = Partial<
+  Pick<Account, "email" | "name" | "role" | "locked" | "locale" | "lastSignInAt">
+>;
 
 export interface AccountRepo {
   /** Throws `StoreConflict` when the e-mail address is taken. */

@@ -23,6 +23,7 @@ export function memoryStore(): Store {
       const account: Account = {
         ...input,
         email: normalizeEmail(input.email),
+        lastSignInAt: null,
         createdAt: now,
         updatedAt: now,
       };

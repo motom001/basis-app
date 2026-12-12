@@ -17,6 +17,13 @@ export {
   normalizeEmail,
 } from "./store/types.js";
 export { type Clock, systemClock } from "./clock.js";
-export { AuditLog, Forbidden } from "./log/audit.js";
+export { AuditLog } from "./log/audit.js";
+export { Forbidden, Refused, type RefusalCode } from "./errors.js";
+export {
+  Accounts,
+  type Actor,
+  type NewAccountInput,
+  type AccountChange,
+} from "./accounts/accounts.js";
 export { verifyChain } from "./log/chain.js";
 export { hashToken, newId, newToken, sameSecret } from "./secrets.js";

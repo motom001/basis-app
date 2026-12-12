@@ -30,4 +30,6 @@ export const MIGRATIONS: readonly string[] = [
    ) STRICT;
    CREATE INDEX log_actor ON log (actor, seq);
    CREATE INDEX log_at ON log (at);`,
+  // 3: last sign-in, to tell used accounts from invitations
+  `ALTER TABLE accounts ADD COLUMN last_signin_at INTEGER;`,
 ];
