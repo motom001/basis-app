@@ -30,12 +30,12 @@ export {
 } from "./recycle-bin/repo.js";
 export { RECYCLE_BIN_MIGRATION, sqliteRecycleBinRepo } from "./recycle-bin/sqlite.js";
 export { recycleBinRoutes, type RecycleBinRoutesOptions } from "./recycle-bin/routes.js";
-export { memorySettings } from "./recycle-bin/settings.js";
+export { memorySettings as memoryRecycleBinSettings } from "./recycle-bin/settings.js";
 export { text as recycleBinText, texts as recycleBinTexts } from "./recycle-bin/texts.js";
 export {
   RecycleBinError,
-  type Actor,
-  type Clock,
+  type Actor as RecycleBinActor,
+  type Clock as RecycleBinClock,
   type ItemKind,
   type ItemRef,
   type LogPort,
