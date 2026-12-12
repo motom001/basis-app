@@ -203,7 +203,7 @@ describe("Encryption", () => {
       role: "admin",
     });
     const factor = new SecondFactor(store, log, () => now, e.key, "Demo");
-    const actor: Actor = { account: ada, via: "session", viaId: null };
+    const actor: Actor = { account: ada, via: "session", viaId: null, fresh: true };
     const setup = await factor.begin(actor);
     const secret = fromBase32(setup.secret.replace(/ /gu, ""));
     await factor.confirm(actor, totp(secret, stepAt(now)));

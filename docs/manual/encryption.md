@@ -53,6 +53,8 @@ If the change stops halfway (power cut), nothing is lost: every value can be rea
 
 ## Emergency sheet
 
+Creating the key, downloading the sheet, changing the key and allowing the emergency code from the internet each need a fresh sign-in: if yours is older, the app asks you to confirm it first.
+
 **Download emergency sheet** creates a PDF of one A4 page in **your language** with:
 
 1. the **key** in groups of four for typing, with a line naming easily confused characters (`0` and `O`, `l`, `I` and `1`, `-` and `_`),

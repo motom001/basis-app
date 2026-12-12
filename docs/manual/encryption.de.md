@@ -53,6 +53,8 @@ Bricht der Wechsel mittendrin ab (Stromausfall), geht nichts verloren: Jeder Wer
 
 ## Notfallblatt
 
+Schlüssel anlegen, Notfallblatt herunterladen, Schlüssel wechseln und den Notfallcode aus dem Internet erlauben verlangen eine frische Anmeldung: Ist deine älter, bittet die App dich zuerst, sie zu bestätigen.
+
 **Notfallblatt herunterladen** erzeugt ein PDF mit einer Seite A4 in **deiner Sprache** mit:
 
 1. dem **Schlüssel** in Vierergruppen zum Abtippen, mit einer Zeile zu leicht verwechselbaren Zeichen (`0` und `O`, `l`, `I` und `1`, `-` und `_`),

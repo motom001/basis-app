@@ -151,7 +151,7 @@ describe("emergency code", () => {
   });
 
   it("sets a new password, ends the sessions, resets the second factor, and works once", async () => {
-    const actor: Actor = { account: ada, via: "session", viaId: null };
+    const actor: Actor = { account: ada, via: "session", viaId: null, fresh: true };
     const setup = await factor.begin(actor);
     await factor.confirm(actor, totp(fromBase32(setup.secret.replace(/ /gu, "")), stepAt(now)));
     await sessions.start(ada, { address: HOME, userAgent: "test" });
@@ -230,6 +230,11 @@ describe("emergency code", () => {
       emergency: { internet: false },
     });
     expect(status.notice).toMatch(/Notfallblatt/u);
+    const stale = (await routes(api("/sheet")))!;
+    expect(stale.status).toBe(403);
+    expect(await stale.json()).toMatchObject({ error: "freshSignIn" });
+    expect(await encryption.emergencySheetDownloaded()).toBe(false);
+    signedIn = { account: { ...ada, locale: "de" }, via: "session", viaId: null, fresh: true };
     const sheet = (await routes(api("/sheet")))!;
     expect(sheet.headers.get("content-type")).toBe("application/pdf");
     expect(sheet.headers.get("content-disposition")).toContain("notfallblatt.pdf");

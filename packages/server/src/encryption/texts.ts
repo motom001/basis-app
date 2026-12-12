@@ -8,6 +8,7 @@ const en = {
   // Errors of the routes
   signInRequired: "Please sign in.",
   adminsOnly: "Only people who may administer can do this.",
+  freshSignIn: "Please confirm your sign-in again first.",
   invalidJson: "The request is not valid JSON.",
   confirmChange: "Please confirm the key change.",
   // Key
@@ -108,6 +109,7 @@ export type TextKey = keyof typeof en;
 const de: Record<TextKey, string> = {
   signInRequired: "Bitte melde dich an.",
   adminsOnly: "Das dürfen nur Personen, die verwalten dürfen.",
+  freshSignIn: "Bitte bestätige zuerst deine Anmeldung noch einmal.",
   invalidJson: "Die Anfrage ist kein gültiges JSON.",
   confirmChange: "Bitte bestätige den Schlüsselwechsel.",
   keyExists: "Es gibt schon einen Schlüssel. Zum Austauschen gibt es „Schlüssel wechseln“.",

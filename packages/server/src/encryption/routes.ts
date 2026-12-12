@@ -1,5 +1,6 @@
 // From Ablago (motom001/dms), server/src/werkbank/verschluesselung.routen.ts and server/src/notfall/notfall.routen.ts.
-import { type Actor, isAdmin } from "../accounts/accounts.js";
+import { type Actor, isAdmin, requireFresh } from "../accounts/accounts.js";
+import { NotFresh } from "../errors.js";
 import { MIN_LENGTH } from "../signin/password-policy.js";
 import { type Safe, button, html, layout, notice } from "../pages/html.js";
 import type { EmergencyAccess, EmergencyAccount } from "./emergency.js";
@@ -84,6 +85,8 @@ export function encryptionRoutes(
     const actorId = actor.account?.id ?? null;
 
     try {
+      // The key, the sheet and the emergency setting open everything: only after a fresh sign-in (#42).
+      if (sub !== "") requireFresh(actor);
       if (sub === "") {
         return json({
           ...(await encryption.status(locale)),
@@ -117,6 +120,7 @@ export function encryptionRoutes(
       if (!options.emergency) return undefined;
       return json(await options.emergency.setInternet(actor, body.internet === true));
     } catch (e) {
+      if (e instanceof NotFresh) return error(403, "freshSignIn", locale);
       if (e instanceof EncryptionError) return error(e.status, e.key, locale, e.values);
       throw e;
     }
