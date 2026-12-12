@@ -108,6 +108,35 @@ createWorkbenchServer({ …, app: { name: "Demo", version: "1.2.0",
 
 `navFoot` on `<Workbench>` replaces the foot.
 
+## Designs
+
+![Designs](../../docs/screenshots/workbench/designs-de.png)
+
+Built in: automatic (follows the device), light, dark and high contrast; one design is the default, each person may choose their own. An own design has a base, a primary and a secondary colour; every other colour is derived and pushed lighter or darker until it is readable (WCAG 4.5:1, 7:1 in high contrast). The result overrides the `--ba-*` tokens of `@basis-app/ui`. Each design has a logo (PNG, JPEG, WebP or SVG up to 1 MB; SVG with scripts, events or outside references is refused), a wordmark (up to 30 characters) and own CSS (up to 50,000 characters, no `<`). `?design=standard` in the address loads the default design without own CSS.
+
+```ts
+// server: add the area, and let the Rights port name the signed-in person
+createAreaList({ areas: [...myAreas, DESIGNS_AREA] });
+createWorkbenchServer({ …, rights: { managedAreas, actor, person: async (r) => accountId(r) } });
+// <api>/designs… (area "designs"); /api/look and /api/look/logo/<id> for every page, not behind guard
+
+// browser, once for the whole app
+const look = useLook(lookApi());            // applies the person's design
+<BrandMark brand={look.look?.brand} name="Demo" />
+document.title = brandTitle(look.look?.brand, "Demo", pageTitle);
+
+// Workbench area "designs"
+const designs = useDesigns(designsApi());
+content={(area, id) => area === "designs" ? {
+  list: <DesignList state={designs} texts={texts} open={id} />,
+  page: id && <DesignEditor state={designs} id={id} texts={texts} appName="Demo"
+    restore={() => void look.reload()} go={(to) => navigate(`/workbench/designs/${to ?? ""}`)} />,
+} : …}
+
+// account page
+<MyDesign look={look.look} choose={look.choose} texts={texts} />
+```
+
 ## In the browser
 
 ```tsx

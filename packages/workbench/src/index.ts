@@ -95,6 +95,45 @@ export {
 } from "./web/Customise.js";
 export { manualHref, safeLink, type HelpInfo, type HelpMode } from "./help.js";
 export { WorkbenchFoot, HelpSetting, helpApi } from "./web/Foot.js";
+export {
+  BASES,
+  BRAND,
+  BUILT_IN_DESIGNS,
+  DESIGNS,
+  DESIGNS_AREA,
+  contrast,
+  designCss,
+  isColour,
+  mix,
+  palette,
+  readable,
+  type Base,
+  type Brand,
+  type Design,
+  type DesignInput,
+  type DesignSummary,
+} from "./designs.js";
+export {
+  applyDesign,
+  rescue,
+  lookApi,
+  useLook,
+  BrandMark,
+  brandTitle,
+  designsApi,
+  useDesigns,
+  designName,
+  Swatches,
+  DesignList,
+  DesignEditor,
+  MyDesign,
+  DesignRequestError,
+  type Look,
+  type LookApi,
+  type DesignsApi,
+  type DesignsState,
+  type DesignListAnswer,
+} from "./web/Designs.js";
 export { HealthPage, type HealthPageProps } from "./health/HealthPage.js";
 export {
   sustainedHigh,

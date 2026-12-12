@@ -17,6 +17,7 @@ describe("area list", () => {
       "accounts",
       "data",
       "settings",
+      "settings",
       "maintenance",
       "maintenance",
     ]);
