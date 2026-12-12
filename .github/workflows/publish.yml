@@ -4,11 +4,24 @@ name: Publish
 # Runs after each push to main that changes a package.json; a version bump is the release.
 # Authentication: npm trusted publishing (OIDC) once it is set up for the package on npmjs.com.
 # Until then (first publish of a new package) the secret NPM_TOKEN is used; delete it afterwards.
+#
+# Channel next: once a night, every package that changed on main since its last next (or stable) release
+# is published as <next patch>-next.<date and time> with the npm tag "next". Nothing changed, nothing is published.
+# One bundled release a night instead of one per merge keeps npm and the runners calm.
+# Both jobs live in this file because npm trusted publishing trusts this one workflow file.
 on:
   push:
     branches: [main]
     paths: ["packages/*/package.json"]
+  schedule:
+    - cron: "23 2 * * *"
   workflow_dispatch:
+    inputs:
+      channel:
+        description: What to publish.
+        type: choice
+        options: [stable, next]
+        default: stable
 
 permissions:
   contents: read
@@ -20,6 +33,7 @@ concurrency:
 jobs:
   publish:
     name: Publish new versions to npm
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' && inputs.channel == 'stable'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -53,4 +67,61 @@ jobs:
               echo "Publishing ${name}@${version}"
               npm publish --workspace "$dir" --access public --provenance
             fi
+          done
+
+  next:
+    name: Nightly next
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && inputs.channel == 'next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Which packages changed
+        id: changed
+        run: |
+          changed=""
+          for dir in packages/*/; do
+            dir=${dir%/}
+            name=$(node -p "require('./$dir/package.json').name")
+            if [ "$(node -p "require('./$dir/package.json').private === true")" = "true" ]; then continue; fi
+            # The commit of the last release: next if there is one, else the stable one (npm keeps gitHead).
+            since=$(npm view "$name@next" gitHead 2>/dev/null || true)
+            [ -n "$since" ] || since=$(npm view "$name" gitHead 2>/dev/null || true)
+            if [ -z "$since" ] || ! git cat-file -e "$since^{commit}" 2>/dev/null; then
+              echo "$name: no earlier release found, publishing"
+            elif [ -z "$(git log --format=%H "$since..HEAD" -- "$dir")" ]; then
+              echo "$name: unchanged since $since"
+              continue
+            else
+              echo "$name: changed since $since"
+            fi
+            changed="$changed $dir"
+          done
+          echo "dirs=${changed# }" >> "$GITHUB_OUTPUT"
+      - if: steps.changed.outputs.dirs != ''
+        run: npm ci
+      - if: steps.changed.outputs.dirs != ''
+        run: npm run check
+      - name: Publish to next
+        if: steps.changed.outputs.dirs != ''
+        env:
+          DIRS: ${{ steps.changed.outputs.dirs }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          stamp=$(date -u +%Y%m%d%H%M)
+          for dir in $DIRS; do
+            # 1.2.3 becomes 1.2.4-next.202701310223, so that it sorts above the stable release it builds on.
+            version=$(node -p "const [a,b,c]=require('./$dir/package.json').version.split('-')[0].split('.').map(Number); [a,b,c+1].join('.')")
+            npm version "$version-next.$stamp" --workspace "$dir" --no-git-tag-version
+            npm publish --workspace "$dir" --access public --provenance --tag next
           done
