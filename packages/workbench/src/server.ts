@@ -105,3 +105,11 @@ export {
   type LicencePolicy,
   type VersionsAnswer,
 } from "./versions/versions.js";
+export {
+  createErrorsServer,
+  type ErrorsServer,
+  type ErrorsServerOptions,
+  type ErrorsCard,
+} from "./errors/server.js";
+export { memoryErrorStore, sqliteErrorStore, type ErrorStore } from "./errors/store.js";
+export type { ErrorGroup, ErrorInput } from "./errors/errors.js";

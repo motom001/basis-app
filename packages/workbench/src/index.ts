@@ -141,3 +141,21 @@ export {
   type LicenceProblem,
   type VersionsAnswer,
 } from "./versions/versions.js";
+export {
+  ErrorList,
+  ErrorDetail,
+  ErrorsLead,
+  type ErrorListProps,
+  type ErrorDetailProps,
+} from "./errors/ErrorsPage.js";
+export { installErrorReporter, type Reporter, type ReporterOptions } from "./errors/reporter.js";
+export {
+  scrub,
+  fingerprint,
+  githubIssueUrl,
+  errorIssue,
+  type ErrorGroup,
+  type ErrorInput,
+  type ErrorSource,
+  type IssueDraft,
+} from "./errors/errors.js";
