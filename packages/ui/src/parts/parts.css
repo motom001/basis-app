@@ -830,3 +830,49 @@ a.ba-sidenav__part[aria-current] {
   color: var(--ba-muted);
   font-style: italic;
 }
+
+/* Connection bar (#153, #154, after Ablago's erreichbar.tsx): fixed at the top, red while the app
+   is unreachable, green once it is back, blue for a new version. */
+.ba-connection-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--ba-layer-tour);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  color: var(--ba-ink);
+  font-family: var(--ba-font);
+  font-size: 0.875rem;
+  border-bottom: 1px solid currentColor;
+}
+.ba-connection-bar p {
+  flex: 1 1 24rem;
+  margin: 0;
+}
+.ba-connection-bar--down {
+  color: var(--ba-bad);
+  background: var(--ba-bad-soft);
+}
+.ba-connection-bar--back {
+  color: var(--ba-good);
+  background: var(--ba-good-soft);
+}
+.ba-connection-bar--new {
+  color: var(--ba-accent);
+  background: var(--ba-accent-soft);
+}
+.ba-connection-bar p,
+.ba-connection-bar strong {
+  color: var(--ba-ink);
+}
+.ba-connection-bar__count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ba-connection-bar__buttons {
+  display: inline-flex;
+  gap: 8px;
+}

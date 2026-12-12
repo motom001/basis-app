@@ -61,6 +61,8 @@ describe("maintenance mode (#36)", () => {
     await maintenance.switchOn({ text: "Restore", end: "2026-10-29T12:00:00Z" }, admin, "s-admin");
     expect(maintenance.state.stage).toBe("announced");
     expect(maintenance.status()).toEqual({
+      state: "running",
+      version: null,
       maintenance: "announced",
       start: "2026-10-29T10:30:00.000Z",
       end: "2026-10-29T12:00:00.000Z",
@@ -391,6 +393,8 @@ describe("maintenance routes", () => {
     let r = await call("GET", "/api/status");
     expect(r?.status).toBe(200);
     expect(await r!.json()).toEqual({
+      state: "running",
+      version: null,
       maintenance: "off",
       start: null,
       end: null,
