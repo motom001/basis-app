@@ -46,6 +46,7 @@ The component uses the React API. Preact apps alias `react` to `preact/compat`.
 | `EntryList`, `ListEntry`                          | the list in the middle: "Name · id", tag, quiet line, chosen with an accent bar                                   |
 | `SideNav`                                         | views of an area: search, groups with titles, counts, steps, hints, foldable parts, a note and a foot             |
 | `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card` | heads with over-line, small-capital section titles with an action, button rows, quiet cards                       |
+| `SaveBar`, `useDraft`                             | the bar at the foot of every form: "… delete", "Unsaved changes", discard, main button naming the item, Esc       |
 
 ## Web pages
 
