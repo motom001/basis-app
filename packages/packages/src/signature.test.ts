@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { readPublicKey, readSignature, signatureFiles, verifySignature } from "./signature.js";
 import { bytes, signatureFile, testKey } from "./test-support.js";

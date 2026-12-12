@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { Catalogues, CREATED_KEY, SOURCES_KEY } from "./catalogues.js";
 import { PackageError } from "./errors.js";

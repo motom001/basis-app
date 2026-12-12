@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { readCatalogue } from "./catalogue.js";
 import { demoCatalogue } from "./test-support.js";
