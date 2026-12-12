@@ -127,6 +127,31 @@ export {
 } from "./services/store.js";
 export type { Call, KeptCall, ServicesAnswer } from "./services/services.js";
 export {
+  createVersionsServer,
+  installedVersion,
+  readRuntime,
+  type VersionsServer,
+  type VersionsServerOptions,
+} from "./versions/server.js";
+export { checkForUpdates, fetchJson, type FetchJson } from "./versions/check.js";
+export {
+  checkLicences,
+  componentsFromCsv,
+  componentsToCsv,
+  type BuildInfo,
+  type Component,
+  type LicencePolicy,
+  type VersionsAnswer,
+} from "./versions/versions.js";
+export {
+  createErrorsServer,
+  type ErrorsServer,
+  type ErrorsServerOptions,
+  type ErrorsCard,
+} from "./errors/server.js";
+export { memoryErrorStore, sqliteErrorStore, type ErrorStore } from "./errors/store.js";
+export type { ErrorGroup, ErrorInput } from "./errors/errors.js";
+export {
   LANGUAGES,
   LANGUAGES_AREA,
   SOURCE_LANGUAGE,

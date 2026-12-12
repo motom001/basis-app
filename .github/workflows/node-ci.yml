@@ -1,0 +1,153 @@
+name: Node CI
+
+# Reusable CI for a Node repository of the family (basis-app, Ablago, DomusVox, laserlog, CustosHome).
+# An app calls it from its own workflow and requires only the check "CI / Gate" in its ruleset:
+#
+#   on:
+#     pull_request:
+#       types: [opened, synchronize, reopened, ready_for_review, labeled]
+#     push:
+#       branches: [main]
+#   permissions:
+#     contents: read
+#     pull-requests: read
+#   concurrency:
+#     group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+#     cancel-in-progress: true
+#   jobs:
+#     ci:
+#       name: CI
+#       uses: motom001/basis-app/.github/workflows/node-ci.yml@main
+#       with:
+#         slow-command: npm run e2e   # optional
+#
+# Jobs:
+#   Changes  finds out whether anything besides docs changed (input "ignore").
+#   Check    runs the fast checks ("command") when code changed.
+#   Slow     runs "slow-command" (browser engines, benchmarks, journeys, preview images) when code changed
+#            and the pull request is ready, carries the label "preview", or on main. Drafts skip it.
+#   Gate     always reports. A skipped job counts as passed, a failed or cancelled one fails the gate.
+#            This is the one check a ruleset requires, so docs-only pull requests never wait forever.
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: Node version for setup-node.
+        type: string
+        default: "22"
+      command:
+        description: The fast checks, run on every push that changes code.
+        type: string
+        default: npm run check
+      slow-command:
+        description: Slow checks, run only when ready, on main or with the label "preview". Empty for none.
+        type: string
+        default: ""
+      ignore:
+        description: Extended regular expression of paths that are not code (docs-only changes skip the checks).
+        type: string
+        default: '(\.md$|^docs/|^\.github/labels\.yml$)'
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          IGNORE: ${{ inputs.ignore }}
+        run: |
+          code=true
+          case "$EVENT" in
+            pull_request | pull_request_target)
+              files=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename')
+              ;;
+            push)
+              files=""
+              if [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+                # The comparison lists at most 300 files; with that many, everything is checked.
+                files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq 'if (.files | length) < 300 then .files[].filename else empty end')
+              fi
+              ;;
+            *) files="" ;;
+          esac
+          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -Evq "$IGNORE"; then
+            code=false
+          fi
+          echo "Code changed: $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Check
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+      - run: npm ci
+      - env:
+          COMMAND: ${{ inputs.command }}
+        run: eval "$COMMAND"
+
+  slow:
+    name: Slow checks
+    needs: changes
+    if: >-
+      inputs.slow-command != '' && needs.changes.outputs.code == 'true' &&
+      (github.event_name != 'pull_request' || !github.event.pull_request.draft ||
+      contains(github.event.pull_request.labels.*.name, 'preview'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+      - run: npm ci
+      - env:
+          COMMAND: ${{ inputs.slow-command }}
+        run: eval "$COMMAND"
+
+  gate:
+    name: Gate
+    needs: [changes, check, slow]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *) echo "A job ended with: $result" >&2; exit 1 ;;
+            esac
+          done

@@ -1,5 +1,7 @@
 import { healthEn } from "../health/texts.js";
 import { servicesEn } from "../services/texts.js";
+import { versionsEn } from "../versions/texts.js";
+import { errorsEn } from "../errors/texts.js";
 
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
 export const en = {
@@ -292,4 +294,6 @@ export const en = {
   "workbench.languages.mine.saved": "Saved. Reload the page to see everything in this language.",
   ...healthEn,
   ...servicesEn,
+  ...versionsEn,
+  ...errorsEn,
 } as const;

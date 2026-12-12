@@ -46,3 +46,15 @@ export {
   builtInKindChecks,
   type Anchor,
 } from "./kinds.js";
+export {
+  buildCode,
+  builtFiles,
+  codePackages,
+  unpublished,
+  wasiSdk,
+  wasiSdkScript,
+  BUILD_SCRIPT,
+  DATA_FOLDER,
+  type CodeBuildOptions,
+  type CodeBuildResult,
+} from "./build-code.js";

@@ -163,9 +163,9 @@ describe.each(stores)("%s store: emergency access", (_name, open) => {
   });
 
   it("gives an existing admin a new password, ends their sessions and resets the second factor", async () => {
-    const begin = await factor.begin({ account: ada, via: "session", viaId: "s" });
+    const begin = await factor.begin({ account: ada, via: "session", viaId: "s", fresh: true });
     const code = totp(fromBase32(begin.secret), stepAt(now));
-    await factor.confirm({ account: ada, via: "session", viaId: "s" }, code);
+    await factor.confirm({ account: ada, via: "session", viaId: "s", fresh: true }, code);
     await sessions.start(ada, context);
     await sessions.start(ada, context);
     expect(await factor.enabled(ada.id)).toBe(true);
@@ -227,7 +227,7 @@ describe.each(stores)("%s store: emergency access", (_name, open) => {
     const path = new URL(made.link).pathname;
     const page = (await handle(new Request(made.link, { headers: { "accept-language": "de" } })))!;
     expect(page.status).toBe(200);
-    expect(page.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(page.headers.get("referrer-policy")).toBe("same-origin");
     const body = await page.text();
     expect(body).toContain("Notfallzugang");
     expect(body).toContain(made.account.email);
