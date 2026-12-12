@@ -60,6 +60,8 @@ export default defineConfig({
           include: ["examples/demo/src/**/*.test.ts"],
         },
       },
+      // The showcase brings its own config: sources of the packages, stand-ins for node:*.
+      "examples/showcase/vite.config.ts",
     ],
   },
 });

@@ -22,6 +22,10 @@
       "types": "./dist/server.d.ts",
       "import": "./dist/server.js"
     },
+    "./demo": {
+      "types": "./dist/demo.d.ts",
+      "import": "./dist/demo.js"
+    },
     "./workbench.css": "./src/web/workbench.css",
     "./health.css": "./src/health/health.css",
     "./services.css": "./src/services/services.css",

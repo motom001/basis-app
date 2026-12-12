@@ -1,0 +1,159 @@
+/* The showcase's own bar and pages (#166); everything else comes from the packages' CSS. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--ba-ground);
+  color: var(--ba-ink);
+  font-family: var(--ba-font);
+}
+
+.showcase {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.showcase-main {
+  flex: 1;
+  min-height: 0;
+}
+
+.showcase-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  background: var(--ba-deep);
+  color: var(--ba-deep-ink);
+  flex-wrap: wrap;
+}
+
+.showcase-bar a,
+.showcase-bar button {
+  color: var(--ba-deep-ink);
+}
+
+.showcase-bar__brand {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.showcase-bar__note {
+  flex: 1;
+  margin: 0;
+  color: var(--ba-deep-muted);
+  font-size: 0.875rem;
+  min-width: 12rem;
+}
+
+.showcase-bar__links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.875rem;
+}
+
+.showcase-bar__langs {
+  display: inline-flex;
+  border: 1px solid var(--ba-deep-muted);
+  border-radius: var(--ba-radius);
+  overflow: hidden;
+}
+
+.showcase-bar__lang,
+.showcase-bar__restart {
+  font: inherit;
+  background: transparent;
+  border: 0;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.showcase-bar__lang[aria-pressed="true"] {
+  background: var(--ba-deep-ink);
+  color: var(--ba-deep);
+}
+
+.showcase-bar__restart {
+  border: 1px solid var(--ba-deep-muted);
+  border-radius: var(--ba-radius);
+}
+
+.showcase-actions {
+  margin: 0 0 12px;
+}
+
+.showcase-quiet {
+  color: var(--ba-muted);
+}
+
+.showcase-pick {
+  padding: 24px 0;
+}
+
+.showcase-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.showcase-blocks section {
+  margin: 0 0 28px;
+}
+
+.showcase-blocks > section:first-of-type {
+  margin-top: 20px;
+}
+
+.showcase-blocks .ba-notice {
+  margin: 0 0 8px;
+}
+
+.showcase-form {
+  display: grid;
+  gap: 14px;
+  max-width: 34rem;
+}
+
+.showcase-field {
+  display: grid;
+  gap: 4px;
+}
+
+.showcase-field span {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.showcase-field input,
+.showcase-field select {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+}
+
+@media (max-width: 767px) {
+  .showcase-bar__note {
+    display: none;
+  }
+  .showcase-bar {
+    gap: 8px;
+    padding: 6px 10px;
+  }
+  .showcase-bar__links {
+    gap: 10px;
+  }
+  /* On the phone only what is needed here: language and start again. */
+  .showcase-bar__links a {
+    display: none;
+  }
+}

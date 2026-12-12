@@ -1,0 +1,237 @@
+/**
+ * The building blocks of `@basis-app/ui` on one page (#166), plus the status banners, the error
+ * reporter and tours, each with something to try.
+ */
+import { useState } from "react";
+import {
+  Button,
+  ButtonRow,
+  Card,
+  Count,
+  Disclosure,
+  Facts,
+  Notice,
+  SaveBar,
+  SAVE_BAR_TEXTS_DE,
+  SAVE_BAR_TEXTS_EN,
+  SectionTitle,
+  Tag,
+  useDraft,
+  type Reachability,
+} from "@basis-app/ui";
+import { PageHead, anchor, useWorkbench, type Discover, type Texts } from "@basis-app/workbench";
+
+/** The server's side of the status banners, played from this page. */
+export interface StatusPlay {
+  down(): void;
+  up(): void;
+  newVersion(): void;
+  /** "Reload page" after a new version: back to the version the page has. */
+  reload(): void;
+}
+
+const HOUSE = "basis-app-showcase:showcase.house";
+
+export function BuildingBlocks({
+  texts,
+  status,
+  reachability,
+  discover,
+  toursHref,
+}: {
+  readonly texts: Texts;
+  readonly status: StatusPlay;
+  readonly reachability: Reachability;
+  readonly discover: Discover;
+  readonly toursHref: string;
+}) {
+  const t = texts.t;
+  const { narrow } = useWorkbench();
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const de = texts.language.startsWith("de");
+
+  return (
+    <div className="showcase-blocks">
+      <PageHead title={t("showcase.blocks.title")} narrow={narrow} texts={texts}>
+        {t("showcase.blocks.lead")}
+      </PageHead>
+
+      <section>
+        <SectionTitle>{t("showcase.blocks.buttons")}</SectionTitle>
+        <ButtonRow>
+          <Button kind="primary">{t("showcase.blocks.primary")}</Button>
+          <Button>{t("showcase.blocks.normal")}</Button>
+          <Button kind="link">{t("showcase.blocks.quiet")}</Button>
+          <Button kind="danger">{t("showcase.blocks.danger")}</Button>
+          <Button
+            kind="create"
+            busy={busy}
+            busyText={t("showcase.blocks.busy")}
+            onClick={() => {
+              setBusy(true);
+              setTimeout(() => setBusy(false), 1500);
+            }}
+          >
+            {t("showcase.blocks.try-busy")}
+          </Button>
+        </ButtonRow>
+      </section>
+
+      <section>
+        <SectionTitle>{t("showcase.blocks.notices")}</SectionTitle>
+        <Notice tone="good">{t("showcase.blocks.notice.good")}</Notice>
+        <Notice tone="info">{t("showcase.blocks.notice.info")}</Notice>
+        <Notice tone="warn">{t("showcase.blocks.notice.warn")}</Notice>
+        <Notice tone="bad">{t("showcase.blocks.notice.bad")}</Notice>
+      </section>
+
+      <section>
+        <SectionTitle>{t("showcase.blocks.tags")}</SectionTitle>
+        <p className="showcase-row">
+          <Tag tone="good" dot>
+            online
+          </Tag>
+          <Tag tone="warn">beta</Tag>
+          <Tag tone="bad">offline</Tag>
+          <Tag tone="info">{t("showcase.blocks.new")}</Tag>
+          <Tag>v1.4.0</Tag>
+          <span>
+            <Count value={12} />
+          </span>
+          <span>
+            <Count value={3} kind="waiting" />
+          </span>
+          <span>
+            <Count value={1} kind="warning" />
+          </span>
+        </p>
+      </section>
+
+      <section>
+        <SectionTitle>{t("showcase.blocks.facts")}</SectionTitle>
+        <Card>
+          <Facts
+            rows={[
+              {
+                label: t("showcase.blocks.facts.house"),
+                value: localStorage.getItem(HOUSE) ?? "Demo house",
+              },
+              { label: t("showcase.blocks.facts.rooms"), value: 5 },
+              {
+                label: t("showcase.blocks.facts.since"),
+                value: new Date(Date.UTC(2026, 0, 15)).toLocaleDateString(texts.language),
+              },
+            ]}
+          />
+          <Disclosure open={open} onToggle={() => setOpen(!open)} controls="showcase-details">
+            {t("showcase.blocks.disclosure")}
+          </Disclosure>
+          {open && <p id="showcase-details">{t("showcase.blocks.disclosure.body")}</p>}
+        </Card>
+      </section>
+
+      <section {...anchor("blocks.save")}>
+        <SectionTitle>{t("showcase.blocks.save")}</SectionTitle>
+        <p className="showcase-quiet">{t("showcase.blocks.save.lead")}</p>
+        <HouseName texts={texts} de={de} />
+      </section>
+
+      <section {...anchor("blocks.status")}>
+        <SectionTitle>{t("showcase.blocks.status")}</SectionTitle>
+        <p className="showcase-quiet">{t("showcase.blocks.status.lead")}</p>
+        <ButtonRow>
+          <Button
+            onClick={() => {
+              status.down();
+              void reachability.check();
+            }}
+          >
+            {t("showcase.blocks.status.down")}
+          </Button>
+          <Button
+            onClick={() => {
+              status.up();
+              void reachability.check();
+            }}
+          >
+            {t("showcase.blocks.status.up")}
+          </Button>
+          <Button
+            onClick={() => {
+              status.newVersion();
+              void reachability.check();
+            }}
+          >
+            {t("showcase.blocks.status.version")}
+          </Button>
+        </ButtonRow>
+      </section>
+
+      <section>
+        <SectionTitle>{t("showcase.blocks.errors")}</SectionTitle>
+        <p className="showcase-quiet">{t("showcase.blocks.errors.lead")}</p>
+        <Button
+          kind="danger"
+          onClick={() => {
+            // Thrown outside React, like a bug in a click handler: the reporter catches it.
+            setTimeout(() => {
+              throw new TypeError("Showcase test error: rooms is undefined");
+            });
+          }}
+        >
+          {t("showcase.blocks.errors.throw")}
+        </Button>
+      </section>
+
+      <section>
+        <SectionTitle>{t("showcase.blocks.tips")}</SectionTitle>
+        <p className="showcase-quiet">{t("showcase.blocks.tips.lead")}</p>
+        <ButtonRow>
+          <Button kind="primary" onClick={() => discover.start("first_look")}>
+            {t("showcase.blocks.tips.start")}
+          </Button>
+          <a className="ba-button ba-button--secondary" href={toursHref}>
+            {t("showcase.blocks.tips.all")}
+          </a>
+        </ButtonRow>
+      </section>
+    </div>
+  );
+}
+
+function HouseName({ texts, de }: { readonly texts: Texts; readonly de: boolean }) {
+  const t = texts.t;
+  const [saved, setSaved] = useState(() => localStorage.getItem(HOUSE) ?? "Demo house");
+  const [name, setName] = useState(saved);
+  const [done, setDone] = useState(false);
+  const draft = useDraft(saved, name, { reset: () => setName(saved) });
+  return (
+    <form
+      className="showcase-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        localStorage.setItem(HOUSE, name);
+        setSaved(name);
+        setDone(true);
+      }}
+    >
+      <label className="showcase-field">
+        <span>{t("showcase.blocks.save.name")}</span>
+        <input
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setDone(false);
+          }}
+        />
+      </label>
+      {done && <Notice tone="good">{t("showcase.blocks.save.saved")}</Notice>}
+      <SaveBar
+        draft={draft}
+        texts={de ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN}
+        invalid={!name.trim()}
+      />
+    </form>
+  );
+}

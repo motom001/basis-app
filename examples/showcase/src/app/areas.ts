@@ -1,0 +1,37 @@
+/**
+ * The showcase's areas (#166): one of its own ("rooms"), a page of building blocks, and the
+ * Workbench's standard areas an app takes over as they are.
+ */
+import {
+  createAreaList,
+  DESIGNS_AREA,
+  LANGUAGES_AREA,
+  REGION_AREA,
+  TIPS_AREA,
+  TOURS_AREA,
+  type AreaDefinition,
+} from "@basis-app/workbench";
+
+export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
+  { path: "rooms", group: "home", middle: true, counter: "rooms", onTheGo: 1 },
+  { path: "blocks", group: "home", onTheGo: 2 },
+  { path: "packages", group: "build", middle: true, counter: "packages", onTheGo: 4 },
+  TOURS_AREA,
+  TIPS_AREA,
+  REGION_AREA,
+  LANGUAGES_AREA,
+  DESIGNS_AREA,
+  { path: "log", group: "maintenance", middle: true, onTheGo: 3 },
+  { path: "errors", group: "maintenance", middle: true, counter: "errors" },
+  { path: "versions", group: "maintenance" },
+  { path: "health", group: "maintenance" },
+  { path: "services", group: "maintenance" },
+];
+
+/** `base`: the path the site is served under, e.g. "/basis-app/". */
+export const showcaseAreas = (base: string) =>
+  createAreaList({
+    base: `${base}workbench`,
+    groups: ["home", "build", "settings", "maintenance"],
+    areas: SHOWCASE_AREAS,
+  });

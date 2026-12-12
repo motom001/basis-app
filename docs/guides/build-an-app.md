@@ -1,0 +1,247 @@
+# Build an app on basis-app
+
+This guide takes you from an empty app to one with the three-column frame, the Workbench, your own areas, the standard areas (log, versions, errors, tours, designs, region, languages), the status banners and, when you need them, accounts. Every step points at the working code of the [showcase](../../examples/showcase/README.md) and at the README of the package that explains the details.
+
+**English** · [Deutsch](build-an-app.de.md)
+
+Try the result first: <https://motom001.github.io/basis-app/> (runs in your browser, no server) or `docker run --rm -p 8080:8080 ghcr.io/motom001/basis-app-showcase:next`.
+
+All names and data below are made up.
+
+## The idea in three sentences
+
+1. **Packages, not a template.** Your app depends on `@basis-app/*` and gets fixes through new versions; nothing is copied ([README](../../README.md)).
+2. **Ports instead of a framework.** Every server part takes a Web `Request` and returns a `Response`; what it needs from your app (where to store, who may do what, the log) it gets through small interfaces, the ports ([ADR 0002](../adr/0002-workbench-from-ablago.md), section 3). Plain `node:http`, Fastify or a browser tab all work.
+3. **The same pages everywhere.** The browser parts are React components (Preact through `preact/compat`); people meet the same Workbench, save bar and connection bar in every app of the family.
+
+| Package                | Use it for                                                                                   | Details                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `@basis-app/ui`        | Design tokens, building blocks, the three-column frame, the connection bar                   | [README](../../packages/ui/README.md)                         |
+| `@basis-app/workbench` | The admin area: areas, overview, customise, designs, region, languages, log, versions, tours | [README](../../packages/workbench/README.md)                  |
+| `@basis-app/server`    | Accounts, sign-in, OAuth for AI connectors, rights, audit log, backup, maintenance           | [Guide](server.md), [README](../../packages/server/README.md) |
+| `@basis-app/packages`  | Packages from signed catalogues, the WebAssembly runner, registry tools                      | [README](../../packages/packages/README.md)                   |
+
+## 1. Install
+
+```sh
+npm install @basis-app/ui @basis-app/workbench react react-dom
+```
+
+Node 22 or later on the server. Versions come in three channels (`next`, `beta`, `latest`; see [CI and releases](ci.md)); `npm install @basis-app/workbench@next` gets the newest build of `main`.
+
+Load the styles once, at the start of your browser code:
+
+```ts
+import "@basis-app/ui/tokens.css";
+import "@basis-app/ui/parts.css";
+import "@basis-app/ui/three-columns.css";
+import "@basis-app/workbench/workbench.css";
+// one file per standard area you use: log.css, versions.css, errors.css, discover.css, …
+```
+
+Showcase: [`src/main.tsx`](../../examples/showcase/src/main.tsx).
+
+## 2. Areas and texts
+
+Every page of the Workbench is an **area**. Its path is also its id and the name of the right to manage it. List them once; the browser and the server read the same list.
+
+```ts
+import {
+  createAreaList,
+  DESIGNS_AREA,
+  REGION_AREA,
+  LANGUAGES_AREA,
+  TOURS_AREA,
+  TIPS_AREA,
+} from "@basis-app/workbench";
+
+export const areas = createAreaList({
+  groups: ["home", "build", "settings", "maintenance"], // "home" is your own group
+  areas: [
+    { path: "rooms", group: "home", middle: true, counter: "rooms", onTheGo: 1 },
+    TOURS_AREA,
+    TIPS_AREA,
+    REGION_AREA,
+    LANGUAGES_AREA,
+    DESIGNS_AREA,
+    { path: "log", group: "maintenance", middle: true },
+    { path: "versions", group: "maintenance" },
+  ],
+});
+```
+
+`middle: true` gives the area a list in the middle (three columns); without it the page takes the whole right side. The fields are explained in the [Workbench README](../../packages/workbench/README.md#areas).
+
+Texts come in German and English, always both. The Workbench brings its own words; you add the names of your areas and groups and the texts of your pages:
+
+```ts
+import { createTexts } from "@basis-app/workbench";
+
+const MY_TEXTS = {
+  en: {
+    "workbench.group.home": "Your home",
+    "workbench.area.rooms.name": "Rooms",
+    "workbench.area.rooms.when": "the rooms of the house",
+  },
+  de: {
+    "workbench.group.home": "Dein Zuhause",
+    "workbench.area.rooms.name": "Räume",
+    "workbench.area.rooms.when": "die Räume des Hauses",
+  },
+};
+const texts = createTexts("de", MY_TEXTS); // texts.t("workbench.area.rooms.name")
+```
+
+Write a test that both languages have the same keys. Showcase: [`areas.ts`](../../examples/showcase/src/app/areas.ts), [`texts.ts`](../../examples/showcase/src/app/texts.ts), [`server.test.ts`](../../examples/showcase/src/browser/server.test.ts).
+
+## 3. The server side
+
+The Workbench's server answers its own routes and guards yours. The order is always the same: the Workbench's routes, the guard, then your routes and the standard parts.
+
+```ts
+import {
+  createWorkbenchServer,
+  createLog,
+  createLogServer,
+  rule,
+} from "@basis-app/workbench/server";
+
+const log = createLog({ modules: ["rooms"] });
+const workbench = createWorkbenchServer({
+  areas,
+  rights: { managedAreas: async (request) => myAreasOf(request) }, // null = full admin, false = none
+  store: myStore, // port Store: get/set JSON, e.g. store.settings of @basis-app/server
+  logger: log.module("workbench"),
+  app: { name: "My app", version: "1.0.0", repository: "https://github.com/me/my-app" },
+  counters: { rooms: async () => (await rooms.list()).length },
+  overview: [
+    {
+      area: "rooms",
+      cards: async () => [{ id: "rooms", area: "rooms", title: { key: "my.rooms" }, value: 5 }],
+    },
+  ],
+  rules: [rule("*", "/api/rooms*", "rooms")], // every route of yours belongs to an area
+});
+const logServer = createLogServer({ log, store: myStore });
+
+export async function handle(request: Request): Promise<Response> {
+  const own = await workbench.handle(request); // /api/workbench/frame, /overview, /designs, /api/look …
+  if (own) return own;
+  const refused = await workbench.guard(request); // 401 / 403 before your code runs
+  if (refused) return refused;
+  return (await rooms.handle(request)) ?? (await logServer.handle(request)) ?? notFound();
+}
+```
+
+- **Rights** decide which areas a person sees and may open; a route without a rule is open to full admins only. In your tests, `unboundRoutes(workbench.rules, routes)` must be empty.
+- **Store** keeps settings, acceptances, designs, the region, own tours and tips. `memoryStore()` is enough for tests.
+- **Your own part** is the same shape: `Request` in, `Response` out, data through a port, each change written to the log. Showcase: [`rooms.ts`](../../examples/showcase/src/browser/rooms.ts), composition in [`server.ts`](../../examples/showcase/src/browser/server.ts).
+
+On Node, turn `node:http` requests into Web requests with `nodeListener` of `@basis-app/server` ([server guide](server.md#4-mount-the-routes)).
+
+## 4. The frame in the browser
+
+```tsx
+import {
+  Workbench,
+  useFrame,
+  fetchFrame,
+  parseLocation,
+  useOverview,
+  overviewApi,
+  Overview,
+} from "@basis-app/workbench";
+
+function Admin() {
+  const frame = useFrame(fetchFrame()); // rights and counts in one request
+  const overview = useOverview(overviewApi());
+  const location = parseLocation(areas, window.location.pathname, window.location.search);
+  return (
+    <Workbench
+      areas={areas}
+      texts={texts}
+      location={location}
+      frame={frame}
+      notices={overview.notices}
+      content={(area, id) => {
+        if (area === "overview") return { list: <Overview state={overview} texts={texts} /> };
+        if (area === "rooms")
+          return { list: <RoomList current={id} />, page: <RoomPage id={id} /> };
+        return null;
+      }}
+    />
+  );
+}
+```
+
+- The Workbench renders plain links. Your router decides how they open; the showcase changes the address without a reload ([`router.ts`](../../examples/showcase/src/app/router.ts)).
+- Below 768 px the Workbench shows one column at a time, like a phone's settings; nothing to do on your side.
+- The overview fills the middle and the right column, so it goes into `list`.
+
+Showcase: [`App.tsx`](../../examples/showcase/src/app/App.tsx).
+
+## 5. Your own pages
+
+Use the building blocks instead of your own markup, so your pages look like the rest in every design:
+
+- `PageHead` (over-line, title, "?" into the manual, lead), `ColumnHead`, `SectionTitle`
+- `EntryList` and `ListEntry` for the middle column, `Tag` and `Count` beside entries
+- `Notice` (good, info, warn, bad), `Facts`, `Disclosure`, `Card`, `Button` with `busy`
+- forms end with `SaveBar` and `useDraft`: it shows what changed, asks before something is lost, and Esc discards
+
+After adding or removing something, call `useWorkbench().reloadCounts()` so the count in the navigation follows. Mark places a tour may point at with `{...anchor("rooms.list")}`.
+
+Showcase: [`Rooms.tsx`](../../examples/showcase/src/app/Rooms.tsx), every block at once in [`Blocks.tsx`](../../examples/showcase/src/app/Blocks.tsx).
+
+## 6. The standard areas
+
+Each is a server part plus a page; add what your app needs. The README section explains the options.
+
+| Area                | Server                                        | Browser                                            | README section                                                       |
+| ------------------- | --------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
+| Overview, customise | `createWorkbenchServer` (`overview`, `setUp`) | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.md#overview)              |
+| Designs             | built in (`DESIGNS_AREA`)                     | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.md#designs)                |
+| Region              | built in (`REGION_AREA`)                      | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.md#region)                  |
+| Languages           | built in (`LANGUAGES_AREA`)                   | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.md#languages)            |
+| Log                 | `createLog`, `createLogServer`                | `useLog`, `LogList`, `LogDetail`                   | [Workbench README](../../packages/workbench/README.md)               |
+| Versions            | `createVersionsServer`                        | `VersionsPage`                                     | [Workbench README](../../packages/workbench/README.md)               |
+| Errors              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [Workbench README](../../packages/workbench/README.md)               |
+| Tours and tips      | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Tours and tips](../manual/tours-and-tips.md)                        |
+| System health       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health-65) |
+| Packages            | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [Packages README](../../packages/packages/README.md)                 |
+
+## 7. Status banners
+
+Every app answers `GET /api/status` and shows the connection bar: red while the server cannot be reached, green when it is back, blue when a new version runs.
+
+```tsx
+import { browserReachability, ConnectionBar, CONNECTION_BAR_TEXTS_DE } from "@basis-app/ui";
+
+const reachability = browserReachability({ clientVersion: "1.0.0" });
+<ConnectionBar reachability={reachability} appName="My app" texts={CONNECTION_BAR_TEXTS_DE} />;
+```
+
+The start page and the server side: [Start page, connection bar and new-version hint](status.md). Try it under "Building blocks" in the showcase.
+
+## 8. Accounts and sign-in
+
+When people sign in, `@basis-app/server` brings accounts, the second factor, passkeys, sessions, OAuth 2.1 for AI connectors, rights per tool and confirmation before a change. Its account pages plug into the Workbench (`MyAccount`). Step by step: [Add `@basis-app/server` to your app](server.md); a working app with a Docker image: [demo pantry](../../examples/demo/README.md).
+
+An app that keeps everything in the browser, like the showcase, needs none of this: pass a `Rights` port that makes the person full admin.
+
+## 9. Demo data and tests
+
+`@basis-app/workbench/demo` holds made-up answers of the demo house for every part (`DEMO_LOG`, `DEMO_VERSIONS`, `DEMO_HEALTH`, `demoPackagesFetcher()`, `demoAccountFetcher()` …). Use them in tests, screenshots and previews; never real addresses, names or keys.
+
+Test your server parts like any function: build a `Request`, check the `Response`. The showcase's tests run every route in the browser stand-in: [`server.test.ts`](../../examples/showcase/src/browser/server.test.ts).
+
+## 10. Run without a server
+
+Because the server parts only see ports, they also run in a browser tab. The showcase does exactly that: `fetch("/api/…")` is answered inside the tab, the store is `localStorage`, the log goes to the console. Use it for a demo, a preview of a pull request, or an app that never needs a server. What changes is one file: [`main.tsx`](../../examples/showcase/src/main.tsx) and the folder [`src/browser`](../../examples/showcase/src/browser).
+
+## Rules that hold for every app
+
+- English and German for every text a person sees; code and docs in English.
+- Never personal data: no real names, addresses, device IDs, tokens or keys, not even in screenshots.
+- What more than one app needs goes into basis-app as a package; never copy code between apps.
+- The full rules: [AGENTS.md](../../AGENTS.md).

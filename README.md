@@ -10,6 +10,12 @@ Each app solved the same things on its own: columns you can resize, buttons, col
 
 This is not a template repository. Nothing is copied; every app depends on the packages and gets updates through new versions.
 
+## See it, then build on it
+
+- **Showcase:** an app built on basis-app that runs entirely in your browser, with made-up data: <https://motom001.github.io/basis-app/>. Also as a Docker image: `docker run --rm -p 8080:8080 ghcr.io/motom001/basis-app-showcase:next`. More in [`examples/showcase`](examples/showcase/README.md).
+- **Manual:** [Build an app on basis-app](docs/guides/build-an-app.md), step by step from an empty app to the Workbench, your own areas and the standard ones.
+- **With accounts and an AI connector:** the [demo pantry](examples/demo/README.md), also as a Docker image.
+
 ## Packages
 
 | Package                | What it is                                                                                         | Status      |

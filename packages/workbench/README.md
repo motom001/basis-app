@@ -534,3 +534,16 @@ const measurement = createMeasurement(); // use measurement.fetch for API calls,
 | Desktop                                                         | Phone                                                                              |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | ![Timing panel](../../docs/screenshots/workbench/timing-de.png) | ![Timing panel on the phone](../../docs/screenshots/workbench/timing-phone-en.png) |
+
+## Demo data (#166)
+
+`@basis-app/workbench/demo` holds the made-up answers of the demo house the Workbench's own tests and screenshots use: `DEMO_AREAS`, `DEMO_LOG`, `DEMO_VERSIONS`, `DEMO_HEALTH`, `DEMO_SERVICES`, `DEMO_ERRORS`, the tours and tips, and fetchers that answer the routes of a part (`demoPackagesFetcher()`, `demoAccountFetcher()`). For an app's tests, screenshots and previews; no real data.
+
+```ts
+import { DEMO_HEALTH, demoPackagesFetcher } from "@basis-app/workbench/demo";
+
+<HealthPage texts={texts} fetcher={async () => Response.json(DEMO_HEALTH)} />;
+<PackageList view={usePackages({ fetcher: demoPackagesFetcher() })} texts={texts} hrefOf={…} />;
+```
+
+The [showcase](../../examples/showcase/README.md) runs the server parts in the browser with these answers where a real machine is needed; how to build an app on the Workbench: [Build an app on basis-app](../../docs/guides/build-an-app.md).
