@@ -332,6 +332,25 @@ export {
 export { apiKeyRoutes, type ApiKeyRoutesOptions } from "./api-keys/routes.js";
 export { text as apiKeyText, texts as apiKeyTexts, type ApiKeyTextKey } from "./api-keys/texts.js";
 export type { ApiKey, ApiKeyLevel, ApiKeyPatch, ApiKeyRepo } from "./store/types.js";
+// admin-mode (#43)
+export {
+  ADMIN_MODE_MINUTES,
+  AdminMode,
+  AdminModeRefused,
+  type AdminModeLog,
+  type AdminModeOptions,
+  type AdminModeStatus,
+  type OtherAdmin,
+  type SwitchOnHow,
+} from "./admin-mode/admin-mode.js";
+export { adminModeRoutes, type AdminModeRoutesOptions } from "./admin-mode/routes.js";
+export {
+  localeOf as adminModeLocaleOf,
+  text as adminModeText,
+  texts as adminModeTexts,
+  type Locale as AdminModeLocale,
+  type TextKey as AdminModeTextKey,
+} from "./admin-mode/texts.js";
 // encryption (#71)
 export {
   Encryption,

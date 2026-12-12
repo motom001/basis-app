@@ -38,6 +38,8 @@ Releases laufen automatisch in drei Kanälen:
 - `beta`: wöchentlich, der Release-PR wird automatisch gemergt, sobald seine Prüfungen grün sind,
 - `latest`: nach mindestens 7 Tagen ohne kritischen Fehler.
 
+Versionen und Änderungslisten entstehen aus den Commits: Feature-PRs **erhöhen keine Versionen** und ändern kein `CHANGELOG.md`; das macht der wöchentliche Release-PR (basis-app: `docs/guides/ci.de.md`, „Releases“).
+
 ## Niemals personenbezogene Daten
 
 Keine echten Adressen, Namen, Fotos, Grundrisse, Scans, Geräte-IDs, Tokens oder Schlüssel: nicht in Code, Issues, Bildschirmfotos, Beispielen oder Testdaten. Erfundene Daten verwenden (Ablagos Demodaten, DomusVox' Demohaus).
