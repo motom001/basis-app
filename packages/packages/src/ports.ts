@@ -1,0 +1,77 @@
+/**
+ * Ports (ADR 0002, section 3): everything the package manager needs from the app, and nothing else.
+ * The app passes them in; tests pass the fakes from `testing.ts`.
+ */
+
+/** Settings and package state. Values are plain JSON. Same idea as the `Store` of ADR 0001. */
+export interface Store {
+  get<T>(key: string): Promise<T | undefined>;
+  set<T>(key: string, value: T): Promise<void>;
+}
+
+/** Log fields: who did it comes from the request context of the app, the rest from here. */
+export type LogFields = Record<string, unknown>;
+
+export interface Logger {
+  debug(message: string, fields?: LogFields): void;
+  info(message: string, fields?: LogFields): void;
+  warn(message: string, fields?: LogFields): void;
+  error(message: string, fields?: LogFields): void;
+}
+
+/** `t(key, values)` in the language of the account; the package brings English and German. */
+export type Texts = (key: string, values?: Record<string, string | number>) => string;
+
+/** "May this account see or change area X?" Routes ask it; the package manager itself does not. */
+export interface Rights {
+  may(actor: Actor, area: string, action: "see" | "change"): boolean | Promise<boolean>;
+}
+
+/** A public key of the app's own project for its official catalogue. */
+export interface ProjectKey {
+  /** What the key is for: the CI signs with `signing`; `reserve` stays offline and replaces it. */
+  role: "signing" | "reserve";
+  /** Ed25519 public key as PEM (SPKI), as `openssl pkey -pubout` prints it. */
+  pem: string;
+  /** Test key: its private half is public. The preview warns. */
+  test?: boolean;
+}
+
+/** What the package manager knows about the app. The app must set it; there is no default. */
+export interface AppInfo {
+  /** Display name, e.g. "CustosHome". */
+  name: string;
+  /** The running version, `X.Y.Z`; other text (a development build) fits every range. */
+  version: string;
+  repository?: string;
+  manualUrl?: string;
+  sponsorUrl?: string;
+  /** Address of the official catalogue (`…/catalogue.json`). */
+  catalogueUrl: string;
+  /** Public keys for the official catalogue. Built into the app, never from settings. */
+  catalogueKeys: readonly ProjectKey[];
+  /** The app's own publisher id as a reversed domain, e.g. `app.ablago`. */
+  publisher: string;
+}
+
+/** Who acts: a person or a service account. */
+export interface Actor {
+  id: string;
+  /** For the log, e.g. an e-mail address or the name of a service account. */
+  name?: string;
+}
+
+/**
+ * Content kinds of the app (Ablago: folder types, views, numbering, automations). Filled in by the install issue;
+ * the catalogue only shows the summary per kind.
+ */
+export interface ContentKind {
+  /** Key in the manifest and in the catalogue's content summary, e.g. `folderTypes`. */
+  kind: string;
+  /** Text key of the name of the kind, e.g. "Folder types". */
+  label: string;
+}
+
+export interface Contents {
+  kinds(): readonly ContentKind[];
+}
