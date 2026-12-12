@@ -307,6 +307,61 @@ export {
   type RescueLink,
   type RescueOptions,
 } from "./rescue/rescue.js";
+export {
+  INVITE_MS as PASSWORD_INVITE_MS,
+  PasswordLinks,
+  QR_MS as PASSWORD_LINK_QR_MS,
+  RESET_MS as PASSWORD_RESET_MS,
+  type IssuedLink,
+  type LinkMail,
+  type LinkNotice,
+  type LinkPurpose,
+  type PasswordLinkOptions,
+} from "./signin/links.js";
+
+// api-keys (#45)
+export {
+  API_KEY_LEVELS,
+  API_KEY_PREFIX,
+  API_KEY_TOUCH_MS,
+  ApiKeyError,
+  ApiKeys,
+  MAX_API_KEYS,
+  apiKeyRefusal,
+  authenticateApiKey,
+  levelTitle as apiKeyLevelTitle,
+  noticeText as apiKeyNoticeText,
+  type ApiKeyAccess,
+  type ApiKeyChange,
+  type ApiKeyDenied,
+  type ApiKeyEventLog,
+  type ApiKeyNotice,
+  type ApiKeysOptions,
+  type NarrowTool,
+  type NewApiKeyInput,
+} from "./api-keys/api-keys.js";
+export { apiKeyRoutes, type ApiKeyRoutesOptions } from "./api-keys/routes.js";
+export { text as apiKeyText, texts as apiKeyTexts, type ApiKeyTextKey } from "./api-keys/texts.js";
+export type { ApiKey, ApiKeyLevel, ApiKeyPatch, ApiKeyRepo } from "./store/types.js";
+// admin-mode (#43)
+export {
+  ADMIN_MODE_MINUTES,
+  AdminMode,
+  AdminModeRefused,
+  type AdminModeLog,
+  type AdminModeOptions,
+  type AdminModeStatus,
+  type OtherAdmin,
+  type SwitchOnHow,
+} from "./admin-mode/admin-mode.js";
+export { adminModeRoutes, type AdminModeRoutesOptions } from "./admin-mode/routes.js";
+export {
+  localeOf as adminModeLocaleOf,
+  text as adminModeText,
+  texts as adminModeTexts,
+  type Locale as AdminModeLocale,
+  type TextKey as AdminModeTextKey,
+} from "./admin-mode/texts.js";
 // passkeys (#44)
 export {
   PASSKEYS_MAX,

@@ -1,5 +1,6 @@
 import { GENESIS, entryHash } from "../log/chain.js";
 import { type Clock, systemClock } from "../clock.js";
+import { memoryApiKeyRepo } from "./api-keys-memory.js";
 import { memoryAuthRepos } from "./memory-auth.js";
 import { memoryOAuthRepo } from "./oauth-memory.js";
 import { memoryPasskeyRepo } from "./passkeys-memory.js";
@@ -71,6 +72,7 @@ export function memoryStore(options: { clock?: Clock } = {}): Store {
       passwords.delete(id);
       auth.forget(id);
       oauth.forget(id);
+      apiKeys.forget(id);
       passkeys.forget(id);
       for (const x of [...sessions.values()]) if (x.accountId === id) sessions.delete(x.id);
       return accounts.delete(id);
@@ -183,6 +185,7 @@ export function memoryStore(options: { clock?: Clock } = {}): Store {
 
   const auth = memoryAuthRepos((id) => accounts.has(id));
   const oauth = memoryOAuthRepo((id) => accounts.has(id));
+  const apiKeys = memoryApiKeyRepo((id) => accounts.has(id));
   const passkeys = memoryPasskeyRepo((id) => accounts.has(id));
 
   return {
@@ -198,6 +201,7 @@ export function memoryStore(options: { clock?: Clock } = {}): Store {
     sessions: sessionRepo,
     passkeys: passkeys.repo,
     async close() {},
+    apiKeys: apiKeys.repo,
   };
 }
 

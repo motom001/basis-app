@@ -33,6 +33,10 @@ export type Decision = "allow" | "confirm" | "deny";
 /** The scopes of the connection a request came through; null for a person in their browser. */
 export interface Through {
   scopes: readonly string[];
+  /** The highest level, instead of the one from the scopes (API keys, #45). */
+  cap?: Level;
+  /** Only these tools; every other is denied (API keys of the level `tool`, #45). */
+  tools?: readonly string[];
 }
 
 export interface RightsOptions {
@@ -109,7 +113,9 @@ export class Rights {
   }): Promise<Decision> {
     const tool = this.tool(input.tool);
     let level = await this.levelOf(input.account, tool.name, input.through !== null);
-    if (input.through) level = lower(level, this.scopeCap(input.through.scopes));
+    if (input.through)
+      level = lower(level, input.through.cap ?? this.scopeCap(input.through.scopes));
+    if (input.through?.tools && !input.through.tools.includes(tool.name)) return "deny";
     if (tool.kind === "read") return rank(level) >= rank("read") ? "allow" : "deny";
     if (level === "write") return "allow";
     if (level === "confirm") return "confirm";

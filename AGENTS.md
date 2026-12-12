@@ -38,6 +38,8 @@ Releases run automatically in three channels:
 - `beta`: weekly, the release pull request is merged automatically once its checks pass,
 - `latest`: after at least 7 days without a critical bug.
 
+Versions and changelogs come from the commits: feature pull requests **do not bump versions** or edit `CHANGELOG.md`; the weekly release pull request does that (basis-app: `docs/guides/ci.md`, "Releases").
+
 ## Never personal data
 
 No real addresses, names, photos, floor plans, scans, device IDs, tokens or keys: not in code, issues, screenshots, examples or test data. Use made-up data (Ablago's demo files, DomusVox's demo house).

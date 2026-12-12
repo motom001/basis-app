@@ -127,6 +127,20 @@ export const MIGRATIONS: readonly string[] = [
    CREATE INDEX recycle_bin_batch ON recycle_bin (batch_id);
    CREATE INDEX recycle_bin_deleted_by ON recycle_bin (deleted_by);
    CREATE INDEX recycle_bin_expires ON recycle_bin (expires_at);`,
+  // 9: API keys (#45); only the SHA-256 hash of a key is kept, a key goes with its account
+  `CREATE TABLE api_keys (
+     id TEXT PRIMARY KEY,
+     account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     name TEXT NOT NULL,
+     prefix TEXT NOT NULL,
+     hash TEXT NOT NULL UNIQUE,
+     level TEXT NOT NULL,
+     tool TEXT,
+     expires_at INTEGER,
+     created_at INTEGER NOT NULL,
+     last_used_at INTEGER
+   ) STRICT;
+   CREATE INDEX api_keys_account ON api_keys (account_id);`,
   // 10: passkeys (#44); only public keys, an entry goes when its account goes
   `CREATE TABLE passkeys (
      id TEXT PRIMARY KEY,

@@ -2,7 +2,7 @@
 
 The package manager on the server, shared by Ablago, DomusVox, laserlog and CustosHome (ADR 0002). Its pages live in `@basis-app/workbench`.
 
-It holds signed catalogues, their sources and the publisher rules, install, update and remove with a preview, the WebAssembly runner, the offline bundle and the registry tools.
+It holds signed catalogues, their sources and the publisher rules, install, update and remove with a preview, the update check, the WebAssembly runner, the offline bundle and the registry tools.
 
 ```ts
 import { Catalogues, packageTexts } from "@basis-app/packages";
@@ -82,6 +82,21 @@ const result = await manager.run(plan.id, { origin: true, rights: true }, actor)
 - Remove: preview of what goes and what stays; data made with a package is kept unless the person chooses otherwise (`keepData: false`). A package that others need cannot be removed alone.
 - History per package (installed, updated, removed, by whom) in the store and the log.
 - Content kinds are the extension point: the app's `Contents` port lists its kinds with `check`, `preview`, `apply` and `kept`. Built-in kinds (tours, tips, language, region) are checked here and kept in the store, where the app reads them (`manager.contents(id)`).
+
+## New versions
+
+```ts
+import { PackageUpdates } from "@basis-app/packages";
+
+const updates = new PackageUpdates({ manager, catalogues, store, logger, app });
+const { updates: found } = await updates.search(); // "Search for new versions": every enabled catalogue
+const plan = await updates.planAll(actor); // "Update all (3)": one shared preview, then manager.run(plan.id, …)
+updates.startDaily(); // the daily check does nothing until an admin switches it on
+```
+
+- An installed package is marked when the catalogue it came from has a newer version that fits the app; versions pinned in `no_update` are never offered, and a package that moved to a new id (`replaces`) counts too.
+- "Update all" plans every marked package in one preview; it stays locked (`plan.confirm`) until new rights, a new origin or a first publisher are confirmed. A failed package does not stop the others; only packages that depend on it are skipped, and the result names each one.
+- The daily check is off by default (`setDaily(true, actor)` switches it on). It only fetches catalogues and leaves a notice for the overview (`notice()`); updating stays a click.
 
 ## Offline bundle
 

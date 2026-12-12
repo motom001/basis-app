@@ -83,6 +83,33 @@ Copy `.github/rulesets/main.json` from basis-app into the app and apply it as de
 `.github/rulesets/README.md`. The names of the calling jobs (`CI`, `Title`) are part of the check names, so
 keep them.
 
+## Releases
+
+basis-app releases its packages in three npm channels (`AGENTS.md`, "Releases"):
+
+| Channel  | When                              | How                                                                                   |
+| -------- | --------------------------------- | ------------------------------------------------------------------------------------- |
+| `next`   | nightly, when a package changed   | `publish.yml`, job "Nightly next": `<next patch>-next.<date and time>`                |
+| `beta`   | weekly, Monday morning            | `release.yml` opens the release pull request, auto-merge; `publish.yml` publishes     |
+| `latest` | daily check, after 7 days in beta | `publish.yml`, job "Promote to latest", held back by any open `severity:critical` bug |
+
+release-please reads the Conventional Commits since the last release and writes the versions and the
+`CHANGELOG.md` of each package (`.github/release-please-config.json`, `.github/release-please-manifest.json`). So feature
+pull requests do not bump versions.
+
+Set up once by the maintainer:
+
+1. **Release token.** GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token:
+   resource owner `motom001`, only the repository `basis-app`, permissions Contents and Pull requests
+   **Read and write**, expiry one year. Save it in basis-app → Settings → Secrets and variables → Actions as
+   `RELEASE_TOKEN`. The release pull request is then made by you, so its checks run and count for the
+   ruleset; with the workflow's own token they never start.
+2. **Auto-merge.** basis-app → Settings → General → Pull Requests → "Allow auto-merge". Apply the ruleset
+   first (`.github/rulesets/README.md`), otherwise auto-merge does not wait for the checks.
+3. **npm dist-tags.** On npmjs.com, in the trusted publisher of each package (`@basis-app/ui`,
+   `@basis-app/workbench`, `@basis-app/packages`), allow dist-tags, so that "Promote to latest" may move the
+   tag `latest`.
+
 ## Dependabot
 
 Copy `.github/dependabot.yml` from basis-app: grouped, 7 days cooldown, at most 3 open pull requests,
