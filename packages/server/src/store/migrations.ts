@@ -32,4 +32,22 @@ export const MIGRATIONS: readonly string[] = [
    CREATE INDEX log_at ON log (at);`,
   // 3: last sign-in, to tell used accounts from invitations
   `ALTER TABLE accounts ADD COLUMN last_signin_at INTEGER;`,
+  // 4: passwords and sessions
+  `CREATE TABLE passwords (
+     account_id TEXT PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,
+     hash TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   ) STRICT;
+   CREATE TABLE sessions (
+     id TEXT PRIMARY KEY,
+     token_hash TEXT NOT NULL UNIQUE,
+     account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     created_at INTEGER NOT NULL,
+     last_used_at INTEGER NOT NULL,
+     expires_at INTEGER NOT NULL,
+     user_agent TEXT NOT NULL,
+     address TEXT NOT NULL,
+     fresh_until INTEGER
+   ) STRICT;
+   CREATE INDEX sessions_account ON sessions (account_id);`,
 ];

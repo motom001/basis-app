@@ -96,9 +96,54 @@ export interface LogRepo {
   trimBefore(at: number): Promise<number>;
 }
 
+export interface StoredPassword {
+  /** Argon2id in PHC format (`signin/password-hash.ts`). */
+  hash: string;
+  updatedAt: number;
+}
+
+export interface PasswordRepo {
+  get(accountId: string): Promise<StoredPassword | null>;
+  set(accountId: string, hash: string, now: number): Promise<void>;
+  remove(accountId: string): Promise<void>;
+}
+
+export interface Session {
+  id: string;
+  /** SHA-256 of the cookie value; the value itself is never stored. */
+  tokenHash: string;
+  accountId: string;
+  createdAt: number;
+  lastUsedAt: number;
+  /** Absolute end, whatever the activity. */
+  expiresAt: number;
+  /** Browser as it named itself, shortened. */
+  userAgent: string;
+  /** Address shortened for display (IPv4 /24, IPv6 /48). */
+  address: string;
+  /** Until when a sensitive action needs no new password (#42); null when not fresh. */
+  freshUntil: number | null;
+}
+
+export interface SessionRepo {
+  create(session: Session): Promise<void>;
+  get(id: string): Promise<Session | null>;
+  findByTokenHash(tokenHash: string): Promise<Session | null>;
+  listByAccount(accountId: string): Promise<Session[]>;
+  /** Changes `lastUsedAt` and, when given, `freshUntil`. */
+  touch(id: string, lastUsedAt: number, freshUntil?: number | null): Promise<void>;
+  delete(id: string): Promise<boolean>;
+  /** Ends all sessions of an account except `exceptId`; returns how many. */
+  deleteByAccount(accountId: string, exceptId?: string): Promise<number>;
+  /** Removes sessions past their end or idle since before `idleBefore`. */
+  deleteStale(now: number, idleBefore: number): Promise<number>;
+}
+
 export interface Store {
   readonly accounts: AccountRepo;
   readonly log: LogRepo;
+  readonly passwords: PasswordRepo;
+  readonly sessions: SessionRepo;
   close(): Promise<void>;
 }
 

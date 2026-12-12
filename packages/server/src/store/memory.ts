@@ -6,7 +6,11 @@ import {
   type LogEntry,
   type LogRepo,
   type NewAccount,
+  type PasswordRepo,
+  type Session,
+  type SessionRepo,
   type Store,
+  type StoredPassword,
   StoreConflict,
   normalizeEmail,
 } from "./types.js";
@@ -54,6 +58,9 @@ export function memoryStore(): Store {
       return { ...next };
     },
     async delete(id) {
+      // Like ON DELETE CASCADE in SQLite.
+      passwords.delete(id);
+      for (const x of [...sessions.values()]) if (x.accountId === id) sessions.delete(x.id);
       return accounts.delete(id);
     },
   };
@@ -103,9 +110,70 @@ export function memoryStore(): Store {
     },
   };
 
+  const passwords = new Map<string, StoredPassword>();
+  const sessions = new Map<string, Session>();
+  const passwordRepo: PasswordRepo = {
+    async get(id) {
+      const p = passwords.get(id);
+      return p ? { ...p } : null;
+    },
+    async set(id, hash, now) {
+      if (!accounts.has(id)) throw new Error("No such account");
+      passwords.set(id, { hash, updatedAt: now });
+    },
+    async remove(id) {
+      passwords.delete(id);
+    },
+  };
+  const sessionRepo: SessionRepo = {
+    async create(session) {
+      if (!accounts.has(session.accountId)) throw new Error("No such account");
+      sessions.set(session.id, { ...session });
+    },
+    async get(id) {
+      const found = sessions.get(id);
+      return found ? { ...found } : null;
+    },
+    async findByTokenHash(tokenHash) {
+      const found = [...sessions.values()].find((x) => x.tokenHash === tokenHash);
+      return found ? { ...found } : null;
+    },
+    async listByAccount(accountId) {
+      return [...sessions.values()]
+        .filter((x) => x.accountId === accountId)
+        .sort((a, b) => b.lastUsedAt - a.lastUsedAt)
+        .map((x) => ({ ...x }));
+    },
+    async touch(id, lastUsedAt, freshUntil) {
+      const found = sessions.get(id);
+      if (!found) return;
+      found.lastUsedAt = lastUsedAt;
+      if (freshUntil !== undefined) found.freshUntil = freshUntil;
+    },
+    async delete(id) {
+      return sessions.delete(id);
+    },
+    async deleteByAccount(accountId, exceptId) {
+      let n = 0;
+      for (const x of [...sessions.values()]) {
+        if (x.accountId === accountId && x.id !== exceptId) n += Number(sessions.delete(x.id));
+      }
+      return n;
+    },
+    async deleteStale(now, idleBefore) {
+      let n = 0;
+      for (const x of [...sessions.values()]) {
+        if (x.expiresAt <= now || x.lastUsedAt < idleBefore) n += Number(sessions.delete(x.id));
+      }
+      return n;
+    },
+  };
+
   return {
     accounts: repo,
     log,
+    passwords: passwordRepo,
+    sessions: sessionRepo,
     async close() {},
   };
 }
