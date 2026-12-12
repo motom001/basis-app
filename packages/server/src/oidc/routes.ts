@@ -108,7 +108,7 @@ export function oidcRoutes(
         "cache-control": "no-store",
         "content-security-policy": CSP,
         "x-content-type-options": "nosniff",
-        "referrer-policy": "no-referrer",
+        "referrer-policy": "same-origin",
       });
       for (const c of cookies) headers.append("set-cookie", c);
       return new Response(layout(locale, text(locale, "failedTitle"), options.site, body), {
