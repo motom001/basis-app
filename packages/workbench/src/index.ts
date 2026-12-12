@@ -319,3 +319,16 @@ export {
   type LogAnswer,
   type DebugState,
 } from "./log/log.js";
+export {
+  TimingPanel,
+  DeveloperModeSwitch,
+  type TimingPanelProps,
+  type DeveloperModeSwitchProps,
+} from "./timing/TimingPanel.js";
+export {
+  createMeasurement,
+  type Measurement,
+  type MeasurementOptions,
+  type PageTiming,
+} from "./timing/measurement.js";
+export { readServerTiming, timingText, type RequestTiming } from "./timing/timing.js";
