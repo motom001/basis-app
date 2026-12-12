@@ -113,4 +113,18 @@ export const MIGRATIONS: readonly string[] = [
    ) STRICT;
    CREATE INDEX oauth_grants_account ON oauth_grants (account_id);
    CREATE INDEX oauth_grants_previous ON oauth_grants (previous_refresh_hash);`,
+  // 8: recycle bin (#34); an entry goes when its account goes, the app empties that person's bin first
+  `CREATE TABLE recycle_bin (
+     id TEXT PRIMARY KEY,
+     batch_id TEXT NOT NULL,
+     kind TEXT NOT NULL,
+     item_id TEXT NOT NULL,
+     deleted_by TEXT REFERENCES accounts (id) ON DELETE CASCADE,
+     deleted_at INTEGER NOT NULL,
+     expires_at INTEGER NOT NULL,
+     UNIQUE (kind, item_id)
+   ) STRICT;
+   CREATE INDEX recycle_bin_batch ON recycle_bin (batch_id);
+   CREATE INDEX recycle_bin_deleted_by ON recycle_bin (deleted_by);
+   CREATE INDEX recycle_bin_expires ON recycle_bin (expires_at);`,
 ];
