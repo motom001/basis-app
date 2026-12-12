@@ -403,6 +403,7 @@ export const DEMO_PLAN: InstallPlan = {
       readme: "",
       changelog: "",
       notes: ["The new version brings a tip of the day."],
+      missingLanguages: ["fr"],
     },
   ],
 };

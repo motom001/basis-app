@@ -96,6 +96,7 @@ export {
   HISTORY_KEY,
   HISTORY_MAX,
   PLAN_TTL_MS,
+  missingTextLanguages,
   contentsKey,
   moduleKey,
   type ManagerOptions,
