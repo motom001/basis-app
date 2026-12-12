@@ -31,15 +31,16 @@ Direkt auf `main`, bevor das Ruleset aktiv ist:
 
 ## 4. `main` schützen
 
-- [ ] Settings → Rules → Rulesets → New ruleset → **Import a ruleset**, und [`templates/ruleset-main.json`](templates/ruleset-main.json) wählen. Oder aus der Shell:
+- [ ] Zuerst CI einrichten (Schritt 7), damit es die Pflicht-Prüfungen gibt.
+- [ ] Settings → Rules → Rulesets → New ruleset → **Import a ruleset**, und [`.github/rulesets/main.json`](../.github/rulesets/main.json) wählen. Oder aus der Shell:
 
   ```sh
-  gh api repos/OWNER/REPO/rulesets --input docs/templates/ruleset-main.json
+  curl -fsSL https://raw.githubusercontent.com/motom001/basis-app/main/.github/rulesets/main.json -o main.json
+  gh api -X POST repos/OWNER/REPO/rulesets --input main.json
   ```
 
-  Das Ruleset schützt den Standard-Branch: nicht löschen, kein Force Push, lineare Historie, Änderungen nur über einen Pull Request, nur Squash Merge, offene Review-Diskussionen müssen erledigt sein. Admins dürfen es nur beim Mergen eines Pull Requests umgehen, nie durch einen Push.
+  Das Ruleset schützt den Standard-Branch: nicht löschen, kein Force Push, lineare Historie, Änderungen nur über einen Pull Request, nur Squash Merge, offene Review-Diskussionen müssen erledigt sein, und die Prüfungen `CI / Gate` und `Title / Conventional Commits` müssen bestehen. Das Gate meldet sich immer, daher warten reine Doku-Pull-Requests nicht. Admins dürfen es nur beim Mergen eines Pull Requests umgehen, nie durch einen Push. Einzelheiten: [`.github/rulesets/README.de.md`](../.github/rulesets/README.de.md).
 
-- [ ] Sobald CI bei **jedem** Pull Request läuft, dessen Prüfung als Pflicht hinzufügen (Regel „Require status checks to pass“, Name des Jobs, z. B. `Format, types, tests, build`). Ein Workflow, der reine Doku-Änderungen per `paths-ignore` überspringt, meldet sich nie, und so ein Pull Request würde ewig warten; dann die Prüfung freiwillig lassen oder einen kleinen Job immer laufen lassen.
 - [ ] Sobald CodeQL einmal gelaufen ist (Schritt 5), die Regel „Require code scanning results“ für CodeQL hinzufügen (Sicherheitswarnungen: high or higher; Warnungen: errors).
 
 ## 5. Settings → Advanced Security
@@ -59,7 +60,7 @@ Direkt auf `main`, bevor das Ruleset aktiv ist:
 
 ## 7. Workflows und Labels
 
-- [ ] `ci.yml`: `concurrency` mit `cancel-in-progress`, reine Doku-Änderungen überspringen die Code-Prüfungen.
+- [ ] `ci.yml` und die Titel-Prüfung rufen die wiederverwendbaren Workflows von basis-app auf, wie in der [CI-Anleitung](guides/ci.de.md); reine Doku-Änderungen überspringen die Code-Prüfungen, das Gate meldet sich trotzdem.
 - [ ] `.github/labels.yml` (Persona, Art, Größe, Schwere, Bereiche der App) und der Workflow `labels.yml`, der es abgleicht; aus basis-app kopieren und anpassen.
 - [ ] Personas in der Doku der App, Meilensteine angelegt.
 - [ ] Releases in den drei Kanälen `next`, `beta`, `latest`, sobald es etwas zu veröffentlichen gibt (siehe [AGENTS.de.md](../AGENTS.de.md)).
