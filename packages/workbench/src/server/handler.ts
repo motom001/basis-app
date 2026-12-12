@@ -10,6 +10,9 @@ import { createViews, ViewError } from "./customise.js";
 import { safeLink, type HelpInfo, type HelpMode } from "../help.js";
 import { createDesigns, DesignError } from "./designs.js";
 import { DESIGNS, LOGO_MAX } from "../designs.js";
+import { createRegions, RegionError } from "./region.js";
+import { REGION, type Region } from "../region.js";
+import { BUILT_IN_HOLIDAYS, type HolidayRules } from "../holidays.js";
 import { workbenchCounts, type Counts } from "./counts.js";
 import { areasOfRoute, EVERYONE, FULL_ADMIN, mayUseRoute, rule, type RouteRule } from "./routes.js";
 
@@ -45,6 +48,8 @@ export interface WorkbenchServerOptions {
    * to apply, the brand, a person's own choice); default "/api/look". Not behind `guard`.
    */
   readonly lookApi?: string;
+  /** Holiday rules beyond the built-in ones (Germany), e.g. from region packs; they come first. */
+  readonly holidays?: readonly HolidayRules[];
 }
 
 export interface WorkbenchServer {
@@ -57,6 +62,10 @@ export interface WorkbenchServer {
   guard(request: Request): Promise<Response | null>;
   /** Answers the Workbench's own routes; `null` when the request is not one of them. */
   handle(request: Request): Promise<Response | null>;
+  /** The region of the installation, for the app's own "today", formats and holidays. */
+  region(): Promise<Region>;
+  /** The holiday rules known: the app's (packs) first, then the built-in ones. */
+  readonly holidays: readonly HolidayRules[];
 }
 
 const json = (body: unknown, status = 200) =>
@@ -79,6 +88,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     // Help online or offline: for the whole installation, full admins only.
     rule("PUT", `${api}/help`, FULL_ADMIN),
     rule("*", `${api}/designs*`, DESIGNS),
+    rule("*", `${api}/region`, REGION),
   ];
   const rules = [...own, ...(options.rules ?? [])];
   const fallbackStore = memoryStore();
@@ -126,6 +136,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const look = (options.lookApi ?? "/api/look").replace(/\/$/u, "");
   const designs = createDesigns({ store: options.store ?? fallbackStore, logger, api: look });
+  const holidays = [...(options.holidays ?? []), ...BUILT_IN_HOLIDAYS];
+  const regions = createRegions({ store: options.store ?? fallbackStore, logger, rules: holidays });
+  /** The person's language for names: "?lang=", else the first of Accept-Language, else German. */
+  const languageOf = (request: Request) =>
+    new URL(request.url).searchParams.get("lang") ??
+    request.headers.get("accept-language")?.split(",")[0]?.split(";")[0]?.trim() ??
+    "de";
   const person = async (request: Request) => (await options.rights.person?.(request)) ?? null;
 
   /** `<look>`, `<look>/logo/<id>`: for every page, without the Workbench's guard. */
@@ -139,6 +156,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       if (who === null) return json({ error: "not-signed-in" }, 401);
       await designs.choose(who, (await body(request)).id ?? null);
       return json(await designs.look(who));
+    }
+    if (path === `${look}/region`) {
+      if (!reading) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+      return json(await regions.region());
     }
     const id = path.slice(`${look}/logo/`.length);
     if (!path.startsWith(`${look}/logo/`) || !id || id.includes("/")) return null;
@@ -208,6 +229,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   return {
     rules,
+    holidays,
+    region: () => regions.region(),
     async guard(request) {
       const result = await check(request);
       return "answer" in result ? result.answer : null;
@@ -221,7 +244,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           return await handleLook(request, path, method);
         if (path === `${api}/designs` || path.startsWith(`${api}/designs/`))
           return await handleDesigns(request, path, method);
+        if (path === `${api}/region`) {
+          if (!reading && method !== "PUT")
+            return new Response(null, { status: 405, headers: { allow: "GET, HEAD, PUT" } });
+          const result = await check(request);
+          if ("answer" in result) return result.answer;
+          return json(
+            reading
+              ? await regions.answer(languageOf(request))
+              : await regions.save(await body(request), languageOf(request), await actor(request)),
+          );
+        }
       } catch (error) {
+        if (error instanceof RegionError)
+          return json({ error: error.code, problems: error.problems }, error.status);
         if (error instanceof DesignError)
           return json({ error: error.code, problems: error.problems }, error.status);
         throw error;

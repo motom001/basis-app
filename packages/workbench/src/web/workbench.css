@@ -482,3 +482,34 @@
   border-radius: 3px;
   border: 1px solid transparent;
 }
+
+/* Region (#63) */
+.ba-wb-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.ba-wb-region__h {
+  margin: 12px 0 6px;
+  font-size: 1rem;
+}
+.ba-wb-region__preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+.ba-wb-region__preview dt {
+  color: var(--ba-muted);
+  font-size: 0.85rem;
+}
+.ba-wb-region__preview dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ba-wb-region__holidays {
+  columns: 2 220px;
+  margin: 0;
+  padding-left: 18px;
+}
