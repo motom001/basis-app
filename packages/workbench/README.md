@@ -137,6 +137,28 @@ content={(area, id) => area === "designs" ? {
 <MyDesign look={look.look} choose={look.choose} texts={texts} />
 ```
 
+## Region
+
+![Region](../../docs/screenshots/workbench/region-de.png)
+
+Country and state, time zone (default Europe/Berlin) and formats in one place: date, 24 or 12 hours, number separators, currency before or after, default currency, phone number style and default calling code, start of the week and working days, each "like the language" unless chosen. German public holidays are built in as rules (Easter rule, all 16 states, checked against Ablago's calculator for 1990–2100); region packs bring rules for further countries in the same form later (`holidays` option, `checkHolidayRules`).
+
+```ts
+// server
+createAreaList({ areas: [...myAreas, REGION_AREA] });
+const workbench = createWorkbenchServer({ … }); // GET/PUT <api>/region (area "region"), GET /api/look/region
+const format = regionFormat(await workbench.region(), "de", workbench.holidays);
+format.today();                 // "2026-11-24" in the region's time zone
+format.date(new Date(), { dateStyle: "short" });
+format.amount(12.5);            // "12,50 €"
+format.isWorkingDay("2026-11-18"); // false in Saxony (Day of Repentance)
+
+// browser
+const region = useRegionFormat(texts.language); // same API, from /api/look/region
+const state = useRegion(regionApi("/api/workbench", texts.language));
+content={(area) => area === "region" ? { page: <RegionPage state={state} texts={texts} /> } : …}
+```
+
 ## In the browser
 
 ```tsx
