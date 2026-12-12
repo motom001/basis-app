@@ -307,6 +307,40 @@ export {
   type RescueLink,
   type RescueOptions,
 } from "./rescue/rescue.js";
+// oidc (#39)
+export {
+  OIDC_DEFAULTS,
+  Oidc,
+  failureCode as oidcFailureCode,
+  memorySettings as memoryOidcSettings,
+  serverKeySecrets,
+  type FetchPort as OidcFetchPort,
+  type OidcInput,
+  type OidcOptions,
+  type OidcSettings,
+  type OidcView,
+  type SecretsPort,
+  type SettingsPort as OidcSettingsPort,
+} from "./oidc/oidc.js";
+export {
+  OidcError,
+  checkIssuer as checkOidcIssuer,
+  identityFrom as oidcIdentityFrom,
+  verifyIdToken,
+  type FailureCode as OidcFailureCode,
+  type JsonWebKey as OidcJsonWebKey,
+  type ProviderIdentity,
+  type TokenCheck,
+} from "./oidc/id-token.js";
+export { PRESETS as OIDC_PRESETS, type ProviderPreset } from "./oidc/presets.js";
+export {
+  CALLBACK_PATH as OIDC_CALLBACK_PATH,
+  SIGNOUT_PATH as OIDC_SIGNOUT_PATH,
+  START_PATH as OIDC_START_PATH,
+  oidcRoutes,
+  type OidcRoutesOptions,
+} from "./oidc/routes.js";
+export { text as oidcText, texts as oidcTexts } from "./oidc/texts.js";
 export {
   INVITE_MS as PASSWORD_INVITE_MS,
   PasswordLinks,
