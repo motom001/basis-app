@@ -246,8 +246,88 @@ export interface ShortState {
   cleanUp(): Promise<number>;
 }
 
+/** How an app came to be known: registered itself (RFC 7591), set up by an admin, or a metadata document. */
+export type OAuthClientSource = "registered" | "fixed" | "metadata";
+export type OAuthAuthMethod = "none" | "client_secret_post" | "client_secret_basic";
+
+/** An app that may ask people for access (MCP connector, for example Claude). */
+export interface OAuthClient {
+  /** Random for registered and fixed apps; the https address of the document for metadata apps. */
+  id: string;
+  /** As the app named itself, cleaned; shown on the consent page. */
+  name: string;
+  redirectUris: string[];
+  auth: OAuthAuthMethod;
+  /** SHA-256 of the client secret; null for public apps. */
+  secretHash: string | null;
+  source: OAuthClientSource;
+  createdAt: number;
+  /** For metadata apps: when the document was last read. */
+  fetchedAt: number | null;
+}
+
+/**
+ * A connected app: what one person allowed one app. Holds the hashes of the current access and refresh token;
+ * the refresh token is replaced on every use, and the one before is kept to notice a stolen copy.
+ */
+export interface OAuthGrant {
+  id: string;
+  clientId: string;
+  accountId: string;
+  /** The scopes the person agreed to. */
+  scopes: string[];
+  /** The protected resource (RFC 8707) the tokens are for. */
+  resource: string;
+  createdAt: number;
+  lastUsedAt: number | null;
+  accessHash: string;
+  accessUntil: number;
+  refreshHash: string;
+  refreshUntil: number;
+  previousRefreshHash: string | null;
+}
+
+export type OAuthTokens = Pick<
+  OAuthGrant,
+  "accessHash" | "accessUntil" | "refreshHash" | "refreshUntil"
+>;
+
+export interface OAuthRepo {
+  /** Adds or replaces a client. */
+  putClient(client: OAuthClient): Promise<void>;
+  getClient(id: string): Promise<OAuthClient | null>;
+  listClients(source?: OAuthClientSource): Promise<OAuthClient[]>;
+  /** Removes a client and its grants. */
+  deleteClient(id: string): Promise<boolean>;
+  /**
+   * Keeps at most `keep` self-registered and metadata clients: those without a grant go first, oldest first.
+   * Fixed clients are never removed here. Returns how many went.
+   */
+  pruneClients(keep: number): Promise<number>;
+  /** Adds a grant and, atomically, ends any earlier grant of the same client and account. */
+  createGrant(grant: OAuthGrant): Promise<void>;
+  getGrant(id: string): Promise<OAuthGrant | null>;
+  findGrantByAccess(accessHash: string): Promise<OAuthGrant | null>;
+  /** The grant whose current (`previous: false`) or last (`previous: true`) refresh token has this hash. */
+  findGrantByRefresh(refreshHash: string): Promise<{ grant: OAuthGrant; previous: boolean } | null>;
+  /**
+   * Atomically replaces the tokens if the refresh token is still `expectedRefreshHash`; the old refresh hash
+   * becomes `previousRefreshHash`. False when another request was first.
+   */
+  rotate(id: string, expectedRefreshHash: string, next: OAuthTokens, now: number): Promise<boolean>;
+  touch(id: string, lastUsedAt: number): Promise<void>;
+  deleteGrant(id: string): Promise<boolean>;
+  /** Ends every grant of an account; returns how many. */
+  deleteGrantsOfAccount(accountId: string): Promise<number>;
+  /** Grants of one account, or all; newest first. */
+  listGrants(accountId?: string): Promise<OAuthGrant[]>;
+  /** Removes grants whose refresh token ended. */
+  deleteExpired(now: number): Promise<number>;
+}
+
 export interface Store {
   readonly accounts: AccountRepo;
+  readonly oauth: OAuthRepo;
   readonly short: ShortState;
   readonly totp: TotpRepo;
   readonly recovery: RecoveryRepo;

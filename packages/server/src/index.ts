@@ -10,6 +10,12 @@ export {
   type LogRepo,
   type LogResult,
   type NewAccount,
+  type OAuthAuthMethod,
+  type OAuthClient,
+  type OAuthClientSource,
+  type OAuthGrant,
+  type OAuthRepo,
+  type OAuthTokens,
   type PasswordRepo,
   type PendingRepo,
   type PendingSignIn,
@@ -81,3 +87,25 @@ export {
   type Report,
 } from "./signin/guard.js";
 export { hashToken, newId, newToken, sameSecret } from "./secrets.js";
+export {
+  ACCESS_MS as OAUTH_ACCESS_MS,
+  MCP_SCOPES,
+  OAuthError,
+  OAuthServer,
+  REFRESH_MS as OAUTH_REFRESH_MS,
+  cleanAppName,
+  type Connection,
+  type ConsentInfo,
+  type OAuthAccess,
+  type OAuthOptions,
+  type ScopeInfo,
+  type TokenAnswer,
+} from "./oauth/server.js";
+export { basicAuth, bearerOf, insufficientScope, oauthRoutes, unauthorized } from "./oauth/http.js";
+export {
+  CLAUDE_CALLBACK,
+  goodRedirect,
+  redirectAllowed,
+  redirectMatches,
+} from "./oauth/redirects.js";
+export { fetchDocument, isDocumentId, type FetchDocument } from "./oauth/client-document.js";
