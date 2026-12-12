@@ -64,3 +64,21 @@ export {
   type NetLogEntry,
 } from "./runner/network.js";
 export { addressKind, addressAllowed, type AddressKind } from "./runner/addresses.js";
+export {
+  PackageRunner,
+  HISTORY_LINES,
+  type RunnablePackage,
+  type PackageState,
+  type HistoryLine,
+  type RunnerOptions,
+  type CallInput,
+} from "./runner/manager.js";
+export {
+  readZip,
+  writeZip,
+  zipNames,
+  ZipError,
+  PACKAGE_ZIP_LIMITS,
+  type ZipLimits,
+} from "./zip.js";
+export * from "./bundle.js";

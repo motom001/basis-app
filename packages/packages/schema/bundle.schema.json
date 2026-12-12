@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/motom001/basis-app/packages/packages/schema/bundle.schema.json",
+  "title": "bundle.json: index of a bundle file (several packages in one file)",
+  "description": "A bundle is a ZIP with exactly: bundle.json, optionally README.txt, optionally catalogue.json with catalogue.sig (the signed catalogue, byte for byte), and per package packages/<id>-<version>.zip, the unchanged archive from the catalogue. The app checks size and SHA-256 of every archive against this index, against the catalogue inside if its signature is valid (then the origin needs no confirmation), and against the official catalogue if it knows it. Shared with the registry tools. Ablago's sammeldatei.json (kind dms-sammeldatei, German field names) is read too.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "kind", "created", "source", "catalogue", "app", "packages"],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}(\\.[a-z][a-z0-9_]{0,19})?$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }
+  },
+  "properties": {
+    "format": { "const": 1 },
+    "kind": { "const": "basis-bundle" },
+    "created": { "type": "string", "description": "When it was put together (ISO 8601)." },
+    "source": { "type": "string", "description": "Registry the packages come from." },
+    "catalogue": {
+      "type": "string",
+      "description": "Address of the catalogue.json the checksums and archives come from."
+    },
+    "app": {
+      "type": ["string", "null"],
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "App version it was put together for (null: newest package versions)."
+    },
+    "packages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version", "name", "archive", "sha256", "size", "chosen"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "version": { "$ref": "#/$defs/version" },
+          "name": { "type": "string" },
+          "archive": {
+            "type": "string",
+            "pattern": "^packages/[a-z][a-z0-9_]{1,39}(\\.[a-z][a-z0-9_]{0,19})?-\\d+\\.\\d+\\.\\d+\\.zip$"
+          },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "size": { "type": "integer", "minimum": 1, "maximum": 134217728 },
+          "chosen": {
+            "type": "boolean",
+            "description": "Chosen by the person (false: came along as a dependency)."
+          }
+        }
+      }
+    }
+  }
+}
