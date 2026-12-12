@@ -279,3 +279,24 @@ export {
   type LanguageApi,
   type AskRemove,
 } from "./web/Languages.js";
+export {
+  ReportProblem,
+  MyReports,
+  ReportList,
+  ReportDetail,
+  type ReportProblemProps,
+  type MyReportsProps,
+  type ReportListProps,
+  type ReportDetailProps,
+} from "./report/ReportPage.js";
+export { collectDetails, type DetailsSources } from "./report/details.js";
+export {
+  createPageTrail,
+  cleanPath,
+  reportIssue,
+  reportText,
+  type PageTrail,
+  type Report,
+  type MyReport,
+  type TechnicalDetails,
+} from "./report/report.js";
