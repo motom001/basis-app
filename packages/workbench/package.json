@@ -32,7 +32,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@basis-app/ui": "^0.5.0"
+    "@basis-app/ui": "^0.6.0"
   },
   "peerDependencies": {
     "react": ">=18"
