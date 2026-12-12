@@ -554,7 +554,7 @@ a.ba-site-card:focus-visible {
 /* Three columns on a static page (after three-columns.css, without grips). */
 .ba-site-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0px, 1fr);
   background: var(--ba-ground);
   border-top: 1px solid var(--ba-line);
 }
@@ -571,7 +571,7 @@ a.ba-site-card:focus-visible {
 
 @media (min-width: 1000px) {
   .ba-site-columns {
-    grid-template-columns: 260px minmax(0, 1fr) 360px;
+    grid-template-columns: 260px minmax(0px, 1fr) 360px;
     min-height: 70vh;
   }
 
@@ -697,7 +697,7 @@ a.ba-site-card:focus-visible {
   }
 
   .ba-site-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0px, 1fr));
   }
 
   .ba-site-facts > div,

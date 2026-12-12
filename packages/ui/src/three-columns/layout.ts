@@ -60,7 +60,7 @@ export function layout(
     ? LIMITS.tab
     : Math.min(LIMITS.maxLeft, Math.max(LIMITS.minLeft, state.left));
   if (!options.middle || !options.right) {
-    return { left, middle: 0, rightFolded: false, columns: `${String(left)}px minmax(0, 1fr)` };
+    return { left, middle: 0, rightFolded: false, columns: `${String(left)}px minmax(0px, 1fr)` };
   }
   const middle = clampMiddle(state.middle, left, total);
   if (state.rightFolded) {
@@ -68,14 +68,14 @@ export function layout(
       left,
       middle,
       rightFolded: true,
-      columns: `${String(left)}px minmax(0, 1fr) ${String(LIMITS.tab)}px`,
+      columns: `${String(left)}px minmax(0px, 1fr) ${String(LIMITS.tab)}px`,
     };
   }
   return {
     left,
     middle,
     rightFolded: false,
-    columns: `${String(left)}px ${String(middle)}px minmax(0, 1fr)`,
+    columns: `${String(left)}px ${String(middle)}px minmax(0px, 1fr)`,
   };
 }
 

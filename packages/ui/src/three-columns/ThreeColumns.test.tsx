@@ -31,7 +31,7 @@ describe("ThreeColumns", () => {
   it("has a grip on both lines, so list and chosen item share the room", () => {
     frame();
     expect(screen.getAllByRole("separator")).toHaveLength(2);
-    expect(columns()).toBe("220px 340px minmax(0, 1fr)");
+    expect(columns()).toBe("220px 340px minmax(0px, 1fr)");
   });
 
   it("moves the right grip with the arrow keys and keeps the width", () => {
@@ -39,18 +39,18 @@ describe("ThreeColumns", () => {
     const grip = screen.getByRole("separator", { name: "Fold Details away" });
     fireEvent.keyDown(grip, { key: "ArrowRight" });
     fireEvent.keyDown(grip, { key: "ArrowRight" });
-    expect(columns()).toBe("220px 380px minmax(0, 1fr)");
+    expect(columns()).toBe("220px 380px minmax(0px, 1fr)");
     cleanup();
     frame();
-    expect(columns()).toBe("220px 380px minmax(0, 1fr)");
+    expect(columns()).toBe("220px 380px minmax(0px, 1fr)");
   });
 
   it("folds a column away on Enter and leaves a tab that opens it again", () => {
     frame();
     fireEvent.click(screen.getByRole("separator", { name: "Fold Views away" }), { detail: 0 });
-    expect(columns()).toBe("32px 340px minmax(0, 1fr)");
+    expect(columns()).toBe("32px 340px minmax(0px, 1fr)");
     fireEvent.click(screen.getByRole("button", { name: "Open Views" }));
-    expect(columns()).toBe("220px 340px minmax(0, 1fr)");
+    expect(columns()).toBe("220px 340px minmax(0px, 1fr)");
   });
 
   it("names the open item on the tab of a folded right column", () => {
@@ -71,7 +71,7 @@ describe("ThreeColumns", () => {
     const grip = screen.getByRole("separator", { name: "Fold Views away" });
     fireEvent.keyDown(grip, { key: "ArrowRight" });
     fireEvent.keyDown(grip, { key: "Home" });
-    expect(columns()).toBe("220px 340px minmax(0, 1fr)");
+    expect(columns()).toBe("220px 340px minmax(0px, 1fr)");
   });
 
   it("keeps widths per person and forgets them on reset", () => {
@@ -79,11 +79,11 @@ describe("ThreeColumns", () => {
     fireEvent.keyDown(screen.getByRole("separator", { name: "Fold Views away" }), {
       key: "ArrowRight",
     });
-    expect(columns()).toBe("240px 340px minmax(0, 1fr)");
+    expect(columns()).toBe("240px 340px minmax(0px, 1fr)");
     act(() => {
       resetThreeColumns(["workbench"], "a");
     });
-    expect(columns()).toBe("220px 340px minmax(0, 1fr)");
+    expect(columns()).toBe("220px 340px minmax(0px, 1fr)");
   });
 
   it("stands the columns one below the other on a narrow screen, without grips", () => {
