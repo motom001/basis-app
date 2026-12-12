@@ -89,25 +89,6 @@ const view = useView(viewApi(), areas);
 
 At the foot of the navigation: "27 areas hidden, 3 of them set up · Customise Workbench"; the first part shows the hidden areas.
 
-## Foot: manual and support
-
-![Foot of the navigation](../../docs/screenshots/workbench/foot-phone-en.png)
-
-At the foot of the navigation the Workbench shows "Manual for administration ↗" and, only when the app has a sponsor URL, "Support the project". Both come from the `AppInfo` port; only http(s) links and paths of the app itself pass. The manual opens online (`manualUrl`, `{version}` is filled in) or built in (`manualOffline`); without a choice it is built in when the app ships it. Each area's `help` is a page of that manual, reached through `useWorkbench().helpHref(area)`.
-
-```ts
-// server
-createWorkbenchServer({ …, app: { name: "Demo", version: "1.2.0",
-  manualUrl: "https://manual.example.invalid/{version}/admin/", manualOffline: "/help/admin/",
-  sponsorUrl: "https://sponsor.example.invalid/" } }); // PUT /api/workbench/help, full admins only
-
-// browser: a settings page of the app
-<HelpSetting help={frame.help} texts={texts} mayChange={frame.managed === null}
-  save={async (mode) => { const help = await helpApi()(mode); frame.setHelp?.(help); return help; }} />
-```
-
-`navFoot` on `<Workbench>` replaces the foot.
-
 ## In the browser
 
 ```tsx
@@ -167,3 +148,24 @@ Every Workbench route is bound to an area; a route without one is open only to f
 | Phone: areas                                                               | Phone: an entry                                                           |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | ![Areas on the phone](../../docs/screenshots/workbench/phone-areas-de.png) | ![Entry on the phone](../../docs/screenshots/workbench/phone-page-de.png) |
+
+## Reported errors (#69)
+
+Errors of the browser and of the server, grouped by cause (source, name, the shape of the message and the first frame), with count, first and last time, versions and areas. E-mail addresses, tokens, keys, ids, query strings and IP addresses are removed before anything is kept. The list sits in the middle with "Show done ones"; the chosen error offers "Mark as done" and "Report on GitHub", a prefilled issue of the app's repository that is sent only when the person submits it there.
+
+```ts
+// server
+import { createErrorsServer, sqliteErrorStore } from "@basis-app/workbench/server";
+const errors = createErrorsServer({ version, store: sqliteErrorStore(db), actor: (r) => who(r) });
+// rules: [...errors.rules], counters: { errors: errors.counter }, overview: [errors.overview]
+// errors.handle(request) also takes POST /api/client-errors (signed-in people, outside the Workbench guard)
+// in the app's error handler: void errors.capture(error, area)
+
+// browser
+import { installErrorReporter, ErrorList, ErrorDetail } from "@basis-app/workbench";
+installErrorReporter({ version, area: () => currentArea() });
+```
+
+| Desktop                                                            | Phone                                                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| ![Reported errors](../../docs/screenshots/workbench/errors-de.png) | ![Reported errors on the phone](../../docs/screenshots/workbench/errors-phone-en.png) |

@@ -333,32 +333,3 @@
   text-align: left;
   white-space: normal;
 }
-
-/* Foot of the navigation (#53): support the project, manual. */
-.ba-wb-foot {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 0.9em;
-}
-
-.ba-wb-foot a {
-  color: var(--ba-accent);
-  text-decoration: none;
-}
-
-.ba-wb-foot a:hover,
-.ba-wb-foot a:focus-visible {
-  text-decoration: underline;
-}
-
-.ba-wb-foot__support svg {
-  color: var(--ba-bad);
-  vertical-align: -2px;
-}
-
-.ba-wb-foot__quiet {
-  display: block;
-  color: var(--ba-muted);
-  font-size: 0.9em;
-}

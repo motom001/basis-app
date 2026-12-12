@@ -98,30 +98,6 @@ export const TEXTS_EN: Record<string, string> = {
   "bundle.officialDiffers": "{name} {version}: the checksum does not match the official catalogue.",
   "bundle.signedDiffers":
     "{name} {version}: the checksum does not match the signed catalogue in the bundle.",
-  "manifest.notObject": "manifest.yaml must be an object.",
-  "manifest.yaml": "manifest.yaml cannot be read: {reason}",
-  "manifest.schema": "schema must be 1.",
-  "manifest.id":
-    "id: lower-case letters, digits and _, 2 to 40 characters; an add-on as main.addon.",
-  "manifest.name": "name: 1 to 60 characters.",
-  "manifest.description": "description: 1 to 300 characters.",
-  "manifest.version": "version: three numbers, e.g. 1.0.0.",
-  "manifest.publisher": "publisher: a reversed domain, e.g. org.example.",
-  "manifest.author": "author: name and github are needed.",
-  "manifest.licence": "licence: one of {licences}.",
-  "manifest.app": "app: a version range, e.g. >=0.1.0.",
-  "manifest.dependencies": "dependencies must be a map of package id to version range.",
-  "manifest.dependency": "dependencies.{id}: a valid other package and a version range.",
-  "manifest.extends": "extends: the package it extends must also stand in dependencies.",
-  "manifest.addonExtends": "An add-on extends its main package {main}.",
-  "manifest.replaces": "replaces: up to five earlier ids, not its own.",
-  "manifest.categories": "categories: at most two, lower-case.",
-  "manifest.icon": "icon: the name of a Lucide icon, e.g. package.",
-  "manifest.abbreviation": "abbreviation: two or three capitals, only together with icon.",
-  "manifest.german": "de: German name and description are needed.",
-  "manifest.contents": "contents must be a map of content kind to file.",
-  "manifest.unknownKind": "contents.{kind}: this app does not know the content kind.",
-  "manifest.contentPath": "contents.{kind}: a .yaml or .json file inside the package.",
 };
 
 export const TEXTS_DE: Record<string, string> = {
@@ -220,30 +196,6 @@ export const TEXTS_DE: Record<string, string> = {
   "bundle.officialDiffers": "{name} {version}: Die Prüfsumme passt nicht zum offiziellen Katalog.",
   "bundle.signedDiffers":
     "{name} {version}: Die Prüfsumme passt nicht zum signierten Katalog in der Sammeldatei.",
-  "manifest.notObject": "manifest.yaml muss ein Objekt sein.",
-  "manifest.yaml": "manifest.yaml lässt sich nicht lesen: {reason}",
-  "manifest.schema": "schema muss 1 sein.",
-  "manifest.id":
-    "id: Kleinbuchstaben, Ziffern und _, 2 bis 40 Zeichen; eine Erweiterung als haupt.erweiterung.",
-  "manifest.name": "name: 1 bis 60 Zeichen.",
-  "manifest.description": "description: 1 bis 300 Zeichen.",
-  "manifest.version": "version: drei Zahlen, z. B. 1.0.0.",
-  "manifest.publisher": "publisher: eine umgekehrte Domain, z. B. org.example.",
-  "manifest.author": "author: name und github werden gebraucht.",
-  "manifest.licence": "licence: eine von {licences}.",
-  "manifest.app": "app: ein Versionsbereich, z. B. >=0.1.0.",
-  "manifest.dependencies": "dependencies muss Paket-IDs auf Versionsbereiche abbilden.",
-  "manifest.dependency": "dependencies.{id}: ein gültiges anderes Paket und ein Versionsbereich.",
-  "manifest.extends": "extends: das ergänzte Paket muss auch unter dependencies stehen.",
-  "manifest.addonExtends": "Eine Erweiterung ergänzt ihr Hauptpaket {main}.",
-  "manifest.replaces": "replaces: bis zu fünf frühere IDs, nicht die eigene.",
-  "manifest.categories": "categories: höchstens zwei, in Kleinbuchstaben.",
-  "manifest.icon": "icon: der Name eines Lucide-Symbols, z. B. package.",
-  "manifest.abbreviation": "abbreviation: zwei oder drei Großbuchstaben, nur zusammen mit icon.",
-  "manifest.german": "de: deutscher Name und deutsche Beschreibung werden gebraucht.",
-  "manifest.contents": "contents muss Inhaltsarten auf Dateien abbilden.",
-  "manifest.unknownKind": "contents.{kind}: diese Inhaltsart kennt die App nicht.",
-  "manifest.contentPath": "contents.{kind}: eine .yaml- oder .json-Datei im Paket.",
 };
 
 const DICTIONARIES: Record<string, Record<string, string>> = { en: TEXTS_EN, de: TEXTS_DE };

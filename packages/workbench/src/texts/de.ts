@@ -1,3 +1,4 @@
+import { errorsDe } from "../errors/texts.js";
 import type { en } from "./en.js";
 
 /** Die Texte der Werkbank auf Deutsch; jeder Schlüssel aus `en.ts`. */
@@ -97,16 +98,5 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.customise.saved": "Gespeichert. Die Leiste links zeigt jetzt diese Bereiche.",
   "workbench.customise.save-failed": "Speichern ging nicht. Versuche es noch einmal.",
   "workbench.customise.failed": "Die Ansicht der Werkbank ließ sich nicht laden.",
-  "workbench.foot.support": "Projekt unterstützen",
-  "workbench.foot.voluntary": "freiwillig, Betrag frei wählbar",
-  "workbench.foot.manual": "Handbuch für die Verwaltung",
-  "workbench.foot.new-tab": "öffnet in neuem Tab",
-  "workbench.help.title": "Hilfe",
-  "workbench.help.online": "Online",
-  "workbench.help.online.text":
-    "das Handbuch dieser Version im Netz, immer mit dem neuesten Wortlaut",
-  "workbench.help.offline": "Eingebaut",
-  "workbench.help.offline.text": "die Ausgabe, die mit der App kommt, geht auch ohne Internet",
-  "workbench.help.saved": "Gespeichert. Hilfe-Links öffnen jetzt dort.",
-  "workbench.help.failed": "Speichern ging nicht. Versuche es noch einmal.",
+  ...errorsDe,
 };
