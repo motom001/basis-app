@@ -73,6 +73,32 @@ const admin = await accounts.create(system, {
 await password.setPassword(system, admin.id, "a long made-up password");
 ```
 
+**Everyone else gets a link**, so that nobody ever tells anybody a password:
+
+```ts
+import { PasswordLinks } from "@basis-app/server";
+
+const links = new PasswordLinks({
+  store,
+  log,
+  clock,
+  passwords: password,
+  publicUrl: "https://pantry.example.org",
+  send: async ({ account, purpose, link, expiresAt }) => {
+    // optional: e-mail the link in the account's language; without `send` the admin sees it
+  },
+});
+accounts.onAccessEnded((id) => links.end(id));
+
+const result = await links.issue(me.actor, person.id); // or { show: true }, { qr: true }
+if (!result.sent) showToAdmin(result.link, result.qrSvg, result.mailError);
+```
+
+- An account without a password gets an **invitation** (7 days), otherwise a **password link** (1 hour). A new link ends the previous one. The old password stays valid until a new one is set at `/password/<token>`.
+- Shown instead of mailed (no `send`, `show`, `qr`, or the mail failed), a password link for an account that was already used needs a fresh sign-in (`NotFresh`). The person then sees a notice after their next sign-in (`/account/notices`).
+- A QR code (`qrSvg`) makes the link valid for at most one hour.
+- Pass `links` to `pageRoutes` as well. Links are stored only as hashes; making and using one is logged (`password.link`, `password.link.used`).
+
 ## 4. Mount the routes
 
 ```ts
