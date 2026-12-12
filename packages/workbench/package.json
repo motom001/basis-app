@@ -27,8 +27,8 @@
     "./services.css": "./src/services/services.css",
     "./versions.css": "./src/versions/versions.css",
     "./errors.css": "./src/errors/errors.css",
-    "./errors.css": "./src/errors/errors.css",
-    "./report.css": "./src/report/report.css"
+    "./report.css": "./src/report/report.css",
+    "./log.css": "./src/log/log.css"
   },
   "sideEffects": [
     "*.css"

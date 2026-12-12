@@ -179,3 +179,27 @@ export {
 } from "./report/server.js";
 export { memoryReportStore, sqliteReportStore, type ReportStore } from "./report/store.js";
 export type { Report, MyReport, TechnicalDetails } from "./report/report.js";
+export {
+  createLog,
+  type Log,
+  type LogOptions,
+  type LogContext,
+  type ModuleLogger,
+} from "./log/logger.js";
+export { syncDebug, switchDebug } from "./log/debug.js";
+export {
+  createLogServer,
+  serveLog,
+  logAnswer,
+  type LogServer,
+  type LogServerOptions,
+  type LogCluster,
+  type AuditLine,
+} from "./log/server.js";
+export {
+  LEVELS,
+  withoutSecrets,
+  type Level as LogLevel,
+  type LogEntry,
+  type LogFilter,
+} from "./log/log.js";
