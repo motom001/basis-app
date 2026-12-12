@@ -22,7 +22,7 @@ interface Tokens {
   expires_in: number;
 }
 const system: Actor = { account: null, via: "system", viaId: null };
-const as = (account: Account): Actor => ({ account, via: "session", viaId: "s1" });
+const as = (account: Account): Actor => ({ account, via: "session", viaId: "s1", fresh: true });
 
 describe("return addresses", () => {
   it("takes https, loopback and app schemes, not dangerous ones", () => {
