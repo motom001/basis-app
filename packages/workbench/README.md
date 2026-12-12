@@ -89,6 +89,25 @@ const view = useView(viewApi(), areas);
 
 At the foot of the navigation: "27 areas hidden, 3 of them set up · Customise Workbench"; the first part shows the hidden areas.
 
+## Foot: manual and support
+
+![Foot of the navigation](../../docs/screenshots/workbench/foot-phone-en.png)
+
+At the foot of the navigation the Workbench shows "Manual for administration ↗" and, only when the app has a sponsor URL, "Support the project". Both come from the `AppInfo` port; only http(s) links and paths of the app itself pass. The manual opens online (`manualUrl`, `{version}` is filled in) or built in (`manualOffline`); without a choice it is built in when the app ships it. Each area's `help` is a page of that manual, reached through `useWorkbench().helpHref(area)`.
+
+```ts
+// server
+createWorkbenchServer({ …, app: { name: "Demo", version: "1.2.0",
+  manualUrl: "https://manual.example.invalid/{version}/admin/", manualOffline: "/help/admin/",
+  sponsorUrl: "https://sponsor.example.invalid/" } }); // PUT /api/workbench/help, full admins only
+
+// browser: a settings page of the app
+<HelpSetting help={frame.help} texts={texts} mayChange={frame.managed === null}
+  save={async (mode) => { const help = await helpApi()(mode); frame.setHelp?.(help); return help; }} />
+```
+
+`navFoot` on `<Workbench>` replaces the foot.
+
 ## In the browser
 
 ```tsx

@@ -7,6 +7,8 @@ import { WorkbenchContext, type FrameState } from "./frame.js";
 import { useNarrow } from "./narrow.js";
 import { Navigation, type Notice } from "./Navigation.js";
 import { PhoneHead } from "./PageHead.js";
+import { WorkbenchFoot } from "./Foot.js";
+import { manualHref } from "../help.js";
 
 /**
  * The Workbench frame. From Ablago (motom001/dms), path web/src/werkbank/Werkbank.tsx, on the
@@ -44,7 +46,7 @@ export interface WorkbenchProps {
   readonly shown?: (path: string) => boolean;
   /** Below the areas, e.g. "27 areas hidden · Customise Workbench" (#52). */
   readonly navNote?: ReactNode;
-  /** At the foot of the areas, e.g. "Support the project" and the manual (#53). */
+  /** At the foot of the areas; default "Support the project" and the manual from the frame (#53). */
   readonly navFoot?: ReactNode;
   /** Widths of the columns are kept per person and device. */
   readonly person?: string;
@@ -98,10 +100,14 @@ export function Workbench({
       areas,
       texts,
       narrow,
+      helpHref: (path: string) => {
+        const page = areas.get(path)?.help;
+        return page === undefined ? undefined : (manualHref(frame.help, page) ?? undefined);
+      },
       setCount: frame.setCount,
       reloadCounts: frame.reload,
     }),
-    [areas, texts, narrow, frame.setCount, frame.reload],
+    [areas, texts, narrow, frame.help, frame.setCount, frame.reload],
   );
   const columnTexts = texts.language.startsWith("de")
     ? THREE_COLUMNS_TEXTS_DE
@@ -137,7 +143,9 @@ export function Workbench({
               loading={loading}
               phone={narrow}
               note={navNote}
-              foot={navFoot}
+              foot={
+                navFoot === undefined ? <WorkbenchFoot help={frame.help} texts={texts} /> : navFoot
+              }
             />
           </aside>
           <section className="ba-wb-middle" aria-label={texts.t("workbench.columns.items")}>

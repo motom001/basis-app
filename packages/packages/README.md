@@ -2,7 +2,7 @@
 
 The package manager on the server, shared by Ablago, DomusVox, laserlog and CustosHome (ADR 0002). Its pages live in `@basis-app/workbench`.
 
-This first version holds signed catalogues, their sources and the publisher rules. Install, update and remove with a preview, the update check, the offline bundle, the WebAssembly runner and the registry tools follow.
+It holds signed catalogues, their sources and the publisher rules, the WebAssembly runner, the offline bundle and the registry tools. Install, update and remove with a preview and the update check follow.
 
 ```ts
 import { Catalogues, packageTexts } from "@basis-app/packages";

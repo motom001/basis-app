@@ -58,6 +58,8 @@ export interface CataloguePackage {
   id: string;
   name: string;
   description: string;
+  /** German name and description. */
+  de?: { name: string; description: string };
   author: { name: string; github: string };
   licence: string;
   current: string;
@@ -203,6 +205,11 @@ export function readReplaces(v: unknown, id: string): string[] {
   return [...new Set(list as string[])];
 }
 
+function readGerman(v: unknown): Pick<CataloguePackage, "de"> {
+  if (!isObj(v) || typeof v.name !== "string" || typeof v.description !== "string") return {};
+  return { de: { name: v.name, description: v.description } };
+}
+
 function readDisplay(p: Obj): Pick<CataloguePackage, "icon" | "abbreviation" | "categories"> {
   const r: Pick<CataloguePackage, "icon" | "abbreviation" | "categories"> = {};
   const icon = pick(p, "icon", "symbol");
@@ -260,6 +267,7 @@ export function readCatalogue(json: unknown): Catalogue {
       id,
       name: text(p.name) || id,
       description: text(pick(p, "description", "beschreibung")),
+      ...readGerman(p.de),
       author: { name: text(author.name), github: text(author.github) },
       licence: text(pick(p, "licence", "lizenz")),
       current: versions.some((v) => v.version === current) ? current : newest.version,
