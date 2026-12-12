@@ -163,6 +163,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       version: build.version,
       repository: "https://github.com/motom001/basis-app",
       manualUrl: "https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.md",
+      sponsorUrl: "https://github.com/sponsors/motom001",
       latestVersion: async () => null,
     },
     counters: {
@@ -224,6 +225,13 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/workbench/services*", "services"),
     ],
     languages: { texts: SHOWCASE_TEXTS.de },
+    // Start at "household": tours, tips, languages, designs and services are hidden, and the
+    // navigation says so ("5 areas hidden, 2 of them set up · Customise Workbench").
+    defaultLevel: "household",
+    setUp: {
+      languages: async () => true, // German and English are there
+      tours: async () => true, // the app brings its tour "First look"
+    },
   });
 
   const status = { reachable: true, version: build.version };

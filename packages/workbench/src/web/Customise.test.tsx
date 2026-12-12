@@ -85,7 +85,13 @@ describe("customise in the browser", () => {
     expect(within(nav).getByRole("link", { name: "Log" })).toBeTruthy();
     fireEvent.change(within(nav).getByRole("searchbox"), { target: { value: "" } });
     fireEvent.click(note);
-    expect(within(nav).getByRole("link", { name: "Tours" })).toBeTruthy();
+    // Shown for a while, muted and italic, so they stand apart from the areas that show anyway.
+    expect(within(nav).getByRole("link", { name: "Tours" }).className).toContain(
+      "ba-sidenav__item--muted",
+    );
+    expect(within(nav).getByRole("link", { name: "Overview" }).className).not.toContain(
+      "ba-sidenav__item--muted",
+    );
     expect(screen.getByRole("link", { name: "Customise Workbench" }).getAttribute("href")).toBe(
       "/workbench/customise",
     );
