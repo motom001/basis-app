@@ -1,3 +1,5 @@
+import { healthDe } from "../health/texts.js";
+import { servicesDe } from "../services/texts.js";
 import type { en } from "./en.js";
 
 /** Die Texte der Werkbank auf Deutsch; jeder Schlüssel aus `en.ts`. */
@@ -193,4 +195,6 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.designs.problem.logo-type": "Das Logo bitte als PNG, JPEG, WebP oder SVG.",
   "workbench.designs.problem.logo-svg-unsafe":
     "Das SVG enthält Skripte, Ereignisse oder Verweise auf andere Dateien.",
+  ...healthDe,
+  ...servicesDe,
 };

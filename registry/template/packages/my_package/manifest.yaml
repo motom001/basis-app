@@ -16,4 +16,5 @@ categories: [examples]
 icon: package
 dependencies: {}
 contents:
+  tours: contents/tours.yaml
   tips: contents/tips.yaml

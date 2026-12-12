@@ -196,3 +196,65 @@ Every Workbench route is bound to an area; a route without one is open only to f
 | Phone: areas                                                               | Phone: an entry                                                           |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | ![Areas on the phone](../../docs/screenshots/workbench/phone-areas-de.png) | ![Entry on the phone](../../docs/screenshots/workbench/phone-page-de.png) |
+
+## System health (#65)
+
+Load (CPU, memory, network from cgroup v2 / v1 and `/proc`, one sample a minute, the last hour in memory), storage per folder with a warning threshold and a limit, the queues running in the background and, when the store can measure it, slow queries. What cannot be measured says so; nothing is guessed.
+
+```ts
+import {
+  createHealthServer,
+  createLoadSampler,
+  createStorageWatch,
+  createWorkerBoard,
+} from "@basis-app/workbench/server";
+
+const load = createLoadSampler({ runner: () => packageRunner.pid ?? null });
+load.start();
+const workers = createWorkerBoard(); // workers.queue("export", { name: "Export", limit: 2 }).run(work)
+const health = createHealthServer({
+  load,
+  storage: createStorageWatch({ folders: [{ id: "data", path: "/data" }], store: store.settings }),
+  workers: workers.list,
+  queries: store.slowQueries, // optional; without it the section is hidden
+});
+// rules: [...health.rules], overview: [health.overview], and `health.handle(request)` behind the guard
+```
+
+In the browser `<HealthPage texts={texts} />` with `@basis-app/workbench/health.css`.
+
+| Desktop                                                          | Phone                                                                               |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| ![System health](../../docs/screenshots/workbench/health-de.png) | ![System health on the phone](../../docs/screenshots/workbench/health-phone-en.png) |
+
+## External services (#66)
+
+Every outgoing call of the app and of packages is measured: service, package, purpose, account, time, duration until the first answer and in total, bytes out and in, result. Never contents, URLs or secrets. Single calls are kept 35 days, then monthly sums for 24 months, in memory or in SQLite (`sqliteCallStore(new DatabaseSync(path))`, own tables); Ablago passes its PostgreSQL store behind the same `CallStore`.
+
+```ts
+import {
+  createServiceMeter,
+  createServicesServer,
+  sqliteCallStore,
+} from "@basis-app/workbench/server";
+
+const meter = createServiceMeter({
+  store: sqliteCallStore(db),
+  account: () => requestContext()?.account ?? null,
+});
+const weather = meter.measuredFetch({
+  service: "net",
+  package: "demo.weather",
+  purpose: "forecast",
+});
+await meter.measure({ service: "smtp", purpose: "send" }, async (probe) => {
+  /* … */
+});
+const services = createServicesServer({ meter }); // rules, handle, overview (a notice after 3 failures in a row)
+```
+
+In the browser `<ServicesPage texts={texts} />` (with `package` for a package's own page) and `@basis-app/workbench/services.css`.
+
+| Desktop                                                                | Phone                                                                                     |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| ![External services](../../docs/screenshots/workbench/services-de.png) | ![External services on the phone](../../docs/screenshots/workbench/services-phone-en.png) |

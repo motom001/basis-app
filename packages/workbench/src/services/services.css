@@ -1,0 +1,66 @@
+/* External services (ServicesPage.tsx, #66). Load after @basis-app/workbench/workbench.css. */
+.ba-services {
+  padding-bottom: 32px;
+}
+
+.ba-services section {
+  margin-top: 24px;
+}
+
+.ba-services__quiet {
+  margin: 8px 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-services__period {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 16px;
+}
+
+.ba-services__period select {
+  padding: 4px 6px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  font: inherit;
+}
+
+.ba-services__scroll {
+  overflow-x: auto;
+}
+
+.ba-services__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.ba-services__table th,
+.ba-services__table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ba-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ba-services__table thead th {
+  color: var(--ba-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ba-services__from {
+  display: block;
+  color: var(--ba-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.ba-services__months {
+  margin: 8px 0;
+  padding-left: 18px;
+}

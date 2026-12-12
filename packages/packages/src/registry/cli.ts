@@ -30,6 +30,7 @@ import { buildBundle } from "./bundle-build.js";
 import { buildCatalogue, catalogueBytes } from "./build.js";
 import { checkPackage } from "./check.js";
 import { keyChangeFor, keyInfo, signatureFor } from "./sign.js";
+import { readAnchors, type Anchor } from "./kinds.js";
 
 /** Environment variable with the private signing key (PEM); never pass a key as an argument. */
 export const KEY_VARIABLE = "BASIS_REGISTRY_KEY";
@@ -48,6 +49,16 @@ export interface RegistryConfig {
   packages: string;
   /** Addresses allowed in contents besides example domains. */
   allowedHosts: string[];
+  /** Fixed list of categories with English and German names; empty: any category. */
+  categories: Category[];
+  /** Anchor points of the app's UI (file exported by the app, `anchors` in registry.yaml). */
+  anchors: Anchor[];
+}
+
+export interface Category {
+  key: string;
+  en: string;
+  de: string;
 }
 
 const list = (v: unknown): string[] =>
@@ -68,6 +79,20 @@ export function readConfig(dir: string): RegistryConfig {
     noUpdate: list(j.no_update),
     packages: str(j.packages, "packages"),
     allowedHosts: list(j.allowed_hosts),
+    categories: Array.isArray(j.categories)
+      ? j.categories
+          .filter((c): c is Record<string, unknown> => !!c && typeof c === "object")
+          .map((c) => ({
+            key: String(c.key ?? ""),
+            en: String(c.en ?? c.key ?? ""),
+            de: String(c.de ?? c.en ?? c.key ?? ""),
+          }))
+          .filter((c) => /^[a-z0-9_.-]{1,40}$/.test(c.key))
+      : [],
+    anchors:
+      typeof j.anchors === "string"
+        ? readAnchors(parseYaml(readFileSync(resolve(dir, j.anchors), "utf8")))
+        : readAnchors(j.anchors),
   };
 }
 
@@ -118,6 +143,10 @@ export function main(argv: readonly string[], io: Io): number {
           const r = checkPackage(d, {
             kinds: config.kinds,
             allowedHosts: config.allowedHosts,
+            anchors: config.anchors,
+            ...(config.categories.length
+              ? { categories: config.categories.map((c) => c.key) }
+              : {}),
             template: values.template === true,
           });
           if (r.problems.length) {
@@ -144,6 +173,8 @@ export function main(argv: readonly string[], io: Io): number {
           noUpdate: config.noUpdate,
           kinds: config.kinds,
           allowedHosts: config.allowedHosts,
+          anchors: config.anchors,
+          ...(config.categories.length ? { categories: config.categories.map((c) => c.key) } : {}),
           ...(values.created ? { created: values.created } : {}),
         });
         for (const p of r.problems) io.err(p);

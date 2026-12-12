@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/motom001/basis-app/packages/packages/schema/contents/language.schema.json",
+  "title": "Language pack (contents.language)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "texts"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+    },
+    "machine": {
+      "type": "boolean",
+      "description": "Machine-translated, not yet reviewed."
+    },
+    "reviewedBy": {
+      "type": "string"
+    },
+    "app": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "App version the texts belong to."
+    },
+    "texts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 2000
+      }
+    }
+  }
+}

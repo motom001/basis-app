@@ -1,5 +1,8 @@
+# Tips of the package (schema: schema/contents/tips.schema.json of @basis-app/packages).
+# Each tip points at exactly one of: target (an anchor of the app, see anchors.yaml), tour or manual.
 # Made-up data only: addresses under example.org or .test.
 - key: first_steps
-  name: First steps
-  de: Erste Schritte
-  text: Read more at https://example.org/help.
+  text:
+    en: The tour shows the first steps with this package.
+    de: Der Rundgang zeigt die ersten Schritte mit diesem Paket.
+  tour: first_steps

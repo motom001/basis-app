@@ -80,7 +80,9 @@ export function defaultContentNames(_kind: string, content: unknown): Named[] {
   const out: Named[] = [];
   for (const [k, x] of items) {
     const key = isObj(x) ? String(x.key ?? x.id ?? k) : k;
-    const name = isObj(x) && typeof x.name === "string" ? x.name : key;
+    const title = isObj(x) && isObj(x.title) ? x.title.en : undefined;
+    const name =
+      isObj(x) && typeof x.name === "string" ? x.name : typeof title === "string" ? title : key;
     if (key) out.push({ key, name });
   }
   return out.slice(0, 200);

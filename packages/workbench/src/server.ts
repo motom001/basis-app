@@ -62,3 +62,45 @@ export {
   type DesignInput,
 } from "./designs.js";
 export { createDesigns, DesignError, type Look, type DesignList } from "./server/designs.js";
+export {
+  createHealthServer,
+  type HealthServer,
+  type HealthServerOptions,
+  type HealthNotice,
+} from "./health/server.js";
+export {
+  createLoadSampler,
+  readCgroup,
+  readNetwork,
+  readPss,
+  type LoadSampler,
+  type LoadOptions,
+} from "./health/load.js";
+export {
+  createStorageWatch,
+  type Folder,
+  type StorageWatch,
+  type SettingsStore,
+} from "./health/storage.js";
+export { createWorkerBoard, QueueFull, type WorkerBoard, type Queue } from "./health/workers.js";
+export type { HealthAnswer, WorkerState, SlowQuery } from "./health/health.js";
+export {
+  createServicesServer,
+  type ServicesServer,
+  type ServicesServerOptions,
+  type ServicesNotice,
+} from "./services/server.js";
+export {
+  createServiceMeter,
+  type ServiceMeter,
+  type MeterOptions,
+  type Probe,
+  type CallKind,
+} from "./services/meter.js";
+export {
+  memoryCallStore,
+  sqliteCallStore,
+  type CallStore,
+  type SqliteDatabase,
+} from "./services/store.js";
+export type { Call, KeptCall, ServicesAnswer } from "./services/services.js";

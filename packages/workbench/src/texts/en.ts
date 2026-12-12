@@ -1,3 +1,6 @@
+import { healthEn } from "../health/texts.js";
+import { servicesEn } from "../services/texts.js";
+
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
 export const en = {
   "workbench.name": "Workbench",
@@ -184,4 +187,6 @@ export const en = {
   "workbench.designs.problem.logo-type": "Please use PNG, JPEG, WebP or SVG for the logo.",
   "workbench.designs.problem.logo-svg-unsafe":
     "The SVG contains scripts, events or references to other files.",
+  ...healthEn,
+  ...servicesEn,
 } as const;

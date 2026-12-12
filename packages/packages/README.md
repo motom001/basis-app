@@ -81,6 +81,7 @@ basis-registry bundle --site site --out garden.zip garden   # offline bundle wit
 ```
 
 - The check covers the required files (`manifest.yaml`, `README.md`, `LICENSE`, `CHANGELOG.md`, `tests/`), no ready-made program files, sizes, the manifest (schema in `schema/manifest.schema.json`, German name and description, id = folder), the licence text, the code section and made-up addresses only in contents and samples. Apps add checks of their content kinds (`kindChecks`).
+- Built-in content kinds have schemas in `schema/contents/` (tours, tips, language, region) and checks in `kinds.ts`. Tours and tips point only at anchor points the app exports (`anchors` in `registry.yaml`, element attribute `data-anchor`); patterns like `settings.section:<key>` are allowed. Categories come from a fixed list in `registry.yaml`.
 - A published version never changes: a rebuild with other content under the same version fails.
 - The private key comes only from the environment variable `BASIS_REGISTRY_KEY`, never from an argument or a file in the registry.
 - The reusable workflow `.github/workflows/registry.yml` checks pull requests and, on the default branch, builds, signs and publishes to GitHub Pages. A template for a new registry with its rules is in `registry/` of this repository.
