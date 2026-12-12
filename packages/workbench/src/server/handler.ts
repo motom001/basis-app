@@ -11,6 +11,9 @@ import { safeLink, type HelpInfo, type HelpMode } from "../help.js";
 import { createDesigns, DesignError } from "./designs.js";
 import { DESIGNS, LOGO_MAX } from "../designs.js";
 import { createRegions, RegionError } from "./region.js";
+import { createLanguages, LanguageError } from "./languages.js";
+import { LANGUAGES, type LanguagePack, type LanguageSetting } from "../languages.js";
+import { WORKBENCH_TEXTS, type Dictionary } from "../texts/texts.js";
 import { REGION, type Region } from "../region.js";
 import { BUILT_IN_HOLIDAYS, type HolidayRules } from "../holidays.js";
 import { workbenchCounts, type Counts } from "./counts.js";
@@ -50,6 +53,11 @@ export interface WorkbenchServerOptions {
   readonly lookApi?: string;
   /** Holiday rules beyond the built-in ones (Germany), e.g. from region packs; they come first. */
   readonly holidays?: readonly HolidayRules[];
+  /** Languages (#62): installed language packs, and the app's own German texts to check them against. */
+  readonly languages?: {
+    readonly packs?: () => Promise<readonly LanguagePack[]>;
+    readonly texts?: Dictionary;
+  };
 }
 
 export interface WorkbenchServer {
@@ -66,6 +74,10 @@ export interface WorkbenchServer {
   region(): Promise<Region>;
   /** The holiday rules known: the app's (packs) first, then the built-in ones. */
   readonly holidays: readonly HolidayRules[];
+  /** Which languages are allowed and which one holds for the installation. */
+  languages(): Promise<LanguageSetting>;
+  /** The language for this request: the person's choice, else the browser's, else the installation's. */
+  language(request: Request): Promise<string>;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -89,6 +101,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     rule("PUT", `${api}/help`, FULL_ADMIN),
     rule("*", `${api}/designs*`, DESIGNS),
     rule("*", `${api}/region`, REGION),
+    rule("*", `${api}/languages`, LANGUAGES),
   ];
   const rules = [...own, ...(options.rules ?? [])];
   const fallbackStore = memoryStore();
@@ -138,6 +151,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const designs = createDesigns({ store: options.store ?? fallbackStore, logger, api: look });
   const holidays = [...(options.holidays ?? []), ...BUILT_IN_HOLIDAYS];
   const regions = createRegions({ store: options.store ?? fallbackStore, logger, rules: holidays });
+  const languages = createLanguages({
+    store: options.store ?? fallbackStore,
+    logger,
+    source: { ...WORKBENCH_TEXTS.de, ...(options.languages?.texts ?? {}) },
+    ...(options.languages?.packs ? { packs: options.languages.packs } : {}),
+  });
   /** The person's language for names: "?lang=", else the first of Accept-Language, else German. */
   const languageOf = (request: Request) =>
     new URL(request.url).searchParams.get("lang") ??
@@ -156,6 +175,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       if (who === null) return json({ error: "not-signed-in" }, 401);
       await designs.choose(who, (await body(request)).id ?? null);
       return json(await designs.look(who));
+    }
+    if (path === `${look}/language`) {
+      const who = await person(request);
+      if (reading) return json(await languages.look(who, request.headers.get("accept-language")));
+      if (method !== "PUT")
+        return new Response(null, { status: 405, headers: { allow: "GET, HEAD, PUT" } });
+      if (who === null) return json({ error: "not-signed-in" }, 401);
+      await languages.choose(who, (await body(request)).language ?? null);
+      return json(await languages.look(who, null));
+    }
+    if (path.startsWith(`${look}/texts/`)) {
+      if (!reading) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+      const texts = await languages.texts(decodeURIComponent(path.slice(`${look}/texts/`.length)));
+      return texts ? json(texts) : json({ error: "language-unknown" }, 404);
     }
     if (path === `${look}/region`) {
       if (!reading) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
@@ -231,6 +264,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     rules,
     holidays,
     region: () => regions.region(),
+    languages: () => languages.setting(),
+    async language(request) {
+      return (await languages.look(await person(request), request.headers.get("accept-language")))
+        .language;
+    },
     async guard(request) {
       const result = await check(request);
       return "answer" in result ? result.answer : null;
@@ -244,6 +282,21 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           return await handleLook(request, path, method);
         if (path === `${api}/designs` || path.startsWith(`${api}/designs/`))
           return await handleDesigns(request, path, method);
+        if (path === `${api}/languages`) {
+          if (!reading && method !== "PUT")
+            return new Response(null, { status: 405, headers: { allow: "GET, HEAD, PUT" } });
+          const result = await check(request);
+          if ("answer" in result) return result.answer;
+          return json(
+            reading
+              ? await languages.answer(languageOf(request))
+              : await languages.save(
+                  await body(request),
+                  languageOf(request),
+                  await actor(request),
+                ),
+          );
+        }
         if (path === `${api}/region`) {
           if (!reading && method !== "PUT")
             return new Response(null, { status: 405, headers: { allow: "GET, HEAD, PUT" } });
@@ -256,6 +309,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           );
         }
       } catch (error) {
+        if (error instanceof LanguageError)
+          return json({ error: error.code, ...error.details }, error.status);
         if (error instanceof RegionError)
           return json({ error: error.code, problems: error.problems }, error.status);
         if (error instanceof DesignError)

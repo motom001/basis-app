@@ -6,6 +6,7 @@ import { createAreaList, type AreaDefinition } from "../areas.js";
 import type { Dictionary } from "../texts/texts.js";
 import { DESIGNS_AREA } from "../designs.js";
 import { REGION_AREA } from "../region.js";
+import { LANGUAGES_AREA } from "../languages.js";
 
 export const DEMO_AREAS: readonly AreaDefinition[] = [
   {
@@ -29,6 +30,7 @@ export const DEMO_AREAS: readonly AreaDefinition[] = [
   { path: "sign-in", group: "accounts", from: "household" },
   { path: "backup", group: "data", onTheGo: 1, help: "backup" },
   REGION_AREA,
+  LANGUAGES_AREA,
   DESIGNS_AREA,
   { path: "log", group: "maintenance", from: "household", middle: true },
   { path: "health", group: "maintenance", onTheGo: 2, help: "health" },

@@ -152,6 +152,27 @@ export {
 export { memoryErrorStore, sqliteErrorStore, type ErrorStore } from "./errors/store.js";
 export type { ErrorGroup, ErrorInput } from "./errors/errors.js";
 export {
+  LANGUAGES,
+  LANGUAGES_AREA,
+  SOURCE_LANGUAGE,
+  BUILT_IN_LANGUAGES,
+  BUILT_IN_LOCALES,
+  readLanguageSetting,
+  languageFor,
+  checkPackTexts,
+  coverage,
+  type LanguageSetting,
+  type LanguagePack,
+  type Coverage,
+} from "./languages.js";
+export {
+  createLanguages,
+  LanguageError,
+  type LanguagesAnswer,
+  type LanguageLook,
+  type PackTexts,
+} from "./server/languages.js";
+export {
   createReportsServer,
   type ReportsServer,
   type ReportsServerOptions,

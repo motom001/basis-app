@@ -262,6 +262,46 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.region.problem.calling-code-invalid":
     "Die Ländervorwahl als 1 bis 3 Ziffern ohne „+“ angeben, z. B. 49.",
   "workbench.region.problem.no-working-days": "Mindestens einen Arbeitstag wählen.",
+  "workbench.area.languages.name": "Sprachen",
+  "workbench.area.languages.when": "erlaubte Sprachen, Sprache der Installation, Sprachpakete",
+  "workbench.area.languages.also": "Sprache|Übersetzung|Sprachpaket",
+  "workbench.languages.lead":
+    "Welche Sprachen Personen wählen dürfen und welche für alle anderen gilt. Deutsch und Englisch sind eingebaut; weitere Sprachen kommen als Sprachpaket.",
+  "workbench.languages.failed": "Die Sprachen ließen sich nicht laden.",
+  "workbench.languages.allowed": "Erlaubte Sprachen",
+  "workbench.languages.allowed.text":
+    "Daraus wählt jede Person ihre eigene. Hat jemand eine Sprache gewählt, die du herausnimmst, wird vorher nachgefragt; die Wahl bleibt gespeichert.",
+  "workbench.languages.source": "Ausgangssprache, immer erlaubt",
+  "workbench.languages.installation-always": "Sprache der Installation, immer erlaubt",
+  "workbench.languages.people_one": "{count} Person hat sie gewählt",
+  "workbench.languages.people_other": "{count} Personen haben sie gewählt",
+  "workbench.languages.installation": "Sprache der Installation",
+  "workbench.languages.installation.text":
+    "Für alle ohne eigene Wahl, die Anmeldeseite (wenn der Browser keine erlaubte Sprache mitschickt) und E-Mails an sie.",
+  "workbench.languages.packs": "Weitere Sprachen",
+  "workbench.languages.packs.none": "Kein Sprachpaket installiert.",
+  "workbench.languages.packs.text":
+    "Sprachpakete bringen nur Texte. Texte, die nicht mehr zu dieser Version passen, fallen weg; fehlende Texte erscheinen auf Englisch, sonst auf Deutsch. Datum, Zahlen und Beträge folgen der Sprache, außer die Region legt Formate fest.",
+  "workbench.languages.coverage": "{percent} % übersetzt",
+  "workbench.languages.machine": "maschinell übersetzt",
+  "workbench.languages.reviewed-by": "geprüft von {name}",
+  "workbench.languages.pack.line": "{name} {version}, gemacht für Version {madeFor}",
+  "workbench.languages.chosen-by": "{name} ({count})",
+  "workbench.languages.remove.ask":
+    "Einige Personen haben eine Sprache gewählt, die du herausnimmst: {list}. Sie sehen dann die Sprache der Installation; ihre Wahl bleibt gespeichert. Trotzdem speichern?",
+  "workbench.languages.item": "Sprachen",
+  "workbench.languages.saved": "Gespeichert.",
+  "workbench.languages.save-failed": "Speichern ging nicht. Versuch es noch einmal.",
+  "workbench.languages.problem.language-unknown": "Diese Sprache gibt es nicht (mehr).",
+  "workbench.languages.problem.installation-not-allowed":
+    "Die Sprache der Installation muss erlaubt sein.",
+  "workbench.languages.problem.language-not-allowed": "Diese Sprache ist nicht erlaubt.",
+  "workbench.languages.mine": "Meine Sprache",
+  "workbench.languages.mine.installation": "Wie die Installation ({name})",
+  "workbench.languages.mine.gone":
+    "Die Sprache, die du gewählt hast ({code}), wird nicht mehr angeboten. Du siehst die Sprache der Installation; deine Wahl gilt wieder, sobald sie erlaubt ist.",
+  "workbench.languages.mine.saved":
+    "Gespeichert. Lade die Seite neu, um alles in dieser Sprache zu sehen.",
   ...healthDe,
   ...servicesDe,
   ...versionsDe,
