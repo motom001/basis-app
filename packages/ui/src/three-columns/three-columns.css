@@ -5,14 +5,14 @@
 .ba-three {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0px, 1fr);
   min-width: 0;
   min-height: 0;
 }
 
 .ba-three--wide {
   /* The width comes from the component (grid-template-columns); this is the fallback. */
-  grid-template-columns: 220px 340px minmax(0, 1fr);
+  grid-template-columns: 220px 340px minmax(0px, 1fr);
   height: 100%;
 }
 

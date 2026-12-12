@@ -306,7 +306,7 @@
 /* Facts: label–value rows. */
 .ba-facts {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0px, 1fr);
   gap: 8px 24px;
   margin: 0;
 }
@@ -333,7 +333,7 @@
 
 @container (max-width: 28rem) {
   .ba-facts {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0px, 1fr);
     gap: 2px;
   }
 
