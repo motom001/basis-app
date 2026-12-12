@@ -24,3 +24,23 @@ export * from "./publisher.js";
 export * from "./catalogues.js";
 export { packageTexts, TEXTS_DE, TEXTS_EN } from "./texts.js";
 export { memoryLogger, memoryStore, type LogLine } from "./memory.js";
+export {
+  checkModule,
+  loadModule,
+  ModuleError,
+  PAGE,
+  HOST_FUNCTIONS,
+  DMS_HOST_FUNCTIONS,
+  type HostFunction,
+  type ModuleCheck,
+} from "./runner/module.js";
+export {
+  runInWorker,
+  DEFAULT_LIMITS,
+  type CallOptions,
+  type CallResult,
+  type HostAnswer,
+  type HostRequest,
+  type Limits,
+  type RunnerHost,
+} from "./runner/run.js";
