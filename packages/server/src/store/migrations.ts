@@ -127,4 +127,19 @@ export const MIGRATIONS: readonly string[] = [
    CREATE INDEX recycle_bin_batch ON recycle_bin (batch_id);
    CREATE INDEX recycle_bin_deleted_by ON recycle_bin (deleted_by);
    CREATE INDEX recycle_bin_expires ON recycle_bin (expires_at);`,
+  // 11: service accounts (#72)
+  `CREATE TABLE service_accounts (
+     id TEXT PRIMARY KEY,
+     owner TEXT NOT NULL,
+     owner_id TEXT NOT NULL,
+     name TEXT NOT NULL,
+     rights TEXT NOT NULL,
+     paused INTEGER NOT NULL DEFAULT 0,
+     paused_at INTEGER,
+     paused_by TEXT,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     last_active_at INTEGER,
+     UNIQUE (owner, owner_id)
+   ) STRICT;`,
 ];

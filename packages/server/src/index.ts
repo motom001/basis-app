@@ -370,3 +370,34 @@ export {
 } from "./encryption/sheet.js";
 export { textPdf, type PdfBlock } from "./encryption/pdf.js";
 export { text as encryptionText, texts as encryptionTexts } from "./encryption/texts.js";
+// service-accounts (#72)
+export {
+  type NewServiceAccount,
+  type ServiceAccount,
+  type ServiceAccountOwner,
+  type ServiceAccountPatch,
+  type ServiceAccountRepo,
+} from "./store/types.js";
+export {
+  SERVICE_ROLE,
+  ServiceAccounts,
+  isServiceActor,
+  serviceAccountId,
+  serviceAccountsSummary,
+  type RunnerServiceAccounts,
+  type ServiceAccountView,
+  type ServiceAccountsOptions,
+  type ServiceAccountsSummary,
+  type ServiceApiCall,
+  type ServiceApiRequest,
+} from "./service-accounts/service-accounts.js";
+export { compareServiceAccounts, memoryServiceAccountRepo } from "./service-accounts/memory.js";
+export { SERVICE_ACCOUNTS_MIGRATION, sqliteServiceAccountRepo } from "./service-accounts/sqlite.js";
+export {
+  serviceAccountRoutes,
+  type ServiceAccountRoutesOptions,
+} from "./service-accounts/routes.js";
+export {
+  text as serviceAccountText,
+  texts as serviceAccountTexts,
+} from "./service-accounts/texts.js";
