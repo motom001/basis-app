@@ -45,7 +45,7 @@ export interface AccountRepo {
 }
 
 /** How an action reached the server. */
-export type Via = "session" | "connection" | "api" | "system" | "rescue";
+export type Via = "session" | "connection" | "api" | "system" | "rescue" | "service";
 
 /** Outcome of a logged action. `previewed` and `confirmed` belong to the confirmation flow. */
 export type LogResult = "ok" | "refused" | "previewed" | "confirmed" | "failed";
@@ -82,6 +82,10 @@ export interface LogQuery {
   before?: number;
   /** At most this many, newest first. Default 100. */
   limit?: number;
+  /** Only entries that came this way, for example `service` for everything service accounts did (#72). */
+  via?: Via;
+  /** Only entries with this `viaId`, for example the package id of a service account (#72). */
+  viaId?: string;
 }
 
 /** The log can only grow through this interface; there is no update and no delete of single entries. */
@@ -382,6 +386,8 @@ export interface Store {
   readonly sessions: SessionRepo;
   /** Passkeys (#44). */
   readonly passkeys: PasskeyRepo;
+  /** Service accounts of packages and programs (#72); both built-in stores have it. */
+  readonly serviceAccounts?: ServiceAccountRepo;
   close(): Promise<void>;
   /** API keys for scripts and home automation (#45). */
   readonly apiKeys: ApiKeyRepo;
@@ -441,4 +447,54 @@ export interface ApiKeyRepo {
   delete(id: string): Promise<boolean>;
   /** Removes every key of an account; returns how many. */
   deleteByAccount(accountId: string): Promise<number>;
+}
+
+/** What a service account belongs to: an installed package or a connected program (#72). */
+export type ServiceAccountOwner = "package" | "program";
+
+/**
+ * The account under which a package's code or a connected program acts (#72). Not a person: it has no e-mail
+ * address, no password, no second factor and no role, so it can never sign in or become an admin.
+ */
+export interface ServiceAccount {
+  /** `package:<package id>` or `program:<program id>`; the same again after a reinstall, so the log stays readable. */
+  id: string;
+  owner: ServiceAccountOwner;
+  /** The package id or the program id. */
+  ownerId: string;
+  /** Shown in lists and the log, for example the package name. */
+  name: string;
+  /** Exactly the rights confirmed at install, sorted. */
+  rights: string[];
+  /** A paused account acts no more; the package's code is stopped. */
+  paused: boolean;
+  pausedAt: number | null;
+  /** Account id of the admin who paused it. */
+  pausedBy: string | null;
+  createdAt: number;
+  updatedAt: number;
+  /** Last time it acted; null when never. */
+  lastActiveAt: number | null;
+}
+
+export type NewServiceAccount = Omit<
+  ServiceAccount,
+  "createdAt" | "updatedAt" | "lastActiveAt" | "paused" | "pausedAt" | "pausedBy"
+>;
+export type ServiceAccountPatch = Partial<
+  Pick<ServiceAccount, "name" | "rights" | "paused" | "pausedAt" | "pausedBy">
+>;
+
+export interface ServiceAccountRepo {
+  /** Throws `StoreConflict("id")` when the account exists. */
+  create(account: NewServiceAccount, now: number): Promise<ServiceAccount>;
+  get(id: string): Promise<ServiceAccount | null>;
+  /** All, packages first, then by name. */
+  list(): Promise<ServiceAccount[]>;
+  /** Null when it does not exist. */
+  update(id: string, patch: ServiceAccountPatch, now: number): Promise<ServiceAccount | null>;
+  /** Sets the last activity. */
+  touch(id: string, at: number): Promise<void>;
+  /** False when it did not exist. */
+  delete(id: string): Promise<boolean>;
 }

@@ -526,3 +526,34 @@ export { readForm as readOAuthForm } from "./oauth/http.js";
 // provider sign-in on the sign-in pages (#39)
 export type { PasswordStepOptions } from "./signin/flow.js";
 export { afterSignOut as oidcAfterSignOut } from "./oidc/routes.js";
+// service-accounts (#72)
+export {
+  type NewServiceAccount,
+  type ServiceAccount,
+  type ServiceAccountOwner,
+  type ServiceAccountPatch,
+  type ServiceAccountRepo,
+} from "./store/types.js";
+export {
+  SERVICE_ROLE,
+  ServiceAccounts,
+  isServiceActor,
+  serviceAccountId,
+  serviceAccountsSummary,
+  type RunnerServiceAccounts,
+  type ServiceAccountView,
+  type ServiceAccountsOptions,
+  type ServiceAccountsSummary,
+  type ServiceApiCall,
+  type ServiceApiRequest,
+} from "./service-accounts/service-accounts.js";
+export { compareServiceAccounts, memoryServiceAccountRepo } from "./service-accounts/memory.js";
+export { SERVICE_ACCOUNTS_MIGRATION, sqliteServiceAccountRepo } from "./service-accounts/sqlite.js";
+export {
+  serviceAccountRoutes,
+  type ServiceAccountRoutesOptions,
+} from "./service-accounts/routes.js";
+export {
+  text as serviceAccountText,
+  texts as serviceAccountTexts,
+} from "./service-accounts/texts.js";
