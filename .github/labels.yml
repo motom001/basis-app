@@ -40,6 +40,7 @@
 - { name: "package:ui", color: "bfdadc", description: "@basis-app/ui" }
 - { name: "package:server", color: "bfdadc", description: "@basis-app/server" }
 - { name: "package:workbench", color: "bfdadc", description: "@basis-app/workbench" }
+- { name: "package:packages", color: "bfdadc", description: "@basis-app/packages: package manager, runner, registry tools" }
 - { name: "package:repo", color: "bfdadc", description: "Repository, CI, releases" }
 
 # Status

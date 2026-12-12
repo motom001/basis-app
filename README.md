@@ -16,6 +16,7 @@ This is not a template repository. Nothing is copied; every app depends on the p
 | ---------------------- | -------------------------------------------------------------------------------------------------- | ----------- |
 | `@basis-app/ui`        | Design tokens, designs, building blocks, the three-column frame                                    | in progress |
 | `@basis-app/workbench` | Overview, show and hide areas, package manager, tours, tips, region, language                      | planned     |
+| `@basis-app/packages`  | Package manager, signed catalogues, WebAssembly package runner, registry tools                     | planned     |
 | `@basis-app/server`    | Accounts, sign-in protection, emergency access, backup, recycle bin, e-mail, log, maintenance mode | planned     |
 
 The building blocks are written against the React API. Preact apps (DomusVox) use them through `preact/compat`.

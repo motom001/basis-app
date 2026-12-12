@@ -16,6 +16,7 @@ Das ist kein Template-Repository. Nichts wird kopiert; jede App hängt von den P
 | ---------------------- | --------------------------------------------------------------------------------------------- | --------- |
 | `@basis-app/ui`        | Gestaltungswerte, Designs, Bausteine, die dreispaltige Ansicht                                | in Arbeit |
 | `@basis-app/workbench` | Übersicht, Bereiche ein- und ausblenden, Paketverwaltung, Rundgänge, Tipps, Region, Sprache   | geplant   |
+| `@basis-app/packages`  | Paketverwaltung, signierte Kataloge, Paket-Läufer für WebAssembly, Werkzeuge für Kataloge     | geplant   |
 | `@basis-app/server`    | Konten, Anmeldeschutz, Notfallzugang, Sicherung, Papierkorb, E-Mail, Protokoll, Wartungsmodus | geplant   |
 
 Die Bausteine sind gegen die React-Schnittstelle geschrieben. Preact-Apps (DomusVox) nutzen sie über `preact/compat`.
