@@ -16,6 +16,8 @@ export {
   type RecoveryRepo,
   type Role,
   type SettingsRepo,
+  type ShortEntry,
+  type ShortState,
   type TotpRecord,
   type TotpRepo,
   type Session,
@@ -64,4 +66,18 @@ export {
   type SetupStart,
 } from "./signin/second-factor.js";
 export { SignInFlow, type SignInStep } from "./signin/flow.js";
+export {
+  ACCOUNT_OVERALL,
+  Blocked,
+  GUARD_DEFAULTS,
+  SignInGuard,
+  addressKey,
+  type ActiveBlock,
+  type Attempt,
+  type BlockKind,
+  type GuardEvents,
+  type GuardSettings,
+  type Limit,
+  type Report,
+} from "./signin/guard.js";
 export { hashToken, newId, newToken, sameSecret } from "./secrets.js";

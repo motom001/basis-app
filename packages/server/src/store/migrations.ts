@@ -75,4 +75,14 @@ export const MIGRATIONS: readonly string[] = [
      key TEXT PRIMARY KEY,
      value TEXT NOT NULL
    ) STRICT;`,
+  // 6: short-lived state (counters, claims, expiring entries)
+  `CREATE TABLE short_state (
+     kind TEXT NOT NULL,
+     key TEXT NOT NULL,
+     count INTEGER NOT NULL DEFAULT 0,
+     value TEXT,
+     until INTEGER,
+     PRIMARY KEY (kind, key)
+   ) STRICT;
+   CREATE INDEX short_state_until ON short_state (until);`,
 ];

@@ -2,6 +2,8 @@ import type { Clock } from "../clock.js";
 import type { AuditLog } from "../log/audit.js";
 import { hashToken, newToken } from "../secrets.js";
 import type { Account, Session, Store } from "../store/types.js";
+import type { SignInGuard } from "./guard.js";
+import { HashBusy } from "./password-hash.js";
 import type { SecondFactor } from "./second-factor.js";
 import type { RequestContext, Sessions } from "./sessions.js";
 import { shortenAddress } from "./sessions.js";
@@ -20,8 +22,8 @@ export type SignInStep =
   | { status: "refused" };
 
 /**
- * The whole sign-in: password, then the second factor if one is set up, then the session. Taken over from
- * Ablago's sign-in route, without the HTTP part.
+ * The whole sign-in: sign-in protection, password, then the second factor if one is set up, then the session.
+ * Taken over from Ablago's sign-in route, without the HTTP part. Throws `Blocked` (429) and `HashBusy` (503).
  */
 export class SignInFlow {
   constructor(
@@ -31,6 +33,7 @@ export class SignInFlow {
     private readonly password: PasswordSignIn,
     private readonly secondFactor: SecondFactor,
     private readonly sessions: Sessions,
+    private readonly guard: SignInGuard,
   ) {}
 
   async withPassword(
@@ -38,8 +41,20 @@ export class SignInFlow {
     password: string,
     context: RequestContext,
   ): Promise<SignInStep> {
-    const result = await this.password.check(email, password, context);
-    if (!result.ok) return { status: "refused" };
+    const attempt = await this.guard.attempt(email, context.address);
+    let result: Awaited<ReturnType<PasswordSignIn["check"]>>;
+    try {
+      result = await this.password.check(email, password, context);
+    } catch (error) {
+      if (error instanceof HashBusy) await this.guard.undo(email, context.address, attempt);
+      throw error;
+    }
+    if (!result.ok) {
+      const known = (await this.store.accounts.findByEmail(email)) !== null;
+      await this.guard.failure(email, context.address, known, attempt);
+      return { status: "refused" };
+    }
+    await this.guard.success(email, context.address, attempt);
     if (await this.secondFactor.enabled(result.account.id)) {
       const pending = newToken(PENDING_PREFIX);
       await this.store.pending.create({
@@ -65,8 +80,12 @@ export class SignInFlow {
       return { status: "refused" };
     }
     const account = await this.store.accounts.get(found.accountId);
-    const how =
-      account && !account.locked ? await this.secondFactor.verify(found.accountId, code) : null;
+    if (!account) return { status: "refused" };
+    // Wrong codes count like wrong passwords (Ablago).
+    const attempt = await this.guard.attempt(account.email, context.address);
+    const how = account.locked ? null : await this.secondFactor.verify(found.accountId, code);
+    if (how) await this.guard.success(account.email, context.address, attempt);
+    else await this.guard.failure(account.email, context.address, true, attempt);
     await this.log.record({
       actor: found.accountId,
       via: "session",
@@ -76,7 +95,7 @@ export class SignInFlow {
       result: how ? "ok" : "refused",
       details: { address: shortenAddress(context.address), ...(how ? { how } : {}) },
     });
-    if (!how || !account) {
+    if (!how) {
       if ((await this.store.pending.fail(tokenHash)) >= MAX_FAILURES)
         await this.store.pending.delete(tokenHash);
       return { status: "refused" };

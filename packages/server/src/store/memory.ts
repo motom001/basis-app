@@ -1,5 +1,7 @@
 import { GENESIS, entryHash } from "../log/chain.js";
+import { type Clock, systemClock } from "../clock.js";
 import { memoryAuthRepos } from "./memory-auth.js";
+import { memoryShortState } from "./short-memory.js";
 import {
   type Account,
   type AccountPatch,
@@ -16,8 +18,12 @@ import {
   normalizeEmail,
 } from "./types.js";
 
-/** A store in memory, for tests and trials. Everything is gone when the process ends. */
-export function memoryStore(): Store {
+/**
+ * A store in memory, for tests and trials. Everything is gone when the process ends. `clock` decides when
+ * short-lived entries expire (tests move it forward).
+ */
+export function memoryStore(options: { clock?: Clock } = {}): Store {
+  const clock = options.clock ?? systemClock;
   const accounts = new Map<string, Account>();
   const copy = (a: Account | undefined) => (a ? { ...a } : null);
   const emailTaken = (email: string, except?: string) =>
@@ -175,6 +181,7 @@ export function memoryStore(): Store {
 
   return {
     accounts: repo,
+    short: memoryShortState(clock),
     totp: auth.totp,
     recovery: auth.recovery,
     pending: auth.pending,
