@@ -127,3 +127,5 @@ export {
   type NodeOptions,
   type RequestInfo,
 } from "./http/node.js";
+export { pageRoutes, sessionOf, type PageOptions } from "./pages/routes.js";
+export { pickLocale, text, type Locale, type TextKey } from "./pages/texts.js";
