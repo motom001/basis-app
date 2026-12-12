@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Accepted } from "../overview.js";
 import type { OverviewAnswer } from "../server/overview.js";
@@ -129,7 +129,8 @@ describe("Overview", () => {
     });
     render(<Page api={api} />);
     await screen.findByText("1.2.0");
-    expect(api.lift).toHaveBeenCalledWith(["gone"], "fixed");
+    // The server is told in an effect, which may run a moment after the page shows.
+    await waitFor(() => expect(api.lift).toHaveBeenCalledWith(["gone"], "fixed"));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Reload" }));
     });

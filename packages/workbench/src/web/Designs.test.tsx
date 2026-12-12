@@ -91,7 +91,8 @@ describe("designs in the browser", () => {
     const api = fakeApi();
     const { unmount } = render(<Editor api={api} id="light" restore={restore} />);
     const field = await screen.findByRole("textbox", { name: "Primary colour" });
-    expect(style()).toContain("--ba-accent: #1F4E79;");
+    // The preview is applied in an effect, which may run a moment after the field shows.
+    await waitFor(() => expect(style()).toContain("--ba-accent: #1F4E79;"));
     fireEvent.change(field, { target: { value: "#2B7656" } });
     expect(style()).toContain("--ba-accent: #2B7656;");
     fireEvent.click(screen.getByRole("button", { name: /Save design/iu }));
