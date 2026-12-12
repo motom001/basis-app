@@ -187,9 +187,13 @@ export function CustomisePage({
     setMine(new Set(answer.own.on));
     setMyLevel(answer.own.level ?? "");
   }, [answer, areas]);
-  useEffect(() => {
+  // A new answer (loaded or saved) resets the form while rendering, not in an effect afterwards:
+  // otherwise a quick click between the two would be overwritten.
+  const [formOf, setFormOf] = useState<ViewAnswer | null>(null);
+  if (answer && answer !== formOf) {
+    setFormOf(answer);
     reset();
-  }, [reset]);
+  }
 
   const draftInstallation = viewFrom(areas, level, all);
   const forMe = (path: string) =>

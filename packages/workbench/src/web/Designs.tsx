@@ -371,13 +371,13 @@ export function DesignEditor({
     close: () => go(null),
   });
   // A different design opened, or the saved state came in: start from it.
+  // Done while rendering, so an edit made right after it came in is not overwritten.
   const key = `${id}:${JSON.stringify(saved)}`;
-  const last = useRef(key);
-  useEffect(() => {
-    if (last.current === key) return;
-    last.current = key;
+  const [last, setLast] = useState(key);
+  if (last !== key) {
+    setLast(key);
     setCurrent(saved);
-  });
+  }
   // The preview: the edited design applies to the own view at once.
   useEffect(() => {
     applyDesign(current);
