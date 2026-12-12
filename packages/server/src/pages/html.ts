@@ -48,7 +48,7 @@ export function layout(locale: Locale, title: string, site: string, body: Safe):
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="referrer" content="no-referrer" />
+        <meta name="referrer" content="same-origin" />
         <title>${title} · ${site}</title>
         <link rel="stylesheet" href="${ASSETS}/ui/tokens.css" />
         <link rel="stylesheet" href="${ASSETS}/ui/parts.css" />

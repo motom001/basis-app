@@ -80,8 +80,10 @@ export async function sessionOf(
 /** True when a form was sent from this site. */
 function sameOrigin(req: Request, info: RequestInfo): boolean {
   const origin = req.headers.get("origin");
-  if (origin !== null) return origin === info.origin;
   const site = req.headers.get("sec-fetch-site");
+  // A page with a no-referrer policy (for example an app's own) makes browsers send `Origin: null`.
+  if (origin === "null") return site === "same-origin";
+  if (origin !== null) return origin === info.origin;
   return site === null || site === "same-origin" || site === "none";
 }
 
@@ -101,7 +103,7 @@ function page(status: number, body: string, headers: Record<string, string> = {}
       "Cache-Control": "no-store",
       "Content-Security-Policy": CSP,
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer",
+      "Referrer-Policy": "same-origin",
       ...headers,
     },
   });
