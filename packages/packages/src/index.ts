@@ -82,3 +82,11 @@ export {
   type ZipLimits,
 } from "./zip.js";
 export * from "./bundle.js";
+export {
+  readManifest,
+  parseManifestText,
+  BUILT_IN_KINDS,
+  LICENCES,
+  type Manifest,
+  type ManifestProblem,
+} from "./manifest.js";

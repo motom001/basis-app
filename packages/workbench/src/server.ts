@@ -45,6 +45,7 @@ export { createOverview, OverviewError, type OverviewAnswer } from "./server/ove
 export type { OverviewNotice, OverviewCard, Accepted, Acceptance, Level } from "./overview.js";
 export { createViews, ViewError } from "./server/customise.js";
 export type { InstallationView, OwnView, ViewAnswer } from "./customise.js";
+export { manualHref, safeLink, type HelpInfo, type HelpMode } from "./help.js";
 export {
   createHealthServer,
   type HealthServer,

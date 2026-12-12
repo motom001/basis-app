@@ -93,6 +93,8 @@ export {
   type ViewApi,
   type ViewState,
 } from "./web/Customise.js";
+export { manualHref, safeLink, type HelpInfo, type HelpMode } from "./help.js";
+export { WorkbenchFoot, HelpSetting, helpApi } from "./web/Foot.js";
 export { HealthPage, type HealthPageProps } from "./health/HealthPage.js";
 export {
   sustainedHigh,

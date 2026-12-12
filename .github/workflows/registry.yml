@@ -1,0 +1,111 @@
+name: Package registry
+
+# Reusable workflow for a package registry of a basis-app app (Ablago, DomusVox, laserlog, CustosHome).
+# A registry calls it from its own workflow:
+#
+#   jobs:
+#     registry:
+#       uses: motom001/basis-app/.github/workflows/registry.yml@main
+#       with:
+#         catalogue-url: https://example.org/my-registry/catalogue.json
+#       secrets:
+#         signing-key: ${{ secrets.BASIS_REGISTRY_KEY }}
+#       permissions:
+#         contents: read
+#         pages: write
+#         id-token: write
+#
+# Pull requests: every package folder is checked and the catalogue is built, nothing is published.
+# Pushes to the default branch: the catalogue is built against the published one (a published version
+# never changes), signed with the key from the secret and published to GitHub Pages.
+# Settings come from registry.yaml in the registry (see registry/template in basis-app).
+
+on:
+  workflow_call:
+    inputs:
+      tools:
+        description: Version range of @basis-app/packages, which brings the basis-registry tool.
+        type: string
+        default: "^0.6.0"
+      catalogue-url:
+        description: Address of the published catalogue.json; empty for the first build.
+        type: string
+        default: ""
+      publish:
+        description: Sign and publish on pushes to the default branch.
+        type: boolean
+        default: true
+    secrets:
+      signing-key:
+        description: Private Ed25519 key (PEM) that signs the catalogue.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check packages and build the catalogue
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TOOLS: ${{ inputs.tools }}
+      CATALOGUE_URL: ${{ inputs.catalogue-url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Tools
+        run: npm install --global "@basis-app/packages@$TOOLS"
+      - name: Check every package
+        run: basis-registry check
+      - name: Published catalogue
+        if: inputs.catalogue-url != ''
+        run: |
+          mkdir -p site
+          code=$(curl -sS -o site/catalogue.json -w '%{http_code}' "$CATALOGUE_URL")
+          if [ "$code" = 404 ]; then rm site/catalogue.json; elif [ "$code" != 200 ]; then exit 1; fi
+          if [ -f site/catalogue.json ]; then
+            # Keep the published archives, so that unchanged versions are compared, not rebuilt.
+            base=$(dirname "$CATALOGUE_URL")
+            node -e '
+              const k = require("./site/catalogue.json");
+              for (const p of k.packages ?? []) for (const v of p.versions ?? [])
+                if (!/^[a-z]+:/i.test(v.archive)) console.log(v.archive);
+            ' | while read -r a; do
+              mkdir -p "site/$(dirname "$a")"
+              curl -sSf -o "site/$a" "$base/$a"
+            done
+          fi
+      - name: Build the catalogue
+        run: basis-registry catalogue --out site
+      - name: Sign
+        if: inputs.publish && github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+        env:
+          BASIS_REGISTRY_KEY: ${{ secrets.signing-key }}
+        run: |
+          if [ -z "$BASIS_REGISTRY_KEY" ]; then echo "The secret signing-key is missing." >&2; exit 1; fi
+          basis-registry sign site/catalogue.json
+          basis-registry key-info
+      - name: Keep the site
+        if: inputs.publish && github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  publish:
+    name: Publish
+    needs: check
+    if: inputs.publish && github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
