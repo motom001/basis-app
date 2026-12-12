@@ -137,6 +137,8 @@ export const packagesEn = {
   "workbench.packages.preview.new": "new",
   "workbench.packages.preview.needed-by": "Still needed by: {ids}",
   "workbench.packages.preview.keep-data": "Keep the data made with it",
+  "workbench.packages.preview.language-missing":
+    "Its tours and tips do not bring {languages}: people who chose it see them in English.",
   "workbench.packages.preview.confirm": "Please confirm",
   "workbench.packages.confirm.origin": "I trust where it comes from: {ids}",
   "workbench.packages.confirm.rights": "Its code may do what is listed above: {ids}",
@@ -320,6 +322,8 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.preview.new": "neu",
   "workbench.packages.preview.needed-by": "Wird noch gebraucht von: {ids}",
   "workbench.packages.preview.keep-data": "Damit entstandene Daten behalten",
+  "workbench.packages.preview.language-missing":
+    "Seine Rundgänge und Tipps bringen kein {languages} mit: Wer das gewählt hat, sieht sie auf Englisch.",
   "workbench.packages.preview.confirm": "Bitte bestätigen",
   "workbench.packages.confirm.origin": "Ich vertraue der Herkunft: {ids}",
   "workbench.packages.confirm.rights": "Sein Code darf, was oben steht: {ids}",

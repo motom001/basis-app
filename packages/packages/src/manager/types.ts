@@ -74,6 +74,8 @@ export interface PlanItem {
   changelog: string;
   /** Hints that do not prevent the step. */
   notes: string[];
+  /** Languages of the installation that its tours and tips do not bring: people with them read English. */
+  missingLanguages?: string[];
 }
 
 export interface InstallPlan {
