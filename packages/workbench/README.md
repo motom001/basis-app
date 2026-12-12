@@ -427,7 +427,7 @@ const view = usePackages({ visible: area === "packages" });
 // page: <PackagePage view={view} texts={texts} id={id} hrefOf={(x) => areas.href("packages", x)} />
 ```
 
-`@basis-app/packages` is an optional peer: only types come from it.
+`@basis-app/packages` is an optional peer: only types come from it. Give the `PackageManager` the allowed languages (`languages: () => allowed`, #62) and the preview warns when tours and tips of a package do not bring one of them.
 
 | One package                                                   | Preview of "Update all"                                              | Phone                                                                                      |
 | ------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |

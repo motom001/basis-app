@@ -930,6 +930,22 @@ function originText(p: InstalledPackage, texts: Texts): ReactNode {
   return t(`workbench.packages.origin.${p.origin.kind}`);
 }
 
+/** "French and Dutch" in the person's language; codes stay when the browser knows no names. */
+export function languageNames(codes: readonly string[], language: string): string {
+  let names: string[];
+  try {
+    const display = new Intl.DisplayNames([language], { type: "language" });
+    names = codes.map((c) => display.of(c) ?? c);
+  } catch {
+    names = [...codes];
+  }
+  try {
+    return new Intl.ListFormat(language, { type: "conjunction" }).format(names);
+  } catch {
+    return names.join(", ");
+  }
+}
+
 const kindName = (kind: string, texts: Texts) =>
   texts.has(`workbench.packages.kind.${kind}`) ? texts.t(`workbench.packages.kind.${kind}`) : kind;
 
@@ -1328,6 +1344,13 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
                     .map((d) => `${d.id} ${d.range}${d.installed ? ` (${d.installed})` : ""}`)
                     .join(", ")}
                 </p>
+              )}
+              {item.missingLanguages && item.missingLanguages.length > 0 && (
+                <Notice tone="warn">
+                  {t("workbench.packages.preview.language-missing", {
+                    languages: languageNames(item.missingLanguages, lang),
+                  })}
+                </Notice>
               )}
               {item.notes.map((n) => (
                 <Notice key={n} tone="info">

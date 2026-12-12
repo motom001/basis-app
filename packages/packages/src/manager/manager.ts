@@ -58,6 +58,36 @@ export const contentsKey = (id: string) => `packages.contents.${id}`;
 export const moduleKey = (id: string) => `packages.module.${id}`;
 /** Lines of history kept over all packages. */
 export const HISTORY_MAX = 2000;
+
+/**
+ * Languages of `wanted` that some text of the contents lacks. A text is an object with `en` and `de` (the
+ * registry requires both); further languages stand beside them as `fr`, `pt-BR` … English and German never
+ * count as missing.
+ */
+export function missingTextLanguages(
+  contents: readonly unknown[],
+  wanted: readonly string[],
+): string[] {
+  const asked = wanted.filter((l) => l !== "en" && l !== "de");
+  if (!asked.length) return [];
+  const missing = new Set<string>();
+  const walk = (v: unknown, depth: number) => {
+    if (depth > 12 || !v || typeof v !== "object") return;
+    if (Array.isArray(v)) {
+      for (const x of v) walk(x, depth + 1);
+      return;
+    }
+    const o = v as Record<string, unknown>;
+    if (typeof o.en === "string" && typeof o.de === "string") {
+      for (const l of asked)
+        if (typeof o[l] !== "string" || !(o[l] as string).trim()) missing.add(l);
+      return;
+    }
+    for (const x of Object.values(o)) walk(x, depth + 1);
+  };
+  for (const c of contents) walk(c, 0);
+  return asked.filter((l) => missing.has(l));
+}
 /** A plan stays valid this long; then it must be made again. */
 export const PLAN_TTL_MS = 30 * 60_000;
 
@@ -75,6 +105,11 @@ export interface ManagerOptions {
   runner?: PackageRunner;
   /** Anchor points of the app's UI, for tours and tips. */
   anchors?: readonly Anchor[];
+  /**
+   * Languages people may choose in this installation (#62). The preview names those that tours and tips of a
+   * package do not bring (`missingLanguages`); English and German are always there.
+   */
+  languages?: () => readonly string[] | Promise<readonly string[]>;
   /**
    * Runs one package's step in a transaction of the app's database, if it has one. Without it, a failed step is
    * rolled back by applying the earlier contents again.
@@ -439,6 +474,10 @@ export class PackageManager {
         label: this.t(k.label),
         ...this.change(k, pkg.contents[k.kind] ?? null, beforeContents[k.kind] ?? null, ref),
       }));
+    const missingLanguages = missingTextLanguages(
+      [pkg.contents.tours, pkg.contents.tips],
+      (await this.o.languages?.()) ?? [],
+    );
     const code = pkg.code
       ? {
           level: hasNetwork(pkg.code) ? ("network" as const) : ("local" as const),
@@ -484,6 +523,7 @@ export class PackageManager {
       readme: pkg.readme,
       changelog: pkg.changelog,
       notes,
+      ...(missingLanguages.length ? { missingLanguages } : {}),
     };
     return { item, pkg };
   }
