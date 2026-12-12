@@ -2,7 +2,7 @@
 
 [English](0002-workbench-from-ablago.md) · **Deutsch**
 
-- **Stand:** Vorschlag
+- **Stand:** angenommen
 - **Datum:** 12.12.2026
 - **Meilenstein:** „workbench: the standard from Ablago“
 - **Issue:** #49
