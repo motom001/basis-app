@@ -237,6 +237,7 @@ const versions = createVersionsServer({
 | Desktop                                                                      | Phone                                                                            |
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | ![Versions and components](../../docs/screenshots/workbench/versions-de.png) | ![Versions on the phone](../../docs/screenshots/workbench/versions-phone-en.png) |
+
 ## Reported errors (#69)
 
 Errors of the browser and of the server, grouped by cause (source, name, the shape of the message and the first frame), with count, first and last time, versions and areas. E-mail addresses, tokens, keys, ids, query strings and IP addresses are removed before anything is kept. The list sits in the middle with "Show done ones"; the chosen error offers "Mark as done" and "Report on GitHub", a prefilled issue of the app's repository that is sent only when the person submits it there.
