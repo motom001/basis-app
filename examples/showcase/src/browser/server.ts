@@ -1,0 +1,280 @@
+/**
+ * The showcase's "server", running in the browser (#166). The Workbench's server parts answer Web
+ * `Request`s with `Response`s and take everything else through ports (ADR 0002), so they run here
+ * unchanged: only the ports differ.
+ *
+ * | Port         | On a real server                    | Here                                    |
+ * | ------------ | ----------------------------------- | --------------------------------------- |
+ * | `Store`      | `store.settings` of the database    | `localStorage` (see `store.ts`)         |
+ * | `Rights`     | the signed-in account's areas       | everyone is full admin: no sign-in      |
+ * | `Log`        | ring buffer per process, stdout     | ring buffer in this tab, console        |
+ * | transport    | HTTP                                | `fetch` inside the tab (see `fetch.ts`) |
+ *
+ * Health and service figures need a real machine; they come from the made-up demo answers.
+ */
+import {
+  createDiscoverServer,
+  createErrorsServer,
+  createLog,
+  createLogServer,
+  createVersionsServer,
+  createWorkbenchServer,
+  memoryErrorStore,
+  rule,
+  type Component,
+  type Rights,
+  type Store,
+  type WorkbenchServer,
+} from "@basis-app/workbench/server";
+import {
+  DEMO_HEALTH,
+  DEMO_INSTALLED,
+  DEMO_SERVICES,
+  demoPackagesFetcher,
+} from "@basis-app/workbench/demo";
+import type { AreaList } from "@basis-app/workbench";
+import { SHOWCASE_TEXTS } from "../app/texts.js";
+import { showcaseTours } from "../app/tours.js";
+import { createRooms } from "./rooms.js";
+
+/** What the build tells about itself (`vite.config.ts`). */
+export interface ShowcaseBuild {
+  readonly version: string;
+  readonly built: string;
+  readonly commit: string | null;
+  readonly components: readonly Component[];
+}
+
+export interface ShowcaseServerOptions {
+  readonly areas: AreaList;
+  readonly store: Store;
+  readonly build: ShowcaseBuild;
+  /** Path the app is served under, e.g. "/basis-app/". */
+  readonly base: string;
+  /** For the update check: GitHub, npm and endoflife.date answer browsers too. */
+  readonly fetchJson?: (url: string) => Promise<unknown>;
+  readonly clock?: () => Date;
+}
+
+export interface ShowcaseServer {
+  handle(request: Request): Promise<Response>;
+  readonly log: ReturnType<typeof createLog>;
+  /** Every route rule: the Workbench's own, then the app's and the parts'. */
+  readonly rules: WorkbenchServer["rules"];
+  /** What `GET /api/status` answers: played from "Building blocks" for the connection bar. */
+  readonly status: { reachable: boolean; version: string };
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+
+const browserFetchJson = async (url: string) => {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(8000),
+    headers: { accept: "application/json" },
+  });
+  if (!response.ok) throw new Error(`${String(response.status)} ${response.statusText}`.trim());
+  return response.json();
+};
+
+export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseServer {
+  const { areas, store, build, base } = options;
+  const clock = options.clock ?? (() => new Date());
+  const log = createLog({
+    level: "info",
+    modules: ["rooms", "showcase"],
+    out: (line) => console.debug(line),
+    clock: () => clock().getTime(),
+  });
+  const started = clock().toISOString();
+  const actor = async () => "you";
+  // No sign-in: whoever opens the page manages everything, and it is all in their own browser.
+  const rights: Rights = {
+    managedAreas: async () => null,
+    actor,
+    person: async () => "you",
+  };
+
+  const rooms = createRooms({
+    store,
+    logger: log.module("rooms"),
+    language: globalThis.navigator?.language ?? "en",
+  });
+  const errors = createErrorsServer({
+    store: memoryErrorStore(),
+    version: build.version,
+    actor,
+    logger: log.module("workbench"),
+  });
+  const tours = showcaseTours(base);
+  const discover = createDiscoverServer({
+    areas,
+    rights,
+    store,
+    app: { version: build.version, tours: tours.tours, tips: tours.tips },
+    anchors: tours.anchors,
+    language: (request) => workbench.language(request),
+    clock,
+    logger: log.module("workbench"),
+  });
+  const versions = createVersionsServer({
+    build: {
+      name: "basis-app showcase",
+      version: build.version,
+      built: build.built,
+      commit: build.commit,
+      repository: "motom001/basis-app",
+    },
+    libraries: Object.fromEntries(
+      build.components.filter((c) => c.level === 1).map((c) => [c.name, c.version]),
+    ),
+    packages: async () => DEMO_INSTALLED,
+    components: async () => ({ current: build.components }),
+    runtime: () => ({
+      node: "—",
+      platform: navigator.platform || "browser",
+      arch: "browser",
+      container: false,
+      baseImage: null,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      startedAt: started,
+    }),
+    fetchJson: options.fetchJson ?? browserFetchJson,
+    logger: log.module("workbench"),
+  });
+  const logServer = createLogServer({
+    log,
+    store,
+    actor,
+    clock: () => clock().getTime(),
+  });
+  const packages = demoPackagesFetcher();
+
+  const workbench = createWorkbenchServer({
+    areas,
+    rights,
+    store,
+    logger: log.module("workbench"),
+    app: {
+      name: "basis-app showcase",
+      version: build.version,
+      repository: "https://github.com/motom001/basis-app",
+      manualUrl: "https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.md",
+      latestVersion: async () => null,
+    },
+    counters: {
+      rooms: async () => (await rooms.list()).length,
+      packages: async () => DEMO_INSTALLED.length,
+      errors: () => errors.counter(),
+      ...discover.counters(),
+    },
+    overview: [
+      {
+        area: "rooms",
+        cards: async () => [
+          {
+            id: "rooms",
+            area: "rooms",
+            title: { key: "showcase.card.rooms" },
+            value: (await rooms.list()).length,
+            href: `${base}workbench/rooms`,
+          },
+        ],
+        notices: async () =>
+          (await rooms.list()).some((room) => room.sensor === null)
+            ? [
+                {
+                  key: "rooms.without-sensor",
+                  level: "warn" as const,
+                  area: "rooms",
+                  text: { key: "showcase.notice.no-sensor" },
+                  action: {
+                    label: { key: "showcase.notice.no-sensor.open" },
+                    href: `${base}workbench/rooms`,
+                  },
+                },
+              ]
+            : [],
+      },
+      {
+        area: "overview",
+        notices: async () => [
+          {
+            key: "showcase.browser-only",
+            level: "info" as const,
+            area: "overview",
+            text: { key: "showcase.notice.browser-only" },
+            done: { key: "showcase.notice.browser-only.done" },
+          },
+        ],
+      },
+      errors.overview,
+    ],
+    rules: [
+      rule("*", "/api/rooms*", "rooms"),
+      ...errors.rules,
+      ...discover.rules,
+      ...versions.rules,
+      ...logServer.rules,
+      rule("*", "/api/workbench/packages*", "packages"),
+      rule("*", "/api/workbench/health*", "health"),
+      rule("*", "/api/workbench/services*", "services"),
+    ],
+    languages: { texts: SHOWCASE_TEXTS.de },
+  });
+
+  const status = { reachable: true, version: build.version };
+
+  async function answer(request: Request): Promise<Response> {
+    const path = new URL(request.url).pathname;
+    // Like a proxy in front of a stopped app: 503 without the app's JSON.
+    if (!status.reachable) return new Response("Service Unavailable", { status: 503 });
+    if (path === "/api/status") return json({ state: "running", version: status.version });
+    const own = await workbench.handle(request);
+    if (own) return own;
+    // The same order as on a real server: the guard first, then the app's routes.
+    const refused = await workbench.guard(request);
+    if (refused) return refused;
+    for (const part of [rooms, errors, discover, versions, logServer]) {
+      const found = await part.handle(request);
+      if (found) return found;
+    }
+    if (path.startsWith("/api/workbench/packages"))
+      return packages(request.url, {
+        method: request.method,
+        body: request.method === "GET" ? null : await request.text(),
+      });
+    if (path === "/api/workbench/health")
+      return json({ ...DEMO_HEALTH, at: clock().toISOString() });
+    if (path === "/api/workbench/services") return json(DEMO_SERVICES);
+    return json({ error: "not-found" }, 404);
+  }
+
+  return {
+    log,
+    status,
+    rules: workbench.rules,
+    async handle(request) {
+      const began = performance.now();
+      const path = new URL(request.url).pathname;
+      // Every request in the log, like the HTTP module of a real server.
+      return log.withContext(
+        { request: crypto.randomUUID().slice(0, 8), account: "you" },
+        async () => {
+          try {
+            const response = await answer(request);
+            const ms = Math.round(performance.now() - began);
+            log.module("http").debug(`${request.method} ${path}`, { status: response.status, ms });
+            return response;
+          } catch (error) {
+            log.module("http").error(`${request.method} ${path} failed`, { error: String(error) });
+            return json({ error: "server-error" }, 500);
+          }
+        },
+      );
+    },
+  };
+}

@@ -6,6 +6,7 @@
   "type": "module",
   "workspaces": [
     "examples/demo",
+    "examples/showcase",
     "packages/packages",
     "packages/server",
     "packages/ui",

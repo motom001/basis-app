@@ -1,0 +1,63 @@
+# Showcase
+
+An app built on basis-app, to look at and try: the three-column frame, the Workbench with the app's own areas next to the standard ones, the building blocks of `@basis-app/ui`, tours and tips, the status banners, the log, versions with the update check, reported errors and packages. Made-up data only (a demo house).
+
+**English** · [Deutsch](README.de.md)
+
+![The showcase: overview of the Workbench](../../docs/screenshots/showcase/overview-de.png)
+
+| Rooms, the app's own area                                                  | Connection bar while the server is away                                                        | Phone                                                        |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| ![Rooms, the app's own area](../../docs/screenshots/showcase/rooms-en.png) | ![Connection bar while the server is away](../../docs/screenshots/showcase/blocks-down-en.png) | ![Phone](../../docs/screenshots/showcase/phone-rooms-de.png) |
+
+## Open it
+
+- **In the browser, nothing to install:** <https://motom001.github.io/basis-app/>
+- **With Docker:** `docker run --rm -p 8080:8080 ghcr.io/motom001/basis-app-showcase:next`, then open <http://localhost:8080>.
+- **From the sources:** `npm install`, then `npm run dev -w examples/showcase`.
+
+There is no server behind it and no sign-in: whoever opens the page manages everything, and everything stays in that browser (`localStorage`). "Start again" in the bar on top removes it. The update check under "Versions" is the only thing that goes out, and only when you press the button: it asks GitHub, npm and endoflife.date, like an installed app would.
+
+Accounts, sign-in with a second factor and connecting an AI assistant over OAuth need a real server; for those, run the [demo pantry](../demo/README.md) (also as a Docker image).
+
+## What to try
+
+| Where                      | Try                                                                                                   |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Overview                   | Cards and notices of every area; acknowledge the yellow one, then undo it                             |
+| Rooms                      | The app's own area: add, change and remove a room; the save bar, the count in the navigation, the log |
+| Building blocks            | Buttons, notices, tags, facts, the save bar; play the server for the connection bar; throw an error   |
+| Tours, Tips                | Start the tour "First look"; write your own tour or tip                                               |
+| Designs, Region, Languages | Your own colours and logo, time zone and formats, the language                                        |
+| Log                        | What the app did, with debug mode; every request in the tab goes through it                           |
+| Versions                   | Version, components and licences; "Check for newer versions"                                          |
+| Errors                     | The error you threw under Building blocks, grouped, as a GitHub issue                                 |
+| Packages                   | Installed packages, catalogues, the install plan with its preview                                     |
+| Phone                      | Narrow the window below 768 px: one column at a time, with the way back on top                        |
+
+## How it is built
+
+Everything below `<App>` is written as it would be against a real server: the pages call `fetch("/api/…")`. Only [`src/main.tsx`](src/main.tsx) differs. It puts the server parts of `@basis-app/workbench` into the tab, behind `fetch`, and gives them browser-side ports:
+
+| Port      | On a real server                 | In the showcase                                             |
+| --------- | -------------------------------- | ----------------------------------------------------------- |
+| Store     | `store.settings` of the database | `localStorage` ([`store.ts`](src/browser/store.ts))         |
+| Rights    | the signed-in account's areas    | everyone is full admin, no sign-in                          |
+| Log       | ring buffer per process, stdout  | ring buffer in the tab, the browser console                 |
+| Transport | HTTP                             | `fetch` inside the tab ([`fetch.ts`](src/browser/fetch.ts)) |
+
+The composition is in [`src/browser/server.ts`](src/browser/server.ts): `createWorkbenchServer`, `createLogServer`, `createVersionsServer`, `createErrorsServer`, `createDiscoverServer` and the app's own part [`rooms.ts`](src/browser/rooms.ts), in the same order as on a server (the Workbench's own routes, the guard, then the parts). Health, connected services and packages need a real machine and come from the made-up answers in `@basis-app/workbench/demo`. The few Node.js imports of the server parts get stand-ins ([`node.ts`](src/browser/node.ts)) that fail loudly if they are ever called.
+
+Log and reported errors live in the tab's memory, like in a server process: reloading the page empties them. Settings, designs, rooms, tours and tips stay.
+
+How to build your own app this way: [Build an app on basis-app](../../docs/guides/build-an-app.md).
+
+## Build
+
+```sh
+npm run build -w examples/showcase             # dist/ for the root of a host
+BASE=/basis-app/ npm run build -w examples/showcase   # for GitHub Pages under /basis-app/
+docker build -f examples/showcase/Dockerfile -t basis-app-showcase .
+```
+
+The workflow [`showcase.yml`](../../.github/workflows/showcase.yml) builds both on ready pull requests and publishes them from `main`: the site to GitHub Pages, the image to `ghcr.io/motom001/basis-app-showcase:next`.

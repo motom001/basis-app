@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["vitest/globals", "vite/client"],
+    "paths": {
+      "@basis-app/ui": ["../../packages/ui/src/index.ts"],
+      "@basis-app/workbench": ["../../packages/workbench/src/index.ts"],
+      "@basis-app/workbench/server": ["../../packages/workbench/src/server.ts"],
+      "@basis-app/packages": ["../../packages/packages/src/index.ts"],
+      "@basis-app/packages/registry": ["../../packages/packages/src/registry/index.ts"],
+      "@basis-app/workbench/demo": ["../../packages/workbench/src/demo.ts"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}

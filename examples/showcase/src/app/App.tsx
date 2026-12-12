@@ -1,0 +1,357 @@
+/**
+ * The showcase app (#166): what an app on basis-app puts together. Its own bar on top, the
+ * connection bar, and the Workbench with the app's own areas next to the standard ones. Everything
+ * here would look the same against a real server; only `main.tsx` puts the server in the browser.
+ */
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  CONNECTION_BAR_TEXTS_DE,
+  CONNECTION_BAR_TEXTS_EN,
+  ConnectionBar,
+  type Reachability,
+} from "@basis-app/ui";
+import {
+  BrandMark,
+  CustomisePage,
+  DesignEditor,
+  DesignList,
+  DiscoverPage,
+  ErrorDetail,
+  ErrorList,
+  ErrorsLead,
+  HealthPage,
+  HiddenNote,
+  LanguagesPage,
+  LogDetail,
+  LogList,
+  Overview,
+  PackageList,
+  PackagePage,
+  RegionPage,
+  ServicesPage,
+  TipDetail,
+  TipList,
+  TipOfTheDay,
+  TourDetail,
+  TourList,
+  TourPlayer,
+  VersionsPage,
+  Workbench,
+  anchor,
+  brandTitle,
+  createTexts,
+  designsApi,
+  languageApi,
+  languagesApi,
+  lookApi,
+  overviewApi,
+  parseLocation,
+  regionApi,
+  useDesigns,
+  useFrame,
+  fetchFrame,
+  useLanguage,
+  useLanguages,
+  useLog,
+  useLook,
+  useNarrow,
+  PHONE_UP_TO,
+  useOverview,
+  usePackages,
+  useRegion,
+  useView,
+  viewApi,
+  type AreaContent,
+  type AreaList,
+  type Discover,
+} from "@basis-app/workbench";
+import { SHOWCASE_TEXTS } from "./texts.js";
+import { RoomList, RoomPage } from "./Rooms.js";
+import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
+import type { Router } from "./router.js";
+
+export interface AppProps {
+  readonly areas: AreaList;
+  readonly router: Router;
+  readonly discover: Discover;
+  readonly reachability: Reachability;
+  readonly status: StatusPlay;
+  readonly version: string;
+  /** Removes everything kept in this browser. */
+  readonly restart: () => void;
+}
+
+const SOURCE = "https://github.com/motom001/basis-app/tree/main/examples/showcase";
+const MANUAL = "https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.md";
+
+export function App({ areas, router, discover, reachability, status, version, restart }: AppProps) {
+  const where = router.useLocation();
+  const look = useLook(lookApi());
+  const lang = useLanguage(languageApi());
+  const language = lang.look?.language ?? (navigator.language.startsWith("de") ? "de" : "en");
+  const texts = useMemo(
+    () =>
+      createTexts(language, {
+        ...SHOWCASE_TEXTS,
+        // Texts of an installed language pack for the chosen language.
+        [language]: { ...SHOWCASE_TEXTS[language as "en" | "de"], ...lang.texts },
+      }),
+    [language, lang.texts],
+  );
+  const t = texts.t;
+  const frame = useFrame(fetchFrame());
+  const overview = useOverview(overviewApi());
+  const view = useView(viewApi(), areas);
+  const location = parseLocation(areas, where.pathname, where.search);
+  const { area, id } = location;
+
+  useEffect(() => {
+    if (location.redirect) router.go(location.redirect, true);
+  }, [location.redirect, router]);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    const name =
+      area === "overview"
+        ? t("workbench.area.overview.name")
+        : areas.get(area)
+          ? t(`workbench.area.${area}.name`)
+          : t("workbench.name");
+    document.title = brandTitle(look.look?.brand, t("showcase.name"), name);
+  }, [area, areas, language, look.look?.brand, t]);
+  useEffect(() => {
+    void discover.load();
+  }, [discover, language]);
+
+  const designs = useDesigns(designsApi());
+  const region = useRegion(regionApi("/api/workbench", language));
+  const languages = useLanguages(languagesApi("/api/workbench", language));
+  const log = useLog({ visible: area === "log" });
+  const packages = usePackages({ visible: area === "packages" });
+  const narrow = useNarrow(PHONE_UP_TO);
+  const href = (to: string, entry?: string) => areas.href(to, entry);
+  const areaName = (a: string) => (areas.get(a) ? t(`workbench.area.${a}.name`) : a);
+  const start = `${router.base}workbench`;
+
+  const content = (current: string, entry: string | undefined): AreaContent | null => {
+    // Optional props stay away rather than `undefined` (exactOptionalPropertyTypes).
+    const cur = entry === undefined ? {} : { current: entry };
+    const at = entry === undefined ? {} : { id: entry };
+    switch (current) {
+      case "overview":
+        // The overview fills the middle and the right column together.
+        return {
+          list: (
+            <>
+              <TipOfTheDay discover={discover} texts={texts} allHref={href("blocks")} />
+              <Overview state={overview} texts={texts} />
+            </>
+          ),
+        };
+      case "customise":
+        return {
+          page: (
+            <CustomisePage view={view} areas={areas} texts={texts} managed={frame.managed ?? []} />
+          ),
+        };
+      case "rooms":
+        return {
+          list: <RoomList texts={texts} {...cur} hrefOf={(r) => href("rooms", r)} />,
+          page: (
+            <RoomPage
+              texts={texts}
+              {...at}
+              narrow={narrow}
+              go={(r) => router.go(href("rooms", r ?? undefined))}
+            />
+          ),
+        };
+      case "blocks":
+        return {
+          page: (
+            <BuildingBlocks
+              texts={texts}
+              status={status}
+              reachability={reachability}
+              discover={discover}
+              toursHref={href("tours")}
+            />
+          ),
+        };
+      case "packages":
+        return {
+          list: (
+            <PackageList
+              view={packages}
+              texts={texts}
+              {...cur}
+              hrefOf={(p) => href("packages", p)}
+            />
+          ),
+          page: (
+            <PackagePage
+              view={packages}
+              texts={texts}
+              {...at}
+              narrow={narrow}
+              hrefOf={(p) => href("packages", p)}
+            />
+          ),
+        };
+      case "tours":
+        return {
+          list: <TourList texts={texts} {...cur} hrefOf={(k) => href("tours", k)} />,
+          page: entry ? (
+            <TourDetail
+              texts={texts}
+              id={entry}
+              narrow={narrow}
+              start={start}
+              go={(k) => router.go(href("tours", k ?? undefined))}
+            />
+          ) : (
+            <DiscoverPage discover={discover} texts={texts} areaName={areaName} />
+          ),
+        };
+      case "tips":
+        return {
+          list: (
+            <TipList texts={texts} {...cur} hrefOf={(k) => href("tips", k)} areaName={areaName} />
+          ),
+          page: entry ? (
+            <TipDetail
+              texts={texts}
+              id={entry}
+              narrow={narrow}
+              start={start}
+              go={(k) => router.go(href("tips", k ?? undefined))}
+            />
+          ) : (
+            <DiscoverPage discover={discover} texts={texts} areaName={areaName} />
+          ),
+        };
+      case "designs":
+        return {
+          list: (
+            <DesignList
+              state={designs}
+              texts={texts}
+              open={entry}
+              href={(d) => href("designs", d)}
+            />
+          ),
+          page: entry ? (
+            <DesignEditor
+              state={designs}
+              id={entry}
+              texts={texts}
+              appName={t("showcase.name")}
+              restore={() => void look.reload()}
+              go={(to) => router.go(href("designs", to ?? undefined))}
+            />
+          ) : undefined,
+        };
+      case "region":
+        return { page: <RegionPage state={region} texts={texts} /> };
+      case "languages":
+        return { page: <LanguagesPage state={languages} texts={texts} /> };
+      case "log":
+        return {
+          list: <LogList log={log} texts={texts} {...cur} hrefOf={(e) => href("log", e)} />,
+          page: <LogDetail log={log} texts={texts} {...at} narrow={narrow} />,
+        };
+      case "errors":
+        return {
+          list: <ErrorList texts={texts} {...cur} hrefOf={(e) => href("errors", e)} />,
+          page: entry ? (
+            <ErrorDetail
+              texts={texts}
+              id={entry}
+              narrow={narrow}
+              app={{ name: t("showcase.name"), version, repository: "motom001/basis-app" }}
+              onRemoved={() => router.go(href("errors"))}
+            />
+          ) : (
+            <ErrorsLead texts={texts} narrow={narrow} />
+          ),
+        };
+      case "versions":
+        return { page: <VersionsPage texts={texts} narrow={narrow} /> };
+      case "health":
+        return { page: <HealthPage texts={texts} narrow={narrow} every={0} /> };
+      case "services":
+        return { page: <ServicesPage texts={texts} narrow={narrow} /> };
+      default:
+        return null;
+    }
+  };
+
+  const languageChoice = (code: string, label: string): ReactNode => (
+    <button
+      type="button"
+      className="showcase-bar__lang"
+      aria-pressed={language === code}
+      onClick={() => {
+        void lang.choose(code).then(() => discover.load());
+      }}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <div className="showcase">
+      <header className="showcase-bar" {...anchor("showcase.bar")}>
+        <a className="showcase-bar__brand" href={start}>
+          <BrandMark brand={look.look?.brand} name={t("showcase.name")} />
+        </a>
+        <p className="showcase-bar__note">{t("showcase.bar.note")}</p>
+        <nav className="showcase-bar__links" aria-label={t("showcase.bar.label")}>
+          <span
+            role="group"
+            aria-label={t("showcase.bar.language")}
+            className="showcase-bar__langs"
+          >
+            {languageChoice("de", "DE")}
+            {languageChoice("en", "EN")}
+          </span>
+          <a href={MANUAL} target="_blank" rel="noreferrer">
+            {t("showcase.bar.manual")} ↗
+          </a>
+          <a href={SOURCE} target="_blank" rel="noreferrer">
+            {t("showcase.bar.source")} ↗
+          </a>
+          <button
+            type="button"
+            className="showcase-bar__restart"
+            onClick={() => {
+              if (window.confirm(t("showcase.bar.restart.ask"))) restart();
+            }}
+          >
+            {t("showcase.bar.restart")}
+          </button>
+        </nav>
+      </header>
+      <ConnectionBar
+        reachability={reachability}
+        appName={t("showcase.name")}
+        texts={language === "de" ? CONNECTION_BAR_TEXTS_DE : CONNECTION_BAR_TEXTS_EN}
+        reload={() => status.reload()}
+      />
+      <main className="showcase-main">
+        <Workbench
+          areas={areas}
+          texts={texts}
+          location={location}
+          frame={frame}
+          notices={overview.notices}
+          shown={view.shown}
+          navNote={<HiddenNote view={view} areas={areas} texts={texts} managed={frame.managed} />}
+          content={content}
+          person="you"
+          storagePrefix="basis-app-showcase:"
+        />
+      </main>
+      <TourPlayer discover={discover} texts={texts} />
+    </div>
+  );
+}
