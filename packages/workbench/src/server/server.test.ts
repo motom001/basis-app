@@ -73,7 +73,9 @@ describe("routes and areas", () => {
     expect(unboundRoutes(RULES, [{ method: "post", path: "/api/forgotten" }])).toEqual([
       "POST /api/forgotten",
     ]);
-    expect(areasWithoutRoute(list, RULES)).toEqual([]);
+    // The Workbench brings the routes of its own areas (designs).
+    const all = createWorkbenchServer({ areas: list, rights, rules: RULES }).rules;
+    expect(areasWithoutRoute(list, all)).toEqual([]);
     expect(unknownAreasInRules(list, [...RULES, rule("GET", "/x", "lgo")])).toEqual(["lgo"]);
   });
 

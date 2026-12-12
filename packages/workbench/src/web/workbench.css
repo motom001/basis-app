@@ -362,3 +362,123 @@
   color: var(--ba-muted);
   font-size: 0.9em;
 }
+
+/* Designs (#64) */
+.ba-wb-design {
+  display: grid;
+  gap: 16px;
+}
+.ba-wb-design__head h1 {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+}
+.ba-wb-over {
+  margin: 0;
+  color: var(--ba-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ba-wb-design__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 16px;
+}
+.ba-wb-field {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.ba-wb-field > span:first-child {
+  font-weight: 600;
+}
+.ba-wb-field input:not([type="color"]),
+.ba-wb-field select,
+.ba-wb-design textarea {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  min-width: 0;
+}
+.ba-wb-design textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.ba-wb-colour {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ba-wb-colour input[type="color"] {
+  width: 44px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+}
+.ba-wb-colour input:not([type="color"]) {
+  width: 9ch;
+}
+.ba-wb-mono {
+  font-family: var(--ba-mono);
+}
+.ba-wb-design__preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.ba-wb-design__preview a {
+  color: var(--ba-accent);
+}
+.ba-wb-design__brand {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+}
+.ba-wb-design__logo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
+.ba-wb-design__tokens {
+  overflow: auto;
+  max-height: 240px;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.ba-wb-brand {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+}
+.ba-wb-brand__logo {
+  height: 28px;
+  max-width: 120px;
+  object-fit: contain;
+}
+.ba-wb-swatches {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+.ba-wb-swatches span {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+}
