@@ -6,7 +6,8 @@
   "type": "module",
   "workspaces": [
     "packages/ui",
-    "packages/server"
+    "packages/server",
+    "packages/workbench"
   ],
   "engines": {
     "node": ">=22"
