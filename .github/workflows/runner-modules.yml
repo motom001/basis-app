@@ -1,0 +1,56 @@
+name: Runner modules
+
+# Builds the package runner's test modules from C with the WASI SDK (fixed version, checked checksum) and runs the
+# runner against them. Only when the runner or its test modules change, to keep CI lean.
+on:
+  pull_request:
+    paths:
+      [
+        "packages/packages/src/runner/**",
+        "packages/packages/test-modules/**",
+        ".github/workflows/runner-modules.yml",
+      ]
+  push:
+    branches: [main]
+    paths:
+      [
+        "packages/packages/src/runner/**",
+        "packages/packages/test-modules/**",
+        ".github/workflows/runner-modules.yml",
+      ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runner-modules-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  modules:
+    name: Build test modules and run them
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Cache the WASI SDK
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/basis-app
+          key: wasi-sdk-25
+      - run: npm ci
+      - name: Build the test modules
+        run: |
+          sdk=$(packages/packages/test-modules/wasi-sdk.sh)
+          packages/packages/test-modules/build.sh "$sdk" "$RUNNER_TEMP/modules"
+      - name: Run the runner against them
+        env:
+          WASI_TEST_MODULES: ${{ runner.temp }}/modules
+        run: npx vitest run --project packages packages/packages/src/runner/wasi-sdk.test.ts
