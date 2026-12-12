@@ -1,0 +1,122 @@
+/* Timing panel of the developer mode (TimingPanel.tsx, #76). Load after @basis-app/workbench/workbench.css. */
+.ba-timing {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 50;
+  width: min(26rem, calc(100vw - 24px));
+  max-height: min(70vh, 40rem);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+  font-size: 0.85rem;
+}
+
+.ba-timing__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ba-timing__body {
+  padding: 0 12px 12px;
+  overflow-y: auto;
+}
+
+.ba-timing__quiet {
+  color: var(--ba-muted);
+  font-weight: 400;
+}
+
+.ba-timing__bad {
+  color: var(--ba-bad, #b42318);
+}
+
+.ba-timing__path,
+.ba-timing__line {
+  margin: 6px 0;
+  font-family: var(--ba-mono);
+  overflow-wrap: anywhere;
+}
+
+.ba-timing__request {
+  padding: 6px 0;
+  border-top: 1px solid var(--ba-line);
+}
+
+.ba-timing__bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--ba-sunken);
+}
+
+.ba-timing__parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-timing__parts li::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+  background: var(--part);
+}
+
+.ba-timing__bar span {
+  background: var(--part);
+}
+
+.ba-timing--waitBrowser {
+  --part: #a3acb9;
+}
+.ba-timing--line {
+  --part: #6b7c93;
+}
+.ba-timing--waitServer {
+  --part: #c9a227;
+}
+.ba-timing--rights {
+  --part: #8e6bbf;
+}
+.ba-timing--store {
+  --part: #d9534f;
+}
+.ba-timing--processing {
+  --part: #2f6fb3;
+}
+.ba-timing--json {
+  --part: #3a9d8f;
+}
+.ba-timing--transfer {
+  --part: #7fb3d5;
+}
+.ba-timing--parse {
+  --part: #5cb85c;
+}
+.ba-timing--paint {
+  --part: #f0ad4e;
+}
+
+.ba-timing-switch__label {
+  font-weight: 600;
+}

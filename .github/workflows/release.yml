@@ -1,0 +1,51 @@
+name: Release
+
+# Channel beta (AGENTS.md, "Releases"): once a week release-please opens or updates one release pull
+# request from the Conventional Commits since the last release (versions and CHANGELOG.md of every
+# package) and turns on auto-merge. It merges as soon as the required checks pass; publish.yml then
+# publishes the new versions with the npm tag "beta". After the merge, this workflow tags the release
+# and writes the GitHub releases.
+#
+# The token: checks started by the workflow's own GITHUB_TOKEN do not run, so the release pull request
+# would wait forever. The secret RELEASE_TOKEN is a fine-grained token of the maintainer for this
+# repository only (contents and pull requests: read and write). See docs/guides/ci.md, "Releases".
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  push:
+    branches: [main]
+    paths: [".github/release-please-manifest.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Token
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then echo "The secret RELEASE_TOKEN is missing." >&2; exit 1; fi
+      - id: please
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          token: ${{ secrets.RELEASE_TOKEN }}
+          config-file: .github/release-please-config.json
+          manifest-file: .github/release-please-manifest.json
+          # On the push after a merge only tag and release; the pull request is made once a week.
+          skip-github-pull-request: ${{ github.event_name == 'push' }}
+      - name: Merge automatically once the checks pass
+        if: steps.please.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          PR: ${{ fromJSON(steps.please.outputs.pr).number }}
+        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --auto --squash

@@ -1,7 +1,11 @@
 name: Publish
 
-# Publishes every package whose version in package.json is not on npm yet, with build provenance.
-# Runs after each push to main that changes a package.json; a version bump is the release.
+# Channel beta: publishes every package whose version in package.json is not on npm yet, with build
+# provenance and the npm tag "beta". Runs after each push to main that changes a package.json; the
+# weekly release pull request (release.yml) makes these version bumps.
+#
+# Channel latest: once a day, the newest beta that is at least 7 days old becomes "latest", unless an
+# open issue carries the label severity:critical. npm trusted publishing must allow dist-tags for this.
 # Authentication: npm trusted publishing (OIDC) once it is set up for the package on npmjs.com.
 # Until then (first publish of a new package) the secret NPM_TOKEN is used; delete it afterwards.
 #
@@ -15,13 +19,18 @@ on:
     paths: ["packages/*/package.json"]
   schedule:
     - cron: "23 2 * * *"
+    - cron: "43 5 * * *"
   workflow_dispatch:
     inputs:
       channel:
         description: What to publish.
         type: choice
-        options: [stable, next]
+        options: [stable, next, latest]
         default: stable
+      all:
+        description: "next: publish every package, changed or not (for example to validate trusted publishing)."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -65,13 +74,13 @@ jobs:
               echo "${name}@${version} is already on npm"
             else
               echo "Publishing ${name}@${version}"
-              npm publish --workspace "$dir" --access public --provenance
+              npm publish --workspace "$dir" --access public --provenance --tag beta
             fi
           done
 
   next:
     name: Nightly next
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && inputs.channel == 'next'
+    if: github.event.schedule == '23 2 * * *' || github.event_name == 'workflow_dispatch' && inputs.channel == 'next'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -88,6 +97,8 @@ jobs:
           registry-url: https://registry.npmjs.org
       - name: Which packages changed
         id: changed
+        env:
+          ALL: ${{ inputs.all }}
         run: |
           changed=""
           for dir in packages/*/; do
@@ -99,6 +110,8 @@ jobs:
             [ -n "$since" ] || since=$(npm view "$name" gitHead 2>/dev/null || true)
             if [ -z "$since" ] || ! git cat-file -e "$since^{commit}" 2>/dev/null; then
               echo "$name: no earlier release found, publishing"
+            elif [ "$ALL" = true ]; then
+              echo "$name: published by request"
             elif [ -z "$(git log --format=%H "$since..HEAD" -- "$dir")" ]; then
               echo "$name: unchanged since $since"
               continue
@@ -124,4 +137,55 @@ jobs:
             version=$(node -p "const [a,b,c]=require('./$dir/package.json').version.split('-')[0].split('.').map(Number); [a,b,c+1].join('.')")
             npm version "$version-next.$stamp" --workspace "$dir" --no-git-tag-version
             npm publish --workspace "$dir" --access public --provenance --tag next
+          done
+
+  latest:
+    name: Promote to latest
+    if: github.event.schedule == '43 5 * * *' || github.event_name == 'workflow_dispatch' && inputs.channel == 'latest'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Open critical bugs
+        id: critical
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=severity:critical&per_page=1" --jq length)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" != 0 ]; then echo "::warning::An open critical bug holds back every promotion to latest."; fi
+      - name: Promote what waited 7 days
+        if: steps.critical.outputs.count == '0'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for dir in packages/*/; do
+            if [ "$(node -p "require('./${dir}package.json').private === true")" = "true" ]; then continue; fi
+            name=$(node -p "require('./${dir}package.json').name")
+            npm view "$name" --json > "$RUNNER_TEMP/view.json" 2>/dev/null || continue
+            # The newest version without a prerelease part that is at least 7 days old and newer than latest.
+            pick=$(node -e '
+              const v = require(process.argv[1]);
+              const latest = v["dist-tags"].latest;
+              const cmp = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number);
+                return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
+              const old = Date.now() - 7 * 24 * 3600 * 1000;
+              const ok = Object.entries(v.time)
+                .filter(([ver, t]) => /^\d+\.\d+\.\d+$/.test(ver) && Date.parse(t) <= old && cmp(ver, latest) > 0)
+                .map(([ver]) => ver).sort(cmp);
+              console.log(ok.at(-1) ?? "");
+            ' "$RUNNER_TEMP/view.json")
+            if [ -z "$pick" ]; then echo "$name: nothing to promote"; continue; fi
+            echo "Promoting $name@$pick to latest"
+            npm dist-tag add "$name@$pick" latest
           done
