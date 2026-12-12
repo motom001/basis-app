@@ -8,6 +8,7 @@ on:
       [
         "packages/packages/src/runner/**",
         "packages/packages/test-modules/**",
+        "packages/packages/scripts/**",
         ".github/workflows/runner-modules.yml",
       ]
   push:
@@ -16,6 +17,7 @@ on:
       [
         "packages/packages/src/runner/**",
         "packages/packages/test-modules/**",
+        "packages/packages/scripts/**",
         ".github/workflows/runner-modules.yml",
       ]
   workflow_dispatch:
@@ -48,7 +50,7 @@ jobs:
       - run: npm ci
       - name: Build the test modules
         run: |
-          sdk=$(packages/packages/test-modules/wasi-sdk.sh)
+          sdk=$(packages/packages/scripts/wasi-sdk.sh)
           packages/packages/test-modules/build.sh "$sdk" "$RUNNER_TEMP/modules"
       - name: Run the runner against them
         env:
