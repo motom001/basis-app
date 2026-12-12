@@ -199,7 +199,7 @@ describe("Workbench frame", () => {
 describe("frame state", () => {
   it("loads rights and counts once, and lets a page set its own count", async () => {
     phone(false);
-    const load = vi.fn(async () => ({ managed: null, counts: { rooms: 3 } }));
+    const load = vi.fn(async () => ({ managed: null, counts: { rooms: 3 }, help: null }));
     const areas = demoAreaList();
     function Rooms() {
       const { setCount } = useWorkbench();
