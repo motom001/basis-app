@@ -46,3 +46,19 @@ export type { OverviewNotice, OverviewCard, Accepted, Acceptance, Level } from "
 export { createViews, ViewError } from "./server/customise.js";
 export type { InstallationView, OwnView, ViewAnswer } from "./customise.js";
 export { manualHref, safeLink, type HelpInfo, type HelpMode } from "./help.js";
+export {
+  BASES,
+  BUILT_IN_DESIGNS,
+  DESIGNS,
+  DESIGNS_AREA,
+  checkLogo,
+  cleanDesign,
+  designCss,
+  isSvg,
+  palette,
+  type Base,
+  type Brand,
+  type Design,
+  type DesignInput,
+} from "./designs.js";
+export { createDesigns, DesignError, type Look, type DesignList } from "./server/designs.js";

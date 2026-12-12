@@ -79,7 +79,7 @@ describe("customise in the browser", () => {
     }));
     render(<App api={fakeApi()} />);
     const nav = screen.getByRole("navigation", { name: "Areas of the Workbench" });
-    const note = await screen.findByRole("button", { name: "3 areas hidden, 1 of them set up" });
+    const note = await screen.findByRole("button", { name: "4 areas hidden, 1 of them set up" });
     expect(within(nav).queryByRole("link", { name: "Log" })).toBeNull();
     fireEvent.change(within(nav).getByRole("searchbox"), { target: { value: "log" } });
     expect(within(nav).getByRole("link", { name: "Log" })).toBeTruthy();

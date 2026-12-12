@@ -8,6 +8,8 @@ import { memoryStore, SILENT } from "../ports.js";
 import { createOverview, OverviewError } from "./overview.js";
 import { createViews, ViewError } from "./customise.js";
 import { safeLink, type HelpInfo, type HelpMode } from "../help.js";
+import { createDesigns, DesignError } from "./designs.js";
+import { DESIGNS, LOGO_MAX } from "../designs.js";
 import { workbenchCounts, type Counts } from "./counts.js";
 import { areasOfRoute, EVERYONE, FULL_ADMIN, mayUseRoute, rule, type RouteRule } from "./routes.js";
 
@@ -38,6 +40,11 @@ export interface WorkbenchServerOptions {
   readonly setUp?: Readonly<Record<string, () => Promise<boolean>>>;
   /** Level of the navigation before anyone chose one; default the last (everything). */
   readonly defaultLevel?: string;
+  /**
+   * Start of the routes every page needs, also without admin rights and before sign-in (the design
+   * to apply, the brand, a person's own choice); default "/api/look". Not behind `guard`.
+   */
+  readonly lookApi?: string;
 }
 
 export interface WorkbenchServer {
@@ -71,6 +78,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     rule("*", `${api}/view`, EVERYONE),
     // Help online or offline: for the whole installation, full admins only.
     rule("PUT", `${api}/help`, FULL_ADMIN),
+    rule("*", `${api}/designs*`, DESIGNS),
   ];
   const rules = [...own, ...(options.rules ?? [])];
   const fallbackStore = memoryStore();
@@ -116,6 +124,76 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     }
   };
 
+  const look = (options.lookApi ?? "/api/look").replace(/\/$/u, "");
+  const designs = createDesigns({ store: options.store ?? fallbackStore, logger, api: look });
+  const person = async (request: Request) => (await options.rights.person?.(request)) ?? null;
+
+  /** `<look>`, `<look>/logo/<id>`: for every page, without the Workbench's guard. */
+  async function handleLook(request: Request, path: string, method: string) {
+    const reading = method === "GET" || method === "HEAD";
+    if (path === look) {
+      if (reading) return json(await designs.look(await person(request)));
+      if (method !== "PUT")
+        return new Response(null, { status: 405, headers: { allow: "GET, HEAD, PUT" } });
+      const who = await person(request);
+      if (who === null) return json({ error: "not-signed-in" }, 401);
+      await designs.choose(who, (await body(request)).id ?? null);
+      return json(await designs.look(who));
+    }
+    const id = path.slice(`${look}/logo/`.length);
+    if (!path.startsWith(`${look}/logo/`) || !id || id.includes("/")) return null;
+    if (!reading) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+    const logo = await designs.logo(decodeURIComponent(id), (await person(request)) !== null);
+    return new Response(logo.bytes, {
+      headers: {
+        "content-type": logo.mime,
+        "cache-control": "private, max-age=86400",
+        "x-content-type-options": "nosniff",
+        // An SVG opened on its own runs no script and loads nothing.
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      },
+    });
+  }
+
+  /** `<api>/designs…`: managing the designs, for people with the area "designs". */
+  async function handleDesigns(request: Request, path: string, method: string) {
+    const rest = path.slice(`${api}/designs`.length).split("/").filter(Boolean);
+    const [id, part] = rest.map(decodeURIComponent);
+    const allowed =
+      rest.length === 0
+        ? ["GET", "HEAD", "POST"]
+        : rest.length === 1
+          ? ["PUT", "DELETE"]
+          : rest.length === 2 && part === "default"
+            ? ["PUT"]
+            : rest.length === 2 && part === "logo"
+              ? ["PUT", "DELETE"]
+              : null;
+    if (!allowed) return null;
+    if (!allowed.includes(method))
+      return new Response(null, { status: 405, headers: { allow: allowed.join(", ") } });
+    const result = await check(request);
+    if ("answer" in result) return result.answer;
+    const by = await actor(request);
+    if (rest.length === 0)
+      return method === "POST"
+        ? json(await designs.create(await body(request), by), 201)
+        : json(await designs.list());
+    const which = id as string;
+    if (part === "default") return json(await designs.setDefault(which, by));
+    if (part === "logo") {
+      if (method === "DELETE") return json(await designs.removeLogo(which, by));
+      if (Number(request.headers.get("content-length") ?? 0) > LOGO_MAX)
+        return json({ error: "logo-too-big" }, 413);
+      return json(await designs.setLogo(which, new Uint8Array(await request.arrayBuffer()), by));
+    }
+    if (method === "DELETE") {
+      await designs.remove(which, by);
+      return new Response(null, { status: 204 });
+    }
+    return json(await designs.change(which, await body(request), by));
+  }
+
   async function check(request: Request) {
     const managed = await options.rights.managedAreas(request);
     if (managed === false) return { answer: json({ error: "not-signed-in" }, 401) } as const;
@@ -138,6 +216,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const path = new URL(request.url).pathname;
       const method = request.method.toUpperCase();
       const reading = method === "GET" || method === "HEAD";
+      try {
+        if (path === look || path.startsWith(`${look}/`))
+          return await handleLook(request, path, method);
+        if (path === `${api}/designs` || path.startsWith(`${api}/designs/`))
+          return await handleDesigns(request, path, method);
+      } catch (error) {
+        if (error instanceof DesignError)
+          return json({ error: error.code, problems: error.problems }, error.status);
+        throw error;
+      }
       const routes: Record<string, "read" | "write" | "both" | "put"> = {
         [`${api}/frame`]: "read",
         [`${api}/counts`]: "read",
