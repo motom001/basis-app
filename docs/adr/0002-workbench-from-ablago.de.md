@@ -56,7 +56,7 @@ Jeder Server-Teil bekommt von der App, was er braucht, und nicht mehr:
 
 Die Tabelle mit allen Quellpfaden steht in der [englischen Fassung](0002-workbench-from-ablago.md#4-map-what-moves-where); sie ist für die Umsetzung gedacht. Kurz:
 
-- **`@basis-app/workbench`:** Rahmen mit Gruppen, Bereichen, Zahlen, Suche und Handy-Schritten; Übersicht mit Hinweisen und Neu laden; Werkbank anpassen; Projekt unterstützen und Handbuch; Region; Sprachen; Designs; Systemzustand; Externe Dienste; Versionen und Bestandteile; Protokoll-Ansicht; Gemeldete Fehler; die Seiten der Paketverwaltung.
+- **`@basis-app/workbench`:** Rahmen mit Gruppen, Bereichen, Zahlen, Suche und Handy-Schritten; Übersicht mit Hinweisen und Neu laden; Werkbank anpassen; Projekt unterstützen und Handbuch; Region; Sprachen; Designs; Systemzustand; Externe Dienste; Versionen und Bestandteile; Protokoll-Ansicht; Gemeldete Fehler und Fehler melden mit vorausgefülltem GitHub-Issue (#77); Mein Konto (#75); Entwicklermodus mit Zeitmessung (#76); die Seiten der Paketverwaltung.
 - **`@basis-app/packages`:** Kataloge, Signatur und Herausgeber; Installieren, Aktualisieren und Entfernen mit Vorschau; Nach neuen Versionen suchen und Alle aktualisieren; Sammeldatei; Paket-Läufer; Werkzeuge der Kataloge (aus `motom001/dms-registry`); Rundgänge, Tipps, Sprach- und Regionspakete als Inhaltsarten.
 - **`@basis-app/server`:** Wartungsmodus (#36), Sicherung (#33), Papierkorb (#34), E-Mail und Adresse (#35), Anmeldeschutz (#17), zweiter Faktor, Passkeys und Anbieter (#16, #44, #39), Notfallzugang (#18), Verschlüsselung mit Notfallblatt (#71), Konten und Systemkonten (#72).
 
