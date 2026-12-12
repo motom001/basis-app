@@ -1,5 +1,6 @@
 import { GENESIS, entryHash } from "../log/chain.js";
 import { type Clock, systemClock } from "../clock.js";
+import { memoryApiKeyRepo } from "./api-keys-memory.js";
 import { memoryAuthRepos } from "./memory-auth.js";
 import { memoryOAuthRepo } from "./oauth-memory.js";
 import { memoryShortState } from "./short-memory.js";
@@ -70,6 +71,7 @@ export function memoryStore(options: { clock?: Clock } = {}): Store {
       passwords.delete(id);
       auth.forget(id);
       oauth.forget(id);
+      apiKeys.forget(id);
       for (const x of [...sessions.values()]) if (x.accountId === id) sessions.delete(x.id);
       return accounts.delete(id);
     },
@@ -181,6 +183,7 @@ export function memoryStore(options: { clock?: Clock } = {}): Store {
 
   const auth = memoryAuthRepos((id) => accounts.has(id));
   const oauth = memoryOAuthRepo((id) => accounts.has(id));
+  const apiKeys = memoryApiKeyRepo((id) => accounts.has(id));
 
   return {
     accounts: repo,
@@ -194,6 +197,7 @@ export function memoryStore(options: { clock?: Clock } = {}): Store {
     passwords: passwordRepo,
     sessions: sessionRepo,
     async close() {},
+    apiKeys: apiKeys.repo,
   };
 }
 

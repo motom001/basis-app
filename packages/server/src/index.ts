@@ -307,3 +307,28 @@ export {
   type RescueLink,
   type RescueOptions,
 } from "./rescue/rescue.js";
+
+// api-keys (#45)
+export {
+  API_KEY_LEVELS,
+  API_KEY_PREFIX,
+  API_KEY_TOUCH_MS,
+  ApiKeyError,
+  ApiKeys,
+  MAX_API_KEYS,
+  apiKeyRefusal,
+  authenticateApiKey,
+  levelTitle as apiKeyLevelTitle,
+  noticeText as apiKeyNoticeText,
+  type ApiKeyAccess,
+  type ApiKeyChange,
+  type ApiKeyDenied,
+  type ApiKeyEventLog,
+  type ApiKeyNotice,
+  type ApiKeysOptions,
+  type NarrowTool,
+  type NewApiKeyInput,
+} from "./api-keys/api-keys.js";
+export { apiKeyRoutes, type ApiKeyRoutesOptions } from "./api-keys/routes.js";
+export { text as apiKeyText, texts as apiKeyTexts, type ApiKeyTextKey } from "./api-keys/texts.js";
+export type { ApiKey, ApiKeyLevel, ApiKeyPatch, ApiKeyRepo } from "./store/types.js";
