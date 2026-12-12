@@ -19,7 +19,20 @@ export type SignInStep =
   | { status: "signed-in"; token: string; session: Session; account: Account }
   /** The password fitted; send `pending` back with the code from the app or a recovery code. */
   | { status: "second-factor"; pending: string }
-  | { status: "refused" };
+  /**
+   * `reason: "provider-only"`: the password was right, but this account may sign in only through the sign-in
+   * provider (#39). Given only after a right password, so it says no more than a sign-in would.
+   */
+  | { status: "refused"; reason?: "provider-only" };
+
+/** Options of `SignInFlow.withPassword`. */
+export interface PasswordStepOptions {
+  /**
+   * May this account sign in with its password (for example `Oidc.passwordAllowed`, #39)? Asked after a right
+   * password; false refuses with `reason: "provider-only"` and starts no session.
+   */
+  passwordAllowed?(account: Account): Promise<boolean>;
+}
 
 /**
  * The whole sign-in: sign-in protection, password, then the second factor if one is set up, then the session.
@@ -43,6 +56,7 @@ export class SignInFlow {
     email: string,
     password: string,
     context: RequestContext,
+    options: PasswordStepOptions = {},
   ): Promise<SignInStep> {
     const attempt = await this.guard.attempt(email, context.address);
     let result: Awaited<ReturnType<PasswordSignIn["check"]>>;
@@ -58,6 +72,18 @@ export class SignInFlow {
       return { status: "refused" };
     }
     await this.guard.success(email, context.address, attempt);
+    if (options.passwordAllowed && !(await options.passwordAllowed(result.account))) {
+      await this.log.record({
+        actor: result.account.id,
+        via: "session",
+        viaId: null,
+        action: "signin.provider-only",
+        target: result.account.id,
+        result: "refused",
+        details: { address: shortenAddress(context.address) },
+      });
+      return { status: "refused", reason: "provider-only" };
+    }
     if (
       (await this.secondFactor.enabled(result.account.id)) ||
       (this.passkeys && (await this.passkeys.secondStep(result.account)))

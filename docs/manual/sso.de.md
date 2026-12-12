@@ -69,3 +69,5 @@ encryption.register(signingKeyKind(store.settings, () => idp.forget()));
 ```
 
 `ssoRoutes` ersetzt `oauthRoutes` in der App und gibt alle anderen OAuth-Pfade weiter. Übergibt die App `scopesFor` an den `OAuthServer`, muss es `openid` für alle enthalten, die sich bei den anderen Apps anmelden dürfen. JSON-Routen für Admins: `GET /api/sso`, `PUT /api/sso/apps/{id}` mit `{ "homeApp": true }`, `POST /api/sso/keys/rotate` (beide Änderungen brauchen eine frische Anmeldung). `prompt`, `max_age` und der Parameter `claims` werden nicht unterstützt; die Angaben oben kommen immer mit.
+
+Die andere App ist Relying Party wie bei jedem Anbieter: Sie richtet `Oidc` und `oidcRoutes` ein und gibt das `Oidc` als `provider` an `pageRoutes` (siehe [Anmeldung über einen Anbieter](oidc.de.md)); ihre Anmeldeseite zeigt dann den Knopf des Hubs. Der ganze Weg – Anmeldeseite der anderen App, die Zustimmung beim Hub, das ID-Token, das neue Konto mit der Rolle Admin, das Abmelden – ist mit zwei Instanzen im Speicher von Ende zu Ende getestet (`packages/server/src/oidc/sso-e2e.test.ts`).

@@ -523,6 +523,9 @@ export {
 export { ssoRoutes, type SsoRoutesOptions } from "./sso/routes.js";
 export { text as ssoText, texts as ssoTexts } from "./sso/texts.js";
 export { readForm as readOAuthForm } from "./oauth/http.js";
+// provider sign-in on the sign-in pages (#39)
+export type { PasswordStepOptions } from "./signin/flow.js";
+export { afterSignOut as oidcAfterSignOut } from "./oidc/routes.js";
 // service-accounts (#72)
 export {
   type NewServiceAccount,
