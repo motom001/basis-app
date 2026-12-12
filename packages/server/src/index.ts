@@ -370,3 +370,33 @@ export {
 } from "./encryption/sheet.js";
 export { textPdf, type PdfBlock } from "./encryption/pdf.js";
 export { text as encryptionText, texts as encryptionTexts } from "./encryption/texts.js";
+
+// sso (#32)
+export {
+  ID_TOKEN_MS,
+  IdentityProvider,
+  OPENID_SCOPE,
+  type HomeAppView,
+  type IdentityProviderOptions,
+  type PersonClaims,
+} from "./sso/provider.js";
+export {
+  SigningKeys,
+  signingKeyKind,
+  thumbprint as jwkThumbprint,
+  type KeyRing,
+  type PublicJwk,
+  type StoredSigningKey,
+} from "./sso/keys.js";
+export {
+  SIGNING_KEY_PURPOSE,
+  SSO_KEYS,
+  memorySettings as memorySsoSettings,
+  serverKeySecrets as ssoSecrets,
+  type EventLog as SsoEventLog,
+  type SecretsPort as SsoSecretsPort,
+  type SettingsPort as SsoSettings,
+} from "./sso/ports.js";
+export { ssoRoutes, type SsoRoutesOptions } from "./sso/routes.js";
+export { text as ssoText, texts as ssoTexts } from "./sso/texts.js";
+export { readForm as readOAuthForm } from "./oauth/http.js";

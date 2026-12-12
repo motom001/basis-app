@@ -25,6 +25,14 @@ twice ends the connection. Wire `accounts.onAccessEnded((id) => oauth.endAccount
 deleted accounts lose their connections. At the MCP endpoint, `oauth.authenticate(bearerOf(req))` gives the
 account, the scopes in force and an actor for the log; without it answer `unauthorized(oauth)`.
 
+## Single sign-on (one app as provider)
+
+`IdentityProvider` lets one installation sign people in to the other apps of the home (#32): with
+`OPENID_SCOPE` among the OAuth scopes and `ssoRoutes(idp, { oauth, oauthRoutes: oauthRoutes(oauth), authenticate })`
+in place of `oauthRoutes(oauth)`, the authorization server also answers OpenID Connect (discovery, ES256 keys,
+ID tokens, `userinfo`) for fixed apps an admin marked as "app of this home". See
+[docs/manual/sso.md](../../docs/manual/sso.md).
+
 ## Guide
 
 How to add the package to an app, with `node:http` and Fastify: [docs/guides/server.md](../../docs/guides/server.md) ([Deutsch](../../docs/guides/server.de.md)).

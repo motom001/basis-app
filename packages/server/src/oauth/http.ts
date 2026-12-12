@@ -195,3 +195,6 @@ export function oauthRoutes(oauth: OAuthServer): (req: Request) => Promise<Respo
     return null;
   };
 }
+
+/** The form reader of the token endpoint, for handlers in front of it (single sign-on, #32). */
+export const readForm = form;
