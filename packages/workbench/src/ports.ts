@@ -3,6 +3,7 @@
  * app's core. Each part takes only the ports it needs; tests pass small fakes.
  */
 import type { AreaDefinition } from "./areas.js";
+import type { OverviewCard, OverviewNotice } from "./overview.js";
 import type { Texts } from "./texts/texts.js";
 
 export type { Texts };
@@ -13,6 +14,46 @@ export type { Texts };
  */
 export interface Rights {
   managedAreas(request: Request): Promise<readonly string[] | null | false>;
+  /** Who is acting, for "accepted by …" and the log (a name or an account id). */
+  actor?(request: Request): Promise<string>;
+}
+
+/**
+ * Store: small settings as JSON values, the same interface as `SettingsRepo` of
+ * `@basis-app/server` (ADR 0001), so an app passes `store.settings`. `null` removes a value.
+ */
+export interface Store {
+  get<T>(key: string): Promise<T | null>;
+  set(key: string, value: unknown): Promise<void>;
+}
+
+/** A store in memory, for tests and demos. */
+export function memoryStore(): Store {
+  const values = new Map<string, string>();
+  return {
+    async get<T>(key: string) {
+      const value = values.get(key);
+      return value === undefined ? null : (JSON.parse(value) as T);
+    },
+    async set(key, value) {
+      if (value === null || value === undefined) values.delete(key);
+      else values.set(key, JSON.stringify(value));
+    },
+  };
+}
+
+/** What the app says about itself. */
+export interface AppInfo {
+  readonly name: string;
+  readonly version: string;
+  /** e.g. "https://github.com/motom001/dms". */
+  readonly repository?: string;
+  /** The admin manual on the web; `{version}` is filled in (#53). */
+  readonly manualUrl?: string;
+  /** "Support the project", e.g. GitHub Sponsors; without it no support link (#53). */
+  readonly sponsorUrl?: string;
+  /** The newest version out there, or `null` when unknown; asked on every reload of the overview. */
+  latestVersion?(): Promise<string | null>;
 }
 
 /** What a counter returns: a number, or a list whose length is the number. */
@@ -25,6 +66,18 @@ export interface Areas {
   readonly areas?: readonly AreaDefinition[];
   /** One source per counter name used by an area (`counter`). */
   readonly counters?: Readonly<Record<string, CountSource>>;
+  /** Notices and cards of the overview, per area (#51). */
+  readonly overview?: readonly OverviewSource[];
+}
+
+/**
+ * What an area (or a package) contributes to the overview. Asked on every load and reload, only
+ * for people who may manage the area.
+ */
+export interface OverviewSource {
+  readonly area: string;
+  notices?(request: Request): Promise<readonly OverviewNotice[]>;
+  cards?(request: Request): Promise<readonly OverviewCard[]>;
 }
 
 /** Log levels as in `@basis-app/server`. */

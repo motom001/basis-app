@@ -50,6 +50,22 @@ export const TEXTS_EN: Record<string, string> = {
   "publisher.addon":
     "{id} extends {main}, so it must have the same publisher ({mainPublisher}), not {publisher}.",
   "publisher.notChecked": "publisher according to the package, not checked",
+  "code.listExpected": "{where}: a list of texts is expected.",
+  "code.tooLarge": "code: the files under code/ have {mb} MB; at most {max} MB are allowed.",
+  "code.notObject": "code must be an object.",
+  "code.module": "code.module: the path of a .wasm file under code/.",
+  "code.moduleMissing": "code.module: {module} is not in the package.",
+  "code.unknownEvent": "code.events: this app has no event {event}.",
+  "code.unknownRight": "code.rights: this app has no right {right}.",
+  "code.networkTooMany": "code.network: at most {max} addresses.",
+  "code.networkAddress":
+    "code.network: {address} is not an HTTPS address without credentials, query or fragment.",
+  "code.addressSetting": "code.addresses: {setting} is not a valid setting name.",
+  "code.nothingToDo": "code: neither events nor actions.",
+  "code.point.event": "Reacts to: {event}",
+  "code.point.actions": "Offers actions you can start",
+  "code.point.network": "Reaches on the internet: {address}",
+  "code.point.address": "Reaches the service address you enter in the setting {setting}",
 };
 
 export const TEXTS_DE: Record<string, string> = {
@@ -99,6 +115,23 @@ export const TEXTS_DE: Record<string, string> = {
   "publisher.addon":
     "{id} ergänzt {main} und muss deshalb denselben Herausgeber haben ({mainPublisher}), nicht {publisher}.",
   "publisher.notChecked": "Herausgeber laut Paket, nicht geprüft",
+  "code.listExpected": "{where}: Liste von Texten erwartet.",
+  "code.tooLarge": "code: Die Dateien unter code/ haben {mb} MB, erlaubt sind höchstens {max} MB.",
+  "code.notObject": "code muss ein Objekt sein.",
+  "code.module": "code.module: Pfad einer .wasm-Datei unter code/.",
+  "code.moduleMissing": "code.module: {module} fehlt im Paket.",
+  "code.unknownEvent": "code.events: Diese App kennt kein Ereignis {event}.",
+  "code.unknownRight": "code.rights: Diese App kennt kein Recht {right}.",
+  "code.networkTooMany": "code.network: höchstens {max} Adressen.",
+  "code.networkAddress":
+    "code.network: {address} ist keine HTTPS-Adresse ohne Zugangsdaten, Query und Fragment.",
+  "code.addressSetting": "code.addresses: {setting} ist kein gültiger Name einer Einstellung.",
+  "code.nothingToDo": "code: weder Ereignisse noch Aktionen.",
+  "code.point.event": "Reagiert auf: {event}",
+  "code.point.actions": "Bietet Aktionen an, die du startest",
+  "code.point.network": "Erreicht im Internet: {address}",
+  "code.point.address":
+    "Erreicht die Dienst-Adresse, die du in der Einstellung {setting} einträgst",
 };
 
 const DICTIONARIES: Record<string, Record<string, string>> = { en: TEXTS_EN, de: TEXTS_DE };
