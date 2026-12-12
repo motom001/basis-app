@@ -1,6 +1,3 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { Accounts, type Actor } from "../accounts/accounts.js";
 import { AuditLog } from "../log/audit.js";
 import { memoryStore } from "../store/memory.js";
@@ -59,16 +56,9 @@ afterAll(() => setTestParameters(null));
 
 const stores: [string, (clock: () => number) => { store: Store; done: () => void }][] = [
   ["memory", (clock) => ({ store: memoryStore({ clock }), done: () => {} })],
-  [
-    "sqlite",
-    (clock) => {
-      const dir = mkdtempSync(join(tmpdir(), "basis-server-"));
-      return {
-        store: sqliteStore({ path: join(dir, "t.db"), clock }),
-        done: () => rmSync(dir, { recursive: true, force: true }),
-      };
-    },
-  ],
+  // The SQL runs in memory: these tests make dozens of sign-in attempts, and a file database waits for the
+  // disk on every write, which on a busy CI runner took longer than the test timeout.
+  ["sqlite", (clock) => ({ store: sqliteStore({ path: ":memory:", clock }), done: () => {} })],
 ];
 
 describe.each(stores)("%s store: sign-in protection", (_name, open) => {
