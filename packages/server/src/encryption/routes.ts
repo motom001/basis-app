@@ -138,7 +138,7 @@ export function encryptionRoutes(
           "content-security-policy":
             "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'",
           "x-frame-options": "DENY",
-          "referrer-policy": "no-referrer",
+          "referrer-policy": "same-origin",
         },
       });
     const title = html`<h1>${t(locale, "emergencyTitle")}</h1>`;
