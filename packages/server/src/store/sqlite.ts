@@ -5,6 +5,7 @@ import { sqliteAuthRepos } from "./sqlite-auth.js";
 import { sqliteOAuthRepo } from "./oauth-sqlite.js";
 import { sqliteApiKeyRepo } from "./api-keys-sqlite.js";
 import { sqlitePasskeyRepo } from "./passkeys-sqlite.js";
+import { sqliteServiceAccountRepo } from "../service-accounts/sqlite.js";
 import { sqliteShortState } from "./short-sqlite.js";
 import { type Clock, systemClock } from "../clock.js";
 import {
@@ -192,6 +193,8 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
       if (q.action !== undefined)
         (where.push("substr(action, 1, ?) = ?"), args.push(q.action.length, q.action));
       if (q.before !== undefined) (where.push("seq < ?"), args.push(q.before));
+      if (q.via !== undefined) (where.push("via = ?"), args.push(q.via));
+      if (q.viaId !== undefined) (where.push("via_id = ?"), args.push(q.viaId));
       const sql = `SELECT * FROM log ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY seq DESC LIMIT ?`;
       return db
         .prepare(sql)
@@ -311,6 +314,7 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
     passwords,
     sessions,
     passkeys: sqlitePasskeyRepo(db),
+    serviceAccounts: sqliteServiceAccountRepo(db),
     async close() {
       db.close();
     },

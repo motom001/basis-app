@@ -5,6 +5,7 @@ import { memoryAuthRepos } from "./memory-auth.js";
 import { memoryOAuthRepo } from "./oauth-memory.js";
 import { memoryPasskeyRepo } from "./passkeys-memory.js";
 import { memoryShortState } from "./short-memory.js";
+import { memoryServiceAccountRepo } from "../service-accounts/memory.js";
 import {
   type Account,
   type AccountPatch,
@@ -103,7 +104,9 @@ export function memoryStore(options: { clock?: Clock } = {}): Store {
             (q.actor === undefined || e.actor === q.actor) &&
             (q.target === undefined || e.target === q.target) &&
             (q.action === undefined || e.action.startsWith(q.action)) &&
-            (q.before === undefined || e.seq < q.before),
+            (q.before === undefined || e.seq < q.before) &&
+            (q.via === undefined || e.via === q.via) &&
+            (q.viaId === undefined || e.viaId === q.viaId),
         )
         .reverse()
         .slice(0, q.limit ?? 100)
@@ -200,6 +203,7 @@ export function memoryStore(options: { clock?: Clock } = {}): Store {
     passwords: passwordRepo,
     sessions: sessionRepo,
     passkeys: passkeys.repo,
+    serviceAccounts: memoryServiceAccountRepo(),
     async close() {},
     apiKeys: apiKeys.repo,
   };

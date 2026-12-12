@@ -156,4 +156,19 @@ export const MIGRATIONS: readonly string[] = [
      last_used_at INTEGER
    ) STRICT;
    CREATE INDEX passkeys_account ON passkeys (account_id, created_at);`,
+  // 11: service accounts (#72)
+  `CREATE TABLE service_accounts (
+     id TEXT PRIMARY KEY,
+     owner TEXT NOT NULL,
+     owner_id TEXT NOT NULL,
+     name TEXT NOT NULL,
+     rights TEXT NOT NULL,
+     paused INTEGER NOT NULL DEFAULT 0,
+     paused_at INTEGER,
+     paused_by TEXT,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     last_active_at INTEGER,
+     UNIQUE (owner, owner_id)
+   ) STRICT;`,
 ];
