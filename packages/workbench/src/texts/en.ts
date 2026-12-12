@@ -250,6 +250,46 @@ export const en = {
   "workbench.region.problem.calling-code-invalid":
     "Give the calling code as 1 to 3 digits without “+”, e.g. 49.",
   "workbench.region.problem.no-working-days": "Choose at least one working day.",
+  "workbench.area.languages.name": "Languages",
+  "workbench.area.languages.when":
+    "allowed languages, language of the installation, language packs",
+  "workbench.area.languages.also": "Language|Translation|Language pack",
+  "workbench.languages.lead":
+    "Which languages people may choose and which one holds for everyone else. German and English are built in; further languages come as language packs.",
+  "workbench.languages.failed": "The languages could not be loaded.",
+  "workbench.languages.allowed": "Allowed languages",
+  "workbench.languages.allowed.text":
+    "Each person picks their own from these. Taking one away asks first if someone chose it; their choice is kept.",
+  "workbench.languages.source": "source language, always allowed",
+  "workbench.languages.installation-always": "language of the installation, always allowed",
+  "workbench.languages.people_one": "{count} person chose it",
+  "workbench.languages.people_other": "{count} people chose it",
+  "workbench.languages.installation": "Language of the installation",
+  "workbench.languages.installation.text":
+    "For everyone without an own choice, the sign-in page (unless the browser asks for an allowed language) and e-mails to them.",
+  "workbench.languages.packs": "Further languages",
+  "workbench.languages.packs.none": "No language pack is installed.",
+  "workbench.languages.packs.text":
+    "Language packs bring texts only. Texts that no longer fit this version are left out; missing texts appear in English, else in German. Dates, numbers and amounts follow the language unless Region sets formats.",
+  "workbench.languages.coverage": "{percent} % translated",
+  "workbench.languages.machine": "machine-translated",
+  "workbench.languages.reviewed-by": "reviewed by {name}",
+  "workbench.languages.pack.line": "{name} {version}, made for version {madeFor}",
+  "workbench.languages.chosen-by": "{name} ({count})",
+  "workbench.languages.remove.ask":
+    "Some people chose a language you take away: {list}. They will see the language of the installation; their choice is kept. Go ahead?",
+  "workbench.languages.item": "languages",
+  "workbench.languages.saved": "Saved.",
+  "workbench.languages.save-failed": "Could not save. Try again.",
+  "workbench.languages.problem.language-unknown": "This language does not exist (any more).",
+  "workbench.languages.problem.installation-not-allowed":
+    "The language of the installation must be allowed.",
+  "workbench.languages.problem.language-not-allowed": "This language is not allowed.",
+  "workbench.languages.mine": "My language",
+  "workbench.languages.mine.installation": "Like the installation ({name})",
+  "workbench.languages.mine.gone":
+    "The language you chose ({code}) is no longer offered. You see the language of the installation; your choice applies again once it is allowed.",
+  "workbench.languages.mine.saved": "Saved. Reload the page to see everything in this language.",
   ...healthEn,
   ...servicesEn,
 } as const;

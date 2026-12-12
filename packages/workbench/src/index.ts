@@ -203,3 +203,40 @@ export {
   type ServiceLine,
   type ServicesAnswer,
 } from "./services/services.js";
+export {
+  LANGUAGES,
+  LANGUAGES_AREA,
+  SOURCE_LANGUAGE,
+  BUILT_IN_LANGUAGES,
+  BUILT_IN_LOCALES,
+  DEFAULT_LANGUAGES,
+  readLanguageSetting,
+  languageFor,
+  languageName,
+  checkPackTexts,
+  coverage,
+  placeholders,
+  withoutPlural,
+  type LanguageSetting,
+  type LanguagePack,
+  type Coverage,
+} from "./languages.js";
+export type {
+  LanguagesAnswer,
+  LanguageLook,
+  LanguageEntry,
+  PackTexts,
+} from "./server/languages.js";
+export {
+  languagesApi,
+  useLanguages,
+  LanguagesPage,
+  languageApi,
+  useLanguage,
+  MyLanguage,
+  LanguageRequestError,
+  type LanguagesApi,
+  type LanguagesState,
+  type LanguageApi,
+  type AskRemove,
+} from "./web/Languages.js";

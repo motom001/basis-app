@@ -159,6 +159,29 @@ const state = useRegion(regionApi("/api/workbench", texts.language));
 content={(area) => area === "region" ? { page: <RegionPage state={state} texts={texts} /> } : …}
 ```
 
+## Languages
+
+![Languages](../../docs/screenshots/workbench/languages-de.png)
+
+German and English are built in; German is the source language and always allowed, so is the language of the installation. Each person chooses from the allowed languages; the installation language holds for everyone else, for the sign-in page (unless the browser asks for an allowed one) and for e-mails. Taking away a language someone chose asks first (409 `people-chose`, then `confirm: true`); their choice is kept. Language packs (a content kind of `@basis-app/packages`) bring texts per key: what no longer fits this version (unknown key, other placeholders) is dropped on load, HTML and control characters are refused, and missing texts fall back to English, then German.
+
+```ts
+// server
+createAreaList({ areas: [...myAreas, LANGUAGES_AREA] });
+const workbench = createWorkbenchServer({ …,
+  languages: { texts: MY_TEXTS.de, packs: async () => installedLanguagePacks() } });
+// GET/PUT <api>/languages (area "languages"); GET/PUT /api/look/language, GET /api/look/texts/<code>
+const language = await workbench.language(request); // choice, else browser, else installation
+
+// browser
+const lang = useLanguage(languageApi());
+const texts = createTexts(lang.look?.language ?? "de", { ...MY_TEXTS, ...lang.texts });
+const region = useRegionFormat(lang.look?.locale ?? "de-DE"); // dates and numbers in the language's locale
+<MyLanguage look={lang.look} choose={lang.choose} texts={texts} />  // account page
+const languages = useLanguages(languagesApi("/api/workbench", texts.language));
+content={(area) => area === "languages" ? { page: <LanguagesPage state={languages} texts={texts} /> } : …}
+```
+
 ## In the browser
 
 ```tsx
