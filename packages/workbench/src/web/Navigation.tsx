@@ -70,15 +70,18 @@ export function navigationGroups({
           : {}),
     };
   };
-  const visible = areas
-    .all()
-    .filter(
-      (a) =>
-        !a.searchOnly &&
-        areas.mayOpen(managed, a.path) &&
-        !loading &&
-        (a.path === current || (notices[a.path]?.count ?? 0) > 0 || shown(a.path)),
-    );
+  // Hidden areas stay in the list for the search only (hiding is navigation only); the open one and
+  // those with a notice show anyway, muted.
+  const visible = loading
+    ? []
+    : areas.all().filter((a) => !a.searchOnly && areas.mayOpen(managed, a.path));
+  const isShown = (path: string) => shown(path);
+  const entry = (path: string): SideNavItem => {
+    const base = item(path);
+    if (isShown(path)) return base;
+    const anyway = path === current || (notices[path]?.count ?? 0) > 0;
+    return anyway ? { ...base, muted: true } : { ...base, searchOnly: true };
+  };
   const top: SideNavGroup = { items: [item(OVERVIEW)] };
   if (phone) {
     const first = areas
@@ -86,11 +89,11 @@ export function navigationGroups({
       .filter((p) => p !== OVERVIEW && visible.some((a) => a.path === p));
     const rest = visible.filter((a) => !first.includes(a.path));
     return [
-      { title: texts.t("workbench.phone.on-the-go"), items: [item(OVERVIEW), ...first.map(item)] },
+      { title: texts.t("workbench.phone.on-the-go"), items: [item(OVERVIEW), ...first.map(entry)] },
       ...areas.groups
         .map((g) => ({
           title: areas.groupName(g, texts),
-          items: rest.filter((a) => a.group === g).map((a) => item(a.path)),
+          items: rest.filter((a) => a.group === g).map((a) => entry(a.path)),
         }))
         .filter((g) => g.items.length > 0),
     ];
@@ -100,7 +103,7 @@ export function navigationGroups({
     ...areas.groups
       .map((g) => ({
         title: areas.groupName(g, texts),
-        items: visible.filter((a) => a.group === g).map((a) => item(a.path)),
+        items: visible.filter((a) => a.group === g).map((a) => entry(a.path)),
       }))
       .filter((g) => g.items.length > 0),
   ];

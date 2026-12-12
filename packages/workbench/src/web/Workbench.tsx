@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { THREE_COLUMNS_TEXTS_DE, THREE_COLUMNS_TEXTS_EN, ThreeColumns } from "@basis-app/ui";
-import { OVERVIEW, type AreaList } from "../areas.js";
+import { CUSTOMISE, OVERVIEW, type AreaList } from "../areas.js";
 import { PHONE_UP_TO, phoneStep, type WorkbenchLocation } from "../location.js";
 import type { Texts } from "../texts/texts.js";
 import { WorkbenchContext, type FrameState } from "./frame.js";
@@ -71,7 +71,7 @@ export function Workbench({
   const loading = frame.managed === undefined;
   // `null` = full admin rights; nothing yet while loading.
   const managed = frame.managed === undefined ? [] : frame.managed;
-  const known = area === OVERVIEW || areas.get(area) !== undefined;
+  const known = area === OVERVIEW || area === CUSTOMISE || areas.get(area) !== undefined;
   const allowed = !loading && areas.mayOpen(managed, area);
   const found = known && allowed ? content(area, id) : null;
   const step = phoneStep(areas, location, found?.pageWithoutChoice === true);
