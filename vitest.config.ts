@@ -33,6 +33,9 @@ export default defineConfig({
         resolve: {
           alias: {
             "@basis-app/ui": fileURLToPath(new URL("packages/ui/src/index.ts", import.meta.url)),
+            "@basis-app/packages/registry": fileURLToPath(
+              new URL("packages/packages/src/registry/index.ts", import.meta.url),
+            ),
           },
         },
         test: {

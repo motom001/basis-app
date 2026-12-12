@@ -22,6 +22,15 @@ const ANCHOR_PART = /^[a-z0-9_-]{1,60}$/i;
 const CONTROL = /[\x00-\x1f\x7f<>]/;
 const SENTENCE_END = /[.!?](\s|$)/g;
 const KEY = /^[a-z][a-z0-9_]{0,59}$/;
+/** A page of the app a tour opens before its first step, e.g. /workbench/backup. */
+const PAGE = /^\/[a-z0-9/_.-]{0,200}$/;
+/** Who sees a tour, a step or a tip: everyone signed in (default) or only people who may manage something. */
+const AUDIENCES = ["everyone", "admins"];
+
+const audience = (v: unknown, where: string, out: string[]) => {
+  if (v !== undefined && !AUDIENCES.includes(v as string))
+    out.push(`${where}.for: everyone or admins`);
+};
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -115,10 +124,14 @@ export function checkTours(content: unknown, anchors: readonly Anchor[]): string
       out.push(`${where}.start: afterInstall or manual`);
     if (t.start === "afterInstall" && ++afterInstall === 2)
       out.push(`${where}: only one tour per package may start after installing`);
+    audience(t.for, where, out);
+    if (t.open !== undefined && (typeof t.open !== "string" || !PAGE.test(t.open)))
+      out.push(`${where}.open: a page of the app, e.g. /workbench/backup`);
     const steps = keyed(t.steps, `${where} step`, out);
     if (!steps.length || steps.length > 12) out.push(`${where}: 1 to 12 steps`);
     for (const s of steps) {
       const ws = `${where} step "${s.key}"`;
+      audience(s.for, ws, out);
       bilingual(s.title, `${ws}.title`, 60, true, out);
       bilingual(s.text, `${ws}.text`, 200, true, out);
       const targets = s.target === undefined ? [] : Array.isArray(s.target) ? s.target : [s.target];
@@ -143,6 +156,12 @@ export function checkTips(
   for (const t of keyed(content, "tip", out)) {
     const where = `tip "${t.key}"`;
     bilingual(t.text, `${where}.text`, 160, true, out, 2);
+    audience(t.for, where, out);
+    if (
+      t.area !== undefined &&
+      (typeof t.area !== "string" || !KEY.test(t.area.replace(/-/g, "_")))
+    )
+      out.push(`${where}.area: the name of an area, e.g. backup`);
     const ways = ["target", "tour", "manual"].filter((k) => k in t);
     if (ways.length !== 1) out.push(`${where}: exactly one of target (anchor), tour or manual`);
     if (typeof t.target === "string") {

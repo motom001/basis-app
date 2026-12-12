@@ -67,6 +67,28 @@ describe("tours", () => {
   });
 });
 
+describe("audience, page to open and area", () => {
+  it("accepts for, open and area, and names wrong values", () => {
+    const step = { key: "a", title: t("A"), text: t("B."), for: "admins" };
+    const tour = { key: "x", title: t("X"), description: t("Y."), steps: [step] };
+    expect(checkTours([{ ...tour, for: "everyone", open: "/workbench/backup" }], anchors)).toEqual(
+      [],
+    );
+    expect(checkTours([{ ...tour, for: "all", open: "workbench" }], anchors)).toEqual([
+      'tour "x".for: everyone or admins',
+      'tour "x".open: a page of the app, e.g. /workbench/backup',
+    ]);
+    const tip = { key: "a", text: t("Look."), target: "menu" };
+    expect(
+      checkTips([{ ...tip, for: "admins", area: "backup" }], anchors, { version: "1.0.0" }),
+    ).toEqual([]);
+    expect(checkTips([{ ...tip, for: "x", area: "A B" }], anchors, { version: "1.0.0" })).toEqual([
+      'tip "a".for: everyone or admins',
+      'tip "a".area: the name of an area, e.g. backup',
+    ]);
+  });
+});
+
 describe("tips", () => {
   const m = { version: "1.2.0" };
   it("points at exactly one of anchor, tour or manual", () => {

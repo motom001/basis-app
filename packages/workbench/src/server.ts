@@ -216,3 +216,22 @@ export {
   type TimingServerOptions,
 } from "./timing/server.js";
 export { serverTimingHeader, type ServerPhases } from "./timing/timing.js";
+export {
+  createDiscoverServer,
+  packageSources,
+  DISCOVER_KEY,
+  type DiscoverServer,
+  type DiscoverServerOptions,
+  type PackageSource,
+  type PackageManagerLike,
+} from "./discover/server.js";
+export { readTours, readTips, checkTourFile, tourYaml } from "./discover/check.js";
+export {
+  TOURS,
+  TIPS,
+  TOURS_AREA,
+  TIPS_AREA,
+  type Anchor as DiscoverAnchor,
+  type DiscoverState,
+} from "./discover/discover.js";
+export { DEMO_ANCHORS, DEMO_APP_TOURS, DEMO_APP_TIPS, DEMO_PACKAGE } from "./discover/demo.js";

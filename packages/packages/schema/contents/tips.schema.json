@@ -52,6 +52,15 @@
         "type": "string",
         "pattern": "^\\d+\\.\\d+\\.\\d+$",
         "description": "Shown from this package version on."
+      },
+      "for": {
+        "enum": ["everyone", "admins"],
+        "description": "Who sees it: everyone signed in (default) or only people who may manage something."
+      },
+      "area": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,59}$",
+        "description": "Area the tip belongs to, for grouping, e.g. backup."
       }
     },
     "oneOf": [

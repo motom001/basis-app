@@ -5,6 +5,7 @@ import type { en } from "./en.js";
 import { errorsDe } from "../errors/texts.js";
 import { reportDe } from "../report/texts.js";
 import { logDe } from "../log/texts.js";
+import { discoverDe } from "../discover/texts.js";
 import { timingDe } from "../timing/texts.js";
 
 /** Die Texte der Werkbank auf Deutsch; jeder Schlüssel aus `en.ts`. */
@@ -310,5 +311,6 @@ export const de: Record<keyof typeof en, string> = {
   ...errorsDe,
   ...reportDe,
   ...logDe,
+  ...discoverDe,
   ...timingDe,
 };

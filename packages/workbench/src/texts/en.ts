@@ -4,6 +4,7 @@ import { versionsEn } from "../versions/texts.js";
 import { errorsEn } from "../errors/texts.js";
 import { reportEn } from "../report/texts.js";
 import { logEn } from "../log/texts.js";
+import { discoverEn } from "../discover/texts.js";
 import { timingEn } from "../timing/texts.js";
 
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
@@ -301,5 +302,6 @@ export const en = {
   ...errorsEn,
   ...reportEn,
   ...logEn,
+  ...discoverEn,
   ...timingEn,
 } as const;

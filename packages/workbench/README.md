@@ -403,6 +403,45 @@ const view = useLog({ visible: area === "log" });
 | --------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | ![Log](../../docs/screenshots/workbench/log-de.png) | ![An entry of the log on the phone](../../docs/screenshots/workbench/log-phone-en.png) |
 
+## Tours and tips (#60, #61)
+
+Short tours that show step by step where things are in the real app, and a tip of the day in one sentence. Both are data, not code, in the format of the package content kinds `tours` and `tips` (`@basis-app/packages`, `schema/contents/`), and come from three sources: the app itself (may start a tour on the first visit of a page), installed packages (a tour that starts after installing is offered as a tip for 30 days; keys get the package id in front) and admins, who write their own in the Workbench (`own:` in front). The checks are those of the package registry, so what passes the registry passes here; a tour or tip whose anchor or target has gone is marked red and does not run.
+
+A tour or tip points only at anchor points the app registers (`anchors`, the same list the registry checks against); in the page the element carries `data-anchor="<name>"` (`anchor("rooms.new")`). Tips only show to people who may open the page of their target; tours and tips `for: admins` only to people who may manage something.
+
+In the Workbench, the area **Tours** lists every tour with origin, start, audience and steps; own ones are a YAML file to edit with the anchor list, "Pick in the app" (the app opens in a new window, a click on a place picks its anchor), "Check" with line and cause, and "Try" in a new window; tours of the app and packages can be looked at and copied as own. The area **Tips** writes own tips and adapts those of the app and packages: the adaptation is kept apart, survives updates, shows a compare when the original changed and goes back with one click. Each tour and tip has a switch for everyone; saving never overwrites a colleague's edit. Every person can hide single tips or turn the tip of the day off.
+
+```ts
+// server
+import { createDiscoverServer, packageSources, TOURS_AREA, TIPS_AREA } from "@basis-app/workbench/server";
+const discover = createDiscoverServer({
+  areas, rights, store,
+  app: { version, tours: parse(read("tours.yaml")), tips: parse(read("tips.yaml")) },
+  anchors, // the app's anchor list, e.g. read from anchors.yaml
+  packages: packageSources(packageManager),
+  mayOpen: async (request, page) => canOpen(request, page),
+});
+// areas: [TOURS_AREA, TIPS_AREA]; rules: [...discover.rules];
+// counters: { tours: discover.counters().tours, tips: discover.counters().tips }
+// discover.handle(request) also takes GET /api/discover and its POST/PUT (signed-in people, outside the guard)
+
+// browser, once in the app's root
+import { createDiscover, TourPlayer, DiscoverTools, TipOfTheDay, DiscoverPage, useFirstVisit } from "@basis-app/workbench";
+const discover = createDiscover({ navigate: (path) => router.go(path), manualBase: "/help" });
+<TourPlayer discover={discover} texts={texts} />
+<DiscoverTools discover={discover} texts={texts} />
+useFirstVisit(discover, location.pathname);
+<TipOfTheDay discover={discover} texts={texts} allHref="/discover" />
+// Workbench: TourList/TourDetail (area "tours"), TipList/TipDetail (area "tips"); styles: @basis-app/workbench/discover.css
+```
+
+| Workbench: tours                                                        | Phone: a tour of a package                                                                   |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| ![Tours](../../docs/screenshots/workbench/tours-de.png)                 | ![A tour on the phone](../../docs/screenshots/workbench/tours-phone-en.png)                  |
+| ![Tips](../../docs/screenshots/workbench/tips-de.png)                   | ![Tips on the phone](../../docs/screenshots/workbench/tips-phone-en.png)                     |
+| ![The tour player](../../docs/screenshots/workbench/tour-player-de.png) | ![Tip of the day on the phone](../../docs/screenshots/workbench/tip-of-the-day-phone-en.png) |
+| ![Discover](../../docs/screenshots/workbench/discover-de.png)           |                                                                                              |
+
 ## Developer mode: timing (#76)
 
 A switch for the own account (My account → Display, #75) shows a panel at the bottom right: for every page and every request where the time went, from waiting in the browser, the line and the server phases (waiting, rights, store queries with their count, processing, JSON) to transfer, parsing and paint, summed per page and copied for support. The server sends `Server-Timing` only when the mode is on for the asking account; off, it costs one cached lookup per request. Store timing works with any store through `timedStore`.

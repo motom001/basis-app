@@ -1,0 +1,368 @@
+/*
+ * Tours and tips (#60, #61), after Ablago's entdecken.css. Load after @basis-app/ui/tokens.css,
+ * parts.css and @basis-app/workbench/workbench.css.
+ */
+
+/* Only for screen readers. */
+.ba-discover-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* A tip's target: a frame for a moment, no movement. */
+.ba-discover-highlight {
+  outline: 3px solid var(--ba-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---------- Tour player: a modal dialog over the whole page ---------- */
+dialog.ba-tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ba-ink);
+  overflow: auto;
+  z-index: var(--ba-layer-tour);
+}
+dialog.ba-tour::backdrop {
+  background: var(--ba-veil);
+}
+dialog.ba-tour--target::backdrop {
+  background: transparent;
+}
+.ba-tour__light {
+  position: fixed;
+  border-radius: 12px;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 2px var(--ba-surface),
+    0 0 0 4px var(--ba-accent),
+    0 0 0 9999px var(--ba-veil);
+}
+.ba-tour__light--small {
+  border-radius: 999px;
+}
+.ba-tour__pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ba-tour__card {
+  position: fixed;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px 14px;
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px var(--ba-shadow);
+}
+dialog.ba-tour--narrow .ba-tour__card {
+  left: 16px;
+  right: 16px;
+  width: auto;
+}
+.ba-tour__head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  color: var(--ba-muted);
+  font-size: 0.85rem;
+}
+.ba-tour__title {
+  margin: 2px 0 6px;
+  font-size: 1.1rem;
+}
+.ba-tour__body p {
+  margin: 0 0 8px;
+}
+.ba-tour__place {
+  color: var(--ba-muted);
+}
+.ba-tour__end {
+  border-top: 1px solid var(--ba-line);
+  padding-top: 10px;
+}
+.ba-tour__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 4px;
+}
+.ba-tour__aside,
+.ba-tour__main {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ba-tour__main {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ba-tour__light {
+    transition:
+      left 0.2s ease,
+      top 0.2s ease,
+      width 0.2s ease,
+      height 0.2s ease,
+      border-radius 0.2s ease;
+  }
+  .ba-tour__pulse {
+    animation: ba-tour-pulse 0.9s ease-out 0.2s 2;
+  }
+  @keyframes ba-tour-pulse {
+    from {
+      box-shadow: 0 0 0 4px var(--ba-accent);
+      opacity: 1;
+    }
+    to {
+      box-shadow: 0 0 0 18px var(--ba-accent);
+      opacity: 0;
+    }
+  }
+}
+
+/* ---------- Tip of the day ---------- */
+.ba-tip {
+  padding: 12px 14px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+}
+.ba-tip__title {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  color: var(--ba-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.ba-tip__text {
+  margin: 0 0 8px;
+}
+.ba-tip__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ba-tip__all {
+  margin-left: auto;
+  font-size: 0.9rem;
+}
+
+/* ---------- Page "Discover" ---------- */
+.ba-discover {
+  max-width: 760px;
+  padding-bottom: 32px;
+}
+.ba-discover__h1 {
+  margin: 0 0 4px;
+}
+.ba-discover__h2 {
+  margin: 24px 0 8px;
+  font-size: 1.1rem;
+}
+.ba-discover__h3 {
+  margin: 16px 0 6px;
+  font-size: 1rem;
+}
+.ba-discover__lead,
+.ba-discover__quiet {
+  margin: 4px 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+.ba-discover__switch {
+  display: block;
+  margin: 12px 0;
+}
+.ba-discover__tours,
+.ba-discover__tips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ba-discover__tours li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ba-line);
+}
+.ba-discover__tips li {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--ba-line);
+}
+.ba-discover__sentence {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--ba-line-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ba-discover__sentence:hover {
+  text-decoration-color: currentColor;
+}
+.ba-discover__tip--hidden .ba-discover__sentence,
+.ba-discover__tip--hidden > span {
+  color: var(--ba-muted);
+}
+
+/* ---------- Workbench: tours and tips ---------- */
+.ba-discover-list__title {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+.ba-discover-list__search {
+  width: 100%;
+  margin: 8px 0 12px;
+}
+.ba-discover-page {
+  padding-bottom: 32px;
+}
+.ba-discover-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 280px);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .ba-discover-edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ba-discover__label {
+  display: block;
+  margin: 8px 0 4px;
+  font-weight: 600;
+}
+.ba-discover__label textarea,
+.ba-discover__label input,
+.ba-discover__label select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font: inherit;
+  font-weight: 400;
+}
+.ba-discover__radio {
+  display: block;
+  margin: 4px 0;
+}
+.ba-discover__fields {
+  margin: 12px 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+.ba-discover__editor,
+.ba-discover__file {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  font-family: var(--ba-mono);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  tab-size: 2;
+}
+.ba-discover__file {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  overflow: auto;
+  max-height: 480px;
+  background: var(--ba-sunken);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+.ba-discover__errors {
+  margin: 8px 0;
+  padding-left: 20px;
+  color: var(--ba-bad);
+}
+.ba-discover__field-error {
+  margin: 4px 0;
+  color: var(--ba-bad);
+}
+.ba-anchor-help {
+  padding: 10px 12px;
+  background: var(--ba-sunken);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+.ba-anchor-help__title {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.ba-anchor-help__search {
+  width: 100%;
+  margin: 6px 0;
+}
+.ba-anchor-help__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 420px;
+  overflow: auto;
+}
+.ba-anchor-help__list li {
+  padding: 3px 0;
+}
+
+/* ---------- Picking an anchor in the app ---------- */
+.ba-anchor-pick__frame {
+  position: fixed;
+  pointer-events: none;
+  z-index: var(--ba-layer-tour);
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px var(--ba-accent);
+}
+.ba-anchor-pick__bar {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: calc(var(--ba-layer-tour) + 1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px var(--ba-shadow);
+}
+.ba-anchor-pick__bar code {
+  font-family: var(--ba-mono);
+}
