@@ -8,6 +8,26 @@ Eine kleine App mit einem MCP-Endpunkt, die Personen über `@basis-app/server` a
 
 [English](README.md)
 
+## Mit Docker ausprobieren (ohne Node und npm)
+
+Du brauchst nur Docker. Die Datei [`docker-compose.yml`](docker-compose.yml) startet die Demo und einen kostenlosen Cloudflare-Tunnel ohne Konto; die Demo übernimmt die https-Adresse des Tunnels von selbst.
+
+1. `docker-compose.yml` in einen leeren Ordner legen und dort `docker compose up -d` ausführen.
+2. Adresse und Passwort ablesen: `docker compose logs demo`. Im Kasten stehen die öffentliche Adresse, die Connector-Adresse (`…/mcp`) und das ausgedachte Konto `demo@example.org` mit Passwort (nur beim ersten Start). Die Connector-Adresse zeigt auch <http://localhost:3000/connect>.
+3. Zweiter Faktor: Die öffentliche Adresse im Browser öffnen, mit `demo@example.org` und dem Passwort anmelden, unter **Zweiten Faktor einrichten** den QR-Code mit einer Authenticator-App scannen und danach **Abmelden**. (Ohne diesen Schritt geht es auch, nur ohne Code.)
+4. In claude.ai **Einstellungen → Connectoren → Eigenen Connector hinzufügen** öffnen, die Connector-Adresse eintragen, hinzufügen und **Verbinden** wählen.
+5. Es öffnet sich die Anmeldeseite der Demo: mit `demo@example.org`, dem Passwort und dem Code aus der Authenticator-App anmelden.
+6. Auf der Einwilligungsseite **Erlauben** wählen.
+7. Claude fragen: „Was ist in meinem Vorrat?“ (liest), dann „Füge 2 Packungen Nudeln hinzu“: Claude zeigt erst die Vorschau und legt den Eintrag erst an, wenn du zustimmst.
+
+Gut zu wissen:
+
+- Der Tunnel bekommt **bei jedem Start eine neue Adresse**. Nach `docker compose restart` oder einem Neustart des Rechners den Connector in claude.ai mit der neuen Adresse neu anlegen.
+- **Eigener Reverse-Proxy statt Tunnel:** Den Proxy per https auf Port 3000 des Hosts zeigen lassen und nur die Demo starten: `PUBLIC_URL=https://demo.example.org docker compose up -d demo` (Adresse anpassen, oder `PUBLIC_URL=…` in eine Datei `.env` neben der Compose-Datei schreiben). `DEMO_PORT` ändert den Port auf dem Host.
+- Passwort vergessen? `docker compose exec demo sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'`, nach einer halben Minute steht der Einmal-Link mit `docker compose exec demo cat /data/RESCUE` da.
+- Neu anfangen: `docker compose down -v` löscht Konto, Vorrat und Schlüssel.
+- Das Image `ghcr.io/motom001/basis-app-demo:next` baut GitHub bei jeder Änderung an der Demo neu; `docker compose pull` holt die neueste Fassung.
+
 ## Starten
 
 ```sh

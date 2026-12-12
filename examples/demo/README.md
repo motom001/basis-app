@@ -8,6 +8,26 @@ A small app with an MCP endpoint that signs people in through `@basis-app/server
 
 [Deutsch](README.de.md)
 
+## Try it with Docker (no Node or npm)
+
+All you need is Docker. [`docker-compose.yml`](docker-compose.yml) starts the demo and a free Cloudflare tunnel that needs no account; the demo takes the tunnel's https address by itself.
+
+1. Put `docker-compose.yml` into an empty folder and run `docker compose up -d` there.
+2. Read the address and password: `docker compose logs demo`. The box shows the public address, the connector address (`…/mcp`) and the made-up account `demo@example.org` with its password (first start only). <http://localhost:3000/connect> shows the connector address too.
+3. Second factor: open the public address in your browser, sign in as `demo@example.org` with the password, choose **Set up second factor**, scan the QR code with an authenticator app, then **Sign out**. (You can skip this step; then the sign-in asks for no code.)
+4. In claude.ai, open **Settings → Connectors → Add custom connector**, enter the connector address, add it and choose **Connect**.
+5. The demo's sign-in page opens: sign in as `demo@example.org` with the password and the code from the authenticator app.
+6. On the consent page, choose **Allow**.
+7. Ask Claude "What is in my pantry?" (reads), then "Add 2 packs of pasta": Claude shows the preview first and adds the item only once you agree.
+
+Good to know:
+
+- The tunnel gets a **new address on every start**. After `docker compose restart` or a reboot, add the connector in claude.ai again with the new address.
+- **Your own reverse proxy instead of the tunnel:** point the proxy over https at port 3000 of the host and start only the demo: `PUBLIC_URL=https://demo.example.org docker compose up -d demo` (use your address, or put `PUBLIC_URL=…` into a `.env` file next to the compose file). `DEMO_PORT` changes the port on the host.
+- Forgot the password? `docker compose exec demo sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'`; half a minute later `docker compose exec demo cat /data/RESCUE` shows the one-time link.
+- Start over: `docker compose down -v` deletes the account, the pantry and the key.
+- GitHub rebuilds the image `ghcr.io/motom001/basis-app-demo:next` on every change to the demo; `docker compose pull` fetches the newest one.
+
 ## Run it
 
 ```sh
