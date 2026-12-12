@@ -24,3 +24,7 @@ and turn on client ID metadata documents. Refresh tokens are replaced on every u
 twice ends the connection. Wire `accounts.onAccessEnded((id) => oauth.endAccount(id))` so that locked or
 deleted accounts lose their connections. At the MCP endpoint, `oauth.authenticate(bearerOf(req))` gives the
 account, the scopes in force and an actor for the log; without it answer `unauthorized(oauth)`.
+
+## Guide
+
+How to add the package to an app, with `node:http` and Fastify: [docs/guides/server.md](../../docs/guides/server.md) ([Deutsch](../../docs/guides/server.de.md)).
