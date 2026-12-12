@@ -84,6 +84,33 @@ jobs:
 `.github/rulesets/README.de.md` beschrieben anwenden. Die Namen der aufrufenden Jobs (`CI`, `Title`) sind
 Teil der Prüfungsnamen, also beibehalten.
 
+## Releases
+
+Die basis-app veröffentlicht ihre Pakete in drei npm-Kanälen (`AGENTS.de.md`, „Releases“):
+
+| Kanal    | Wann                                     | Wie                                                                                            |
+| -------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `next`   | nachts, wenn sich ein Paket geändert hat | `publish.yml`, Job „Nightly next“: `<nächster Patch>-next.<Datum und Uhrzeit>`                 |
+| `beta`   | wöchentlich, Montagmorgen                | `release.yml` öffnet den Release-PR mit Auto-Merge; `publish.yml` veröffentlicht               |
+| `latest` | tägliche Prüfung, nach 7 Tagen in beta   | `publish.yml`, Job „Promote to latest“, angehalten durch jeden offenen `severity:critical`-Bug |
+
+release-please liest die Conventional Commits seit dem letzten Release und schreibt die Versionen und das
+`CHANGELOG.md` jedes Pakets (`.github/release-please-config.json`, `.github/release-please-manifest.json`). Deshalb
+erhöhen Feature-PRs keine Versionen.
+
+Einmal vom Maintainer einzurichten:
+
+1. **Release-Token.** GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token:
+   Resource owner `motom001`, nur das Repository `basis-app`, Berechtigungen Contents und Pull requests
+   **Read and write**, Ablauf ein Jahr. In basis-app → Settings → Secrets and variables → Actions als
+   `RELEASE_TOKEN` speichern. Der Release-PR kommt dann von dir, also laufen seine Prüfungen und zählen für
+   das Ruleset; mit dem eigenen Token des Workflows starten sie nie.
+2. **Auto-Merge.** basis-app → Settings → General → Pull Requests → „Allow auto-merge“. Vorher das Ruleset
+   anwenden (`.github/rulesets/README.de.md`), sonst wartet Auto-Merge nicht auf die Prüfungen.
+3. **npm-Dist-Tags.** Auf npmjs.com beim Trusted Publisher jedes Pakets (`@basis-app/ui`,
+   `@basis-app/workbench`, `@basis-app/packages`) Dist-Tags erlauben, damit „Promote to latest“ das Tag
+   `latest` versetzen darf.
+
 ## Dependabot
 
 `.github/dependabot.yml` aus der basis-app kopieren: gruppiert, 7 Tage Wartezeit, höchstens 3 offene Pull
