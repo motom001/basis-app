@@ -12,3 +12,5 @@ A package is accepted when `basis-registry check` finds nothing and a person of 
 6. **Sizes:** at most 2 MB per file and 128 MB per package.
 7. **A published version never changes.** Every change gets a new version and a line in `CHANGELOG.md`. A version without an update path from the previous one goes into `no_update` of `registry.yaml`.
 8. **Signing** happens only in CI, with the key in the secret `BASIS_REGISTRY_KEY`. A new key is announced by signing it with the previous one (`basis-registry key-change`).
+9. **Categories** only from the list in `registry.yaml` (one or two per package).
+10. **Tours and tips** point only at anchor points the app exports (`anchors.yaml`), each text in English and German; a tip is one or two sentences and points at exactly one anchor, tour of the same package or manual page. At most one tour per package starts after installing.

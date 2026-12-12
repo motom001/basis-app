@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/motom001/basis-app/packages/packages/schema/contents/tips.schema.json",
+  "title": "Tips of a package (contents.tips)",
+  "description": "One or two sentences; exactly one of target, tour or manual. Checked by checkTips.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["key", "text"],
+    "properties": {
+      "key": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+      },
+      "text": {
+        "type": "object",
+        "required": ["en", "de"],
+        "properties": {
+          "en": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "de": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        },
+        "additionalProperties": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "description": "English and German; further languages by code."
+      },
+      "target": {
+        "type": "string",
+        "description": "An anchor with a fixed page."
+      },
+      "tour": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,59}$",
+        "description": "Key of a tour of the same package."
+      },
+      "manual": {
+        "type": "string",
+        "pattern": "^/[a-z0-9/_.#-]{1,200}$",
+        "description": "Path in the app's manual."
+      },
+      "since": {
+        "type": "string",
+        "pattern": "^\\d+\\.\\d+\\.\\d+$",
+        "description": "Shown from this package version on."
+      }
+    },
+    "oneOf": [
+      {
+        "required": ["target"]
+      },
+      {
+        "required": ["tour"]
+      },
+      {
+        "required": ["manual"]
+      }
+    ]
+  }
+}

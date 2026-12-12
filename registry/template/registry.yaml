@@ -11,3 +11,8 @@ kinds: []
 recommended: []
 # Versions without an update path from the previous one (<id>-v<version>).
 no_update: []
+# Categories a package may use (manifest: categories), with English and German names.
+categories:
+  - { key: examples, en: Examples, de: Beispiele }
+# Anchor points of the app's UI, exported by the app; tours and tips may only point at these.
+anchors: anchors.yaml
