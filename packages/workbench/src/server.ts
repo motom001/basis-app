@@ -62,3 +62,25 @@ export {
   type DesignInput,
 } from "./designs.js";
 export { createDesigns, DesignError, type Look, type DesignList } from "./server/designs.js";
+export {
+  REGION,
+  REGION_AREA,
+  DEFAULT_REGION,
+  readRegion,
+  regionFormat,
+  isTimeZone,
+  type Region,
+  type Formats,
+  type RegionFormat,
+} from "./region.js";
+export {
+  GERMANY,
+  BUILT_IN_HOLIDAYS,
+  easterSunday,
+  holidaysOf,
+  holidaySource,
+  checkHolidayRules,
+  type HolidayRules,
+  type HolidaySource,
+} from "./holidays.js";
+export { createRegions, RegionError, type RegionAnswer } from "./server/region.js";

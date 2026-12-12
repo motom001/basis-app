@@ -5,6 +5,7 @@
 import { createAreaList, type AreaDefinition } from "../areas.js";
 import type { Dictionary } from "../texts/texts.js";
 import { DESIGNS_AREA } from "../designs.js";
+import { REGION_AREA } from "../region.js";
 
 export const DEMO_AREAS: readonly AreaDefinition[] = [
   {
@@ -27,7 +28,7 @@ export const DEMO_AREAS: readonly AreaDefinition[] = [
   { path: "accounts", group: "accounts", middle: true, counter: "accounts", onTheGo: 3 },
   { path: "sign-in", group: "accounts", from: "household" },
   { path: "backup", group: "data", onTheGo: 1, help: "backup" },
-  { path: "region", group: "settings" },
+  REGION_AREA,
   DESIGNS_AREA,
   { path: "log", group: "maintenance", from: "household", middle: true },
   { path: "health", group: "maintenance", onTheGo: 2, help: "health" },
@@ -49,8 +50,6 @@ export const DEMO_TEXTS: Readonly<Record<"de" | "en", Dictionary>> = {
     "workbench.area.backup.name": "Backup",
     "workbench.area.backup.when": "set up, check and restore backups",
     "workbench.area.backup.also": "Restore|Restoring",
-    "workbench.area.region.name": "Region",
-    "workbench.area.region.when": "country, time zone and formats",
     "workbench.area.log.name": "Log",
     "workbench.area.log.when": "read the technical log",
     "workbench.area.health.name": "System health",
@@ -71,8 +70,6 @@ export const DEMO_TEXTS: Readonly<Record<"de" | "en", Dictionary>> = {
     "workbench.area.backup.name": "Sicherung",
     "workbench.area.backup.when": "Sicherungen einrichten, prüfen und zurückspielen",
     "workbench.area.backup.also": "Wiederherstellen|Wiederherstellung",
-    "workbench.area.region.name": "Region",
-    "workbench.area.region.when": "Land, Zeitzone und Formate",
     "workbench.area.log.name": "Protokoll",
     "workbench.area.log.when": "das technische Protokoll lesen",
     "workbench.area.health.name": "Systemzustand",

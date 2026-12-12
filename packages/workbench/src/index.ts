@@ -134,3 +134,47 @@ export {
   type DesignsState,
   type DesignListAnswer,
 } from "./web/Designs.js";
+export {
+  REGION,
+  REGION_AREA,
+  DEFAULT_REGION,
+  DEFAULT_FORMATS,
+  DEFAULT_TIME_ZONE,
+  TIME_ZONES,
+  DATE_FORMATS,
+  TIME_FORMATS,
+  NUMBER_FORMATS,
+  CURRENCY_POSITIONS,
+  PHONE_FORMATS,
+  WEEK_STARTS,
+  isTimeZone,
+  readRegion,
+  readFormats,
+  regionFormat,
+  type Region,
+  type Formats,
+  type RegionFormat,
+  type WeekStart,
+} from "./region.js";
+export {
+  GERMANY,
+  BUILT_IN_HOLIDAYS,
+  easterSunday,
+  holidaysOf,
+  holidaySource,
+  checkHolidayRules,
+  localName,
+  type HolidayRules,
+  type HolidayRule,
+  type HolidaySource,
+  type LocalName,
+} from "./holidays.js";
+export type { RegionAnswer } from "./server/region.js";
+export {
+  regionApi,
+  useRegion,
+  useRegionFormat,
+  RegionPage,
+  type RegionApi,
+  type RegionState,
+} from "./web/Region.js";
