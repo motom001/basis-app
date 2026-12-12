@@ -69,6 +69,26 @@ In the browser: `const overview = useOverview(overviewApi())`, then `<Overview s
 | -------------------------------------------------------------------------------- |
 | ![Overview on the phone](../../docs/screenshots/workbench/overview-phone-en.png) |
 
+## Customise Workbench
+
+![Customise Workbench](../../docs/screenshots/workbench/customise-de.png)
+
+Hiding is navigation only: nothing is switched off, links and the search still reach a hidden area, and an area with a notice shows anyway. The installation has a level (`createAreaList({ levels })`, each area's `from`) plus areas shown or hidden for everyone, changed only by full admins; each person may pick their own level and show further areas only for themselves. Without an own level a person follows the installation, also when it changes later.
+
+```ts
+// server
+createWorkbenchServer({ …, store: store.settings, defaultLevel: "household",
+  setUp: { mailboxes: async () => (await mailboxes.count()) > 0 } }); // GET/PUT /api/workbench/view
+
+// browser
+const view = useView(viewApi(), areas);
+<Workbench … shown={view.shown}
+  navNote={<HiddenNote view={view} areas={areas} texts={texts} managed={frame.managed} />}
+  content={(area) => area === "customise" ? { page: <CustomisePage view={view} areas={areas} texts={texts} managed={frame.managed ?? []} /> } : …} />
+```
+
+At the foot of the navigation: "27 areas hidden, 3 of them set up · Customise Workbench"; the first part shows the hidden areas.
+
 ## In the browser
 
 ```tsx

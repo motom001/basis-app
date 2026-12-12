@@ -88,6 +88,104 @@ export {
 } from "./signin/guard.js";
 export { hashToken, newId, newToken, sameSecret } from "./secrets.js";
 
+// backup (#33)
+export { Backups, type BackupsOptions } from "./backup/backups.js";
+export {
+  Restorer,
+  type Comparison,
+  type RestoreRun,
+  type RestoreSummary,
+  type Step as RestoreStep,
+} from "./backup/restore.js";
+export {
+  folderSource,
+  sqliteSource,
+  type BackupItem,
+  type BackupSource,
+  type FolderSourceOptions,
+  type RestoreHandle,
+  type SourceDump,
+  type SqliteSourceOptions,
+  type StagedSource,
+} from "./backup/sources.js";
+export {
+  BackupError,
+  memorySettings as memoryBackupSettings,
+  type Actor as BackupActor,
+  type AdminNotice,
+  type EventLog as BackupEventLog,
+  type LocalizedText,
+  type Message as BackupMessage,
+  type OffsiteHook,
+  type Settings as BackupSettings,
+} from "./backup/ports.js";
+export {
+  PLAN_DEFAULT,
+  PLAN_NEW,
+  TEST_PLAN_DEFAULT,
+  keep as backupsToKeep,
+  type CheckResult,
+  type Kind as BackupKind,
+  type ListEntry as BackupListEntry,
+  type Metadata as BackupMetadata,
+  type Plan as BackupPlan,
+  type TestPlan as BackupTestPlan,
+} from "./backup/plan.js";
+export { fingerprint as keyFingerprint, keyFromText } from "./backup/format.js";
+export { backupRoutes, type BackupRoutesOptions } from "./backup/http.js";
+export { checkBackup, listBackups, startBackup } from "./backup/cli.js";
+export { texts as backupTexts, text as backupText } from "./backup/texts.js";
+// mail (#35)
+export {
+  checkPublicUrl,
+  cleanSettings as cleanMailSettings,
+  defaultDiscovery as defaultMailDiscovery,
+  discoverMailServer,
+  domainOf,
+  explainMailError,
+  fromAutoconfig,
+  isLocalhost,
+  letter,
+  MAIL_PROVIDERS,
+  MAIL_SECURITY,
+  MAIL_SETTINGS_KEYS,
+  MailError,
+  mailRoutes,
+  MailService,
+  memorySettings as memoryMailSettings,
+  OAUTH_SENDING_SERVERS,
+  providerForAddress,
+  providerForMx,
+  providerForServer,
+  senderName,
+  senderSuggestion,
+  sendToAdmins,
+  text as mailText,
+  texts as mailTexts,
+  type Actor as MailActor,
+  type DiscoveredServer,
+  type Discovery as MailDiscovery,
+  type DiscoveryDeps as MailDiscoveryDeps,
+  type EventLog as MailEventLog,
+  type MailAttachment,
+  type Mailer,
+  type MailMessage,
+  type MailOAuth,
+  type MailProbe,
+  type MailProvider,
+  type MailRoutesOptions,
+  type MailSecurity,
+  type MailServiceOptions,
+  type MailSettings,
+  type MailSettingsView,
+  type MailTransport,
+  type OAuthMailProvider,
+  type OutgoingMail,
+  type Recipient as MailRecipient,
+  type Secrets as MailSecrets,
+  type Settings as MailSettingsPort,
+  type TransportConfig as MailTransportConfig,
+} from "./mail/index.js";
 // maintenance (#36)
 export {
   DEFAULT_LEAD_MINUTES as MAINTENANCE_DEFAULT_LEAD_MINUTES,
@@ -167,3 +265,13 @@ export {
   type ToolInfo,
 } from "./rights/rights.js";
 export { CONFIRM_MS, Confirmations, type GuardedResult } from "./rights/confirm.js";
+export {
+  RESCUE_HEADER,
+  RESCUE_KEYWORD,
+  RESCUE_MINUTES,
+  Rescue,
+  type RescueCheck,
+  type RescueEvent,
+  type RescueLink,
+  type RescueOptions,
+} from "./rescue/rescue.js";

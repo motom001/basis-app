@@ -50,3 +50,21 @@ const { catalogue, check } = await catalogues.fetchCatalogue();
 | `Contents` | the app's own content kinds (install issue)           |
 
 `memoryStore()` and `memoryLogger()` serve tests.
+
+## Offline bundle
+
+An app without internet access gets its packages from one bundle file, put together on the catalogue website: `bundle.json` (schema in `schema/bundle.schema.json`, shared with the registry tools), the unchanged archives under `packages/`, and the signed `catalogue.json` with `catalogue.sig`.
+
+```ts
+import { isBundle, readBundle } from "@basis-app/packages";
+
+if (isBundle(upload)) {
+  const bundle = readBundle(upload, {
+    keys: app.catalogueKeys,
+    official: catalogues.officialCatalogue(),
+  });
+  // bundle.packages: checked archives in install order; bundle.check.confirm is false with a valid signature.
+}
+```
+
+All or nothing: foreign files are refused; every archive is checked for size and SHA-256 against the index, against the signed catalogue inside and against the official catalogue if it was fetched. Nothing is installed here; the install step takes each package with the same checks as a single upload. Ablago's `sammeldatei.json` is read too.

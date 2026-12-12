@@ -74,6 +74,25 @@ export {
   type OverviewState,
 } from "./web/Overview.js";
 export type { OverviewAnswer } from "./server/overview.js";
+export {
+  readInstallation,
+  readOwn,
+  forEveryone,
+  visibleFor,
+  viewFrom,
+  allVisible,
+  type InstallationView,
+  type OwnView,
+  type ViewAnswer,
+} from "./customise.js";
+export {
+  CustomisePage,
+  HiddenNote,
+  useView,
+  viewApi,
+  type ViewApi,
+  type ViewState,
+} from "./web/Customise.js";
 export { HealthPage, type HealthPageProps } from "./health/HealthPage.js";
 export {
   sustainedHigh,
