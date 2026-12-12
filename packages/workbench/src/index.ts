@@ -198,3 +198,22 @@ export {
   type ErrorSource,
   type IssueDraft,
 } from "./errors/errors.js";
+export {
+  useLog,
+  LogList,
+  LogDetail,
+  moduleName,
+  type LogView,
+  type LogListProps,
+  type LogDetailProps,
+  type LogFilterState,
+  type UseLogOptions,
+} from "./log/LogPage.js";
+export {
+  LEVELS,
+  BASE_MODULES,
+  type Level as LogLevel,
+  type LogEntry,
+  type LogAnswer,
+  type DebugState,
+} from "./log/log.js";

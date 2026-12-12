@@ -1,0 +1,92 @@
+/* Log (LogPage.tsx, #68). Load after @basis-app/workbench/workbench.css. */
+.ba-log {
+  padding-bottom: 32px;
+}
+
+.ba-log-list__title {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.ba-log__quiet {
+  margin: 4px 0 8px;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-log__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ba-log-filter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+.ba-log-filter select,
+.ba-log-filter input[type="search"] {
+  min-width: 0;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: inherit;
+}
+
+.ba-log-filter input[type="search"] {
+  grid-column: 1 / -1;
+}
+
+.ba-log-filter__live {
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-log__h {
+  margin: 24px 0 8px;
+  font-size: 1rem;
+}
+
+.ba-log__pre {
+  margin: 6px 0 12px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: var(--ba-radius);
+  background: var(--ba-sunken);
+  font-family: var(--ba-mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ba-log .ba-facts {
+  margin: 12px 0;
+}
+
+.ba-log__table {
+  overflow-x: auto;
+}
+
+.ba-log__table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.ba-log__table th,
+.ba-log__table td {
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ba-line);
+}

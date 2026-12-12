@@ -306,3 +306,32 @@ installErrorReporter({ version, area: () => currentArea() });
 | Desktop                                                            | Phone                                                                                 |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | ![Reported errors](../../docs/screenshots/workbench/errors-de.png) | ![Reported errors on the phone](../../docs/screenshots/workbench/errors-phone-en.png) |
+
+## Log (#68)
+
+What the app did, step by step: a logger with levels (trace … fatal) and modules, who asked from the request context (people and service accounts of packages), secrets removed. Each entry goes to stdout as a readable line for the container logs and into a ring buffer of the last 24 hours (at most 10,000 entries) for the Workbench view: live, filtered by level, module, account and text, one request followed through all modules, copy for support. The debug mode is switched on in the Workbench for all processes or by `LOG_LEVEL=debug` at start, and ends by itself after 24 hours. The audit log of who did what (#27) stays separate; the view can open it.
+
+```ts
+// server
+import { createLog, createLogServer, syncDebug } from "@basis-app/workbench/server";
+const log = createLog({ level: process.env.LOG_LEVEL, modules: ["rooms"] });
+const logs = createLogServer({
+  log,
+  store,
+  logLevel: process.env.LOG_LEVEL,
+  actor: (r) => who(r),
+  audit: (r, q) => audit.read(viewerOf(r), q),
+});
+// rules: [...logs.rules]; every minute in every process: void syncDebug(store, log, process.env.LOG_LEVEL)
+// per request: log.withContext({ request: id, account }, () => handle(request))
+
+// browser
+import { useLog, LogList, LogDetail } from "@basis-app/workbench";
+const view = useLog({ visible: area === "log" });
+// list: <LogList log={view} texts={texts} current={id} hrefOf={(x) => areas.href("log", x)} />
+// page: <LogDetail log={view} texts={texts} id={id} audit />
+```
+
+| Desktop                                             | Phone                                                                                  |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| ![Log](../../docs/screenshots/workbench/log-de.png) | ![An entry of the log on the phone](../../docs/screenshots/workbench/log-phone-en.png) |

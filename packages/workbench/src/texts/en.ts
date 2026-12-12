@@ -2,6 +2,7 @@ import { healthEn } from "../health/texts.js";
 import { servicesEn } from "../services/texts.js";
 import { versionsEn } from "../versions/texts.js";
 import { errorsEn } from "../errors/texts.js";
+import { logEn } from "../log/texts.js";
 
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
 export const en = {
@@ -193,4 +194,5 @@ export const en = {
   ...servicesEn,
   ...versionsEn,
   ...errorsEn,
+  ...logEn,
 } as const;
