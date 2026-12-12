@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { Button, Disclosure, Tag } from "@basis-app/ui";
+import { Button, Disclosure, Tag, isOutage, type Reachability } from "@basis-app/ui";
 import {
   arrange,
   acceptable,
@@ -27,19 +27,54 @@ export interface OverviewApi {
   done(key: string): Promise<void>;
 }
 
-/** The overview's routes on the server (`@basis-app/workbench/server`). */
-export function overviewApi(api = "/api/workbench"): OverviewApi {
+/** Why the overview could not be loaded (#153): the person reads the cause, not "it failed". */
+export type OverviewProblem = "unreachable" | "maintenance" | "signed-out" | "forbidden" | "server";
+
+export class OverviewLoadError extends Error {
+  constructor(readonly problem: OverviewProblem) {
+    super(`Workbench overview: ${problem}`);
+    this.name = "OverviewLoadError";
+  }
+}
+
+const problemOf = (error: unknown): OverviewProblem =>
+  error instanceof OverviewLoadError ? error.problem : "unreachable";
+
+/**
+ * The overview's routes on the server (`@basis-app/workbench/server`). Pass the page's
+ * `watchedFetch` so that an outage shows the connection bar of `@basis-app/ui`.
+ */
+export function overviewApi(
+  api = "/api/workbench",
+  fetcher: typeof fetch = (input, init) => fetch(input, init),
+): OverviewApi {
   const call = async <T,>(path: string, body?: unknown): Promise<T> => {
-    const response = await fetch(`${api}/overview${path}`, {
-      method: body === undefined ? "GET" : "POST",
-      credentials: "same-origin",
-      headers: {
-        accept: "application/json",
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
-      },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
-    if (!response.ok) throw new Error(`Workbench overview: ${String(response.status)}`);
+    let response: Response;
+    try {
+      response = await fetcher(`${api}/overview${path}`, {
+        method: body === undefined ? "GET" : "POST",
+        credentials: "same-origin",
+        headers: {
+          accept: "application/json",
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    } catch {
+      throw new OverviewLoadError("unreachable");
+    }
+    if (!response.ok) {
+      const data: unknown = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      if (isOutage(response.status, data)) throw new OverviewLoadError("unreachable");
+      if (response.status === 503 && data && typeof data === "object" && "maintenance" in data)
+        throw new OverviewLoadError("maintenance");
+      if (response.status === 401) throw new OverviewLoadError("signed-out");
+      if (response.status === 403) throw new OverviewLoadError("forbidden");
+      throw new OverviewLoadError("server");
+    }
     return (response.status === 204 ? undefined : await response.json()) as T;
   };
   return {
@@ -51,11 +86,20 @@ export function overviewApi(api = "/api/workbench"): OverviewApi {
   };
 }
 
-export function useOverview(api: OverviewApi, open = true) {
+export function useOverview(
+  api: OverviewApi,
+  open = true,
+  options: {
+    /** The page's reachability: no reload while the server is away, one as soon as it is back. */
+    readonly reachability?: Reachability;
+  } = {},
+) {
   const [answer, setAnswer] = useState<OverviewAnswer | null>(null);
   const [accepted, setAccepted] = useState<Accepted>({});
   const [checking, setChecking] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<OverviewProblem | null>(null);
+  const failed = problem !== null;
+  const reachability = options.reachability;
   const [recent, setRecent] = useState<string | null>(null);
   const latest = useRef(api);
   latest.current = api;
@@ -65,9 +109,9 @@ export function useOverview(api: OverviewApi, open = true) {
       const next = await latest.current.load();
       setAnswer(next);
       setAccepted(next.accepted);
-      setFailed(false);
-    } catch {
-      setFailed(true);
+      setProblem(null);
+    } catch (error) {
+      setProblem(problemOf(error));
     } finally {
       setChecking(false);
     }
@@ -75,7 +119,9 @@ export function useOverview(api: OverviewApi, open = true) {
   useEffect(() => {
     void reload();
   }, [reload]);
-  useReloadOnReturn(open, reload);
+  // Back after an outage: check again by itself.
+  useEffect(() => reachability?.whenBack(() => void reload()), [reachability, reload]);
+  useReloadOnReturn(open, reload, reachability);
   const arranged = useMemo(
     () => (answer ? arrange(answer.notices, accepted) : null),
     [answer, accepted],
@@ -120,6 +166,7 @@ export function useOverview(api: OverviewApi, open = true) {
     arranged,
     checking,
     failed,
+    problem,
     recent,
     reload,
     accept,
@@ -131,7 +178,11 @@ export function useOverview(api: OverviewApi, open = true) {
 export type OverviewState = ReturnType<typeof useOverview>;
 
 /** Reload when the overview opens again, or the tab or window comes back to the front (at most once a second). */
-function useReloadOnReturn(open: boolean, reload: () => Promise<void>) {
+function useReloadOnReturn(
+  open: boolean,
+  reload: () => Promise<void>,
+  reachability: Reachability | undefined,
+) {
   const before = useRef(open);
   const last = useRef(0);
   useEffect(() => {
@@ -140,6 +191,8 @@ function useReloadOnReturn(open: boolean, reload: () => Promise<void>) {
     if (!open || typeof document === "undefined") return;
     const back = () => {
       if (document.visibilityState !== "visible" || Date.now() - last.current < 1000) return;
+      // The server is away: the connection bar says so, and the overview reloads once it is back.
+      if (reachability?.state.stage === "down") return;
       last.current = Date.now();
       void reload();
     };
@@ -149,7 +202,7 @@ function useReloadOnReturn(open: boolean, reload: () => Promise<void>) {
       removeEventListener("focus", back);
       document.removeEventListener("visibilitychange", back);
     };
-  }, [open, reload]);
+  }, [open, reload, reachability]);
 }
 
 const say = (texts: Texts, text: Text) => texts.t(text.key, text.values);
@@ -202,11 +255,18 @@ export function Overview({
               : ""}
         </span>
       </p>
-      {failed && (
-        <p className="ba-notice ba-notice--bad" role="alert">
-          {texts.t("workbench.overview.failed")}
-        </p>
-      )}
+      {state.problem &&
+        (answer && time ? (
+          // Shown before: keep it, and say calmly why it is not fresh (#153).
+          <p className="ba-notice ba-notice--warn" role="status">
+            {texts.t(`workbench.overview.problem.${state.problem}`)}{" "}
+            {texts.t("workbench.overview.stale", { time })}
+          </p>
+        ) : (
+          <p className="ba-notice ba-notice--bad" role="alert">
+            {texts.t(`workbench.overview.problem.${state.problem}`)}
+          </p>
+        ))}
       {!answer || !arranged ? (
         !failed && <p className="ba-wb-quiet">{texts.t("workbench.overview.loading")}</p>
       ) : (

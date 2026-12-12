@@ -70,6 +70,16 @@ export const en = {
   "workbench.overview.card.version.current": "up to date",
   "workbench.overview.card.version.newer": "version {version} is out",
   "workbench.overview.card.version.unknown": "update state unknown",
+  "workbench.overview.card.version.no-check": "updates are not checked",
+  "workbench.overview.card.version.check-failed": "update check failed, see the log",
+  "workbench.overview.problem.unreachable":
+    "The server can’t be reached right now. The overview checks again as soon as it is back.",
+  "workbench.overview.problem.maintenance": "The app is being maintained right now.",
+  "workbench.overview.problem.signed-out": "You are no longer signed in. Please sign in again.",
+  "workbench.overview.problem.forbidden": "You may no longer open the overview.",
+  "workbench.overview.problem.server":
+    "The server ran into an error. Try again with “Reload”; if it stays, the log says more.",
+  "workbench.overview.stale": "Shown is the state of {time}.",
   "workbench.level.start.text": "Only what is needed to set up and keep data safe.",
   "workbench.level.household.text": "For a household that sets up more itself.",
   "workbench.level.business.text": "For a business with several people.",

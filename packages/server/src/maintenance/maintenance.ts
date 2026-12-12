@@ -63,6 +63,11 @@ export interface MaintenanceOptions {
   apiPrefixes?: string[];
   /** Path of the public status; never blocked. Default `/api/status`. */
   statusPath?: string;
+  /**
+   * The version (or build) that runs, in the public status (#154): an open page that loaded with
+   * another version asks to reload. Default none.
+   */
+  version?: string | null;
 }
 
 /* ---------- State ---------- */
@@ -91,6 +96,10 @@ export interface MaintenanceState {
 
 /** What everyone may see, also without signing in (`GET /api/status`). */
 export interface MaintenanceStatus {
+  /** The app runs (#153); the start page answers `"starting"` or `"failed"` on the same path. */
+  state: "running";
+  /** The version that runs (`MaintenanceOptions.version`), or null. */
+  version: string | null;
   maintenance: Stage;
   start: string | null;
   end: string | null;
@@ -214,6 +223,8 @@ export class Maintenance {
     const s = this.s;
     const start = s.start ? Date.parse(s.start) : NaN;
     return {
+      state: "running",
+      version: this.options.version ?? null,
       maintenance: s.stage,
       start: s.start,
       end: s.end,

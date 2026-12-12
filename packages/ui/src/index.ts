@@ -36,3 +36,35 @@ export {
   type Ask,
   type DiscardStep,
 } from "./parts/SaveBar.js";
+// connection bar and new-version hint (#153, #154)
+export {
+  BACK_MS as REACHABILITY_BACK_MS,
+  CHECK_GAP_MS as REACHABILITY_CHECK_GAP_MS,
+  RETRY_MS as REACHABILITY_RETRY_MS,
+  Reachability,
+  browserReachability,
+  isOutage,
+  statusFetcher,
+  watchedFetch,
+  type AppStatus,
+  type ReachabilityEnv,
+  type ReachabilityOptions,
+  type ReachabilityState,
+  type Stage as ReachabilityStage,
+} from "./status/reachability.js";
+export {
+  RELOAD_GAP_MS,
+  isPageFile,
+  lastReload,
+  mayReload,
+  reloadOnce,
+  watchPage,
+  type LoadTarget,
+} from "./status/stale.js";
+export {
+  CONNECTION_BAR_TEXTS_DE,
+  CONNECTION_BAR_TEXTS_EN,
+  ConnectionBar,
+  useReachability,
+  type ConnectionBarTexts,
+} from "./status/ConnectionBar.js";

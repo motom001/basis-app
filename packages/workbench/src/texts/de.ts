@@ -74,6 +74,17 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.overview.card.version.current": "aktuell",
   "workbench.overview.card.version.newer": "Version {version} ist erschienen",
   "workbench.overview.card.version.unknown": "Update-Stand unbekannt",
+  "workbench.overview.card.version.no-check": "Updates werden nicht geprüft",
+  "workbench.overview.card.version.check-failed": "Update-Prüfung gescheitert, siehe Protokoll",
+  "workbench.overview.problem.unreachable":
+    "Der Server ist gerade nicht erreichbar. Die Übersicht prüft erneut, sobald er wieder da ist.",
+  "workbench.overview.problem.maintenance": "Die App wird gerade gewartet.",
+  "workbench.overview.problem.signed-out":
+    "Du bist nicht mehr angemeldet. Bitte melde dich neu an.",
+  "workbench.overview.problem.forbidden": "Du darfst die Übersicht nicht mehr öffnen.",
+  "workbench.overview.problem.server":
+    "Der Server hatte einen Fehler. Versuche es mit „Neu laden“ noch einmal; bleibt er, steht mehr im Protokoll.",
+  "workbench.overview.stale": "Gezeigt wird der Stand von {time} Uhr.",
   "workbench.level.start.text": "Nur das Nötigste zum Einrichten und Sichern.",
   "workbench.level.household.text": "Für den Haushalt, der mehr selbst einrichtet.",
   "workbench.level.business.text": "Für Betriebe mit mehreren Leuten.",

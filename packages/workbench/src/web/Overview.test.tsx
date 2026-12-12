@@ -3,7 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Accepted } from "../overview.js";
 import type { OverviewAnswer } from "../server/overview.js";
 import { createTexts } from "../texts/texts.js";
-import { Overview, useOverview, type OverviewApi } from "./Overview.js";
+import { Reachability } from "@basis-app/ui";
+import {
+  Overview,
+  OverviewLoadError,
+  overviewApi,
+  useOverview,
+  type OverviewApi,
+} from "./Overview.js";
 
 afterEach(cleanup);
 
@@ -135,5 +142,75 @@ describe("Overview", () => {
       fireEvent.click(screen.getByRole("button", { name: "Reload" }));
     });
     expect(api.load).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Overview when the server is away (#153)", () => {
+  it("keeps what it showed and says calmly why it is not fresh, instead of a red error", async () => {
+    const api = fakeApi();
+    render(<Page api={api} />);
+    await screen.findByText("1.2.0");
+    vi.mocked(api.load).mockRejectedValueOnce(new OverviewLoadError("unreachable"));
+    await act(async () => {
+      await seen?.reload();
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText(/The server can’t be reached right now/).textContent).toMatch(
+      /Shown is the state of/,
+    );
+    expect(screen.getByText("1.2.0")).toBeTruthy();
+  });
+
+  it("names the cause when nothing was shown yet", async () => {
+    const api = fakeApi();
+    vi.mocked(api.load).mockRejectedValueOnce(new OverviewLoadError("signed-out"));
+    render(<Page api={api} />);
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "You are no longer signed in. Please sign in again.",
+    );
+  });
+
+  it("reads the cause from the answer", async () => {
+    const at = (status: number, body: unknown) =>
+      overviewApi("/api/workbench", async () =>
+        body instanceof Error
+          ? Promise.reject(body)
+          : new Response(typeof body === "string" ? body : JSON.stringify(body), { status }),
+      ).load();
+    const cause = (p: Promise<unknown>) =>
+      p.then(
+        () => null,
+        (e: unknown) => (e as OverviewLoadError).problem,
+      );
+    expect(await cause(at(0, new TypeError("Failed to fetch")))).toBe("unreachable");
+    expect(await cause(at(502, "Bad Gateway"))).toBe("unreachable");
+    expect(await cause(at(503, { state: "starting", starting: true }))).toBe("unreachable");
+    expect(await cause(at(503, { maintenance: "active", message: "…" }))).toBe("maintenance");
+    expect(await cause(at(401, { error: "sign in" }))).toBe("signed-out");
+    expect(await cause(at(403, { error: "no" }))).toBe("forbidden");
+    expect(await cause(at(500, { error: "boom" }))).toBe("server");
+  });
+
+  it("checks again by itself once the server is back", async () => {
+    const api = fakeApi();
+    let status: { state: "running" } | null = null;
+    const reachability = new Reachability({
+      status: async () => status,
+      now: () => 0,
+      later: () => 0,
+      cancel: () => {},
+    });
+    function Watched() {
+      const state = useOverview(api, true, { reachability });
+      return <Overview state={state} texts={en} />;
+    }
+    render(<Watched />);
+    await screen.findByText("1.2.0");
+    reachability.outage();
+    status = { state: "running" };
+    await act(async () => {
+      await reachability.check();
+    });
+    await waitFor(() => expect(api.load).toHaveBeenCalledTimes(2));
   });
 });
