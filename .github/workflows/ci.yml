@@ -1,11 +1,13 @@
 name: CI
 
 # Formatting, types, tests and the build of every package. Public repository: the runners cost
-# nothing. A new push cancels the run of the previous one.
+# nothing. A new push cancels the run of the previous one. Changes to docs alone skip the checks.
 on:
   pull_request:
+    paths-ignore: ["**/*.md", "docs/**", ".github/labels.yml"]
   push:
     branches: [main]
+    paths-ignore: ["**/*.md", "docs/**", ".github/labels.yml"]
   workflow_dispatch:
 
 permissions:

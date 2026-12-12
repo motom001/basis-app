@@ -1,0 +1,46 @@
+# Labels as code. .github/workflows/labels.yml syncs this file to GitHub on every push to main
+# (scripts/sync-labels.mjs). Change labels here, not in the UI. Labels not in this file are left alone.
+#
+# Every issue carries (AGENTS.md, "Issues"):
+#   - at least one persona:*   who is it for (docs/personas.md)
+#   - exactly one type:*       what kind of work
+#   - exactly one size:*       how big
+#   - severity:*               how bad (bugs and security only)
+#   - a milestone              which goal it serves
+# Recommended in addition: package:*.
+#
+# One entry per line, in this flow form. "aliases" renames an existing label instead of creating a second one.
+
+# Personas: who the issue is for (docs/personas.md)
+- {name: "persona:dana", color: "1d76db", description: "Dana, the app developer: builds an app on the packages"}
+- {name: "persona:sam", color: "1d76db", description: "Sam, the admin of an app: accounts, protection, emergency access"}
+- {name: "persona:lea", color: "1d76db", description: "Lea, a person with an account: signs in, second factor, connected apps"}
+- {name: "persona:assistant", color: "1d76db", description: "The AI assistant: connects through MCP and OAuth, acts for one person"}
+- { name: "persona:mo", color: "1d76db", description: "Mo, the maintainer: packages, CI, releases" }
+
+# Type: what kind of work
+- {name: "type:feature", color: "0e8a16", description: "New capability for a persona", aliases: ["enhancement"]}
+- {name: "type:bug", color: "d73a4a", description: "Something does not work as described", aliases: ["bug"]}
+- {name: "type:docs", color: "0075ca", description: "Guides, ADRs, README", aliases: ["documentation"]}
+- { name: "type:security", color: "b60205", description: "Hardening, privacy or a security fix" }
+- { name: "type:chore", color: "c5def5", description: "Build, CI, dependencies, housekeeping" }
+
+# Size: how much work
+- { name: "size:S", color: "e6f4ea", description: "Up to about a day" }
+- { name: "size:M", color: "a2d9b1", description: "A few days" }
+- { name: "size:L", color: "57ab5a", description: "A week or more; consider splitting" }
+
+# Severity: how bad (bugs and security only)
+- {name: "severity:critical", color: "b60205", description: "Security hole, data loss or nobody can sign in"}
+- {name: "severity:high", color: "d93f0b", description: "Important function broken, no workaround"}
+- { name: "severity:medium", color: "fbca04", description: "Function impaired, workaround exists" }
+- { name: "severity:low", color: "fef2c0", description: "Cosmetic or minor" }
+
+# Package: where it belongs
+- { name: "package:ui", color: "bfdadc", description: "@basis-app/ui" }
+- { name: "package:server", color: "bfdadc", description: "@basis-app/server" }
+- { name: "package:workbench", color: "bfdadc", description: "@basis-app/workbench" }
+- { name: "package:repo", color: "bfdadc", description: "Repository, CI, releases" }
+
+# Status
+- {name: "status:needs-decision", color: "d93f0b", description: "Waits for a decision by the maintainer"}
