@@ -5,7 +5,8 @@ import { Count, type CountKind } from "./Count.js";
  * SideNav (after Ablago's Werkbank bar, #354, #1287): the views of an area in the left column. A
  * search field on top filters the entries by name; entries stand in groups with small capitals as
  * titles, each with an optional count; the chosen one has a soft accent fill. Below the groups an
- * app can put a note (e.g. "27 areas hidden · Customise the Workbench") and a foot.
+ * app can put a note (e.g. "27 areas hidden · Customise the Workbench") and a foot. The search
+ * ignores case and accents and also finds entries kept only for it (`searchOnly`).
  */
 export interface SideNavItem {
   readonly id: string;
@@ -21,6 +22,10 @@ export interface SideNavItem {
   readonly step?: number;
   /** Words that also find this entry in the search. */
   readonly keywords?: readonly string[];
+  /** Only shown while the search finds it (e.g. an area hidden from the navigation). */
+  readonly searchOnly?: boolean;
+  /** A quiet look for an entry that is hidden but shown anyway (open, or with a warning). */
+  readonly muted?: boolean;
   /** Parts of this view, shown below it and folded away by a small arrow. */
   readonly children?: readonly SideNavChild[];
 }
@@ -87,15 +92,23 @@ export function SideNav({
   };
   const searchId = useId();
   const navId = useId();
-  const words = query.trim().toLocaleLowerCase(locale);
+  const simple = (text: string) =>
+    text
+      .toLocaleLowerCase(locale)
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/gu, "")
+      .replace(/ß/gu, "ss");
+  const words = simple(query.trim());
+  // Case and accents do not matter: "ubersicht" finds "Übersicht".
   const fits = (item: SideNavItem) =>
-    !words ||
-    [
-      item.label,
-      item.hint ?? "",
-      ...(item.keywords ?? []),
-      ...(item.children ?? []).map((child) => child.label),
-    ].some((text) => text.toLocaleLowerCase(locale).includes(words));
+    words
+      ? [
+          item.label,
+          item.hint ?? "",
+          ...(item.keywords ?? []),
+          ...(item.children ?? []).map((child) => child.label),
+        ].some((text) => simple(text).includes(words))
+      : item.searchOnly !== true;
   const shown = groups
     .map((group) => ({ ...group, items: group.items.filter(fits) }))
     .filter((group) => group.items.length > 0);
@@ -159,6 +172,7 @@ export function SideNav({
                       className={[
                         "ba-sidenav__item",
                         item.id === current && "ba-sidenav__item--current",
+                        item.muted && "ba-sidenav__item--muted",
                         within && "ba-sidenav__item--within",
                       ]
                         .filter(Boolean)
