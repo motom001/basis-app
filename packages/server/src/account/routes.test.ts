@@ -1,0 +1,282 @@
+import { randomBytes } from "node:crypto";
+import { Accounts, type Actor } from "../accounts/accounts.js";
+import { AuditLog } from "../log/audit.js";
+import { LogRetention } from "../log/retention.js";
+import { logRoutes } from "../log/routes.js";
+import { OAuthServer } from "../oauth/server.js";
+import { PasswordLinks } from "../signin/links.js";
+import { setTestParameters } from "../signin/password-hash.js";
+import { SecondFactor } from "../signin/second-factor.js";
+import { Sessions } from "../signin/sessions.js";
+import { PasswordSignIn } from "../signin/signin.js";
+import { fromBase32, stepAt, totp } from "../signin/totp.js";
+import { memoryStore } from "../store/memory.js";
+import type { Account, Store } from "../store/types.js";
+import { accountRoutes } from "./routes.js";
+
+const SITE = "https://demo.example";
+const system: Actor = { account: null, via: "system", viaId: null };
+const context = { address: "198.51.100.7", userAgent: "Demo browser" };
+
+beforeAll(() => setTestParameters({ m: 64, t: 1, p: 1 }));
+afterAll(() => setTestParameters(null));
+
+describe("account and log routes (#28, #27)", () => {
+  let now: number;
+  let store: Store;
+  let accounts: Accounts;
+  let password: PasswordSignIn;
+  let sessions: Sessions;
+  let factor: SecondFactor;
+  let retention: LogRetention;
+  let ada: Account;
+  let bo: Account;
+  /** The actor of each token, as `sessionOf` would build it. */
+  let handle: (path: string, init?: RequestInit & { as?: string }) => Promise<Response>;
+
+  beforeEach(async () => {
+    now = Date.UTC(2026, 11, 1, 9);
+    const clock = () => now;
+    store = memoryStore({ clock });
+    const log = new AuditLog(store, clock);
+    accounts = new Accounts(store, log, clock);
+    password = new PasswordSignIn(store, log, clock);
+    sessions = new Sessions(store, log, clock);
+    factor = new SecondFactor(store, log, clock, randomBytes(32), "Demo");
+    retention = new LogRetention(store, log, clock);
+    const oauth = new OAuthServer(store, log, { issuer: SITE, clock });
+    const links = new PasswordLinks({ store, log, clock, passwords: password, publicUrl: SITE });
+    ada = await accounts.create(system, { email: "ada@example.org", name: "Ada", role: "admin" });
+    bo = await accounts.create(system, { email: "bo@example.org", name: "Bo" });
+    await password.setPassword(system, ada.id, "demo-password-ada");
+    await password.setPassword(system, bo.id, "demo-password-bo");
+    const authenticate = async (request: Request): Promise<Actor | null> => {
+      const found = await sessions.authenticate(request.headers.get("x-token") ?? undefined);
+      if (!found) return null;
+      return {
+        account: found.account,
+        via: "session",
+        viaId: found.session.id,
+        fresh: sessions.isFresh(found.session),
+      };
+    };
+    const routes = accountRoutes({
+      store,
+      accounts,
+      passwords: password,
+      sessions,
+      secondFactor: factor,
+      oauth,
+      links,
+      authenticate,
+    });
+    const logs = logRoutes({ log, retention, authenticate });
+    handle = async (path, init = {}) => {
+      const { as, ...rest } = init;
+      const headers = new Headers(rest.headers);
+      if (as) headers.set("x-token", as);
+      if (rest.body) headers.set("content-type", "application/json");
+      const req = new Request(SITE + path, { ...rest, headers });
+      return (await routes(req)) ?? (await logs(req)) ?? new Response(null, { status: 599 });
+    };
+  });
+
+  const signIn = async (account: Account) => (await sessions.start(account, context)).token;
+  const send = (method: string, body: unknown = {}) => ({ method, body: JSON.stringify(body) });
+
+  it("needs a session and JSON for changes", async () => {
+    expect((await handle("/api/account")).status).toBe(401);
+    const bo1 = await signIn(bo);
+    const form = await handle("/api/account", {
+      method: "PATCH",
+      as: bo1,
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+    });
+    expect(form.status).toBe(415);
+    expect((await handle("/api/elsewhere", { as: bo1 })).status).toBe(599);
+  });
+
+  it("lets a person change their profile, e-mail and password; other sessions end", async () => {
+    const one = await signIn(bo);
+    const two = await signIn(bo);
+    const me = (await (await handle("/api/account", { as: one })).json()) as Record<
+      string,
+      unknown
+    >;
+    expect(me).toMatchObject({ hasPassword: true, secondFactor: { enabled: false }, fresh: true });
+
+    const renamed = await handle("/api/account", {
+      ...send("PATCH", { name: "Bo Two", locale: "de" }),
+      as: one,
+    });
+    expect(((await renamed.json()) as { account: Account }).account.name).toBe("Bo Two");
+
+    const wrong = await handle("/api/account/email", {
+      ...send("POST", { email: "bo2@example.org", password: "nope" }),
+      as: one,
+    });
+    expect(wrong.status).toBe(403);
+    expect(await wrong.json()).toEqual({
+      code: "forbidden",
+      error: "Das aktuelle Passwort stimmt nicht.",
+    });
+    const taken = await handle("/api/account/email", {
+      ...send("POST", { email: "ada@example.org", password: "demo-password-bo" }),
+      as: one,
+    });
+    expect(taken.status).toBe(409);
+
+    const weak = await handle("/api/account/password", {
+      ...send("POST", { current: "demo-password-bo", password: "short" }),
+      as: one,
+    });
+    expect(await weak.json()).toMatchObject({ code: "password-too-short" });
+    const changed = await handle("/api/account/password", {
+      ...send("POST", { current: "demo-password-bo", password: "bo has a new password" }),
+      as: one,
+    });
+    expect(await changed.json()).toEqual({ ended: 1 });
+    expect((await handle("/api/account", { as: two })).status).toBe(401);
+  });
+
+  it("lists and ends sessions without showing token hashes", async () => {
+    const one = await signIn(bo);
+    const two = await signIn(bo);
+    const list = (await (await handle("/api/account/sessions", { as: one })).json()) as {
+      sessions: { id: string; current: boolean; userAgent: string }[];
+    };
+    expect(list.sessions).toHaveLength(2);
+    expect(JSON.stringify(list)).not.toContain("tokenHash");
+    const other = list.sessions.find((s) => !s.current)!;
+    expect(other.userAgent).toBe("Demo browser");
+    expect(
+      (await handle(`/api/account/sessions/${other.id}`, { method: "DELETE", as: one })).status,
+    ).toBe(204);
+    expect((await handle("/api/account", { as: two })).status).toBe(401);
+    // Someone else's session is "not found".
+    const adaSession = (await sessions.start(ada, context)).session.id;
+    expect(
+      (await handle(`/api/account/sessions/${adaSession}`, { method: "DELETE", as: one })).status,
+    ).toBe(404);
+  });
+
+  it("sets up the second factor with a fresh sign-in", async () => {
+    const one = await signIn(bo);
+    const begun = (await (
+      await handle("/api/account/second-factor", { ...send("POST"), as: one })
+    ).json()) as {
+      secret: string;
+      qrSvg: string;
+    };
+    expect(begun.qrSvg).toContain("<svg");
+    const bad = await handle("/api/account/second-factor/confirm", {
+      ...send("POST", { code: "000000" }),
+      as: one,
+    });
+    expect(await bad.json()).toMatchObject({ code: "invalid", error: "This code is not right." });
+    const ok = await handle("/api/account/second-factor/confirm", {
+      ...send("POST", { code: totp(fromBase32(begun.secret), stepAt(now)) }),
+      as: one,
+    });
+    expect(((await ok.json()) as { recoveryCodes: string[] }).recoveryCodes).toHaveLength(10);
+    now += 11 * 60_000;
+    const stale = await handle("/api/account/second-factor", { method: "DELETE", as: one });
+    expect(stale.status).toBe(403);
+    expect(await stale.json()).toMatchObject({ code: "not-fresh" });
+  });
+
+  it("lets admins manage accounts, and nobody else", async () => {
+    const admin = await signIn(ada);
+    const person = await signIn(bo);
+    expect((await handle("/api/accounts", { as: person })).status).toBe(403);
+    const created = await handle("/api/accounts", {
+      ...send("POST", { email: "cy@example.org", name: "Cy" }),
+      as: admin,
+    });
+    expect(created.status).toBe(201);
+    const { account, link } = (await created.json()) as {
+      account: { id: string; hasPassword: boolean };
+      link: { sent: boolean; purpose: string; link: string };
+    };
+    expect(account.hasPassword).toBe(false);
+    expect(link).toMatchObject({ sent: false, purpose: "invite" });
+    const list = (await (await handle("/api/accounts", { as: admin })).json()) as {
+      accounts: { email: string; openLink: unknown }[];
+    };
+    expect(list.accounts.map((a) => a.email)).toEqual(
+      expect.arrayContaining(["ada@example.org", "bo@example.org", "cy@example.org"]),
+    );
+    expect(list.accounts.find((a) => a.email === "cy@example.org")!.openLink).not.toBeNull();
+
+    expect(
+      await (await handle(`/api/accounts/${ada.id}/lock`, { ...send("POST"), as: admin })).json(),
+    ).toMatchObject({
+      code: "self",
+    });
+    const locked = await handle(`/api/accounts/${bo.id}/lock`, { ...send("POST"), as: admin });
+    expect(((await locked.json()) as { account: Account }).account.locked).toBe(true);
+    expect((await handle("/api/account", { as: person })).status).toBe(401);
+    await handle(`/api/accounts/${bo.id}/unlock`, { ...send("POST"), as: admin });
+    const promote = await handle(`/api/accounts/${bo.id}`, {
+      ...send("PATCH", { role: "admin" }),
+      as: admin,
+    });
+    expect(((await promote.json()) as { account: Account }).account.role).toBe("admin");
+    expect(
+      (await handle(`/api/accounts/${account.id}`, { method: "DELETE", as: admin })).status,
+    ).toBe(204);
+  });
+
+  it("shows the log: everything to admins, own entries to everyone else; retention with a fresh sign-in", async () => {
+    const admin = await signIn(ada);
+    const person = await signIn(bo);
+    await handle("/api/account", { ...send("PATCH", { name: "Bo Two" }), as: person });
+    const mine = (await (await handle("/api/log", { as: person })).json()) as {
+      entries: { actor: string }[];
+      mine: boolean;
+    };
+    expect(mine.mine).toBe(true);
+    expect(mine.entries.every((e) => e.actor === bo.id)).toBe(true);
+    const all = (await (
+      await handle("/api/log?action=account.&limit=5", { as: admin })
+    ).json()) as {
+      entries: { action: string }[];
+    };
+    expect(all.entries.length).toBeGreaterThan(1);
+    expect(all.entries.every((e) => e.action.startsWith("account."))).toBe(true);
+    expect((await handle("/api/log/verify", { as: person })).status).toBe(403);
+    expect(await (await handle("/api/log/verify", { as: admin })).json()).toEqual({
+      ok: true,
+      brokenAt: null,
+    });
+
+    expect(
+      await (await handle("/api/log/retention", { ...send("PUT", { days: 5 }), as: admin })).json(),
+    ).toMatchObject({
+      code: "invalid",
+    });
+    expect(
+      await (
+        await handle("/api/log/retention", { ...send("PUT", { days: 30 }), as: admin })
+      ).json(),
+    ).toEqual({
+      days: 30,
+    });
+    now += 31 * 24 * 3600_000;
+    const removed = await retention.run();
+    expect(removed).toBeGreaterThan(0);
+    const later = await signIn(ada);
+    const left = (await (await handle("/api/log?action=log.", { as: later })).json()) as {
+      entries: { action: string; details: { removed?: number } }[];
+    };
+    expect(left.entries[0]).toMatchObject({ action: "log.trim", details: { removed } });
+    now += 11 * 60_000;
+    expect(
+      await (
+        await handle("/api/log/retention", { ...send("PUT", { days: null }), as: later })
+      ).json(),
+    ).toMatchObject({
+      code: "not-fresh",
+    });
+  });
+});
