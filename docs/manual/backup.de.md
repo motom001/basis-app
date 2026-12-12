@@ -1,0 +1,93 @@
+# Sicherung und Wiederherstellen
+
+[English](backup.md) · **Deutsch**
+
+Aus dem Handbuch von Ablago (`sicherung.md`, `wiederherstellen.md`), gekürzt auf das, was `@basis-app/server` tut. Wo die Sicherung erscheint (Werkbank → Sicherung) und welche Quellen hineingehören, legt die App fest.
+
+Die App sichert sich selbst: ihre Datenbank und alle ihre Dateien zum **selben Zeitpunkt**, verschlüsselt, ohne dass jemand aufhören muss zu arbeiten.
+
+## Was eine Sicherung enthält
+
+Jede Sicherung besteht aus zwei Dateien im Sicherungsordner, z. B.:
+
+| Datei                              | Inhalt                                                                                                                                                                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `2026-10-29_0200-automatic.backup` | alle Quellen der App (z. B. die SQLite-Datenbank und der Datenordner), gepackt und **verschlüsselt**                                                                                                                                                                                  |
+| `2026-10-29_0200-automatic.json`   | Metadaten, lesbar: Versionen (App, Node.js, Plattform, Architektur, die eigenen jeder Quelle, z. B. die SQLite-Version), Art, „Wozu?“, Beginn und Dauer, Anzahl je Quelle, Größen, Verschlüsselung mit Fingerabdruck des Schlüssels und die **SHA-256-Prüfsumme** der Sicherungsdatei |
+
+- Verschlüsselt wird mit AES-256-GCM. Der Schlüssel dafür wird (HKDF-SHA256) aus dem Schlüssel der App abgeleitet. **Ohne diesen Schlüssel ist eine Sicherung nicht lesbar.** Er steht nie in der Sicherung, nur in der Schlüsseldatei und auf dem Notfallblatt.
+- Die Datenbank wird als ein stimmiger Schnappschuss kopiert, während die App weiterschreibt; die Dateien werden im selben Augenblick aufgelistet.
+- Vorn in der Sicherungsdatei stehen unverschlüsselt Verfahren und Fingerabdruck des Schlüssels; verschlüsselt folgen die Inhaltsangabe (Zeit, Art, Versionen, Anzahlen, „Wozu?“) und dann jeder Eintrag jeder Quelle. Die `.json` fasst das lesbar zusammen und ergänzt die Prüfsumme; zum Wiederherstellen ist sie **nicht nötig**.
+
+Ohne Schlüssel lässt sich keine Sicherung anlegen.
+
+## Jetzt sichern
+
+**Jetzt sichern** startet eine Sicherung im Hintergrund, mit Fortschritt. Ist weniger Platz frei als der Mindest-Speicherplatz, beginnt keine Sicherung. Außerdem schätzt die App die Größe der nächsten Sicherung (die letzte vollständige, sonst die Daten heute): Bliebe danach weniger als der Mindest-Speicherplatz frei, lässt sie die Sicherung aus und meldet das – eine volle Platte legte auch die App lahm.
+
+**Wozu?** (freiwillig, höchstens 80 Zeichen) gibt einer Sicherung von Hand einen kurzen Namen, z. B. „Vor dem Entfernen von Rechnungen“. Er steht in den Metadaten und verschlüsselt in der Sicherung selbst und lässt sich nachträglich ändern. Automatische Sicherungen heißen „automatisch“; hat der Zeitplan eine verpasste nachgeholt, „automatisch · nachgeholt“.
+
+Die Liste zeigt alle Sicherungen im Ordner. Jede lässt sich **herunterladen** (die verschlüsselte Datei unverändert, als Strom; ein abgebrochener Download setzt fort), **prüfen** und **löschen**. **Prüfen** rechnet die Prüfsumme nach und vergleicht sie mit den Metadaten, dann entschlüsselt es die ganze Datei einmal mit dem aktuellen Schlüssel – „unverändert“ heißt: Die Datei ist so, wie sie geschrieben wurde, und lesbar. Mehrere Sicherungen lassen sich auswählen und mit einer Bestätigung löschen; gelöscht werden genau die ausgewählten, und was sich nicht löschen ließ, steht mit Grund in der Liste.
+
+Jedes Herunterladen, Prüfen, Löschen und Ändern steht im Protokoll der App (wer, wann, welche Sicherung – nie Inhalte).
+
+### Heruntergeladene Kopie prüfen
+
+| System               | Befehl                                                              |
+| -------------------- | ------------------------------------------------------------------- |
+| Windows (PowerShell) | `Get-FileHash .\2026-10-29_0200-automatic.backup -Algorithm SHA256` |
+| macOS                | `shasum -a 256 2026-10-29_0200-automatic.backup`                    |
+| Linux                | `sha256sum 2026-10-29_0200-automatic.backup`                        |
+
+## Zeitplan und Aufbewahrung
+
+- **Automatische Sicherung** täglich oder wöchentlich zu einer Uhrzeit (z. B. täglich 02:00). Bei einer **Neueinrichtung** ist sie von Anfang an an, Aufbewahrung 7 täglich / 4 wöchentlich / 3 monatlich, und die erste Sicherung entsteht gleich und wird probeweise wiederhergestellt. Bestehende Installationen ohne gespeicherten Zeitplan bleiben aus (Aufbewahrung 7 / 4 / 12).
+- Einschalten lässt sie sich erst, wenn das **Notfallblatt** heruntergeladen ist – nur mit dem Schlüssel darauf lässt sich eine Sicherung öffnen.
+- War die App zur Uhrzeit aus, sichert sie, sobald sie wieder läuft – aber nur am selben Tag. Mehr als eine automatische Sicherung am Tag gibt es nie. Gab es in den letzten 60 Minuten schon eine Sicherung, entfällt das Nachholen.
+- **Aufbewahrung:** Von den automatischen Sicherungen bleibt je Tag, je ISO-Woche und je Monat die neueste, so viele wie eingestellt; ältere werden nach jeder automatischen Sicherung entfernt. Sicherungen von Hand bleiben, bis jemand sie löscht.
+- **Lokal nur die neueste behalten:** nur mit einer Kopie außer Haus, deren letzte Kopie erfolgreich war (ein späterer Schritt); sonst gilt die normale Aufbewahrung.
+- **Mindest-Speicherplatz** (Standard 1 GB): Ist im Sicherungsordner weniger frei, beginnt keine Sicherung.
+- Im aktiven **Wartungsmodus** pausieren Zeitplan und Probe-Wiederherstellung.
+
+## Speicherplatz und Speicherort
+
+Die App zeigt, wie groß die Daten heute sind, eine **Hochrechnung** für die gewählte Aufbewahrung (jede Sicherung ist vollständig), wie viel die Sicherungen belegen und wie viel frei ist; sie warnt, wenn weniger frei ist als der Mindest-Speicherplatz oder als zwei weitere Sicherungen.
+
+Liegt der Sicherungsordner auf **derselben Platte** wie die Daten, nimmt eine kaputte Platte beides mit. Die App warnt, wenn sie das erkennt. Halte dich an die **3-2-1-Regel**: 3 Kopien deiner Daten, auf 2 verschiedenen Medien, 1 Kopie außer Haus. Weil die Sicherungen verschlüsselt sind, dürfen sie in eine Cloud; das Notfallblatt nicht.
+
+## Hinweise bei Problemen
+
+Admins bekommen je Vorfall einen Hinweis (z. B. eine E-Mail, wenn die App welche verschickt), wenn eine Sicherung **fehlgeschlagen** ist, wenn die letzte erfolgreiche **älter als 2 Tage** ist, während der Zeitplan an ist, und wenn eine **Probe-Wiederherstellung fehlgeschlagen** ist.
+
+## Probe-Wiederherstellung
+
+Eine Sicherung taugt nur, wenn sie sich zurückspielen lässt. Deshalb stellt die App **sonntags um 04:00** (einstellbar) die neueste Sicherung probeweise in einem vorläufigen Ordner wieder her – die laufende App bleibt unberührt –, prüft sie (Prüfsumme, Entschlüsseln, Anzahlen, die eigene Prüfung jeder Quelle wie die Integritätsprüfung von SQLite) und räumt auf. **Probe jetzt** startet sie sofort.
+
+Das Ergebnis steht je Sicherung und als Ampel: **grün** = letzte Probe erfolgreich und höchstens 8 Tage alt, **gelb** = älter oder nie, **rot** = fehlgeschlagen. Die Probe braucht den aktuellen Schlüssel.
+
+## Wiederherstellen
+
+### So geht die App vor
+
+- Jede Quelle entsteht zuerst in einem **eigenen vorläufigen Ordner**. Erst wenn alles geklappt hat, werden die Quellen nacheinander an ihren Platz gesetzt; scheitert eine, werden die davor zurückgenommen. Bricht vorher etwas ab – Fehler, falscher Schlüssel, zu wenig Platz –, bleibt der bisherige Stand **unverändert**.
+- Geprüft werden: die Prüfsumme, das Entschlüsseln (der Prüfwert am Ende der Datei bemerkt jede Änderung), die Anzahl der Einträge je Quelle und die eigene Prüfung jeder Quelle.
+- Angaben zu den Sicherungen selbst (letzte automatische Sicherung, Prüfungen, Ergebnisse der Proben) bleiben, wie sie jetzt sind; Zeitplan und Aufbewahrung kommen aus der Sicherung. Direkt nach dem Wiederherstellen wird nichts nachgeholt.
+
+### Auf dem laufenden System
+
+1. Sicherung wählen und den Abgleich ansehen (Versionen damals und heute). Passt der Schlüssel dieser Installation nicht zur Sicherung, den vom passenden Notfallblatt eingeben.
+2. Bestätigen, dass der jetzige Stand ersetzt wird.
+3. Die App schaltet den **Wartungsmodus** ein, sichert zuerst den **jetzigen Stand** (Art „vor einer Wiederherstellung“) und stellt dann wieder her. Die Sicherung davor lässt sich abwählen; scheitert sie, wird nichts ersetzt und die App fragt, ob ohne sie wiederhergestellt werden soll. Ohne Sicherung davor behält jede Quelle ihren bisherigen Stand daneben (`….before-restore-…`).
+4. Danach ist der Wartungsmodus wieder aus, und die App startet gegebenenfalls neu.
+
+### Auf einem neuen Gerät, ohne Internet
+
+Zum Wiederherstellen braucht es **keinen Internetzugang**. Lege an einen sicheren Ort: die Sicherungsdatei (`.backup`), den Schlüssel (Schlüsseldatei oder Notfallblatt), das Abbild oder die Installation der App in derselben oder einer neueren Version und deine Konfiguration.
+
+1. Die App neu installieren und die Sicherungsdatei in den Sicherungsordner legen (die `.json` daneben, falls vorhanden; nötig ist sie nicht).
+2. In der Einrichtung der App „aus einer Sicherung wiederherstellen“ wählen und den Schlüssel vom Notfallblatt eingeben (Leerzeichen zählen nicht). Ohne `.json` liest die App Versionen und Anzahlen aus der Sicherung selbst, sobald der Schlüssel passt.
+3. Wiederherstellen. Danach mit den Zugangsdaten aus der Zeit der Sicherung anmelden.
+
+## Nicht vorgesehen
+
+Einzelne Dateien direkt aus einer Sicherung zurückzuholen geht nicht; stelle sie dafür auf einer zweiten, vorläufigen Installation wieder her. Kopien außer Haus über ein Paket (WebDAV-Ziel) kommen später.

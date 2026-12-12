@@ -69,6 +69,45 @@ In the browser: `const overview = useOverview(overviewApi())`, then `<Overview s
 | -------------------------------------------------------------------------------- |
 | ![Overview on the phone](../../docs/screenshots/workbench/overview-phone-en.png) |
 
+## Customise Workbench
+
+![Customise Workbench](../../docs/screenshots/workbench/customise-de.png)
+
+Hiding is navigation only: nothing is switched off, links and the search still reach a hidden area, and an area with a notice shows anyway. The installation has a level (`createAreaList({ levels })`, each area's `from`) plus areas shown or hidden for everyone, changed only by full admins; each person may pick their own level and show further areas only for themselves. Without an own level a person follows the installation, also when it changes later.
+
+```ts
+// server
+createWorkbenchServer({ …, store: store.settings, defaultLevel: "household",
+  setUp: { mailboxes: async () => (await mailboxes.count()) > 0 } }); // GET/PUT /api/workbench/view
+
+// browser
+const view = useView(viewApi(), areas);
+<Workbench … shown={view.shown}
+  navNote={<HiddenNote view={view} areas={areas} texts={texts} managed={frame.managed} />}
+  content={(area) => area === "customise" ? { page: <CustomisePage view={view} areas={areas} texts={texts} managed={frame.managed ?? []} /> } : …} />
+```
+
+At the foot of the navigation: "27 areas hidden, 3 of them set up · Customise Workbench"; the first part shows the hidden areas.
+
+## Foot: manual and support
+
+![Foot of the navigation](../../docs/screenshots/workbench/foot-phone-en.png)
+
+At the foot of the navigation the Workbench shows "Manual for administration ↗" and, only when the app has a sponsor URL, "Support the project". Both come from the `AppInfo` port; only http(s) links and paths of the app itself pass. The manual opens online (`manualUrl`, `{version}` is filled in) or built in (`manualOffline`); without a choice it is built in when the app ships it. Each area's `help` is a page of that manual, reached through `useWorkbench().helpHref(area)`.
+
+```ts
+// server
+createWorkbenchServer({ …, app: { name: "Demo", version: "1.2.0",
+  manualUrl: "https://manual.example.invalid/{version}/admin/", manualOffline: "/help/admin/",
+  sponsorUrl: "https://sponsor.example.invalid/" } }); // PUT /api/workbench/help, full admins only
+
+// browser: a settings page of the app
+<HelpSetting help={frame.help} texts={texts} mayChange={frame.managed === null}
+  save={async (mode) => { const help = await helpApi()(mode); frame.setHelp?.(help); return help; }} />
+```
+
+`navFoot` on `<Workbench>` replaces the foot.
+
 ## In the browser
 
 ```tsx
@@ -129,6 +168,35 @@ Every Workbench route is bound to an area; a route without one is open only to f
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | ![Areas on the phone](../../docs/screenshots/workbench/phone-areas-de.png) | ![Entry on the phone](../../docs/screenshots/workbench/phone-page-de.png) |
 
+## System health (#65)
+
+Load (CPU, memory, network from cgroup v2 / v1 and `/proc`, one sample a minute, the last hour in memory), storage per folder with a warning threshold and a limit, the queues running in the background and, when the store can measure it, slow queries. What cannot be measured says so; nothing is guessed.
+
+```ts
+import {
+  createHealthServer,
+  createLoadSampler,
+  createStorageWatch,
+  createWorkerBoard,
+} from "@basis-app/workbench/server";
+
+const load = createLoadSampler({ runner: () => packageRunner.pid ?? null });
+load.start();
+const workers = createWorkerBoard(); // workers.queue("export", { name: "Export", limit: 2 }).run(work)
+const health = createHealthServer({
+  load,
+  storage: createStorageWatch({ folders: [{ id: "data", path: "/data" }], store: store.settings }),
+  workers: workers.list,
+  queries: store.slowQueries, // optional; without it the section is hidden
+});
+// rules: [...health.rules], overview: [health.overview], and `health.handle(request)` behind the guard
+```
+
+In the browser `<HealthPage texts={texts} />` with `@basis-app/workbench/health.css`.
+
+| Desktop                                                          | Phone                                                                               |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| ![System health](../../docs/screenshots/workbench/health-de.png) | ![System health on the phone](../../docs/screenshots/workbench/health-phone-en.png) |
 ## External services (#66)
 
 Every outgoing call of the app and of packages is measured: service, package, purpose, account, time, duration until the first answer and in total, bytes out and in, result. Never contents, URLs or secrets. Single calls are kept 35 days, then monthly sums for 24 months, in memory or in SQLite (`sqliteCallStore(new DatabaseSync(path))`, own tables); Ablago passes its PostgreSQL store behind the same `CallStore`.

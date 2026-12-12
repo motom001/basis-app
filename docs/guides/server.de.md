@@ -183,7 +183,47 @@ Jeder Dienst schreibt ins Protokoll: Anmeldungen, Kontoänderungen, Rechte, OAut
 
 ## 9. Notfallzugang
 
-Wenn sich kein Admin mehr anmelden kann, öffnet sich der Zugang nur lokal: per Befehl im Container oder mit einer Datei `RESCUE` im Datenordner (ADR 0001, Entscheidung 9). Das kommt mit #18.
+Wenn sich kein Admin mehr anmelden kann, öffnet sich der Zugang nur lokal (ADR 0001, Entscheidung 9). Wer in den Datenordner schreiben kann, legt dort eine Datei `RESCUE` an; der Server schaut alle 30 Sekunden nach.
+
+```ts
+import { join } from "node:path";
+import { Rescue } from "@basis-app/server";
+
+const rescue = new Rescue({
+  store,
+  log,
+  clock,
+  accounts,
+  passwords: password,
+  secondFactor,
+  file: join(dataDir, "RESCUE"),
+  publicUrl: "https://pantry.example.org",
+  notify: async (event, admins) => {
+    // zum Beispiel: allen anderen Admins mailen, dass der Notfallzugang benutzt wurde
+  },
+});
+rescue.start();
+// und an die Seiten geben, damit /rescue/<token> erreichbar ist:
+pageRoutes({ site: "Demo pantry", flow, sessions, oauth, rescue });
+```
+
+Was die Person tut, die den Server betreibt, zum Beispiel mit Docker:
+
+```sh
+# ein neuer Admin „Emergency admin <Datum>“ ohne Passwort
+docker exec pantry sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'
+# oder: ein neues Passwort für einen bestehenden Admin
+docker exec pantry sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
+# eine halbe Minute später steht der Einmal-Link in der Datei
+docker exec pantry cat /data/RESCUE
+```
+
+- Der Link gilt **einmal** und **15 Minuten** lang; danach löscht sich die Datei selbst. Er führt zu einer Seite, auf der man ein neues Passwort festlegt. Ein Passwort steht nie auf der Platte.
+- Bei einem bestehenden Admin beendet der Link außerdem alle seine Sitzungen und entfernt seinen zweiten Faktor.
+- Jeder Schritt steht im Protokoll mit `via: "rescue"` (`rescue.link`, `rescue.used`, `rescue.file` für eine Datei ohne Schlüsselwort), und `notify` sagt den anderen Admins Bescheid. Schlägt `notify` fehl, wird das protokolliert, der Zugang geht trotzdem.
+- Ohne den Link ist über HTTP nichts erreichbar.
+- `rescue.open(actor)` listet Notfall-Admins, die noch aktiv sind und noch ihren vergebenen Namen tragen. Zeig sie Admins als roten Hinweis, bis jemand das Konto umbenennt, sperrt oder löscht.
+- Eine App mit eigener Konsole kann stattdessen `rescue.issue()` (oder `rescue.issue("admin@example.org")`) aufrufen und den Link ausgeben.
 
 ## 10. In claude.ai verbinden
 

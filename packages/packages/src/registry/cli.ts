@@ -1,0 +1,240 @@
+#!/usr/bin/env node
+/**
+ * `basis-registry`: the registry tools on the command line, used by the reusable workflow
+ * (`.github/workflows/registry.yml`) and by package authors locally.
+ *
+ *   basis-registry check [folder…]          check package folders (default: every folder in packages/)
+ *   basis-registry catalogue --out site     build catalogue.json and the new archives
+ *   basis-registry sign site/catalogue.json sign with the key in BASIS_REGISTRY_KEY
+ *   basis-registry key-info key.pem         key id and fingerprint
+ *   basis-registry key-change new.pub.pem   sign a new public key with the previous key (BASIS_REGISTRY_KEY)
+ *   basis-registry bundle --site site --out file.zip id…   offline bundle with dependencies
+ *
+ * Settings come from `registry.yaml` in the working folder (see registry/template in basis-app).
+ */
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import { parse as parseYaml } from "yaml";
+import { readCatalogue, type Catalogue } from "../catalogue.js";
+import { buildBundle } from "./bundle-build.js";
+import { buildCatalogue, catalogueBytes } from "./build.js";
+import { checkPackage } from "./check.js";
+import { keyChangeFor, keyInfo, signatureFor } from "./sign.js";
+
+/** Environment variable with the private signing key (PEM); never pass a key as an argument. */
+export const KEY_VARIABLE = "BASIS_REGISTRY_KEY";
+
+export interface RegistryConfig {
+  /** Address of the registry (repository). */
+  source: string;
+  /** Where archives are served, absolute or relative to the catalogue. Default `archives/`. */
+  archives: string;
+  publisher?: string;
+  /** Content kinds of the app besides the built-in ones. */
+  kinds: string[];
+  recommended: string[];
+  noUpdate: string[];
+  /** Folder with the package folders. Default `packages`. */
+  packages: string;
+  /** Addresses allowed in contents besides example domains. */
+  allowedHosts: string[];
+}
+
+const list = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+
+export function readConfig(dir: string): RegistryConfig {
+  const file = join(dir, "registry.yaml");
+  const j = existsSync(file)
+    ? ((parseYaml(readFileSync(file, "utf8")) as Record<string, unknown> | null) ?? {})
+    : {};
+  const str = (v: unknown, d: string) => (typeof v === "string" && v ? v : d);
+  return {
+    source: str(j.source, ""),
+    archives: str(j.archives, "archives/"),
+    ...(typeof j.publisher === "string" ? { publisher: j.publisher } : {}),
+    kinds: list(j.kinds),
+    recommended: list(j.recommended),
+    noUpdate: list(j.no_update),
+    packages: str(j.packages, "packages"),
+    allowedHosts: list(j.allowed_hosts),
+  };
+}
+
+export interface Io {
+  cwd: string;
+  env: Record<string, string | undefined>;
+  out: (line: string) => void;
+  err: (line: string) => void;
+}
+
+const folders = (dir: string) =>
+  existsSync(dir)
+    ? readdirSync(dir)
+        .filter((n) => !n.startsWith(".") && statSync(join(dir, n)).isDirectory())
+        .sort()
+        .map((n) => join(dir, n))
+    : [];
+
+/** Runs one command; returns the exit code. */
+export function main(argv: readonly string[], io: Io): number {
+  const [command, ...rest] = argv;
+  const { values, positionals } = parseArgs({
+    args: [...rest],
+    allowPositionals: true,
+    options: {
+      out: { type: "string" },
+      previous: { type: "string" },
+      site: { type: "string" },
+      app: { type: "string" },
+      created: { type: "string" },
+      template: { type: "boolean" },
+    },
+  });
+  const config = readConfig(io.cwd);
+  const at = (p: string) => resolve(io.cwd, p);
+  const key = () => {
+    const pem = io.env[KEY_VARIABLE];
+    if (!pem) throw new Error(`${KEY_VARIABLE} is not set`);
+    return pem;
+  };
+  try {
+    switch (command) {
+      case "check": {
+        const dirs = positionals.length ? positionals.map(at) : folders(at(config.packages));
+        if (!dirs.length) throw new Error("no package folders found");
+        let bad = 0;
+        for (const d of dirs) {
+          const r = checkPackage(d, {
+            kinds: config.kinds,
+            allowedHosts: config.allowedHosts,
+            template: values.template === true,
+          });
+          if (r.problems.length) {
+            bad++;
+            for (const p of r.problems) io.err(`${basename(d)}: ${p}`);
+          } else io.out(`${basename(d)}: ok`);
+        }
+        return bad ? 1 : 0;
+      }
+      case "catalogue": {
+        const out = at(values.out ?? "site");
+        const prevFile = values.previous ? at(values.previous) : join(out, "catalogue.json");
+        let previous: Catalogue | undefined;
+        if (existsSync(prevFile))
+          previous = readCatalogue(JSON.parse(readFileSync(prevFile, "utf8")));
+        if (!config.source) throw new Error("registry.yaml: source is missing");
+        const r = buildCatalogue({
+          packagesDir: at(config.packages),
+          ...(previous ? { previous } : {}),
+          archiveBase: config.archives,
+          source: config.source,
+          ...(config.publisher ? { publisher: config.publisher } : {}),
+          recommended: config.recommended,
+          noUpdate: config.noUpdate,
+          kinds: config.kinds,
+          allowedHosts: config.allowedHosts,
+          ...(values.created ? { created: values.created } : {}),
+        });
+        for (const p of r.problems) io.err(p);
+        if (r.problems.length) return 1;
+        mkdirSync(out, { recursive: true });
+        writeFileSync(join(out, "catalogue.json"), catalogueBytes(r.catalogue));
+        if (!/^[a-z]+:/i.test(config.archives) && !config.archives.startsWith("/")) {
+          const dir = join(out, config.archives);
+          mkdirSync(dir, { recursive: true });
+          for (const [name, data] of r.all) writeFileSync(join(dir, name), data);
+        } else {
+          // Archives are served elsewhere (e.g. releases): only the new ones are written, for upload.
+          const dir = join(out, "new-archives");
+          mkdirSync(dir, { recursive: true });
+          for (const [name, data] of r.archives) writeFileSync(join(dir, name), data);
+        }
+        // The public key and an ordered key change are kept in the registry and published with it.
+        for (const f of ["catalogue.key", "catalogue.key.sig"])
+          if (existsSync(at(f))) writeFileSync(join(out, f), readFileSync(at(f)));
+        io.out(
+          `catalogue: ${r.catalogue.packages.length} packages, ${r.archives.size} new archives`,
+        );
+        return 0;
+      }
+      case "sign": {
+        const file = at(positionals[0] ?? "site/catalogue.json");
+        const target = join(dirname(file), basename(file).replace(/\.json$/, "") + ".sig");
+        writeFileSync(target, signatureFor(new Uint8Array(readFileSync(file)), key()));
+        io.out(`signed: ${basename(target)} (key ${keyInfo(key()).id})`);
+        return 0;
+      }
+      case "key-info": {
+        const file = positionals[0];
+        const k = keyInfo(file ? readFileSync(at(file), "utf8") : key());
+        io.out(`key id: ${k.id}`);
+        io.out(`fingerprint: ${k.fingerprint}`);
+        return 0;
+      }
+      case "key-change": {
+        const file = positionals[0];
+        if (!file) throw new Error("name the new public key (PEM)");
+        const out = at(values.out ?? "site/catalogue.key.sig");
+        writeFileSync(out, keyChangeFor(readFileSync(at(file), "utf8"), key()));
+        io.out(`key change signed: ${basename(out)}`);
+        return 0;
+      }
+      case "bundle": {
+        const site = at(values.site ?? "site");
+        if (!positionals.length) throw new Error("name at least one package");
+        const data = buildBundle({
+          catalogue: new Uint8Array(readFileSync(join(site, "catalogue.json"))),
+          signature: new Uint8Array(readFileSync(join(site, "catalogue.sig"))),
+          archive: (name) => {
+            for (const d of [join(site, config.archives), join(site, "new-archives")]) {
+              const p = join(d, name);
+              if (existsSync(p)) return new Uint8Array(readFileSync(p));
+            }
+            return null;
+          },
+          ids: positionals,
+          app: values.app ?? null,
+          ...(values.created ? { created: values.created } : {}),
+        });
+        const out = at(values.out ?? "bundle.zip");
+        writeFileSync(out, data);
+        io.out(`bundle: ${basename(out)} (${(data.length / 1048576).toFixed(1)} MB)`);
+        return 0;
+      }
+      default:
+        io.err("usage: basis-registry check|catalogue|sign|key-info|key-change|bundle");
+        return 2;
+    }
+  } catch (e) {
+    io.err((e as Error).message);
+    return 1;
+  }
+}
+
+const started = (() => {
+  try {
+    return (
+      !!process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
+    );
+  } catch {
+    return false;
+  }
+})();
+if (started)
+  process.exitCode = main(process.argv.slice(2), {
+    cwd: process.cwd(),
+    env: process.env,
+    out: (l) => console.log(l),
+    err: (l) => console.error(l),
+  });

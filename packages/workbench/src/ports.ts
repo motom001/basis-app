@@ -50,6 +50,8 @@ export interface AppInfo {
   readonly repository?: string;
   /** The admin manual on the web; `{version}` is filled in (#53). */
   readonly manualUrl?: string;
+  /** The admin manual the app serves itself, e.g. "/help/admin/" (#53). */
+  readonly manualOffline?: string;
   /** "Support the project", e.g. GitHub Sponsors; without it no support link (#53). */
   readonly sponsorUrl?: string;
   /** The newest version out there, or `null` when unknown; asked on every reload of the overview. */

@@ -1,6 +1,6 @@
 {
   "name": "@basis-app/packages",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "description": "Package manager on the server for Ablago, DomusVox, laserlog and CustosHome: signed catalogues, publishers, install, update, remove, offline bundle, the WebAssembly runner and tools for package registries",
   "license": "Apache-2.0",
   "type": "module",
@@ -22,11 +22,21 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./registry": {
+      "types": "./dist/registry/index.d.ts",
+      "import": "./dist/registry/index.js"
+    },
     "./schema/*": "./schema/*"
   },
   "sideEffects": false,
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "bin": {
+    "basis-registry": "./dist/registry/cli.js"
   }
 }

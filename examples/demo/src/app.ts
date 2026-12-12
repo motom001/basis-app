@@ -8,6 +8,7 @@ import {
   OAuthServer,
   type OAuthAccess,
   PasswordSignIn,
+  Rescue,
   Rights,
   SecondFactor,
   type ServerKey,
@@ -49,6 +50,8 @@ export interface Demo {
   oauth: OAuthServer;
   rights: Rights;
   log: AuditLog;
+  /** Only with `rescueFile`. */
+  rescue: Rescue | undefined;
 }
 
 export function createDemo(options: {
@@ -56,6 +59,8 @@ export function createDemo(options: {
   key: ServerKey;
   /** The public https address, for example the tunnel's. */
   issuer: string;
+  /** Path of the `RESCUE` file for the emergency access; without it there is none. */
+  rescueFile?: string;
   clock?: () => number;
 }): Demo {
   const { store, key, issuer } = options;
@@ -77,6 +82,18 @@ export function createDemo(options: {
   const oauth = new OAuthServer(store, log, { issuer, resourceName: "Demo pantry", clock });
   accounts.onAccessEnded((id) => sessions.endAccount(id));
   accounts.onAccessEnded((id) => oauth.endAccount(id));
+  const rescue = options.rescueFile
+    ? new Rescue({
+        store,
+        log,
+        clock,
+        accounts,
+        passwords: password,
+        secondFactor,
+        file: options.rescueFile,
+        publicUrl: issuer,
+      })
+    : undefined;
 
   const rights = new Rights(store, log, clock, {
     tools: [
@@ -214,7 +231,14 @@ export function createDemo(options: {
     handler: chain(
       oauthRoutes(oauth),
       mcp,
-      pageRoutes({ site: "Demo pantry", flow, sessions, oauth, home: "/account/apps" }),
+      pageRoutes({
+        site: "Demo pantry",
+        flow,
+        sessions,
+        oauth,
+        home: "/account/apps",
+        ...(rescue ? { rescue } : {}),
+      }),
       home,
     ),
     accounts,
@@ -222,5 +246,6 @@ export function createDemo(options: {
     oauth,
     rights,
     log,
+    rescue,
   };
 }

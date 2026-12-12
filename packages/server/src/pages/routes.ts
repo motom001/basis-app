@@ -3,10 +3,13 @@ import { createRequire } from "node:module";
 import type { Actor } from "../accounts/accounts.js";
 import type { RequestInfo } from "../http/node.js";
 import type { OAuthServer } from "../oauth/server.js";
+import type { Rescue } from "../rescue/rescue.js";
 import type { SignInFlow } from "../signin/flow.js";
 import { Blocked } from "../signin/guard.js";
 import { HashBusy } from "../signin/password-hash.js";
 import type { Sessions } from "../signin/sessions.js";
+import { WeakPassword } from "../signin/signin.js";
+import { MIN_LENGTH } from "../signin/password-policy.js";
 import type { Account, Session } from "../store/types.js";
 import { ASSETS, PAGES_CSS, type Safe, button, html, layout, notice } from "./html.js";
 import { type Locale, type TextKey, pickLocale, text } from "./texts.js";
@@ -22,6 +25,7 @@ import { type Locale, type TextKey, pickLocale, text } from "./texts.js";
  *   GET/POST /oauth/consent     what an app asks for; allow or deny (the target of `/oauth/authorize`)
  *   GET      /account/apps      connected apps
  *   POST     /account/apps      disconnect one
+ *   GET/POST /rescue/<token>    set a password with a link from the emergency access (#18)
  *   GET      /_basis/…          styles
  *
  * Forms are accepted only from the same origin (`Origin`, else `Sec-Fetch-Site`); the session cookie is
@@ -34,6 +38,8 @@ export interface PageOptions {
   flow: SignInFlow;
   sessions: Sessions;
   oauth?: OAuthServer;
+  /** The emergency access; without it `/rescue/…` is not served. */
+  rescue?: Rescue;
   /** Where to go after sign-in when nothing else was asked for. Default `/`. */
   home?: string;
 }
@@ -130,7 +136,7 @@ async function uiStyle(name: string): Promise<string | null> {
 export function pageRoutes(
   options: PageOptions,
 ): (req: Request, info: RequestInfo) => Promise<Response | null> {
-  const { site, flow, sessions, oauth } = options;
+  const { site, flow, sessions, oauth, rescue } = options;
   const home = options.home ?? "/";
   const maxAge = 30 * 24 * 3600;
 
@@ -312,6 +318,95 @@ export function pageRoutes(
     );
   };
 
+  const rescueGone = (locale: Locale) =>
+    show(
+      410,
+      locale,
+      "rescue.title",
+      html`<h1>${t(locale, "rescue.title")}</h1>
+        ${notice("warn", t(locale, "rescue.gone"))}`,
+    );
+
+  const rescueForm = (locale: Locale, path: string, account: Account, message?: Safe) => {
+    const isNew = account.email.endsWith("@rescue.invalid");
+    return show(
+      message ? 400 : 200,
+      locale,
+      "rescue.title",
+      html`<h1>${t(locale, "rescue.title")}</h1>
+        <p>
+          ${
+            isNew
+              ? t(locale, "rescue.lead-new", { email: account.email })
+              : t(locale, "rescue.lead-existing", { name: account.name, email: account.email })
+          }
+        </p>
+        ${message}
+        <form method="post" action="${path}">
+          <input type="hidden" name="username" value="${account.email}" autocomplete="username" />
+          <label class="bas-field"
+            >${t(locale, "rescue.password")}<input
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              minlength="${MIN_LENGTH}"
+              required
+              autofocus
+          /></label>
+          <label class="bas-field"
+            >${t(locale, "rescue.repeat")}<input
+              name="repeat"
+              type="password"
+              autocomplete="new-password"
+              required
+          /></label>
+          <div class="ba-button-row">${button(t(locale, "rescue.submit"), "primary")}</div>
+        </form>`,
+    );
+  };
+
+  const rescuePage = async (req: Request, info: RequestInfo, path: string): Promise<Response> => {
+    const locale = localeOf(req);
+    if (!rescue)
+      return show(404, locale, "error.title", html`<h1>${t(locale, "error.title")}</h1>`);
+    if (req.method !== "GET" && req.method !== "POST") return new Response(null, { status: 405 });
+    const token = path.slice("/rescue/".length);
+    const account = await rescue.peek(token);
+    if (!account) return rescueGone(locale);
+    if (req.method === "GET") return rescueForm(locale, path, account);
+    if (!sameOrigin(req, info)) {
+      return rescueForm(locale, path, account, notice("bad", t(locale, "signin.foreign")));
+    }
+    const form = await readForm(req);
+    const password = form.get("password") ?? "";
+    if (password !== (form.get("repeat") ?? "")) {
+      return rescueForm(locale, path, account, notice("bad", t(locale, "rescue.mismatch")));
+    }
+    try {
+      const done = await rescue.use(token, password);
+      if (!done) return rescueGone(locale);
+      return show(
+        200,
+        locale,
+        "rescue.title",
+        html`<h1>${t(locale, "rescue.title")}</h1>
+          ${notice("good", t(locale, "rescue.done", { email: done.email }))}
+          ${done.email.endsWith("@rescue.invalid") ? html`<p>${t(locale, "rescue.done-new")}</p>` : ""}
+          <p>
+            <a class="ba-button ba-button--primary" href="/signin"
+              ><span class="ba-button__label">${t(locale, "rescue.signin")}</span></a
+            >
+          </p>`,
+      );
+    } catch (error) {
+      if (error instanceof WeakPassword) {
+        const message = t(locale, `password.${error.problem}`, { min: MIN_LENGTH });
+        return rescueForm(locale, path, account, notice("bad", message));
+      }
+      throw error;
+    }
+  };
+
   return async (req, info) => {
     const url = new URL(req.url);
     const path = url.pathname;
@@ -334,6 +429,8 @@ export function pageRoutes(
         },
       });
     }
+
+    if (/^\/rescue\/[\w-]{1,100}$/u.test(path)) return rescuePage(req, info, path);
 
     const pages = ["/signin", "/signin/code", "/signout", "/oauth/consent", "/account/apps"];
     if (!pages.includes(path)) return null;
