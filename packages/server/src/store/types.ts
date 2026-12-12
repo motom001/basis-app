@@ -40,8 +40,61 @@ export interface AccountRepo {
   delete(id: string): Promise<boolean>;
 }
 
+/** How an action reached the server. */
+export type Via = "session" | "connection" | "api" | "system" | "rescue";
+
+/** Outcome of a logged action. `previewed` and `confirmed` belong to the confirmation flow. */
+export type LogResult = "ok" | "refused" | "previewed" | "confirmed" | "failed";
+
+/** What a caller hands to the log. Details must never hold secrets (passwords, tokens, codes). */
+export interface LogInput {
+  at: number;
+  /** Account that acted; null for the system itself or an unknown person (failed sign-in). */
+  actor: string | null;
+  via: Via;
+  /** Session, connection or API key id, when there is one. */
+  viaId: string | null;
+  /** Dotted name, for example `account.lock`, `signin.password` or `tool.call`. */
+  action: string;
+  /** What the action was about: an account id, a tool name … */
+  target: string | null;
+  result: LogResult;
+  details: Record<string, unknown>;
+}
+
+export interface LogEntry extends LogInput {
+  seq: number;
+  prevHash: string;
+  hash: string;
+}
+
+export interface LogQuery {
+  actor?: string;
+  /** Entries about this target (for example an account id). */
+  target?: string;
+  /** Prefix of the action, for example `signin.`. */
+  action?: string;
+  /** Only entries with `seq` below this (paging backwards). */
+  before?: number;
+  /** At most this many, newest first. Default 100. */
+  limit?: number;
+}
+
+/** The log can only grow through this interface; there is no update and no delete of single entries. */
+export interface LogRepo {
+  /** Appends atomically, chained to the entry before (`log/chain.ts`). */
+  append(entry: LogInput): Promise<LogEntry>;
+  /** Newest first. */
+  query(q: LogQuery): Promise<LogEntry[]>;
+  /** Entries with `seq` from `from` on, oldest first, for checking the chain. */
+  range(from: number, limit: number): Promise<LogEntry[]>;
+  /** Removes entries older than `at` (retention); returns how many. */
+  trimBefore(at: number): Promise<number>;
+}
+
 export interface Store {
   readonly accounts: AccountRepo;
+  readonly log: LogRepo;
   close(): Promise<void>;
 }
 

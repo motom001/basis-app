@@ -1,7 +1,10 @@
+import { GENESIS, entryHash } from "../log/chain.js";
 import {
   type Account,
   type AccountPatch,
   type AccountRepo,
+  type LogEntry,
+  type LogRepo,
   type NewAccount,
   type Store,
   StoreConflict,
@@ -54,8 +57,54 @@ export function memoryStore(): Store {
     },
   };
 
+  const entries: LogEntry[] = [];
+  let lastSeq = 0;
+  let lastHash = GENESIS;
+  const log: LogRepo = {
+    async append(input) {
+      const seq = lastSeq + 1;
+      const entry: LogEntry = {
+        ...structuredClone(input),
+        seq,
+        prevHash: lastHash,
+        hash: entryHash(lastHash, seq, input),
+      };
+      entries.push(entry);
+      lastSeq = seq;
+      lastHash = entry.hash;
+      return structuredClone(entry);
+    },
+    async query(q) {
+      return entries
+        .filter(
+          (e) =>
+            (q.actor === undefined || e.actor === q.actor) &&
+            (q.target === undefined || e.target === q.target) &&
+            (q.action === undefined || e.action.startsWith(q.action)) &&
+            (q.before === undefined || e.seq < q.before),
+        )
+        .reverse()
+        .slice(0, q.limit ?? 100)
+        .map((e) => structuredClone(e));
+    },
+    async range(from, limit) {
+      return entries
+        .filter((e) => e.seq >= from)
+        .slice(0, limit)
+        .map((e) => structuredClone(e));
+    },
+    async trimBefore(at) {
+      // The newest entry always stays, so that the chain goes on from it.
+      const keep = entries.filter((e, i) => e.at >= at || i === entries.length - 1);
+      const removed = entries.length - keep.length;
+      entries.splice(0, entries.length, ...keep);
+      return removed;
+    },
+  };
+
   return {
     accounts: repo,
+    log,
     async close() {},
   };
 }
