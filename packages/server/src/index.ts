@@ -127,3 +127,16 @@ export {
   type NodeOptions,
   type RequestInfo,
 } from "./http/node.js";
+export { pageRoutes, sessionOf, type PageOptions } from "./pages/routes.js";
+export { pickLocale, text, type Locale, type TextKey } from "./pages/texts.js";
+export {
+  LEVELS,
+  Rights,
+  defaultScopeCap,
+  type Decision,
+  type Level,
+  type RightsOptions,
+  type Through,
+  type ToolInfo,
+} from "./rights/rights.js";
+export { CONFIRM_MS, Confirmations, type GuardedResult } from "./rights/confirm.js";
