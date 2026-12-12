@@ -24,7 +24,8 @@
     },
     "./workbench.css": "./src/web/workbench.css",
     "./health.css": "./src/health/health.css",
-    "./services.css": "./src/services/services.css"
+    "./services.css": "./src/services/services.css",
+    "./versions.css": "./src/versions/versions.css"
   },
   "sideEffects": [
     "*.css"

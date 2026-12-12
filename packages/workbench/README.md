@@ -229,3 +229,30 @@ In the browser `<ServicesPage texts={texts} />` (with `package` for a package's 
 | Desktop                                                                | Phone                                                                                     |
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | ![External services](../../docs/screenshots/workbench/services-de.png) | ![External services on the phone](../../docs/screenshots/workbench/services-phone-en.png) |
+
+## Versions, updates and components (#67)
+
+Version, build date, commit and image digests with a copyable summary for support (versions only, never passwords or keys); "Check for newer versions" only on button press (the app's releases on GitHub, Node.js and the base image on endoflife.date, libraries on npm); the components of the build (SBOM) with the changes against the previous version, licence changes first, and the list as CSV; installed packages.
+
+```ts
+import {
+  createVersionsServer,
+  installedVersion,
+  componentsFromCsv,
+} from "@basis-app/workbench/server";
+
+const versions = createVersionsServer({
+  build: { name: "Demo House", version, commit, built, digests, repository: "demo/demo-house" },
+  libraries: { "demo-router": installedVersion("demo-router") },
+  packages: () => packageManager.installed(),
+  components: async () => ({
+    current: componentsFromCsv(await readFile("/app/components.csv", "utf8")),
+  }),
+});
+```
+
+`checkLicences(components, policy)` checks a build against the project's policy (allowed, standalone only, blocked, exceptions with a reason) and is meant for the app's CI. In the browser `<VersionsPage texts={texts} />` with `@basis-app/workbench/versions.css`.
+
+| Desktop                                                                      | Phone                                                                            |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| ![Versions and components](../../docs/screenshots/workbench/versions-de.png) | ![Versions on the phone](../../docs/screenshots/workbench/versions-phone-en.png) |

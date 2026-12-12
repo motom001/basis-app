@@ -1,5 +1,6 @@
 import { healthDe } from "../health/texts.js";
 import { servicesDe } from "../services/texts.js";
+import { versionsDe } from "../versions/texts.js";
 import type { en } from "./en.js";
 
 /** Die Texte der Werkbank auf Deutsch; jeder Schlüssel aus `en.ts`. */
@@ -113,4 +114,5 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.help.failed": "Speichern ging nicht. Versuche es noch einmal.",
   ...healthDe,
   ...servicesDe,
+  ...versionsDe,
 };
