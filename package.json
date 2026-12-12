@@ -5,8 +5,9 @@
   "license": "Apache-2.0",
   "type": "module",
   "workspaces": [
-    "packages/ui",
-    "packages/server"
+    "packages/packages",
+    "packages/server",
+    "packages/ui"
   ],
   "engines": {
     "node": ">=22"

@@ -19,6 +19,14 @@ export default defineConfig({
           include: ["packages/server/src/**/*.test.ts"],
         },
       },
+      {
+        test: {
+          name: "packages",
+          globals: true,
+          environment: "node",
+          include: ["packages/packages/src/**/*.test.ts"],
+        },
+      },
     ],
   },
 });

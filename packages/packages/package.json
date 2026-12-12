@@ -1,0 +1,31 @@
+{
+  "name": "@basis-app/packages",
+  "version": "0.1.0",
+  "description": "Package manager on the server for Ablago, DomusVox, laserlog and CustosHome: signed catalogues, publishers, install, update, remove, offline bundle, the WebAssembly runner and tools for package registries",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/basis-app.git",
+    "directory": "packages/packages"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "schema"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema/*": "./schema/*"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}
