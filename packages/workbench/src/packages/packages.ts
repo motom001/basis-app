@@ -1,0 +1,214 @@
+/**
+ * What the package pages of the Workbench show (#54 to #58), in the browser and on the server
+ * alike: no React here. The shapes come from `@basis-app/packages` as they are.
+ */
+import type {
+  CallResult,
+  Catalogue,
+  CataloguePackage,
+  CatalogueVersion,
+  FetchedCatalogue,
+  HistoryEntry,
+  InstallPlan,
+  InstalledPackage,
+  NewVersion,
+  PackageState,
+  RemovePlan,
+  RunResult,
+  Source,
+  UpdateSearch,
+  UpdateSettings,
+} from "@basis-app/packages";
+
+export type {
+  CallResult,
+  Catalogue,
+  CataloguePackage,
+  CatalogueVersion,
+  FetchedCatalogue,
+  HistoryEntry,
+  InstallPlan,
+  InstalledPackage,
+  NewVersion,
+  PackageState,
+  RemovePlan,
+  RunResult,
+  Source,
+  UpdateSearch,
+  UpdateSettings,
+};
+
+/** A code state without its history lines, as the overview sends it. */
+export type PackageStateLine = Omit<PackageState, "history">;
+
+/** `GET <api>/packages`. */
+export interface PackagesAnswer {
+  readonly installed: readonly InstalledPackage[];
+  /** What the daily search found, while it is on; else null. */
+  readonly updates: UpdateSearch | null;
+  /** The daily search; null when the app offers no updates. */
+  readonly settings: UpdateSettings | null;
+  readonly states: readonly PackageStateLine[];
+  /** The app offers "Search for new versions" and "Update all" (#56). */
+  readonly canUpdate: boolean;
+  /** The app runs package code (#58). */
+  readonly canRun: boolean;
+}
+
+/** One key of a package's stored data: text is shown, anything else only by its size. */
+export interface StoredDataEntry {
+  readonly key: string;
+  readonly size: number;
+  readonly preview: string | null;
+}
+
+/** `GET <api>/packages/item/<id>`. */
+export interface PackageItemAnswer {
+  readonly installed: InstalledPackage | null;
+  readonly history: readonly HistoryEntry[];
+  readonly state: PackageState | null;
+  readonly data: readonly StoredDataEntry[];
+}
+
+/**
+ * Pages of the area beside the packages. Package ids start with a letter, so these never meet
+ * one.
+ */
+export const PACKAGE_PAGES = {
+  sources: "-sources",
+  history: "-history",
+  upload: "-upload",
+} as const;
+export type PackagePage = (typeof PACKAGE_PAGES)[keyof typeof PACKAGE_PAGES];
+export const isPackagePage = (id: string | undefined): id is PackagePage =>
+  id !== undefined && (Object.values(PACKAGE_PAGES) as string[]).includes(id);
+
+/** A package of a fetched catalogue, with where it comes from. */
+export interface Offered {
+  readonly entry: CataloguePackage;
+  readonly source: string;
+  readonly official: boolean;
+  /** Its place in "for the start" of the catalogue; null when not recommended. */
+  readonly recommended: number | null;
+}
+
+/** One line of the list: installed, offered, or both. */
+export interface PackageRow {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly installed: InstalledPackage | null;
+  readonly offered: Offered | null;
+  /** A newer version from the search for new versions. */
+  readonly newer: NewVersion | null;
+  readonly categories: readonly string[];
+}
+
+/** Name and description in the person's language (German when the package brings it). */
+export function localName(
+  p: { readonly name: string; readonly de?: { name: string; description: string } },
+  language: string,
+  description = "",
+): { name: string; description: string } {
+  return language.startsWith("de") && p.de
+    ? { name: p.de.name, description: p.de.description }
+    : { name: p.name, description };
+}
+
+/** Packages of the fetched catalogues; the official one first, a package only once. */
+export function offeredPackages(catalogues: readonly FetchedCatalogue[]): Offered[] {
+  const seen = new Set<string>();
+  const out: Offered[] = [];
+  const ordered = [...catalogues].sort((a, b) => Number(b.official) - Number(a.official));
+  for (const c of ordered) {
+    if (!c.catalogue) continue;
+    const start = c.catalogue.recommended ?? [];
+    for (const entry of c.catalogue.packages) {
+      if (seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      const place = start.indexOf(entry.id);
+      out.push({
+        entry,
+        source: c.url,
+        official: c.official,
+        recommended: place < 0 ? null : place,
+      });
+    }
+  }
+  return out;
+}
+
+/** The rows of the list: what is installed and what the fetched catalogues offer. */
+export function packageRows(
+  installed: readonly InstalledPackage[],
+  offered: readonly Offered[],
+  newer: readonly NewVersion[],
+  language: string,
+): PackageRow[] {
+  const rows = new Map<string, PackageRow>();
+  for (const p of installed) {
+    const o = offered.find((x) => x.entry.id === p.id) ?? null;
+    const text = localName(p, language, o?.entry.description ?? "");
+    rows.set(p.id, {
+      id: p.id,
+      ...text,
+      installed: p,
+      offered: o,
+      newer: newer.find((n) => n.id === p.id || p.replaces.includes(n.id)) ?? null,
+      categories: o?.entry.categories ?? [],
+    });
+  }
+  for (const o of offered) {
+    if (rows.has(o.entry.id)) continue;
+    rows.set(o.entry.id, {
+      id: o.entry.id,
+      ...localName(o.entry, language, o.entry.description),
+      installed: null,
+      offered: o,
+      newer: null,
+      categories: o.entry.categories ?? [],
+    });
+  }
+  return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name, language));
+}
+
+/** Search in name, id and description, ignoring case and accents. */
+export function matches(row: PackageRow, search: string): boolean {
+  const plain = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase();
+  const q = plain(search.trim());
+  if (!q) return true;
+  return plain(`${row.name} ${row.id} ${row.description}`).includes(q);
+}
+
+/** "1.2 MB", "840 kB". */
+export function size(bytes: number, language: string): string {
+  const number = (value: number, digits: number) =>
+    value.toLocaleString(language, { maximumFractionDigits: digits });
+  if (bytes < 1000) return `${number(bytes, 0)} B`;
+  if (bytes < 1_000_000) return `${number(bytes / 1000, 0)} kB`;
+  return `${number(bytes / 1_000_000, 1)} MB`;
+}
+
+/** The plan needs these confirmations before it may run. */
+export function confirmationsOf(
+  plan: InstallPlan | RemovePlan,
+): ("origin" | "rights" | "publisher")[] {
+  if (plan.kind !== "install") return [];
+  return (["origin", "rights", "publisher"] as const).filter((k) => plan.confirm[k].length > 0);
+}
+
+/** The run result in counts: done, failed, skipped. */
+export function resultCounts(result: RunResult): { ok: number; failed: number; skipped: number } {
+  let ok = 0;
+  let failed = 0;
+  let skipped = 0;
+  for (const p of result.packages)
+    if (p.ok) ok += 1;
+    else if (p.skipped) skipped += 1;
+    else failed += 1;
+  return { ok, failed, skipped };
+}

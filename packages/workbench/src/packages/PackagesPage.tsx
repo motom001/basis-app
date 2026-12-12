@@ -1,0 +1,1711 @@
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import {
+  Button,
+  ButtonRow,
+  Disclosure,
+  EntryList,
+  Facts,
+  ListEntry,
+  Notice,
+  SectionTitle,
+  Tag,
+  type Tone,
+} from "@basis-app/ui";
+import { PageHead } from "../web/PageHead.js";
+import type { Texts } from "../texts/texts.js";
+import {
+  confirmationsOf,
+  isPackagePage,
+  localName,
+  matches,
+  offeredPackages,
+  PACKAGE_PAGES,
+  packageRows,
+  resultCounts,
+  size,
+  type CallResult,
+  type CatalogueVersion,
+  type FetchedCatalogue,
+  type HistoryEntry,
+  type InstallPlan,
+  type InstalledPackage,
+  type PackageItemAnswer,
+  type PackageRow,
+  type PackagesAnswer,
+  type RemovePlan,
+  type RunResult,
+  type Source,
+  type UpdateSearch,
+} from "./packages.js";
+
+/**
+ * Workbench → Build → Packages (#54 to #58). After Ablago (motom001/dms), paths
+ * web/src/werkbank/Pakete.tsx, PaketeVerfuegbar.tsx, PaketeAlle.tsx, PaketAnzeigen.tsx,
+ * PaketVorschau.tsx, PaketVerlauf.tsx, PaketeDazuholen.tsx, PaketAktionen.tsx, PaketDaten.tsx and
+ * PaketAblauf.tsx, on the server routes of `createPackagesServer`.
+ *
+ * In the middle the packages, installed and (after "Fetch catalogue") available, with search and
+ * categories; on the right the chosen package, or the preview of a step, the catalogues, the
+ * history or the upload. Nothing is fetched from a catalogue without a click.
+ *
+ * `usePackages` holds the state; the app calls it once and gives it to `PackageList` and
+ * `PackagePage`.
+ */
+export interface UsePackagesOptions {
+  readonly api?: string;
+  readonly fetcher?: typeof fetch;
+  /** Loads only while the area is open. */
+  readonly visible?: boolean;
+}
+
+/** An answer of the server that is not OK: its message (translated by the package manager). */
+export class PackageRequestError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly details: Record<string, unknown> = {},
+  ) {
+    super(message);
+    this.name = "PackageRequestError";
+  }
+}
+
+type Plan = InstallPlan | RemovePlan;
+
+export function usePackages({
+  api = "/api/workbench",
+  fetcher = (...a) => fetch(...a),
+  visible = true,
+}: UsePackagesOptions = {}) {
+  const base = `${api}/packages`;
+  const [answer, setAnswer] = useState<PackagesAnswer | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [catalogues, setCatalogues] = useState<{
+    readonly list: readonly FetchedCatalogue[];
+    readonly fetched: string;
+  } | null>(null);
+  const [search, setSearch] = useState<UpdateSearch | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [result, setResult] = useState<RunResult | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const call = useCallback(
+    async <T,>(path: string, init?: RequestInit): Promise<T> => {
+      const response = await fetcher(`${base}${path}`, {
+        credentials: "same-origin",
+        ...init,
+        headers: {
+          accept: "application/json",
+          ...(typeof init?.body === "string" ? { "content-type": "application/json" } : {}),
+          ...(init?.body instanceof Blob ? { "content-type": "application/octet-stream" } : {}),
+        },
+      });
+      const value = (await response.json().catch(() => null)) as
+        (T & { error?: string; details?: Record<string, unknown> }) | null;
+      if (!response.ok)
+        throw new PackageRequestError(
+          response.status,
+          value && typeof value.error === "string" ? value.error : String(response.status),
+          value?.details ?? {},
+        );
+      return value as T;
+    },
+    [base, fetcher],
+  );
+
+  const reload = useCallback(async () => {
+    try {
+      setAnswer(await call<PackagesAnswer>(""));
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, [call]);
+  useEffect(() => {
+    if (visible) void reload();
+  }, [reload, visible]);
+
+  /** Runs one step with a busy marker; its error shows above the page. */
+  const step = useCallback(async <T,>(name: string, f: () => Promise<T>): Promise<T | null> => {
+    setBusy(name);
+    setError(null);
+    try {
+      return await f();
+    } catch (e) {
+      setError((e as Error).message);
+      return null;
+    } finally {
+      setBusy(null);
+    }
+  }, []);
+
+  const fetchCatalogues = useCallback(
+    (all = true) =>
+      step("fetch", async () => {
+        const got = await call<{ catalogues: FetchedCatalogue[]; fetched: string }>("/catalogues", {
+          method: "POST",
+          body: JSON.stringify({ all }),
+        });
+        setCatalogues({ list: got.catalogues, fetched: got.fetched });
+        return got;
+      }),
+    [call, step],
+  );
+
+  const searchUpdates = useCallback(
+    () =>
+      step("search", async () => {
+        const found = await call<UpdateSearch>("/updates/search", { method: "POST" });
+        setSearch(found);
+        return found;
+      }),
+    [call, step],
+  );
+
+  const setDaily = useCallback(
+    (daily: boolean) =>
+      step("daily", async () => {
+        await call("/updates/daily", { method: "PUT", body: JSON.stringify({ daily }) });
+        await reload();
+      }),
+    [call, reload, step],
+  );
+
+  const open = useCallback(
+    (name: string, f: () => Promise<Plan>) =>
+      step(name, async () => {
+        const made = await f();
+        setResult(null);
+        setPlan(made);
+        return made;
+      }),
+    [step],
+  );
+
+  const planInstall = useCallback(
+    (requests: readonly { id: string; version?: string; source?: string }[]) =>
+      open("plan", () =>
+        call<InstallPlan>("/plan", {
+          method: "POST",
+          body: JSON.stringify({ kind: "install", requests }),
+        }),
+      ),
+    [call, open],
+  );
+  const planRemove = useCallback(
+    (ids: readonly string[]) =>
+      open("plan", () =>
+        call<RemovePlan>("/plan", {
+          method: "POST",
+          body: JSON.stringify({ kind: "remove", ids }),
+        }),
+      ),
+    [call, open],
+  );
+  const planUpdates = useCallback(
+    (ids?: readonly string[]) =>
+      open("plan", () =>
+        call<InstallPlan>("/plan", {
+          method: "POST",
+          body: JSON.stringify({ kind: "updates", ...(ids ? { ids } : {}) }),
+        }),
+      ),
+    [call, open],
+  );
+  const planUpload = useCallback(
+    (file: Blob) =>
+      open("upload", () => call<InstallPlan>("/plan/upload", { method: "POST", body: file })),
+    [call, open],
+  );
+
+  const run = useCallback(
+    (given: {
+      readonly origin?: boolean;
+      readonly rights?: boolean;
+      readonly publisher?: boolean;
+      readonly keepData?: boolean;
+    }) =>
+      step("run", async () => {
+        if (!plan) return null;
+        const done = await call<RunResult>("/run", {
+          method: "POST",
+          body: JSON.stringify({ plan: plan.id, ...given }),
+        });
+        setPlan(null);
+        setResult(done);
+        setSearch(null);
+        await reload();
+        return done;
+      }),
+    [call, plan, reload, step],
+  );
+
+  const closePlan = useCallback(() => {
+    setPlan(null);
+    setResult(null);
+    setError(null);
+  }, []);
+
+  return {
+    api,
+    base,
+    fetcher,
+    call,
+    answer,
+    failed,
+    reload,
+    catalogues,
+    fetchCatalogues,
+    search,
+    searchUpdates,
+    setDaily,
+    plan,
+    result,
+    planInstall,
+    planRemove,
+    planUpdates,
+    planUpload,
+    run,
+    closePlan,
+    busy,
+    error,
+  };
+}
+export type PackagesView = ReturnType<typeof usePackages>;
+
+const dateTime = (iso: string, language: string) =>
+  new Date(iso).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
+const date = (iso: string, language: string) =>
+  new Date(iso).toLocaleDateString(language, { dateStyle: "medium" });
+
+/** Newer versions known now: from the search on button press, else from the daily search. */
+const newerOf = (view: PackagesView) => view.search?.updates ?? view.answer?.updates?.updates ?? [];
+
+/** The rows of the list, from what is installed and the fetched catalogues. */
+export function useRows(view: PackagesView, language: string): PackageRow[] {
+  return useMemo(
+    () =>
+      packageRows(
+        view.answer?.installed ?? [],
+        offeredPackages(view.catalogues?.list ?? []),
+        newerOf(view),
+        language,
+      ),
+    [view.answer, view.catalogues, view.search, language],
+  );
+}
+
+// ------------------------------------------------------------------------------------ list
+
+export interface PackageListProps {
+  readonly view: PackagesView;
+  readonly texts: Texts;
+  readonly current?: string;
+  readonly hrefOf: (id: string) => string;
+}
+
+type Shown = "installed" | "available";
+
+export function PackageList({ view, texts, current, hrefOf }: PackageListProps) {
+  const t = texts.t;
+  const ids = useId();
+  const [shown, setShown] = useState<Shown>("installed");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const rows = useRows(view, texts.language);
+  const newer = newerOf(view);
+  const installedRows = rows.filter((r) => r.installed);
+  const availableRows = rows.filter((r) => !r.installed && r.offered);
+  const categories = useMemo(
+    () => [...new Set(availableRows.flatMap((r) => r.categories))].sort(),
+    [availableRows],
+  );
+  const list = (shown === "installed" ? installedRows : availableRows)
+    .filter((r) => matches(r, query))
+    .filter((r) => !category || r.categories.includes(category))
+    .sort((a, b) =>
+      shown === "available"
+        ? (a.offered?.recommended ?? 99) - (b.offered?.recommended ?? 99) ||
+          a.name.localeCompare(b.name, texts.language)
+        : 0,
+    );
+  const canUpdate = view.answer?.canUpdate === true;
+
+  return (
+    <div className="ba-pk-list">
+      <h2 className="ba-pk-list__title">{t("workbench.packages.title")}</h2>
+      <ButtonRow>
+        <Button
+          small
+          busy={view.busy === "fetch"}
+          busyText={t("workbench.packages.fetching")}
+          onClick={() => {
+            void view.fetchCatalogues(true).then((got) => {
+              if (got) setShown("available");
+            });
+          }}
+        >
+          {t("workbench.packages.fetch")}
+        </Button>
+        {canUpdate && (
+          <Button
+            small
+            busy={view.busy === "search"}
+            busyText={t("workbench.packages.searching")}
+            onClick={() => {
+              void view.searchUpdates();
+            }}
+          >
+            {t("workbench.packages.search-updates")}
+          </Button>
+        )}
+        {canUpdate && newer.length > 0 && (
+          <Button
+            small
+            kind="primary"
+            busy={view.busy === "plan"}
+            onClick={() => {
+              void view.planUpdates();
+            }}
+          >
+            {t("workbench.packages.update-all", { count: newer.length })}
+          </Button>
+        )}
+      </ButtonRow>
+      <p className="ba-pk__quiet">
+        {view.catalogues
+          ? t("workbench.packages.fetched-at", {
+              time: dateTime(view.catalogues.fetched, texts.language),
+            })
+          : t("workbench.packages.not-fetched")}
+      </p>
+      {view.search && newer.length === 0 && (
+        <p className="ba-pk__quiet" role="status">
+          {t("workbench.packages.all-current")}
+        </p>
+      )}
+      {(view.search?.errors ?? []).map((e) => (
+        <Notice key={e.url} tone="warn">
+          {t("workbench.packages.catalogue-failed", { url: e.url, error: e.error })}
+        </Notice>
+      ))}
+      {(view.catalogues?.list ?? [])
+        .filter((c) => c.error)
+        .map((c) => (
+          <Notice key={c.url} tone="warn">
+            {t("workbench.packages.catalogue-failed", { url: c.url, error: c.error ?? "" })}
+          </Notice>
+        ))}
+      <div className="ba-pk-tabs" role="group" aria-label={t("workbench.packages.show")}>
+        {(["installed", "available"] as const).map((which) => (
+          <button
+            key={which}
+            type="button"
+            className="ba-pk-tabs__tab"
+            aria-pressed={shown === which}
+            onClick={() => {
+              setShown(which);
+            }}
+          >
+            {t(`workbench.packages.tab.${which}`)}{" "}
+            <span className="ba-pk-tabs__count">
+              {which === "installed" ? installedRows.length : availableRows.length}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="ba-pk-filter">
+        <label htmlFor={`${ids}-search`} className="ba-pk__hidden">
+          {t("workbench.packages.search")}
+        </label>
+        <input
+          id={`${ids}-search`}
+          type="search"
+          placeholder={t("workbench.packages.search")}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.currentTarget.value);
+          }}
+        />
+        {shown === "available" && categories.length > 0 && (
+          <>
+            <label htmlFor={`${ids}-category`} className="ba-pk__hidden">
+              {t("workbench.packages.category")}
+            </label>
+            <select
+              id={`${ids}-category`}
+              value={category}
+              onChange={(e) => {
+                setCategory(e.currentTarget.value);
+              }}
+            >
+              <option value="">{t("workbench.packages.all-categories")}</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {texts.has(`workbench.packages.categories.${c}`)
+                    ? t(`workbench.packages.categories.${c}`)
+                    : c}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+      </div>
+      {view.failed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>}
+      {view.answer && list.length === 0 && (
+        <p className="ba-pk__quiet">
+          {t(
+            query || category
+              ? "workbench.packages.none-found"
+              : shown === "installed"
+                ? "workbench.packages.none-installed"
+                : view.catalogues
+                  ? "workbench.packages.none-available"
+                  : "workbench.packages.fetch-first",
+          )}
+        </p>
+      )}
+      {list.length > 0 && (
+        <EntryList label={t(`workbench.packages.tab.${shown}`)}>
+          {list.map((row) => (
+            <ListEntry
+              key={row.id}
+              href={hrefOf(row.id)}
+              current={row.id === current}
+              title={row.name}
+              tag={rowTag(row, texts)}
+              sub={rowSub(row, texts)}
+            />
+          ))}
+        </EntryList>
+      )}
+      <nav className="ba-pk-more" aria-label={t("workbench.packages.more")}>
+        <a
+          href={hrefOf(PACKAGE_PAGES.upload)}
+          aria-current={current === PACKAGE_PAGES.upload ? "page" : undefined}
+        >
+          {t("workbench.packages.page.upload")}
+        </a>
+        <a
+          href={hrefOf(PACKAGE_PAGES.sources)}
+          aria-current={current === PACKAGE_PAGES.sources ? "page" : undefined}
+        >
+          {t("workbench.packages.page.sources")}
+        </a>
+        <a
+          href={hrefOf(PACKAGE_PAGES.history)}
+          aria-current={current === PACKAGE_PAGES.history ? "page" : undefined}
+        >
+          {t("workbench.packages.page.history")}
+        </a>
+      </nav>
+    </div>
+  );
+}
+
+function rowTag(row: PackageRow, texts: Texts): ReactNode {
+  const t = texts.t;
+  if (row.newer)
+    return (
+      <Tag tone="warn" small>
+        {t("workbench.packages.tag.newer", { version: row.newer.available })}
+      </Tag>
+    );
+  if (row.installed)
+    return (
+      <Tag tone="good" small>
+        {row.installed.version}
+      </Tag>
+    );
+  if (row.offered?.recommended !== null && row.offered?.recommended !== undefined)
+    return (
+      <Tag tone="info" small>
+        {t("workbench.packages.tag.start")}
+      </Tag>
+    );
+  return null;
+}
+
+function rowSub(row: PackageRow, texts: Texts): string {
+  const parts: string[] = [];
+  if (row.description) parts.push(row.description);
+  if (row.installed && !row.installed.chosen) parts.push(texts.t("workbench.packages.came-along"));
+  if (row.offered && !row.offered.official) parts.push(new URL(row.offered.source).host);
+  return parts.join(" · ");
+}
+
+// ------------------------------------------------------------------------------------ page
+
+export interface PackagePageProps {
+  readonly view: PackagesView;
+  readonly texts: Texts;
+  /** The chosen package, or one of `PACKAGE_PAGES`. */
+  readonly id?: string;
+  readonly help?: string;
+  readonly narrow?: boolean;
+  readonly hrefOf: (id: string) => string;
+}
+
+/** The right column: a preview first, then the chosen page or package, else the start. */
+export function PackagePage(props: PackagePageProps) {
+  const { view, texts, id } = props;
+  const t = texts.t;
+  const head = (title: string, lead?: ReactNode) => (
+    <PageHead
+      title={title}
+      {...(props.help ? { help: props.help } : {})}
+      narrow={props.narrow === true}
+      texts={texts}
+    >
+      {lead}
+    </PageHead>
+  );
+  let page: ReactNode;
+  if (view.plan) page = <PlanPreview view={view} texts={texts} plan={view.plan} />;
+  else if (view.result) page = <RunSummary view={view} texts={texts} result={view.result} />;
+  else if (id === PACKAGE_PAGES.sources)
+    page = <SourcesPage view={view} texts={texts} head={head} />;
+  else if (id === PACKAGE_PAGES.history)
+    page = <HistoryPage view={view} texts={texts} head={head} hrefOf={props.hrefOf} />;
+  else if (id === PACKAGE_PAGES.upload) page = <UploadPage view={view} texts={texts} head={head} />;
+  else if (id && !isPackagePage(id))
+    page = <PackageDetail key={id} view={view} texts={texts} id={id} />;
+  else page = <StartPage view={view} texts={texts} head={head} />;
+  return (
+    <div className="ba-wb-page ba-pk">
+      {view.error && <Notice tone="bad">{view.error}</Notice>}
+      {page}
+      {!view.plan && !view.result && !view.answer && !view.failed && (
+        <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>
+      )}
+    </div>
+  );
+}
+
+type Head = (title: string, lead?: ReactNode) => ReactNode;
+
+function StartPage({ view, texts, head }: { view: PackagesView; texts: Texts; head: Head }) {
+  const t = texts.t;
+  const a = view.answer;
+  const notice = a?.updates;
+  return (
+    <>
+      {head(t("workbench.packages.title"), <p>{t("workbench.packages.lead")}</p>)}
+      {notice && (
+        <Notice tone="warn">
+          {t("workbench.packages.daily-found", {
+            count: notice.updates.length,
+            time: dateTime(notice.checked, texts.language),
+          })}
+        </Notice>
+      )}
+      {a && (
+        <Facts
+          rows={[
+            { label: t("workbench.packages.installed-count"), value: String(a.installed.length) },
+            {
+              label: t("workbench.packages.with-code"),
+              value: String(a.installed.filter((p) => p.code).length),
+            },
+          ]}
+        />
+      )}
+      {a?.settings && (
+        <section aria-labelledby="pk-daily">
+          <SectionTitle id="pk-daily">{t("workbench.packages.daily")}</SectionTitle>
+          <label className="ba-pk-check">
+            <input
+              type="checkbox"
+              checked={a.settings.daily}
+              disabled={view.busy === "daily"}
+              onChange={(e) => {
+                void view.setDaily(e.currentTarget.checked);
+              }}
+            />{" "}
+            {t("workbench.packages.daily-switch")}
+          </label>
+          <p className="ba-pk__quiet">{t("workbench.packages.daily-lead")}</p>
+        </section>
+      )}
+      <p className="ba-pk__quiet">{t("workbench.packages.pick")}</p>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------------------------ one package
+
+const ORIGIN_TONE: Record<string, Tone> = {
+  project: "good",
+  provider: "info",
+  file: "good",
+  unsigned: "warn",
+  unchecked: "warn",
+  invalid: "bad",
+};
+
+function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; id: string }) {
+  const t = texts.t;
+  const lang = texts.language;
+  const rows = useRows(view, lang);
+  const row = rows.find((r) => r.id === id);
+  const [item, setItem] = useState<PackageItemAnswer | null>(null);
+  const [itemFailed, setItemFailed] = useState(false);
+  const [readme, setReadme] = useState(false);
+  const [older, setOlder] = useState(false);
+  const ids = useId();
+  const { call } = view;
+  const installed = row?.installed ?? item?.installed ?? null;
+
+  const load = useCallback(async () => {
+    try {
+      setItem(await call<PackageItemAnswer>(`/item/${encodeURIComponent(id)}`));
+    } catch {
+      setItemFailed(true);
+    }
+  }, [call, id]);
+  useEffect(() => {
+    void load();
+  }, [load, view.answer]);
+
+  const offered = row?.offered ?? null;
+  const entry = offered?.entry ?? null;
+  const current: CatalogueVersion | undefined =
+    entry?.versions.find((v) => v.version === entry.current) ?? entry?.versions[0];
+  const name = row?.name ?? installed?.name ?? id;
+  const description = row?.description ?? "";
+
+  if (!row && !installed && item)
+    return (
+      <>
+        <PageHead title={id} texts={texts} />
+        <p className="ba-pk__quiet">{t("workbench.packages.unknown")}</p>
+      </>
+    );
+
+  const publisher = installed?.publisher ?? entry?.publisher ?? null;
+  const checked = installed ? installed.publisherChecked : offered?.official === true;
+  const facts = [
+    {
+      label: t("workbench.packages.fact.version"),
+      value: installed ? (
+        <>
+          {installed.version}
+          {row?.newer && (
+            <>
+              {" "}
+              <Tag tone="warn" small>
+                {t("workbench.packages.tag.newer", { version: row.newer.available })}
+              </Tag>
+            </>
+          )}
+        </>
+      ) : (
+        (current?.version ?? "")
+      ),
+    },
+    {
+      label: t("workbench.packages.fact.publisher"),
+      value: publisher ? (
+        <>
+          <code>{publisher}</code>{" "}
+          {!checked && (
+            <span className="ba-pk__quiet">{t("workbench.packages.publisher-unchecked")}</span>
+          )}
+        </>
+      ) : (
+        t("workbench.packages.publisher-none")
+      ),
+    },
+    ...(installed
+      ? [
+          { label: t("workbench.packages.fact.origin"), value: originText(installed, texts) },
+          {
+            label: t("workbench.packages.fact.installed"),
+            value: t("workbench.packages.installed-by", {
+              date: date(installed.installed, lang),
+              by: installed.by,
+            }),
+          },
+          ...(installed.updated !== installed.installed
+            ? [
+                {
+                  label: t("workbench.packages.fact.updated"),
+                  value: date(installed.updated, lang),
+                },
+              ]
+            : []),
+        ]
+      : []),
+    ...(entry
+      ? [
+          { label: t("workbench.packages.fact.licence"), value: entry.licence },
+          {
+            label: t("workbench.packages.fact.author"),
+            value: entry.author.github ? (
+              <a
+                href={`https://github.com/${entry.author.github}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {entry.author.name}
+              </a>
+            ) : (
+              entry.author.name
+            ),
+          },
+        ]
+      : []),
+    ...(current
+      ? [{ label: t("workbench.packages.fact.size"), value: size(current.size, lang) }]
+      : []),
+    {
+      label: t("workbench.packages.fact.code"),
+      value: installed?.code
+        ? t(
+            installed.code.network.length || installed.code.addresses.length
+              ? "workbench.packages.code.network"
+              : "workbench.packages.code.local",
+          )
+        : current?.code
+          ? t(`workbench.packages.code.${current.level ?? "local"}`)
+          : t("workbench.packages.code.templates"),
+    },
+  ];
+  const dependencies = Object.entries(installed?.dependencies ?? current?.dependencies ?? {});
+
+  return (
+    <>
+      <PageHead title={name} over={t("workbench.packages.title")} texts={texts}>
+        {description && <p>{description}</p>}
+      </PageHead>
+      <ButtonRow>
+        {!installed && current && offered && (
+          <Button
+            kind="primary"
+            busy={view.busy === "plan"}
+            onClick={() => {
+              void view.planInstall([{ id, source: offered.source }]);
+            }}
+          >
+            {t("workbench.packages.install")}
+          </Button>
+        )}
+        {installed && row?.newer && (
+          <Button
+            kind="primary"
+            busy={view.busy === "plan"}
+            onClick={() => {
+              const n = row.newer;
+              if (n) void view.planInstall([{ id: n.id, version: n.available, source: n.source }]);
+            }}
+          >
+            {t("workbench.packages.update-to", { version: row.newer.available })}
+          </Button>
+        )}
+        {installed && (
+          <Button
+            kind="danger"
+            busy={view.busy === "plan"}
+            onClick={() => {
+              void view.planRemove([id]);
+            }}
+          >
+            {t("workbench.packages.remove")}
+          </Button>
+        )}
+      </ButtonRow>
+      <Facts rows={facts} />
+      {current && Object.keys(current.contents).length > 0 && (
+        <section aria-labelledby="pk-contents">
+          <SectionTitle id="pk-contents">{t("workbench.packages.contents")}</SectionTitle>
+          <ul className="ba-pk-contents">
+            {Object.entries(current.contents).map(([kind, named]) => (
+              <li key={kind}>
+                <strong>{kindName(kind, texts)}</strong>: {named.map((n) => n.name).join(", ")}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {dependencies.length > 0 && (
+        <section aria-labelledby="pk-needs">
+          <SectionTitle id="pk-needs">{t("workbench.packages.needs")}</SectionTitle>
+          <ul className="ba-pk-contents">
+            {dependencies.map(([dep, range]) => (
+              <li key={dep}>
+                <code>{dep}</code> {range}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {installed?.code && <CodeRights texts={texts} code={installed.code} />}
+      {current?.readme && (
+        <section>
+          <Disclosure
+            open={readme}
+            onToggle={() => {
+              setReadme(!readme);
+            }}
+            controls={`${ids}-readme`}
+            framed
+          >
+            {t("workbench.packages.readme")}
+          </Disclosure>
+          {readme && (
+            <div id={`${ids}-readme`}>
+              <pre className="ba-pk-text">{current.readme}</pre>
+              {current.changelog && (
+                <>
+                  <h3>{t("workbench.packages.changelog")}</h3>
+                  <pre className="ba-pk-text">{current.changelog}</pre>
+                </>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+      {entry && entry.versions.length > 1 && (
+        <section>
+          <Disclosure
+            open={older}
+            onToggle={() => {
+              setOlder(!older);
+            }}
+            controls={`${ids}-versions`}
+            framed
+          >
+            {t("workbench.packages.versions", { count: entry.versions.length })}
+          </Disclosure>
+          {older && (
+            <div id={`${ids}-versions`}>
+              <ul className="ba-pk-versions">
+                {entry.versions.map((v) => (
+                  <li key={v.version}>
+                    <strong>{v.version}</strong> · {date(v.published, lang)} ·{" "}
+                    {t("workbench.packages.needs-app", { range: v.app })}
+                    {offered && v.version !== installed?.version && (
+                      <>
+                        {" "}
+                        <Button
+                          small
+                          kind="link"
+                          onClick={() => {
+                            void view.planInstall([
+                              { id, version: v.version, source: offered.source },
+                            ]);
+                          }}
+                        >
+                          {t("workbench.packages.install-version", { version: v.version })}
+                        </Button>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+      {itemFailed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>}
+      {item?.state && <CodeState view={view} texts={texts} id={id} item={item} reload={load} />}
+      {item && item.data.length > 0 && (
+        <StoredData view={view} texts={texts} id={id} item={item} reload={load} setItem={setItem} />
+      )}
+      {item && item.history.length > 0 && (
+        <section aria-labelledby="pk-history">
+          <SectionTitle id="pk-history">{t("workbench.packages.page.history")}</SectionTitle>
+          <HistoryList texts={texts} entries={item.history} />
+        </section>
+      )}
+    </>
+  );
+}
+
+function originText(p: InstalledPackage, texts: Texts): ReactNode {
+  const t = texts.t;
+  if (p.origin.kind === "catalogue")
+    return t("workbench.packages.origin.catalogue", { host: new URL(p.origin.url).host });
+  return t(`workbench.packages.origin.${p.origin.kind}`);
+}
+
+const kindName = (kind: string, texts: Texts) =>
+  texts.has(`workbench.packages.kind.${kind}`) ? texts.t(`workbench.packages.kind.${kind}`) : kind;
+
+function CodeRights({
+  texts,
+  code,
+}: {
+  texts: Texts;
+  code: NonNullable<InstalledPackage["code"]>;
+}) {
+  const t = texts.t;
+  const lines = [
+    ...code.rights.map((r) => t("workbench.packages.right.right", { name: r })),
+    ...code.network.map((n) => t("workbench.packages.right.network", { name: n })),
+    ...code.addresses.map((n) => t("workbench.packages.right.address", { name: n })),
+    ...code.events.map((n) => t("workbench.packages.right.event", { name: n })),
+    ...(code.actions ? [t("workbench.packages.right.actions")] : []),
+  ];
+  return (
+    <section aria-labelledby="pk-rights">
+      <SectionTitle id="pk-rights">{t("workbench.packages.rights")}</SectionTitle>
+      {lines.length ? (
+        <ul className="ba-pk-contents">
+          {lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="ba-pk__quiet">{t("workbench.packages.rights-none")}</p>
+      )}
+    </section>
+  );
+}
+
+/** What the code of a package did: state, counts, its last lines, and its actions (#58). */
+function CodeState({
+  view,
+  texts,
+  id,
+  item,
+  reload,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  item: PackageItemAnswer;
+  reload: () => Promise<void>;
+}) {
+  const t = texts.t;
+  const ids = useId();
+  const state = item.state;
+  const [action, setAction] = useState("");
+  const [data, setData] = useState("");
+  const [result, setResult] = useState<CallResult | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  if (!state) return null;
+  const actions = item.installed?.code?.actions === true;
+
+  const start = async () => {
+    setProblem(null);
+    let parsed: unknown = {};
+    if (data.trim()) {
+      try {
+        parsed = JSON.parse(data);
+      } catch {
+        setProblem(t("workbench.packages.action-json"));
+        return;
+      }
+    }
+    setRunning(true);
+    try {
+      setResult(
+        await view.call<CallResult>(`/item/${encodeURIComponent(id)}/action`, {
+          method: "POST",
+          body: JSON.stringify({ action, data: parsed }),
+        }),
+      );
+      await reload();
+    } catch (e) {
+      setProblem((e as Error).message);
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby="pk-run">
+      <SectionTitle id="pk-run">{t("workbench.packages.run")}</SectionTitle>
+      {state.error && <Notice tone="bad">{state.error}</Notice>}
+      <Facts
+        rows={[
+          {
+            label: t("workbench.packages.run.state"),
+            value: (
+              <Tag tone={state.loaded ? "good" : "bad"} small>
+                {t(
+                  state.loaded ? "workbench.packages.run.loaded" : "workbench.packages.run.stopped",
+                )}
+              </Tag>
+            ),
+          },
+          {
+            label: t("workbench.packages.run.account"),
+            value: state.account ? <code>{state.account.name ?? state.account.id}</code> : "–",
+          },
+          {
+            label: t("workbench.packages.run.calls"),
+            value: t("workbench.packages.run.calls-value", {
+              calls: state.calls,
+              failures: state.failures,
+            }),
+          },
+          ...(state.lastCall
+            ? [
+                {
+                  label: t("workbench.packages.run.last"),
+                  value: dateTime(state.lastCall, texts.language),
+                },
+              ]
+            : []),
+        ]}
+      />
+      {actions && (
+        <form
+          className="ba-pk-action"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void start();
+          }}
+        >
+          <label htmlFor={`${ids}-action`}>{t("workbench.packages.action")}</label>
+          <input
+            id={`${ids}-action`}
+            value={action}
+            required
+            onChange={(e) => {
+              setAction(e.currentTarget.value);
+            }}
+          />
+          <label htmlFor={`${ids}-data`}>{t("workbench.packages.action-data")}</label>
+          <textarea
+            id={`${ids}-data`}
+            rows={3}
+            value={data}
+            placeholder="{}"
+            onChange={(e) => {
+              setData(e.currentTarget.value);
+            }}
+          />
+          <div>
+            <Button type="submit" small busy={running} disabled={!action.trim()}>
+              {t("workbench.packages.action-start")}
+            </Button>
+          </div>
+          {problem && <Notice tone="bad">{problem}</Notice>}
+          {result && (
+            <Notice tone={result.ok ? "good" : "bad"}>
+              {result.ok
+                ? t("workbench.packages.action-done", { ms: result.ms })
+                : t("workbench.packages.action-failed", { error: result.error ?? "" })}
+            </Notice>
+          )}
+          {result?.result && <pre className="ba-pk-text">{result.result}</pre>}
+        </form>
+      )}
+      {state.history.length > 0 ? (
+        <ol className="ba-pk-lines" aria-label={t("workbench.packages.run.lines")}>
+          {[...state.history].reverse().map((line, i) => (
+            <li
+              key={`${line.at}-${i}`}
+              data-kind={line.kind}
+              data-ok={line.ok === false ? "no" : undefined}
+            >
+              <time dateTime={line.at}>{new Date(line.at).toLocaleTimeString(texts.language)}</time>{" "}
+              {line.text}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="ba-pk__quiet">{t("workbench.packages.run.no-lines")}</p>
+      )}
+    </section>
+  );
+}
+
+/** What the code of a package stored for itself, and "Delete stored data" (#58). */
+function StoredData({
+  view,
+  texts,
+  id,
+  item,
+  setItem,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  item: PackageItemAnswer;
+  reload: () => Promise<void>;
+  setItem: (item: PackageItemAnswer) => void;
+}) {
+  const t = texts.t;
+  const [sure, setSure] = useState(false);
+  const total = item.data.reduce((n, d) => n + d.size, 0);
+  return (
+    <section aria-labelledby="pk-data">
+      <SectionTitle id="pk-data">{t("workbench.packages.data")}</SectionTitle>
+      <p className="ba-pk__quiet">
+        {t("workbench.packages.data-lead", {
+          count: item.data.length,
+          size: size(total, texts.language),
+        })}
+      </p>
+      <dl className="ba-pk-data">
+        {item.data.map((d) => (
+          <div key={d.key}>
+            <dt>
+              <code>{d.key}</code> · {size(d.size, texts.language)}
+            </dt>
+            <dd>{d.preview ?? t("workbench.packages.data-binary")}</dd>
+          </div>
+        ))}
+      </dl>
+      {sure ? (
+        <>
+          <Notice tone="warn">{t("workbench.packages.data-sure")}</Notice>
+          <ButtonRow>
+            <Button
+              small
+              kind="danger"
+              onClick={() => {
+                void view
+                  .call<PackageItemAnswer>(`/item/${encodeURIComponent(id)}/data`, {
+                    method: "DELETE",
+                  })
+                  .then(setItem)
+                  .finally(() => {
+                    setSure(false);
+                  });
+              }}
+            >
+              {t("workbench.packages.data-delete")}
+            </Button>
+            <Button
+              small
+              onClick={() => {
+                setSure(false);
+              }}
+            >
+              {t("workbench.packages.cancel")}
+            </Button>
+          </ButtonRow>
+        </>
+      ) : (
+        <Button
+          small
+          kind="danger"
+          onClick={() => {
+            setSure(true);
+          }}
+        >
+          {t("workbench.packages.data-delete")}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------ preview
+
+function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; plan: Plan }) {
+  const t = texts.t;
+  const lang = texts.language;
+  const needed = confirmationsOf(plan);
+  const [given, setGiven] = useState<Record<string, boolean>>({});
+  const [keepData, setKeepData] = useState(true);
+  const ready = plan.problems.length === 0 && needed.every((k) => given[k] === true);
+  const updating = plan.kind === "install" && plan.items.every((i) => i.action !== "install");
+  const title =
+    plan.kind === "remove"
+      ? t("workbench.packages.preview.remove")
+      : updating
+        ? t("workbench.packages.preview.update")
+        : t("workbench.packages.preview.install");
+
+  return (
+    <>
+      <PageHead title={title} over={t("workbench.packages.title")} texts={texts}>
+        <p>
+          {plan.kind === "remove"
+            ? t("workbench.packages.preview.remove-lead")
+            : t("workbench.packages.preview.lead", {
+                count: plan.items.length,
+                size: size(plan.size, lang),
+              })}
+        </p>
+      </PageHead>
+      {plan.problems.map((p) => (
+        <Notice key={p} tone="bad">
+          {p}
+        </Notice>
+      ))}
+      {plan.kind === "install"
+        ? plan.items.map((item) => (
+            <section key={item.id} className="ba-pk-item" aria-label={item.name}>
+              <h2 className="ba-pk-item__title">
+                {localName(item, lang).name}{" "}
+                <Tag small tone={item.action === "install" ? "info" : "warn"}>
+                  {item.installed
+                    ? t("workbench.packages.preview.from-to", {
+                        from: item.installed,
+                        to: item.version,
+                      })
+                    : item.version}
+                </Tag>{" "}
+                {!item.chosen && (
+                  <Tag small tone="muted">
+                    {t("workbench.packages.comes-along")}
+                  </Tag>
+                )}
+              </h2>
+              <Facts
+                rows={[
+                  {
+                    label: t("workbench.packages.fact.origin"),
+                    value: (
+                      <Tag small tone={ORIGIN_TONE[item.check.kind] ?? "muted"}>
+                        {t(`workbench.packages.check.${item.check.kind}`)}
+                      </Tag>
+                    ),
+                  },
+                  {
+                    label: t("workbench.packages.fact.publisher"),
+                    value: item.publisher ? (
+                      <>
+                        <code>{item.publisher}</code>{" "}
+                        {!item.publisherChecked && (
+                          <span className="ba-pk__quiet">
+                            {t("workbench.packages.publisher-unchecked")}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      t("workbench.packages.publisher-none")
+                    ),
+                  },
+                  { label: t("workbench.packages.fact.licence"), value: item.licence },
+                  { label: t("workbench.packages.fact.size"), value: size(item.size, lang) },
+                ]}
+              />
+              {item.contents.length > 0 && (
+                <ul className="ba-pk-contents">
+                  {item.contents.map((c) => (
+                    <li key={c.kind}>
+                      <strong>
+                        {texts.has(`workbench.packages.kind.${c.kind}`)
+                          ? kindName(c.kind, texts)
+                          : c.label}
+                      </strong>
+                      {c.added.length > 0 &&
+                        ` · ${t("workbench.packages.preview.added")}: ${c.added.join(", ")}`}
+                      {c.changed.length > 0 &&
+                        ` · ${t("workbench.packages.preview.changed")}: ${c.changed.join(", ")}`}
+                      {c.removed.length > 0 &&
+                        ` · ${t("workbench.packages.preview.removed")}: ${c.removed.join(", ")}`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {item.code && (
+                <>
+                  <h3 className="ba-pk-item__sub">
+                    {t("workbench.packages.rights")}{" "}
+                    <Tag small tone={item.code.level === "network" ? "warn" : "info"}>
+                      {t(`workbench.packages.code.${item.code.level}`)}
+                    </Tag>
+                  </h3>
+                  <ul className="ba-pk-contents">
+                    {item.code.rights.map((r) => (
+                      <li key={`${r.kind}-${r.key}`}>
+                        {r.text}{" "}
+                        {r.new && (
+                          <Tag small tone="warn">
+                            {t("workbench.packages.preview.new")}
+                          </Tag>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {item.dependencies.length > 0 && (
+                <p className="ba-pk__quiet">
+                  {t("workbench.packages.needs")}:{" "}
+                  {item.dependencies
+                    .map((d) => `${d.id} ${d.range}${d.installed ? ` (${d.installed})` : ""}`)
+                    .join(", ")}
+                </p>
+              )}
+              {item.notes.map((n) => (
+                <Notice key={n} tone="info">
+                  {n}
+                </Notice>
+              ))}
+            </section>
+          ))
+        : plan.items.map((item) => (
+            <section key={item.id} className="ba-pk-item" aria-label={item.name}>
+              <h2 className="ba-pk-item__title">
+                {item.name} <Tag small>{item.version}</Tag>
+              </h2>
+              {item.dependents.length > 0 && (
+                <Notice tone="bad">
+                  {t("workbench.packages.preview.needed-by", { ids: item.dependents.join(", ") })}
+                </Notice>
+              )}
+              <ul className="ba-pk-contents">
+                {item.contents.map((c) => (
+                  <li key={c.kind}>
+                    <strong>
+                      {texts.has(`workbench.packages.kind.${c.kind}`)
+                        ? kindName(c.kind, texts)
+                        : c.label}
+                    </strong>
+                    {c.removed.length > 0 &&
+                      ` · ${t("workbench.packages.preview.goes")}: ${c.removed.join(", ")}`}
+                    {c.kept.length > 0 &&
+                      ` · ${t("workbench.packages.preview.stays")}: ${c.kept.join(", ")}`}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+      {plan.kind === "remove" && (
+        <label className="ba-pk-check">
+          <input
+            type="checkbox"
+            checked={keepData}
+            onChange={(e) => {
+              setKeepData(e.currentTarget.checked);
+            }}
+          />{" "}
+          {t("workbench.packages.preview.keep-data")}
+        </label>
+      )}
+      {needed.length > 0 && plan.kind === "install" && (
+        <fieldset className="ba-pk-confirm">
+          <legend>{t("workbench.packages.preview.confirm")}</legend>
+          {needed.map((k) => (
+            <label key={k} className="ba-pk-check">
+              <input
+                type="checkbox"
+                checked={given[k] === true}
+                onChange={(e) => {
+                  setGiven({ ...given, [k]: e.currentTarget.checked });
+                }}
+              />{" "}
+              {t(`workbench.packages.confirm.${k}`, { ids: plan.confirm[k].join(", ") })}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <ButtonRow>
+        <Button
+          kind={plan.kind === "remove" ? "danger" : "primary"}
+          disabled={!ready}
+          busy={view.busy === "run"}
+          busyText={t("workbench.packages.running")}
+          onClick={() => {
+            void view.run(
+              plan.kind === "remove"
+                ? { keepData }
+                : {
+                    origin: given.origin === true,
+                    rights: given.rights === true,
+                    publisher: given.publisher === true,
+                  },
+            );
+          }}
+        >
+          {plan.kind === "remove"
+            ? t("workbench.packages.remove")
+            : updating
+              ? t("workbench.packages.update")
+              : t("workbench.packages.install")}
+        </Button>
+        <Button onClick={view.closePlan}>{t("workbench.packages.cancel")}</Button>
+      </ButtonRow>
+    </>
+  );
+}
+
+function RunSummary({
+  view,
+  texts,
+  result,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  result: RunResult;
+}) {
+  const t = texts.t;
+  const counts = resultCounts(result);
+  return (
+    <>
+      <PageHead
+        title={t("workbench.packages.done")}
+        over={t("workbench.packages.title")}
+        texts={texts}
+      >
+        <p role="status">{t("workbench.packages.done-lead", counts)}</p>
+      </PageHead>
+      <ul className="ba-pk-result">
+        {result.packages.map((p) => (
+          <li key={p.id}>
+            <Tag small tone={p.ok ? "good" : p.skipped ? "muted" : "bad"}>
+              {t(
+                p.ok
+                  ? "workbench.packages.result.ok"
+                  : p.skipped
+                    ? "workbench.packages.result.skipped"
+                    : "workbench.packages.result.failed",
+              )}
+            </Tag>{" "}
+            {p.name}
+            {p.version ? ` ${p.version}` : ""}
+            {p.message && <span className="ba-pk__quiet"> · {p.message}</span>}
+          </li>
+        ))}
+      </ul>
+      <Button onClick={view.closePlan}>{t("workbench.packages.close")}</Button>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------------------------ further pages
+
+function SourcesPage({ view, texts, head }: { view: PackagesView; texts: Texts; head: Head }) {
+  const t = texts.t;
+  const ids = useId();
+  const [sources, setSources] = useState<Source[] | null>(null);
+  const [url, setUrl] = useState("");
+  const [fingerprint, setFingerprint] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const { call } = view;
+  const load = useCallback(async () => {
+    try {
+      setSources(await call<Source[]>("/sources"));
+    } catch (e) {
+      setProblem((e as Error).message);
+    }
+  }, [call]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const change = async (init: RequestInit, path = "/sources") => {
+    setProblem(null);
+    try {
+      setSources(await call<Source[]>(path, init));
+      return true;
+    } catch (e) {
+      setProblem((e as Error).message);
+      return false;
+    }
+  };
+  return (
+    <>
+      {head(t("workbench.packages.page.sources"), <p>{t("workbench.packages.sources-lead")}</p>)}
+      {problem && <Notice tone="bad">{problem}</Notice>}
+      {sources && (
+        <ul className="ba-pk-sources">
+          {sources.map((s) => (
+            <li key={s.url}>
+              <div className="ba-pk-sources__head">
+                <code>{s.url}</code>{" "}
+                {s.official ? (
+                  <Tag small tone="good">
+                    {t("workbench.packages.source.official")}
+                  </Tag>
+                ) : (
+                  <Tag small tone={s.active ? "info" : "muted"}>
+                    {t(s.active ? "workbench.packages.source.on" : "workbench.packages.source.off")}
+                  </Tag>
+                )}
+              </div>
+              {s.fingerprint && (
+                <p className="ba-pk__quiet">
+                  {t("workbench.packages.source.key", { fingerprint: s.fingerprint })}
+                </p>
+              )}
+              {s.locked && (
+                <Notice tone="bad">
+                  {t("workbench.packages.source.locked", { fingerprint: s.locked.fingerprint })}{" "}
+                  <Button
+                    small
+                    onClick={() => {
+                      void change(
+                        {
+                          method: "POST",
+                          body: JSON.stringify({ url: s.url, fingerprint: s.locked?.fingerprint }),
+                        },
+                        "/sources/key",
+                      );
+                    }}
+                  >
+                    {t("workbench.packages.source.confirm-key")}
+                  </Button>
+                </Notice>
+              )}
+              {!s.official && (
+                <ButtonRow>
+                  <Button
+                    small
+                    onClick={() => {
+                      void change({
+                        method: "PATCH",
+                        body: JSON.stringify({ url: s.url, active: !s.active }),
+                      });
+                    }}
+                  >
+                    {t(
+                      s.active
+                        ? "workbench.packages.source.switch-off"
+                        : "workbench.packages.source.switch-on",
+                    )}
+                  </Button>
+                  <Button
+                    small
+                    kind="danger"
+                    onClick={() => {
+                      void change(
+                        { method: "DELETE" },
+                        `/sources?url=${encodeURIComponent(s.url)}`,
+                      );
+                    }}
+                  >
+                    {t("workbench.packages.source.remove")}
+                  </Button>
+                </ButtonRow>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="ba-pk-add"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void change({
+            method: "POST",
+            body: JSON.stringify({ url, ...(fingerprint.trim() ? { fingerprint } : {}) }),
+          }).then((ok) => {
+            if (ok) {
+              setUrl("");
+              setFingerprint("");
+            }
+          });
+        }}
+      >
+        <SectionTitle id={`${ids}-add`}>{t("workbench.packages.source.add")}</SectionTitle>
+        <label htmlFor={`${ids}-url`}>{t("workbench.packages.source.url")}</label>
+        <input
+          id={`${ids}-url`}
+          type="url"
+          required
+          placeholder="https://"
+          value={url}
+          onChange={(e) => {
+            setUrl(e.currentTarget.value);
+          }}
+        />
+        <label htmlFor={`${ids}-fingerprint`}>{t("workbench.packages.source.fingerprint")}</label>
+        <input
+          id={`${ids}-fingerprint`}
+          value={fingerprint}
+          onChange={(e) => {
+            setFingerprint(e.currentTarget.value);
+          }}
+        />
+        <p className="ba-pk__quiet">{t("workbench.packages.source.fingerprint-lead")}</p>
+        <div>
+          <Button type="submit" small>
+            {t("workbench.packages.source.add-button")}
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+function HistoryList({ texts, entries }: { texts: Texts; entries: readonly HistoryEntry[] }) {
+  const t = texts.t;
+  return (
+    <ol className="ba-pk-history">
+      {entries.map((h, i) => (
+        <li key={`${h.at}-${h.id}-${i}`}>
+          <time dateTime={h.at}>{dateTime(h.at, texts.language)}</time> ·{" "}
+          {t(`workbench.packages.history.${h.action}`, {
+            name: h.name,
+            from: h.from ?? "",
+            to: h.to ?? "",
+          })}{" "}
+          · <span className="ba-pk__quiet">{h.by}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function HistoryPage({
+  view,
+  texts,
+  head,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  head: Head;
+  hrefOf: (id: string) => string;
+}) {
+  const t = texts.t;
+  const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const { call } = view;
+  useEffect(() => {
+    call<HistoryEntry[]>("/history").then(setEntries, () => {
+      setFailed(true);
+    });
+  }, [call, view.answer]);
+  return (
+    <>
+      {head(t("workbench.packages.page.history"), <p>{t("workbench.packages.history-lead")}</p>)}
+      {failed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>}
+      {entries && entries.length === 0 && (
+        <p className="ba-pk__quiet">{t("workbench.packages.history-none")}</p>
+      )}
+      {entries && entries.length > 0 && <HistoryList texts={texts} entries={entries} />}
+    </>
+  );
+}
+
+function UploadPage({ view, texts, head }: { view: PackagesView; texts: Texts; head: Head }) {
+  const t = texts.t;
+  const ids = useId();
+  const [file, setFile] = useState<File | null>(null);
+  return (
+    <>
+      {head(t("workbench.packages.page.upload"), <p>{t("workbench.packages.upload-lead")}</p>)}
+      <form
+        className="ba-pk-add"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (file) void view.planUpload(file);
+        }}
+      >
+        <label htmlFor={`${ids}-file`}>{t("workbench.packages.upload-file")}</label>
+        <input
+          id={`${ids}-file`}
+          type="file"
+          accept=".zip,application/zip"
+          onChange={(e) => {
+            setFile(e.currentTarget.files?.[0] ?? null);
+          }}
+        />
+        <p className="ba-pk__quiet">{t("workbench.packages.upload-hint")}</p>
+        <div>
+          <Button
+            type="submit"
+            kind="primary"
+            disabled={!file}
+            busy={view.busy === "upload"}
+            busyText={t("workbench.packages.checking")}
+          >
+            {t("workbench.packages.upload-check")}
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}

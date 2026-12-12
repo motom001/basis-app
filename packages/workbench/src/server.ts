@@ -235,3 +235,10 @@ export {
   type DiscoverState,
 } from "./discover/discover.js";
 export { DEMO_ANCHORS, DEMO_APP_TOURS, DEMO_APP_TIPS, DEMO_PACKAGE } from "./discover/demo.js";
+export {
+  createPackagesServer,
+  UPLOAD_MAX,
+  type PackagesServer,
+  type PackagesServerOptions,
+} from "./packages/server.js";
+export type { PackagesAnswer, PackageItemAnswer, StoredDataEntry } from "./packages/packages.js";

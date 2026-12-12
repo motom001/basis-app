@@ -1,0 +1,236 @@
+/* Packages (PackagesPage.tsx, #54 to #58). Load after @basis-app/workbench/workbench.css. */
+.ba-pk {
+  padding-bottom: 32px;
+}
+
+.ba-pk section {
+  margin-top: 24px;
+}
+
+.ba-pk h3 {
+  margin: 12px 0 4px;
+  font-size: 1rem;
+}
+
+.ba-pk code,
+.ba-pk-list code {
+  font-family: var(--ba-mono);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.ba-pk__quiet {
+  margin: 6px 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.ba-pk__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ba-pk-list__title {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.ba-pk-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0 8px;
+  padding: 3px;
+  border-radius: var(--ba-radius);
+  background: var(--ba-sunken);
+}
+
+.ba-pk-tabs__tab {
+  flex: 1;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--ba-radius);
+  background: transparent;
+  color: var(--ba-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.ba-pk-tabs__tab[aria-pressed="true"] {
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  font-weight: 600;
+}
+
+.ba-pk-tabs__count {
+  color: var(--ba-muted);
+  font-weight: 400;
+}
+
+.ba-pk-filter {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.ba-pk-filter input,
+.ba-pk-filter select,
+.ba-pk-add input,
+.ba-pk-action input,
+.ba-pk-action textarea {
+  min-width: 0;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+}
+
+.ba-pk-action textarea {
+  font-family: var(--ba-mono);
+}
+
+.ba-pk-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ba-line);
+  font-size: 0.9rem;
+}
+
+.ba-pk-more a {
+  color: var(--ba-accent);
+}
+
+.ba-pk-more a[aria-current="page"] {
+  font-weight: 600;
+}
+
+.ba-pk-contents,
+.ba-pk-versions,
+.ba-pk-result,
+.ba-pk-history,
+.ba-pk-sources {
+  margin: 6px 0;
+  padding-left: 1.2em;
+}
+
+.ba-pk-contents li,
+.ba-pk-versions li,
+.ba-pk-result li,
+.ba-pk-history li {
+  margin: 3px 0;
+}
+
+.ba-pk-sources {
+  padding: 0;
+  list-style: none;
+}
+
+.ba-pk-sources > li {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-pk-text {
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: var(--ba-radius);
+  background: var(--ba-sunken);
+  font-family: var(--ba-mono);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+}
+
+.ba-pk-item {
+  padding: 12px 14px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-pk-item + .ba-pk-item {
+  margin-top: 12px;
+}
+
+.ba-pk-item__title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.ba-pk-item__sub {
+  font-size: 0.95rem;
+}
+
+.ba-pk-check {
+  display: block;
+  margin: 8px 0;
+}
+
+.ba-pk-confirm {
+  margin: 16px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ba-warn);
+  border-radius: var(--ba-radius);
+}
+
+.ba-pk-confirm legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.ba-pk-add,
+.ba-pk-action {
+  display: grid;
+  gap: 6px;
+  max-width: 34rem;
+  margin-top: 16px;
+}
+
+.ba-pk-lines {
+  max-height: 280px;
+  overflow: auto;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--ba-radius);
+  background: var(--ba-sunken);
+  font-family: var(--ba-mono);
+  font-size: 0.82rem;
+  list-style: none;
+}
+
+.ba-pk-lines time {
+  color: var(--ba-muted);
+}
+
+.ba-pk-lines li[data-ok="no"] {
+  color: var(--ba-bad);
+}
+
+.ba-pk-data {
+  margin: 6px 0 10px;
+}
+
+.ba-pk-data > div {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-pk-data dd {
+  margin: 2px 0 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}

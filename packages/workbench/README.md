@@ -442,6 +442,36 @@ useFirstVisit(discover, location.pathname);
 | ![The tour player](../../docs/screenshots/workbench/tour-player-de.png) | ![Tip of the day on the phone](../../docs/screenshots/workbench/tip-of-the-day-phone-en.png) |
 | ![Discover](../../docs/screenshots/workbench/discover-de.png)           |                                                                                              |
 
+## Packages (#54 to #58)
+
+The pages of the package manager of `@basis-app/packages`: in the middle what is installed and, after "Fetch catalogue", what the catalogues offer, with search, categories and "for the start"; on the right one package (version, publisher checked or not, origin, contents, what its code may do, older versions, description and changes), its code at work (state, service account, calls, last lines, actions to start) and its stored data. Every step opens a preview first: contents per kind, rights of the code with the new ones marked, dependencies that come along, size; it runs only after the confirmations it asks for. "Search for new versions" and "Update all (n)" make one shared preview; one failure does not stop the others. Beside the list: upload a package or bundle file (for an app without internet), further catalogues with their keys, and the history. Nothing is fetched from a catalogue without a click; the daily search is off by default.
+
+```ts
+// server: every check stays in the package manager, this only routes
+import { createPackagesServer } from "@basis-app/workbench/server";
+const packages = createPackagesServer({
+  manager,
+  catalogues,
+  updates,
+  runner,
+  store,
+  actor: (r) => who(r),
+});
+// rules: [...packages.rules]; count of the area: packages.counter()
+
+// browser (load @basis-app/workbench/packages.css)
+import { usePackages, PackageList, PackagePage } from "@basis-app/workbench";
+const view = usePackages({ visible: area === "packages" });
+// list: <PackageList view={view} texts={texts} current={id} hrefOf={(x) => areas.href("packages", x)} />
+// page: <PackagePage view={view} texts={texts} id={id} hrefOf={(x) => areas.href("packages", x)} />
+```
+
+`@basis-app/packages` is an optional peer: only types come from it.
+
+| One package                                                   | Preview of "Update all"                                              | Phone                                                                                      |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| ![Packages](../../docs/screenshots/workbench/packages-de.png) | ![Preview](../../docs/screenshots/workbench/packages-preview-de.png) | ![Available packages on the phone](../../docs/screenshots/workbench/packages-phone-en.png) |
+
 ## Developer mode: timing (#76)
 
 A switch for the own account (My account → Display, #75) shows a panel at the bottom right: for every page and every request where the time went, from waiting in the browser, the line and the server phases (waiting, rights, store queries with their count, processing, JSON) to transfer, parsing and paint, summed per page and copied for support. The server sends `Server-Timing` only when the mode is on for the asking account; off, it costs one cached lookup per request. Store timing works with any store through `timedStore`.

@@ -1,0 +1,248 @@
+import { describe, expect, it } from "vitest";
+import { createPackagesServer, type PackagesServerOptions } from "./server.js";
+import {
+  DEMO_CATALOGUES,
+  DEMO_HISTORY,
+  DEMO_INSTALLED,
+  DEMO_PLAN,
+  DEMO_REMOVE_PLAN,
+  DEMO_RESULT,
+  DEMO_SOURCES,
+  DEMO_UPDATES,
+} from "./demo.js";
+import { areasOfRoute } from "../server/routes.js";
+
+class PackageError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly details?: Record<string, unknown>,
+  ) {
+    super(message);
+    this.name = "PackageError";
+  }
+}
+
+const admin = { id: "demo-anna", name: "demo-anna" };
+
+function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly string[] = []) {
+  const calls: string[] = [];
+  const data = new Map<string, unknown>([
+    ["packages.data.weather", { today: Buffer.from('{"high":4}').toString("base64") }],
+  ]);
+  const log = (name: string, ...args: unknown[]) => {
+    calls.push(`${name} ${JSON.stringify(args)}`);
+  };
+  const options: PackagesServerOptions = {
+    actor: async () => admin,
+    manager: {
+      installed: async () => [...DEMO_INSTALLED],
+      history: async (id?: string) => DEMO_HISTORY.filter((h) => !id || h.id === id),
+      planInstall: async (requests, by) => {
+        log("planInstall", requests, by.id);
+        return DEMO_PLAN;
+      },
+      planUpload: async (bytes, by) => {
+        log("planUpload", bytes.byteLength, by.id);
+        return DEMO_PLAN;
+      },
+      planRemove: async (ids, by) => {
+        log("planRemove", ids, by.id);
+        return DEMO_REMOVE_PLAN;
+      },
+      run: async (plan, given, by) => {
+        log("run", plan, given, by.id);
+        if (!given.rights) throw new PackageError(409, "Please confirm.", { confirm: ["rights"] });
+        return DEMO_RESULT;
+      },
+    },
+    catalogues: {
+      sources: async () => [...DEMO_SOURCES],
+      addSource: async (e) => {
+        log("addSource", e);
+        return [...DEMO_SOURCES];
+      },
+      confirmSourceKey: async (e) => {
+        log("confirmSourceKey", e);
+        return [...DEMO_SOURCES];
+      },
+      switchSource: async (e) => {
+        log("switchSource", e);
+        return [...DEMO_SOURCES];
+      },
+      removeSource: async (url) => {
+        log("removeSource", url);
+        return [...DEMO_SOURCES];
+      },
+      fetchAll: async (all) => {
+        log("fetchAll", all);
+        return { catalogues: [...DEMO_CATALOGUES], fetched: "2026-12-12T10:00:00Z" };
+      },
+    },
+    updates: {
+      settings: async () => ({ daily: true }),
+      setDaily: async (daily) => ({ daily }),
+      search: async () => DEMO_UPDATES,
+      planAll: async (_by, ids) => {
+        log("planAll", ids);
+        return DEMO_PLAN;
+      },
+      notice: async () => DEMO_UPDATES,
+    },
+    runner: {
+      states: () => [
+        {
+          id: "weather",
+          name: "Weather forecast",
+          version: "1.2.0",
+          loaded: true,
+          error: null,
+          account: null,
+          events: [],
+          calls: 1,
+          failures: 0,
+          lastCall: null,
+          history: [{ at: "2026-12-12T06:00:00Z", kind: "call", text: "event", ok: true }],
+        },
+      ],
+      action: async (id, action, d) => {
+        log("action", id, action, d);
+        return { ok: true, rc: 0, result: "done", ms: 3, memoryMB: 1, error: null };
+      },
+    },
+    store: {
+      get: async <T>(key: string) => data.get(key) as T | undefined,
+      set: async (key, value) => {
+        if (value === undefined) data.delete(key);
+        else data.set(key, value);
+      },
+    },
+    ...extra,
+  };
+  const kept = Object.fromEntries(
+    Object.entries(options).filter(([key]) => !without.includes(key)),
+  ) as unknown as PackagesServerOptions;
+  return { server: createPackagesServer(kept), calls };
+}
+
+const at = (path: string, init?: RequestInit) =>
+  new Request(`https://demo.invalid/api/workbench/packages${path}`, init);
+const post = (path: string, body: unknown) =>
+  at(path, {
+    method: "POST",
+    body: JSON.stringify(body),
+    headers: { "content-type": "application/json" },
+  });
+const read = async (response: Response | null) => {
+  expect(response).not.toBeNull();
+  return { status: response!.status, body: (await response!.json()) as Record<string, unknown> };
+};
+
+describe("packages server", () => {
+  it("binds every route to the packages area and leaves others alone", async () => {
+    const { server } = setup();
+    expect(areasOfRoute(server.rules, "POST", "/api/workbench/packages/run")).toEqual(["packages"]);
+    expect(await server.handle(new Request("https://demo.invalid/api/workbench/log"))).toBeNull();
+    expect(await server.counter()).toBe(2);
+  });
+
+  it("answers the overview without the code history lines", async () => {
+    const { server } = setup();
+    const { body } = await read(await server.handle(at("")));
+    expect((body.installed as unknown[]).length).toBe(4);
+    expect(body.canUpdate).toBe(true);
+    expect((body.states as Record<string, unknown>[])[0]).not.toHaveProperty("history");
+  });
+
+  it("fetches catalogues only on POST and passes whether all are wanted", async () => {
+    const { server, calls } = setup();
+    expect((await server.handle(at("/catalogues")))?.status).toBe(405);
+    await read(await server.handle(post("/catalogues", { all: true })));
+    expect(calls).toEqual(["fetchAll [true]"]);
+  });
+
+  it("plans install, remove and updates, and runs with the confirmations given", async () => {
+    const { server, calls } = setup();
+    await read(
+      await server.handle(
+        post("/plan", { kind: "install", requests: [{ id: "heating", source: "x", bad: 1 }, 7] }),
+      ),
+    );
+    await read(await server.handle(post("/plan", { kind: "remove", ids: ["plants"] })));
+    await read(await server.handle(post("/plan", { kind: "updates" })));
+    expect((await server.handle(post("/plan", { kind: "nothing" })))?.status).toBe(422);
+    const refused = await read(await server.handle(post("/run", { plan: "p1" })));
+    expect(refused).toEqual({
+      status: 409,
+      body: { error: "Please confirm.", details: { confirm: ["rights"] } },
+    });
+    const done = await read(
+      await server.handle(post("/run", { plan: "p1", rights: true, origin: "yes" })),
+    );
+    expect(done.status).toBe(200);
+    expect(calls).toEqual([
+      'planInstall [[{"id":"heating","source":"x"}],"demo-anna"]',
+      'planRemove [["plants"],"demo-anna"]',
+      "planAll [null]",
+      'run ["p1",{},"demo-anna"]',
+      'run ["p1",{"rights":true},"demo-anna"]',
+    ]);
+  });
+
+  it("checks an upload's size before planning it", async () => {
+    const { server, calls } = setup({ uploadMax: 8 });
+    const big = await server.handle(
+      at("/plan/upload", { method: "POST", body: new Uint8Array(9) }),
+    );
+    expect(big?.status).toBe(413);
+    const fine = await server.handle(
+      at("/plan/upload", { method: "POST", body: new Uint8Array(4) }),
+    );
+    expect(fine?.status).toBe(200);
+    expect(calls).toEqual(['planUpload [4,"demo-anna"]']);
+  });
+
+  it("manages catalogue sources", async () => {
+    const { server, calls } = setup();
+    await read(await server.handle(at("/sources")));
+    await read(await server.handle(post("/sources", { url: "https://x.invalid/c.json" })));
+    await read(
+      await server.handle(
+        at("/sources", { method: "PATCH", body: JSON.stringify({ url: "u", active: false }) }),
+      ),
+    );
+    await read(await server.handle(post("/sources/key", { url: "u", fingerprint: "f" })));
+    await read(await server.handle(at("/sources?url=u", { method: "DELETE" })));
+    expect(calls.map((c) => c.split(" ")[0])).toEqual([
+      "addSource",
+      "switchSource",
+      "confirmSourceKey",
+      "removeSource",
+    ]);
+  });
+
+  it("shows one package with its code lines and data, starts actions and clears data", async () => {
+    const { server, calls } = setup();
+    const { body } = await read(await server.handle(at("/item/weather")));
+    expect(body.data).toEqual([{ key: "today", size: 10, preview: '{"high":4}' }]);
+    expect((body.state as { history: unknown[] }).history).toHaveLength(1);
+    expect((body.history as unknown[]).length).toBe(1);
+    expect((await server.handle(at("/item/Not%20an%20id")))?.status).toBe(404);
+    const action = await read(
+      await server.handle(post("/item/weather/action", { action: " refresh ", data: { a: 1 } })),
+    );
+    expect(action.body.ok).toBe(true);
+    expect(calls).toEqual(['action ["weather","refresh",{"a":1}]']);
+    const cleared = await read(await server.handle(at("/item/weather/data", { method: "DELETE" })));
+    expect(cleared.body.data).toEqual([]);
+  });
+
+  it("leaves out updates and the runner when the app gives none", async () => {
+    const { server } = setup({}, ["updates", "runner", "store"]);
+    const { body } = await read(await server.handle(at("")));
+    expect(body).toMatchObject({ canUpdate: false, canRun: false, settings: null, updates: null });
+    expect((await server.handle(post("/updates/search", {})))?.status).toBe(404);
+    expect((await server.handle(post("/item/weather/action", { action: "x" })))?.status).toBe(404);
+    expect(await server.counter()).toBe(0);
+  });
+});
