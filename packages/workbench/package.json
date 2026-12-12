@@ -28,7 +28,8 @@
     "./versions.css": "./src/versions/versions.css",
     "./errors.css": "./src/errors/errors.css",
     "./errors.css": "./src/errors/errors.css",
-    "./report.css": "./src/report/report.css"
+    "./report.css": "./src/report/report.css",
+    "./timing.css": "./src/timing/timing.css"
   },
   "sideEffects": [
     "*.css"

@@ -328,3 +328,26 @@ const trail = createPageTrail(); // trail.visit(location.pathname) on every navi
 | Workbench                                                              | Phone: the person's form                                                               |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | ![Reports from people](../../docs/screenshots/workbench/report-de.png) | ![Report a problem on the phone](../../docs/screenshots/workbench/report-phone-en.png) |
+
+## Developer mode: timing (#76)
+
+A switch for the own account (My account → Display, #75) shows a panel at the bottom right: for every page and every request where the time went, from waiting in the browser, the line and the server phases (waiting, rights, store queries with their count, processing, JSON) to transfer, parsing and paint, summed per page and copied for support. The server sends `Server-Timing` only when the mode is on for the asking account; off, it costs one cached lookup per request. Store timing works with any store through `timedStore`.
+
+```ts
+// server
+import { createTimer, createTimingServer, timedStore } from "@basis-app/workbench/server";
+const timing = createTimingServer({ store, account: (r) => accountOf(r) }); // GET/PUT /api/account/developer-mode
+const timer = createTimer({ enabled: timing.enabled });
+const timedDb = timedStore(timer, appStore); // every call counts as a store query
+const handler = timer.wrap(appHandler); // rights: timer.rights(() => check(...)); JSON: timer.json(value)
+
+// browser
+import { createMeasurement, TimingPanel, DeveloperModeSwitch } from "@basis-app/workbench";
+const measurement = createMeasurement(); // use measurement.fetch for API calls, measurement.newPage() on navigation
+{developerMode && <TimingPanel measurement={measurement} texts={texts} />}
+<DeveloperModeSwitch texts={texts} onChange={setDeveloperMode} />
+```
+
+| Desktop                                                         | Phone                                                                              |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| ![Timing panel](../../docs/screenshots/workbench/timing-de.png) | ![Timing panel on the phone](../../docs/screenshots/workbench/timing-phone-en.png) |
