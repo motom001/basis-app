@@ -3,11 +3,13 @@ import type { AreaList } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
 import type { FrameAnswer } from "../server/handler.js";
 import type { HelpInfo } from "../help.js";
+import { COUNTS_CHANGED } from "./changed.js";
 
 /**
  * The person's rights and the counts, fetched once on entering the Workbench (one request), so the
  * navigation shows every count at once. An area that adds or removes something sets its own count
- * (`setCount`) or asks for all again (`reload`). From Ablago (motom001/dms), the counts of the
+ * (`setCount`) or asks for all again (`reload`); they come again quietly when the tab comes back
+ * and on `countsChanged()` (#172). From Ablago (motom001/dms), the counts of the
  * overview (#375) and the counts of a loaded area in web/src/werkbank/rahmen/leiste.ts.
  */
 export interface FrameState {
@@ -61,6 +63,38 @@ export function useFrame(load: () => Promise<FrameAnswer>): FrameState {
   useEffect(() => {
     void reload();
   }, [reload]);
+  // Counts change while the page is open (a reported error, another tab, #172): load them again
+  // quietly, without the "loading" state that would empty the navigation for a moment.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    let last = 0;
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 1000) return;
+      last = Date.now();
+      latest
+        .current()
+        .then((answer) => {
+          setManaged(answer.managed);
+          setCounts(answer.counts);
+          setHelp(answer.help ?? null);
+        })
+        .catch(() => {
+          // keep the counts we have; the connection bar says when the server is away
+        });
+    };
+    const changed = () => {
+      last = 0;
+      refresh();
+    };
+    addEventListener(COUNTS_CHANGED, changed);
+    addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      removeEventListener(COUNTS_CHANGED, changed);
+      removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const setCount = useCallback((area: string, count: number | null) => {
     setCounts((now) => (now[area] === count ? now : { ...now, [area]: count }));
   }, []);
