@@ -114,7 +114,16 @@ export function oauthRoutes(oauth: OAuthServer): (req: Request) => Promise<Respo
     const url = new URL(req.url);
     const path = url.pathname;
     const open = path.startsWith("/.well-known/oauth-") || path.startsWith("/oauth/");
-    if (!open) return null;
+    const own = [
+      "/.well-known/oauth-protected-resource",
+      `/.well-known/oauth-protected-resource${resourcePath}`,
+      "/.well-known/oauth-authorization-server",
+      "/oauth/register",
+      "/oauth/authorize",
+      "/oauth/token",
+      "/oauth/revoke",
+    ];
+    if (!open || !own.includes(path)) return null;
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
     if (
@@ -182,6 +191,7 @@ export function oauthRoutes(oauth: OAuthServer): (req: Request) => Promise<Respo
       if (!answer.ok) return oauthError(answer.status, answer.error, "Unknown app or wrong secret");
       return new Response(null, { status: 200, headers: { ...CORS, "Cache-Control": "no-store" } });
     }
-    return oauthError(404, "invalid_request", "No such endpoint");
+    // Other paths, such as the consent page (`/oauth/consent`), belong to other handlers.
+    return null;
   };
 }

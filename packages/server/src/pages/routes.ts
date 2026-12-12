@@ -1,0 +1,431 @@
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import type { Actor } from "../accounts/accounts.js";
+import type { RequestInfo } from "../http/node.js";
+import type { OAuthServer } from "../oauth/server.js";
+import type { SignInFlow } from "../signin/flow.js";
+import { Blocked } from "../signin/guard.js";
+import { HashBusy } from "../signin/password-hash.js";
+import type { Sessions } from "../signin/sessions.js";
+import type { Account, Session } from "../store/types.js";
+import { ASSETS, PAGES_CSS, type Safe, button, html, layout, notice } from "./html.js";
+import { type Locale, type TextKey, pickLocale, text } from "./texts.js";
+
+/**
+ * The server's own pages (#28, #23, #24): sign-in with password and second factor, sign-out, the consent page
+ * for connecting an app, and the connected apps. Server-rendered HTML without script (ADR 0001, decision 8),
+ * styled with `@basis-app/ui`, in English and German.
+ *
+ *   GET/POST /signin            password, then the second factor if one is set up
+ *   POST     /signin/code       the code from the authenticator app or a recovery code
+ *   POST     /signout
+ *   GET/POST /oauth/consent     what an app asks for; allow or deny (the target of `/oauth/authorize`)
+ *   GET      /account/apps      connected apps
+ *   POST     /account/apps      disconnect one
+ *   GET      /_basis/…          styles
+ *
+ * Forms are accepted only from the same origin (`Origin`, else `Sec-Fetch-Site`); the session cookie is
+ * `HttpOnly`, `SameSite=Lax` and, over https, `__Host-` and `Secure`.
+ */
+
+export interface PageOptions {
+  /** The name of the installation, shown on every page. */
+  site: string;
+  flow: SignInFlow;
+  sessions: Sessions;
+  oauth?: OAuthServer;
+  /** Where to go after sign-in when nothing else was asked for. Default `/`. */
+  home?: string;
+}
+
+const COOKIE = "bas_session";
+const SECURE_COOKIE = "__Host-bas_session";
+const CSP =
+  "default-src 'none'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'";
+
+function cookieName(info: RequestInfo): string {
+  return info.https ? SECURE_COOKIE : COOKIE;
+}
+
+function readCookie(req: Request, name: string): string | undefined {
+  for (const part of (req.headers.get("cookie") ?? "").split(";")) {
+    const at = part.indexOf("=");
+    if (at > 0 && part.slice(0, at).trim() === name) return part.slice(at + 1).trim();
+  }
+  return undefined;
+}
+
+function sessionCookie(info: RequestInfo, value: string, maxAgeSeconds: number): string {
+  const secure = info.https ? "; Secure" : "";
+  return `${cookieName(info)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
+}
+
+/** The signed-in person of a request, for the app's own routes too. */
+export async function sessionOf(
+  sessions: Sessions,
+  req: Request,
+  info: RequestInfo,
+): Promise<{ session: Session; account: Account; actor: Actor } | null> {
+  const found = await sessions.authenticate(readCookie(req, cookieName(info)));
+  if (!found) return null;
+  return { ...found, actor: { account: found.account, via: "session", viaId: found.session.id } };
+}
+
+/** True when a form was sent from this site. */
+function sameOrigin(req: Request, info: RequestInfo): boolean {
+  const origin = req.headers.get("origin");
+  if (origin !== null) return origin === info.origin;
+  const site = req.headers.get("sec-fetch-site");
+  return site === null || site === "same-origin" || site === "none";
+}
+
+/** A path on this site, never another site (`//evil`, `/\evil`). */
+function localPath(value: string | null, fallback: string): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+    return fallback;
+  }
+  return value;
+}
+
+function page(status: number, body: string, headers: Record<string, string> = {}): Response {
+  return new Response(body, {
+    status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Content-Security-Policy": CSP,
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      ...headers,
+    },
+  });
+}
+
+function redirect(location: string, headers: Record<string, string> = {}): Response {
+  return new Response(null, {
+    status: 303,
+    headers: { Location: location, "Cache-Control": "no-store", ...headers },
+  });
+}
+
+async function readForm(req: Request): Promise<URLSearchParams> {
+  const type = req.headers.get("content-type") ?? "";
+  if (!type.startsWith("application/x-www-form-urlencoded")) return new URLSearchParams();
+  const body = await req.text();
+  return new URLSearchParams(body.length > 16_384 ? "" : body);
+}
+
+let uiCss: Map<string, string> | undefined;
+async function uiStyle(name: string): Promise<string | null> {
+  if (!["tokens.css", "parts.css"].includes(name)) return null;
+  uiCss ??= new Map();
+  const cached = uiCss.get(name);
+  if (cached !== undefined) return cached;
+  const require = createRequire(import.meta.url);
+  const css = await readFile(require.resolve(`@basis-app/ui/${name}`), "utf8");
+  uiCss.set(name, css);
+  return css;
+}
+
+export function pageRoutes(
+  options: PageOptions,
+): (req: Request, info: RequestInfo) => Promise<Response | null> {
+  const { site, flow, sessions, oauth } = options;
+  const home = options.home ?? "/";
+  const maxAge = 30 * 24 * 3600;
+
+  const localeOf = (req: Request, account?: Account | null) =>
+    pickLocale(account?.locale, req.headers.get("accept-language"));
+  const t = (locale: Locale, key: TextKey, vars?: Record<string, string | number>) =>
+    text(locale, key, vars);
+  const show = (status: number, locale: Locale, title: TextKey, body: Safe, headers = {}) =>
+    page(status, layout(locale, t(locale, title), site, body), headers);
+
+  const signInForm = (locale: Locale, next: string, message?: Safe) =>
+    html`<h1>${t(locale, "signin.title")}</h1>
+      <p class="bas-muted">${t(locale, "signin.lead", { app: site })}</p>
+      ${message}
+      <form method="post" action="/signin">
+        <input type="hidden" name="next" value="${next}" />
+        <label class="bas-field"
+          >${t(locale, "signin.email")}<input
+            name="email"
+            type="email"
+            autocomplete="username"
+            required
+            autofocus
+        /></label>
+        <label class="bas-field"
+          >${t(locale, "signin.password")}<input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <div class="ba-button-row">${button(t(locale, "signin.submit"), "primary")}</div>
+      </form>`;
+
+  const codeForm = (locale: Locale, pending: string, next: string, message?: Safe) =>
+    html`<h1>${t(locale, "signin.code.title")}</h1>
+      <p class="bas-muted">${t(locale, "signin.code.lead")}</p>
+      ${message}
+      <form method="post" action="/signin/code">
+        <input type="hidden" name="pending" value="${pending}" />
+        <input type="hidden" name="next" value="${next}" />
+        <label class="bas-field"
+          >${t(locale, "signin.code")}<input
+            name="code"
+            autocomplete="one-time-code"
+            inputmode="text"
+            required
+            autofocus
+        /></label>
+        <div class="ba-button-row">${button(t(locale, "signin.code.submit"), "primary")}</div>
+      </form>`;
+
+  /** Runs a sign-in step and answers with the next page or the redirect with the cookie. */
+  const step = async (
+    locale: Locale,
+    info: RequestInfo,
+    next: string,
+    run: () => ReturnType<SignInFlow["withPassword"]>,
+    again: (message: Safe) => Safe,
+    refused: TextKey = "signin.refused",
+  ): Promise<Response> => {
+    try {
+      const result = await run();
+      if (result.status === "signed-in") {
+        return redirect(next, { "Set-Cookie": sessionCookie(info, result.token, maxAge) });
+      }
+      if (result.status === "second-factor") {
+        return show(200, locale, "signin.code.title", codeForm(locale, result.pending, next));
+      }
+      return show(401, locale, "signin.title", again(notice("bad", t(locale, refused))));
+    } catch (error) {
+      if (error instanceof Blocked) {
+        const message =
+          error.minutes === null
+            ? t(locale, "signin.blocked-forever")
+            : t(locale, "signin.blocked", { minutes: Math.max(1, error.minutes) });
+        return show(429, locale, "signin.title", again(notice("bad", message)));
+      }
+      if (error instanceof HashBusy) {
+        return show(503, locale, "signin.title", again(notice("warn", t(locale, "signin.busy"))), {
+          "Retry-After": "5",
+        });
+      }
+      throw error;
+    }
+  };
+
+  const consentPage = async (
+    locale: Locale,
+    actor: Actor,
+    account: Account,
+    id: string,
+  ): Promise<Response> => {
+    const info = oauth ? await oauth.request(actor, id) : null;
+    if (!info)
+      return show(
+        410,
+        locale,
+        "consent.title",
+        html`<h1>${t(locale, "consent.title")}</h1>
+          ${notice("warn", t(locale, "consent.gone"))}`,
+      );
+    const scopes = info.scopes;
+    return show(
+      200,
+      locale,
+      "consent.title",
+      html`<h1>${t(locale, "consent.title")}</h1>
+        <p>${t(locale, "consent.lead", { app: info.app, site, name: account.name })}</p>
+        <p class="bas-muted">
+          ${info.loopback ? t(locale, "consent.loopback") : t(locale, "consent.host", { host: info.host })}
+        </p>
+        ${info.source === "fixed" ? html`<p class="bas-muted">${t(locale, "consent.fixed")}</p>` : notice("warn", t(locale, "consent.registered"))}
+        <form method="post" action="/oauth/consent">
+          <input type="hidden" name="request" value="${id}" />
+          ${
+            scopes.length
+              ? html`<fieldset class="ba-card">
+                  <legend>${t(locale, "consent.scopes")}</legend>
+                  ${scopes.map(
+                    (s) =>
+                      html`<label class="bas-check"
+                        ><input type="checkbox" name="scope" value="${s.name}" checked />
+                        ${s.label[locale]}</label
+                      >`,
+                  )}
+                </fieldset>`
+              : notice("info", t(locale, "consent.none"))
+          }
+          <div class="ba-button-row">
+            ${scopes.length ? button(t(locale, "consent.allow"), "primary", "decision", "allow") : ""}${button(t(locale, "consent.deny"), "secondary", "decision", "deny")}
+          </div>
+        </form>`,
+    );
+  };
+
+  const appsPage = async (locale: Locale, actor: Actor, message?: Safe): Promise<Response> => {
+    const list = oauth ? await oauth.connections(actor) : [];
+    const date = (at: number) =>
+      new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(at);
+    const labels = new Map((oauth?.scopes ?? []).map((s) => [s.name, s.label[locale]]));
+    return show(
+      200,
+      locale,
+      "apps.title",
+      html`<h1>${t(locale, "apps.title")}</h1>
+        <p class="bas-muted">${t(locale, "apps.lead", { site })}</p>
+        ${message}
+        ${
+          list.length
+            ? html`<ul class="ba-entries">
+                ${list.map(
+                  (c) =>
+                    html`<li class="ba-entry ba-card">
+                      <div class="ba-entry__head">
+                        <strong class="ba-entry__title">${c.app}</strong>
+                        <span class="bas-muted">${c.host}</span>
+                      </div>
+                      <p class="ba-entry__sub">
+                        ${t(locale, "apps.since", { date: date(c.createdAt) })},
+                        ${c.lastUsedAt === null ? t(locale, "apps.never") : t(locale, "apps.used", { date: date(c.lastUsedAt) })}
+                      </p>
+                      <p class="ba-entry__sub">
+                        ${c.scopes.map((s) => labels.get(s) ?? s).join(" · ")}
+                      </p>
+                      <form method="post" action="/account/apps" class="bas-inline">
+                        <input
+                          type="hidden"
+                          name="id"
+                          value="${c.id}"
+                        />${button(t(locale, "apps.disconnect"), "danger")}
+                      </form>
+                    </li>`,
+                )}
+              </ul>`
+            : html`<p>${t(locale, "apps.none")}</p>`
+        }
+        <form method="post" action="/signout">${button(t(locale, "signout.submit"))}</form>`,
+    );
+  };
+
+  return async (req, info) => {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    const method = req.method;
+
+    if (path.startsWith(`${ASSETS}/`) && method === "GET") {
+      const name = path.slice(ASSETS.length + 1);
+      const css =
+        name === "pages.css"
+          ? PAGES_CSS
+          : name.startsWith("ui/")
+            ? await uiStyle(name.slice(3))
+            : null;
+      if (css === null) return null;
+      return new Response(css, {
+        headers: {
+          "Content-Type": "text/css; charset=utf-8",
+          "Cache-Control": "public, max-age=3600",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+
+    const pages = ["/signin", "/signin/code", "/signout", "/oauth/consent", "/account/apps"];
+    if (!pages.includes(path)) return null;
+    if (method !== "GET" && method !== "POST") return new Response(null, { status: 405 });
+    const me = await sessionOf(sessions, req, info);
+    const locale = localeOf(req, me?.account);
+    if (method === "POST" && !sameOrigin(req, info)) {
+      return show(
+        403,
+        locale,
+        "error.title",
+        html`<h1>${t(locale, "error.title")}</h1>
+          ${notice("bad", t(locale, "signin.foreign"))}`,
+      );
+    }
+    const context = { address: info.address, userAgent: req.headers.get("user-agent") ?? "" };
+
+    if (path === "/signin") {
+      if (method === "GET") {
+        const next = localPath(url.searchParams.get("next"), home);
+        if (me) return redirect(next);
+        return show(200, locale, "signin.title", signInForm(locale, next));
+      }
+      const form = await readForm(req);
+      const next = localPath(form.get("next"), home);
+      return step(
+        locale,
+        info,
+        next,
+        () => flow.withPassword(form.get("email") ?? "", form.get("password") ?? "", context),
+        (m) => signInForm(locale, next, m),
+      );
+    }
+    if (path === "/signin/code") {
+      if (method !== "POST") return redirect("/signin");
+      const form = await readForm(req);
+      const next = localPath(form.get("next"), home);
+      return step(
+        locale,
+        info,
+        next,
+        () =>
+          flow.withSecondFactor(
+            form.get("pending") ?? "",
+            (form.get("code") ?? "").trim(),
+            context,
+          ),
+        (m) => signInForm(locale, next, m),
+        "signin.code.refused",
+      );
+    }
+    if (path === "/signout") {
+      if (method !== "POST") return redirect("/signin");
+      if (me) await sessions.signOut(me.session);
+      return redirect("/signin", { "Set-Cookie": sessionCookie(info, "", 0) });
+    }
+
+    if (!me) {
+      return redirect(`/signin?next=${encodeURIComponent(path + url.search)}`);
+    }
+    if (path === "/oauth/consent") {
+      if (method === "GET") {
+        return consentPage(locale, me.actor, me.account, url.searchParams.get("request") ?? "");
+      }
+      const form = await readForm(req);
+      const back = oauth
+        ? await oauth.decide(me.actor, form.get("request") ?? "", {
+            allow: form.get("decision") === "allow",
+            scopes: form.getAll("scope"),
+          })
+        : null;
+      if (!back) {
+        return show(
+          410,
+          locale,
+          "consent.title",
+          html`<h1>${t(locale, "consent.title")}</h1>
+            ${notice("warn", t(locale, "consent.gone"))}`,
+        );
+      }
+      return redirect(back);
+    }
+    // /account/apps
+    if (method === "GET") return appsPage(locale, me.actor);
+    const form = await readForm(req);
+    const id = form.get("id") ?? "";
+    const app = (await oauth?.connections(me.actor))?.find((c) => c.id === id)?.app;
+    if (oauth && app !== undefined) await oauth.disconnect(me.actor, id);
+    return appsPage(
+      locale,
+      me.actor,
+      app === undefined ? undefined : notice("good", t(locale, "apps.done", { app })),
+    );
+  };
+}
