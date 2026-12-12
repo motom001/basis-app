@@ -90,3 +90,19 @@ export {
   type Manifest,
   type ManifestProblem,
 } from "./manifest.js";
+export {
+  PackageManager,
+  INSTALLED_KEY,
+  HISTORY_KEY,
+  HISTORY_MAX,
+  PLAN_TTL_MS,
+  contentsKey,
+  moduleKey,
+  type ManagerOptions,
+  type InstallRequest,
+  type Confirmations,
+} from "./manager/manager.js";
+export { checkArchive, ArchiveError, type CheckedPackage } from "./manager/archive.js";
+export type * from "./manager/types.js";
+export type { Blobs, ContentChange, PackageRef } from "./ports.js";
+export { memoryBlobs } from "./memory.js";

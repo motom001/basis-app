@@ -1,0 +1,885 @@
+/**
+ * Install, update and remove packages: plan first (a preview with everything that needs a confirmation), then run.
+ * Several packages in one step, with dependencies resolved; each package is applied all or nothing, and one failed
+ * package does not stop the others (only the packages that depend on it are skipped).
+ * From Ablago (motom001/dms), paths server/src/pakete/verwaltung/{planen*,plan,installieren,entfernen,uploads,
+ * hochladen}.ts and mitkommt.ts (generic part; folder types, views, samples and conversions stay with Ablago and
+ * come back through the `Contents` port).
+ */
+import { createHash, randomUUID } from "node:crypto";
+import { isBundle, readBundle } from "../bundle.js";
+import type { Catalogue, CatalogueVersion } from "../catalogue.js";
+import { pinnedWithoutUpdate } from "../catalogue.js";
+import type { Catalogues } from "../catalogues.js";
+import { PackageError } from "../errors.js";
+import { ARCHIVE_MAX, fetchBytes } from "../fetch.js";
+import { mainPackage } from "../ids.js";
+import { BUILT_IN_KINDS } from "../manifest.js";
+import type {
+  Actor,
+  AppInfo,
+  Blobs,
+  ContentChange,
+  ContentKind,
+  Contents,
+  Logger,
+  PackageRef,
+  RunnerApp,
+  Store,
+  Texts,
+} from "../ports.js";
+import {
+  addonPublisher,
+  incomingPublisher,
+  otherPublisher,
+  type OriginCheck,
+  type PublisherContext,
+} from "../publisher.js";
+import type { Anchor } from "../registry/kinds.js";
+import { defaultContentNames } from "../registry/build.js";
+import { hasNetwork, needsConfirmation, rightsPoints, type RightsPoint } from "../runner/code.js";
+import type { PackageRunner } from "../runner/manager.js";
+import { packageTexts } from "../texts.js";
+import { appFits, byDependencies, compareVersions, satisfies, type Origin } from "../versions.js";
+import { ArchiveError, checkArchive, type CheckedPackage } from "./archive.js";
+import type {
+  HistoryEntry,
+  InstalledPackage,
+  InstallPlan,
+  PlanItem,
+  RemovePlan,
+  RemoveItem,
+  RunResult,
+} from "./types.js";
+
+export const INSTALLED_KEY = "packages.installed";
+export const HISTORY_KEY = "packages.history";
+export const contentsKey = (id: string) => `packages.contents.${id}`;
+export const moduleKey = (id: string) => `packages.module.${id}`;
+/** Lines of history kept over all packages. */
+export const HISTORY_MAX = 2000;
+/** A plan stays valid this long; then it must be made again. */
+export const PLAN_TTL_MS = 30 * 60_000;
+
+export interface ManagerOptions {
+  store: Store;
+  blobs: Blobs;
+  logger: Logger;
+  app: AppInfo;
+  catalogues: Catalogues;
+  contents?: Contents;
+  texts?: Texts;
+  /** Events and rights the app offers package code. */
+  runnerApp?: RunnerApp;
+  /** Loads the packages with code after every change. */
+  runner?: PackageRunner;
+  /** Anchor points of the app's UI, for tours and tips. */
+  anchors?: readonly Anchor[];
+  /**
+   * Runs one package's step in a transaction of the app's database, if it has one. Without it, a failed step is
+   * rolled back by applying the earlier contents again.
+   */
+  transaction?: <T>(f: () => Promise<T>) => Promise<T>;
+  /** Install, update and remove one after another, also over several instances of the app. */
+  lock?: <T>(f: () => Promise<T>) => Promise<T>;
+  /** For tests. */
+  fetch?: (url: string, max: number) => Promise<Uint8Array>;
+  now?: () => number;
+}
+
+/** What to install: a package of a catalogue (newest fitting version unless named). */
+export interface InstallRequest {
+  id: string;
+  version?: string;
+  /** Catalogue address; default: the official catalogue. */
+  source?: string;
+}
+
+/** Confirmations the person gave in the preview. */
+export interface Confirmations {
+  origin?: boolean;
+  rights?: boolean;
+  publisher?: boolean;
+}
+
+interface Prepared {
+  item: PlanItem;
+  pkg: CheckedPackage;
+}
+
+interface StoredPlan {
+  plan: InstallPlan | RemovePlan;
+  prepared: Prepared[];
+  until: number;
+}
+
+const who = (a: Actor) => a.name ?? a.id;
+const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
+
+export class PackageManager {
+  private readonly t: Texts;
+  private readonly plans = new Map<string, StoredPlan>();
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(private readonly o: ManagerOptions) {
+    this.t = o.texts ?? packageTexts();
+  }
+
+  private now() {
+    return this.o.now?.() ?? Date.now();
+  }
+
+  private iso() {
+    return new Date(this.now()).toISOString();
+  }
+
+  private fail(
+    status: number,
+    key: string,
+    values: Record<string, string | number> = {},
+    details?: Record<string, unknown>,
+  ): never {
+    throw new PackageError(status, this.t(key, values), details);
+  }
+
+  private get publisherContext(): PublisherContext {
+    return { appPublisher: this.o.app.publisher, officialUrl: this.o.app.catalogueUrl };
+  }
+
+  private kinds(): ContentKind[] {
+    const own = [...(this.o.contents?.kinds() ?? [])];
+    for (const k of BUILT_IN_KINDS)
+      if (!own.some((x) => x.kind === k)) own.push({ kind: k, label: `kind.${k}` });
+    return own;
+  }
+
+  /** Installed packages, by id. */
+  async installed(): Promise<InstalledPackage[]> {
+    return Object.values(
+      (await this.o.store.get<Record<string, InstalledPackage>>(INSTALLED_KEY)) ?? {},
+    ).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  private async installedMap(): Promise<Record<string, InstalledPackage>> {
+    return (await this.o.store.get<Record<string, InstalledPackage>>(INSTALLED_KEY)) ?? {};
+  }
+
+  /** The installed contents of one package, by kind (the app reads tours, tips and its own kinds here). */
+  async contents(id: string): Promise<Record<string, unknown>> {
+    return (await this.o.store.get<Record<string, unknown>>(contentsKey(id))) ?? {};
+  }
+
+  /** History: installed, updated, removed, by whom. Newest first; optionally of one package. */
+  async history(id?: string): Promise<HistoryEntry[]> {
+    const all = (await this.o.store.get<HistoryEntry[]>(HISTORY_KEY)) ?? [];
+    return all.filter((h) => !id || h.id === id).reverse();
+  }
+
+  private async fetchArchive(url: string): Promise<Uint8Array> {
+    if (this.o.fetch) return this.o.fetch(url, ARCHIVE_MAX);
+    return fetchBytes(url, { max: ARCHIVE_MAX });
+  }
+
+  private remember(plan: InstallPlan | RemovePlan, prepared: Prepared[]) {
+    const now = this.now();
+    for (const [k, p] of this.plans) if (p.until < now) this.plans.delete(k);
+    this.plans.set(plan.id, { plan, prepared, until: now + PLAN_TTL_MS });
+  }
+
+  // ---------------------------------------------------------------- planning
+
+  /**
+   * Plans installing or updating packages from catalogues, with the dependencies that come along. The archives are
+   * fetched and checked now; `run` uses exactly these.
+   */
+  async planInstall(requests: readonly InstallRequest[], by: Actor): Promise<InstallPlan> {
+    if (!requests.length) this.fail(422, "plan.empty");
+    const installed = await this.installedMap();
+    const wanted = new Map<
+      string,
+      {
+        url: string;
+        catalogue: Catalogue;
+        check: OriginCheck;
+        v: CatalogueVersion;
+        chosen: boolean;
+      }
+    >();
+    const problems: string[] = [];
+    const add = async (
+      id: string,
+      url: string | undefined,
+      version: string | undefined,
+      range: string | undefined,
+      chosen: boolean,
+    ) => {
+      const have = wanted.get(id);
+      if (have) {
+        if (range && !satisfies(have.v.version, range))
+          problems.push(this.t("plan.dependencyConflict", { id, version: have.v.version, range }));
+        if (chosen) have.chosen = true;
+        return;
+      }
+      const k = await this.o.catalogues.recentCatalogue(url);
+      const p = k.catalogue.packages.find((x) => x.id === id);
+      if (!p) {
+        problems.push(this.t("plan.notInCatalogue", { id }));
+        return;
+      }
+      const fitting = p.versions.filter(
+        (v) =>
+          (!version || v.version === version) &&
+          (!range || satisfies(v.version, range)) &&
+          appFits(this.o.app.version, v.app),
+      );
+      const v = fitting.sort((a, b) => compareVersions(b.version, a.version))[0];
+      if (!v) {
+        problems.push(
+          this.t("plan.noFittingVersion", {
+            name: p.name,
+            app: this.o.app.version,
+            range: range ?? version ?? "",
+          }),
+        );
+        return;
+      }
+      wanted.set(id, { url: k.url, catalogue: k.catalogue, check: k.check, v, chosen });
+      for (const [dep, r] of Object.entries(v.dependencies)) {
+        const inst = installed[dep];
+        if (inst && satisfies(inst.version, r)) continue;
+        await add(dep, k.url, undefined, r, false);
+      }
+    };
+    for (const r of requests) await add(r.id, r.source, r.version, undefined, true);
+
+    const prepared: Prepared[] = [];
+    for (const [id, w] of wanted) {
+      const name = w.catalogue.packages.find((p) => p.id === id)!.name;
+      let data: Uint8Array;
+      try {
+        data = await this.fetchArchive(new URL(w.v.archive, w.url).href);
+      } catch (e) {
+        problems.push(this.t("plan.archiveUnreachable", { name, reason: (e as Error).message }));
+        continue;
+      }
+      const origin: Origin = { kind: "catalogue", url: w.url };
+      const r = await this.prepare(data, {
+        origin,
+        check: w.check,
+        chosen: w.chosen,
+        expected: { id, version: w.v.version, sha256: w.v.sha256, size: w.v.size },
+        installed,
+        catalogue: w.catalogue,
+      });
+      if ("problems" in r) problems.push(...r.problems.map((x) => `${name}: ${x}`));
+      else prepared.push(r);
+    }
+    return this.finishInstallPlan(prepared, problems, installed, by);
+  }
+
+  /**
+   * Plans an uploaded file: one package (zip) or an offline bundle. Unless the checksum stands in the official
+   * catalogue (or the bundle's signed catalogue), the origin must be confirmed.
+   */
+  async planUpload(data: Uint8Array, by: Actor): Promise<InstallPlan> {
+    const installed = await this.installedMap();
+    const at = this.iso();
+    const problems: string[] = [];
+    const prepared: Prepared[] = [];
+    let bundleFile = false;
+    try {
+      bundleFile = isBundle(data);
+    } catch {
+      // Not a ZIP at all: the package check below names it.
+    }
+    if (bundleFile) {
+      let bundle;
+      try {
+        bundle = readBundle(data, {
+          keys: this.o.app.catalogueKeys,
+          ...(this.o.catalogues.officialCatalogue()
+            ? { official: this.o.catalogues.officialCatalogue()! }
+            : {}),
+          now: this.now(),
+        });
+      } catch (e) {
+        const reasons = (e as { reasons?: Array<{ key: string; values: Record<string, string> }> })
+          .reasons;
+        this.fail(
+          422,
+          "plan.bundleRefused",
+          {},
+          {
+            reasons: reasons?.map((r) => this.t(r.key, r.values)) ?? [(e as Error).message],
+          },
+        );
+      }
+      for (const p of bundle.packages) {
+        const r = await this.prepare(p.archive, {
+          origin: { kind: "bundle", by: who(by), at },
+          check: p.check,
+          chosen: p.entry.chosen,
+          expected: {
+            id: p.entry.id,
+            version: p.entry.version,
+            sha256: p.entry.sha256,
+            size: p.entry.size,
+          },
+          installed,
+          ...(bundle.signed ? { catalogue: bundle.signed } : {}),
+        });
+        if ("problems" in r) problems.push(...r.problems.map((x) => `${p.entry.name}: ${x}`));
+        else prepared.push(r);
+      }
+    } else {
+      const official = this.o.catalogues.officialCatalogue();
+      const hash = sha256(data);
+      const listed = official?.packages.flatMap((p) =>
+        p.versions.filter((v) => v.sha256 === hash).map((v) => ({ p, v })),
+      )[0];
+      const check: OriginCheck = listed
+        ? { kind: "file", official: true, catalogueVersion: listed.v.version, confirm: false }
+        : { kind: "file", official: false, confirm: true };
+      const r = await this.prepare(data, {
+        origin: { kind: "upload", by: who(by), at },
+        check,
+        chosen: true,
+        installed,
+        ...(listed && official ? { catalogue: official } : {}),
+      });
+      if ("problems" in r) problems.push(...r.problems);
+      else prepared.push(r);
+    }
+    return this.finishInstallPlan(prepared, problems, installed, by);
+  }
+
+  private async prepare(
+    data: Uint8Array,
+    o: {
+      origin: Origin;
+      check: OriginCheck;
+      chosen: boolean;
+      expected?: { id: string; version: string; sha256: string; size: number };
+      installed: Record<string, InstalledPackage>;
+      catalogue?: Catalogue;
+    },
+  ): Promise<Prepared | { problems: string[] }> {
+    let pkg: CheckedPackage;
+    try {
+      pkg = checkArchive(data, {
+        t: this.t,
+        appVersion: this.o.app.version,
+        kinds: this.kinds(),
+        ...(this.o.runnerApp ? { runner: this.o.runnerApp } : {}),
+        ...(this.o.anchors ? { anchors: this.o.anchors } : {}),
+        ...(o.expected ? { expected: o.expected } : {}),
+      });
+    } catch (e) {
+      if (e instanceof ArchiveError) return { problems: e.problems };
+      throw e;
+    }
+    const m = pkg.manifest;
+    const before =
+      o.installed[m.id] ??
+      Object.values(o.installed).find((p) => m.replaces?.includes(p.id)) ??
+      null;
+    const problems: string[] = [];
+    const notes: string[] = [];
+    const ctx = this.publisherContext;
+    const incoming = incomingPublisher(ctx, m.publisher, { origin: o.origin, check: o.check });
+    let publisher: string | null = null;
+    let publisherChecked = false;
+    if ("key" in incoming) problems.push(this.t(incoming.key, incoming.values));
+    else ({ publisher, checked: publisherChecked } = incoming);
+    let confirmPublisher = false;
+    if (before) {
+      const refusal = otherPublisher(
+        ctx,
+        m.publisher,
+        {
+          id: before.id,
+          name: before.name,
+          origin: before.origin,
+          publisher: before.publisher,
+          publisherChecked: before.publisherChecked,
+        },
+        { origin: o.origin, check: o.check },
+      );
+      if (refusal) problems.push(this.t(refusal.key, refusal.values));
+      if (!before.publisher && publisher) confirmPublisher = true;
+    }
+    const main = mainPackage(m.id);
+    if (main) {
+      const refusal = addonPublisher(
+        m.id,
+        publisher,
+        main in o.installed ? (o.installed[main]!.publisher ?? null) : undefined,
+      );
+      if (refusal) problems.push(this.t(refusal.key, refusal.values));
+    }
+    if (before && before.id === m.id && compareVersions(m.version, before.version) < 0)
+      notes.push(this.t("plan.olderVersion", { installed: before.version, version: m.version }));
+    if (
+      before &&
+      o.catalogue &&
+      pinnedWithoutUpdate(o.catalogue, m.id, m.version) &&
+      before.version !== m.version
+    )
+      notes.push(this.t("plan.noUpdatePath", { name: m.name, version: m.version }));
+    if (o.check.test) notes.push(this.t("plan.testKeys"));
+    if (o.check.old) notes.push(this.t("plan.oldCatalogue"));
+    if (problems.length) return { problems };
+
+    const ref: PackageRef = { id: m.id, name: m.name, version: m.version };
+    const beforeContents = before ? await this.contents(before.id) : {};
+    const contents = this.kinds()
+      .filter((k) => k.kind in pkg.contents || k.kind in beforeContents)
+      .map((k) => ({
+        kind: k.kind,
+        label: this.t(k.label),
+        ...this.change(k, pkg.contents[k.kind] ?? null, beforeContents[k.kind] ?? null, ref),
+      }));
+    const code = pkg.code
+      ? {
+          level: hasNetwork(pkg.code) ? ("network" as const) : ("local" as const),
+          rights: rightsPoints(
+            pkg.code,
+            this.o.runnerApp ?? { events: {}, rights: {} },
+            this.t,
+            before?.code ?? null,
+          ),
+          confirm: needsConfirmation(before?.code ?? null, pkg.code),
+        }
+      : null;
+    const item: PlanItem = {
+      id: m.id,
+      name: m.name,
+      ...(m.de ? { de: m.de } : {}),
+      description: m.description,
+      version: m.version,
+      installed: before?.version ?? null,
+      ...(before && before.id !== m.id ? { moves: before.id } : {}),
+      action: !before
+        ? "install"
+        : before.version === m.version && before.id === m.id
+          ? "reinstall"
+          : "update",
+      chosen: o.chosen,
+      origin: o.origin,
+      check: o.check,
+      publisher,
+      publisherChecked,
+      confirmPublisher,
+      size: pkg.size,
+      sha256: pkg.sha256,
+      licence: m.licence,
+      author: m.author,
+      dependencies: Object.entries(m.dependencies).map(([id, range]) => ({
+        id,
+        range,
+        installed: o.installed[id]?.version ?? null,
+      })),
+      contents,
+      code: code && { ...code, rights: code.rights as RightsPoint[] },
+      readme: pkg.readme,
+      changelog: pkg.changelog,
+      notes,
+    };
+    return { item, pkg };
+  }
+
+  private change(
+    k: ContentKind,
+    content: unknown,
+    before: unknown,
+    ref: PackageRef,
+  ): ContentChange {
+    if (k.preview) return k.preview(content, before, ref);
+    const now = content === null ? [] : defaultContentNames(k.kind, content);
+    const was = before === null ? [] : defaultContentNames(k.kind, before);
+    const key = (n: { key: string }) => n.key;
+    const wasKeys = new Map(was.map((n) => [key(n), n]));
+    const nowKeys = new Set(now.map(key));
+    return {
+      added: now.filter((n) => !wasKeys.has(n.key)).map((n) => n.name),
+      changed: now.filter((n) => wasKeys.has(n.key)).map((n) => n.name),
+      removed: was.filter((n) => !nowKeys.has(n.key)).map((n) => n.name),
+    };
+  }
+
+  private finishInstallPlan(
+    prepared: Prepared[],
+    problems: string[],
+    installed: Record<string, InstalledPackage>,
+    by: Actor,
+  ): InstallPlan {
+    const ordered = byDependencies(
+      prepared.map((p) => ({ ...p, id: p.item.id, dependencies: p.pkg.manifest.dependencies })),
+    );
+    if (!ordered) problems.push(this.t("plan.cycle"));
+    const list =
+      ordered ??
+      prepared.map((p) => ({ ...p, id: p.item.id, dependencies: p.pkg.manifest.dependencies }));
+    // Dependencies that neither are installed in a fitting version nor come along.
+    for (const p of list)
+      for (const [dep, range] of Object.entries(p.pkg.manifest.dependencies)) {
+        const coming = list.find((x) => x.item.id === dep);
+        const inst = installed[dep];
+        if (
+          coming ? !satisfies(coming.item.version, range) : !inst || !satisfies(inst.version, range)
+        )
+          problems.push(this.t("plan.dependencyMissing", { name: p.item.name, id: dep, range }));
+      }
+    const plan: InstallPlan = {
+      id: randomUUID(),
+      kind: "install",
+      created: this.iso(),
+      by: who(by),
+      items: list.map((p) => p.item),
+      problems,
+      confirm: {
+        origin: list.filter((p) => p.item.check.confirm).map((p) => p.item.id),
+        rights: list.filter((p) => p.item.code?.confirm).map((p) => p.item.id),
+        publisher: list.filter((p) => p.item.confirmPublisher).map((p) => p.item.id),
+      },
+      size: list.reduce((n, p) => n + p.item.size, 0),
+    };
+    this.remember(
+      plan,
+      list.map(({ item, pkg }) => ({ item, pkg })),
+    );
+    return plan;
+  }
+
+  /**
+   * Plans removing packages: what goes, what stays (data made with the package is kept unless the person chooses
+   * otherwise), and packages that need them.
+   */
+  async planRemove(ids: readonly string[], by: Actor): Promise<RemovePlan> {
+    const installed = await this.installedMap();
+    const problems: string[] = [];
+    const items: RemoveItem[] = [];
+    for (const id of ids) {
+      const p = installed[id];
+      if (!p) {
+        problems.push(this.t("remove.notInstalled", { id }));
+        continue;
+      }
+      const ref: PackageRef = { id: p.id, name: p.name, version: p.version };
+      const c = await this.contents(id);
+      const dependents = Object.values(installed)
+        .filter((x) => !ids.includes(x.id) && id in x.dependencies)
+        .map((x) => x.name);
+      if (dependents.length)
+        problems.push(this.t("remove.needed", { name: p.name, by: dependents.join(", ") }));
+      items.push({
+        id,
+        name: p.name,
+        version: p.version,
+        contents: this.kinds()
+          .filter((k) => k.kind in c)
+          .map((k) => ({
+            kind: k.kind,
+            label: this.t(k.label),
+            removed: this.change(k, null, c[k.kind], ref).removed,
+            kept: k.kept?.(c[k.kind], ref) ?? [],
+          })),
+        code: !!p.code,
+        dependents,
+      });
+    }
+    const plan: RemovePlan = {
+      id: randomUUID(),
+      kind: "remove",
+      created: this.iso(),
+      by: who(by),
+      items,
+      problems,
+    };
+    this.remember(plan, []);
+    return plan;
+  }
+
+  // ---------------------------------------------------------------- running
+
+  private locked<T>(f: () => Promise<T>): Promise<T> {
+    const run = () => (this.o.lock ? this.o.lock(f) : f());
+    const next = this.queue.then(run, run);
+    this.queue = next.catch(() => undefined);
+    return next;
+  }
+
+  /** Runs a plan made before, after the confirmations it asked for. */
+  async run(
+    planId: string,
+    given: Confirmations & { keepData?: boolean },
+    by: Actor,
+  ): Promise<RunResult> {
+    const stored = this.plans.get(planId);
+    if (!stored || stored.until < this.now()) this.fail(410, "run.planGone");
+    const { plan } = stored;
+    if (plan.problems.length)
+      this.fail(409, "run.planHasProblems", {}, { problems: plan.problems });
+    if (plan.kind === "install") {
+      const missing = (["origin", "rights", "publisher"] as const).filter(
+        (k) => plan.confirm[k].length && given[k] !== true,
+      );
+      if (missing.length) this.fail(409, "run.confirm", {}, { confirm: missing });
+    }
+    this.plans.delete(planId);
+    return this.locked(() =>
+      plan.kind === "install"
+        ? this.runInstall(stored.prepared, by)
+        : this.runRemove(plan, given.keepData !== false, by),
+    );
+  }
+
+  private async runInstall(prepared: Prepared[], by: Actor): Promise<RunResult> {
+    const done: RunResult["packages"] = [];
+    const failed = new Set<string>();
+    for (const { item, pkg } of prepared) {
+      const blocked = Object.keys(pkg.manifest.dependencies).find((d) => failed.has(d));
+      if (blocked) {
+        failed.add(item.id);
+        done.push({
+          id: item.id,
+          name: item.name,
+          ok: false,
+          skipped: true,
+          message: this.t("run.skipped", { name: blocked }),
+        });
+        continue;
+      }
+      try {
+        await this.applyOne(item, pkg, by);
+        done.push({ id: item.id, name: item.name, ok: true, version: item.version });
+      } catch (e) {
+        failed.add(item.id);
+        this.o.logger.error("Package step failed, nothing changed", {
+          package: item.id,
+          version: item.version,
+          error: (e as Error).message,
+          by: who(by),
+        });
+        done.push({
+          id: item.id,
+          name: item.name,
+          ok: false,
+          message: this.t("run.failed", { name: item.name, reason: (e as Error).message }),
+        });
+      }
+    }
+    await this.loadRunner();
+    return { packages: done };
+  }
+
+  /** One package, all or nothing. */
+  private async applyOne(item: PlanItem, pkg: CheckedPackage, by: Actor) {
+    const m = pkg.manifest;
+    const ref: PackageRef = { id: m.id, name: m.name, version: m.version };
+    const all = await this.installedMap();
+    const beforeId = item.moves ?? m.id;
+    const before = all[beforeId] ?? null;
+    const beforeContents = before ? await this.contents(beforeId) : {};
+    const beforeModule = before?.code ? await this.o.blobs.get(moduleKey(beforeId)) : undefined;
+    const applied: ContentKind[] = [];
+    const step = async () => {
+      for (const k of this.kinds()) {
+        const next = pkg.contents[k.kind] ?? null;
+        const was = beforeContents[k.kind] ?? null;
+        if (next === null && was === null) continue;
+        if (k.apply) {
+          applied.push(k);
+          await k.apply(ref, next, was, { keepData: true });
+        }
+      }
+      if (pkg.module) await this.o.blobs.set(moduleKey(m.id), pkg.module);
+      else if (before?.code) await this.o.blobs.delete(moduleKey(beforeId));
+      if (beforeId !== m.id) {
+        await this.o.blobs.delete(moduleKey(beforeId));
+        await this.o.store.set(contentsKey(beforeId), undefined);
+      }
+      await this.o.store.set(contentsKey(m.id), pkg.contents);
+      const record: InstalledPackage = {
+        id: m.id,
+        name: m.name,
+        ...(m.de ? { de: m.de } : {}),
+        version: m.version,
+        origin: item.origin,
+        publisher: item.publisher,
+        publisherChecked: item.publisherChecked,
+        sha256: pkg.sha256,
+        installed: before?.installed ?? this.iso(),
+        updated: this.iso(),
+        by: who(by),
+        dependencies: m.dependencies,
+        code: pkg.code,
+        replaces: [
+          ...new Set([
+            ...(before?.replaces ?? []),
+            ...(beforeId !== m.id ? [beforeId] : []),
+            ...(m.replaces ?? []),
+          ]),
+        ],
+        chosen: item.chosen || (before?.chosen ?? false),
+      };
+      const next = { ...(await this.installedMap()) };
+      delete next[beforeId];
+      next[m.id] = record;
+      await this.o.store.set(INSTALLED_KEY, next);
+    };
+    const rollback = async () => {
+      for (const k of applied.reverse())
+        try {
+          await k.apply!(ref, beforeContents[k.kind] ?? null, pkg.contents[k.kind] ?? null, {
+            keepData: true,
+          });
+        } catch (e) {
+          this.o.logger.error("Content not rolled back", {
+            package: m.id,
+            kind: k.kind,
+            error: (e as Error).message,
+          });
+        }
+      await this.o.store.set(INSTALLED_KEY, all);
+      await this.o.store.set(contentsKey(beforeId), before ? beforeContents : undefined);
+      if (beforeId !== m.id) await this.o.store.set(contentsKey(m.id), undefined);
+      if (beforeModule) await this.o.blobs.set(moduleKey(beforeId), beforeModule);
+      else await this.o.blobs.delete(moduleKey(m.id));
+    };
+    if (this.o.transaction) await this.o.transaction(step);
+    else
+      try {
+        await step();
+      } catch (e) {
+        await rollback();
+        throw e;
+      }
+    const action =
+      item.action === "install"
+        ? "installed"
+        : item.action === "update"
+          ? "updated"
+          : "reinstalled";
+    await this.note({
+      at: this.iso(),
+      id: m.id,
+      name: m.name,
+      action,
+      from: before?.version ?? null,
+      to: m.version,
+      by: who(by),
+    });
+    this.o.logger.info(`Package ${action}`, {
+      package: m.id,
+      version: m.version,
+      from: before?.version,
+      by: who(by),
+    });
+  }
+
+  private async runRemove(plan: RemovePlan, keepData: boolean, by: Actor): Promise<RunResult> {
+    const done: RunResult["packages"] = [];
+    // Dependents first, then what they needed.
+    const all = await this.installedMap();
+    const order =
+      byDependencies(
+        plan.items.map((i) => ({ ...i, dependencies: all[i.id]?.dependencies ?? {} })),
+      )?.reverse() ?? plan.items;
+    for (const item of order) {
+      try {
+        await this.removeOne(item.id, keepData, by);
+        done.push({ id: item.id, name: item.name, ok: true });
+      } catch (e) {
+        this.o.logger.error("Package not removed, nothing changed", {
+          package: item.id,
+          error: (e as Error).message,
+          by: who(by),
+        });
+        done.push({
+          id: item.id,
+          name: item.name,
+          ok: false,
+          message: this.t("run.failed", { name: item.name, reason: (e as Error).message }),
+        });
+      }
+    }
+    await this.loadRunner();
+    return { packages: done };
+  }
+
+  private async removeOne(id: string, keepData: boolean, by: Actor) {
+    const all = await this.installedMap();
+    const p = all[id];
+    if (!p) return;
+    const ref: PackageRef = { id, name: p.name, version: p.version };
+    const contents = await this.contents(id);
+    const module = p.code ? await this.o.blobs.get(moduleKey(id)) : undefined;
+    const applied: ContentKind[] = [];
+    const step = async () => {
+      for (const k of this.kinds())
+        if (k.kind in contents && k.apply) {
+          applied.push(k);
+          await k.apply(ref, null, contents[k.kind], { keepData });
+        }
+      const next = { ...(await this.installedMap()) };
+      delete next[id];
+      await this.o.store.set(INSTALLED_KEY, next);
+      await this.o.store.set(contentsKey(id), undefined);
+      await this.o.blobs.delete(moduleKey(id));
+    };
+    if (this.o.transaction) await this.o.transaction(step);
+    else
+      try {
+        await step();
+      } catch (e) {
+        for (const k of applied.reverse())
+          await k.apply!(ref, contents[k.kind], null, { keepData: true }).catch((x: Error) =>
+            this.o.logger.error("Content not rolled back", {
+              package: id,
+              kind: k.kind,
+              error: x.message,
+            }),
+          );
+        await this.o.store.set(INSTALLED_KEY, all);
+        await this.o.store.set(contentsKey(id), contents);
+        if (module) await this.o.blobs.set(moduleKey(id), module);
+        throw e;
+      }
+    if (p.code) await this.o.runner?.unload(id);
+    await this.note({
+      at: this.iso(),
+      id,
+      name: p.name,
+      action: "removed",
+      from: p.version,
+      to: null,
+      by: who(by),
+      keepData,
+    });
+    this.o.logger.info("Package removed", {
+      package: id,
+      version: p.version,
+      keepData,
+      by: who(by),
+    });
+  }
+
+  private async note(h: HistoryEntry) {
+    const all = (await this.o.store.get<HistoryEntry[]>(HISTORY_KEY)) ?? [];
+    all.push(h);
+    await this.o.store.set(HISTORY_KEY, all.slice(-HISTORY_MAX));
+  }
+
+  /** Hands every installed package with code to the runner. */
+  async loadRunner(): Promise<void> {
+    if (!this.o.runner) return;
+    const list = [];
+    for (const p of await this.installed()) {
+      if (!p.code) continue;
+      const module = await this.o.blobs.get(moduleKey(p.id));
+      if (module) list.push({ id: p.id, name: p.name, version: p.version, code: p.code, module });
+    }
+    await this.o.runner.load(list);
+  }
+}
