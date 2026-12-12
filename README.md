@@ -25,6 +25,7 @@ The building blocks are written against the React API. Preact apps (DomusVox) us
 - Code and docs in English, German is the first further language of every text.
 - No personal data, ever: examples use made-up data.
 - Apache License 2.0.
+- Every issue starts from a [persona](docs/personas.md); labels are code in `.github/labels.yml`.
 
 ## Licence
 

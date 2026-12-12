@@ -25,6 +25,7 @@ Die Bausteine sind gegen die React-Schnittstelle geschrieben. Preact-Apps (Domus
 - Code und Doku auf Englisch, Deutsch ist die erste weitere Sprache jedes Textes.
 - Niemals personenbezogene Daten: Beispiele nutzen erfundene Daten.
 - Apache License 2.0.
+- Jedes Issue geht von einer [Persona](docs/personas.de.md) aus; die Labels stehen als Code in `.github/labels.yml`.
 
 ## Lizenz
 
