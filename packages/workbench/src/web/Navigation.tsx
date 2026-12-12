@@ -1,0 +1,135 @@
+import type { ReactNode } from "react";
+import { SideNav, type SideNavGroup, type SideNavItem } from "@basis-app/ui";
+import { areaKey, OVERVIEW, type AreaList } from "../areas.js";
+import type { Texts } from "../texts/texts.js";
+
+/**
+ * The navigation of the Workbench on the left. From Ablago (motom001/dms), paths
+ * web/src/werkbank/uebersicht/WerkbankNavigation.tsx and uebersicht/HandyBereiche.tsx, now on the
+ * `SideNav` of `@basis-app/ui`: the overview on top, then the groups with their areas, a count
+ * beside each area (grey amounts, yellow notices), a search over names, "when" and former names.
+ *
+ * On the phone the areas are a step of their own: the areas "for on the go" first, below "All
+ * areas" by group. Each area stands exactly once.
+ */
+export interface Notice {
+  readonly count: number;
+  /** What the notice says, e.g. "Backup failed or too old". */
+  readonly title?: string;
+}
+
+export interface NavigationProps {
+  readonly areas: AreaList;
+  readonly texts: Texts;
+  readonly current: string;
+  /** Areas the person may open (rights); `null` = all. */
+  readonly managed: readonly string[] | null;
+  readonly counts?: Readonly<Record<string, number | null>>;
+  readonly notices?: Readonly<Record<string, Notice>>;
+  /** Does an area show in the navigation (level and own choice, #52)? The open one and those with a notice always do. */
+  readonly shown?: (path: string) => boolean;
+  /** Only the overview while rights and levels are still loading, so the list does not jump. */
+  readonly loading?: boolean;
+  /** On the phone: areas "for on the go" first. */
+  readonly phone?: boolean;
+  readonly note?: ReactNode;
+  readonly foot?: ReactNode;
+}
+
+export function navigationGroups({
+  areas,
+  texts,
+  current,
+  managed,
+  counts = {},
+  notices = {},
+  shown = () => true,
+  loading = false,
+  phone = false,
+}: NavigationProps): SideNavGroup[] {
+  const item = (path: string): SideNavItem => {
+    const notice = notices[path];
+    const count = counts[path];
+    const also = texts.has(areaKey(path, "also")) ? texts.t(areaKey(path, "also")).split("|") : [];
+    const when = path === OVERVIEW ? "" : areas.when(path, texts);
+    return {
+      id: path,
+      label: path === OVERVIEW ? areas.name(path, texts) : areas.shortName(path, texts),
+      href: areas.href(path),
+      keywords: [areas.name(path, texts), when, ...also].filter(Boolean),
+      ...(notice && notice.count > 0
+        ? {
+            count: notice.count,
+            countKind: "warning" as const,
+            countLabel: notice.title
+              ? `${String(notice.count)} – ${notice.title}`
+              : texts.t("workbench.count.notice", { count: notice.count }),
+          }
+        : typeof count === "number"
+          ? { count, countLabel: texts.t("workbench.count.amount", { count }) }
+          : {}),
+    };
+  };
+  const visible = areas
+    .all()
+    .filter(
+      (a) =>
+        !a.searchOnly &&
+        areas.mayOpen(managed, a.path) &&
+        !loading &&
+        (a.path === current || (notices[a.path]?.count ?? 0) > 0 || shown(a.path)),
+    );
+  const top: SideNavGroup = { items: [item(OVERVIEW)] };
+  if (phone) {
+    const first = areas
+      .onTheGo()
+      .filter((p) => p !== OVERVIEW && visible.some((a) => a.path === p));
+    const rest = visible.filter((a) => !first.includes(a.path));
+    return [
+      { title: texts.t("workbench.phone.on-the-go"), items: [item(OVERVIEW), ...first.map(item)] },
+      ...areas.groups
+        .map((g) => ({
+          title: areas.groupName(g, texts),
+          items: rest.filter((a) => a.group === g).map((a) => item(a.path)),
+        }))
+        .filter((g) => g.items.length > 0),
+    ];
+  }
+  return [
+    top,
+    ...areas.groups
+      .map((g) => ({
+        title: areas.groupName(g, texts),
+        items: visible.filter((a) => a.group === g).map((a) => item(a.path)),
+      }))
+      .filter((g) => g.items.length > 0),
+  ];
+}
+
+export function Navigation(props: NavigationProps) {
+  const { texts, loading, note, foot, phone } = props;
+  return (
+    <div className="ba-wb-nav" aria-busy={loading || undefined}>
+      {phone && <h1 className="ba-wb-nav__title">{texts.t("workbench.nav.label")}</h1>}
+      <SideNav
+        groups={navigationGroups(props)}
+        current={props.current}
+        locale={texts.language}
+        texts={{
+          label: texts.t("workbench.nav.label"),
+          search: texts.t("workbench.search.placeholder"),
+          nothing: texts.t("workbench.search.nothing"),
+        }}
+        note={
+          loading || note ? (
+            <>
+              {loading && <p className="ba-wb-nav__loading">{texts.t("workbench.nav.loading")}</p>}
+              {note}
+            </>
+          ) : undefined
+        }
+        foot={foot}
+      />
+    </div>
+  );
+}

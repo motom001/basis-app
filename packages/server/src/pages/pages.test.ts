@@ -1,0 +1,272 @@
+import { createHash, randomBytes } from "node:crypto";
+import { Accounts, type Actor } from "../accounts/accounts.js";
+import { chain, type RequestInfo } from "../http/node.js";
+import { AuditLog } from "../log/audit.js";
+import { oauthRoutes } from "../oauth/http.js";
+import { CLAUDE_CALLBACK } from "../oauth/redirects.js";
+import { OAuthServer } from "../oauth/server.js";
+import { SignInFlow } from "../signin/flow.js";
+import { SignInGuard } from "../signin/guard.js";
+import { setTestParameters } from "../signin/password-hash.js";
+import { SecondFactor } from "../signin/second-factor.js";
+import { Sessions } from "../signin/sessions.js";
+import { PasswordSignIn } from "../signin/signin.js";
+import { fromBase32, stepAt, totp } from "../signin/totp.js";
+import { memoryStore } from "../store/memory.js";
+import type { Account, Store } from "../store/types.js";
+import { escape, html } from "./html.js";
+import { pageRoutes } from "./routes.js";
+import { pickLocale, text } from "./texts.js";
+
+const SITE = "https://demo.example";
+const info: RequestInfo = { address: "198.51.100.7", origin: SITE, https: true };
+const system: Actor = { account: null, via: "system", viaId: null };
+
+beforeAll(() => setTestParameters({ m: 64, t: 1, p: 1 }));
+afterAll(() => setTestParameters(null));
+
+describe("page helpers", () => {
+  it("escapes everything that is not marked safe", () => {
+    expect(escape(`<a href="x">'&`)).toBe("&lt;a href=&quot;x&quot;&gt;&#39;&amp;");
+    const inner = html`<i>ok</i>`;
+    // prettier-ignore
+    const outer = html`<p>${"<b>"}</p>${inner}`;
+    expect(outer.value).toBe("<p>&lt;b&gt;</p><i>ok</i>");
+  });
+  it("picks the account's language, then the browser's", () => {
+    expect(pickLocale("de", "en")).toBe("de");
+    expect(pickLocale(null, "fr-FR, de-AT;q=0.8, en;q=0.5")).toBe("de");
+    expect(pickLocale(null, "fr")).toBe("en");
+    expect(text("de", "consent.lead", { app: "Claude", site: "Demo", name: "Ada" })).toBe(
+      "Claude möchte Demo in deinem Namen nutzen, angemeldet als Ada.",
+    );
+  });
+});
+
+describe("sign-in, consent and connected apps pages", () => {
+  let now: number;
+  let store: Store;
+  let handle: (req: Request) => Promise<Response | null>;
+  let factor: SecondFactor;
+  let oauth: OAuthServer;
+  let ada: Account;
+  let bo: Account;
+
+  beforeEach(async () => {
+    now = Date.UTC(2026, 11, 1, 9);
+    const clock = () => now;
+    store = memoryStore({ clock });
+    const log = new AuditLog(store, clock);
+    const accounts = new Accounts(store, log, clock);
+    const password = new PasswordSignIn(store, log, clock);
+    const sessions = new Sessions(store, log, clock);
+    factor = new SecondFactor(store, log, clock, randomBytes(32), "Demo");
+    const flow = new SignInFlow(
+      store,
+      log,
+      clock,
+      password,
+      factor,
+      sessions,
+      new SignInGuard(store, log, clock),
+    );
+    oauth = new OAuthServer(store, log, { issuer: SITE, clock });
+    ada = await accounts.create(system, {
+      email: "ada@example.org",
+      name: "Ada Demo",
+      role: "admin",
+    });
+    bo = await accounts.create(system, { email: "bo@example.org", name: "Bo Demo", locale: "de" });
+    await password.setPassword(system, ada.id, "demo-password-ada");
+    await password.setPassword(system, bo.id, "demo-password-bo");
+    const all = chain(oauthRoutes(oauth), pageRoutes({ site: "Demo", flow, sessions, oauth }));
+    handle = (req) => all(req, info);
+  });
+
+  const get = (path: string, cookie?: string) =>
+    handle(new Request(SITE + path, { headers: cookie ? { cookie } : {} }));
+  const post = (
+    path: string,
+    form: Record<string, string | string[]>,
+    cookie?: string,
+    origin = SITE,
+  ) => {
+    const body = new URLSearchParams();
+    for (const [k, v] of Object.entries(form)) for (const x of [v].flat()) body.append(k, x);
+    return handle(
+      new Request(SITE + path, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          origin,
+          ...(cookie ? { cookie } : {}),
+        },
+        body: body.toString(),
+      }),
+    );
+  };
+  const cookieOf = (res: Response) => res.headers.get("set-cookie")!.split(";")[0]!;
+
+  const signIn = async (email: string, password: string) => {
+    const res = (await post("/signin", { email, password, next: "/account/apps" }))!;
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/account/apps");
+    const cookie = res.headers.get("set-cookie")!;
+    expect(cookie).toMatch(/^__Host-bas_session=bas_s_/u);
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("Secure");
+    return cookieOf(res);
+  };
+
+  it("shows the sign-in page with strict headers and refuses a wrong password", async () => {
+    const page = (await get("/signin"))!;
+    expect(page.status).toBe(200);
+    expect(page.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(await page.text()).toContain('<form method="post" action="/signin">');
+    const wrong = (await post("/signin", {
+      email: "ada@example.org",
+      password: "nope-nope-nope",
+    }))!;
+    expect(wrong.status).toBe(401);
+    expect(await wrong.text()).toContain("not right");
+  });
+
+  it("refuses forms from other sites", async () => {
+    const res = (await post(
+      "/signin",
+      { email: "ada@example.org", password: "demo-password-ada" },
+      undefined,
+      "https://evil.example",
+    ))!;
+    expect(res.status).toBe(403);
+  });
+
+  it("never sends people to another site after sign-in", async () => {
+    const res = (await post("/signin", {
+      email: "ada@example.org",
+      password: "demo-password-ada",
+      next: "//evil.example/x",
+    }))!;
+    expect(res.headers.get("location")).toBe("/");
+  });
+
+  it("asks for the second factor when one is set up", async () => {
+    const actor: Actor = { account: ada, via: "session", viaId: "s0" };
+    const setup = await factor.begin(actor);
+    const secret = fromBase32(setup.secret);
+    await factor.confirm(actor, totp(secret, stepAt(now)));
+    now += 60_000;
+    const first = (await post("/signin", {
+      email: "ada@example.org",
+      password: "demo-password-ada",
+    }))!;
+    const page = await first.text();
+    expect(page).toContain('action="/signin/code"');
+    const pending = /name="pending" value="([^"]+)"/u.exec(page)![1]!;
+    const wrong = (await post("/signin/code", { pending, code: "000000" }))!;
+    expect(wrong.status).toBe(401);
+    const second = (await post("/signin", {
+      email: "ada@example.org",
+      password: "demo-password-ada",
+    }))!;
+    const pending2 = /name="pending" value="([^"]+)"/u.exec(await second.text())![1]!;
+    const ok = (await post("/signin/code", {
+      pending: pending2,
+      code: totp(secret, stepAt(now)),
+    }))!;
+    expect(ok.status).toBe(303);
+    expect(ok.headers.get("set-cookie")).toContain("bas_s_");
+  });
+
+  it("connects an app through sign-in and consent, lists and disconnects it", async () => {
+    const reg = (await handle(
+      new Request(`${SITE}/oauth/register`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          client_name: "Claude",
+          redirect_uris: [CLAUDE_CALLBACK],
+          token_endpoint_auth_method: "none",
+        }),
+      }),
+    ))!;
+    const clientId = ((await reg.json()) as { client_id: string }).client_id;
+    const verifier = randomBytes(32).toString("base64url");
+    const q = new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: CLAUDE_CALLBACK,
+      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+      code_challenge_method: "S256",
+      state: "xyz",
+    });
+    const consentUrl = new URL((await get(`/oauth/authorize?${q}`))!.headers.get("location")!);
+    const consentPath = consentUrl.pathname + consentUrl.search;
+
+    const signedOut = (await get(consentPath))!;
+    expect(signedOut.status).toBe(303);
+    expect(signedOut.headers.get("location")).toBe(
+      `/signin?next=${encodeURIComponent(consentPath)}`,
+    );
+
+    const cookie = await signIn("bo@example.org", "demo-password-bo").catch(async () => {
+      throw new Error("sign-in failed");
+    });
+    const page = (await get(consentPath, cookie))!;
+    const body = await page.text();
+    expect(body).toContain('lang="de"');
+    expect(body).toContain("Claude möchte Demo in deinem Namen nutzen, angemeldet als Bo Demo.");
+    expect(body).toContain("claude.ai");
+    expect(body).toContain('value="mcp:write"');
+
+    const id = consentUrl.searchParams.get("request")!;
+    const answer = (await post(
+      "/oauth/consent",
+      { request: id, decision: "allow", scope: "mcp:read" },
+      cookie,
+    ))!;
+    expect(answer.status).toBe(303);
+    const back = new URL(answer.headers.get("location")!);
+    expect(back.origin + back.pathname).toBe(CLAUDE_CALLBACK);
+    expect(back.searchParams.get("state")).toBe("xyz");
+    const token = (await handle(
+      new Request(`${SITE}/oauth/token`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code: back.searchParams.get("code")!,
+          code_verifier: verifier,
+          client_id: clientId,
+        }).toString(),
+      }),
+    ))!;
+    const tokens = (await token.json()) as { access_token: string; scope: string };
+    expect(tokens.scope).toBe("mcp:read");
+
+    const apps = await (await get("/account/apps", cookie))!.text();
+    expect(apps).toContain("Verbundene Apps");
+    expect(apps).toContain("Claude");
+    const grantId = /name="id"\s+value="([^"]+)"/u.exec(apps)![1]!;
+    const after = await (await post("/account/apps", { id: grantId }, cookie))!.text();
+    expect(after).toContain("Claude ist getrennt.");
+    expect(await oauth.authenticate(tokens.access_token)).toBeNull();
+    expect(after).toContain("Keine App ist verbunden.");
+  });
+
+  it("says when a consent request is gone, and signs out", async () => {
+    const cookie = await signIn("ada@example.org", "demo-password-ada");
+    const gone = (await get("/oauth/consent?request=unknown", cookie))!;
+    expect(gone.status).toBe(410);
+    const out = (await post("/signout", {}, cookie))!;
+    expect(out.headers.get("set-cookie")).toContain("Max-Age=0");
+    expect((await get("/account/apps", cookie))!.status).toBe(303);
+  });
+
+  it("serves the styles of @basis-app/ui", async () => {
+    const css = (await get("/_basis/ui/parts.css"))!;
+    expect(css.headers.get("content-type")).toContain("text/css");
+    expect(await css.text()).toContain(".ba-button");
+    expect(await get("/_basis/ui/../../secret")).toBeNull();
+  });
+});

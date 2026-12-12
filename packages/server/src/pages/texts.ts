@@ -1,0 +1,127 @@
+/**
+ * Texts of the server's own pages, complete in English and German (AGENTS.md: every text a person sees exists in
+ * German too). Keys are flat; `{name}` is replaced by `text()`.
+ */
+const en = {
+  "signin.title": "Sign in",
+  "signin.lead": "Sign in to {app}.",
+  "signin.email": "E-mail address",
+  "signin.password": "Password",
+  "signin.submit": "Sign in",
+  "signin.refused": "The e-mail address or the password is not right.",
+  "signin.blocked": "Too many attempts. Please try again in {minutes} minutes.",
+  "signin.blocked-forever": "Too many attempts. An admin has to unlock this sign-in.",
+  "signin.busy": "Many sign-ins at once. Please try again in a moment.",
+  "signin.code.title": "Second factor",
+  "signin.code.lead": "Enter the code from your authenticator app, or one of your recovery codes.",
+  "signin.code": "Code",
+  "signin.code.submit": "Confirm",
+  "signin.code.refused":
+    "This code is not right, or the sign-in took too long. Please start again.",
+  "signin.foreign": "This form was not sent from this site. Please load the page again.",
+  "signout.submit": "Sign out",
+  "consent.title": "Connect an app",
+  "consent.lead": "{app} wants to use {site} on your behalf, signed in as {name}.",
+  "consent.host": "It takes your answer back to {host}.",
+  "consent.loopback": "It takes your answer back to a program on this computer.",
+  "consent.fixed": "An admin set up this app.",
+  "consent.registered": "This app registered itself. Connect it only if you started this.",
+  "consent.scopes": "The app may",
+  "consent.none": "Your account may not give this app any right.",
+  "consent.allow": "Allow",
+  "consent.deny": "Do not allow",
+  "consent.gone": "This request is no longer open. Please start the connection in the app again.",
+  "apps.title": "Connected apps",
+  "apps.lead": "These apps can use {site} on your behalf. Disconnect an app and it stops at once.",
+  "apps.none": "No app is connected.",
+  "apps.since": "Connected on {date}",
+  "apps.used": "last used on {date}",
+  "apps.never": "not used yet",
+  "apps.disconnect": "Disconnect",
+  "apps.done": "{app} is disconnected.",
+  "error.title": "Something went wrong",
+  "error.notfound": "This page does not exist.",
+} as const;
+
+export type TextKey = keyof typeof en;
+
+const de: Record<TextKey, string> = {
+  "signin.title": "Anmelden",
+  "signin.lead": "Bei {app} anmelden.",
+  "signin.email": "E-Mail-Adresse",
+  "signin.password": "Passwort",
+  "signin.submit": "Anmelden",
+  "signin.refused": "Die E-Mail-Adresse oder das Passwort stimmt nicht.",
+  "signin.blocked": "Zu viele Versuche. Bitte versuche es in {minutes} Minuten wieder.",
+  "signin.blocked-forever": "Zu viele Versuche. Ein Admin muss diese Anmeldung freigeben.",
+  "signin.busy": "Gerade melden sich viele an. Bitte versuche es gleich noch einmal.",
+  "signin.code.title": "Zweiter Faktor",
+  "signin.code.lead":
+    "Gib den Code aus deiner Authenticator-App ein oder einen deiner Wiederherstellungscodes.",
+  "signin.code": "Code",
+  "signin.code.submit": "Bestätigen",
+  "signin.code.refused":
+    "Dieser Code stimmt nicht, oder die Anmeldung hat zu lange gedauert. Bitte fang neu an.",
+  "signin.foreign": "Dieses Formular kam nicht von dieser Seite. Bitte lade die Seite neu.",
+  "signout.submit": "Abmelden",
+  "consent.title": "App verbinden",
+  "consent.lead": "{app} möchte {site} in deinem Namen nutzen, angemeldet als {name}.",
+  "consent.host": "Deine Antwort geht zurück an {host}.",
+  "consent.loopback": "Deine Antwort geht zurück an ein Programm auf diesem Computer.",
+  "consent.fixed": "Diese App hat ein Admin eingerichtet.",
+  "consent.registered":
+    "Diese App hat sich selbst angemeldet. Verbinde sie nur, wenn du das gerade begonnen hast.",
+  "consent.scopes": "Die App darf",
+  "consent.none": "Dein Konto darf dieser App kein Recht geben.",
+  "consent.allow": "Erlauben",
+  "consent.deny": "Nicht erlauben",
+  "consent.gone": "Diese Anfrage ist nicht mehr offen. Bitte starte die Verbindung in der App neu.",
+  "apps.title": "Verbundene Apps",
+  "apps.lead":
+    "Diese Apps können {site} in deinem Namen nutzen. Trennst du eine App, hört sie sofort auf.",
+  "apps.none": "Keine App ist verbunden.",
+  "apps.since": "Verbunden am {date}",
+  "apps.used": "zuletzt genutzt am {date}",
+  "apps.never": "noch nicht genutzt",
+  "apps.disconnect": "Trennen",
+  "apps.done": "{app} ist getrennt.",
+  "error.title": "Etwas ist schiefgegangen",
+  "error.notfound": "Diese Seite gibt es nicht.",
+};
+
+export const LOCALES = { en, de } as const;
+export type Locale = keyof typeof LOCALES;
+
+/** The account's language, else the first supported one the browser asks for, else English. */
+export function pickLocale(
+  accountLocale: string | null | undefined,
+  acceptLanguage: string | null,
+): Locale {
+  const wanted = [
+    accountLocale ?? "",
+    ...(acceptLanguage ?? "")
+      .split(",")
+      .map((part) => {
+        const [tag = "", q] = part.trim().split(";q=");
+        return { tag, q: q === undefined ? 1 : Number(q) };
+      })
+      .filter((x) => x.tag && x.q > 0)
+      .sort((a, b) => b.q - a.q)
+      .map((x) => x.tag),
+  ];
+  for (const tag of wanted) {
+    const base = tag.toLowerCase().split("-")[0];
+    if (base === "de" || base === "en") return base;
+  }
+  return "en";
+}
+
+export function text(
+  locale: Locale,
+  key: TextKey,
+  vars: Record<string, string | number> = {},
+): string {
+  return LOCALES[locale][key].replace(/\{(\w+)\}/gu, (_, name: string) =>
+    String(vars[name] ?? `{${name}}`),
+  );
+}

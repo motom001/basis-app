@@ -14,6 +14,7 @@ These rules hold in every repository of the family. Each app links here from its
 - Commit messages follow **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:` …); versions and changelogs are derived from them.
 - **Squash merge** with a message written for the purpose: a short summary, exactly **one** `Co-Authored-By` line at the very end, no chained single commits, no duplicate co-author lines.
 - Pull requests of the development perspective (Claude) **may be merged after green CI** when these rules are met.
+- **Branch names** start with the number(s) of the issue(s) they work on, then a few words: `50-workbench-frame`, `33-34-backup-recycle-bin`. A branch without an issue names its topic (`docs-branch-names`). No generated names such as `claude/project-thread-…`.
 - Open a pull request as a **draft** while still pushing to it; mark it ready when it is done. Put small changes on the same topic into one pull request.
 - Pull requests that change a screen show screenshots, made with the demo data.
 
