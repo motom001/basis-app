@@ -74,3 +74,24 @@ export {
   type OverviewState,
 } from "./web/Overview.js";
 export type { OverviewAnswer } from "./server/overview.js";
+export { VersionsPage, type VersionsPageProps } from "./versions/VersionsPage.js";
+export {
+  compareVersions,
+  compareComponents,
+  summarise,
+  supportSummary,
+  componentsToCsv,
+  componentsFromCsv,
+  checkLicences,
+  type BuildInfo,
+  type RuntimeInfo,
+  type InstalledPackage,
+  type Component,
+  type ComponentChanges,
+  type ComponentsSummary,
+  type Comparison,
+  type CheckStatus,
+  type LicencePolicy,
+  type LicenceProblem,
+  type VersionsAnswer,
+} from "./versions/versions.js";

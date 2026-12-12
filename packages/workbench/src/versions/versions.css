@@ -1,0 +1,95 @@
+/* Versions and components (VersionsPage.tsx, #67). Load after @basis-app/workbench/workbench.css. */
+.ba-versions {
+  padding-bottom: 32px;
+}
+
+.ba-versions section {
+  margin-top: 24px;
+}
+
+.ba-versions h3 {
+  margin: 12px 0 4px;
+  font-size: 1rem;
+}
+
+.ba-versions__quiet {
+  margin: 6px 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.ba-versions code {
+  font-family: var(--ba-mono);
+  font-size: 0.85rem;
+}
+
+.ba-versions__digest {
+  overflow-wrap: anywhere;
+}
+
+.ba-versions__summary {
+  padding: 10px 12px;
+  border-radius: var(--ba-radius);
+  background: var(--ba-sunken);
+  font-family: var(--ba-mono);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  user-select: all;
+}
+
+.ba-versions__scroll {
+  overflow-x: auto;
+}
+
+.ba-versions__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.ba-versions__table th,
+.ba-versions__table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ba-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ba-versions__table thead th,
+.ba-versions__group {
+  color: var(--ba-muted);
+  font-weight: 600;
+}
+
+.ba-versions__group {
+  padding-top: 14px !important;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ba-versions__note {
+  display: block;
+  margin-top: 4px;
+  color: var(--ba-muted);
+  font-size: 0.85rem;
+}
+
+.ba-versions__licences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-versions__changes ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+}
+
+.ba-versions__table a {
+  color: var(--ba-accent);
+}

@@ -1,3 +1,4 @@
+import { versionsDe } from "../versions/texts.js";
 import type { en } from "./en.js";
 
 /** Die Texte der Werkbank auf Deutsch; jeder Schlüssel aus `en.ts`. */
@@ -65,4 +66,5 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.overview.card.version.current": "aktuell",
   "workbench.overview.card.version.newer": "Version {version} ist erschienen",
   "workbench.overview.card.version.unknown": "Update-Stand unbekannt",
+  ...versionsDe,
 };

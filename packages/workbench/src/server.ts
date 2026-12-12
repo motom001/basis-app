@@ -43,3 +43,20 @@ export {
 } from "./ports.js";
 export { createOverview, OverviewError, type OverviewAnswer } from "./server/overview.js";
 export type { OverviewNotice, OverviewCard, Accepted, Acceptance, Level } from "./overview.js";
+export {
+  createVersionsServer,
+  installedVersion,
+  readRuntime,
+  type VersionsServer,
+  type VersionsServerOptions,
+} from "./versions/server.js";
+export { checkForUpdates, fetchJson, type FetchJson } from "./versions/check.js";
+export {
+  checkLicences,
+  componentsFromCsv,
+  componentsToCsv,
+  type BuildInfo,
+  type Component,
+  type LicencePolicy,
+  type VersionsAnswer,
+} from "./versions/versions.js";
