@@ -20,3 +20,9 @@ anchors: anchors.yaml
 code:
   events: {}
   rights: {}
+# Catalogue website: its title, the app's name, the rules, and the path in the app that installs a package.
+website:
+  title: My Registry packages
+  app: My App
+  rules: https://example.org/my-registry/RULES.md
+  install_path: /workbench/packages?install=
