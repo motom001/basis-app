@@ -46,6 +46,17 @@ Keine echten Adressen, Namen, Fotos, Grundrisse, Scans, Geräte-IDs, Tokens oder
 
 Kein zusätzliches Geld. Die Repositories bleiben öffentlich, damit die GitHub-Actions-Minuten frei sind; die CI bleibt schlank (überholte Läufe abbrechen, Code-Prüfungen bei reinen Doku-Änderungen überspringen).
 
+## CI
+
+Alle Repositories der Familie teilen sich dieselben Runner. Ein Push, der viele Jobs startet, lässt alle warten, deshalb folgt die CI einem Job-Budget:
+
+- **Ein Gate.** Jedes Repository verlangt nur die Prüfungen, die sich immer melden: `CI / Gate` und `Title / Conventional Commits`. Ein übersprungener Job zählt als bestanden, so warten reine Doku-PRs nie ewig. Das Ruleset liegt als Code in `.github/rulesets/`.
+- **Entwürfe bekommen nur die schnellen Prüfungen.** Langsame Jobs (Browser-Engines, Benchmarks, Journeys, Vorschau-Images) laufen erst, wenn ein Pull Request „ready“ ist, das Label `preview` trägt, oder auf main.
+- **Ein neuer Push bricht den alten Lauf ab.** Jeder Workflow hat `concurrency`, gruppiert nach PR-Nummer (`${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}`), mit `cancel-in-progress: true`, auch bei Label-Ereignissen. Nur das Veröffentlichen bricht nie ab.
+- **Gemeinsame Workflows, keine Kopien.** Die Apps rufen die wiederverwendbaren Workflows der basis-app auf (`node-ci.yml`, `pr-title.yml`, `registry.yml`), statt sie zu kopieren; ein CI-Fix wird einmal in der basis-app gemacht (`docs/guides/ci.de.md`).
+- **PR-Titel folgen Conventional Commits**, auch bei Dependabot (Präfix `chore` oder `ci`, gruppiert, 7 Tage Wartezeit, höchstens 3 offene Pull Requests).
+- Jeder Job hat ein `timeout-minutes`; Actions sind auf einen Commit festgelegt.
+
 ## Gemeinsame Grundlage
 
 Was mehr als eine App braucht (Bausteine, dreispaltige Ansicht, Werkbank, Konten, Sicherung …), kommt als Paket in `basis-app`, nicht in eine App. Eine Korrektur dort erreicht jede App über eine neue Version; Code wird nie zwischen den Apps kopiert.

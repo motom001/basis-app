@@ -46,6 +46,17 @@ No real addresses, names, photos, floor plans, scans, device IDs, tokens or keys
 
 No extra money. Repositories stay public so GitHub Actions minutes are free; keep CI lean (cancel superseded runs, skip code checks for docs-only changes).
 
+## CI
+
+All repositories of the family share the same runners. One push that starts many jobs makes everyone wait, so CI follows a job budget:
+
+- **One gate.** Every repository requires only the checks that always report: `CI / Gate` and `Title / Conventional Commits`. A skipped job counts as passed, so docs-only pull requests never wait forever. The ruleset lives as code in `.github/rulesets/`.
+- **Drafts get the fast checks only.** Slow jobs (browser engines, benchmarks, journeys, preview images) run when a pull request is ready, carries the label `preview`, or on main.
+- **A new push cancels the old run.** Every workflow has `concurrency` grouped by pull request number (`${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}`) with `cancel-in-progress: true`, label events included. Only publishing never cancels.
+- **Shared workflows, no copies.** The apps call the reusable workflows of basis-app (`node-ci.yml`, `pr-title.yml`, `registry.yml`) instead of copying them; a CI fix is made once in basis-app (`docs/guides/ci.md`).
+- **Pull request titles follow Conventional Commits**, Dependabot too (prefix `chore` or `ci`, grouped, 7 days cooldown, at most 3 open pull requests).
+- Every job has a `timeout-minutes`; actions are pinned to a commit.
+
 ## Shared base
 
 What more than one app needs (building blocks, three-column frame, Workbench, accounts, backup …) goes into `basis-app` as a package, not into one app. A fix there reaches every app through a new version; never copy code between the apps.
