@@ -325,6 +325,50 @@ export interface OAuthRepo {
   deleteExpired(now: number): Promise<number>;
 }
 
+/**
+ * A passkey (#44, WebAuthn). Only public data: the public key, the counter, a name and times. Whoever reads the
+ * store cannot sign in with it.
+ */
+export interface StoredPasskey {
+  /** Own random id for pages and routes (not the authenticator's). */
+  id: string;
+  accountId: string;
+  /** The authenticator's credential id, base64url; unique across all accounts. */
+  credentialId: string;
+  /** Public key as COSE, base64url. */
+  publicKey: string;
+  /** Signature counter as last reported; 0 when the authenticator does not count. */
+  counter: number;
+  name: string;
+  /** The relying party (host name) the passkey was made for; it works only there. */
+  rpId: string;
+  transports: string[];
+  /** Synced to several devices (a password manager, the phone's cloud). */
+  multiDevice: boolean;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+
+export interface PasskeyRepo {
+  /**
+   * Adds a passkey unless the account already has `max`: false then. Throws `StoreConflict("credential")` when
+   * the credential id is known already.
+   */
+  add(passkey: StoredPasskey, max: number): Promise<boolean>;
+  /** Oldest first. */
+  listByAccount(accountId: string): Promise<StoredPasskey[]>;
+  findByCredential(credentialId: string): Promise<StoredPasskey | null>;
+  rename(accountId: string, id: string, name: string): Promise<boolean>;
+  /**
+   * Atomically moves the counter from `expected` to `counter` and notes the use; false when another request
+   * used the passkey in between (or it is gone).
+   */
+  use(id: string, expected: number, counter: number, at: number): Promise<boolean>;
+  remove(accountId: string, id: string): Promise<boolean>;
+  /** Removes every passkey of an account; returns how many. */
+  removeAll(accountId: string): Promise<number>;
+}
+
 export interface Store {
   readonly accounts: AccountRepo;
   readonly oauth: OAuthRepo;
@@ -336,6 +380,8 @@ export interface Store {
   readonly log: LogRepo;
   readonly passwords: PasswordRepo;
   readonly sessions: SessionRepo;
+  /** Passkeys (#44). */
+  readonly passkeys: PasskeyRepo;
   close(): Promise<void>;
 }
 

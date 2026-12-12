@@ -3,6 +3,7 @@ import { GENESIS, canonical, entryHash } from "../log/chain.js";
 import { MIGRATIONS } from "./migrations.js";
 import { sqliteAuthRepos } from "./sqlite-auth.js";
 import { sqliteOAuthRepo } from "./oauth-sqlite.js";
+import { sqlitePasskeyRepo } from "./passkeys-sqlite.js";
 import { sqliteShortState } from "./short-sqlite.js";
 import { type Clock, systemClock } from "../clock.js";
 import {
@@ -308,6 +309,7 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
     log,
     passwords,
     sessions,
+    passkeys: sqlitePasskeyRepo(db),
     async close() {
       db.close();
     },

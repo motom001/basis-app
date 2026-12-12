@@ -307,3 +307,37 @@ export {
   type RescueLink,
   type RescueOptions,
 } from "./rescue/rescue.js";
+// passkeys (#44)
+export {
+  PASSKEYS_MAX,
+  PASSKEY_ANSWER_MAX,
+  PASSKEY_CHALLENGE_MS,
+  PASSKEY_NAME_MAX,
+  PASSKEY_OPEN_PER_ADDRESS,
+  PASSKEY_OPEN_TOTAL,
+  PasskeyRefused,
+  Passkeys,
+  cleanPasskeyName,
+  memorySettings as memoryPasskeySettings,
+  resetPasskeysAsSystem,
+  type PasskeyChallenge,
+  type PasskeyOptions,
+  type PasskeyReason,
+  type PasskeySettings,
+  type PasskeyView,
+} from "./passkeys/passkeys.js";
+export { relyingParty, type RelyingParty } from "./passkeys/relying-party.js";
+export {
+  PASSKEY_SCRIPT_PATH,
+  passkeyRoutes,
+  type PasskeyRoutesOptions,
+} from "./passkeys/routes.js";
+export {
+  text as passkeyText,
+  texts as passkeyTexts,
+  type Locale as PasskeyLocale,
+  type TextKey as PasskeyTextKey,
+} from "./passkeys/texts.js";
+export type { PasskeyAnswer, PasskeyPurpose, PasskeyStep } from "./signin/flow.js";
+export type { PasskeyRepo, StoredPasskey } from "./store/types.js";
+export { sessionCookieFor } from "./pages/routes.js";
