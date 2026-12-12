@@ -50,4 +50,29 @@ export const MIGRATIONS: readonly string[] = [
      fresh_until INTEGER
    ) STRICT;
    CREATE INDEX sessions_account ON sessions (account_id);`,
+  // 5: second factor, pending sign-ins, settings
+  `CREATE TABLE totp (
+     account_id TEXT PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,
+     sealed_secret TEXT,
+     confirmed_at INTEGER,
+     last_step INTEGER,
+     draft_secret TEXT,
+     draft_expires_at INTEGER
+   ) STRICT;
+   CREATE TABLE recovery_codes (
+     account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     code_hash TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     PRIMARY KEY (account_id, code_hash)
+   ) STRICT;
+   CREATE TABLE pending_signins (
+     token_hash TEXT PRIMARY KEY,
+     account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     expires_at INTEGER NOT NULL,
+     failures INTEGER NOT NULL DEFAULT 0
+   ) STRICT;
+   CREATE TABLE settings (
+     key TEXT PRIMARY KEY,
+     value TEXT NOT NULL
+   ) STRICT;`,
 ];

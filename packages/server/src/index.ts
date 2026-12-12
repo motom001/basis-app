@@ -11,7 +11,13 @@ export {
   type LogResult,
   type NewAccount,
   type PasswordRepo,
+  type PendingRepo,
+  type PendingSignIn,
+  type RecoveryRepo,
   type Role,
+  type SettingsRepo,
+  type TotpRecord,
+  type TotpRepo,
   type Session,
   type SessionRepo,
   type StoredPassword,
@@ -48,4 +54,14 @@ export {
   type RequestContext,
   type SessionOptions,
 } from "./signin/sessions.js";
+export { loadServerKey, seal, unseal, type ServerKey } from "./seal.js";
+export {
+  SecondFactor,
+  type Requirement,
+  type RequirementGroup,
+  type RequirementState,
+  type SecondFactorStatus,
+  type SetupStart,
+} from "./signin/second-factor.js";
+export { SignInFlow, type SignInStep } from "./signin/flow.js";
 export { hashToken, newId, newToken, sameSecret } from "./secrets.js";

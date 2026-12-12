@@ -139,8 +139,71 @@ export interface SessionRepo {
   deleteStale(now: number, idleBefore: number): Promise<number>;
 }
 
+export interface TotpRecord {
+  /** The active secret, sealed with the server key (`seal.ts`); null while only a setup is under way. */
+  sealedSecret: string | null;
+  /** When the active secret was confirmed. */
+  confirmedAt: number | null;
+  /** The last time step used, so that each code counts only once. */
+  lastStep: number | null;
+  /** A new secret during setup or replacement; the active one keeps working until this is confirmed. */
+  draftSecret: string | null;
+  draftExpiresAt: number | null;
+}
+
+export interface TotpRepo {
+  get(accountId: string): Promise<TotpRecord | null>;
+  /** Starts a setup: keeps the active secret, replaces any earlier draft. */
+  putDraft(accountId: string, sealedDraft: string, expiresAt: number): Promise<void>;
+  /**
+   * Atomically makes the draft the active secret, if it is still `sealedDraft` (two confirmations at once
+   * succeed only once).
+   */
+  confirmDraft(accountId: string, sealedDraft: string, step: number, now: number): Promise<boolean>;
+  /** Atomically moves `lastStep` from `expected` to `step`; false when another request used a code in between. */
+  useStep(accountId: string, expected: number | null, step: number): Promise<boolean>;
+  remove(accountId: string): Promise<void>;
+}
+
+export interface RecoveryRepo {
+  /** Replaces all recovery codes of an account with these hashes. */
+  replace(accountId: string, codeHashes: string[], now: number): Promise<void>;
+  /** Uses a code once: true when it existed and is now gone. */
+  use(accountId: string, codeHash: string): Promise<boolean>;
+  count(accountId: string): Promise<number>;
+  removeAll(accountId: string): Promise<void>;
+}
+
+/** A sign-in that passed the password and waits for the second factor. */
+export interface PendingSignIn {
+  tokenHash: string;
+  accountId: string;
+  expiresAt: number;
+  /** Wrong codes so far; the sign-in is dropped after a few. */
+  failures: number;
+}
+
+export interface PendingRepo {
+  create(pending: PendingSignIn): Promise<void>;
+  find(tokenHash: string): Promise<PendingSignIn | null>;
+  /** Counts a wrong code; returns the new count. */
+  fail(tokenHash: string): Promise<number>;
+  delete(tokenHash: string): Promise<boolean>;
+  deleteExpired(now: number): Promise<number>;
+}
+
+/** Small settings of the package (for example which roles must use a second factor), as JSON values. */
+export interface SettingsRepo {
+  get<T>(key: string): Promise<T | null>;
+  set(key: string, value: unknown): Promise<void>;
+}
+
 export interface Store {
   readonly accounts: AccountRepo;
+  readonly totp: TotpRepo;
+  readonly recovery: RecoveryRepo;
+  readonly pending: PendingRepo;
+  readonly settings: SettingsRepo;
   readonly log: LogRepo;
   readonly passwords: PasswordRepo;
   readonly sessions: SessionRepo;

@@ -1,4 +1,5 @@
 import { GENESIS, entryHash } from "../log/chain.js";
+import { memoryAuthRepos } from "./memory-auth.js";
 import {
   type Account,
   type AccountPatch,
@@ -60,6 +61,7 @@ export function memoryStore(): Store {
     async delete(id) {
       // Like ON DELETE CASCADE in SQLite.
       passwords.delete(id);
+      auth.forget(id);
       for (const x of [...sessions.values()]) if (x.accountId === id) sessions.delete(x.id);
       return accounts.delete(id);
     },
@@ -169,8 +171,14 @@ export function memoryStore(): Store {
     },
   };
 
+  const auth = memoryAuthRepos((id) => accounts.has(id));
+
   return {
     accounts: repo,
+    totp: auth.totp,
+    recovery: auth.recovery,
+    pending: auth.pending,
+    settings: auth.settings,
     log,
     passwords: passwordRepo,
     sessions: sessionRepo,
