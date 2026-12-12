@@ -1,4 +1,4 @@
-import type { Actor } from "../accounts/accounts.js";
+import { type Actor, endFreshness } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
@@ -94,6 +94,7 @@ export class PasswordSignIn {
     const problem = passwordProblem(password, account.email);
     if (problem) throw new WeakPassword(problem);
     await this.store.passwords.set(accountId, await hashPassword(password), this.clock());
+    await endFreshness(this.store, accountId, self ? actor.viaId : null);
     await this.log.record({
       actor: actor.account?.id ?? null,
       via: actor.via,
