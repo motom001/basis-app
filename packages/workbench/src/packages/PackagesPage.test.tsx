@@ -55,6 +55,11 @@ describe("package pages", () => {
     expect(calls.at(-1)).toBe("POST /api/workbench/packages/plan");
     expect(screen.getByRole("heading", { name: "Preview: install" })).toBeTruthy();
     expect(screen.getByText("1.2.0 → 1.3.0")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Its tours and tips do not bring French: people who chose it see them in English.",
+      ),
+    ).toBeTruthy();
     const run = screen.getByRole("button", { name: "Install" });
     expect((run as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", { name: /Its code may do what is listed/u }));
