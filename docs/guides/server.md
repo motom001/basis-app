@@ -118,6 +118,17 @@ app.addHook("onRequest", async (request, reply) => {
 
 In your own routes, `sessionOf(sessions, req, info)` returns the signed-in person and an `actor` for the services.
 
+**Fresh sign-in.** Sensitive actions need a sign-in from the last 10 minutes: setting up or removing a second factor, new recovery codes, granting or withdrawing admin rights, sign-in settings, and giving an app write rights. The services check it themselves and throw `NotFresh`; answer with `freshSignIn(next)`, which sends the person to `/signin/fresh` (password and, if set up, a code) and back to `next`. A change of password, second factor or admin rights ends the fresh state of the account's other sessions.
+
+```ts
+try {
+  await secondFactor.begin(me.actor);
+} catch (error) {
+  if (error instanceof NotFresh) return freshSignIn("/account/security");
+  throw error;
+}
+```
+
 ## 5. Protect an MCP endpoint
 
 ```ts

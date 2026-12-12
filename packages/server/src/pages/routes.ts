@@ -5,6 +5,7 @@ import type { RequestInfo } from "../http/node.js";
 import type { OAuthServer } from "../oauth/server.js";
 import type { Rescue } from "../rescue/rescue.js";
 import type { SignInFlow } from "../signin/flow.js";
+import { NotFresh } from "../errors.js";
 import { Blocked } from "../signin/guard.js";
 import { HashBusy } from "../signin/password-hash.js";
 import type { Sessions } from "../signin/sessions.js";
@@ -22,6 +23,7 @@ import { type Locale, type TextKey, pickLocale, text } from "./texts.js";
  *   GET/POST /signin            password, then the second factor if one is set up
  *   POST     /signin/code       the code from the authenticator app or a recovery code
  *   POST     /signout
+ *   GET/POST /signin/fresh      password (and code) again before a sensitive action (#42)
  *   GET/POST /oauth/consent     what an app asks for; allow or deny (the target of `/oauth/authorize`)
  *   GET      /account/apps      connected apps
  *   POST     /account/apps      disconnect one
@@ -74,7 +76,23 @@ export async function sessionOf(
 ): Promise<{ session: Session; account: Account; actor: Actor } | null> {
   const found = await sessions.authenticate(readCookie(req, cookieName(info)));
   if (!found) return null;
-  return { ...found, actor: { account: found.account, via: "session", viaId: found.session.id } };
+  return {
+    ...found,
+    actor: {
+      account: found.account,
+      via: "session",
+      viaId: found.session.id,
+      fresh: sessions.isFresh(found.session),
+    },
+  };
+}
+
+/**
+ * Where to send a person whose action was refused with `NotFresh` (#42): the confirm page, which leads back to
+ * `next` (a path on this site) afterwards.
+ */
+export function freshSignIn(next: string): Response {
+  return redirect(`/signin/fresh?next=${encodeURIComponent(localPath(next, "/"))}`);
 }
 
 /** True when a form was sent from this site. */
@@ -189,6 +207,33 @@ export function pageRoutes(
             autofocus
         /></label>
         <div class="ba-button-row">${button(t(locale, "signin.code.submit"), "primary")}</div>
+      </form>`;
+
+  const freshForm = (locale: Locale, next: string, needsCode: boolean, message?: Safe) =>
+    html`<h1>${t(locale, "fresh.title")}</h1>
+      <p class="bas-muted">${t(locale, needsCode ? "fresh.lead-code" : "fresh.lead")}</p>
+      ${message}
+      <form method="post" action="/signin/fresh">
+        <input type="hidden" name="next" value="${next}" />
+        <label class="bas-field"
+          >${t(locale, "signin.password")}<input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            autofocus
+        /></label>
+        ${
+          needsCode
+            ? html`<label class="bas-field"
+                >${t(locale, "signin.code")}<input
+                  name="code"
+                  autocomplete="one-time-code"
+                  required
+              /></label>`
+            : ""
+        }
+        <div class="ba-button-row">${button(t(locale, "fresh.submit"), "primary")}</div>
       </form>`;
 
   /** Runs a sign-in step and answers with the next page or the redirect with the cookie. */
@@ -434,7 +479,14 @@ export function pageRoutes(
 
     if (/^\/rescue\/[\w-]{1,100}$/u.test(path)) return rescuePage(req, info, path);
 
-    const pages = ["/signin", "/signin/code", "/signout", "/oauth/consent", "/account/apps"];
+    const pages = [
+      "/signin",
+      "/signin/code",
+      "/signin/fresh",
+      "/signout",
+      "/oauth/consent",
+      "/account/apps",
+    ];
     if (!pages.includes(path)) return null;
     if (method !== "GET" && method !== "POST") return new Response(null, { status: 405 });
     const me = await sessionOf(sessions, req, info);
@@ -493,17 +545,55 @@ export function pageRoutes(
     if (!me) {
       return redirect(`/signin?next=${encodeURIComponent(path + url.search)}`);
     }
+    if (path === "/signin/fresh") {
+      const form = method === "POST" ? await readForm(req) : null;
+      const next = localPath(form ? form.get("next") : url.searchParams.get("next"), home);
+      const needsCode = await flow.needsCode(me.account.id);
+      if (!form) return show(200, locale, "fresh.title", freshForm(locale, next, needsCode));
+      const again = (status: number, key: TextKey, vars?: Record<string, number>, headers = {}) =>
+        show(
+          status,
+          locale,
+          "fresh.title",
+          freshForm(locale, next, needsCode, notice("bad", t(locale, key, vars))),
+          headers,
+        );
+      try {
+        const ok = await flow.confirmFresh(
+          me.session,
+          form.get("password") ?? "",
+          form.get("code") ?? "",
+          context,
+        );
+        return ok ? redirect(next) : again(401, "fresh.refused");
+      } catch (error) {
+        if (error instanceof Blocked)
+          return error.minutes === null
+            ? again(429, "signin.blocked-forever")
+            : again(429, "signin.blocked", { minutes: Math.max(1, error.minutes) });
+        if (error instanceof HashBusy) return again(503, "signin.busy", {}, { "Retry-After": "5" });
+        throw error;
+      }
+    }
     if (path === "/oauth/consent") {
       if (method === "GET") {
         return consentPage(locale, me.actor, me.account, url.searchParams.get("request") ?? "");
       }
       const form = await readForm(req);
-      const back = oauth
-        ? await oauth.decide(me.actor, form.get("request") ?? "", {
-            allow: form.get("decision") === "allow",
-            scopes: form.getAll("scope"),
-          })
-        : null;
+      const request = form.get("request") ?? "";
+      let back: string | null = null;
+      try {
+        back = oauth
+          ? await oauth.decide(me.actor, request, {
+              allow: form.get("decision") === "allow",
+              scopes: form.getAll("scope"),
+            })
+          : null;
+      } catch (error) {
+        if (error instanceof NotFresh)
+          return freshSignIn(`/oauth/consent?request=${encodeURIComponent(request)}`);
+        throw error;
+      }
       if (!back) {
         return show(
           410,

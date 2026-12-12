@@ -1,5 +1,5 @@
 import type { Clock } from "../clock.js";
-import { Forbidden, Refused } from "../errors.js";
+import { Forbidden, NotFresh, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
 import { newId } from "../secrets.js";
 import {
@@ -14,10 +14,16 @@ import {
 /**
  * Who asks: a signed-in account (through a session, an AI connection or an API key) or the app itself
  * (`system`, for example setup and tests) or the local emergency access (`rescue`). Only `system` and
- * `rescue` act without an account.
+ * `rescue` act without an account. `fresh` says whether a session's sign-in is recent enough for sensitive
+ * actions (#42); `sessionOf` sets it, and anything else counts as not fresh.
  */
 export type Actor =
-  | { account: Account; via: Exclude<Via, "system" | "rescue">; viaId: string | null }
+  | {
+      account: Account;
+      via: Exclude<Via, "system" | "rescue">;
+      viaId: string | null;
+      fresh?: boolean;
+    }
   | { account: null; via: "system" | "rescue"; viaId: null };
 
 export interface NewAccountInput {
@@ -68,6 +74,7 @@ export class Accounts {
 
   async create(actor: Actor, input: NewAccountInput): Promise<Account> {
     if (!isAdmin(actor)) throw new Forbidden();
+    if (input.role === "admin") requireFresh(actor);
     const email = input.email.trim();
     const name = input.name.trim();
     if (!EMAIL.test(email) || email.length > 254) throw new Refused("invalid", "email");
@@ -117,11 +124,14 @@ export class Accounts {
     if (change.locale !== undefined) patch.locale = change.locale;
     if (change.role !== undefined && change.role !== current.role) {
       if (self) throw new Refused("self");
+      if (current.role === "admin" || change.role === "admin") requireFresh(actor);
       if (current.role === "admin") await this.keepOneAdmin(id);
       patch.role = change.role;
     }
     try {
       const updated = (await this.store.accounts.update(id, patch, this.clock()))!;
+      if (patch.role && (current.role === "admin" || patch.role === "admin"))
+        await endFreshness(this.store, id);
       await this.record(actor, "account.update", id, {
         fields: Object.keys(patch).sort(),
         ...(patch.role ? { role: { before: current.role, after: patch.role } } : {}),
@@ -210,4 +220,26 @@ export class Accounts {
 export function isAdmin(actor: Actor): boolean {
   if (actor.account === null) return true;
   return actor.account.role === "admin" && !actor.account.locked && actor.via === "session";
+}
+
+/**
+ * Throws `NotFresh` unless the actor may do a sensitive action now (#42): a session must have signed in within
+ * the last minutes. The app itself and the emergency access need no fresh sign-in; AI connections and API keys
+ * never do sensitive actions, so they are refused like a session that is not fresh.
+ */
+export function requireFresh(actor: Actor): void {
+  if (actor.account === null) return;
+  if (actor.via === "session" && actor.fresh === true) return;
+  throw new NotFresh();
+}
+
+/**
+ * After a change of password, second factor or admin rights, no other session of the account counts as fresh
+ * any more (#42). `exceptId` keeps the session that made the change.
+ */
+export async function endFreshness(store: Store, accountId: string, exceptId?: string | null) {
+  for (const s of await store.sessions.listByAccount(accountId)) {
+    if (s.id !== exceptId && s.freshUntil !== null)
+      await store.sessions.touch(s.id, s.lastUsedAt, null);
+  }
 }

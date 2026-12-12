@@ -163,9 +163,9 @@ describe.each(stores)("%s store: emergency access", (_name, open) => {
   });
 
   it("gives an existing admin a new password, ends their sessions and resets the second factor", async () => {
-    const begin = await factor.begin({ account: ada, via: "session", viaId: "s" });
+    const begin = await factor.begin({ account: ada, via: "session", viaId: "s", fresh: true });
     const code = totp(fromBase32(begin.secret), stepAt(now));
-    await factor.confirm({ account: ada, via: "session", viaId: "s" }, code);
+    await factor.confirm({ account: ada, via: "session", viaId: "s", fresh: true }, code);
     await sessions.start(ada, context);
     await sessions.start(ada, context);
     expect(await factor.enabled(ada.id)).toBe(true);
