@@ -582,7 +582,20 @@ export {
   type Locale as StartupLocale,
   type TextKey as StartupTextKey,
 } from "./startup/texts.js";
-export { accountRoutes, type AccountRoutesOptions, type SessionView } from "./account/routes.js";
+export {
+  ACTIVE_MINUTES,
+  accountRoutes,
+  type AccountRoutesOptions,
+  type SessionView,
+} from "./account/routes.js";
+export { AdminAreas, cleanAreas, type AdminAreasValue } from "./accounts/admin-areas.js";
+export {
+  Absences,
+  DEPUTY_STEPS,
+  NO_ABSENCE,
+  absenceApplies,
+  type Absence,
+} from "./accounts/absence.js";
 export { logRoutes, type LogRoutesOptions } from "./log/routes.js";
 export {
   LogRetention,
