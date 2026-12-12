@@ -10,6 +10,7 @@ import { memoryStore } from "../store/memory.js";
 import { sqliteStore } from "../store/sqlite.js";
 import type { Account, Store } from "../store/types.js";
 import { SignInFlow } from "./flow.js";
+import { SignInGuard } from "./guard.js";
 import { setTestParameters } from "./password-hash.js";
 import { SecondFactor } from "./second-factor.js";
 import { Sessions } from "./sessions.js";
@@ -49,14 +50,14 @@ describe("seal", () => {
   });
 });
 
-const stores: [string, () => { store: Store; done: () => void }][] = [
-  ["memory", () => ({ store: memoryStore(), done: () => {} })],
+const stores: [string, (clock: () => number) => { store: Store; done: () => void }][] = [
+  ["memory", (clock) => ({ store: memoryStore({ clock }), done: () => {} })],
   [
     "sqlite",
-    () => {
+    (clock) => {
       const dir = mkdtempSync(join(tmpdir(), "basis-server-"));
       return {
-        store: sqliteStore({ path: join(dir, "t.db") }),
+        store: sqliteStore({ path: join(dir, "t.db"), clock }),
         done: () => rmSync(dir, { recursive: true, force: true }),
       };
     },
@@ -80,15 +81,23 @@ describe.each(stores)("%s store: second factor", (_name, open) => {
   const codeFor = (secretGroups: string, at = now) => totp(fromBase32(secretGroups), stepAt(at));
 
   beforeEach(async () => {
-    ({ store, done } = open());
     now = 1_700_000_000_000;
     const clock = () => now;
+    ({ store, done } = open(clock));
     log = new AuditLog(store, clock);
     accounts = new Accounts(store, log, clock);
     const password = new PasswordSignIn(store, log, clock);
     const sessions = new Sessions(store, log, clock);
     factor = new SecondFactor(store, log, clock, key, "Demo App");
-    flow = new SignInFlow(store, log, clock, password, factor, sessions);
+    flow = new SignInFlow(
+      store,
+      log,
+      clock,
+      password,
+      factor,
+      sessions,
+      new SignInGuard(store, log, clock),
+    );
     ada = await accounts.create(system, {
       email: "ada@example.org",
       name: "Ada Demo",

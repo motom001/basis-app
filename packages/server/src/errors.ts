@@ -9,7 +9,8 @@ export type RefusalCode =
   | "conflict" // a unique value is taken (409)
   | "last-admin" // would leave no active admin (409)
   | "self" // not on your own account (409)
-  | "in-use"; // the account was used; deactivate instead (409)
+  | "in-use" // the account was used; deactivate instead (409)
+  | "blocked"; // too many failed attempts (429)
 
 export class Refused extends Error {
   constructor(

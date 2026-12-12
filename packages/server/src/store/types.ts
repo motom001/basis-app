@@ -198,8 +198,57 @@ export interface SettingsRepo {
   set(key: string, value: unknown): Promise<void>;
 }
 
+/** One entry of the short-lived state. */
+export interface ShortEntry {
+  key: string;
+  count: number;
+  value: unknown;
+  /** End in milliseconds; null = no end. */
+  until: number | null;
+}
+
+/**
+ * Short-lived state shared by every process on the same store: counters with a window, "only once" claims and
+ * entries that expire (taken over from Ablago's `Kurzzustand`). Every method is atomic; expired entries count
+ * as absent. Sign-in protection, one-time links and daily notices build on it.
+ */
+export interface ShortState {
+  /**
+   * Adds `by` (default 1) and returns the new count. A missing or expired entry starts a new window of
+   * `windowMs` (null = no end). `sliding`: every call moves the end to now + `windowMs`; otherwise the end of
+   * the running window stays (fixed window).
+   */
+  count(
+    kind: string,
+    key: string,
+    windowMs: number | null,
+    options?: { sliding?: boolean; by?: number },
+  ): Promise<{ count: number; until: number | null }>;
+  /** Changes the count of a valid entry (window and value stay, never below 0); null when there is none. */
+  add(kind: string, key: string, by?: number): Promise<number | null>;
+  get(kind: string, key: string): Promise<ShortEntry | null>;
+  /** Valid entries of a kind, optionally only keys with this prefix, sorted by key. */
+  list(kind: string, prefix?: string, max?: number): Promise<ShortEntry[]>;
+  set(
+    kind: string,
+    key: string,
+    value: unknown,
+    until: number | null,
+    count?: number,
+  ): Promise<void>;
+  /** Creates the entry only if there is no valid one. True = created, so this caller may go on. */
+  claim(kind: string, key: string, ttlMs: number | null, value?: unknown): Promise<boolean>;
+  /** Redeems once: deletes a valid entry and returns it; null = unknown, expired or already taken. */
+  take(kind: string, key: string): Promise<ShortEntry | null>;
+  /** Deletes one key, all keys with a prefix, or without a key the whole kind. Returns how many. */
+  delete(kind: string, key?: string, options?: { prefix?: boolean }): Promise<number>;
+  /** Removes expired entries. */
+  cleanUp(): Promise<number>;
+}
+
 export interface Store {
   readonly accounts: AccountRepo;
+  readonly short: ShortState;
   readonly totp: TotpRepo;
   readonly recovery: RecoveryRepo;
   readonly pending: PendingRepo;
