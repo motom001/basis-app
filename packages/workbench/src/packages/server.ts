@@ -1,0 +1,352 @@
+/**
+ * The Workbench pages of the packages on the server (#54 to #58). After Ablago (motom001/dms),
+ * paths server/src/pakete/routen.ts and server/src/werkbank/pakete*.ts, on the package manager of
+ * `@basis-app/packages`: this file only turns its calls into routes, every check stays there.
+ *
+ * All under `<api>/packages`, bound to the area "packages":
+ * - `GET  /packages`: installed packages, the notice of the daily search, its setting, code states.
+ * - `POST /packages/catalogues` `{ all }`: "Fetch catalogue", only on button press (#54).
+ * - `GET|POST|PATCH|DELETE /packages/sources`, `POST /packages/sources/key`: further catalogues.
+ * - `GET  /packages/history`: installed, updated, removed, by whom (#55).
+ * - `GET  /packages/item/<id>`: one package with its history, its code state and its stored data.
+ * - `POST /packages/plan` `{ kind: "install", requests } | { kind: "remove", ids } |
+ *   { kind: "updates", ids? }`, `POST /packages/plan/upload` (the file as body): the preview.
+ * - `POST /packages/run` `{ plan, origin?, rights?, publisher?, keepData? }`: runs a preview.
+ * - `POST /packages/updates/search`, `PUT /packages/updates/daily` `{ daily }` (#56).
+ * - `POST /packages/item/<id>/action` `{ action, data? }`, `DELETE /packages/item/<id>/data` (#58).
+ *
+ * The bundle file of #57 comes through the same upload as a single package: the manager tells
+ * them apart.
+ */
+import type {
+  Actor,
+  Catalogues,
+  PackageManager,
+  PackageRunner,
+  PackageUpdates,
+  Store,
+} from "@basis-app/packages";
+import type { Logger } from "../ports.js";
+import { SILENT } from "../ports.js";
+import { rule, type RouteRule } from "../server/routes.js";
+import type { PackageItemAnswer, PackagesAnswer, StoredDataEntry } from "./packages.js";
+
+/** Store key of a package's key-value data (same as `dataKey` of `@basis-app/packages`). */
+const dataKey = (id: string) => `packages.data.${id}`;
+const PACKAGE_ID = /^[a-z][a-z0-9_]{1,39}(?:\.[a-z][a-z0-9_]{0,19})?$/u;
+/** Largest upload: a bundle file holds up to two archives' worth (256 MB). */
+export const UPLOAD_MAX = 256 * 1024 * 1024;
+const PREVIEW_CHARS = 200;
+
+export interface PackagesServerOptions {
+  readonly manager: Pick<
+    PackageManager,
+    "installed" | "history" | "planInstall" | "planUpload" | "planRemove" | "run"
+  >;
+  readonly catalogues: Pick<
+    Catalogues,
+    "sources" | "addSource" | "confirmSourceKey" | "switchSource" | "removeSource" | "fetchAll"
+  >;
+  /** "Search for new versions" and "Update all" (#56); without it those buttons stay away. */
+  readonly updates?: Pick<
+    PackageUpdates,
+    "settings" | "setDaily" | "search" | "planAll" | "notice"
+  >;
+  /** The runner of package code (#58); without it no code states and no actions. */
+  readonly runner?: Pick<PackageRunner, "states" | "action">;
+  /** The store the runner keeps the packages' data in (#58), to show and clear it. */
+  readonly store?: Store;
+  /** Who acts, for the history and the log. */
+  readonly actor: (request: Request) => Promise<Actor>;
+  readonly area?: string;
+  readonly api?: string;
+  /** Largest upload in bytes; default `UPLOAD_MAX`. */
+  readonly uploadMax?: number;
+  readonly logger?: Logger;
+}
+
+export interface PackagesServer {
+  readonly rules: readonly RouteRule[];
+  handle(request: Request): Promise<Response | null>;
+  /** Packages with a newer version from the daily search, for the navigation count. */
+  counter(): Promise<number>;
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+const problem = (error: string, status = 422, details?: Record<string, unknown>) =>
+  json({ error, ...(details ? { details } : {}) }, status);
+const notAllowed = (allow: string) => new Response(null, { status: 405, headers: { allow } });
+
+/** A `PackageError` of the manager (translated message, status, details) or anything else. */
+function failed(error: unknown, logger: Logger): Response {
+  const e = error as { name?: string; status?: unknown; message?: string; details?: unknown };
+  if (e?.name === "PackageError" && typeof e.status === "number")
+    return problem(
+      e.message ?? "",
+      e.status,
+      e.details && typeof e.details === "object"
+        ? (e.details as Record<string, unknown>)
+        : undefined,
+    );
+  logger.error("Package step failed", { error: String(error) });
+  return problem("internal", 500);
+}
+
+async function body(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const value: unknown = await request.json();
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads the body up to `max` bytes; `null` when it is larger. */
+async function bytesUpTo(request: Request, max: number): Promise<Uint8Array | null> {
+  const length = Number(request.headers.get("content-length") ?? "0");
+  if (length > max) return null;
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    all.set(part, at);
+    at += part.byteLength;
+  }
+  return all;
+}
+
+const strings = (v: unknown): string[] | null =>
+  Array.isArray(v) && v.every((x) => typeof x === "string") ? v : null;
+
+/** What a person sees of a stored value: text when it is text, else its size only. */
+function storedEntry(key: string, base64: string): StoredDataEntry {
+  const raw = Buffer.from(base64, "base64");
+  const text = raw.toString("utf8");
+  const readable = !text.includes("�") && !/[\u0000-\u0008\u000E-\u001F]/u.test(text);
+  return {
+    key,
+    size: raw.byteLength,
+    preview: readable
+      ? text.length > PREVIEW_CHARS
+        ? `${text.slice(0, PREVIEW_CHARS)} …`
+        : text
+      : null,
+  };
+}
+
+export function createPackagesServer(options: PackagesServerOptions): PackagesServer {
+  const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");
+  const area = options.area ?? "packages";
+  const path = `${api}/packages`;
+  const logger = options.logger ?? SILENT;
+  const uploadMax = options.uploadMax ?? UPLOAD_MAX;
+  const { manager, catalogues, updates, runner, store } = options;
+
+  const states = () =>
+    (runner?.states() ?? []).map(({ history: _history, ...state }) => ({ ...state }));
+
+  async function overview(): Promise<PackagesAnswer> {
+    return {
+      installed: await manager.installed(),
+      updates: updates ? await updates.notice() : null,
+      settings: updates ? await updates.settings() : null,
+      states: states(),
+      canUpdate: updates !== undefined,
+      canRun: runner !== undefined,
+    };
+  }
+
+  async function item(id: string): Promise<PackageItemAnswer> {
+    const installed = (await manager.installed()).find((p) => p.id === id) ?? null;
+    const state = runner?.states().find((s) => s.id === id) ?? null;
+    const raw = store ? ((await store.get<Record<string, string>>(dataKey(id))) ?? {}) : {};
+    return {
+      installed,
+      history: await manager.history(id),
+      state,
+      data: Object.entries(raw)
+        .map(([key, value]) => storedEntry(key, value))
+        .sort((a, b) => a.key.localeCompare(b.key)),
+    };
+  }
+
+  async function plan(request: Request, by: Actor): Promise<Response> {
+    const b = await body(request);
+    if (!b) return problem("body");
+    if (b.kind === "install") {
+      if (!Array.isArray(b.requests)) return problem("requests");
+      const requests = b.requests.flatMap((r: unknown) => {
+        const x = r as Record<string, unknown>;
+        if (!x || typeof x.id !== "string") return [];
+        return [
+          {
+            id: x.id,
+            ...(typeof x.version === "string" ? { version: x.version } : {}),
+            ...(typeof x.source === "string" ? { source: x.source } : {}),
+          },
+        ];
+      });
+      return json(await manager.planInstall(requests, by));
+    }
+    if (b.kind === "remove") {
+      const ids = strings(b.ids);
+      if (!ids) return problem("ids");
+      return json(await manager.planRemove(ids, by));
+    }
+    if (b.kind === "updates") {
+      if (!updates) return problem("no-updates", 404);
+      const ids = b.ids === undefined ? undefined : strings(b.ids);
+      if (ids === null) return problem("ids");
+      return json(await updates.planAll(by, ids));
+    }
+    return problem("kind");
+  }
+
+  async function sources(request: Request, method: string, by: Actor): Promise<Response> {
+    if (method === "GET") return json(await catalogues.sources());
+    const b = method === "DELETE" ? null : await body(request);
+    if (method === "POST") return json(await catalogues.addSource(b ?? {}, by));
+    if (method === "PATCH") return json(await catalogues.switchSource(b ?? {}, by));
+    if (method === "DELETE") {
+      const url = new URL(request.url).searchParams.get("url");
+      if (!url) return problem("url");
+      return json(await catalogues.removeSource(url, by));
+    }
+    return notAllowed("GET, POST, PATCH, DELETE");
+  }
+
+  async function route(request: Request, at: string, method: string): Promise<Response | null> {
+    const by = () => options.actor(request);
+    if (at === path) {
+      if (method !== "GET") return notAllowed("GET");
+      return json(await overview());
+    }
+    const rest = at.slice(path.length);
+    if (rest === "/catalogues") {
+      if (method !== "POST") return notAllowed("POST");
+      const b = await body(request);
+      return json(await catalogues.fetchAll(b?.all === true));
+    }
+    if (rest === "/sources") return sources(request, method, await by());
+    if (rest === "/sources/key") {
+      if (method !== "POST") return notAllowed("POST");
+      const b = await body(request);
+      if (typeof b?.url !== "string" || typeof b.fingerprint !== "string")
+        return problem("fingerprint");
+      return json(
+        await catalogues.confirmSourceKey({ url: b.url, fingerprint: b.fingerprint }, await by()),
+      );
+    }
+    if (rest === "/history") {
+      if (method !== "GET") return notAllowed("GET");
+      return json(await manager.history());
+    }
+    if (rest === "/plan") {
+      if (method !== "POST") return notAllowed("POST");
+      return plan(request, await by());
+    }
+    if (rest === "/plan/upload") {
+      if (method !== "POST") return notAllowed("POST");
+      const data = await bytesUpTo(request, uploadMax);
+      if (!data) return problem("too-large", 413, { max: uploadMax });
+      if (!data.byteLength) return problem("empty");
+      return json(await manager.planUpload(data, await by()));
+    }
+    if (rest === "/run") {
+      if (method !== "POST") return notAllowed("POST");
+      const b = await body(request);
+      if (typeof b?.plan !== "string") return problem("plan");
+      const given = {
+        ...(b.origin === true ? { origin: true } : {}),
+        ...(b.rights === true ? { rights: true } : {}),
+        ...(b.publisher === true ? { publisher: true } : {}),
+        ...(b.keepData === false ? { keepData: false } : {}),
+      };
+      return json(await manager.run(b.plan, given, await by()));
+    }
+    if (rest === "/updates/search") {
+      if (!updates) return problem("no-updates", 404);
+      if (method !== "POST") return notAllowed("POST");
+      return json(await updates.search());
+    }
+    if (rest === "/updates/daily") {
+      if (!updates) return problem("no-updates", 404);
+      if (method !== "PUT") return notAllowed("PUT");
+      const b = await body(request);
+      if (typeof b?.daily !== "boolean") return problem("daily");
+      return json(await updates.setDaily(b.daily, await by()));
+    }
+    const found = /^\/item\/([^/]+)(\/action|\/data)?$/u.exec(rest);
+    if (found) {
+      const id = decodeURIComponent(found[1] ?? "");
+      if (!PACKAGE_ID.test(id)) return problem("id", 404);
+      const tail = found[2];
+      if (!tail) {
+        if (method !== "GET") return notAllowed("GET");
+        return json(await item(id));
+      }
+      if (tail === "/action") {
+        if (method !== "POST") return notAllowed("POST");
+        if (!runner) return problem("no-runner", 404);
+        const b = await body(request);
+        if (typeof b?.action !== "string" || !b.action.trim()) return problem("action");
+        const data =
+          b.data && typeof b.data === "object" && !Array.isArray(b.data)
+            ? (b.data as Record<string, unknown>)
+            : {};
+        const actor = await by();
+        const result = await runner.action(id, b.action.trim(), data);
+        logger.info("Package action started", {
+          package: id,
+          action: b.action.trim(),
+          by: actor.name ?? actor.id,
+          ok: result.ok,
+        });
+        return json(result);
+      }
+      if (method !== "DELETE") return notAllowed("DELETE");
+      if (!store) return problem("no-store", 404);
+      const actor = await by();
+      await store.set(dataKey(id), undefined);
+      logger.info("Package data cleared", { package: id, by: actor.name ?? actor.id });
+      return json(await item(id));
+    }
+    return null;
+  }
+
+  return {
+    rules: [rule("*", `${path}*`, area)],
+    async handle(request) {
+      const at = new URL(request.url).pathname;
+      if (at !== path && !at.startsWith(`${path}/`)) return null;
+      const method = request.method.toUpperCase() === "HEAD" ? "GET" : request.method.toUpperCase();
+      try {
+        return await route(request, at, method);
+      } catch (error) {
+        return failed(error, logger);
+      }
+    },
+    async counter() {
+      return (await updates?.notice())?.updates.length ?? 0;
+    },
+  };
+}

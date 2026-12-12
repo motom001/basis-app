@@ -207,6 +207,30 @@ export {
 } from "./services/services.js";
 export { VersionsPage, type VersionsPageProps } from "./versions/VersionsPage.js";
 export {
+  usePackages,
+  useRows as usePackageRows,
+  PackageList,
+  PackagePage,
+  PackageRequestError,
+  type UsePackagesOptions,
+  type PackagesView,
+  type PackageListProps,
+  type PackagePageProps,
+} from "./packages/PackagesPage.js";
+export {
+  PACKAGE_PAGES,
+  isPackagePage,
+  offeredPackages,
+  packageRows,
+  type PackagesAnswer,
+  type PackageItemAnswer,
+  type PackageRow,
+  type PackagePage as PackageSidePage,
+  type PackageStateLine,
+  type Offered,
+  type StoredDataEntry,
+} from "./packages/packages.js";
+export {
   compareVersions,
   compareComponents,
   summarise,

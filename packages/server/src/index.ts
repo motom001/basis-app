@@ -582,3 +582,10 @@ export {
   type Locale as StartupLocale,
   type TextKey as StartupTextKey,
 } from "./startup/texts.js";
+export { accountRoutes, type AccountRoutesOptions, type SessionView } from "./account/routes.js";
+export { logRoutes, type LogRoutesOptions } from "./log/routes.js";
+export {
+  LogRetention,
+  MAX_RETENTION_DAYS as LOG_MAX_RETENTION_DAYS,
+  MIN_RETENTION_DAYS as LOG_MIN_RETENTION_DAYS,
+} from "./log/retention.js";

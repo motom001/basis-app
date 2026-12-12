@@ -2,7 +2,10 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["vitest/globals", "node"],
-    "paths": { "@basis-app/ui": ["../ui/src/index.ts"] }
+    "paths": {
+      "@basis-app/ui": ["../ui/src/index.ts"],
+      "@basis-app/packages": ["../packages/src/index.ts"]
+    }
   },
   "include": ["src"]
 }

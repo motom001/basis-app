@@ -29,9 +29,8 @@
     "./errors.css": "./src/errors/errors.css",
     "./report.css": "./src/report/report.css",
     "./log.css": "./src/log/log.css",
-    "./errors.css": "./src/errors/errors.css",
-    "./report.css": "./src/report/report.css",
-    "./timing.css": "./src/timing/timing.css"
+    "./timing.css": "./src/timing/timing.css",
+    "./packages.css": "./src/packages/packages.css"
   },
   "sideEffects": [
     "*.css"
@@ -44,11 +43,18 @@
     "@basis-app/ui": "^0.6.0"
   },
   "peerDependencies": {
-    "react": ">=18"
+    "react": ">=18",
+    "@basis-app/packages": ">=0.11.0"
   },
   "peerDependenciesMeta": {
     "react": {
       "optional": true
+    },
+    "@basis-app/packages": {
+      "optional": true
     }
+  },
+  "devDependencies": {
+    "@basis-app/packages": "*"
   }
 }
