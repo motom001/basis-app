@@ -14,4 +14,103 @@ export const MIGRATIONS: readonly string[] = [
      created_at INTEGER NOT NULL,
      updated_at INTEGER NOT NULL
    ) STRICT;`,
+  // 2: log, chained by hash
+  `CREATE TABLE log (
+     seq INTEGER PRIMARY KEY,
+     at INTEGER NOT NULL,
+     actor TEXT,
+     via TEXT NOT NULL,
+     via_id TEXT,
+     action TEXT NOT NULL,
+     target TEXT,
+     result TEXT NOT NULL,
+     details TEXT NOT NULL,
+     prev_hash TEXT NOT NULL,
+     hash TEXT NOT NULL
+   ) STRICT;
+   CREATE INDEX log_actor ON log (actor, seq);
+   CREATE INDEX log_at ON log (at);`,
+  // 3: last sign-in, to tell used accounts from invitations
+  `ALTER TABLE accounts ADD COLUMN last_signin_at INTEGER;`,
+  // 4: passwords and sessions
+  `CREATE TABLE passwords (
+     account_id TEXT PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,
+     hash TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   ) STRICT;
+   CREATE TABLE sessions (
+     id TEXT PRIMARY KEY,
+     token_hash TEXT NOT NULL UNIQUE,
+     account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     created_at INTEGER NOT NULL,
+     last_used_at INTEGER NOT NULL,
+     expires_at INTEGER NOT NULL,
+     user_agent TEXT NOT NULL,
+     address TEXT NOT NULL,
+     fresh_until INTEGER
+   ) STRICT;
+   CREATE INDEX sessions_account ON sessions (account_id);`,
+  // 5: second factor, pending sign-ins, settings
+  `CREATE TABLE totp (
+     account_id TEXT PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,
+     sealed_secret TEXT,
+     confirmed_at INTEGER,
+     last_step INTEGER,
+     draft_secret TEXT,
+     draft_expires_at INTEGER
+   ) STRICT;
+   CREATE TABLE recovery_codes (
+     account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     code_hash TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     PRIMARY KEY (account_id, code_hash)
+   ) STRICT;
+   CREATE TABLE pending_signins (
+     token_hash TEXT PRIMARY KEY,
+     account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     expires_at INTEGER NOT NULL,
+     failures INTEGER NOT NULL DEFAULT 0
+   ) STRICT;
+   CREATE TABLE settings (
+     key TEXT PRIMARY KEY,
+     value TEXT NOT NULL
+   ) STRICT;`,
+  // 6: short-lived state (counters, claims, expiring entries)
+  `CREATE TABLE short_state (
+     kind TEXT NOT NULL,
+     key TEXT NOT NULL,
+     count INTEGER NOT NULL DEFAULT 0,
+     value TEXT,
+     until INTEGER,
+     PRIMARY KEY (kind, key)
+   ) STRICT;
+   CREATE INDEX short_state_until ON short_state (until);`,
+  // 7: OAuth apps and connections
+  `CREATE TABLE oauth_clients (
+     id TEXT PRIMARY KEY,
+     name TEXT NOT NULL,
+     redirect_uris TEXT NOT NULL,
+     auth TEXT NOT NULL,
+     secret_hash TEXT,
+     source TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     fetched_at INTEGER
+   ) STRICT;
+   CREATE TABLE oauth_grants (
+     id TEXT PRIMARY KEY,
+     client_id TEXT NOT NULL REFERENCES oauth_clients (id) ON DELETE CASCADE,
+     account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     scopes TEXT NOT NULL,
+     resource TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     last_used_at INTEGER,
+     access_hash TEXT NOT NULL UNIQUE,
+     access_until INTEGER NOT NULL,
+     refresh_hash TEXT NOT NULL UNIQUE,
+     refresh_until INTEGER NOT NULL,
+     previous_refresh_hash TEXT,
+     UNIQUE (client_id, account_id)
+   ) STRICT;
+   CREATE INDEX oauth_grants_account ON oauth_grants (account_id);
+   CREATE INDEX oauth_grants_previous ON oauth_grants (previous_refresh_hash);`,
 ];

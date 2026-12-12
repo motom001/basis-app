@@ -1,0 +1,131 @@
+/*
+ * The Workbench frame (Workbench.tsx), after Ablago's werkbank.css. Load after
+ * @basis-app/ui/tokens.css, parts.css and three-columns.css.
+ */
+.ba-wb {
+  height: 100%;
+  min-height: 0;
+}
+
+.ba-wb > .ba-three {
+  height: 100%;
+}
+
+.ba-wb-left,
+.ba-wb-middle,
+.ba-wb-right {
+  min-height: 100%;
+}
+
+.ba-wb-left {
+  padding: 12px 10px;
+}
+
+.ba-wb-middle,
+.ba-wb-right {
+  padding: 20px 24px 0;
+}
+
+/* The save bar takes the ground of the page it stands on. */
+.ba-wb-right .ba-savebar {
+  background: var(--ba-ground);
+}
+
+.ba-wb-nav__title {
+  margin: 4px 12px 12px;
+  font-size: 1.4rem;
+}
+
+.ba-wb-nav__loading {
+  margin: 0;
+  color: var(--ba-muted);
+  font-size: 0.9em;
+}
+
+.ba-wb-empty {
+  display: grid;
+  place-items: center;
+  min-height: 40vh;
+  color: var(--ba-muted);
+  text-align: center;
+}
+
+/* The "?" right after a title: the way into the manual. */
+.ba-wb-help {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  color: var(--ba-accent);
+  font-size: 0.6em;
+  font-weight: 600;
+  vertical-align: 0.35em;
+  text-decoration: none;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.ba-wb-help:hover,
+.ba-wb-help:focus-visible {
+  color: var(--ba-accent-ink);
+  background: var(--ba-accent);
+  border-color: var(--ba-accent);
+}
+
+.ba-wb-section-head {
+  margin: 28px 0 12px;
+}
+
+.ba-wb-section-head h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+/* On the phone the lead is one line until "More" opens it. */
+.ba-wb-lead__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.ba-wb-lead[data-open] .ba-wb-lead__text {
+  display: block;
+}
+
+.ba-wb-phonehead {
+  margin: -8px 0 12px;
+}
+
+.ba-wb-phonehead a {
+  color: var(--ba-accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.ba-wb-phonehead--forward {
+  text-align: right;
+}
+
+.ba-wb-phonehead__hint {
+  margin: 4px 0 0;
+  color: var(--ba-muted);
+  font-size: 0.85em;
+}
+
+/* Phone: one column at a time (Workbench sets data-step). */
+@media (max-width: 767px) {
+  .ba-wb-middle,
+  .ba-wb-right {
+    padding: 16px 16px 0;
+  }
+
+  .ba-wb[data-step="areas"] .ba-col--middle,
+  .ba-wb[data-step="areas"] .ba-col--right,
+  .ba-wb[data-step="list"] .ba-col--left,
+  .ba-wb[data-step="list"] .ba-col--right,
+  .ba-wb[data-step="page"] .ba-col--left,
+  .ba-wb[data-step="page"] .ba-col--middle {
+    display: none;
+  }
+}

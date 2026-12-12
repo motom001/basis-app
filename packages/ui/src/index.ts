@@ -21,3 +21,18 @@ export {
   type SideNavTexts,
 } from "./parts/SideNav.js";
 export { ColumnHead, SectionTitle, ButtonRow, Card } from "./parts/Heading.js";
+export {
+  SaveBar,
+  useDraft,
+  useLeaveGuard,
+  saveBarState,
+  discardStep,
+  sameState,
+  SAVE_BAR_TEXTS_DE,
+  SAVE_BAR_TEXTS_EN,
+  type Draft,
+  type SaveBarTexts,
+  type DiscardQuestion,
+  type Ask,
+  type DiscardStep,
+} from "./parts/SaveBar.js";
