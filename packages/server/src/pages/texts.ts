@@ -39,6 +39,25 @@ const en = {
   "apps.never": "not used yet",
   "apps.disconnect": "Disconnect",
   "apps.done": "{app} is disconnected.",
+  "rescue.title": "Emergency access",
+  "rescue.lead-new":
+    "Set a password for the new admin account {email}. Then sign in with this address.",
+  "rescue.lead-existing":
+    "Set a new password for {name} ({email}). All sessions of this account end and its second factor is removed.",
+  "rescue.password": "New password",
+  "rescue.repeat": "Repeat the password",
+  "rescue.submit": "Set password",
+  "rescue.mismatch": "The two passwords are not the same.",
+  "rescue.gone":
+    "This link is not valid any more. Links from the emergency access work once and for 15 minutes.",
+  "rescue.done": "The password is set. You can now sign in as {email}.",
+  "rescue.done-new":
+    "Afterwards give this account your own name and address, or create your own admin account and lock this one.",
+  "rescue.signin": "Go to sign-in",
+  "password.too-short": "The password is too short. Use at least {min} characters.",
+  "password.too-long": "The password is too long.",
+  "password.common": "This password is too common. Please choose another one.",
+  "password.is-email": "The password must not be the e-mail address.",
   "error.title": "Something went wrong",
   "error.notfound": "This page does not exist.",
 } as const;
@@ -85,6 +104,25 @@ const de: Record<TextKey, string> = {
   "apps.never": "noch nicht genutzt",
   "apps.disconnect": "Trennen",
   "apps.done": "{app} ist getrennt.",
+  "rescue.title": "Notfallzugang",
+  "rescue.lead-new":
+    "Lege ein Passwort für das neue Admin-Konto {email} fest. Danach meldest du dich mit dieser Adresse an.",
+  "rescue.lead-existing":
+    "Lege ein neues Passwort für {name} ({email}) fest. Alle Sitzungen dieses Kontos enden, und sein zweiter Faktor wird entfernt.",
+  "rescue.password": "Neues Passwort",
+  "rescue.repeat": "Passwort wiederholen",
+  "rescue.submit": "Passwort festlegen",
+  "rescue.mismatch": "Die beiden Passwörter sind nicht gleich.",
+  "rescue.gone":
+    "Dieser Link gilt nicht mehr. Links aus dem Notfallzugang gelten einmal und 15 Minuten lang.",
+  "rescue.done": "Das Passwort ist festgelegt. Du kannst dich jetzt als {email} anmelden.",
+  "rescue.done-new":
+    "Gib diesem Konto danach deinen eigenen Namen und deine Adresse, oder lege dein eigenes Admin-Konto an und sperre dieses.",
+  "rescue.signin": "Zur Anmeldung",
+  "password.too-short": "Das Passwort ist zu kurz. Nimm mindestens {min} Zeichen.",
+  "password.too-long": "Das Passwort ist zu lang.",
+  "password.common": "Dieses Passwort ist zu verbreitet. Bitte wähle ein anderes.",
+  "password.is-email": "Das Passwort darf nicht die E-Mail-Adresse sein.",
   "error.title": "Etwas ist schiefgegangen",
   "error.notfound": "Diese Seite gibt es nicht.",
 };

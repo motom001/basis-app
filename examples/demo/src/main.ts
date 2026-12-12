@@ -12,6 +12,7 @@ import { createDemo } from "./app.ts";
  *   DATA_DIR     default ./.demo-data
  *   TRUST_PROXY  default auto (see @basis-app/server)
  * On the first start it creates the made-up account demo@example.org and prints its password once.
+ * Emergency access: write EMERGENCY_ACCESS into DATA_DIR/RESCUE, and the one-time link appears in that file.
  */
 const port = Number(process.env.PORT ?? 3000);
 const issuer = (process.env.PUBLIC_URL ?? `http://localhost:${port}`).replace(/\/+$/u, "");
@@ -19,7 +20,13 @@ const dir = process.env.DATA_DIR ?? ".demo-data";
 mkdirSync(dir, { recursive: true, mode: 0o700 });
 
 const store = sqliteStore({ path: join(dir, "demo.db") });
-const demo = createDemo({ store, key: loadServerKey(join(dir, "server.key")), issuer });
+const demo = createDemo({
+  store,
+  key: loadServerKey(join(dir, "server.key")),
+  issuer,
+  rescueFile: join(dir, "RESCUE"),
+});
+demo.rescue?.start();
 
 if ((await store.accounts.list()).length === 0) {
   const system = { account: null, via: "system", viaId: null } as const;
