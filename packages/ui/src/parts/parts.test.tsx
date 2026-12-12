@@ -130,6 +130,24 @@ describe("SideNav", () => {
     fireEvent.change(search, { target: { value: "zzz" } });
     expect(screen.getByText("No area fits.")).toBeTruthy();
   });
+
+  it("ignores case and accents, and finds entries kept only for the search", () => {
+    const more = [
+      ...groups,
+      {
+        title: "Settings",
+        items: [
+          { id: "region", label: "Région", href: "#region", searchOnly: true },
+          { id: "log", label: "Log", href: "#log", muted: true },
+        ],
+      },
+    ];
+    render(<SideNav groups={more} texts={texts} locale="en" />);
+    expect(screen.queryByRole("link", { name: "Région" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Log" }).className).toContain("muted");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "REGION" } });
+    expect(screen.getByRole("link", { name: "Région" })).toBeTruthy();
+  });
 });
 
 describe("SideNav with parts of a view", () => {
