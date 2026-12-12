@@ -61,6 +61,15 @@ const en = {
   "rescue.done-new":
     "Afterwards give this account your own name and address, or create your own admin account and lock this one.",
   "rescue.signin": "Go to sign-in",
+  "link.title": "Set your password",
+  "link.lead": "Set a password for {name} ({email}). Then sign in with this address.",
+  "link.gone":
+    "This link is not valid any more: it was used, replaced by a newer one, or it ran out. Please ask an admin for a new one.",
+  "link.notice.title": "A password link was shown",
+  "link.notice": "{by} was shown a password link for your account on {at}.",
+  "link.notice.lead":
+    "Whoever used such a link could sign in as you. If you did not ask for it, set a new password and tell an admin.",
+  "link.notice.ok": "Understood",
   "password.too-short": "The password is too short. Use at least {min} characters.",
   "password.too-long": "The password is too long.",
   "password.common": "This password is too common. Please choose another one.",
@@ -133,6 +142,16 @@ const de: Record<TextKey, string> = {
   "rescue.done-new":
     "Gib diesem Konto danach deinen eigenen Namen und deine Adresse, oder lege dein eigenes Admin-Konto an und sperre dieses.",
   "rescue.signin": "Zur Anmeldung",
+  "link.title": "Passwort festlegen",
+  "link.lead":
+    "Lege ein Passwort für {name} ({email}) fest. Danach meldest du dich mit dieser Adresse an.",
+  "link.gone":
+    "Dieser Link gilt nicht mehr: Er wurde benutzt, durch einen neueren ersetzt oder ist abgelaufen. Bitte frag einen Admin nach einem neuen.",
+  "link.notice.title": "Ein Passwort-Link wurde angezeigt",
+  "link.notice": "{by} wurde am {at} ein Passwort-Link für dein Konto angezeigt.",
+  "link.notice.lead":
+    "Wer so einen Link benutzt, kann sich als du anmelden. Wenn du ihn nicht angefragt hast, leg ein neues Passwort fest und sag einem Admin Bescheid.",
+  "link.notice.ok": "Verstanden",
   "password.too-short": "Das Passwort ist zu kurz. Nimm mindestens {min} Zeichen.",
   "password.too-long": "Das Passwort ist zu lang.",
   "password.common": "Dieses Passwort ist zu verbreitet. Bitte wähle ein anderes.",

@@ -39,6 +39,6 @@
     "yaml": "^2.9.1"
   },
   "bin": {
-    "basis-registry": "./dist/registry/cli.js"
+    "basis-registry": "dist/registry/cli.js"
   }
 }

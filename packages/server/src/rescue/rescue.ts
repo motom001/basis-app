@@ -60,7 +60,10 @@ export interface RescueOptions {
    */
   notify?: (event: RescueEvent, admins: Account[]) => Promise<void>;
   /** Name of a new emergency admin; default "Emergency admin 2026-12-12 09:30". */
-  name?: (at: number) => string;
+  name?: (
+    at: number,
+  ) => string; /** Passkeys (#44): the emergency access removes them together with the second factor. */
+  passkeys?: { reset(actor: Actor, accountId: string): Promise<number> };
 }
 
 interface Pending {
@@ -160,6 +163,7 @@ export class Rescue {
     await passwords.setPassword(ACTOR, account.id, password);
     const ended = await store.sessions.deleteByAccount(account.id);
     await secondFactor.remove(ACTOR, account.id);
+    await this.options.passkeys?.reset(ACTOR, account.id);
     const current = (await store.accounts.get(account.id)) ?? account;
     await this.record("rescue.used", account.id, "ok", { created, sessionsEnded: ended });
     await this.tell({ kind: "used", account: current, created, at: clock() });

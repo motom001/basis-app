@@ -307,7 +307,76 @@ export {
   type RescueLink,
   type RescueOptions,
 } from "./rescue/rescue.js";
+// oidc (#39)
+export {
+  OIDC_DEFAULTS,
+  Oidc,
+  failureCode as oidcFailureCode,
+  memorySettings as memoryOidcSettings,
+  serverKeySecrets,
+  type FetchPort as OidcFetchPort,
+  type OidcInput,
+  type OidcOptions,
+  type OidcSettings,
+  type OidcView,
+  type SecretsPort,
+  type SettingsPort as OidcSettingsPort,
+} from "./oidc/oidc.js";
+export {
+  OidcError,
+  checkIssuer as checkOidcIssuer,
+  identityFrom as oidcIdentityFrom,
+  verifyIdToken,
+  type FailureCode as OidcFailureCode,
+  type JsonWebKey as OidcJsonWebKey,
+  type ProviderIdentity,
+  type TokenCheck,
+} from "./oidc/id-token.js";
+export { PRESETS as OIDC_PRESETS, type ProviderPreset } from "./oidc/presets.js";
+export {
+  CALLBACK_PATH as OIDC_CALLBACK_PATH,
+  SIGNOUT_PATH as OIDC_SIGNOUT_PATH,
+  START_PATH as OIDC_START_PATH,
+  oidcRoutes,
+  type OidcRoutesOptions,
+} from "./oidc/routes.js";
+export { text as oidcText, texts as oidcTexts } from "./oidc/texts.js";
+export {
+  INVITE_MS as PASSWORD_INVITE_MS,
+  PasswordLinks,
+  QR_MS as PASSWORD_LINK_QR_MS,
+  RESET_MS as PASSWORD_RESET_MS,
+  type IssuedLink,
+  type LinkMail,
+  type LinkNotice,
+  type LinkPurpose,
+  type PasswordLinkOptions,
+} from "./signin/links.js";
 
+// api-keys (#45)
+export {
+  API_KEY_LEVELS,
+  API_KEY_PREFIX,
+  API_KEY_TOUCH_MS,
+  ApiKeyError,
+  ApiKeys,
+  MAX_API_KEYS,
+  apiKeyRefusal,
+  authenticateApiKey,
+  levelTitle as apiKeyLevelTitle,
+  noticeText as apiKeyNoticeText,
+  type ApiKeyAccess,
+  type ApiKeyChange,
+  type ApiKeyDenied,
+  type ApiKeyEventLog,
+  type ApiKeyNotice,
+  type ApiKeysOptions,
+  type NarrowTool,
+  type NewApiKeyInput,
+} from "./api-keys/api-keys.js";
+export { apiKeyRoutes, type ApiKeyRoutesOptions } from "./api-keys/routes.js";
+export { text as apiKeyText, texts as apiKeyTexts, type ApiKeyTextKey } from "./api-keys/texts.js";
+export type { ApiKey, ApiKeyLevel, ApiKeyPatch, ApiKeyRepo } from "./store/types.js";
 // admin-mode (#43)
 export {
   ADMIN_MODE_MINUTES,
@@ -327,6 +396,40 @@ export {
   type Locale as AdminModeLocale,
   type TextKey as AdminModeTextKey,
 } from "./admin-mode/texts.js";
+// passkeys (#44)
+export {
+  PASSKEYS_MAX,
+  PASSKEY_ANSWER_MAX,
+  PASSKEY_CHALLENGE_MS,
+  PASSKEY_NAME_MAX,
+  PASSKEY_OPEN_PER_ADDRESS,
+  PASSKEY_OPEN_TOTAL,
+  PasskeyRefused,
+  Passkeys,
+  cleanPasskeyName,
+  memorySettings as memoryPasskeySettings,
+  resetPasskeysAsSystem,
+  type PasskeyChallenge,
+  type PasskeyOptions,
+  type PasskeyReason,
+  type PasskeySettings,
+  type PasskeyView,
+} from "./passkeys/passkeys.js";
+export { relyingParty, type RelyingParty } from "./passkeys/relying-party.js";
+export {
+  PASSKEY_SCRIPT_PATH,
+  passkeyRoutes,
+  type PasskeyRoutesOptions,
+} from "./passkeys/routes.js";
+export {
+  text as passkeyText,
+  texts as passkeyTexts,
+  type Locale as PasskeyLocale,
+  type TextKey as PasskeyTextKey,
+} from "./passkeys/texts.js";
+export type { PasskeyAnswer, PasskeyPurpose, PasskeyStep } from "./signin/flow.js";
+export type { PasskeyRepo, StoredPasskey } from "./store/types.js";
+export { sessionCookieFor } from "./pages/routes.js";
 // encryption (#71)
 export {
   Encryption,
@@ -390,6 +493,36 @@ export {
 } from "./encryption/sheet.js";
 export { textPdf, type PdfBlock } from "./encryption/pdf.js";
 export { text as encryptionText, texts as encryptionTexts } from "./encryption/texts.js";
+
+// sso (#32)
+export {
+  ID_TOKEN_MS,
+  IdentityProvider,
+  OPENID_SCOPE,
+  type HomeAppView,
+  type IdentityProviderOptions,
+  type PersonClaims,
+} from "./sso/provider.js";
+export {
+  SigningKeys,
+  signingKeyKind,
+  thumbprint as jwkThumbprint,
+  type KeyRing,
+  type PublicJwk,
+  type StoredSigningKey,
+} from "./sso/keys.js";
+export {
+  SIGNING_KEY_PURPOSE,
+  SSO_KEYS,
+  memorySettings as memorySsoSettings,
+  serverKeySecrets as ssoSecrets,
+  type EventLog as SsoEventLog,
+  type SecretsPort as SsoSecretsPort,
+  type SettingsPort as SsoSettings,
+} from "./sso/ports.js";
+export { ssoRoutes, type SsoRoutesOptions } from "./sso/routes.js";
+export { text as ssoText, texts as ssoTexts } from "./sso/texts.js";
+export { readForm as readOAuthForm } from "./oauth/http.js";
 // service-accounts (#72)
 export {
   type NewServiceAccount,

@@ -329,6 +329,50 @@ export interface OAuthRepo {
   deleteExpired(now: number): Promise<number>;
 }
 
+/**
+ * A passkey (#44, WebAuthn). Only public data: the public key, the counter, a name and times. Whoever reads the
+ * store cannot sign in with it.
+ */
+export interface StoredPasskey {
+  /** Own random id for pages and routes (not the authenticator's). */
+  id: string;
+  accountId: string;
+  /** The authenticator's credential id, base64url; unique across all accounts. */
+  credentialId: string;
+  /** Public key as COSE, base64url. */
+  publicKey: string;
+  /** Signature counter as last reported; 0 when the authenticator does not count. */
+  counter: number;
+  name: string;
+  /** The relying party (host name) the passkey was made for; it works only there. */
+  rpId: string;
+  transports: string[];
+  /** Synced to several devices (a password manager, the phone's cloud). */
+  multiDevice: boolean;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+
+export interface PasskeyRepo {
+  /**
+   * Adds a passkey unless the account already has `max`: false then. Throws `StoreConflict("credential")` when
+   * the credential id is known already.
+   */
+  add(passkey: StoredPasskey, max: number): Promise<boolean>;
+  /** Oldest first. */
+  listByAccount(accountId: string): Promise<StoredPasskey[]>;
+  findByCredential(credentialId: string): Promise<StoredPasskey | null>;
+  rename(accountId: string, id: string, name: string): Promise<boolean>;
+  /**
+   * Atomically moves the counter from `expected` to `counter` and notes the use; false when another request
+   * used the passkey in between (or it is gone).
+   */
+  use(id: string, expected: number, counter: number, at: number): Promise<boolean>;
+  remove(accountId: string, id: string): Promise<boolean>;
+  /** Removes every passkey of an account; returns how many. */
+  removeAll(accountId: string): Promise<number>;
+}
+
 export interface Store {
   readonly accounts: AccountRepo;
   readonly oauth: OAuthRepo;
@@ -340,9 +384,13 @@ export interface Store {
   readonly log: LogRepo;
   readonly passwords: PasswordRepo;
   readonly sessions: SessionRepo;
+  /** Passkeys (#44). */
+  readonly passkeys: PasskeyRepo;
   /** Service accounts of packages and programs (#72); both built-in stores have it. */
   readonly serviceAccounts?: ServiceAccountRepo;
   close(): Promise<void>;
+  /** API keys for scripts and home automation (#45). */
+  readonly apiKeys: ApiKeyRepo;
 }
 
 /** A unique value (such as an e-mail address) is already taken. */
@@ -356,6 +404,49 @@ export class StoreConflict extends Error {
 /** Lower case and trimmed, the form in which e-mail addresses are stored and compared. */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
+}
+
+/**
+ * How much an API key may do (#45): `read` reads what the person may read, `write` reads and changes what the
+ * person may, `tool` only uses one narrow tool or endpoint (for example a counter for a wall display).
+ */
+export type ApiKeyLevel = "read" | "write" | "tool";
+
+/** An API key of one person, without its secret; only the SHA-256 hash of the key is stored. */
+export interface ApiKey {
+  id: string;
+  accountId: string;
+  /** What the key is for, for example "Office scanner". */
+  name: string;
+  /** The visible start of the key, for example `bas_key_AbC123…`, so that a person recognizes it. */
+  prefix: string;
+  level: ApiKeyLevel;
+  /** For the level `tool`: the one tool the key may use; null otherwise. */
+  tool: string | null;
+  /** End in milliseconds; null = no end. */
+  expiresAt: number | null;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+
+export type ApiKeyPatch = Partial<Pick<ApiKey, "name" | "expiresAt">>;
+
+export interface ApiKeyRepo {
+  /**
+   * Adds a key if the account has fewer than `max` keys, atomically. False when the account is at the limit.
+   * Throws when the account does not exist.
+   */
+  create(key: ApiKey, hash: string, max: number): Promise<boolean>;
+  get(id: string): Promise<ApiKey | null>;
+  findByHash(hash: string): Promise<ApiKey | null>;
+  /** The keys of one account, or of everyone; oldest first. */
+  list(accountId?: string): Promise<ApiKey[]>;
+  /** Null when the key does not exist. */
+  update(id: string, patch: ApiKeyPatch): Promise<ApiKey | null>;
+  touch(id: string, lastUsedAt: number): Promise<void>;
+  delete(id: string): Promise<boolean>;
+  /** Removes every key of an account; returns how many. */
+  deleteByAccount(accountId: string): Promise<number>;
 }
 
 /** What a service account belongs to: an installed package or a connected program (#72). */

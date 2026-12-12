@@ -26,6 +26,9 @@ export type SignInStep =
  * Taken over from Ablago's sign-in route, without the HTTP part. Throws `Blocked` (429) and `HashBusy` (503).
  */
 export class SignInFlow {
+  /** Passkeys (#44): second step after the password and fresh sign-in. Set by the app; null = none. */
+  passkeys: PasskeyStep | null = null;
+
   constructor(
     private readonly store: Store,
     private readonly log: AuditLog,
@@ -55,7 +58,10 @@ export class SignInFlow {
       return { status: "refused" };
     }
     await this.guard.success(email, context.address, attempt);
-    if (await this.secondFactor.enabled(result.account.id)) {
+    if (
+      (await this.secondFactor.enabled(result.account.id)) ||
+      (this.passkeys && (await this.passkeys.secondStep(result.account)))
+    ) {
       const pending = newToken(PENDING_PREFIX);
       await this.store.pending.create({
         tokenHash: hashToken(pending),
@@ -109,26 +115,33 @@ export class SignInFlow {
    * A fresh sign-in for a running session (#42): the password again and, if one is set up, a code from the
    * authenticator app or a recovery code. Wrong answers count for sign-in protection like at sign-in. On
    * success the session counts as fresh for the next minutes (`Sessions.freshMs`). Throws `Blocked` and
-   * `HashBusy` like `withPassword`.
+   * `HashBusy` like `withPassword`. Instead of password and code a passkey answer counts too (#44): it always
+   * asks for the device's PIN or biometrics, so it confirms all factors at once.
    */
   async confirmFresh(
     session: Session,
     password: string,
     code: string,
     context: RequestContext,
+    passkey?: PasskeyAnswer,
   ): Promise<boolean> {
     const account = await this.store.accounts.get(session.accountId);
     if (!account || account.locked) return false;
     const attempt = await this.guard.attempt(account.email, context.address);
     let ok: boolean;
+    let how: "totp" | "recovery" | "passkey" | null = null;
     try {
-      ok = (await this.password.check(account.email, password, context)).ok;
+      ok = passkey
+        ? this.passkeys !== null &&
+          (await this.passkeys.verify(account.id, "fresh", passkey, session.id))
+        : (await this.password.check(account.email, password, context)).ok;
     } catch (error) {
-      if (error instanceof HashBusy) await this.guard.undo(account.email, context.address, attempt);
+      if (error instanceof HashBusy || passkey)
+        await this.guard.undo(account.email, context.address, attempt);
       throw error;
     }
-    let how: "totp" | "recovery" | null = null;
-    if (ok && (await this.secondFactor.enabled(account.id))) {
+    if (ok && passkey) how = "passkey";
+    else if (ok && (await this.secondFactor.enabled(account.id))) {
       how = await this.secondFactor.verify(account.id, code.trim());
       ok = how !== null;
     }
@@ -152,8 +165,77 @@ export class SignInFlow {
     return this.secondFactor.enabled(accountId);
   }
 
+  /**
+   * The second step with a passkey (#44) instead of the code: `answer` must fit a challenge issued for this
+   * pending sign-in (`Passkeys.beginSecondStep`). Counts like a wrong code when it does not fit.
+   */
+  async withPasskey(
+    pending: string,
+    answer: PasskeyAnswer,
+    context: RequestContext,
+  ): Promise<SignInStep> {
+    const tokenHash = hashToken(pending);
+    const found = await this.store.pending.find(tokenHash);
+    if (!found || found.expiresAt <= this.clock() || !this.passkeys) {
+      if (found && found.expiresAt <= this.clock()) await this.store.pending.delete(tokenHash);
+      return { status: "refused" };
+    }
+    const account = await this.store.accounts.get(found.accountId);
+    if (!account) return { status: "refused" };
+    const attempt = await this.guard.attempt(account.email, context.address);
+    let ok = false;
+    try {
+      ok =
+        !account.locked &&
+        (await this.passkeys.verify(found.accountId, "second-step", answer, tokenHash));
+    } catch (error) {
+      await this.guard.undo(account.email, context.address, attempt);
+      throw error;
+    }
+    if (ok) await this.guard.success(account.email, context.address, attempt);
+    else await this.guard.failure(account.email, context.address, true, attempt);
+    await this.log.record({
+      actor: found.accountId,
+      via: "session",
+      viaId: null,
+      action: "signin.second-factor",
+      target: found.accountId,
+      result: ok ? "ok" : "refused",
+      details: { address: shortenAddress(context.address), ...(ok ? { how: "passkey" } : {}) },
+    });
+    if (!ok) {
+      if ((await this.store.pending.fail(tokenHash)) >= MAX_FAILURES)
+        await this.store.pending.delete(tokenHash);
+      return { status: "refused" };
+    }
+    if (!(await this.store.pending.delete(tokenHash))) return { status: "refused" };
+    return this.finish(account, context);
+  }
+
   private async finish(account: Account, context: RequestContext): Promise<SignInStep> {
     const { token, session } = await this.sessions.start(account, context);
     return { status: "signed-in", token, session, account };
   }
+}
+
+/** What a passkey answer carries (#44): the challenge id from `Passkeys` and the device's response. */
+export interface PasskeyAnswer {
+  challenge: string;
+  response: unknown;
+}
+
+/** What a passkey challenge was issued for. */
+export type PasskeyPurpose = "signin" | "second-step" | "fresh";
+
+/** Passkeys as the sign-in flow sees them (#44); `Passkeys` in `passkeys/passkeys.ts` implements it. */
+export interface PasskeyStep {
+  /** After the password: is a passkey a second step for this account? */
+  secondStep(account: Account): Promise<boolean>;
+  /** Does `answer` fit a challenge for this account, purpose and binding? Uses the challenge up; counts nothing. */
+  verify(
+    accountId: string,
+    purpose: PasskeyPurpose,
+    answer: PasskeyAnswer,
+    bound?: string | null,
+  ): Promise<boolean>;
 }

@@ -4,6 +4,7 @@ import type { Actor } from "../accounts/accounts.js";
 import type { RequestInfo } from "../http/node.js";
 import type { OAuthServer } from "../oauth/server.js";
 import type { Rescue } from "../rescue/rescue.js";
+import type { PasswordLinks } from "../signin/links.js";
 import type { SignInFlow } from "../signin/flow.js";
 import { NotFresh } from "../errors.js";
 import { Blocked } from "../signin/guard.js";
@@ -14,6 +15,7 @@ import { MIN_LENGTH } from "../signin/password-policy.js";
 import type { Account, Session } from "../store/types.js";
 import { ASSETS, PAGES_CSS, type Safe, button, html, layout, notice } from "./html.js";
 import { type Locale, type TextKey, pickLocale, text } from "./texts.js";
+import { text as passkeyText } from "../passkeys/texts.js";
 
 /**
  * The server's own pages (#28, #23, #24): sign-in with password and second factor, sign-out, the consent page
@@ -28,6 +30,8 @@ import { type Locale, type TextKey, pickLocale, text } from "./texts.js";
  *   GET      /account/apps      connected apps
  *   POST     /account/apps      disconnect one
  *   GET/POST /rescue/<token>    set a password with a link from the emergency access (#18)
+ *   GET/POST /password/<token>  set a password with an invitation or password link (#41)
+ *   GET/POST /account/notices   after sign-in: a password link for this account was shown to an admin
  *   GET      /_basis/…          styles
  *
  * Forms are accepted only from the same origin (`Origin`, else `Sec-Fetch-Site`); the session cookie is
@@ -42,8 +46,12 @@ export interface PageOptions {
   oauth?: OAuthServer;
   /** The emergency access; without it `/rescue/…` is not served. */
   rescue?: Rescue;
+  /** Invitations and password links; without them `/password/…` is not served. */
+  links?: PasswordLinks;
   /** Where to go after sign-in when nothing else was asked for. Default `/`. */
   home?: string;
+  /** Offer passkeys (#44) on the sign-in, code and confirm pages; the app serves `passkeyRoutes` too. */
+  passkeys?: boolean;
 }
 
 const COOKIE = "bas_session";
@@ -156,7 +164,7 @@ async function uiStyle(name: string): Promise<string | null> {
 export function pageRoutes(
   options: PageOptions,
 ): (req: Request, info: RequestInfo) => Promise<Response | null> {
-  const { site, flow, sessions, oauth, rescue } = options;
+  const { site, flow, sessions, oauth, rescue, links } = options;
   const home = options.home ?? "/";
   const maxAge = 30 * 24 * 3600;
 
@@ -167,6 +175,10 @@ export function pageRoutes(
   const show = (status: number, locale: Locale, title: TextKey, body: Safe, headers = {}) =>
     page(status, layout(locale, t(locale, title), site, body), headers);
 
+  const passkeyLink = (locale: Locale, href: string, key: "signin.button" | "fresh.button") =>
+    options.passkeys
+      ? html`<p><a href="${href}">${passkeyText(locale, key, { app: site })}</a></p>`
+      : "";
   const signInForm = (locale: Locale, next: string, message?: Safe) =>
     html`<h1>${t(locale, "signin.title")}</h1>
       <p class="bas-muted">${t(locale, "signin.lead", { app: site })}</p>
@@ -189,7 +201,8 @@ export function pageRoutes(
             required
         /></label>
         <div class="ba-button-row">${button(t(locale, "signin.submit"), "primary")}</div>
-      </form>`;
+      </form>
+      ${passkeyLink(locale, `/signin/passkey?next=${encodeURIComponent(next)}`, "signin.button")}`;
 
   const codeForm = (locale: Locale, pending: string, next: string, message?: Safe) =>
     html`<h1>${t(locale, "signin.code.title")}</h1>
@@ -207,7 +220,16 @@ export function pageRoutes(
             autofocus
         /></label>
         <div class="ba-button-row">${button(t(locale, "signin.code.submit"), "primary")}</div>
-      </form>`;
+      </form>
+      ${
+        options.passkeys
+          ? html`<form method="post" action="/signin/passkey/second">
+              <input type="hidden" name="pending" value="${pending}" />
+              <input type="hidden" name="next" value="${next}" />
+              ${button(passkeyText(locale, "second.offer", { app: site }))}
+            </form>`
+          : ""
+      }`;
 
   const freshForm = (locale: Locale, next: string, needsCode: boolean, message?: Safe) =>
     html`<h1>${t(locale, "fresh.title")}</h1>
@@ -234,7 +256,8 @@ export function pageRoutes(
             : ""
         }
         <div class="ba-button-row">${button(t(locale, "fresh.submit"), "primary")}</div>
-      </form>`;
+      </form>
+      ${passkeyLink(locale, `/signin/passkey/fresh?next=${encodeURIComponent(next)}`, "fresh.button")}`;
 
   /** Runs a sign-in step and answers with the next page or the redirect with the cookie. */
   const step = async (
@@ -248,7 +271,10 @@ export function pageRoutes(
     try {
       const result = await run();
       if (result.status === "signed-in") {
-        return redirect(next, { "Set-Cookie": sessionCookie(info, result.token, maxAge) });
+        const cookie = { "Set-Cookie": sessionCookie(info, result.token, maxAge) };
+        if (links && (await links.unseen(result.account.id)).length > 0)
+          return redirect(`/account/notices?next=${encodeURIComponent(next)}`, cookie);
+        return redirect(next, cookie);
       }
       if (result.status === "second-factor") {
         return show(200, locale, "signin.code.title", codeForm(locale, result.pending, next));
@@ -365,80 +391,80 @@ export function pageRoutes(
     );
   };
 
-  const rescueGone = (locale: Locale) =>
-    show(
-      410,
-      locale,
-      "rescue.title",
-      html`<h1>${t(locale, "rescue.title")}</h1>
-        ${notice("warn", t(locale, "rescue.gone"))}`,
-    );
+  /** One page for every one-time link that sets a password: emergency access, invitation, password link. */
+  interface PasswordPage {
+    title: TextKey;
+    gone: TextKey;
+    peek: (token: string) => Promise<Account | null>;
+    use: (token: string, password: string) => Promise<Account | null>;
+    lead: (locale: Locale, account: Account) => string;
+    after?: (locale: Locale, account: Account) => Safe | string;
+  }
 
-  const rescueForm = (locale: Locale, path: string, account: Account, message?: Safe) => {
-    const isNew = account.email.endsWith("@rescue.invalid");
-    return show(
-      message ? 400 : 200,
-      locale,
-      "rescue.title",
-      html`<h1>${t(locale, "rescue.title")}</h1>
-        <p>
-          ${
-            isNew
-              ? t(locale, "rescue.lead-new", { email: account.email })
-              : t(locale, "rescue.lead-existing", { name: account.name, email: account.email })
-          }
-        </p>
-        ${message}
-        <form method="post" action="${path}">
-          <input type="hidden" name="username" value="${account.email}" autocomplete="username" />
-          <label class="bas-field"
-            >${t(locale, "rescue.password")}<input
-              name="password"
-              type="password"
-              autocomplete="new-password"
-              minlength="${MIN_LENGTH}"
-              required
-              autofocus
-          /></label>
-          <label class="bas-field"
-            >${t(locale, "rescue.repeat")}<input
-              name="repeat"
-              type="password"
-              autocomplete="new-password"
-              required
-          /></label>
-          <div class="ba-button-row">${button(t(locale, "rescue.submit"), "primary")}</div>
-        </form>`,
-    );
-  };
-
-  const rescuePage = async (req: Request, info: RequestInfo, path: string): Promise<Response> => {
+  const passwordPage = async (
+    req: Request,
+    info: RequestInfo,
+    path: string,
+    kind: PasswordPage,
+  ): Promise<Response> => {
     const locale = localeOf(req);
-    if (!rescue)
-      return show(404, locale, "error.title", html`<h1>${t(locale, "error.title")}</h1>`);
     if (req.method !== "GET" && req.method !== "POST") return new Response(null, { status: 405 });
-    const token = path.slice("/rescue/".length);
-    const account = await rescue.peek(token);
-    if (!account) return rescueGone(locale);
-    if (req.method === "GET") return rescueForm(locale, path, account);
-    if (!sameOrigin(req, info)) {
-      return rescueForm(locale, path, account, notice("bad", t(locale, "signin.foreign")));
-    }
-    const form = await readForm(req);
-    const password = form.get("password") ?? "";
-    if (password !== (form.get("repeat") ?? "")) {
-      return rescueForm(locale, path, account, notice("bad", t(locale, "rescue.mismatch")));
+    const token = path.slice(path.lastIndexOf("/") + 1);
+    const account = await kind.peek(token);
+    const heading = html`<h1>${t(locale, kind.title)}</h1>`;
+    if (!account)
+      return show(410, locale, kind.title, html`${heading}${notice("warn", t(locale, kind.gone))}`);
+    const form = (message?: Safe) =>
+      show(
+        message ? 400 : 200,
+        locale,
+        kind.title,
+        html`${heading}
+          <p>${kind.lead(locale, account)}</p>
+          ${message}
+          <form method="post" action="${path}">
+            <input type="hidden" name="username" value="${account.email}" autocomplete="username" />
+            <label class="bas-field"
+              >${t(locale, "rescue.password")}<input
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                minlength="${MIN_LENGTH}"
+                required
+                autofocus
+            /></label>
+            <label class="bas-field"
+              >${t(locale, "rescue.repeat")}<input
+                name="repeat"
+                type="password"
+                autocomplete="new-password"
+                required
+            /></label>
+            <div class="ba-button-row">${button(t(locale, "rescue.submit"), "primary")}</div>
+          </form>`,
+      );
+    if (req.method === "GET") return form();
+    if (!sameOrigin(req, info)) return form(notice("bad", t(locale, "signin.foreign")));
+    const data = await readForm(req);
+    const password = data.get("password") ?? "";
+    if (password !== (data.get("repeat") ?? "")) {
+      return form(notice("bad", t(locale, "rescue.mismatch")));
     }
     try {
-      const done = await rescue.use(token, password);
-      if (!done) return rescueGone(locale);
+      const done = await kind.use(token, password);
+      if (!done)
+        return show(
+          410,
+          locale,
+          kind.title,
+          html`${heading}${notice("warn", t(locale, kind.gone))}`,
+        );
       return show(
         200,
         locale,
-        "rescue.title",
-        html`<h1>${t(locale, "rescue.title")}</h1>
-          ${notice("good", t(locale, "rescue.done", { email: done.email }))}
-          ${done.email.endsWith("@rescue.invalid") ? html`<p>${t(locale, "rescue.done-new")}</p>` : ""}
+        kind.title,
+        html`${heading} ${notice("good", t(locale, "rescue.done", { email: done.email }))}
+          ${kind.after?.(locale, done) ?? ""}
           <p>
             <a class="ba-button ba-button--primary" href="/signin"
               ><span class="ba-button__label">${t(locale, "rescue.signin")}</span></a
@@ -447,11 +473,58 @@ export function pageRoutes(
       );
     } catch (error) {
       if (error instanceof WeakPassword) {
-        const message = t(locale, `password.${error.problem}`, { min: MIN_LENGTH });
-        return rescueForm(locale, path, account, notice("bad", message));
+        return form(notice("bad", t(locale, `password.${error.problem}`, { min: MIN_LENGTH })));
       }
       throw error;
     }
+  };
+
+  const rescueKind: PasswordPage | null = rescue
+    ? {
+        title: "rescue.title",
+        gone: "rescue.gone",
+        peek: (token) => rescue.peek(token),
+        use: (token, password) => rescue.use(token, password),
+        lead: (locale, account) =>
+          account.email.endsWith("@rescue.invalid")
+            ? t(locale, "rescue.lead-new", { email: account.email })
+            : t(locale, "rescue.lead-existing", { name: account.name, email: account.email }),
+        after: (locale, account) =>
+          account.email.endsWith("@rescue.invalid")
+            ? html`<p>${t(locale, "rescue.done-new")}</p>`
+            : "",
+      }
+    : null;
+
+  /** Invitations and password links (#41). */
+  const linkKind: PasswordPage | null = links
+    ? {
+        title: "link.title",
+        gone: "link.gone",
+        peek: async (token) => (await links.peek(token))?.account ?? null,
+        use: (token, password) => links.use(token, password),
+        lead: (locale, account) =>
+          t(locale, "link.lead", { name: account.name, email: account.email }),
+      }
+    : null;
+
+  /** After sign-in: notices that a password link for this account was shown to an admin (#41). */
+  const noticePage = async (locale: Locale, accountId: string, next: string) => {
+    const list = links ? await links.unseen(accountId) : [];
+    const when = (at: number) =>
+      new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(at);
+    return show(
+      200,
+      locale,
+      "link.notice.title",
+      html`<h1>${t(locale, "link.notice.title")}</h1>
+        ${list.map((n) => notice("warn", t(locale, "link.notice", { by: n.by, at: when(n.at) })))}
+        <p>${t(locale, "link.notice.lead")}</p>
+        <form method="post" action="/account/notices">
+          <input type="hidden" name="next" value="${next}" />
+          <div class="ba-button-row">${button(t(locale, "link.notice.ok"), "primary")}</div>
+        </form>`,
+    );
   };
 
   return async (req, info) => {
@@ -477,7 +550,12 @@ export function pageRoutes(
       });
     }
 
-    if (/^\/rescue\/[\w-]{1,100}$/u.test(path)) return rescuePage(req, info, path);
+    if (/^\/rescue\/[\w-]{1,100}$/u.test(path)) {
+      return rescueKind ? passwordPage(req, info, path, rescueKind) : null;
+    }
+    if (/^\/password\/[\w-]{1,100}$/u.test(path)) {
+      return linkKind ? passwordPage(req, info, path, linkKind) : null;
+    }
 
     const pages = [
       "/signin",
@@ -486,6 +564,7 @@ export function pageRoutes(
       "/signout",
       "/oauth/consent",
       "/account/apps",
+      "/account/notices",
     ];
     if (!pages.includes(path)) return null;
     if (method !== "GET" && method !== "POST") return new Response(null, { status: 405 });
@@ -605,6 +684,14 @@ export function pageRoutes(
       }
       return redirect(back);
     }
+    if (path === "/account/notices") {
+      if (method === "GET") {
+        return noticePage(locale, me.account.id, localPath(url.searchParams.get("next"), home));
+      }
+      const form = await readForm(req);
+      await links?.markSeen(me.account.id);
+      return redirect(localPath(form.get("next"), home));
+    }
     // /account/apps
     if (method === "GET") return appsPage(locale, me.actor);
     const form = await readForm(req);
@@ -617,4 +704,12 @@ export function pageRoutes(
       app === undefined ? undefined : notice("good", t(locale, "apps.done", { app })),
     );
   };
+}
+
+/**
+ * The `Set-Cookie` value for a new session (#44): for sign-ins that other routes finish, such as the passkey
+ * routes. Same name and flags as the sign-in page's cookie.
+ */
+export function sessionCookieFor(info: RequestInfo, token: string): string {
+  return sessionCookie(info, token, 30 * 24 * 3600);
 }

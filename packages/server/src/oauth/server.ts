@@ -792,6 +792,31 @@ export class OAuthServer {
     return this.store.oauth.deleteExpired(this.clock());
   }
 
+  /**
+   * What an authorization code stands for, without using it up (#32, single sign-on): the identity provider in
+   * `src/sso/` reads it before the token endpoint redeems the code, to put an ID token next to the tokens. Null
+   * for an unknown, used or expired code.
+   */
+  async codeInfo(code: string): Promise<{
+    clientId: string;
+    accountId: string;
+    sessionId: string | null;
+    scopes: string[];
+    challenge: string;
+  } | null> {
+    if (!code) return null;
+    const entry = await this.store.short.get("oauth.code", hashToken(code));
+    if (!entry) return null;
+    const c = entry.value as OpenCode;
+    return {
+      clientId: c.clientId,
+      accountId: c.accountId,
+      sessionId: c.sessionId,
+      scopes: [...c.scopes],
+      challenge: c.challenge,
+    };
+  }
+
   private async record(
     actor: Actor,
     action: string,
