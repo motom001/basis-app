@@ -1,5 +1,8 @@
 import { GENESIS, entryHash } from "../log/chain.js";
+import { type Clock, systemClock } from "../clock.js";
 import { memoryAuthRepos } from "./memory-auth.js";
+import { memoryOAuthRepo } from "./oauth-memory.js";
+import { memoryShortState } from "./short-memory.js";
 import {
   type Account,
   type AccountPatch,
@@ -16,8 +19,12 @@ import {
   normalizeEmail,
 } from "./types.js";
 
-/** A store in memory, for tests and trials. Everything is gone when the process ends. */
-export function memoryStore(): Store {
+/**
+ * A store in memory, for tests and trials. Everything is gone when the process ends. `clock` decides when
+ * short-lived entries expire (tests move it forward).
+ */
+export function memoryStore(options: { clock?: Clock } = {}): Store {
+  const clock = options.clock ?? systemClock;
   const accounts = new Map<string, Account>();
   const copy = (a: Account | undefined) => (a ? { ...a } : null);
   const emailTaken = (email: string, except?: string) =>
@@ -62,6 +69,7 @@ export function memoryStore(): Store {
       // Like ON DELETE CASCADE in SQLite.
       passwords.delete(id);
       auth.forget(id);
+      oauth.forget(id);
       for (const x of [...sessions.values()]) if (x.accountId === id) sessions.delete(x.id);
       return accounts.delete(id);
     },
@@ -172,9 +180,12 @@ export function memoryStore(): Store {
   };
 
   const auth = memoryAuthRepos((id) => accounts.has(id));
+  const oauth = memoryOAuthRepo((id) => accounts.has(id));
 
   return {
     accounts: repo,
+    oauth: oauth.repo,
+    short: memoryShortState(clock),
     totp: auth.totp,
     recovery: auth.recovery,
     pending: auth.pending,

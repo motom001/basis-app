@@ -2,6 +2,9 @@ import { DatabaseSync } from "node:sqlite";
 import { GENESIS, canonical, entryHash } from "../log/chain.js";
 import { MIGRATIONS } from "./migrations.js";
 import { sqliteAuthRepos } from "./sqlite-auth.js";
+import { sqliteOAuthRepo } from "./oauth-sqlite.js";
+import { sqliteShortState } from "./short-sqlite.js";
+import { type Clock, systemClock } from "../clock.js";
 import {
   type Account,
   type AccountPatch,
@@ -21,6 +24,8 @@ import {
 export interface SqliteStoreOptions {
   /** Path of the database file, or `:memory:`. The folder must exist. */
   path: string;
+  /** Decides when short-lived entries expire; tests move it forward. */
+  clock?: Clock;
 }
 
 /**
@@ -297,6 +302,8 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
 
   return {
     accounts,
+    oauth: sqliteOAuthRepo(db),
+    short: sqliteShortState(db, options.clock ?? systemClock),
     ...sqliteAuthRepos(db),
     log,
     passwords,

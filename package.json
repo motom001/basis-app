@@ -5,8 +5,9 @@
   "license": "Apache-2.0",
   "type": "module",
   "workspaces": [
-    "packages/ui",
+    "packages/packages",
     "packages/server",
+    "packages/ui",
     "packages/workbench"
   ],
   "engines": {

@@ -21,6 +21,14 @@ export default defineConfig({
         },
       },
       {
+        test: {
+          name: "packages",
+          globals: true,
+          environment: "node",
+          include: ["packages/packages/src/**/*.test.ts"],
+        },
+      },
+      {
         // The Workbench tests against the sources of @basis-app/ui, so no build is needed first.
         resolve: {
           alias: {

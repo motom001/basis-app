@@ -75,4 +75,42 @@ export const MIGRATIONS: readonly string[] = [
      key TEXT PRIMARY KEY,
      value TEXT NOT NULL
    ) STRICT;`,
+  // 6: short-lived state (counters, claims, expiring entries)
+  `CREATE TABLE short_state (
+     kind TEXT NOT NULL,
+     key TEXT NOT NULL,
+     count INTEGER NOT NULL DEFAULT 0,
+     value TEXT,
+     until INTEGER,
+     PRIMARY KEY (kind, key)
+   ) STRICT;
+   CREATE INDEX short_state_until ON short_state (until);`,
+  // 7: OAuth apps and connections
+  `CREATE TABLE oauth_clients (
+     id TEXT PRIMARY KEY,
+     name TEXT NOT NULL,
+     redirect_uris TEXT NOT NULL,
+     auth TEXT NOT NULL,
+     secret_hash TEXT,
+     source TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     fetched_at INTEGER
+   ) STRICT;
+   CREATE TABLE oauth_grants (
+     id TEXT PRIMARY KEY,
+     client_id TEXT NOT NULL REFERENCES oauth_clients (id) ON DELETE CASCADE,
+     account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     scopes TEXT NOT NULL,
+     resource TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     last_used_at INTEGER,
+     access_hash TEXT NOT NULL UNIQUE,
+     access_until INTEGER NOT NULL,
+     refresh_hash TEXT NOT NULL UNIQUE,
+     refresh_until INTEGER NOT NULL,
+     previous_refresh_hash TEXT,
+     UNIQUE (client_id, account_id)
+   ) STRICT;
+   CREATE INDEX oauth_grants_account ON oauth_grants (account_id);
+   CREATE INDEX oauth_grants_previous ON oauth_grants (previous_refresh_hash);`,
 ];
