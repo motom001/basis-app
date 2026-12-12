@@ -18,6 +18,10 @@ Das Paket darf also weder Framework noch Datenbank der App festlegen (Persona Da
 
 ## Entscheidungen
 
+### 0. Quelle: Ablagos Code, übernommen und angepasst
+
+Thomas hat am 12.12.2026 entschieden: Ablagos Code für Konten und Anmeldung ist die Grundlage, weil er weiter und im Einsatz geprüft ist. Modul für Modul kommt er mit seinen Regeln, Grenzen und Tests nach `@basis-app/server`, ins Englische übertragen und durch die Entscheidungen unten von Fastify und PostgreSQL gelöst. Gespeicherte Daten bleiben verträglich, wo es zählt (Ablagos scrypt-Passwort-Hashes gelten weiter und werden neu gespeichert). Ablago selbst wird hier nur gelesen; sein eigener Koordinator stellt es auf das Paket um. Für OAuth, das Ablago nicht hat, ist der OAuth-Code von DomusVox die Quelle.
+
 ### 1. HTTP-Anbindung: Web-`Request` → `Response`, mit Adapter für `node:http`
 
 Die Routen des Pakets sind eine Funktion `handle(request: Request): Promise<Response | undefined>` auf den Web-Fetch-Typen, die Node ≥ 22 eingebaut hat; `undefined` heißt „nicht meins“, dann macht die App mit ihren eigenen Routen weiter. Ein kleiner Adapter `toNodeHandler()` macht daraus `(req, res, next)` für `node:http`, Express-artige Server und Fastify (`reply.hijack()` in einer Sammelroute).

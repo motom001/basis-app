@@ -18,6 +18,10 @@ So the package must not decide the app's framework or database (persona Dana), m
 
 ## Decisions
 
+### 0. Source: Ablago's code, taken over and adapted
+
+Thomas decided on 2026-12-12: Ablago's account and sign-in code is the base, because it is further along and tested in use. Module by module it is taken into `@basis-app/server` with its rules, limits and tests, translated to English and freed from Fastify and PostgreSQL by the decisions below. Stored data stays compatible where it matters (Ablago's scrypt password hashes still verify and are rehashed). Ablago itself is only read here; its own coordinator moves it onto the package. DomusVox's OAuth code is the source for the OAuth part where Ablago has none.
+
 ### 1. HTTP binding: Web `Request` → `Response`, with a `node:http` adapter
 
 The package's routes are one function `handle(request: Request): Promise<Response | undefined>` on the Web Fetch types that Node ≥ 22 has built in; `undefined` means "not mine", so the app goes on with its own routes. A small adapter `toNodeHandler()` turns it into `(req, res, next)` for `node:http`, Express-like stacks and Fastify (`reply.hijack()` in a catch-all route).
