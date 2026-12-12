@@ -2,7 +2,23 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    environment: "jsdom",
-    include: ["packages/*/src/**/*.test.ts?(x)"],
+    projects: [
+      {
+        test: {
+          name: "ui",
+          globals: true,
+          environment: "jsdom",
+          include: ["packages/ui/src/**/*.test.ts?(x)"],
+        },
+      },
+      {
+        test: {
+          name: "server",
+          globals: true,
+          environment: "node",
+          include: ["packages/server/src/**/*.test.ts"],
+        },
+      },
+    ],
   },
 });

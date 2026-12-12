@@ -1,11 +1,12 @@
 {
   "name": "basis-app-monorepo",
   "private": true,
-  "description": "The shared base of Ablago, DomusVox and laserlog",
+  "description": "The shared base of Ablago, DomusVox, laserlog and CustosHome",
   "license": "Apache-2.0",
   "type": "module",
   "workspaces": [
-    "packages/ui"
+    "packages/ui",
+    "packages/server"
   ],
   "engines": {
     "node": ">=22"

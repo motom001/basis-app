@@ -1,0 +1,29 @@
+{
+  "name": "@basis-app/server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Accounts, sign-in, OAuth 2.1 for MCP connectors, rights and log shared by Ablago, DomusVox, laserlog and CustosHome",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/basis-app.git",
+    "directory": "packages/server"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}
