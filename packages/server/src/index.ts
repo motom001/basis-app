@@ -167,3 +167,13 @@ export {
   type ToolInfo,
 } from "./rights/rights.js";
 export { CONFIRM_MS, Confirmations, type GuardedResult } from "./rights/confirm.js";
+export {
+  RESCUE_HEADER,
+  RESCUE_KEYWORD,
+  RESCUE_MINUTES,
+  Rescue,
+  type RescueCheck,
+  type RescueEvent,
+  type RescueLink,
+  type RescueOptions,
+} from "./rescue/rescue.js";

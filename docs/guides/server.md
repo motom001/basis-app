@@ -183,7 +183,47 @@ Every service writes to the log: sign-ins, account changes, rights, OAuth connec
 
 ## 9. Emergency access
 
-When no admin can sign in, access is opened locally only: a command in the container or a `RESCUE` file in the data folder (ADR 0001, decision 9). This comes with #18.
+When no admin can sign in, access is opened locally only (ADR 0001, decision 9). Whoever can write into the data folder puts a file `RESCUE` there; the server checks it every 30 seconds.
+
+```ts
+import { join } from "node:path";
+import { Rescue } from "@basis-app/server";
+
+const rescue = new Rescue({
+  store,
+  log,
+  clock,
+  accounts,
+  passwords: password,
+  secondFactor,
+  file: join(dataDir, "RESCUE"),
+  publicUrl: "https://pantry.example.org",
+  notify: async (event, admins) => {
+    // for example: e-mail every other admin that the emergency access was used
+  },
+});
+rescue.start();
+// and give it to the pages, so that /rescue/<token> is served:
+pageRoutes({ site: "Demo pantry", flow, sessions, oauth, rescue });
+```
+
+What the person running the server does, for example with Docker:
+
+```sh
+# a new admin "Emergency admin <date>" without a password
+docker exec pantry sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'
+# or: a new password for an existing admin
+docker exec pantry sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
+# half a minute later the one-time link is in the file
+docker exec pantry cat /data/RESCUE
+```
+
+- The link works **once** and for **15 minutes**; then the file deletes itself. It leads to a page that sets a new password. No password is ever written to disk.
+- For an existing admin, using the link also ends all their sessions and removes their second factor.
+- Every step is in the log with `via: "rescue"` (`rescue.link`, `rescue.used`, `rescue.file` for a file without the keyword), and `notify` tells the other admins. A failing `notify` is logged and does not stop the access.
+- Nothing is reachable over HTTP without the link.
+- `rescue.open(actor)` lists emergency admins that are still active and still carry their given name. Show them to admins as a red notice until someone renames, locks or deletes the account.
+- An app with a console of its own can call `rescue.issue()` (or `rescue.issue("admin@example.org")`) and print the link instead of using the file.
 
 ## 10. Connect in claude.ai
 
