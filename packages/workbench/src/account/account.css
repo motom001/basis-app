@@ -1,0 +1,177 @@
+/* My account (MyAccount.tsx, #75). Load after @basis-app/workbench/workbench.css. */
+.ba-acc {
+  display: grid;
+  grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+  gap: 32px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+.ba-acc__title {
+  margin: 0 0 2px;
+  font-size: 1.3rem;
+}
+
+.ba-acc__nav ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-acc__nav button {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--ba-radius);
+  background: transparent;
+  color: var(--ba-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ba-acc__nav button:hover {
+  background: var(--ba-sunken);
+}
+
+.ba-acc__nav button[aria-current="page"] {
+  background: var(--ba-sunken);
+  color: var(--ba-accent);
+  font-weight: 600;
+}
+
+.ba-acc__main {
+  min-width: 0;
+}
+
+.ba-acc__main h2 {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+}
+
+.ba-acc__quiet {
+  margin: 4px 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-acc__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ba-acc-form {
+  display: grid;
+  gap: 6px;
+  max-width: 30rem;
+  margin: 8px 0 20px;
+}
+
+.ba-acc-form input,
+.ba-acc-form select {
+  min-width: 0;
+  padding: 6px 9px;
+  font: inherit;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+}
+
+.ba-acc-list {
+  margin: 8px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-acc-list > li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-acc code {
+  font-family: var(--ba-mono);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.ba-acc-qr {
+  width: 180px;
+  height: 180px;
+  padding: 6px;
+  border-radius: var(--ba-radius);
+  background: #fff;
+}
+
+.ba-acc-codes ol {
+  columns: 2;
+  margin: 10px 0;
+  font-family: var(--ba-mono);
+}
+
+.ba-acc-token {
+  margin: 10px 0 16px;
+}
+
+.ba-acc-token > code {
+  display: block;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: var(--ba-radius);
+  background: var(--ba-sunken);
+  user-select: all;
+}
+
+.ba-acc-sizes {
+  margin: 8px 0 20px;
+  padding: 0;
+  border: 0;
+}
+
+.ba-acc-sizes legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.ba-acc-sizes label {
+  margin-right: 16px;
+}
+
+.ba-acc-check {
+  display: block;
+  margin: 8px 0;
+}
+
+@media (max-width: 767px) {
+  .ba-acc {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 16px 14px 40px;
+  }
+
+  .ba-acc__nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .ba-acc__nav button {
+    width: auto;
+  }
+}
+
+@media print {
+  .ba-acc__nav {
+    display: none;
+  }
+}

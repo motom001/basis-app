@@ -437,3 +437,23 @@ export {
   type TipDetailProps,
 } from "./discover/TipsPage.js";
 export { AnchorHelp } from "./discover/AnchorHelp.js";
+export { MyAccount, type MyAccountProps, type AccountExtraSection } from "./account/MyAccount.js";
+export {
+  ACCOUNT_SECTIONS,
+  DEFAULT_ACCOUNT_API,
+  FONT_SIZES,
+  AccountRequestError,
+  applyFontSize,
+  readFontSize,
+  saveFontSize,
+  deviceName,
+  type AccountAnswer,
+  type AccountApi,
+  type AccountSection,
+  type FontSize,
+  type OwnAccount,
+  type SessionLine,
+  type ConnectedApp,
+  type PasskeyLine,
+  type ApiKeyLine,
+} from "./account/account.js";

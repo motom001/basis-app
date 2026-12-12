@@ -1,0 +1,1395 @@
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import {
+  Button,
+  ButtonRow,
+  Facts,
+  Notice,
+  SectionTitle,
+  Tag,
+  resetThreeColumns,
+} from "@basis-app/ui";
+import type { Texts } from "../texts/texts.js";
+import type { Discover } from "../discover/state.js";
+import {
+  ACCOUNT_SECTIONS,
+  AccountRequestError,
+  DEFAULT_ACCOUNT_API,
+  FONT_SIZES,
+  deviceName,
+  readFontSize,
+  refusal,
+  saveFontSize,
+  type AccountAnswer,
+  type AccountApi,
+  type ApiKeyLine,
+  type ApiKeyOptions,
+  type ConnectedApp,
+  type FontSize,
+  type PasskeyLine,
+  type PasskeysAnswer,
+  type SessionLine,
+} from "./account.js";
+
+/**
+ * My account (#75). After Ablago (motom001/dms), path web/src/profil/ (Profil.tsx, gliederung.tsx,
+ * KontoTeil.tsx, SicherheitTeil.tsx, Passkeys.tsx, Zweifaktor.tsx, DarstellungTeil.tsx,
+ * ApiSchluessel.tsx, ApiDoku.tsx), on the JSON routes of `@basis-app/server`.
+ *
+ * One page that looks the same in every app: sections in a side bar (Account, My rights, Security,
+ * Interfaces, Display, About) and the app's own between Display and About. "Security" is how I sign
+ * in myself; "Interfaces", right below it, is what programs may do in my name (decided in #75).
+ * A step that needs a fresh sign-in sends the person to confirm it and back.
+ */
+export interface AccountExtraSection {
+  readonly id: string;
+  readonly title: string;
+  readonly content: ReactNode;
+}
+
+export interface MyAccountProps {
+  readonly texts: Texts;
+  readonly api?: Partial<AccountApi>;
+  readonly fetcher?: typeof fetch;
+  /** The section shown first; default "account". */
+  readonly section?: string;
+  /** Called when the person picks a section, e.g. to keep it in the address. */
+  readonly onSection?: (id: string) => void;
+  /** Language choice in "Account", e.g. `<MyLanguage …/>`; without it a plain choice of `languages`. */
+  readonly language?: ReactNode;
+  /** Languages of the plain choice; default German and English. */
+  readonly languages?: readonly string[];
+  /** What the role may do, in "My rights" (the app knows its rights). */
+  readonly rights?: ReactNode;
+  /** Further settings in "Display", e.g. `<MyDesign …/>` and `<DeveloperModeSwitch …/>`. */
+  readonly display?: ReactNode;
+  /** Tips of #61: tip of the day on or off, hidden tips back. */
+  readonly discover?: Discover;
+  /** Places of `ThreeColumns` whose widths "Reset columns" forgets; default the Workbench. */
+  readonly columns?: readonly string[];
+  readonly person?: string;
+  readonly storagePrefix?: string;
+  /** Link to the API documentation, in "Interfaces". */
+  readonly apiDocs?: string;
+  /** The app adds its own sections (Ablago: absence, notifications …). */
+  readonly sections?: readonly AccountExtraSection[];
+  readonly about?: {
+    readonly name: string;
+    readonly version: string;
+    readonly licence?: string;
+    readonly source?: string;
+  };
+  /** Where "Confirm it's you" leads back to; default the current address. */
+  readonly here?: () => string;
+}
+
+type Call = <T>(path: string, init?: RequestInit) => Promise<T>;
+
+function useCall(fetcher: typeof fetch): Call {
+  return useCallback(
+    async <T,>(path: string, init?: RequestInit): Promise<T> => {
+      const response = await fetcher(path, {
+        credentials: "same-origin",
+        ...init,
+        headers: {
+          accept: "application/json",
+          ...(init?.body ? { "content-type": "application/json" } : {}),
+        },
+      });
+      const body: unknown =
+        response.status === 204 ? null : await response.json().catch(() => null);
+      if (!response.ok) throw refusal(response.status, body);
+      return body as T;
+    },
+    [fetcher],
+  );
+}
+
+const post = (body: unknown = {}): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
+
+const when = (ms: number | null | undefined, language: string) =>
+  ms ? new Date(ms).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" }) : "–";
+const day = (ms: number | null | undefined, language: string) =>
+  ms ? new Date(ms).toLocaleDateString(language, { dateStyle: "medium" }) : "–";
+
+interface Shared {
+  readonly texts: Texts;
+  readonly call: Call;
+  readonly api: AccountApi;
+  /** Shows a refusal: a fresh sign-in leads away and back, anything else as a sentence. */
+  readonly fail: (e: unknown) => string;
+}
+
+/** A message under a form: what went well or what was refused. */
+type Said = { readonly tone: "good" | "bad" | "warn"; readonly text: ReactNode } | null;
+
+function Said({ said }: { said: Said }) {
+  return said ? <Notice tone={said.tone}>{said.text}</Notice> : null;
+}
+
+export function MyAccount(props: MyAccountProps) {
+  const { texts } = props;
+  const t = texts.t;
+  const api = useMemo(() => ({ ...DEFAULT_ACCOUNT_API, ...props.api }), [props.api]);
+  const fetcher = useMemo(() => props.fetcher ?? ((...a) => fetch(...a)), [props.fetcher]);
+  const call = useCall(fetcher);
+  const [section, setSection] = useState(props.section ?? "account");
+  const [answer, setAnswer] = useState<AccountAnswer | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [fresh, setFresh] = useState(false);
+  const here = props.here ?? (() => `${location.pathname}${location.search}`);
+
+  const reload = useCallback(async () => {
+    try {
+      setAnswer(await call<AccountAnswer>(api.account));
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, [api.account, call]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const fail = useCallback((e: unknown) => {
+    if (e instanceof AccountRequestError && e.notFresh) setFresh(true);
+    return (e as Error).message;
+  }, []);
+  const shared: Shared = { texts, call, api, fail };
+
+  const list = [
+    ...ACCOUNT_SECTIONS.filter((s) => s !== "about").map((id) => ({
+      id,
+      title: t(`workbench.account.section.${id}`),
+    })),
+    ...(props.sections ?? []).map((s) => ({ id: s.id, title: s.title })),
+    ...(props.about ? [{ id: "about", title: t("workbench.account.section.about") }] : []),
+  ];
+  const pick = (id: string) => {
+    setSection(id);
+    props.onSection?.(id);
+  };
+  const extra = props.sections?.find((s) => s.id === section);
+
+  return (
+    <div className="ba-acc">
+      <nav className="ba-acc__nav" aria-label={t("workbench.account.title")}>
+        <h1 className="ba-acc__title">{t("workbench.account.title")}</h1>
+        {answer && <p className="ba-acc__quiet">{answer.account.email}</p>}
+        <ul>
+          {list.map((s) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                aria-current={s.id === section ? "page" : undefined}
+                onClick={() => {
+                  pick(s.id);
+                }}
+              >
+                {s.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <main className="ba-acc__main">
+        {fresh && (
+          <Notice tone="warn">
+            {t("workbench.account.fresh")}{" "}
+            <a href={`${api.fresh}?next=${encodeURIComponent(here())}`}>
+              {t("workbench.account.fresh-link")}
+            </a>
+          </Notice>
+        )}
+        {failed && <Notice tone="bad">{t("workbench.account.failed")}</Notice>}
+        {!answer && !failed && <p className="ba-acc__quiet">{t("workbench.account.loading")}</p>}
+        {answer && section === "account" && (
+          <AccountPart
+            {...shared}
+            answer={answer}
+            reload={reload}
+            language={props.language}
+            languages={props.languages ?? ["de", "en"]}
+          />
+        )}
+        {answer && section === "rights" && (
+          <RightsPart texts={texts} answer={answer} rights={props.rights} />
+        )}
+        {answer && section === "security" && (
+          <SecurityPart {...shared} answer={answer} reload={reload} pick={pick} />
+        )}
+        {answer && section === "interfaces" && (
+          <InterfacesPart {...shared} {...(props.apiDocs ? { apiDocs: props.apiDocs } : {})} />
+        )}
+        {section === "display" && (
+          <DisplayPart
+            texts={texts}
+            display={props.display}
+            {...(props.discover ? { discover: props.discover } : {})}
+            columns={props.columns ?? ["workbench"]}
+            person={props.person ?? ""}
+            prefix={props.storagePrefix ?? "basis-app"}
+          />
+        )}
+        {section === "about" && props.about && <AboutPart texts={texts} about={props.about} />}
+        {extra && (
+          <section aria-labelledby="acc-extra">
+            <h2 id="acc-extra">{extra.title}</h2>
+            {extra.content}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------------------------ account
+
+function AccountPart({
+  texts,
+  call,
+  api,
+  fail,
+  answer,
+  reload,
+  language,
+  languages,
+}: Shared & {
+  answer: AccountAnswer;
+  reload: () => Promise<void>;
+  language: ReactNode;
+  languages: readonly string[];
+}) {
+  const t = texts.t;
+  const ids = useId();
+  const [name, setName] = useState(answer.account.name);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [saidName, setSaidName] = useState<Said>(null);
+  const [saidEmail, setSaidEmail] = useState<Said>(null);
+  const [saidLanguage, setSaidLanguage] = useState<Said>(null);
+
+  const saveName = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await call(api.account, { method: "PATCH", body: JSON.stringify({ name }) });
+      setSaidName({ tone: "good", text: t("workbench.account.saved") });
+      await reload();
+    } catch (error) {
+      setSaidName({ tone: "bad", text: fail(error) });
+    }
+  };
+  const saveEmail = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await call(`${api.account}/email`, post({ email, password }));
+      setSaidEmail({ tone: "good", text: t("workbench.account.email-changed") });
+      setEmail("");
+      setPassword("");
+      await reload();
+    } catch (error) {
+      setSaidEmail({ tone: "bad", text: fail(error) });
+    }
+  };
+  const saveLanguage = async (locale: string | null) => {
+    try {
+      await call(api.account, { method: "PATCH", body: JSON.stringify({ locale }) });
+      setSaidLanguage({ tone: "good", text: t("workbench.account.saved") });
+      await reload();
+    } catch (error) {
+      setSaidLanguage({ tone: "bad", text: fail(error) });
+    }
+  };
+  const names = (code: string) => {
+    try {
+      return new Intl.DisplayNames([texts.language], { type: "language" }).of(code) ?? code;
+    } catch {
+      return code;
+    }
+  };
+
+  return (
+    <section aria-labelledby="acc-account">
+      <h2 id="acc-account">{t("workbench.account.section.account")}</h2>
+      {answer.notices.length > 0 && (
+        <Notice tone="warn">
+          {t("workbench.account.link-notice", {
+            by: answer.notices[0]?.by ?? "",
+            date: when(answer.notices[0]?.at, texts.language),
+          })}{" "}
+          <Button
+            small
+            kind="link"
+            onClick={() => {
+              void call(`${api.account}/notices/seen`, post()).then(reload, () => undefined);
+            }}
+          >
+            {t("workbench.account.seen")}
+          </Button>
+        </Notice>
+      )}
+      <form className="ba-acc-form" onSubmit={(e) => void saveName(e)}>
+        <label htmlFor={`${ids}-name`}>{t("workbench.account.name")}</label>
+        <input
+          id={`${ids}-name`}
+          value={name}
+          required
+          autoComplete="name"
+          onChange={(e) => {
+            setName(e.currentTarget.value);
+          }}
+        />
+        <div>
+          <Button type="submit" small disabled={name.trim() === answer.account.name}>
+            {t("workbench.account.save")}
+          </Button>
+        </div>
+        <Said said={saidName} />
+      </form>
+
+      <SectionTitle id={`${ids}-email-title`}>{t("workbench.account.email")}</SectionTitle>
+      <p className="ba-acc__quiet">
+        {t("workbench.account.email-now", { email: answer.account.email })}
+      </p>
+      <form className="ba-acc-form" onSubmit={(e) => void saveEmail(e)}>
+        <label htmlFor={`${ids}-email`}>{t("workbench.account.email-new")}</label>
+        <input
+          id={`${ids}-email`}
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.currentTarget.value);
+          }}
+        />
+        <label htmlFor={`${ids}-email-password`}>{t("workbench.account.password-current")}</label>
+        <input
+          id={`${ids}-email-password`}
+          type="password"
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.currentTarget.value);
+          }}
+        />
+        <p className="ba-acc__quiet">{t("workbench.account.email-lead")}</p>
+        <div>
+          <Button type="submit" small>
+            {t("workbench.account.email-change")}
+          </Button>
+        </div>
+        <Said said={saidEmail} />
+      </form>
+
+      <SectionTitle id={`${ids}-language`}>{t("workbench.account.language")}</SectionTitle>
+      {language ?? (
+        <div className="ba-acc-form">
+          <label htmlFor={`${ids}-locale`} className="ba-acc__hidden">
+            {t("workbench.account.language")}
+          </label>
+          <select
+            id={`${ids}-locale`}
+            value={answer.account.locale ?? ""}
+            onChange={(e) => {
+              void saveLanguage(e.currentTarget.value || null);
+            }}
+          >
+            <option value="">{t("workbench.account.language-installation")}</option>
+            {languages.map((l) => (
+              <option key={l} value={l}>
+                {names(l)}
+              </option>
+            ))}
+          </select>
+          <Said said={saidLanguage} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------ rights
+
+function RightsPart({
+  texts,
+  answer,
+  rights,
+}: {
+  texts: Texts;
+  answer: AccountAnswer;
+  rights: ReactNode;
+}) {
+  const t = texts.t;
+  const role = answer.account.role;
+  return (
+    <section aria-labelledby="acc-rights">
+      <h2 id="acc-rights">{t("workbench.account.section.rights")}</h2>
+      <Facts
+        rows={[
+          {
+            label: t("workbench.account.role"),
+            value: texts.has(`workbench.account.role.${role}`)
+              ? t(`workbench.account.role.${role}`)
+              : role,
+          },
+          {
+            label: t("workbench.account.since"),
+            value: day(answer.account.createdAt, texts.language),
+          },
+          {
+            label: t("workbench.account.last-sign-in"),
+            value: when(answer.account.lastSignInAt, texts.language),
+          },
+        ]}
+      />
+      {rights ?? <p className="ba-acc__quiet">{t("workbench.account.rights-lead")}</p>}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------ security
+
+function SecurityPart({
+  answer,
+  reload,
+  pick,
+  ...shared
+}: Shared & { answer: AccountAnswer; reload: () => Promise<void>; pick: (id: string) => void }) {
+  const { texts, call, api } = shared;
+  const t = texts.t;
+  const [counts, setCounts] = useState<{ keys: number; apps: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void Promise.all([
+      call<{ keys: ApiKeyLine[] }>(api.keys).then(
+        (r) => r.keys.filter((k) => !k.expiresAt || k.expiresAt > Date.now()).length,
+        () => 0,
+      ),
+      call<{ apps: ConnectedApp[] }>(`${api.account}/apps`).then(
+        (r) => r.apps.length,
+        () => 0,
+      ),
+    ]).then(([keys, apps]) => {
+      if (live) setCounts({ keys, apps });
+    });
+    return () => {
+      live = false;
+    };
+  }, [api.account, api.keys, call]);
+
+  return (
+    <section aria-labelledby="acc-security">
+      <h2 id="acc-security">{t("workbench.account.section.security")}</h2>
+      <p className="ba-acc__quiet">{t("workbench.account.security-lead")}</p>
+      {counts && (counts.keys > 0 || counts.apps > 0) && (
+        <Notice tone="info">
+          {t("workbench.account.programs", {
+            keys: t("workbench.account.keys-count", { count: counts.keys }),
+            apps: t("workbench.account.apps-count", { count: counts.apps }),
+          })}{" "}
+          <Button
+            small
+            kind="link"
+            onClick={() => {
+              pick("interfaces");
+            }}
+          >
+            {t("workbench.account.to-interfaces")}
+          </Button>
+        </Notice>
+      )}
+      <PasswordPart {...shared} hasPassword={answer.hasPassword} reload={reload} />
+      <PasskeysPart {...shared} />
+      <SecondFactorPart {...shared} answer={answer} reload={reload} />
+      <SessionsPart {...shared} />
+    </section>
+  );
+}
+
+function PasswordPart({
+  texts,
+  call,
+  api,
+  fail,
+  hasPassword,
+  reload,
+}: Shared & { hasPassword: boolean; reload: () => Promise<void> }) {
+  const t = texts.t;
+  const ids = useId();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const [said, setSaid] = useState<Said>(null);
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (next !== again) {
+      setSaid({ tone: "bad", text: t("workbench.account.password-differs") });
+      return;
+    }
+    try {
+      const done = await call<{ ended: number }>(
+        `${api.account}/password`,
+        post({ password: next, ...(hasPassword ? { current } : {}) }),
+      );
+      setSaid({
+        tone: "good",
+        text: t("workbench.account.password-changed", { count: done.ended }),
+      });
+      setCurrent("");
+      setNext("");
+      setAgain("");
+      await reload();
+    } catch (error) {
+      setSaid({ tone: "bad", text: fail(error) });
+    }
+  };
+  return (
+    <>
+      <SectionTitle id={`${ids}-title`}>
+        {t(hasPassword ? "workbench.account.password" : "workbench.account.password-set")}
+      </SectionTitle>
+      <form className="ba-acc-form" onSubmit={(e) => void save(e)}>
+        {hasPassword && (
+          <>
+            <label htmlFor={`${ids}-current`}>{t("workbench.account.password-current")}</label>
+            <input
+              id={`${ids}-current`}
+              type="password"
+              required
+              autoComplete="current-password"
+              value={current}
+              onChange={(e) => {
+                setCurrent(e.currentTarget.value);
+              }}
+            />
+          </>
+        )}
+        <label htmlFor={`${ids}-new`}>{t("workbench.account.password-new")}</label>
+        <input
+          id={`${ids}-new`}
+          type="password"
+          required
+          autoComplete="new-password"
+          value={next}
+          onChange={(e) => {
+            setNext(e.currentTarget.value);
+          }}
+        />
+        <label htmlFor={`${ids}-again`}>{t("workbench.account.password-again")}</label>
+        <input
+          id={`${ids}-again`}
+          type="password"
+          required
+          autoComplete="new-password"
+          value={again}
+          onChange={(e) => {
+            setAgain(e.currentTarget.value);
+          }}
+        />
+        <p className="ba-acc__quiet">{t("workbench.account.password-lead")}</p>
+        <div>
+          <Button type="submit" small>
+            {t("workbench.account.password-change")}
+          </Button>
+        </div>
+        <Said said={said} />
+      </form>
+    </>
+  );
+}
+
+/* ---------- passkeys: the browser talks to the device ---------- */
+
+const b64 = (buf: ArrayBuffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/gu, "-")
+    .replace(/\//gu, "_")
+    .replace(/=+$/u, "");
+const bytes = (s: string) =>
+  Uint8Array.from(
+    atob(s.replace(/-/gu, "+").replace(/_/gu, "/") + "===".slice((s.length + 3) % 4)),
+    (c) => c.charCodeAt(0),
+  );
+
+/** Asks the device for a new passkey with the options of the server; the answer as JSON. */
+async function createPasskey(options: Record<string, unknown>): Promise<unknown> {
+  const o = options as {
+    challenge: string;
+    user: { id: string };
+    excludeCredentials?: { id: string }[];
+  };
+  const credential = (await navigator.credentials.create({
+    publicKey: {
+      ...(options as object),
+      challenge: bytes(o.challenge),
+      user: { ...o.user, id: bytes(o.user.id) },
+      excludeCredentials: (o.excludeCredentials ?? []).map((c) => ({ ...c, id: bytes(c.id) })),
+    } as unknown as PublicKeyCredentialCreationOptions,
+  })) as PublicKeyCredential | null;
+  if (!credential) throw new Error("cancelled");
+  const r = credential.response as AuthenticatorAttestationResponse;
+  return {
+    id: credential.id,
+    rawId: b64(credential.rawId),
+    type: credential.type,
+    clientExtensionResults: credential.getClientExtensionResults(),
+    authenticatorAttachment: credential.authenticatorAttachment ?? undefined,
+    response: {
+      clientDataJSON: b64(r.clientDataJSON),
+      attestationObject: b64(r.attestationObject),
+      transports: typeof r.getTransports === "function" ? r.getTransports() : [],
+    },
+  };
+}
+
+function PasskeysPart({ texts, call, api, fail }: Shared) {
+  const t = texts.t;
+  const ids = useId();
+  const [state, setState] = useState<PasskeysAnswer | null>(null);
+  const [name, setName] = useState("");
+  const [said, setSaid] = useState<Said>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    try {
+      setState(await call<PasskeysAnswer>(api.passkeys));
+    } catch {
+      setState(null);
+    }
+  }, [api.passkeys, call]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const add = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaid(null);
+    if (typeof window === "undefined" || !window.PublicKeyCredential) {
+      setSaid({ tone: "bad", text: t("workbench.account.passkey-unsupported") });
+      return;
+    }
+    setBusy(true);
+    try {
+      const start = await call<{ options: Record<string, unknown> }>(
+        `${api.passkeys}/register/options`,
+        post(),
+      );
+      let response: unknown;
+      try {
+        response = await createPasskey(start.options);
+      } catch {
+        setSaid({ tone: "warn", text: t("workbench.account.passkey-cancelled") });
+        return;
+      }
+      await call(`${api.passkeys}/register`, post({ response, name }));
+      setSaid({ tone: "good", text: t("workbench.account.passkey-added") });
+      setName("");
+      await load();
+    } catch (error) {
+      setSaid({ tone: "bad", text: fail(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async (p: PasskeyLine) => {
+    try {
+      await call(`${api.passkeys}/${encodeURIComponent(p.id)}`, { method: "DELETE" });
+      await load();
+    } catch (error) {
+      setSaid({ tone: "bad", text: fail(error) });
+    }
+  };
+
+  if (!state) return null;
+  return (
+    <>
+      <SectionTitle id={`${ids}-title`}>{t("workbench.account.passkeys")}</SectionTitle>
+      <p className="ba-acc__quiet">{t("workbench.account.passkeys-lead")}</p>
+      {state.passkeys.length === 0 ? (
+        <p className="ba-acc__quiet">{t("workbench.account.passkeys-none")}</p>
+      ) : (
+        <ul className="ba-acc-list">
+          {state.passkeys.map((p) => (
+            <li key={p.id}>
+              <div>
+                <strong>{p.name}</strong>{" "}
+                {p.multiDevice && (
+                  <Tag small tone="info">
+                    {t("workbench.account.passkey-synced")}
+                  </Tag>
+                )}{" "}
+                {!p.fits && (
+                  <Tag small tone="muted">
+                    {t("workbench.account.passkey-other", { host: p.rpId })}
+                  </Tag>
+                )}
+                <div className="ba-acc__quiet">
+                  {t("workbench.account.added-used", {
+                    added: day(p.createdAt, texts.language),
+                    used: when(p.lastUsedAt, texts.language),
+                  })}
+                </div>
+              </div>
+              <Button
+                small
+                kind="danger"
+                aria-label={t("workbench.account.remove-named", { name: p.name })}
+                onClick={() => void remove(p)}
+              >
+                {t("workbench.account.remove")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {state.available ? (
+        <form className="ba-acc-form" onSubmit={(e) => void add(e)}>
+          <label htmlFor={`${ids}-name`}>{t("workbench.account.passkey-name")}</label>
+          <input
+            id={`${ids}-name`}
+            value={name}
+            placeholder={t("workbench.account.passkey-name-example")}
+            onChange={(e) => {
+              setName(e.currentTarget.value);
+            }}
+          />
+          <div>
+            <Button type="submit" small busy={busy}>
+              {t("workbench.account.passkey-add")}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <p className="ba-acc__quiet">{t("workbench.account.passkey-unavailable")}</p>
+      )}
+      <Said said={said} />
+    </>
+  );
+}
+
+function SecondFactorPart({
+  texts,
+  call,
+  api,
+  fail,
+  answer,
+  reload,
+}: Shared & { answer: AccountAnswer; reload: () => Promise<void> }) {
+  const t = texts.t;
+  const ids = useId();
+  const status = answer.secondFactor;
+  const [setup, setSetup] = useState<{ secret: string; qrSvg: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [said, setSaid] = useState<Said>(null);
+  const run = async (f: () => Promise<void>) => {
+    setSaid(null);
+    try {
+      await f();
+    } catch (error) {
+      setSaid({ tone: "bad", text: fail(error) });
+    }
+  };
+  const begin = () =>
+    run(async () => {
+      setCodes(null);
+      setSetup(await call(`${api.account}/second-factor`, post()));
+    });
+  const confirm = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const r = await call<{ recoveryCodes: string[] }>(
+        `${api.account}/second-factor/confirm`,
+        post({ code }),
+      );
+      setSetup(null);
+      setCode("");
+      setCodes(r.recoveryCodes);
+      await reload();
+    });
+  };
+  const renew = () =>
+    run(async () => {
+      const r = await call<{ recoveryCodes: string[] }>(
+        `${api.account}/second-factor/recovery-codes`,
+        post(),
+      );
+      setCodes(r.recoveryCodes);
+      await reload();
+    });
+  const remove = () =>
+    run(async () => {
+      await call(`${api.account}/second-factor`, { method: "DELETE" });
+      setCodes(null);
+      await reload();
+    });
+
+  return (
+    <>
+      <SectionTitle id={`${ids}-title`}>{t("workbench.account.second-factor")}</SectionTitle>
+      <p>
+        {status.enabled ? (
+          <>
+            <Tag small tone="good">
+              {t("workbench.account.on")}
+            </Tag>{" "}
+            {t("workbench.account.second-factor-since", {
+              date: day(status.since, texts.language),
+              count: status.recoveryCodesLeft,
+            })}
+          </>
+        ) : (
+          <>
+            <Tag small tone="warn">
+              {t("workbench.account.off")}
+            </Tag>{" "}
+            {t("workbench.account.second-factor-lead")}
+          </>
+        )}
+      </p>
+      {!setup && (
+        <ButtonRow>
+          {!status.enabled && (
+            <Button small kind="primary" onClick={() => void begin()}>
+              {t("workbench.account.second-factor-begin")}
+            </Button>
+          )}
+          {status.enabled && (
+            <>
+              <Button small onClick={() => void renew()}>
+                {t("workbench.account.recovery-new")}
+              </Button>
+              <Button small kind="danger" onClick={() => void remove()}>
+                {t("workbench.account.second-factor-remove")}
+              </Button>
+            </>
+          )}
+        </ButtonRow>
+      )}
+      {setup && (
+        <form className="ba-acc-form ba-acc-setup" onSubmit={confirm}>
+          <p>{t("workbench.account.second-factor-scan")}</p>
+          <img
+            className="ba-acc-qr"
+            src={`data:image/svg+xml;utf8,${encodeURIComponent(setup.qrSvg)}`}
+            alt={t("workbench.account.qr")}
+            width={180}
+            height={180}
+          />
+          <p className="ba-acc__quiet">
+            {t("workbench.account.second-factor-key")} <code>{setup.secret}</code>
+          </p>
+          <label htmlFor={`${ids}-code`}>{t("workbench.account.code")}</label>
+          <input
+            id={`${ids}-code`}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            required
+            value={code}
+            onChange={(e) => {
+              setCode(e.currentTarget.value);
+            }}
+          />
+          <ButtonRow>
+            <Button type="submit" small kind="primary">
+              {t("workbench.account.second-factor-confirm")}
+            </Button>
+            <Button
+              small
+              onClick={() => {
+                setSetup(null);
+              }}
+            >
+              {t("workbench.account.cancel")}
+            </Button>
+          </ButtonRow>
+        </form>
+      )}
+      {codes && (
+        <div className="ba-acc-codes">
+          <Notice tone="warn">{t("workbench.account.recovery-once")}</Notice>
+          <ol>
+            {codes.map((c) => (
+              <li key={c}>
+                <code>{c}</code>
+              </li>
+            ))}
+          </ol>
+          <Button
+            small
+            onClick={() => {
+              if (typeof window !== "undefined") window.print();
+            }}
+          >
+            {t("workbench.account.print")}
+          </Button>
+        </div>
+      )}
+      <Said said={said} />
+    </>
+  );
+}
+
+function SessionsPart({ texts, call, api, fail }: Shared) {
+  const t = texts.t;
+  const ids = useId();
+  const [list, setList] = useState<SessionLine[] | null>(null);
+  const [said, setSaid] = useState<Said>(null);
+  const load = useCallback(async () => {
+    try {
+      setList((await call<{ sessions: SessionLine[] }>(`${api.account}/sessions`)).sessions);
+    } catch (error) {
+      setSaid({ tone: "bad", text: fail(error) });
+    }
+  }, [api.account, call, fail]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const end = async (path: string, init: RequestInit) => {
+    try {
+      await call(path, init);
+      await load();
+    } catch (error) {
+      setSaid({ tone: "bad", text: fail(error) });
+    }
+  };
+  const others = (list ?? []).filter((s) => !s.current).length;
+  return (
+    <>
+      <SectionTitle id={`${ids}-title`}>{t("workbench.account.devices")}</SectionTitle>
+      {list && (
+        <ul className="ba-acc-list">
+          {[...list]
+            .sort((a, b) => Number(b.current) - Number(a.current) || b.lastUsedAt - a.lastUsedAt)
+            .map((s) => {
+              const d = deviceName(s.userAgent);
+              const label =
+                d.browser && d.system
+                  ? t("workbench.account.device", d)
+                  : d.browser || d.system || t("workbench.account.device-unknown");
+              return (
+                <li key={s.id}>
+                  <div>
+                    <strong>{label}</strong>{" "}
+                    {s.current && (
+                      <Tag small tone="good">
+                        {t("workbench.account.this-device")}
+                      </Tag>
+                    )}
+                    <div className="ba-acc__quiet">
+                      {t("workbench.account.device-line", {
+                        last: when(s.lastUsedAt, texts.language),
+                        address: s.address,
+                      })}
+                    </div>
+                  </div>
+                  {!s.current && (
+                    <Button
+                      small
+                      aria-label={t("workbench.account.sign-out-named", { name: label })}
+                      onClick={() =>
+                        void end(`${api.account}/sessions/${encodeURIComponent(s.id)}`, {
+                          method: "DELETE",
+                        })
+                      }
+                    >
+                      {t("workbench.account.sign-out")}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+        </ul>
+      )}
+      {others > 0 && (
+        <Button
+          small
+          kind="danger"
+          onClick={() => void end(`${api.account}/sessions/end-others`, post())}
+        >
+          {t("workbench.account.sign-out-others", { count: others })}
+        </Button>
+      )}
+      <Said said={said} />
+    </>
+  );
+}
+
+// ------------------------------------------------------------------------------------ interfaces
+
+function InterfacesPart({ texts, call, api, fail, apiDocs }: Shared & { apiDocs?: string }) {
+  const t = texts.t;
+  const ids = useId();
+  const [keys, setKeys] = useState<{ max: number; keys: ApiKeyLine[] } | null>(null);
+  const [options, setOptions] = useState<ApiKeyOptions | null>(null);
+  const [apps, setApps] = useState<ConnectedApp[] | null>(null);
+  const [name, setName] = useState("");
+  const [level, setLevel] = useState("");
+  const [tool, setTool] = useState("");
+  const [until, setUntil] = useState("");
+  const [token, setToken] = useState<string | null>(null);
+  const [said, setSaid] = useState<Said>(null);
+
+  const load = useCallback(async () => {
+    const [k, o, a] = await Promise.allSettled([
+      call<{ max: number; keys: ApiKeyLine[] }>(api.keys),
+      call<ApiKeyOptions>(`${api.keys}/options`),
+      call<{ apps: ConnectedApp[] }>(`${api.account}/apps`),
+    ]);
+    if (k.status === "fulfilled") setKeys(k.value);
+    if (o.status === "fulfilled") {
+      setOptions(o.value);
+      setLevel((l) => l || (o.value.levels[0]?.level ?? ""));
+    }
+    if (a.status === "fulfilled") setApps(a.value.apps);
+  }, [api.account, api.keys, call]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const levelTitle = (k: ApiKeyLine) => {
+    const found = options?.levels.find((l) => l.level === k.level)?.title ?? k.level;
+    const toolName = k.tool ? (options?.tools.find((x) => x.name === k.tool)?.title ?? k.tool) : "";
+    return toolName ? `${found}: ${toolName}` : found;
+  };
+  const create = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaid(null);
+    try {
+      const made = await call<{ token: string }>(
+        api.keys,
+        post({
+          name,
+          level,
+          ...(level === "tool" && tool ? { tool } : {}),
+          ...(until ? { expiresAt: new Date(`${until}T23:59:59`).getTime() } : {}),
+        }),
+      );
+      setToken(made.token);
+      setName("");
+      setUntil("");
+      await load();
+    } catch (error) {
+      setSaid({ tone: "bad", text: fail(error) });
+    }
+  };
+  const revoke = async (path: string) => {
+    try {
+      await call(path, { method: "DELETE" });
+      await load();
+    } catch (error) {
+      setSaid({ tone: "bad", text: fail(error) });
+    }
+  };
+
+  return (
+    <section aria-labelledby="acc-interfaces">
+      <h2 id="acc-interfaces">{t("workbench.account.section.interfaces")}</h2>
+      <p className="ba-acc__quiet">{t("workbench.account.interfaces-lead")}</p>
+
+      <SectionTitle id={`${ids}-apps`}>{t("workbench.account.apps")}</SectionTitle>
+      {apps && apps.length === 0 && (
+        <p className="ba-acc__quiet">{t("workbench.account.apps-none")}</p>
+      )}
+      {apps && apps.length > 0 && (
+        <ul className="ba-acc-list">
+          {apps.map((a) => (
+            <li key={a.id}>
+              <div>
+                <strong>{a.app}</strong> {a.host && <span className="ba-acc__quiet">{a.host}</span>}
+                <div className="ba-acc__quiet">
+                  {t("workbench.account.added-used", {
+                    added: day(a.createdAt, texts.language),
+                    used: when(a.lastUsedAt, texts.language),
+                  })}
+                  {a.scopes.length > 0 && ` · ${a.scopes.join(", ")}`}
+                </div>
+              </div>
+              <Button
+                small
+                kind="danger"
+                aria-label={t("workbench.account.disconnect-named", { name: a.app })}
+                onClick={() => void revoke(`${api.account}/apps/${encodeURIComponent(a.id)}`)}
+              >
+                {t("workbench.account.disconnect")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <SectionTitle id={`${ids}-keys`}>{t("workbench.account.keys")}</SectionTitle>
+      {keys && (
+        <p className="ba-acc__quiet">
+          {t("workbench.account.keys-lead", { n: keys.keys.length, count: keys.max })}
+        </p>
+      )}
+      {keys && keys.keys.length > 0 && (
+        <ul className="ba-acc-list">
+          {keys.keys.map((k) => (
+            <li key={k.id}>
+              <div>
+                <strong>{k.name}</strong> <code>{k.prefix}…</code>{" "}
+                <Tag small tone={k.level === "read" ? "info" : "warn"}>
+                  {levelTitle(k)}
+                </Tag>
+                <div className="ba-acc__quiet">
+                  {t("workbench.account.added-used", {
+                    added: day(k.createdAt, texts.language),
+                    used: when(k.lastUsedAt, texts.language),
+                  })}
+                  {" · "}
+                  {k.expiresAt
+                    ? t("workbench.account.key-until", { date: day(k.expiresAt, texts.language) })
+                    : t("workbench.account.key-no-end")}
+                </div>
+              </div>
+              <Button
+                small
+                kind="danger"
+                aria-label={t("workbench.account.revoke-named", { name: k.name })}
+                onClick={() => void revoke(`${api.keys}/${encodeURIComponent(k.id)}`)}
+              >
+                {t("workbench.account.revoke")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {token && (
+        <div className="ba-acc-token">
+          <Notice tone="warn">{t("workbench.account.token-once")}</Notice>
+          <code>{token}</code>
+          <ButtonRow>
+            <Button
+              small
+              onClick={() => {
+                void navigator.clipboard?.writeText(token);
+              }}
+            >
+              {t("workbench.account.copy")}
+            </Button>
+            <Button
+              small
+              onClick={() => {
+                setToken(null);
+              }}
+            >
+              {t("workbench.account.done")}
+            </Button>
+          </ButtonRow>
+        </div>
+      )}
+      {options && (
+        <form className="ba-acc-form" onSubmit={(e) => void create(e)}>
+          <label htmlFor={`${ids}-key-name`}>{t("workbench.account.key-name")}</label>
+          <input
+            id={`${ids}-key-name`}
+            required
+            value={name}
+            placeholder={t("workbench.account.key-name-example")}
+            onChange={(e) => {
+              setName(e.currentTarget.value);
+            }}
+          />
+          <label htmlFor={`${ids}-level`}>{t("workbench.account.key-level")}</label>
+          <select
+            id={`${ids}-level`}
+            value={level}
+            onChange={(e) => {
+              setLevel(e.currentTarget.value);
+            }}
+          >
+            {options.levels.map((l) => (
+              <option key={l.level} value={l.level}>
+                {l.title}
+              </option>
+            ))}
+          </select>
+          <p className="ba-acc__quiet">{options.levels.find((l) => l.level === level)?.help}</p>
+          {level === "tool" && options.tools.length > 0 && (
+            <>
+              <label htmlFor={`${ids}-tool`}>{t("workbench.account.key-tool")}</label>
+              <select
+                id={`${ids}-tool`}
+                value={tool}
+                required
+                onChange={(e) => {
+                  setTool(e.currentTarget.value);
+                }}
+              >
+                <option value="" />
+                {options.tools.map((x) => (
+                  <option key={x.name} value={x.name}>
+                    {x.title}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          <label htmlFor={`${ids}-until`}>{t("workbench.account.key-until-label")}</label>
+          <input
+            id={`${ids}-until`}
+            type="date"
+            value={until}
+            onChange={(e) => {
+              setUntil(e.currentTarget.value);
+            }}
+          />
+          <p className="ba-acc__quiet">{t("workbench.account.key-fresh")}</p>
+          <div>
+            <Button type="submit" small kind="primary">
+              {t("workbench.account.key-create")}
+            </Button>
+          </div>
+        </form>
+      )}
+      <Said said={said} />
+      {apiDocs && (
+        <>
+          <SectionTitle id={`${ids}-docs`}>{t("workbench.account.api-docs")}</SectionTitle>
+          <p>
+            <a href={apiDocs} target="_blank" rel="noreferrer">
+              {t("workbench.account.api-docs-link")}
+            </a>
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------ display
+
+function DisplayPart({
+  texts,
+  display,
+  discover,
+  columns,
+  person,
+  prefix,
+}: {
+  texts: Texts;
+  display: ReactNode;
+  discover?: Discover;
+  columns: readonly string[];
+  person: string;
+  prefix: string;
+}) {
+  const t = texts.t;
+  const ids = useId();
+  const [size, setSize] = useState<FontSize>(() => readFontSize(prefix) ?? "normal");
+  const [reset, setReset] = useState(false);
+  const [, rerender] = useState(0);
+  useEffect(() => discover?.subscribe(() => rerender((n) => n + 1)), [discover]);
+  const tips = discover?.state();
+  const hidden = tips?.tips.filter((x) => x.hidden) ?? [];
+
+  return (
+    <section aria-labelledby="acc-display">
+      <h2 id="acc-display">{t("workbench.account.section.display")}</h2>
+      <fieldset className="ba-acc-sizes">
+        <legend>{t("workbench.account.font-size")}</legend>
+        {FONT_SIZES.map((s) => (
+          <label key={s}>
+            <input
+              type="radio"
+              name={`${ids}-size`}
+              checked={size === s}
+              onChange={() => {
+                setSize(s);
+                saveFontSize(s, prefix);
+              }}
+            />{" "}
+            {t(`workbench.account.font-size.${s}`)}
+          </label>
+        ))}
+        <p className="ba-acc__quiet">{t("workbench.account.font-size-lead")}</p>
+      </fieldset>
+      {display}
+      {tips && discover && (
+        <>
+          <SectionTitle id={`${ids}-tips`}>{t("workbench.account.tips")}</SectionTitle>
+          <label className="ba-acc-check">
+            <input
+              type="checkbox"
+              checked={tips.tipsOn}
+              onChange={(e) => {
+                void discover.setTipsOn(e.currentTarget.checked);
+              }}
+            />{" "}
+            {t("workbench.account.tip-of-the-day")}
+          </label>
+          {hidden.length > 0 && (
+            <Button
+              small
+              onClick={() => {
+                void Promise.all(hidden.map((x) => discover.tip(x.key, "show")));
+              }}
+            >
+              {t("workbench.account.tips-show-hidden", { count: hidden.length })}
+            </Button>
+          )}
+        </>
+      )}
+      <SectionTitle id={`${ids}-columns`}>{t("workbench.account.columns")}</SectionTitle>
+      <p className="ba-acc__quiet">{t("workbench.account.columns-lead")}</p>
+      <Button
+        small
+        onClick={() => {
+          resetThreeColumns(columns, person, prefix);
+          setReset(true);
+        }}
+      >
+        {t("workbench.account.columns-reset")}
+      </Button>
+      {reset && <Notice tone="good">{t("workbench.account.columns-done")}</Notice>}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------------------------ about
+
+function AboutPart({
+  texts,
+  about,
+}: {
+  texts: Texts;
+  about: NonNullable<MyAccountProps["about"]>;
+}) {
+  const t = texts.t;
+  return (
+    <section aria-labelledby="acc-about">
+      <h2 id="acc-about">{t("workbench.account.section.about")}</h2>
+      <Facts
+        rows={[
+          { label: t("workbench.account.app"), value: about.name },
+          { label: t("workbench.account.version"), value: about.version },
+          ...(about.licence
+            ? [{ label: t("workbench.account.licence"), value: about.licence }]
+            : []),
+          ...(about.source
+            ? [
+                {
+                  label: t("workbench.account.source"),
+                  value: (
+                    <a href={about.source} target="_blank" rel="noreferrer">
+                      {about.source.replace(/^https?:\/\//u, "")}
+                    </a>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
+    </section>
+  );
+}

@@ -472,6 +472,46 @@ const view = usePackages({ visible: area === "packages" });
 | ------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | ![Packages](../../docs/screenshots/workbench/packages-de.png) | ![Preview](../../docs/screenshots/workbench/packages-preview-de.png) | ![Available packages on the phone](../../docs/screenshots/workbench/packages-phone-en.png) |
 
+## My account (#75)
+
+One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes). Sections in a side bar: **Account** (name, e-mail address with the current password, language), **My rights**, **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys, the API documentation), **Display** (font size per device, tips, reset columns, and what the app adds), the app's own sections, and **About**. Security shows "1 active API key and 1 connected app may act in your name" with a link down to Interfaces. A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.
+
+```tsx
+import {
+  MyAccount,
+  MyLanguage,
+  MyDesign,
+  DeveloperModeSwitch,
+  applyFontSize,
+  readFontSize,
+} from "@basis-app/workbench";
+applyFontSize(readFontSize()); // once at start, on every page
+<MyAccount
+  texts={texts}
+  language={<MyLanguage look={languages.look} choose={languages.choose} texts={texts} />}
+  display={
+    <>
+      <MyDesign look={look.look} choose={look.choose} texts={texts} />
+      <DeveloperModeSwitch texts={texts} />
+    </>
+  }
+  discover={discover}
+  apiDocs="/api/docs"
+  sections={[{ id: "absence", title: t("absence"), content: <Absence /> }]}
+  about={{
+    name: "Demo House",
+    version,
+    licence: "Apache-2.0",
+    source: "https://example.org/demo/house",
+  }}
+/>;
+// load @basis-app/workbench/account.css
+```
+
+| Security                                                              | Interfaces                                                                | Phone                                                                             |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| ![Security](../../docs/screenshots/workbench/account-security-de.png) | ![Interfaces](../../docs/screenshots/workbench/account-interfaces-de.png) | ![My account on the phone](../../docs/screenshots/workbench/account-phone-en.png) |
+
 ## Developer mode: timing (#76)
 
 A switch for the own account (My account → Display, #75) shows a panel at the bottom right: for every page and every request where the time went, from waiting in the browser, the line and the server phases (waiting, rights, store queries with their count, processing, JSON) to transfer, parsing and paint, summed per page and copied for support. The server sends `Server-Timing` only when the mode is on for the asking account; off, it costs one cached lookup per request. Store timing works with any store through `timedStore`.

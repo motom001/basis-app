@@ -31,7 +31,8 @@
     "./log.css": "./src/log/log.css",
     "./timing.css": "./src/timing/timing.css",
     "./discover.css": "./src/discover/discover.css",
-    "./packages.css": "./src/packages/packages.css"
+    "./packages.css": "./src/packages/packages.css",
+    "./account.css": "./src/account/account.css"
   },
   "sideEffects": [
     "*.css"
