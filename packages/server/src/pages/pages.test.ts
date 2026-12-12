@@ -254,6 +254,23 @@ describe("sign-in, consent and connected apps pages", () => {
     expect(after).toContain("Keine App ist verbunden.");
   });
 
+  it("takes a form with Origin null only from the same site", async () => {
+    const send = (site: string) =>
+      handle(
+        new Request(`${SITE}/signin`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            origin: "null",
+            "sec-fetch-site": site,
+          },
+          body: "email=ada%40example.org&password=demo-password-ada",
+        }),
+      );
+    expect((await send("same-origin"))!.status).toBe(303);
+    expect((await send("cross-site"))!.status).toBe(403);
+  });
+
   it("says when a consent request is gone, and signs out", async () => {
     const cookie = await signIn("ada@example.org", "demo-password-ada");
     const gone = (await get("/oauth/consent?request=unknown", cookie))!;

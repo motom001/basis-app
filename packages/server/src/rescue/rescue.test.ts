@@ -227,7 +227,7 @@ describe.each(stores)("%s store: emergency access", (_name, open) => {
     const path = new URL(made.link).pathname;
     const page = (await handle(new Request(made.link, { headers: { "accept-language": "de" } })))!;
     expect(page.status).toBe(200);
-    expect(page.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(page.headers.get("referrer-policy")).toBe("same-origin");
     const body = await page.text();
     expect(body).toContain("Notfallzugang");
     expect(body).toContain(made.account.email);
