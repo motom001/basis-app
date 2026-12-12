@@ -64,3 +64,12 @@ export {
   type NetLogEntry,
 } from "./runner/network.js";
 export { addressKind, addressAllowed, type AddressKind } from "./runner/addresses.js";
+export {
+  PackageRunner,
+  HISTORY_LINES,
+  type RunnablePackage,
+  type PackageState,
+  type HistoryLine,
+  type RunnerOptions,
+  type CallInput,
+} from "./runner/manager.js";
