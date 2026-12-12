@@ -95,3 +95,106 @@ export {
 } from "./web/Customise.js";
 export { manualHref, safeLink, type HelpInfo, type HelpMode } from "./help.js";
 export { WorkbenchFoot, HelpSetting, helpApi } from "./web/Foot.js";
+export {
+  BASES,
+  BRAND,
+  BUILT_IN_DESIGNS,
+  DESIGNS,
+  DESIGNS_AREA,
+  contrast,
+  designCss,
+  isColour,
+  mix,
+  palette,
+  readable,
+  type Base,
+  type Brand,
+  type Design,
+  type DesignInput,
+  type DesignSummary,
+} from "./designs.js";
+export {
+  applyDesign,
+  rescue,
+  lookApi,
+  useLook,
+  BrandMark,
+  brandTitle,
+  designsApi,
+  useDesigns,
+  designName,
+  Swatches,
+  DesignList,
+  DesignEditor,
+  MyDesign,
+  DesignRequestError,
+  type Look,
+  type LookApi,
+  type DesignsApi,
+  type DesignsState,
+  type DesignListAnswer,
+} from "./web/Designs.js";
+export { HealthPage, type HealthPageProps } from "./health/HealthPage.js";
+export {
+  sustainedHigh,
+  toBytes,
+  checkStorageSettings,
+  STORAGE_DEFAULT,
+  type HealthAnswer,
+  type LoadState,
+  type Sample,
+  type StorageState,
+  type StorageSettings,
+  type FolderState,
+  type WorkerState,
+  type SlowQuery,
+} from "./health/health.js";
+export { ServicesPage, type ServicesPageProps } from "./services/ServicesPage.js";
+export {
+  figures,
+  percentile,
+  type Call,
+  type CallResult,
+  type KeptCall,
+  type ServiceLine,
+  type ServicesAnswer,
+} from "./services/services.js";
+export { VersionsPage, type VersionsPageProps } from "./versions/VersionsPage.js";
+export {
+  compareVersions,
+  compareComponents,
+  summarise,
+  supportSummary,
+  componentsToCsv,
+  componentsFromCsv,
+  checkLicences,
+  type BuildInfo,
+  type RuntimeInfo,
+  type InstalledPackage,
+  type Component,
+  type ComponentChanges,
+  type ComponentsSummary,
+  type Comparison,
+  type CheckStatus,
+  type LicencePolicy,
+  type LicenceProblem,
+  type VersionsAnswer,
+} from "./versions/versions.js";
+export {
+  ErrorList,
+  ErrorDetail,
+  ErrorsLead,
+  type ErrorListProps,
+  type ErrorDetailProps,
+} from "./errors/ErrorsPage.js";
+export { installErrorReporter, type Reporter, type ReporterOptions } from "./errors/reporter.js";
+export {
+  scrub,
+  fingerprint,
+  githubIssueUrl,
+  errorIssue,
+  type ErrorGroup,
+  type ErrorInput,
+  type ErrorSource,
+  type IssueDraft,
+} from "./errors/errors.js";

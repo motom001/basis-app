@@ -1,0 +1,8 @@
+# Anchor points of the app's UI: targets of tours and tips. The app exports this list; the element carries
+# data-anchor="<anchor>". A name with <placeholder> is a pattern. Replace this example with the app's list.
+- anchor: menu
+  page: /start
+  description: Menu button at the top right
+  phone: true
+- anchor: "settings.section:<key>"
+  description: A section of the settings, by its key

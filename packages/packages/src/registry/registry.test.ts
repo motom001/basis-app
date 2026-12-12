@@ -9,7 +9,7 @@ import { readPublicKey, verifySignature } from "../signature.js";
 import { buildBundle, BundleBuildError } from "./bundle-build.js";
 import { buildCatalogue, catalogueBytes, packageArchive } from "./build.js";
 import { checkPackage, foreignAddresses } from "./check.js";
-import { main, KEY_VARIABLE } from "./cli.js";
+import { main, readConfig, KEY_VARIABLE } from "./cli.js";
 import { keyChangeFor, keyInfo, signatureFor } from "./sign.js";
 
 const TEMPLATE = new URL("../../../../registry/template/", import.meta.url).pathname;
@@ -56,8 +56,13 @@ const keyPair = () => {
 describe("check", () => {
   it("accepts the template as a template, but not with its placeholders as a package", () => {
     const t = join(TEMPLATE, "packages/my_package");
-    expect(checkPackage(t, { template: true }).problems).toEqual([]);
-    expect(checkPackage(t).problems).toContain("LICENSE: fill in <year> and <name>");
+    const { anchors } = readConfig(TEMPLATE);
+    expect(checkPackage(t, { template: true, anchors }).problems).toEqual([]);
+    expect(checkPackage(t, { anchors }).problems).toContain("LICENSE: fill in <year> and <name>");
+    // Without the app's anchors the tour step points nowhere.
+    expect(checkPackage(t, { template: true }).problems).toEqual([
+      'contents/tours.yaml: tour "first_steps" step "menu": unknown anchor "menu"',
+    ]);
   });
 
   it("finds missing files, program files, a wrong id, a wrong licence and real addresses", () => {
@@ -67,9 +72,11 @@ describe("check", () => {
     writeFileSync(join(dir, "LICENSE"), "Apache License\n");
     writeFileSync(
       join(dir, "contents/tips.yaml"),
-      "- key: a\n  name: Write to someone@gmail.test.invalid.com\n",
+      "- key: a\n  text: { en: Write to someone@gmail.test.invalid.com, de: x }\n  manual: /help/\n",
     );
-    const p = checkPackage(dir).problems.join("\n");
+    const p = checkPackage(dir, { anchors: readConfig(join(dir, "../..")).anchors }).problems.join(
+      "\n",
+    );
     expect(p).toContain("CHANGELOG.md is missing");
     expect(p).toContain("plugin.wasm: ready-made program files");
     expect(p).toContain('LICENSE: does not match the licence "MIT"');
@@ -104,6 +111,7 @@ describe("catalogue", () => {
       source: "https://example.org/registry",
       publisher: "org.example",
       created: CREATED,
+      anchors: readConfig(root).anchors,
       ...more,
     });
 
@@ -124,7 +132,7 @@ describe("catalogue", () => {
       level: "templates",
       dependencies: { herbs: "^1.0.0" },
     });
-    expect(garden.versions[0]!.contents.tips).toEqual([
+    expect(garden.versions[0]!.contents.tours).toEqual([
       { key: "first_steps", name: "First steps" },
     ]);
     expect(packageArchive(join(root, "packages/garden"))).toEqual(a.all.get("garden-1.0.0.zip"));
@@ -230,6 +238,14 @@ describe("command line and bundle", () => {
     expect(r.err).toEqual(["herbs: LICENSE is missing"]);
     expect(run(root, ["catalogue"]).code).toBe(1);
     expect(run(root, ["nothing"]).code).toBe(2);
+    const m = join(root, "packages/garden/manifest.yaml");
+    writeFileSync(
+      m,
+      readFileSync(m, "utf8").replace("categories: [examples]", "categories: [other]"),
+    );
+    expect(run(root, ["check", "packages/garden"]).err).toEqual([
+      'garden: manifest.yaml: unknown category "other"; one of examples',
+    ]);
   });
 
   it("refuses a bundle with a missing or changed archive", () => {

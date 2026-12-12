@@ -9,6 +9,7 @@ const as = (account: Account, via: "session" | "connection" = "session"): Actor 
   account,
   via,
   viaId: "s1",
+  fresh: true,
 });
 const code = async (p: Promise<unknown>) =>
   p.then(

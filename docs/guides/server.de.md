@@ -118,6 +118,17 @@ app.addHook("onRequest", async (request, reply) => {
 
 In deinen eigenen Routen liefert `sessionOf(sessions, req, info)` die angemeldete Person und einen `actor` für die Dienste.
 
+**Frische Anmeldung.** Heikle Schritte brauchen eine Anmeldung aus den letzten 10 Minuten: einen zweiten Faktor einrichten oder entfernen, neue Wiederherstellungscodes, Admin-Rechte geben oder nehmen, Anmelde-Einstellungen und einer App Schreibrechte geben. Die Dienste prüfen das selbst und werfen `NotFresh`; antworte dann mit `freshSignIn(next)`. Das schickt die Person zu `/signin/fresh` (Passwort und, falls eingerichtet, ein Code) und danach zurück zu `next`. Ändern sich Passwort, zweiter Faktor oder Admin-Rechte, gelten die anderen Sitzungen des Kontos nicht mehr als frisch.
+
+```ts
+try {
+  await secondFactor.begin(me.actor);
+} catch (error) {
+  if (error instanceof NotFresh) return freshSignIn("/account/security");
+  throw error;
+}
+```
+
 ## 5. Einen MCP-Endpunkt schützen
 
 ```ts

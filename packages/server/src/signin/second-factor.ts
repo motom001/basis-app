@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { renderSVG } from "uqr";
-import { type Actor, isAdmin } from "../accounts/accounts.js";
+import { type Actor, endFreshness, isAdmin, requireFresh } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
@@ -76,11 +76,12 @@ export class SecondFactor {
   }
 
   /**
-   * Setup, step 1: a new secret, kept as a draft for ten minutes. Only for one's own account; the route must
-   * ask for a fresh sign-in first (#42).
+   * Setup, step 1: a new secret, kept as a draft for ten minutes. Only for one's own account and with a
+   * fresh sign-in (#42, else `NotFresh`).
    */
   async begin(actor: Actor): Promise<SetupStart> {
     const account = own(actor);
+    requireFresh(actor);
     const secret = randomBytes(20);
     await this.store.totp.putDraft(
       account.id,
@@ -113,6 +114,7 @@ export class SecondFactor {
     }
     const codes = newRecoveryCodes();
     await this.store.recovery.replace(account.id, codes.map(hashRecovery), now);
+    await endFreshness(this.store, account.id, actor.viaId);
     await this.record(actor, "second-factor.enable", account.id, {
       replaced: r.sealedSecret !== null,
     });
@@ -154,6 +156,7 @@ export class SecondFactor {
   /** New recovery codes for one's own account; the old ones stop working. */
   async renewRecoveryCodes(actor: Actor): Promise<string[]> {
     const account = own(actor);
+    requireFresh(actor);
     if (!(await this.enabled(account.id))) throw new Refused("invalid", "not-enabled");
     const codes = newRecoveryCodes();
     await this.store.recovery.replace(account.id, codes.map(hashRecovery), this.clock());
@@ -163,7 +166,7 @@ export class SecondFactor {
 
   /**
    * Removes the second factor: a person their own (unless a requirement covers them), an admin anyone's (lost
-   * phone), the console and the emergency access too. The route asks for a fresh sign-in first (#42).
+   * phone), the console and the emergency access too. A session needs a fresh sign-in (#42).
    */
   async remove(actor: Actor, accountId: string): Promise<void> {
     const self = actor.account?.id === accountId;
@@ -172,8 +175,10 @@ export class SecondFactor {
       if ((await this.requirement())[groupOf(actor.account)])
         throw new Refused("forbidden", "required");
     }
+    requireFresh(actor);
     await this.store.totp.remove(accountId);
     await this.store.recovery.removeAll(accountId);
+    await endFreshness(this.store, accountId, self ? actor.viaId : null);
     await this.record(actor, self ? "second-factor.disable" : "second-factor.reset", accountId, {});
   }
 
@@ -188,6 +193,7 @@ export class SecondFactor {
   /** Switches the requirement per group. Admins only; it applies to sessions that start from now on. */
   async setRequirement(actor: Actor, change: Partial<Requirement>): Promise<Requirement> {
     if (!isAdmin(actor)) throw new Forbidden();
+    requireFresh(actor);
     const before = await this.requirement();
     const after: Requirement = {
       admin: change.admin ?? before.admin,

@@ -12,3 +12,5 @@ Ein Paket wird aufgenommen, wenn `basis-registry check` nichts findet und eine P
 6. **Größen:** höchstens 2 MB je Datei und 128 MB je Paket.
 7. **Eine veröffentlichte Version ändert sich nie.** Jede Änderung bekommt eine neue Version und eine Zeile in `CHANGELOG.md`. Eine Version ohne Update-Weg von der vorigen kommt in `no_update` der `registry.yaml`.
 8. **Signiert** wird nur in der CI, mit dem Schlüssel im Secret `BASIS_REGISTRY_KEY`. Ein neuer Schlüssel wird angekündigt, indem der bisherige ihn signiert (`basis-registry key-change`).
+9. **Kategorien** nur aus der Liste in `registry.yaml` (eine oder zwei je Paket).
+10. **Rundgänge und Tipps** zeigen nur auf Ankerpunkte, die die App ausgibt (`anchors.yaml`), jeder Text auf Englisch und Deutsch; ein Tipp hat ein oder zwei Sätze und zeigt auf genau einen Anker, einen Rundgang desselben Pakets oder eine Handbuchseite. Höchstens ein Rundgang je Paket startet nach dem Installieren.

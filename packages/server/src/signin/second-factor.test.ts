@@ -18,7 +18,7 @@ import { PasswordSignIn } from "./signin.js";
 import { base32, fromBase32, stepAt, totp } from "./totp.js";
 
 const system: Actor = { account: null, via: "system", viaId: null };
-const as = (account: Account): Actor => ({ account, via: "session", viaId: "s0" });
+const as = (account: Account): Actor => ({ account, via: "session", viaId: "s0", fresh: true });
 const here = { address: "192.0.2.5", userAgent: "Demo browser" };
 const key = randomBytes(32);
 

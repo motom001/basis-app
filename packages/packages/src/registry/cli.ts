@@ -4,7 +4,8 @@
  * (`.github/workflows/registry.yml`) and by package authors locally.
  *
  *   basis-registry check [folder…]          check package folders (default: every folder in packages/)
- *   basis-registry catalogue --out site     build catalogue.json and the new archives
+ *   basis-registry build --out built [--unpublished] [folder…]   build package code from source (WASI SDK)
+ *   basis-registry catalogue --out site [--built built]   build catalogue.json and the new archives
  *   basis-registry sign site/catalogue.json sign with the key in BASIS_REGISTRY_KEY
  *   basis-registry key-info key.pem         key id and fingerprint
  *   basis-registry key-change new.pub.pem   sign a new public key with the previous key (BASIS_REGISTRY_KEY)
@@ -27,9 +28,12 @@ import { parseArgs } from "node:util";
 import { parse as parseYaml } from "yaml";
 import { readCatalogue, type Catalogue } from "../catalogue.js";
 import { buildBundle } from "./bundle-build.js";
+import { buildCode, builtFiles, codePackages, unpublished, wasiSdk } from "./build-code.js";
 import { buildCatalogue, catalogueBytes } from "./build.js";
 import { checkPackage } from "./check.js";
 import { keyChangeFor, keyInfo, signatureFor } from "./sign.js";
+import { readAnchors, type Anchor } from "./kinds.js";
+import type { RunnerApp } from "../ports.js";
 
 /** Environment variable with the private signing key (PEM); never pass a key as an argument. */
 export const KEY_VARIABLE = "BASIS_REGISTRY_KEY";
@@ -48,10 +52,27 @@ export interface RegistryConfig {
   packages: string;
   /** Addresses allowed in contents besides example domains. */
   allowedHosts: string[];
+  /** Fixed list of categories with English and German names; empty: any category. */
+  categories: Category[];
+  /** Anchor points of the app's UI (file exported by the app, `anchors` in registry.yaml). */
+  anchors: Anchor[];
+  /** Events and rights of the app for package code (`code` in registry.yaml: events and rights, key → name). */
+  runner: RunnerApp;
+}
+
+export interface Category {
+  key: string;
+  en: string;
+  de: string;
 }
 
 const list = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+
+const names = (v: unknown): Record<string, string> =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, String(x)]))
+    : {};
 
 export function readConfig(dir: string): RegistryConfig {
   const file = join(dir, "registry.yaml");
@@ -68,6 +89,24 @@ export function readConfig(dir: string): RegistryConfig {
     noUpdate: list(j.no_update),
     packages: str(j.packages, "packages"),
     allowedHosts: list(j.allowed_hosts),
+    categories: Array.isArray(j.categories)
+      ? j.categories
+          .filter((c): c is Record<string, unknown> => !!c && typeof c === "object")
+          .map((c) => ({
+            key: String(c.key ?? ""),
+            en: String(c.en ?? c.key ?? ""),
+            de: String(c.de ?? c.en ?? c.key ?? ""),
+          }))
+          .filter((c) => /^[a-z0-9_.-]{1,40}$/.test(c.key))
+      : [],
+    runner: {
+      events: names((j.code as Record<string, unknown> | undefined)?.events),
+      rights: names((j.code as Record<string, unknown> | undefined)?.rights),
+    },
+    anchors:
+      typeof j.anchors === "string"
+        ? readAnchors(parseYaml(readFileSync(resolve(dir, j.anchors), "utf8")))
+        : readAnchors(j.anchors),
   };
 }
 
@@ -99,6 +138,8 @@ export function main(argv: readonly string[], io: Io): number {
       app: { type: "string" },
       created: { type: "string" },
       template: { type: "boolean" },
+      built: { type: "string" },
+      unpublished: { type: "boolean" },
     },
   });
   const config = readConfig(io.cwd);
@@ -118,12 +159,49 @@ export function main(argv: readonly string[], io: Io): number {
           const r = checkPackage(d, {
             kinds: config.kinds,
             allowedHosts: config.allowedHosts,
+            anchors: config.anchors,
+            runner: config.runner,
+            ...(config.categories.length
+              ? { categories: config.categories.map((c) => c.key) }
+              : {}),
             template: values.template === true,
           });
           if (r.problems.length) {
             bad++;
             for (const p of r.problems) io.err(`${basename(d)}: ${p}`);
           } else io.out(`${basename(d)}: ok`);
+        }
+        return bad ? 1 : 0;
+      }
+      case "build": {
+        const all = codePackages(at(config.packages));
+        const site = at(values.site ?? "site");
+        const chosen = positionals.length
+          ? positionals.map(at)
+          : values.unpublished
+            ? unpublished(
+                all,
+                existsSync(join(site, "catalogue.json"))
+                  ? JSON.parse(readFileSync(join(site, "catalogue.json"), "utf8"))
+                  : null,
+              )
+            : all;
+        if (!chosen.length) {
+          io.out("nothing to build");
+          return 0;
+        }
+        const sdk = wasiSdk(io.env);
+        let bad = 0;
+        for (const d of chosen) {
+          io.out(`building ${basename(d)}`);
+          const r = buildCode(d, {
+            wasiSdk: sdk,
+            work: at(io.env.BUILD_ROOT ?? join(values.out ?? "built", ".work")),
+            out: at(values.out ?? "built"),
+          });
+          for (const p of r.problems) io.err(`${basename(d)}: ${p}`);
+          if (r.problems.length) bad++;
+          else io.out(`${basename(d)}: ${((r.size ?? 0) / 1048576).toFixed(1)} MB`);
         }
         return bad ? 1 : 0;
       }
@@ -144,7 +222,17 @@ export function main(argv: readonly string[], io: Io): number {
           noUpdate: config.noUpdate,
           kinds: config.kinds,
           allowedHosts: config.allowedHosts,
+          anchors: config.anchors,
+          runner: config.runner,
+          ...(config.categories.length ? { categories: config.categories.map((c) => c.key) } : {}),
           ...(values.created ? { created: values.created } : {}),
+          built: builtFiles(at(values.built ?? "built")),
+          published: (name) => {
+            const p = join(out, config.archives, name);
+            return !/^[a-z]+:/i.test(config.archives) && existsSync(p)
+              ? new Uint8Array(readFileSync(p))
+              : null;
+          },
         });
         for (const p of r.problems) io.err(p);
         if (r.problems.length) return 1;

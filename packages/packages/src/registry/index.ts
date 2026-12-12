@@ -28,4 +28,33 @@ export {
 export { buildBundle, BundleBuildError, type BundleBuildOptions } from "./bundle-build.js";
 export { keyInfo, signatureFor, keyChangeFor } from "./sign.js";
 export { folderFiles, type FolderFile } from "./files.js";
-export { main, readConfig, KEY_VARIABLE, type RegistryConfig, type Io } from "./cli.js";
+export {
+  main,
+  readConfig,
+  KEY_VARIABLE,
+  type RegistryConfig,
+  type Category,
+  type Io,
+} from "./cli.js";
+export {
+  readAnchors,
+  anchorKnown,
+  checkTours,
+  checkTips,
+  checkLanguage,
+  checkRegion,
+  builtInKindChecks,
+  type Anchor,
+} from "./kinds.js";
+export {
+  buildCode,
+  builtFiles,
+  codePackages,
+  unpublished,
+  wasiSdk,
+  wasiSdkScript,
+  BUILD_SCRIPT,
+  DATA_FOLDER,
+  type CodeBuildOptions,
+  type CodeBuildResult,
+} from "./build-code.js";

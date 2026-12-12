@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/motom001/basis-app/packages/packages/schema/contents/region.schema.json",
+  "title": "Region (contents.region)",
+  "description": "Apps add their own region data and check it through kindChecks.",
+  "type": "object",
+  "required": ["code", "name"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"
+    },
+    "name": {
+      "type": "object",
+      "required": ["en", "de"],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        }
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 60
+      },
+      "description": "English and German; further languages by code."
+    }
+  }
+}

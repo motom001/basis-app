@@ -1,0 +1,42 @@
+/* Reported errors (ErrorsPage.tsx, #69). Load after @basis-app/workbench/workbench.css. */
+.ba-errors {
+  padding-bottom: 32px;
+}
+
+.ba-errors-list__title {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.ba-errors-list__done {
+  display: block;
+  margin: 0 0 12px;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-errors__quiet {
+  margin: 8px 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-errors__h {
+  margin: 20px 0 6px;
+  font-size: 1rem;
+}
+
+.ba-errors__stack {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: var(--ba-radius);
+  background: var(--ba-sunken);
+  font-family: var(--ba-mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.ba-errors .ba-facts {
+  margin: 12px 0;
+}

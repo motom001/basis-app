@@ -151,7 +151,7 @@ describe("sign-in, consent and connected apps pages", () => {
   });
 
   it("asks for the second factor when one is set up", async () => {
-    const actor: Actor = { account: ada, via: "session", viaId: "s0" };
+    const actor: Actor = { account: ada, via: "session", viaId: "s0", fresh: true };
     const setup = await factor.begin(actor);
     const secret = fromBase32(setup.secret);
     await factor.confirm(actor, totp(secret, stepAt(now)));
@@ -252,6 +252,66 @@ describe("sign-in, consent and connected apps pages", () => {
     expect(after).toContain("Claude ist getrennt.");
     expect(await oauth.authenticate(tokens.access_token)).toBeNull();
     expect(after).toContain("Keine App ist verbunden.");
+  });
+
+  it("takes a form with Origin null only from the same site", async () => {
+    const send = (site: string) =>
+      handle(
+        new Request(`${SITE}/signin`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            origin: "null",
+            "sec-fetch-site": site,
+          },
+          body: "email=ada%40example.org&password=demo-password-ada",
+        }),
+      );
+    expect((await send("same-origin"))!.status).toBe(303);
+    expect((await send("cross-site"))!.status).toBe(403);
+  });
+
+  it("asks for a fresh sign-in before giving an app write rights", async () => {
+    const reg = (await handle(
+      new Request(`${SITE}/oauth/register`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ client_name: "Claude", redirect_uris: [CLAUDE_CALLBACK] }),
+      }),
+    ))!;
+    const clientId = ((await reg.json()) as { client_id: string }).client_id;
+    const q = new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: CLAUDE_CALLBACK,
+      code_challenge: createHash("sha256").update("v".repeat(43)).digest("base64url"),
+      code_challenge_method: "S256",
+    });
+    const cookie = await signIn("ada@example.org", "demo-password-ada");
+    now += 11 * 60_000;
+    const consentUrl = new URL((await get(`/oauth/authorize?${q}`))!.headers.get("location")!);
+    const id = consentUrl.searchParams.get("request")!;
+    const consentPath = `/oauth/consent?request=${id}`;
+    const allow = { request: id, decision: "allow", scope: ["mcp:read", "mcp:write"] };
+    const refused = (await post("/oauth/consent", allow, cookie))!;
+    expect(refused.status).toBe(303);
+    expect(refused.headers.get("location")).toBe(
+      `/signin/fresh?next=${encodeURIComponent(consentPath)}`,
+    );
+
+    const form = await (await get(refused.headers.get("location")!, cookie))!.text();
+    expect(form).toContain("Confirm it is you");
+    expect(form).not.toContain('name="code"');
+    const wrong = (await post("/signin/fresh", { password: "nope", next: consentPath }, cookie))!;
+    expect(wrong.status).toBe(401);
+    const ok = (await post(
+      "/signin/fresh",
+      { password: "demo-password-ada", next: consentPath },
+      cookie,
+    ))!;
+    expect(ok.headers.get("location")).toBe(consentPath);
+    const answer = (await post("/oauth/consent", allow, cookie))!;
+    expect(new URL(answer.headers.get("location")!).searchParams.get("code")).toMatch(/^bas_c_/u);
   });
 
   it("says when a consent request is gone, and signs out", async () => {
