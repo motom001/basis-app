@@ -34,7 +34,7 @@ export {
 } from "./backup/sources.js";
 export {
   BackupError,
-  memorySettings,
+  memorySettings as memoryBackupSettings,
   type Actor as BackupActor,
   type AdminNotice,
   type EventLog as BackupEventLog,
