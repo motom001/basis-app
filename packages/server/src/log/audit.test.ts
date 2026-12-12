@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { memoryStore } from "../store/memory.js";
 import { sqliteStore } from "../store/sqlite.js";
 import type { Account, Store } from "../store/types.js";
-import { AuditLog, Forbidden } from "./audit.js";
+import { Forbidden } from "../errors.js";
+import { AuditLog } from "./audit.js";
 
 const admin: Account = {
   id: "adm",
@@ -14,6 +15,7 @@ const admin: Account = {
   role: "admin",
   locked: false,
   locale: null,
+  lastSignInAt: null,
   createdAt: 0,
   updatedAt: 0,
 };

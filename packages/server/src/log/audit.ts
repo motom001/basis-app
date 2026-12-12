@@ -1,14 +1,7 @@
 import type { Clock } from "../clock.js";
 import type { Account, LogEntry, LogInput, LogQuery, Store } from "../store/types.js";
+import { Forbidden } from "../errors.js";
 import { verifyChain } from "./chain.js";
-
-/** Thrown when someone may not do what they asked. Routes answer 403. */
-export class Forbidden extends Error {
-  constructor(message = "Not allowed") {
-    super(message);
-    this.name = "Forbidden";
-  }
-}
 
 /**
  * The log of who did what (#27): every service writes here. Entries can only be added; an admin can trim old
