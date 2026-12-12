@@ -77,6 +77,7 @@ A package registry (a repository with one folder per package) uses the same code
 basis-registry check                     # every folder under packages/
 basis-registry build --out built --unpublished   # package code from source (WASI SDK), checked against the ABI
 basis-registry catalogue --out site --built built  # catalogue.json and deterministic archives
+basis-registry website --out site        # catalogue website in German and English
 BASIS_REGISTRY_KEY="$(cat key.pem)" basis-registry sign site/catalogue.json
 basis-registry bundle --site site --out garden.zip garden   # offline bundle with dependencies
 ```
@@ -85,5 +86,6 @@ basis-registry bundle --site site --out garden.zip garden   # offline bundle wit
 - Built-in content kinds have schemas in `schema/contents/` (tours, tips, language, region) and checks in `kinds.ts`. Tours and tips point only at anchor points the app exports (`anchors` in `registry.yaml`, element attribute `data-anchor`); patterns like `settings.section:<key>` are allowed. Categories come from a fixed list in `registry.yaml`.
 - Package code is built from source with `code/build.sh` (environment `WASI_SDK`, `BUILD`); module and `code/data/` go to the output folder, not into the package folder, and the module is checked against the ABI. `scripts/wasi-sdk.sh` fetches the WASI SDK in a fixed version with a checked checksum.
 - A published version never changes: a rebuild with other content under the same version fails. For packages with code the sources are compared with the published archive, since a module need not build to the same bytes twice.
+- The catalogue website (`website.ts`, browser files in `site/`) has an overview with "for the start", category filters and search, a page per package with "install in my app", and a page that puts an offline bundle together in the browser. Every page is in German and English and readable without JavaScript. The app version comes only in the fragment (`#app=X.Y.Z`); the app address stays in the browser.
 - The private key comes only from the environment variable `BASIS_REGISTRY_KEY`, never from an argument or a file in the registry.
 - The reusable workflow `.github/workflows/registry.yml` checks pull requests and, on the default branch, builds, signs and publishes to GitHub Pages. A template for a new registry with its rules is in `registry/` of this repository.
