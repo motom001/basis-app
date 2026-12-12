@@ -75,9 +75,12 @@ export function createOverview(options: OverviewOptions) {
     const app = options.app;
     if (!app) return [];
     let latest: string | null = null;
+    // Say why the update state is unknown (#153): not checked at all, or the check failed.
+    let why: "no-check" | "check-failed" | "unknown" = app.latestVersion ? "unknown" : "no-check";
     try {
       latest = (await app.latestVersion?.()) ?? null;
     } catch (error) {
+      why = "check-failed";
       logger.warn("Workbench overview: update check failed", { error: String(error) });
     }
     const newer = latest !== null && compare(latest, app.version) > 0;
@@ -89,7 +92,7 @@ export function createOverview(options: OverviewOptions) {
         value: app.version,
         sub:
           latest === null
-            ? { key: "workbench.overview.card.version.unknown" }
+            ? { key: `workbench.overview.card.version.${why}` }
             : newer
               ? { key: "workbench.overview.card.version.newer", values: { version: latest } }
               : { key: "workbench.overview.card.version.current" },

@@ -92,6 +92,7 @@ export class Reachability {
   private running: Promise<void> | null = null;
   private last = Number.NEGATIVE_INFINITY;
   private listeners = new Set<() => void>();
+  private backListeners = new Set<() => void>();
   private readonly retryMs: (attempt: number) => number;
 
   constructor(
@@ -111,6 +112,14 @@ export class Reachability {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
+    };
+  };
+
+  /** Calls `listener` each time the app answers again after an outage; returns how to stop. */
+  whenBack = (listener: () => void): (() => void) => {
+    this.backListeners.add(listener);
+    return () => {
+      this.backListeners.delete(listener);
     };
   };
 
@@ -195,6 +204,7 @@ export class Reachability {
     this.attempt = 0;
     this.set({ stage: "back", starting: false, nextTry: null });
     this.options.onBack?.();
+    for (const l of this.backListeners) l();
     this.timer = this.env.later(() => {
       this.timer = null;
       if (this.s.stage === "back") this.set({ stage: "ok" });

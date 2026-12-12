@@ -153,3 +153,40 @@ describe("overview on the server", () => {
     expect((await load("backup")).notices).toEqual([]);
   });
 });
+
+describe("version card says why the update state is unknown (#153)", () => {
+  const sub = async (app: {
+    name: string;
+    version: string;
+    latestVersion?: () => Promise<string | null>;
+  }) => {
+    const { createOverview } = await import("./overview.js");
+    const overview = createOverview({
+      areas: demoAreaList(),
+      sources: [],
+      store: memoryStore(),
+      app,
+      logger: { info() {}, warn() {}, error() {} } as never,
+    });
+    const answer = await overview.load(new Request("http://app.test/"), null);
+    return answer.cards.find((c) => c.id === "version")?.sub?.key;
+  };
+
+  it("tells 'not checked', 'check failed' and 'unknown' apart", async () => {
+    expect(await sub({ name: "Demo", version: "1.0.0" })).toBe(
+      "workbench.overview.card.version.no-check",
+    );
+    expect(
+      await sub({
+        name: "Demo",
+        version: "1.0.0",
+        latestVersion: async () => {
+          throw new Error("offline");
+        },
+      }),
+    ).toBe("workbench.overview.card.version.check-failed");
+    expect(await sub({ name: "Demo", version: "1.0.0", latestVersion: async () => null })).toBe(
+      "workbench.overview.card.version.unknown",
+    );
+  });
+});

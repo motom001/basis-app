@@ -69,3 +69,17 @@ watchPage(reachability); // missing files under /assets/, focus, online
 - The retry runs every 10 seconds; pass `retryMs: (attempt) => …` for another rhythm.
 - Without `clientVersion`, the first version the status reports counts.
 - `reloadOnce()` reloads without asking, at most once a minute, for pages where nothing gets lost (a wizard whose state lives in the browser).
+
+## Workbench overview
+
+Give the overview the same fetch and reachability, so a restart shows the bar instead of "The overview could not be loaded":
+
+```tsx
+const overview = useOverview(overviewApi("/api/workbench", api), open, { reachability });
+```
+
+- While the server is away, the overview does not reload on focus; once it is back it checks again by itself.
+- A failed reload keeps what was shown and says why, in yellow: unreachable, maintenance, signed out, no right, or a server error. Red only when nothing could be shown at all.
+- The version card says why the update state is unknown: updates are not checked, or the check failed.
+
+![Overview while the server is away](../screenshots/status/overview-unreachable-de.png)

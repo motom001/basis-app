@@ -69,3 +69,17 @@ watchPage(reachability); // fehlende Dateien unter /assets/, Fokus, wieder onlin
 - Neu versucht wird alle 10 Sekunden; mit `retryMs: (versuch) => …` geht ein anderer Takt.
 - Ohne `clientVersion` gilt die erste Version, die der Status meldet.
 - `reloadOnce()` lädt ohne Rückfrage neu, höchstens einmal je Minute, für Seiten, auf denen nichts verloren geht (ein Assistent, dessen Stand im Browser liegt).
+
+## Übersicht der Werkbank
+
+Die Übersicht bekommt dasselbe Fetch und dieselbe Erreichbarkeit, damit ein Neustart den Balken zeigt statt „Die Übersicht ließ sich nicht laden“:
+
+```tsx
+const overview = useOverview(overviewApi("/api/workbench", api), open, { reachability });
+```
+
+- Solange der Server weg ist, lädt die Übersicht beim Zurückkehren ins Fenster nicht neu; ist er wieder da, prüft sie von selbst.
+- Scheitert ein Neuladen, bleibt das Gezeigte stehen, und gelb steht dabei, warum: nicht erreichbar, Wartung, abgemeldet, keine Berechtigung oder ein Fehler des Servers. Rot nur, wenn noch gar nichts gezeigt werden konnte.
+- Die Versionskarte sagt, warum der Update-Stand unbekannt ist: Updates werden nicht geprüft, oder die Prüfung ist gescheitert.
+
+![Übersicht, während der Server weg ist](../screenshots/status/overview-unreachable-de.png)

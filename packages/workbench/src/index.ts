@@ -69,6 +69,8 @@ export {
 export {
   Overview,
   useOverview,
+  OverviewLoadError,
+  type OverviewProblem,
   overviewApi,
   type OverviewApi,
   type OverviewState,
