@@ -1,0 +1,485 @@
+/**
+ * Made-up packages of the demo house, for tests, screenshots and the README: no real data. The
+ * catalogues live under `.invalid`, the publishers are made up.
+ */
+import type {
+  CataloguePackage,
+  FetchedCatalogue,
+  HistoryEntry,
+  InstallPlan,
+  InstalledPackage,
+  PackageItemAnswer,
+  PackagesAnswer,
+  RemovePlan,
+  RunResult,
+  Source,
+  UpdateSearch,
+} from "./packages.js";
+
+export const DEMO_CATALOGUE_URL = "https://packages.demo.invalid/catalogue.json";
+export const DEMO_OWN_CATALOGUE_URL = "https://garden-club.demo.invalid/catalogue.json";
+const PUBLISHER = "invalid.demo";
+const SHA = "a1".repeat(32);
+
+const at = (day: number, hour = 9) =>
+  `2026-12-${String(day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:00:00Z`;
+
+const installed = (
+  p: Partial<InstalledPackage> & Pick<InstalledPackage, "id" | "name" | "version">,
+): InstalledPackage => ({
+  origin: { kind: "catalogue", url: DEMO_CATALOGUE_URL },
+  publisher: PUBLISHER,
+  publisherChecked: true,
+  sha256: SHA,
+  installed: at(1),
+  updated: at(1),
+  by: "demo-anna",
+  dependencies: {},
+  code: null,
+  replaces: [],
+  chosen: true,
+  ...p,
+});
+
+export const DEMO_INSTALLED: readonly InstalledPackage[] = [
+  installed({
+    id: "weather",
+    name: "Weather forecast",
+    de: { name: "Wettervorhersage", description: "Die Vorhersage für den Ort des Hauses." },
+    version: "1.2.0",
+    installed: at(2),
+    updated: at(9),
+    code: {
+      module: "code/weather.wasm",
+      events: ["day.started"],
+      actions: true,
+      rights: ["notices.write"],
+      network: ["https://weather.demo.invalid/api/"],
+      addresses: [],
+    },
+  }),
+  installed({
+    id: "rooms_basic",
+    name: "Rooms of a flat",
+    de: { name: "Räume einer Wohnung", description: "Wohnzimmer, Küche, Bad und Flur." },
+    version: "2.0.1",
+    chosen: false,
+  }),
+  installed({
+    id: "tours_start",
+    name: "First steps",
+    de: { name: "Erste Schritte", description: "Rundgänge durch die wichtigsten Seiten." },
+    version: "0.4.0",
+    installed: at(3),
+    updated: at(3),
+    dependencies: { rooms_basic: ">=2.0.0" },
+  }),
+  installed({
+    id: "plants",
+    name: "Plant care",
+    de: { name: "Pflanzenpflege", description: "Gießpläne für Zimmerpflanzen." },
+    version: "0.9.0",
+    origin: { kind: "upload", by: "demo-ben", at: at(5) },
+    publisher: "invalid.demo.garden",
+    publisherChecked: false,
+    by: "demo-ben",
+    installed: at(5),
+    updated: at(5),
+  }),
+];
+
+const version = (v: string, extra: Partial<CataloguePackage["versions"][number]> = {}) => ({
+  version: v,
+  app: ">=0.40.0",
+  dependencies: {},
+  contents: {},
+  samples: 0,
+  code: false,
+  archive: `archives/${v}.zip`,
+  sha256: SHA,
+  size: 48_200,
+  published: at(1),
+  source: "https://example.org/demo/packages",
+  readme: "",
+  changelog: "",
+  ...extra,
+});
+
+const AUTHOR = { name: "Demo team", github: "" };
+
+export const DEMO_CATALOGUE_PACKAGES: readonly CataloguePackage[] = [
+  {
+    id: "weather",
+    name: "Weather forecast",
+    description: "The forecast for where the house stands.",
+    de: { name: "Wettervorhersage", description: "Die Vorhersage für den Ort des Hauses." },
+    author: AUTHOR,
+    licence: "Apache-2.0",
+    current: "1.3.0",
+    publisher: PUBLISHER,
+    categories: ["outside"],
+    versions: [
+      version("1.3.0", {
+        code: true,
+        level: "network",
+        size: 312_400,
+        published: at(11),
+        readme: "Shows the forecast for today and tomorrow on the overview.",
+        changelog: "1.3.0: frost warning for the garden.\n1.2.0: wind in km/h.",
+        contents: { tips: [{ key: "frost", name: "Frost warning" }] },
+      }),
+      version("1.2.0", { code: true, level: "network", size: 298_000, published: at(4) }),
+    ],
+  },
+  {
+    id: "rooms_basic",
+    name: "Rooms of a flat",
+    description: "Living room, kitchen, bathroom and hall.",
+    de: { name: "Räume einer Wohnung", description: "Wohnzimmer, Küche, Bad und Flur." },
+    author: AUTHOR,
+    licence: "CC0-1.0",
+    current: "2.0.1",
+    publisher: PUBLISHER,
+    categories: ["home"],
+    versions: [version("2.0.1")],
+  },
+  {
+    id: "tours_start",
+    name: "First steps",
+    description: "Tours of the most important pages.",
+    de: { name: "Erste Schritte", description: "Rundgänge durch die wichtigsten Seiten." },
+    author: AUTHOR,
+    licence: "CC-BY-4.0",
+    current: "0.5.0",
+    publisher: PUBLISHER,
+    categories: ["help"],
+    versions: [
+      version("0.5.0", {
+        dependencies: { rooms_basic: ">=2.0.0" },
+        contents: { tours: [{ key: "start", name: "Your first minute" }] },
+        published: at(10),
+      }),
+      version("0.4.0", { dependencies: { rooms_basic: ">=2.0.0" } }),
+    ],
+  },
+  {
+    id: "heating",
+    name: "Heating schedule",
+    description: "Warm rooms when you are home, cooler when you are not.",
+    de: {
+      name: "Heizplan",
+      description: "Warme Räume, wenn du zu Hause bist, kühlere, wenn nicht.",
+    },
+    author: AUTHOR,
+    licence: "Apache-2.0",
+    current: "1.0.0",
+    publisher: PUBLISHER,
+    categories: ["home"],
+    versions: [
+      version("1.0.0", {
+        code: true,
+        level: "local",
+        size: 184_000,
+        dependencies: { rooms_basic: ">=2.0.0" },
+        contents: { tours: [{ key: "heating", name: "Set up the heating" }] },
+        readme: "Plans the heating per room from the week schedule of the house.",
+      }),
+    ],
+  },
+  {
+    id: "lang_fr",
+    name: "French",
+    description: "The app in French, machine-translated.",
+    de: { name: "Französisch", description: "Die App auf Französisch, maschinell übersetzt." },
+    author: AUTHOR,
+    licence: "CC0-1.0",
+    current: "0.42.0",
+    publisher: PUBLISHER,
+    categories: ["language"],
+    abbreviation: "FR",
+    versions: [version("0.42.0", { contents: { language: [{ key: "fr", name: "Français" }] } })],
+  },
+];
+
+export const DEMO_CATALOGUES: readonly FetchedCatalogue[] = [
+  {
+    url: DEMO_CATALOGUE_URL,
+    official: true,
+    catalogue: {
+      format: 1,
+      created: at(11),
+      source: "https://example.org/demo/packages",
+      packages: [...DEMO_CATALOGUE_PACKAGES],
+      recommended: ["heating", "rooms_basic"],
+    },
+    check: { kind: "project", official: true, created: at(11), confirm: false },
+    error: null,
+  },
+  {
+    url: DEMO_OWN_CATALOGUE_URL,
+    official: false,
+    catalogue: null,
+    check: null,
+    error: "no answer within 10 s",
+  },
+];
+
+export const DEMO_UPDATES: UpdateSearch = {
+  checked: at(12, 8),
+  updates: [
+    {
+      id: "weather",
+      name: "Weather forecast",
+      installed: "1.2.0",
+      available: "1.3.0",
+      source: DEMO_CATALOGUE_URL,
+    },
+    {
+      id: "tours_start",
+      name: "First steps",
+      installed: "0.4.0",
+      available: "0.5.0",
+      source: DEMO_CATALOGUE_URL,
+    },
+  ],
+  errors: [],
+};
+
+export const DEMO_PACKAGES: PackagesAnswer = {
+  installed: DEMO_INSTALLED,
+  updates: null,
+  settings: { daily: false },
+  states: [
+    {
+      id: "weather",
+      name: "Weather forecast",
+      version: "1.2.0",
+      loaded: true,
+      error: null,
+      account: { id: "package:weather", name: "Weather forecast (package)" },
+      events: ["day.started"],
+      calls: 41,
+      failures: 1,
+      lastCall: at(12, 7),
+    },
+  ],
+  canUpdate: true,
+  canRun: true,
+};
+
+export const DEMO_HISTORY: readonly HistoryEntry[] = [
+  {
+    at: at(9),
+    id: "weather",
+    name: "Weather forecast",
+    action: "updated",
+    from: "1.1.0",
+    to: "1.2.0",
+    by: "demo-anna",
+  },
+  {
+    at: at(5),
+    id: "plants",
+    name: "Plant care",
+    action: "installed",
+    from: null,
+    to: "0.9.0",
+    by: "demo-ben",
+  },
+  {
+    at: at(3),
+    id: "tours_start",
+    name: "First steps",
+    action: "installed",
+    from: null,
+    to: "0.4.0",
+    by: "demo-anna",
+  },
+];
+
+export const DEMO_ITEM: PackageItemAnswer = {
+  installed: DEMO_INSTALLED[0] ?? null,
+  history: DEMO_HISTORY.filter((h) => h.id === "weather"),
+  state: {
+    ...(DEMO_PACKAGES.states[0] as PackagesAnswer["states"][number]),
+    history: [
+      { at: at(12, 6), kind: "call", text: "event day.started", ok: true },
+      { at: at(12, 6), kind: "log", text: "forecast for today stored", level: 30 },
+      { at: at(12, 7), kind: "call", text: "action refresh", ok: false },
+      { at: at(12, 7), kind: "log", text: "weather service did not answer in time", level: 50 },
+    ],
+  },
+  data: [
+    { key: "today", size: 64, preview: '{"high":4,"low":-2,"sky":"cloudy"}' },
+    { key: "icon-cache", size: 18_340, preview: null },
+  ],
+};
+
+export const DEMO_PLAN: InstallPlan = {
+  id: "plan-demo-1",
+  kind: "install",
+  created: at(12, 10),
+  by: "demo-anna",
+  size: 496_400,
+  problems: [],
+  confirm: { origin: [], rights: ["heating"], publisher: [] },
+  items: [
+    {
+      id: "heating",
+      name: "Heating schedule",
+      de: {
+        name: "Heizplan",
+        description: "Warme Räume, wenn du zu Hause bist, kühlere, wenn nicht.",
+      },
+      description: "Warm rooms when you are home, cooler when you are not.",
+      version: "1.0.0",
+      installed: null,
+      action: "install",
+      chosen: true,
+      origin: { kind: "catalogue", url: DEMO_CATALOGUE_URL },
+      check: { kind: "project", official: true, confirm: false },
+      publisher: PUBLISHER,
+      publisherChecked: true,
+      confirmPublisher: false,
+      size: 184_000,
+      sha256: SHA,
+      licence: "Apache-2.0",
+      author: AUTHOR,
+      dependencies: [{ id: "rooms_basic", range: ">=2.0.0", installed: "2.0.1" }],
+      contents: [
+        { kind: "tours", label: "Tours", added: ["Set up the heating"], changed: [], removed: [] },
+      ],
+      code: {
+        level: "local",
+        confirm: true,
+        rights: [
+          { kind: "right", key: "rooms.read", text: "Read the rooms", new: true },
+          {
+            kind: "event",
+            key: "presence.changed",
+            text: "Reacts when someone comes or goes",
+            new: true,
+          },
+        ],
+      },
+      readme: "",
+      changelog: "",
+      notes: [],
+    },
+    {
+      id: "weather",
+      name: "Weather forecast",
+      de: { name: "Wettervorhersage", description: "Die Vorhersage für den Ort des Hauses." },
+      description: "The forecast for where the house stands.",
+      version: "1.3.0",
+      installed: "1.2.0",
+      action: "update",
+      chosen: true,
+      origin: { kind: "catalogue", url: DEMO_CATALOGUE_URL },
+      check: { kind: "project", official: true, confirm: false },
+      publisher: PUBLISHER,
+      publisherChecked: true,
+      confirmPublisher: false,
+      size: 312_400,
+      sha256: SHA,
+      licence: "Apache-2.0",
+      author: AUTHOR,
+      dependencies: [],
+      contents: [
+        { kind: "tips", label: "Tips", added: ["Frost warning"], changed: [], removed: [] },
+      ],
+      code: {
+        level: "network",
+        confirm: false,
+        rights: [
+          {
+            kind: "network",
+            key: "weather",
+            text: "https://weather.demo.invalid/api/",
+            new: false,
+          },
+        ],
+      },
+      readme: "",
+      changelog: "",
+      notes: ["The new version brings a tip of the day."],
+    },
+  ],
+};
+
+export const DEMO_REMOVE_PLAN: RemovePlan = {
+  id: "plan-demo-2",
+  kind: "remove",
+  created: at(12, 10),
+  by: "demo-anna",
+  problems: [],
+  items: [
+    {
+      id: "plants",
+      name: "Plant care",
+      version: "0.9.0",
+      code: false,
+      dependents: [],
+      contents: [{ kind: "tips", label: "Tips", removed: ["Water on Sundays"], kept: [] }],
+    },
+  ],
+};
+
+export const DEMO_RESULT: RunResult = {
+  packages: [
+    { id: "heating", name: "Heating schedule", ok: true, version: "1.0.0" },
+    {
+      id: "weather",
+      name: "Weather forecast",
+      ok: false,
+      message: "The archive does not match its checksum.",
+    },
+  ],
+};
+
+export const DEMO_SOURCES: readonly Source[] = [
+  { url: DEMO_CATALOGUE_URL, official: true, active: true },
+  {
+    url: DEMO_OWN_CATALOGUE_URL,
+    official: false,
+    active: true,
+    by: "demo-anna",
+    at: at(6),
+    fingerprint: "SHA256:demo-1f2e3d4c",
+    locked: null,
+  },
+];
+
+/**
+ * A made-up server for tests and screenshots: answers the routes of `createPackagesServer` with
+ * the demo data. `calls` lists what was asked.
+ */
+export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
+  const answer = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "content-type": "application/json" },
+    });
+  return async (input, init) => {
+    const url = new URL(String(input), "https://demo.invalid");
+    const method = init?.method ?? "GET";
+    calls.push(`${method} ${url.pathname}${url.search}`);
+    const rest = url.pathname.replace(/^.*\/packages/u, "");
+    if (rest === "") return answer(DEMO_PACKAGES);
+    if (rest === "/catalogues") return answer({ catalogues: DEMO_CATALOGUES, fetched: at(12, 10) });
+    if (rest === "/updates/search") return answer(DEMO_UPDATES);
+    if (rest === "/updates/daily") return answer({ daily: true });
+    if (rest === "/sources") return answer(DEMO_SOURCES);
+    if (rest === "/history") return answer(DEMO_HISTORY);
+    if (rest === "/plan") {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { kind?: string };
+      return answer(body.kind === "remove" ? DEMO_REMOVE_PLAN : DEMO_PLAN);
+    }
+    if (rest === "/plan/upload") return answer({ error: "This file is not a package." }, 422);
+    if (rest === "/run") return answer(DEMO_RESULT);
+    if (rest.startsWith("/item/weather")) return answer(DEMO_ITEM);
+    if (rest.startsWith("/item/"))
+      return answer({ installed: null, history: [], state: null, data: [] });
+    return answer({ error: "not-found" }, 404);
+  };
+}
