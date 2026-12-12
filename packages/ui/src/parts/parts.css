@@ -765,3 +765,62 @@ a.ba-sidenav__part[aria-current] {
     min-height: 44px;
   }
 }
+
+/* SaveBar: sticks to the bottom of a form; "… delete" left, state in the middle, buttons right. */
+.ba-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--ba-layer-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 24px;
+  padding: 12px 0;
+  background: var(--ba-surface);
+  border-top: 1px solid var(--ba-line);
+}
+
+.ba-savebar__remove {
+  flex: none;
+}
+
+.ba-savebar__status {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ba-muted);
+  font-size: 0.9em;
+}
+
+.ba-savebar__status--bad {
+  color: var(--ba-bad);
+}
+
+.ba-savebar__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.ba-savebar__discard {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .ba-savebar__status:empty {
+    display: none;
+  }
+
+  .ba-savebar__buttons {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+  }
+
+  .ba-savebar__buttons > .ba-button {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+  }
+}
