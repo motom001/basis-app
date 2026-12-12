@@ -264,3 +264,72 @@
 .ba-wb-accepted > ul {
   margin-top: 8px;
 }
+
+/* Customise Workbench (#52). */
+.ba-wb-hidden {
+  margin: 0;
+  color: var(--ba-muted);
+  font-size: 0.9em;
+}
+
+.ba-wb-hidden a {
+  color: var(--ba-accent);
+}
+
+.ba-wb-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-wb-fieldset legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.ba-wb-choice {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.ba-wb-customise__group {
+  margin: 16px 0;
+}
+
+.ba-wb-customise__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-wb-customise__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-wb-customise__name {
+  flex: 1 1 18rem;
+}
+
+.ba-wb-customise__switches {
+  display: flex;
+  gap: 16px;
+  white-space: nowrap;
+}
+
+.ba-wb-hidden .ba-button {
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  white-space: normal;
+}
