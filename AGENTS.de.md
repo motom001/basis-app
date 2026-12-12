@@ -14,6 +14,7 @@ Diese Regeln gelten in jedem Repository der Familie. Jede App verweist aus ihrer
 - Commit-Nachrichten folgen **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:` …); Versionen und Änderungslisten entstehen daraus.
 - **Squash-Merge** mit einer eigens geschriebenen Nachricht: kurze Zusammenfassung, genau **eine** `Co-Authored-By`-Zeile ganz unten, keine aneinandergehängten Einzel-Commits, keine doppelten Co-Autor-Zeilen.
 - Pull Requests der Entwicklung (Claude) **dürfen nach grüner CI gemergt werden**, wenn diese Regeln erfüllt sind.
+- **Branch-Namen** beginnen mit der Nummer oder den Nummern der Issues, die sie bearbeiten, dann ein paar Wörter: `50-workbench-frame`, `33-34-backup-recycle-bin`. Ein Branch ohne Issue nennt sein Thema (`docs-branch-names`). Keine erzeugten Namen wie `claude/project-thread-…`.
 - Ein Pull Request ist ein **Entwurf**, solange noch gepusht wird; fertig wird er als bereit markiert. Kleine Änderungen zum selben Thema kommen in einen Pull Request.
 - Pull Requests, die eine Oberfläche ändern, zeigen Bildschirmfotos mit Demodaten.
 
