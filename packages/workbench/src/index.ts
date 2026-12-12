@@ -48,3 +48,18 @@ export {
 export { useNarrow } from "./web/narrow.js";
 export type { FrameAnswer } from "./server/handler.js";
 export type { Counts } from "./server/counts.js";
+export { HealthPage, type HealthPageProps } from "./health/HealthPage.js";
+export {
+  sustainedHigh,
+  toBytes,
+  checkStorageSettings,
+  STORAGE_DEFAULT,
+  type HealthAnswer,
+  type LoadState,
+  type Sample,
+  type StorageState,
+  type StorageSettings,
+  type FolderState,
+  type WorkerState,
+  type SlowQuery,
+} from "./health/health.js";

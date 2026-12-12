@@ -1,3 +1,4 @@
+import { healthDe } from "../health/texts.js";
 import type { en } from "./en.js";
 
 /** Die Texte der Werkbank auf Deutsch; jeder Schlüssel aus `en.ts`. */
@@ -33,4 +34,5 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.phone.to-list": "Zur Liste",
   "workbench.phone.on-the-go": "Für unterwegs",
   "workbench.phone.easier-here": "Am Rechner oder Tablet bequemer.",
+  ...healthDe,
 };

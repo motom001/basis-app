@@ -1,3 +1,5 @@
+import { healthEn } from "../health/texts.js";
+
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
 export const en = {
   "workbench.name": "Workbench",
@@ -31,4 +33,5 @@ export const en = {
   "workbench.phone.to-list": "To the list",
   "workbench.phone.on-the-go": "On the go",
   "workbench.phone.easier-here": "Easier on a computer or tablet.",
+  ...healthEn,
 } as const;
