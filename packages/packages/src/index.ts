@@ -106,3 +106,13 @@ export { checkArchive, ArchiveError, type CheckedPackage } from "./manager/archi
 export type * from "./manager/types.js";
 export type { Blobs, ContentChange, PackageRef } from "./ports.js";
 export { memoryBlobs } from "./memory.js";
+export {
+  PackageUpdates,
+  updatesFor,
+  UPDATE_SETTINGS_KEY,
+  UPDATES_FOUND_KEY,
+  DAY_MS,
+  type UpdateSettings,
+  type UpdateSearch,
+  type UpdatesOptions,
+} from "./manager/updates.js";
