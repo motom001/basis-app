@@ -141,4 +141,19 @@ export const MIGRATIONS: readonly string[] = [
      last_used_at INTEGER
    ) STRICT;
    CREATE INDEX api_keys_account ON api_keys (account_id);`,
+  // 10: passkeys (#44); only public keys, an entry goes when its account goes
+  `CREATE TABLE passkeys (
+     id TEXT PRIMARY KEY,
+     account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     credential_id TEXT NOT NULL UNIQUE,
+     public_key TEXT NOT NULL,
+     counter INTEGER NOT NULL,
+     name TEXT NOT NULL,
+     rp_id TEXT NOT NULL,
+     transports TEXT NOT NULL,
+     multi_device INTEGER NOT NULL,
+     created_at INTEGER NOT NULL,
+     last_used_at INTEGER
+   ) STRICT;
+   CREATE INDEX passkeys_account ON passkeys (account_id, created_at);`,
 ];

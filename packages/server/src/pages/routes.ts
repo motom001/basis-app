@@ -15,6 +15,7 @@ import { MIN_LENGTH } from "../signin/password-policy.js";
 import type { Account, Session } from "../store/types.js";
 import { ASSETS, PAGES_CSS, type Safe, button, html, layout, notice } from "./html.js";
 import { type Locale, type TextKey, pickLocale, text } from "./texts.js";
+import { text as passkeyText } from "../passkeys/texts.js";
 
 /**
  * The server's own pages (#28, #23, #24): sign-in with password and second factor, sign-out, the consent page
@@ -49,6 +50,8 @@ export interface PageOptions {
   links?: PasswordLinks;
   /** Where to go after sign-in when nothing else was asked for. Default `/`. */
   home?: string;
+  /** Offer passkeys (#44) on the sign-in, code and confirm pages; the app serves `passkeyRoutes` too. */
+  passkeys?: boolean;
 }
 
 const COOKIE = "bas_session";
@@ -172,6 +175,10 @@ export function pageRoutes(
   const show = (status: number, locale: Locale, title: TextKey, body: Safe, headers = {}) =>
     page(status, layout(locale, t(locale, title), site, body), headers);
 
+  const passkeyLink = (locale: Locale, href: string, key: "signin.button" | "fresh.button") =>
+    options.passkeys
+      ? html`<p><a href="${href}">${passkeyText(locale, key, { app: site })}</a></p>`
+      : "";
   const signInForm = (locale: Locale, next: string, message?: Safe) =>
     html`<h1>${t(locale, "signin.title")}</h1>
       <p class="bas-muted">${t(locale, "signin.lead", { app: site })}</p>
@@ -194,7 +201,8 @@ export function pageRoutes(
             required
         /></label>
         <div class="ba-button-row">${button(t(locale, "signin.submit"), "primary")}</div>
-      </form>`;
+      </form>
+      ${passkeyLink(locale, `/signin/passkey?next=${encodeURIComponent(next)}`, "signin.button")}`;
 
   const codeForm = (locale: Locale, pending: string, next: string, message?: Safe) =>
     html`<h1>${t(locale, "signin.code.title")}</h1>
@@ -212,7 +220,16 @@ export function pageRoutes(
             autofocus
         /></label>
         <div class="ba-button-row">${button(t(locale, "signin.code.submit"), "primary")}</div>
-      </form>`;
+      </form>
+      ${
+        options.passkeys
+          ? html`<form method="post" action="/signin/passkey/second">
+              <input type="hidden" name="pending" value="${pending}" />
+              <input type="hidden" name="next" value="${next}" />
+              ${button(passkeyText(locale, "second.offer", { app: site }))}
+            </form>`
+          : ""
+      }`;
 
   const freshForm = (locale: Locale, next: string, needsCode: boolean, message?: Safe) =>
     html`<h1>${t(locale, "fresh.title")}</h1>
@@ -239,7 +256,8 @@ export function pageRoutes(
             : ""
         }
         <div class="ba-button-row">${button(t(locale, "fresh.submit"), "primary")}</div>
-      </form>`;
+      </form>
+      ${passkeyLink(locale, `/signin/passkey/fresh?next=${encodeURIComponent(next)}`, "fresh.button")}`;
 
   /** Runs a sign-in step and answers with the next page or the redirect with the cookie. */
   const step = async (
@@ -686,4 +704,12 @@ export function pageRoutes(
       app === undefined ? undefined : notice("good", t(locale, "apps.done", { app })),
     );
   };
+}
+
+/**
+ * The `Set-Cookie` value for a new session (#44): for sign-ins that other routes finish, such as the passkey
+ * routes. Same name and flags as the sign-in page's cookie.
+ */
+export function sessionCookieFor(info: RequestInfo, token: string): string {
+  return sessionCookie(info, token, 30 * 24 * 3600);
 }
