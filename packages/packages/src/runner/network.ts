@@ -1,0 +1,392 @@
+/**
+ * Network of packages: only to addresses named in the manifest (HTTPS, public addresses) and to service addresses
+ * the admin confirmed (HTTP or HTTPS, may be in the home network). No credentials in the address, no redirects,
+ * size and time limits, answers piece by piece. Only the host goes to the log, never path, query or contents.
+ * From Ablago (motom001/dms), path server/src/laeufer/prozess.ts (netz, netzWeiter, netzZiel, netzSammler).
+ */
+import { isIP } from "node:net";
+import {
+  AddressBlocked,
+  addressAllowed,
+  checkingLookup,
+  dnsAll,
+  type Resolve,
+} from "./addresses.js";
+import type { HostAnswer } from "./worker.js";
+
+const MB = 1048576;
+/** Largest answer of one network call. */
+export const NET_MAX = 10 * MB;
+/** From this body size on, an upload may take as long as the whole call. */
+export const NET_LONG_FROM = MB;
+/** Time for one network call, or for each piece of a streamed answer. */
+export const NET_MS = 30_000;
+
+/** What a package may reach: from its manifest, and the service addresses the admin confirmed. */
+export interface NetworkGrant {
+  manifest: readonly string[];
+  confirmed?: readonly string[];
+}
+
+/** One line of the network log of a call: method, host, status, counts and bytes; nothing else. */
+export interface NetLogEntry {
+  from: string;
+  until: string;
+  method: string;
+  host: string;
+  status: number | null;
+  count: number;
+  sent: number;
+  received: number;
+  refused?: true;
+}
+
+const fail = (status: number, text: string): HostAnswer => ({
+  status,
+  body: new TextEncoder().encode(text),
+});
+
+/** Host of an address for the log, without path, query and credentials. */
+export function netHost(url: string): string {
+  try {
+    return new URL(url).host || "?";
+  } catch {
+    return "?";
+  }
+}
+
+/** Method of a network call (default GET): only `^[A-Z]{1,10}$` after upper-casing, else null (refused). */
+export function netMethod(m: unknown): string | null {
+  const x = m === undefined || m === null ? "GET" : typeof m === "string" ? m.toUpperCase() : "";
+  return /^[A-Z]{1,10}$/.test(x) ? x : null;
+}
+
+/** Is url under the address e: same origin, same path or below? */
+function under(u: URL, e: string): boolean {
+  let x: URL;
+  try {
+    x = new URL(e);
+  } catch {
+    return false;
+  }
+  return (
+    x.origin === u.origin &&
+    (u.pathname === x.pathname ||
+      u.pathname.startsWith(x.pathname.endsWith("/") ? x.pathname : `${x.pathname}/`) ||
+      x.pathname === "/")
+  );
+}
+
+/**
+ * What the address is allowed for: `confirmed` (a service address the admin entered; may be in the home network),
+ * `manifest` (only from the manifest: public addresses only, checked on connect), or null (not allowed).
+ */
+export function netTarget(url: string, grant: NetworkGrant): "confirmed" | "manifest" | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.username || u.password) return null;
+  // Encoded slashes: `/v1/..%2Fadmin` lies under `/v1/` for this check, but a service that decodes `%2F` before
+  // resolving the path lands at `/admin`. No package needs such paths.
+  if (/%2f|%5c/i.test(u.pathname)) return null;
+  if (
+    (u.protocol === "https:" || u.protocol === "http:") &&
+    (grant.confirmed ?? []).some((e) => under(u, e))
+  )
+    return "confirmed";
+  if (u.protocol === "https:" && grant.manifest.some((e) => under(u, e))) return "manifest";
+  return null;
+}
+
+/** Collects the network calls of one call: same method, host, status and refusal add up. */
+export function netLog(now: () => string = () => new Date().toISOString()) {
+  const m = new Map<string, NetLogEntry>();
+  return {
+    add(x: {
+      method: string;
+      url: string;
+      status: number | null;
+      sent: number;
+      received: number;
+      refused?: boolean;
+    }) {
+      const host = netHost(x.url);
+      const method = /^[A-Z]{1,10}$/.test(x.method) ? x.method : "?";
+      const k = `${method}|${host}|${x.status}|${x.refused ? 1 : 0}`;
+      const t = now();
+      let e = m.get(k);
+      if (!e) {
+        e = {
+          from: t,
+          until: t,
+          method,
+          host,
+          status: x.status,
+          count: 0,
+          sent: 0,
+          received: 0,
+          ...(x.refused ? { refused: true as const } : {}),
+        };
+        m.set(k, e);
+      }
+      e.count++;
+      e.sent += x.sent;
+      e.received += x.received;
+      e.until = t;
+      return e;
+    },
+    list: () => [...m.values()],
+  };
+}
+export type NetLog = ReturnType<typeof netLog>;
+
+/* ---------- Checked connections ---------- */
+
+type AgentClass = new (o: unknown) => unknown;
+const DISPATCHER_KEY = /^undici\.globalDispatcher\.(\d+)$/;
+
+/**
+ * The `Agent` class of the undici built into Node, taken from the global dispatcher (no dependency). Its key
+ * changes with the undici version; the highest one holding an `Agent` is taken. None found: null, and the network
+ * stays closed rather than open without a check.
+ */
+function agentClass(): AgentClass | null {
+  const g = globalThis as unknown as Record<symbol, { constructor?: unknown } | undefined>;
+  const candidates = Object.getOwnPropertySymbols(g)
+    .map((s) => ({ s, n: Number(DISPATCHER_KEY.exec(s.description ?? "")?.[1] ?? Number.NaN) }))
+    .filter((k) => Number.isFinite(k.n))
+    .sort((x, y) => y.n - x.n);
+  for (const { s } of candidates) {
+    const k = g[s]?.constructor;
+    if (typeof k === "function" && k.name === "Agent") return k as AgentClass;
+  }
+  return null;
+}
+
+const dispatchers = new Map<string, unknown>();
+
+/** A dispatcher whose lookup checks every address on connect; null if Node offers none. */
+export async function checkedDispatcher(
+  home: boolean,
+  resolve: Resolve = dnsAll,
+): Promise<unknown> {
+  const key = String(home);
+  if (resolve === dnsAll && dispatchers.has(key)) return dispatchers.get(key);
+  // The global dispatcher appears with the first fetch.
+  if (!agentClass()) await fetch("data:,").catch(() => undefined);
+  const Agent = agentClass();
+  if (!Agent) return null;
+  const d = new Agent({ connect: { lookup: checkingLookup(home, resolve) } });
+  if (resolve === dnsAll) dispatchers.set(key, d);
+  return d;
+}
+
+/** An IP right in the host has nothing to resolve; it is checked here. */
+export function hostIpBlocked(url: string, home: boolean): boolean {
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
+  return isIP(host) !== 0 && !addressAllowed(host, home);
+}
+
+/** Reads an answer up to `max` bytes, piece by piece; too large: null, and the connection is aborted. */
+export async function readLimited(
+  r: Response,
+  max: number,
+  abort: () => void,
+  piece?: (b: Uint8Array) => void,
+): Promise<Uint8Array | null> {
+  const length = Number(r.headers.get("content-length"));
+  if (Number.isFinite(length) && length > max) {
+    abort();
+    return null;
+  }
+  if (!r.body) return new Uint8Array(0);
+  const reader = r.body.getReader();
+  const pieces: Uint8Array[] = [];
+  let read = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    read += value.length;
+    if (read > max) {
+      abort();
+      return null;
+    }
+    piece?.(value);
+    pieces.push(value);
+  }
+  const out = new Uint8Array(read);
+  let at = 0;
+  for (const p of pieces) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
+/* ---------- Network calls of one package call ---------- */
+
+interface Stream {
+  reader: ReadableStreamDefaultReader<Uint8Array>;
+  read: number;
+  end: AbortController;
+  entry: NetLogEntry;
+}
+
+export interface NetworkOptions {
+  grant: NetworkGrant;
+  /** Paused packages get no network at all (a second safeguard). */
+  paused?: boolean;
+  /** Time of the whole call, for streamed answers and large uploads. */
+  callMs: number;
+  log?: NetLog;
+  /** For tests: fetch and name resolution. */
+  fetch?: typeof globalThis.fetch;
+  resolve?: Resolve;
+}
+
+/**
+ * The network of one package call: `net` (whole answer or opened as a stream) and `next` (next piece).
+ * Error statuses for the module: -1 bad request, -2 refused, -3 too large, -4 network error.
+ */
+export function packageNetwork(o: NetworkOptions) {
+  const log = o.log ?? netLog();
+  const doFetch = o.fetch ?? globalThis.fetch;
+  let stream: Stream | null = null;
+
+  const refused = (method: string, url: string, why: string) => {
+    log.add({ method, url, status: null, sent: 0, received: 0, refused: true });
+    return fail(-2, why);
+  };
+
+  async function net(
+    json: string,
+    body: Uint8Array | undefined,
+    streamed: boolean,
+  ): Promise<HostAnswer> {
+    let a: {
+      method?: unknown;
+      methode?: unknown;
+      url?: unknown;
+      headers?: unknown;
+      kopf?: unknown;
+    };
+    try {
+      a = JSON.parse(json) as typeof a;
+    } catch {
+      return fail(-1, "request is not JSON");
+    }
+    const url = String(a.url ?? "");
+    // Ablago's packages write methode and kopf.
+    const method = netMethod(a.method ?? a.methode);
+    const sent = body?.length ?? 0;
+    if (!method) return refused("?", url, "method not allowed");
+    const target = o.paused ? null : netTarget(url, o.grant);
+    if (!target)
+      return refused(
+        method,
+        url,
+        `network refused: ${netHost(url)} is neither in the manifest nor confirmed`,
+      );
+    const home = target === "confirmed";
+    const dispatcher = hostIpBlocked(url, home) ? null : await checkedDispatcher(home, o.resolve);
+    if (!dispatcher)
+      return refused(method, url, `network refused: ${netHost(url)} is not a public address`);
+    const headers: Record<string, string> = {};
+    const given = a.headers ?? a.kopf;
+    if (given && typeof given === "object")
+      for (const [k, v] of Object.entries(given as Record<string, unknown>))
+        if (!/^(host|cookie|content-length|transfer-encoding|connection)$/i.test(k))
+          headers[k] = String(v);
+    const end = new AbortController();
+    const clock = setTimeout(
+      () => end.abort(new Error("time limit reached")),
+      streamed || sent > NET_LONG_FROM ? o.callMs : NET_MS,
+    );
+    clock.unref?.();
+    if (stream) {
+      stream.end.abort();
+      stream = null;
+    }
+    let r: Response;
+    try {
+      r = await doFetch(url, {
+        method,
+        headers,
+        ...(body && body.length ? { body: body as Uint8Array<ArrayBuffer> } : {}),
+        redirect: "manual",
+        signal: end.signal,
+        dispatcher,
+      } as RequestInit);
+    } catch (e) {
+      clearTimeout(clock);
+      if ((e as { cause?: unknown }).cause instanceof AddressBlocked)
+        return refused(method, url, `network refused: ${netHost(url)} is not a public address`);
+      log.add({ method, url, status: null, sent, received: 0 });
+      return fail(-4, `network error: ${(e as Error).message}`);
+    }
+    const entry = log.add({ method, url, status: r.status, sent, received: 0 });
+    if (streamed && r.body) {
+      stream = { reader: r.body.getReader(), read: 0, end, entry };
+      return { status: r.status, body: new Uint8Array(0) };
+    }
+    try {
+      const buf = await readLimited(
+        r,
+        NET_MAX,
+        () => end.abort(),
+        (b) => (entry.received += b.length),
+      );
+      clearTimeout(clock);
+      return buf ? { status: r.status, body: buf } : fail(-3, "answer too large");
+    } catch (e) {
+      clearTimeout(clock);
+      return fail(-4, `network error: ${(e as Error).message}`);
+    }
+  }
+
+  async function next(): Promise<HostAnswer> {
+    const s = stream;
+    if (!s) return fail(-1, "no answer opened; call net_stream first");
+    let clock: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const r = await Promise.race([
+        s.reader.read(),
+        new Promise<never>((_, no) => {
+          clock = setTimeout(() => no(new Error(`no piece within ${NET_MS / 1000} s`)), NET_MS);
+        }),
+      ]);
+      if (r.done) {
+        stream = null;
+        return { status: 0, body: new Uint8Array(0) };
+      }
+      s.read += r.value.length;
+      s.entry.received += r.value.length;
+      if (s.read > NET_MAX) {
+        s.end.abort();
+        stream = null;
+        return fail(-3, "answer too large");
+      }
+      return { status: 200, body: r.value };
+    } catch (e) {
+      s.end.abort();
+      stream = null;
+      return fail(-4, `network error: ${(e as Error).message}`);
+    } finally {
+      clearTimeout(clock);
+    }
+  }
+
+  return {
+    net,
+    next,
+    log,
+    /** Ends an open stream at the end of the call. */
+    close() {
+      stream?.end.abort();
+      stream = null;
+    },
+  };
+}
