@@ -1,0 +1,195 @@
+# `@basis-app/server` in deine App einbauen
+
+`@basis-app/server` gibt einer App Konten, Anmeldung mit zweitem Faktor, Sitzungen, Anmeldeschutz, einen OAuth-2.1-Server für MCP-Connectoren wie Claude, Rechte pro Person und Werkzeug, Bestätigung vor Änderungen und ein Protokoll, wer was getan hat. Das Paket hängt an keinem Framework: Handler nehmen einen Web-`Request` und geben eine `Response` zurück. Die Entscheidungen dahinter stehen in [ADR 0001](../adr/0001-server-technology.de.md).
+
+[English](server.md) · Lauffähiges Beispiel: [`examples/demo`](../../examples/demo)
+
+Alle Namen und Adressen unten sind ausgedacht.
+
+## 1. Installieren
+
+```sh
+npm install @basis-app/server @basis-app/ui
+```
+
+Ab Node 22.13. Argon2id nutzt ab Node 24.7 das eingebaute `crypto.argon2`, sonst das optionale `@node-rs/argon2`.
+
+## 2. Speicher und Server-Schlüssel
+
+```ts
+import { loadServerKey, sqliteStore } from "@basis-app/server";
+
+const store = sqliteStore({ path: "/data/app.db" }); // eine Datei, Migrationen laufen beim Öffnen
+const key = loadServerKey("/data/server.key"); // beim ersten Start angelegt, Rechte 0600
+```
+
+`memoryStore()` ist für Tests. Der Server-Schlüssel verschlüsselt Geheimnisse, die der Server wieder lesen muss (TOTP-Geheimnisse). Sichere den Schlüssel zusammen mit der Datenbank, sonst sind diese Geheimnisse verloren.
+
+## 3. Dienste
+
+```ts
+import {
+  Accounts,
+  AuditLog,
+  OAuthServer,
+  PasswordSignIn,
+  SecondFactor,
+  Sessions,
+  SignInFlow,
+  SignInGuard,
+} from "@basis-app/server";
+
+const clock = Date.now;
+const log = new AuditLog(store, clock);
+const accounts = new Accounts(store, log, clock);
+const password = new PasswordSignIn(store, log, clock);
+const sessions = new Sessions(store, log, clock);
+const secondFactor = new SecondFactor(store, log, clock, key, "Demo-Vorrat");
+const flow = new SignInFlow(
+  store,
+  log,
+  clock,
+  password,
+  secondFactor,
+  sessions,
+  new SignInGuard(store, log, clock),
+);
+const oauth = new OAuthServer(store, log, { issuer: "https://vorrat.example.org" });
+
+// Gesperrte oder gelöschte Konten verlieren sofort ihre Sitzungen und Verbindungen.
+accounts.onAccessEnded((id) => sessions.endAccount(id));
+accounts.onAccessEnded((id) => oauth.endAccount(id));
+```
+
+`issuer` ist die öffentliche Adresse, die Personen und KI-Apps verwenden. Das erste Admin-Konto legst du mit dem System-Akteur an:
+
+```ts
+const system = { account: null, via: "system", viaId: null } as const;
+const admin = await accounts.create(system, {
+  email: "admin@example.org",
+  name: "Admin Demo",
+  role: "admin",
+});
+await password.setPassword(system, admin.id, "ein langes ausgedachtes Passwort");
+```
+
+## 4. Routen einhängen
+
+```ts
+import { chain, oauthRoutes, pageRoutes } from "@basis-app/server";
+
+const handler = chain(
+  oauthRoutes(oauth), // /.well-known/oauth-*, /oauth/register, /authorize, /token, /revoke
+  pageRoutes({ site: "Demo-Vorrat", flow, sessions, oauth }), // /signin, /oauth/consent, /account/apps
+  deineRouten,
+);
+```
+
+**Reines `node:http`:**
+
+```ts
+import { createServer } from "node:http";
+import { nodeListener, parseTrust } from "@basis-app/server";
+
+const { trust, error } = parseTrust(process.env.TRUST_PROXY); // ohne Wert: "auto"
+if (error) console.warn(error);
+createServer(nodeListener(handler, { trust })).listen(3000);
+```
+
+**Fastify:** antworten, bevor Fastify den Body liest, und den Rest Fastify überlassen.
+
+```ts
+import Fastify from "fastify";
+import { fromNode, parseTrust, toNode } from "@basis-app/server";
+
+const app = Fastify();
+const { trust } = parseTrust(process.env.TRUST_PROXY);
+app.addHook("onRequest", async (request, reply) => {
+  const { request: req, info } = fromNode(request.raw, { trust });
+  const res = await handler(req, info);
+  if (res) {
+    reply.hijack();
+    await toNode(res, reply.raw);
+  }
+});
+```
+
+`TRUST_PROXY` legt fest, wessen `X-Forwarded-For` der Server glaubt: `auto` (private Netze, nie das Gateway des eigenen Docker-Netzes), `false`, `true` oder eine Liste wie `172.18.0.0/16`. Die Client-Adresse nutzen Anmeldeschutz, Sitzungen und Protokoll.
+
+In deinen eigenen Routen liefert `sessionOf(sessions, req, info)` die angemeldete Person und einen `actor` für die Dienste.
+
+## 5. Einen MCP-Endpunkt schützen
+
+```ts
+import { bearerOf, insufficientScope, unauthorized } from "@basis-app/server";
+
+const mcp = async (req: Request) => {
+  if (new URL(req.url).pathname !== "/mcp") return null;
+  const access = await oauth.authenticate(bearerOf(req));
+  if (!access) return unauthorized(oauth, bearerOf(req) !== null); // 401 mit resource_metadata
+  if (!access.scopes.length) return insufficientScope(oauth, ["mcp:read"]);
+  // access.account, access.scopes, access.actor (via "connection")
+  return deinMcpServer(req, access);
+};
+```
+
+Die Demo nutzt das offizielle MCP-TypeScript-SDK mit `WebStandardStreamableHTTPServerTransport`, einen Server je Anfrage.
+
+Admins können eine App auch mit fester Client-ID und festem Secret einrichten (`oauth.createFixedClient`), die Rücksprungadressen begrenzen (`oauth.setAllowedRedirects`) und Client-ID-Metadaten-Dokumente erlauben (`metadataDocuments: true`).
+
+## 6. Werkzeuge mit Rechten anmelden
+
+```ts
+import { Confirmations, Rights } from "@basis-app/server";
+
+const rights = new Rights(store, log, clock, {
+  tools: [
+    { name: "pantry.list", title: { en: "See the pantry", de: "Vorrat ansehen" }, kind: "read" },
+    {
+      name: "pantry.add",
+      title: { en: "Add to the pantry", de: "Vorrat ergänzen" },
+      kind: "write",
+      level: "confirm",
+    },
+  ],
+});
+```
+
+Die Stufen sind `none`, `read`, `confirm` (schreiben erst nach Bestätigung) und `write`. Admins setzen sie pro Rolle (`rights.setForRole`) und pro Person (`rights.setForPerson`). `rights.authorize({ account, tool, through })` antwortet `allow`, `confirm` oder `deny`; `through` ist `{ scopes }` für eine Verbindung und `null` für eine Person im Browser. Eine Verbindung bekommt nie mehr als ihre Scopes und nie Admin-Rechte.
+
+## 7. Bestätigung vor einer Änderung
+
+```ts
+const confirmations = new Confirmations(store, log, clock, rights);
+
+const result = await confirmations.run({
+  actor: access.actor,
+  tool: "pantry.add",
+  through: { scopes: access.scopes },
+  args: { item, amount },
+  token: confirmation ?? null,
+  preview: async () => `Würde ${amount} × ${item} hinzufügen.`,
+  run: async () => zumVorratHinzufuegen(item, amount),
+});
+// "preview": result.preview zeigen, die Person fragen, mit result.token erneut aufrufen
+// "done": die Änderung lief; "denied": Rechte oder Token passten nicht
+```
+
+Das Token gilt einmal, fünf Minuten lang, nur für dieselbe Person, Verbindung, dasselbe Werkzeug und dieselben Argumente.
+
+## 8. Das Protokoll
+
+Jeder Dienst schreibt ins Protokoll: Anmeldungen, Kontoänderungen, Rechte, OAuth-Verbindungen, Werkzeugaufrufe mit `previewed` und `confirmed`. Die Einträge sind per Hash verkettet; `log.verify()` findet einen veränderten Eintrag. Admins lesen alles, alle anderen nur ihre eigenen Einträge: `log.read(account, { action: "tool.call" })`. Schreib nie Geheimnisse in `details`.
+
+## 9. Notfallzugang
+
+Wenn sich kein Admin mehr anmelden kann, öffnet sich der Zugang nur lokal: per Befehl im Container oder mit einer Datei `RESCUE` im Datenordner (ADR 0001, Entscheidung 9). Das kommt mit #18.
+
+## 10. In claude.ai verbinden
+
+1. Die App hinter https betreiben (zum Testen `cloudflared tunnel --url http://localhost:3000`) und `issuer` auf diese Adresse setzen.
+2. In claude.ai: **Einstellungen → Connectoren → Eigenen Connector hinzufügen**, Adresse `https://…/mcp`.
+3. Claude meldet sich selbst an, öffnet die Anmeldeseite und dann die Einwilligungsseite. Nach „Erlauben" hat Claude ein Token für diese Person.
+4. Personen sehen und trennen ihre Apps unter `/account/apps`.
+
+Schritt für Schritt mit der Demo: [`examples/demo/README.de.md`](../../examples/demo/README.de.md).

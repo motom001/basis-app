@@ -39,6 +39,6 @@ All pointers and lengths are `i32` into the imported memory. Requests that retur
 | `store_read(key_ptr, key_len)`                        | `speicher_lesen`     | length of the stored value, or -1                                           |
 | `store_write(key_ptr, key_len, value_ptr, value_len)` | `speicher_schreiben` | 0, or -1                                                                    |
 
-The JSON of `net` is `{"url": "...", "method": "GET", "headers": {...}}`. The JSON of `api` is `{"method": "GET", "path": "/api/...", "body": ...}`; the app decides which paths exist.
+The JSON of `net` is `{"url": "...", "method": "GET", "headers": {...}}` (Ablago: `methode`, `kopf`). The JSON of `api` is `{"method": "GET", "path": "/...", "body": ..., "type": "..."}` (Ablago: `methode`, `pfad`, `typ`); the app decides which paths exist. `store_*` keep at most 1,000 keys of up to 200 characters, each value up to 1 MB.
 
 Which events and actions there are is up to the app; the runner knows none of them.
