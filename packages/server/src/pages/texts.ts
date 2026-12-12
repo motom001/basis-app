@@ -53,6 +53,7 @@ const en = {
   "apps.never": "not used yet",
   "apps.disconnect": "Disconnect",
   "apps.done": "{app} is disconnected.",
+  "apps.account": "My account",
   "rescue.title": "Emergency access",
   "rescue.lead-new":
     "Set a password for the new admin account {email}. Then sign in with this address.",
@@ -158,6 +159,7 @@ const de: Record<TextKey, string> = {
   "apps.never": "noch nicht genutzt",
   "apps.disconnect": "Trennen",
   "apps.done": "{app} ist getrennt.",
+  "apps.account": "Mein Konto",
   "rescue.title": "Notfallzugang",
   "rescue.lead-new":
     "Lege ein Passwort für das neue Admin-Konto {email} fest. Danach meldest du dich mit dieser Adresse an.",

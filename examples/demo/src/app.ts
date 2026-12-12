@@ -7,6 +7,7 @@ import {
   type Handler,
   OAuthServer,
   type OAuthAccess,
+  PasswordLinks,
   PasswordSignIn,
   Rescue,
   Rights,
@@ -52,6 +53,7 @@ export interface Demo {
   log: AuditLog;
   /** Only with `rescueFile`. */
   rescue: Rescue | undefined;
+  links: PasswordLinks;
 }
 
 export function createDemo(options: {
@@ -94,6 +96,9 @@ export function createDemo(options: {
         publicUrl: issuer,
       })
     : undefined;
+
+  // No mail in the demo: an admin passes invitation and password links on by hand.
+  const links = new PasswordLinks({ store, log, clock, passwords: password, publicUrl: issuer });
 
   const rights = new Rights(store, log, clock, {
     tools: [
@@ -224,7 +229,7 @@ export function createDemo(options: {
     if (new URL(req.url).pathname !== "/") return null;
     const me = await sessionOf(sessions, req, info);
     if (!me) return new Response(null, { status: 303, headers: { Location: "/signin" } });
-    return new Response(null, { status: 303, headers: { Location: "/account/apps" } });
+    return new Response(null, { status: 303, headers: { Location: "/account" } });
   };
 
   return {
@@ -236,7 +241,10 @@ export function createDemo(options: {
         flow,
         sessions,
         oauth,
-        home: "/account/apps",
+        links,
+        home: "/account",
+        account: { accounts, passwords: password, secondFactor },
+        brand: { accent: "#2f6f4f" },
         ...(rescue ? { rescue } : {}),
       }),
       home,
@@ -247,5 +255,6 @@ export function createDemo(options: {
     rights,
     log,
     rescue,
+    links,
   };
 }
