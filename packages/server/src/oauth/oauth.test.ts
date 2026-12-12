@@ -1,3 +1,4 @@
+import { NotFresh } from "../errors.js";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -235,6 +236,25 @@ describe.each(stores)("%s store: OAuth for MCP", (_name, open) => {
       expect.arrayContaining(["oauth.register", "oauth.consent", "oauth.connect"]),
     );
     expect(JSON.stringify(await store.log.query({}))).not.toContain(tokens.access_token);
+  });
+
+  it("asks for a fresh sign-in when the app says prompt=login (#42)", async () => {
+    const { body } = await register();
+    const { challenge } = pkce();
+    const q = new URLSearchParams({
+      response_type: "code",
+      client_id: String(body.client_id),
+      redirect_uri: CLAUDE_CALLBACK,
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+      scope: "mcp:read",
+      prompt: "login",
+    });
+    const page = new URL((await get(`/oauth/authorize?${q}`))!.headers.get("location")!);
+    const id = page.searchParams.get("request")!;
+    const stale: Actor = { account: ada, via: "session", viaId: "s1" };
+    await expect(oauth.decide(stale, id, { allow: true })).rejects.toBeInstanceOf(NotFresh);
+    expect(await oauth.decide(as(ada), id, { allow: true })).toContain("code=");
   });
 
   it("never gives more than the person may", async () => {

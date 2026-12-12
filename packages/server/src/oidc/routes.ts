@@ -70,7 +70,8 @@ function redirect(location: string, cookies: string[] = []): Response {
  * The routes of the provider sign-in, on Web `Request` → `Response` (ADR 0001); undefined for requests that are
  * not its own.
  *
- * - `GET  /signin/provider?next=/path`: start, redirects to the provider
+ * - `GET  /signin/provider?next=/path`: start, redirects to the provider; with `&fresh=1` the provider must ask
+ *   again (fresh sign-in, #42), and the new session replaces the request's session
  * - `GET  /signin/provider/callback`: back from the provider; session cookie and redirect, or a page with a
  *   fixed sentence
  * - `POST /signin/provider/signout`: signs out, and at the provider when switched on
@@ -120,7 +121,9 @@ export function oidcRoutes(
     if (path === START_PATH) {
       if (method !== "GET") return undefined;
       try {
-        const s = await oidc.start(redirectUri, localPath(url.searchParams.get("next")));
+        const s = await oidc.start(redirectUri, localPath(url.searchParams.get("next")), {
+          reauth: url.searchParams.get("fresh") === "1",
+        });
         return redirect(s.url, [cookie(BINDING_COOKIE, s.binding, START_PATH, 600, https)]);
       } catch (e) {
         if (!(e instanceof OidcError)) throw e;
@@ -137,6 +140,11 @@ export function oidcRoutes(
           address: info?.address ?? "unknown",
           userAgent: request.headers.get("user-agent") ?? "",
         });
+        // A fresh sign-in starts a new (fresh) session: the one it replaces ends.
+        if (r.reauth && options.session && options.signOut) {
+          const old = await options.session(request);
+          if (old && old.id !== r.session.id) await options.signOut(old);
+        }
         return redirect(r.next, [
           clear,
           sessionCookie(r.token, maxAge),

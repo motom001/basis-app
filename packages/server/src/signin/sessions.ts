@@ -23,6 +23,8 @@ export interface RequestContext {
 }
 
 export const SESSION_PREFIX = "bas_s_";
+/** A sign-in counts as fresh this long by default (#42). */
+export const DEFAULT_FRESH_MS = 10 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
 /** `lastUsedAt` is written at most this often, so that every request does not write. */
 const TOUCH_EVERY_MS = 60 * 1000;
@@ -44,7 +46,7 @@ export class Sessions {
   ) {
     this.maxAgeMs = options.maxAgeMs ?? 30 * DAY;
     this.idleMs = options.idleMs ?? 7 * DAY;
-    this.freshMs = options.freshMs ?? 10 * 60 * 1000;
+    this.freshMs = options.freshMs ?? DEFAULT_FRESH_MS;
   }
 
   /** Starts a session after a complete sign-in. Returns the cookie value; it is shown nowhere else. */

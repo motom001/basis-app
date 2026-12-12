@@ -267,32 +267,59 @@ export function pageRoutes(
           : ""
       }`;
 
-  const freshForm = (locale: Locale, next: string, needsCode: boolean, message?: Safe) =>
+  /**
+   * The confirm page (#42). `password`: the account may confirm with its password (it has one, and the
+   * provider allows it); else only the provider or a passkey can confirm. `via`: the provider's button.
+   */
+  const freshForm = (
+    locale: Locale,
+    next: string,
+    ways: { password: boolean; code: boolean; via: { label: string } | null },
+    message?: Safe,
+  ) =>
     html`<h1>${t(locale, "fresh.title")}</h1>
-      <p class="bas-muted">${t(locale, needsCode ? "fresh.lead-code" : "fresh.lead")}</p>
+      <p class="bas-muted">
+        ${t(locale, !ways.password ? "fresh.lead-provider" : ways.code ? "fresh.lead-code" : "fresh.lead")}
+      </p>
       ${message}
-      <form method="post" action="/signin/fresh">
-        <input type="hidden" name="next" value="${next}" />
-        <label class="bas-field"
-          >${t(locale, "signin.password")}<input
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            required
-            autofocus
-        /></label>
-        ${
-          needsCode
-            ? html`<label class="bas-field"
-                >${t(locale, "signin.code")}<input
-                  name="code"
-                  autocomplete="one-time-code"
+      ${
+        ways.password
+          ? html`<form method="post" action="/signin/fresh">
+              <input type="hidden" name="next" value="${next}" />
+              <label class="bas-field"
+                >${t(locale, "signin.password")}<input
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
                   required
-              /></label>`
-            : ""
-        }
-        <div class="ba-button-row">${button(t(locale, "fresh.submit"), "primary")}</div>
-      </form>
+                  autofocus
+              /></label>
+              ${
+                ways.code
+                  ? html`<label class="bas-field"
+                      >${t(locale, "signin.code")}<input
+                        name="code"
+                        autocomplete="one-time-code"
+                        required
+                    /></label>`
+                  : ""
+              }
+              <div class="ba-button-row">${button(t(locale, "fresh.submit"), "primary")}</div>
+            </form>`
+          : ""
+      }
+      ${
+        ways.via
+          ? html`<p>
+              <a
+                class="ba-button${ways.password ? "" : " ba-button--primary"}"
+                href="${START_PATH}?next=${encodeURIComponent(next)}&amp;fresh=1"
+                ><span class="ba-button__label">${ways.via.label}</span></a
+              >
+            </p>`
+          : ""
+      }
+      ${!ways.password && !ways.via && !options.passkeys ? notice("warn", t(locale, "fresh.none")) : ""}
       ${passkeyLink(locale, `/signin/passkey/fresh?next=${encodeURIComponent(next)}`, "fresh.button")}`;
 
   /** Runs a sign-in step and answers with the next page or the redirect with the cookie. */
@@ -686,16 +713,25 @@ export function pageRoutes(
     if (path === "/signin/fresh") {
       const form = method === "POST" ? await readForm(req) : null;
       const next = localPath(form ? form.get("next") : url.searchParams.get("next"), home);
-      const needsCode = await flow.needsCode(me.account.id);
-      if (!form) return show(200, locale, "fresh.title", freshForm(locale, next, needsCode));
+      const via = provider ? await provider.button(locale) : null;
+      const ways = {
+        password:
+          (await flow.hasPassword(me.account.id)) &&
+          (!provider || (await provider.passwordAllowed(me.account))),
+        code: await flow.needsCode(me.account.id),
+        via,
+      };
+      if (!form) return show(200, locale, "fresh.title", freshForm(locale, next, ways));
       const again = (status: number, key: TextKey, vars?: Record<string, number>, headers = {}) =>
         show(
           status,
           locale,
           "fresh.title",
-          freshForm(locale, next, needsCode, notice("bad", t(locale, key, vars))),
+          freshForm(locale, next, ways, notice("bad", t(locale, key, vars))),
           headers,
         );
+      // An account that may sign in only through the provider confirms there, never with a password.
+      if (!ways.password) return again(403, "fresh.provider-only");
       try {
         const ok = await flow.confirmFresh(
           me.session,

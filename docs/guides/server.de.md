@@ -97,6 +97,7 @@ if (!result.sent) showToAdmin(result.link, result.qrSvg, result.mailError);
 - Ein Konto ohne Passwort bekommt eine **Einladung** (7 Tage), sonst einen **Passwort-Link** (1 Stunde). Ein neuer Link beendet den vorigen. Das alte Passwort gilt weiter, bis unter `/password/<token>` ein neues festgelegt ist.
 - Wird ein Passwort-Link für ein schon benutztes Konto angezeigt statt gemailt (kein `send`, `show`, `qr` oder die Mail schlug fehl), braucht das eine frische Anmeldung (`NotFresh`). Die Person sieht dann nach ihrer nächsten Anmeldung einen Hinweis (`/account/notices`).
 - Mit QR-Code (`qrSvg`) gilt der Link höchstens eine Stunde.
+- Mit einem Anmelde-Anbieter gib `passwordAllowed: (a) => provider.passwordAllowed(a)` mit: Konten, die sich nur über den Anbieter anmelden dürfen, bekommen keinen Passwort-Link (`Refused`, `provider-only`), und ein offener gilt nicht mehr.
 - Gib `links` auch an `pageRoutes`. Links werden nur als Hash gespeichert; Anlegen und Benutzen landen im Protokoll (`password.link`, `password.link.used`).
 
 ## 4. Routen einhängen
@@ -144,7 +145,7 @@ app.addHook("onRequest", async (request, reply) => {
 
 In deinen eigenen Routen liefert `sessionOf(sessions, req, info)` die angemeldete Person und einen `actor` für die Dienste.
 
-**Frische Anmeldung.** Heikle Schritte brauchen eine Anmeldung aus den letzten 10 Minuten: einen zweiten Faktor einrichten oder entfernen, neue Wiederherstellungscodes, Admin-Rechte geben oder nehmen, Anmelde-Einstellungen und einer App Schreibrechte geben. Die Dienste prüfen das selbst und werfen `NotFresh`; antworte dann mit `freshSignIn(next)`. Das schickt die Person zu `/signin/fresh` (Passwort und, falls eingerichtet, ein Code) und danach zurück zu `next`. Ändern sich Passwort, zweiter Faktor oder Admin-Rechte, gelten die anderen Sitzungen des Kontos nicht mehr als frisch.
+**Frische Anmeldung.** Heikle Schritte brauchen eine Anmeldung aus den letzten 10 Minuten: einen zweiten Faktor einrichten oder entfernen, neue Wiederherstellungscodes, Admin-Rechte geben oder nehmen, Anmelde-Einstellungen und einer App Schreibrechte geben. Die Dienste prüfen das selbst und werfen `NotFresh`; antworte dann mit `freshSignIn(next)`. Das schickt die Person zu `/signin/fresh` (Passwort und, falls eingerichtet, ein Code) und danach zurück zu `next`. Ändern sich Passwort, zweiter Faktor oder Admin-Rechte, gelten die anderen Sitzungen des Kontos nicht mehr als frisch. Ein Konto ohne Passwort, oder eines, das sich nur über den Anbieter anmelden darf (#39), bestätigt stattdessen beim Anbieter: Die Seite zeigt dessen Knopf, der den Anbieter um eine neue Anmeldung bittet (`prompt=login`) und die Sitzung durch eine frische ersetzt.
 
 ```ts
 try {

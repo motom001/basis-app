@@ -250,6 +250,7 @@ describe("sign-in through an OpenID Connect provider (#39)", () => {
         groups: ["app-admins"],
       },
       next: "/inbox",
+      reauth: false,
     });
     // Error from the provider
     const s3 = await oidc.start(REDIRECT);
@@ -531,6 +532,51 @@ describe("sign-in through an OpenID Connect provider (#39)", () => {
     ))!;
     expect(out.headers.get("location")).toMatch(/^https:\/\/login\.example\.org\/logout\?/u);
     expect(await sessions.authenticate(token)).toBeNull();
+  });
+
+  it("fresh sign-in (#42): the provider must ask again, and the new session replaces the old", async () => {
+    const t = 1_800_000_000_000;
+    const claims: Record<string, unknown> = { email: "admin@example.org" };
+    const p = provider({ keys: [keyPair("rsa", "k1")], now: () => t, claims });
+    const { oidc, sessions, admin } = await world(p, () => t);
+    const cookieOf = (req: Request) =>
+      /__Host-bas_session=([^;]+)/u.exec(req.headers.get("cookie") ?? "")?.[1];
+    const handle = oidcRoutes(oidc, {
+      authenticate: async () => null,
+      site: "Demo",
+      session: async (req) => (await sessions.authenticate(cookieOf(req)))?.session ?? null,
+      signOut: (s) => sessions.signOut(s),
+    });
+    const info = { address: "192.0.2.17", origin: APP, https: true };
+    const old = await sessions.start(admin, { address: "192.0.2.17", userAgent: "t" });
+    const run = async () => {
+      const start = (await handle(
+        new Request(`${APP}/signin/provider?next=%2Fsettings&fresh=1`),
+        info,
+      ))!;
+      const location = new URL(start.headers.get("location")!);
+      expect(location.searchParams.get("prompt")).toBe("login");
+      expect(location.searchParams.get("max_age")).toBe("0");
+      const binding = /bas_oidc=([^;]+)/u.exec(start.headers.get("set-cookie")!)![1]!;
+      const back = p.approve(location.toString());
+      return (await handle(
+        new Request(`${REDIRECT}?code=${back.code}&state=${back.state}`, {
+          headers: { cookie: `bas_oidc=${binding}; __Host-bas_session=${old.token}` },
+        }),
+        info,
+      ))!;
+    };
+    // The provider answered from an old sign-in: refused.
+    claims.auth_time = Math.floor(t / 1000) - 600;
+    expect((await run()).status).toBe(400);
+    expect(await sessions.authenticate(old.token)).not.toBeNull();
+
+    claims.auth_time = Math.floor(t / 1000) - 10;
+    const done = await run();
+    expect(done.headers.get("location")).toBe("/settings");
+    const token = /__Host-bas_session=([^;]+)/u.exec(done.headers.getSetCookie().join("\n"))![1]!;
+    expect(sessions.isFresh((await sessions.authenticate(token))!.session)).toBe(true);
+    expect(await sessions.authenticate(old.token)).toBeNull();
   });
 
   it("admin routes: settings with redirect URI and presets, save, test connection", async () => {
