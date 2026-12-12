@@ -322,7 +322,7 @@ export function accountRoutes(
 }
 
 /** HTTP status and fixed sentence for a refusal; the reason in `message` picks a more precise one. */
-function refusal(error: Refused): [number, TextKey] {
+export function refusal(error: Refused): [number, TextKey] {
   const byReason: Record<string, [number, TextKey]> = {
     current: [403, "api.current"],
     required: [403, "api.required"],

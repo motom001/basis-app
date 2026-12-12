@@ -107,7 +107,7 @@ import { chain, oauthRoutes, pageRoutes } from "@basis-app/server";
 
 const handler = chain(
   oauthRoutes(oauth), // /.well-known/oauth-*, /oauth/register, /authorize, /token, /revoke
-  pageRoutes({ site: "Demo pantry", flow, sessions, oauth }), // /signin, /oauth/consent, /account/apps
+  pageRoutes({ site: "Demo pantry", flow, sessions, oauth }), // /signin, /oauth/consent, /account/apps; more in 8b
   yourRoutes,
 );
 ```
@@ -226,6 +226,33 @@ Every service writes to the log: sign-ins, account changes, rights, OAuth connec
 `authenticate` is usually `async (req) => (await sessionOf(sessions, req, info))?.actor ?? null`. Changes are accepted only as JSON; a refusal answers `{ error, code }` with a fixed sentence in the person's language, and `code: "not-fresh"` means: send the person to `/signin/fresh?next=…` and try again.
 
 **Retention.** `new LogRetention(store, log, clock)` keeps everything until an admin sets the days (30 to 3650, fresh sign-in). `retention.start()` trims older entries every six hours; the change and every trim are logged.
+
+## 8b. Account pages without the Workbench
+
+An app without its own screens gives `pageRoutes` the services and gets the account pages as plain HTML, in English and German, usable with the keyboard and a screen reader:
+
+```ts
+pageRoutes({
+  site: "Demo pantry",
+  flow,
+  sessions,
+  oauth,
+  links,
+  account: { accounts, passwords: password, secondFactor },
+  brand: { accent: "#2f6f4f" }, // optional; #rgb or #rrggbb, accentInk defaults to white
+});
+```
+
+- `/account`: name and language, e-mail address, password (ends every other session), the second factor, signed-in devices with "this device" and sign-out for one or all others, a link to the connected apps.
+- `/account/second-factor`: set up with a QR code and the key to type by hand, then the ten recovery codes, shown once and ready to print; new codes; remove.
+- `/admin/accounts` (admins): every account with role, second factor, "no password yet" and open links; create an account with its invitation link; lock, unlock, a new password link (also as QR code), remove the second factor.
+
+Steps that need a fresh sign-in lead to `/signin/fresh` and back; the person then sends the form again. `brand` is served as `/_basis/brand.css` and linked from every page. Mounting the pages under a path prefix follows in a later version.
+
+![My account](../screenshots/server/account.png)
+![Set up the second factor](../screenshots/server/second-factor.png)
+![Recovery codes](../screenshots/server/recovery-codes.png)
+![Accounts](../screenshots/server/accounts.png)
 
 ## 9. Emergency access
 

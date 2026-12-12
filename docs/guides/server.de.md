@@ -107,7 +107,7 @@ import { chain, oauthRoutes, pageRoutes } from "@basis-app/server";
 
 const handler = chain(
   oauthRoutes(oauth), // /.well-known/oauth-*, /oauth/register, /authorize, /token, /revoke
-  pageRoutes({ site: "Demo-Vorrat", flow, sessions, oauth }), // /signin, /oauth/consent, /account/apps
+  pageRoutes({ site: "Demo-Vorrat", flow, sessions, oauth }), // /signin, /oauth/consent, /account/apps; mehr in 8b
   deineRouten,
 );
 ```
@@ -226,6 +226,33 @@ Jeder Dienst schreibt ins Protokoll: Anmeldungen, Kontoänderungen, Rechte, OAut
 `authenticate` ist meist `async (req) => (await sessionOf(sessions, req, info))?.actor ?? null`. Änderungen gehen nur als JSON; eine Ablehnung antwortet `{ error, code }` mit einem festen Satz in der Sprache der Person, und `code: "not-fresh"` heißt: Schick die Person zu `/signin/fresh?next=…` und versuch es danach noch einmal.
 
 **Aufbewahrung.** `new LogRetention(store, log, clock)` behält alles, bis ein Admin die Tage festlegt (30 bis 3650, frische Anmeldung). `retention.start()` kürzt alle sechs Stunden ältere Einträge; die Änderung und jedes Kürzen stehen im Protokoll.
+
+## 8b. Kontoseiten ohne Workbench
+
+Eine App ohne eigene Oberfläche gibt `pageRoutes` die Dienste mit und bekommt die Kontoseiten als schlichtes HTML, auf Deutsch und Englisch, mit Tastatur und Screenreader bedienbar:
+
+```ts
+pageRoutes({
+  site: "Demo pantry",
+  flow,
+  sessions,
+  oauth,
+  links,
+  account: { accounts, passwords: password, secondFactor },
+  brand: { accent: "#2f6f4f" }, // optional; #rgb oder #rrggbb, accentInk ist sonst Weiß
+});
+```
+
+- `/account`: Name und Sprache, E-Mail-Adresse, Passwort (beendet alle anderen Sitzungen), der zweite Faktor, angemeldete Geräte mit „Dieses Gerät“ und Abmelden eines oder aller anderen, ein Link zu den verbundenen Apps.
+- `/account/second-factor`: Einrichten mit QR-Code und dem Schlüssel zum Abtippen, danach die zehn Wiederherstellungscodes, einmal angezeigt und zum Ausdrucken; neue Codes; entfernen.
+- `/admin/accounts` (Admins): alle Konten mit Rolle, zweitem Faktor, „noch kein Passwort“ und offenen Links; Konto mit Einladungslink anlegen; sperren, entsperren, neuer Passwort-Link (auch als QR-Code), zweiten Faktor entfernen.
+
+Schritte, die eine frische Anmeldung brauchen, führen über `/signin/fresh` und zurück; danach schickt die Person das Formular noch einmal. `brand` wird als `/_basis/brand.css` ausgeliefert und von jeder Seite eingebunden. Das Einhängen unter einem Pfad-Präfix folgt in einer späteren Version.
+
+![Mein Konto](../screenshots/server/account.de.png)
+![Zweiten Faktor einrichten](../screenshots/server/second-factor.de.png)
+![Wiederherstellungscodes](../screenshots/server/recovery-codes.de.png)
+![Konten](../screenshots/server/accounts.de.png)
 
 ## 9. Notfallzugang
 

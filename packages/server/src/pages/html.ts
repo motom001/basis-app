@@ -38,11 +38,42 @@ export function html(strings: TemplateStringsArray, ...values: Part[]): Safe {
 /** Where the package serves the styles of `@basis-app/ui` and its own. */
 export const ASSETS = "/_basis";
 
+export interface LayoutOptions {
+  /** A wider column, for lists such as the admin's accounts. */
+  wide?: boolean;
+  /** Link the app's brand colours (`/_basis/brand.css`). */
+  brand?: boolean;
+}
+
+/** An app's own colours on the server's pages (#28): the accent of buttons and links, as `#rgb` or `#rrggbb`. */
+export interface Brand {
+  accent: string;
+  /** Text on the accent; default white. */
+  accentInk?: string;
+}
+
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/iu;
+
+/** The style sheet for a brand; throws on a colour that is not `#hex`, so nothing else reaches the CSS. */
+export function brandCss(brand: Brand): string {
+  const ink = brand.accentInk ?? "#ffffff";
+  for (const colour of [brand.accent, ink]) {
+    if (!HEX.test(colour)) throw new TypeError(`Brand colour must be #rgb or #rrggbb: ${colour}`);
+  }
+  return `:root { --ba-accent: ${brand.accent}; --ba-accent-ink: ${ink}; }\n`;
+}
+
 /**
  * A whole page: works without script, styled by `@basis-app/ui` (ADR 0001, decision 8). Strict headers come from
  * `page()` in routes.
  */
-export function layout(locale: Locale, title: string, site: string, body: Safe): string {
+export function layout(
+  locale: Locale,
+  title: string,
+  site: string,
+  body: Safe,
+  options: LayoutOptions = {},
+): string {
   return `<!DOCTYPE html>${
     html`<html lang="${locale}">
       <head>
@@ -53,9 +84,10 @@ export function layout(locale: Locale, title: string, site: string, body: Safe):
         <link rel="stylesheet" href="${ASSETS}/ui/tokens.css" />
         <link rel="stylesheet" href="${ASSETS}/ui/parts.css" />
         <link rel="stylesheet" href="${ASSETS}/pages.css" />
+        ${options.brand ? html`<link rel="stylesheet" href="${ASSETS}/brand.css" />` : ""}
       </head>
       <body class="bas-page">
-        <main class="bas-box">
+        <main class="bas-box${options.wide ? " bas-box--wide" : ""}">
           <p class="bas-site">${site}</p>
           ${body}
         </main>
@@ -68,6 +100,24 @@ export function layout(locale: Locale, title: string, site: string, body: Safe):
 export const PAGES_CSS = `
 .bas-page { margin: 0; min-height: 100vh; display: grid; place-items: start center; background: var(--ba-canvas, #f4f5f7); font-family: var(--ba-font, system-ui, sans-serif); color: var(--ba-ink, #1d2430); }
 .bas-box { width: min(440px, calc(100vw - 32px)); margin: 10vh 0 32px; display: flex; flex-direction: column; gap: 16px; }
+.bas-box--wide { width: min(720px, calc(100vw - 32px)); margin-top: 6vh; }
+.bas-box h2 { margin: 0; font-size: 1.125rem; }
+.bas-box section { display: flex; flex-direction: column; gap: 12px; }
+.bas-field select { font: inherit; padding: 8px 10px; border: 1px solid var(--ba-input-border, #868f9d); border-radius: var(--ba-radius, 6px); background: var(--ba-surface, #fff); color: inherit; }
+.bas-box a.ba-button, .bas-box .ba-entries > li { box-sizing: border-box; }
+.bas-box section p, .bas-box .ba-card p { margin: 0; }
+.bas-box .ba-button-row { align-items: center; }
+.bas-item { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.bas-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bas-actions form { display: inline-flex; }
+.bas-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bas-tag { font-size: 0.8125rem; padding: 2px 8px; border-radius: 999px; background: var(--ba-sunken, #f5f6f8); color: var(--ba-muted, #5a6475); }
+.bas-tag--warn { background: var(--ba-warn-soft, #faf0d9); color: var(--ba-warn, #835700); }
+.bas-qr { width: 200px; height: 200px; align-self: center; }
+.bas-key, .bas-codes { font-family: var(--ba-mono, ui-monospace, monospace); }
+.bas-codes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 24px; margin: 0; padding: 16px; list-style: none; }
+.bas-copy { font: inherit; font-family: var(--ba-mono, ui-monospace, monospace); width: 100%; padding: 8px 10px; border: 1px solid var(--ba-input-border, #868f9d); border-radius: var(--ba-radius, 6px); background: var(--ba-surface, #fff); color: inherit; box-sizing: border-box; }
+@media print { .bas-page { background: #fff; } .bas-noprint { display: none; } }
 .bas-site { margin: 0; font-weight: 600; color: var(--ba-ink-soft, #5b6472); }
 .bas-box h1 { margin: 0; font-size: 1.5rem; }
 .bas-box form { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
@@ -75,7 +125,7 @@ export const PAGES_CSS = `
 .bas-box .ba-entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .bas-box .ba-entry__sub { margin: 0; }
 .bas-field { display: flex; flex-direction: column; gap: 4px; }
-.bas-field input { font: inherit; padding: 8px 10px; border: 1px solid var(--ba-line, #c9ced6); border-radius: var(--ba-radius, 6px); background: var(--ba-surface, #fff); color: inherit; }
+.bas-field input { font: inherit; padding: 8px 10px; border: 1px solid var(--ba-input-border, #868f9d); border-radius: var(--ba-radius, 6px); background: var(--ba-surface, #fff); color: inherit; }
 .bas-check { display: flex; gap: 8px; align-items: center; }
 .bas-muted { color: var(--ba-ink-soft, #5b6472); margin: 0; }
 .bas-inline { display: inline; }

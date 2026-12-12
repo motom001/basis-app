@@ -13,11 +13,32 @@ import type { Sessions } from "../signin/sessions.js";
 import { WeakPassword } from "../signin/signin.js";
 import { MIN_LENGTH } from "../signin/password-policy.js";
 import type { Account, Session } from "../store/types.js";
-import { ASSETS, PAGES_CSS, type Safe, button, html, layout, notice } from "./html.js";
+import {
+  ASSETS,
+  type Brand,
+  PAGES_CSS,
+  type Safe,
+  brandCss,
+  button,
+  html,
+  layout,
+  notice,
+} from "./html.js";
+import { ACCOUNT_PAGES, type AccountPageServices, accountPages } from "./account-pages.js";
 import { type Locale, type TextKey, pickLocale, text } from "./texts.js";
 import { text as passkeyText } from "../passkeys/texts.js";
 import type { Oidc } from "../oidc/oidc.js";
 import { START_PATH, afterSignOut } from "../oidc/routes.js";
+import {
+  cookieName,
+  localPath,
+  page,
+  readCookie,
+  readForm,
+  redirect,
+  sameOrigin,
+  sessionCookie,
+} from "./respond.js";
 
 /**
  * The server's own pages (#28, #23, #24): sign-in with password and second factor, sign-out, the consent page
@@ -34,6 +55,7 @@ import { START_PATH, afterSignOut } from "../oidc/routes.js";
  *   GET/POST /rescue/<token>    set a password with a link from the emergency access (#18)
  *   GET/POST /password/<token>  set a password with an invitation or password link (#41)
  *   GET/POST /account/notices   after sign-in: a password link for this account was shown to an admin
+ *   GET/POST /account, /account/second-factor, /admin/accounts   with `account`: see `account-pages.ts`
  *   GET      /_basis/…          styles
  *
  * With `provider` (#39) the sign-in page offers the sign-in provider too (`/signin/provider`, served by
@@ -64,28 +86,13 @@ export interface PageOptions {
    * serves `oidcRoutes` too.
    */
   provider?: Oidc;
-}
-
-const COOKIE = "bas_session";
-const SECURE_COOKIE = "__Host-bas_session";
-const CSP =
-  "default-src 'none'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'";
-
-function cookieName(info: RequestInfo): string {
-  return info.https ? SECURE_COOKIE : COOKIE;
-}
-
-function readCookie(req: Request, name: string): string | undefined {
-  for (const part of (req.headers.get("cookie") ?? "").split(";")) {
-    const at = part.indexOf("=");
-    if (at > 0 && part.slice(0, at).trim() === name) return part.slice(at + 1).trim();
-  }
-  return undefined;
-}
-
-function sessionCookie(info: RequestInfo, value: string, maxAgeSeconds: number): string {
-  const secure = info.https ? "; Secure" : "";
-  return `${cookieName(info)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
+  /**
+   * My account, setting up the second factor, and the admin's account list (#28): `/account`,
+   * `/account/second-factor` and `/admin/accounts`. Without it these pages are not served.
+   */
+  account?: AccountPageServices;
+  /** The app's colours (#28) on every page; `#hex` only, checked when the routes are made. */
+  brand?: Brand;
 }
 
 /** The signed-in person of a request, for the app's own routes too. */
@@ -115,52 +122,6 @@ export function freshSignIn(next: string): Response {
   return redirect(`/signin/fresh?next=${encodeURIComponent(localPath(next, "/"))}`);
 }
 
-/** True when a form was sent from this site. */
-function sameOrigin(req: Request, info: RequestInfo): boolean {
-  const origin = req.headers.get("origin");
-  const site = req.headers.get("sec-fetch-site");
-  // A page with a no-referrer policy (for example an app's own) makes browsers send `Origin: null`.
-  if (origin === "null") return site === "same-origin";
-  if (origin !== null) return origin === info.origin;
-  return site === null || site === "same-origin" || site === "none";
-}
-
-/** A path on this site, never another site (`//evil`, `/\evil`). */
-function localPath(value: string | null, fallback: string): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
-    return fallback;
-  }
-  return value;
-}
-
-function page(status: number, body: string, headers: Record<string, string> = {}): Response {
-  return new Response(body, {
-    status,
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "no-store",
-      "Content-Security-Policy": CSP,
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "same-origin",
-      ...headers,
-    },
-  });
-}
-
-function redirect(location: string, headers: Record<string, string> = {}): Response {
-  return new Response(null, {
-    status: 303,
-    headers: { Location: location, "Cache-Control": "no-store", ...headers },
-  });
-}
-
-async function readForm(req: Request): Promise<URLSearchParams> {
-  const type = req.headers.get("content-type") ?? "";
-  if (!type.startsWith("application/x-www-form-urlencoded")) return new URLSearchParams();
-  const body = await req.text();
-  return new URLSearchParams(body.length > 16_384 ? "" : body);
-}
-
 let uiCss: Map<string, string> | undefined;
 async function uiStyle(name: string): Promise<string | null> {
   if (!["tokens.css", "parts.css"].includes(name)) return null;
@@ -184,8 +145,12 @@ export function pageRoutes(
     pickLocale(account?.locale, req.headers.get("accept-language"));
   const t = (locale: Locale, key: TextKey, vars?: Record<string, string | number>) =>
     text(locale, key, vars);
+  const brand = options.brand ? brandCss(options.brand) : null;
   const show = (status: number, locale: Locale, title: TextKey, body: Safe, headers = {}) =>
-    page(status, layout(locale, t(locale, title), site, body), headers);
+    page(status, layout(locale, t(locale, title), site, body, { brand: brand !== null }), headers);
+  const account = options.account
+    ? accountPages({ site, sessions, oauth, links, brand: brand !== null, ...options.account })
+    : null;
 
   const passkeyLink = (locale: Locale, href: string, key: "signin.button" | "fresh.button") =>
     options.passkeys
@@ -460,7 +425,16 @@ export function pageRoutes(
               </ul>`
             : html`<p>${t(locale, "apps.none")}</p>`
         }
-        <form method="post" action="/signout">${button(t(locale, "signout.submit"))}</form>`,
+        <div class="ba-button-row">
+          ${
+            account
+              ? html`<a class="ba-button" href="/account"
+                  ><span class="ba-button__label">${t(locale, "apps.account")}</span></a
+                >`
+              : ""
+          }
+          <form method="post" action="/signout">${button(t(locale, "signout.submit"))}</form>
+        </div>`,
     );
   };
 
@@ -610,9 +584,11 @@ export function pageRoutes(
       const css =
         name === "pages.css"
           ? PAGES_CSS
-          : name.startsWith("ui/")
-            ? await uiStyle(name.slice(3))
-            : null;
+          : name === "brand.css"
+            ? brand
+            : name.startsWith("ui/")
+              ? await uiStyle(name.slice(3))
+              : null;
       if (css === null) return null;
       return new Response(css, {
         headers: {
@@ -638,6 +614,7 @@ export function pageRoutes(
       "/oauth/consent",
       "/account/apps",
       "/account/notices",
+      ...(account ? ACCOUNT_PAGES : []),
     ];
     if (!pages.includes(path)) return null;
     if (method !== "GET" && method !== "POST") return new Response(null, { status: 405 });
@@ -710,6 +687,7 @@ export function pageRoutes(
     if (!me) {
       return redirect(`/signin?next=${encodeURIComponent(path + url.search)}`);
     }
+    if (account && ACCOUNT_PAGES.includes(path)) return account(req, info, path, me, locale);
     if (path === "/signin/fresh") {
       const form = method === "POST" ? await readForm(req) : null;
       const next = localPath(form ? form.get("next") : url.searchParams.get("next"), home);
