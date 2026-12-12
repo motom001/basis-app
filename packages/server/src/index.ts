@@ -307,6 +307,17 @@ export {
   type RescueLink,
   type RescueOptions,
 } from "./rescue/rescue.js";
+export {
+  INVITE_MS as PASSWORD_INVITE_MS,
+  PasswordLinks,
+  QR_MS as PASSWORD_LINK_QR_MS,
+  RESET_MS as PASSWORD_RESET_MS,
+  type IssuedLink,
+  type LinkMail,
+  type LinkNotice,
+  type LinkPurpose,
+  type PasswordLinkOptions,
+} from "./signin/links.js";
 
 // admin-mode (#43)
 export {
