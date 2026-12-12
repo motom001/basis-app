@@ -6,14 +6,18 @@ import type { AreaList } from "../areas.js";
 import type { AppInfo, CountSource, Logger, OverviewSource, Rights, Store } from "../ports.js";
 import { memoryStore, SILENT } from "../ports.js";
 import { createOverview, OverviewError } from "./overview.js";
+import { createViews, ViewError } from "./customise.js";
+import { safeLink, type HelpInfo, type HelpMode } from "../help.js";
 import { workbenchCounts, type Counts } from "./counts.js";
-import { areasOfRoute, EVERYONE, mayUseRoute, rule, type RouteRule } from "./routes.js";
+import { areasOfRoute, EVERYONE, FULL_ADMIN, mayUseRoute, rule, type RouteRule } from "./routes.js";
 
 /** What `GET <api>/frame` answers: the person's rights and the counts, in one request. */
 export interface FrameAnswer {
   /** Areas the person may manage; `null` = all. */
   readonly managed: readonly string[] | null;
   readonly counts: Counts;
+  /** Manual and support link (#53); `null` when the app gave no `AppInfo`. */
+  readonly help: HelpInfo | null;
 }
 
 export interface WorkbenchServerOptions {
@@ -30,6 +34,10 @@ export interface WorkbenchServerOptions {
   /** Where acceptances and other Workbench settings are kept; default in memory (lost on restart). */
   readonly store?: Store;
   readonly app?: AppInfo;
+  /** Areas that can say "I am set up", for "27 areas hidden, 3 of them set up" (#52). */
+  readonly setUp?: Readonly<Record<string, () => Promise<boolean>>>;
+  /** Level of the navigation before anyone chose one; default the last (everything). */
+  readonly defaultLevel?: string;
 }
 
 export interface WorkbenchServer {
@@ -59,15 +67,45 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     rule("GET", `${api}/counts`, EVERYONE),
     // Each notice and card is checked against the person's areas inside.
     rule("*", `${api}/overview*`, EVERYONE),
+    // Own view for everyone; the view for everyone is checked inside (full admins only).
+    rule("*", `${api}/view`, EVERYONE),
+    // Help online or offline: for the whole installation, full admins only.
+    rule("PUT", `${api}/help`, FULL_ADMIN),
   ];
   const rules = [...own, ...(options.rules ?? [])];
+  const fallbackStore = memoryStore();
   const overview = createOverview({
     areas: options.areas,
     sources: options.overview ?? [],
-    store: options.store ?? memoryStore(),
+    store: options.store ?? fallbackStore,
     ...(options.app ? { app: options.app } : {}),
     logger,
   });
+  const views = createViews({
+    areas: options.areas,
+    store: options.store ?? fallbackStore,
+    logger,
+    setUp: options.setUp ?? {},
+    ...(options.defaultLevel ? { defaultLevel: options.defaultLevel } : {}),
+  });
+  const HELP = "workbench.help";
+  async function help(): Promise<HelpInfo | null> {
+    const app = options.app;
+    if (!app) return null;
+    const stored = await (options.store ?? fallbackStore).get<{ mode?: HelpMode }>(HELP);
+    const online = safeLink(app.manualUrl);
+    const offline = safeLink(app.manualOffline);
+    const sponsor = safeLink(app.sponsorUrl);
+    // Without a choice: offline when the app ships its manual (works without internet), else online.
+    const mode: HelpMode = stored?.mode ?? (offline ? "offline" : "online");
+    return {
+      mode,
+      version: app.version,
+      ...(online ? { online } : {}),
+      ...(offline ? { offline } : {}),
+      ...(sponsor ? { sponsor } : {}),
+    };
+  }
   const actor = async (request: Request) => (await options.rights.actor?.(request)) ?? "unknown";
   const body = async (request: Request): Promise<Record<string, unknown>> => {
     try {
@@ -100,20 +138,30 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const path = new URL(request.url).pathname;
       const method = request.method.toUpperCase();
       const reading = method === "GET" || method === "HEAD";
-      const routes: Record<string, "read" | "write"> = {
+      const routes: Record<string, "read" | "write" | "both" | "put"> = {
         [`${api}/frame`]: "read",
         [`${api}/counts`]: "read",
         [`${api}/overview`]: "read",
         [`${api}/overview/accept`]: "write",
         [`${api}/overview/lift`]: "write",
         [`${api}/overview/done`]: "write",
+        [`${api}/view`]: "both",
+        [`${api}/help`]: "put",
       };
       const kind = routes[path];
       if (!kind) return null;
-      if (kind === "read" ? !reading : method !== "POST")
+      const allowed = {
+        read: reading,
+        write: method === "POST",
+        both: reading || method === "PUT",
+        put: method === "PUT",
+      };
+      if (!allowed[kind])
         return new Response(null, {
           status: 405,
-          headers: { allow: kind === "read" ? "GET, HEAD" : "POST" },
+          headers: {
+            allow: { read: "GET, HEAD", write: "POST", both: "GET, HEAD, PUT", put: "PUT" }[kind],
+          },
         });
       const result = await check(request);
       if ("answer" in result) return result.answer;
@@ -130,13 +178,28 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           await overview.done(request, managed, await actor(request), await body(request));
           return new Response(null, { status: 204 });
         }
+        if (path === `${api}/help`) {
+          const mode = (await body(request)).mode;
+          if (mode !== "online" && mode !== "offline")
+            return json({ error: "online-or-offline" }, 422);
+          await (options.store ?? fallbackStore).set(HELP, { mode });
+          logger.info("Workbench help switched", { mode, by: await actor(request) });
+          return json(await help());
+        }
+        if (path === `${api}/view`)
+          return json(
+            reading
+              ? await views.load(await actor(request), managed)
+              : await views.save(await actor(request), managed, await body(request)),
+          );
       } catch (error) {
+        if (error instanceof ViewError) return json({ error: error.code }, error.status);
         if (error instanceof OverviewError) return json({ error: error.code }, error.status);
         throw error;
       }
       const counts = await workbenchCounts(options.areas, counters, managed, logger);
       if (path === `${api}/counts`) return json(counts);
-      const answer: FrameAnswer = { managed, counts };
+      const answer: FrameAnswer = { managed, counts, help: await help() };
       return json(answer);
     },
   };

@@ -1,3 +1,5 @@
+import { healthEn } from "../health/texts.js";
+import { servicesEn } from "../services/texts.js";
 import { versionsEn } from "../versions/texts.js";
 
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
@@ -62,5 +64,50 @@ export const en = {
   "workbench.overview.card.version.current": "up to date",
   "workbench.overview.card.version.newer": "version {version} is out",
   "workbench.overview.card.version.unknown": "update state unknown",
+  "workbench.level.start.text": "Only what is needed to set up and keep data safe.",
+  "workbench.level.household.text": "For a household that sets up more itself.",
+  "workbench.level.business.text": "For a business with several people.",
+  "workbench.level.all.text": "Every area of the Workbench.",
+  "workbench.customise.hidden_one": "One area hidden{setUp}",
+  "workbench.customise.hidden_other": "{count} areas hidden{setUp}",
+  "workbench.customise.hidden-set-up": ", {count} of them set up",
+  "workbench.customise.hide-hidden": "Hide hidden areas",
+  "workbench.customise.nothing-off": "Hiding switches nothing off:",
+  "workbench.customise.lead":
+    "everything keeps running, links, search and help still lead there, and notices always show in the",
+  "workbench.customise.not-set":
+    "Not set yet: so far everyone sees every area. Choose a level for everyone and save.",
+  "workbench.customise.for-everyone": "Level for everyone",
+  "workbench.customise.full-admin-only":
+    "Only people with full admin rights change the view for everyone.",
+  "workbench.customise.mine": "My navigation",
+  "workbench.customise.mine-text":
+    "Applies only to you. Without your own level you follow the installation; what is shown or hidden for everyone holds here too.",
+  "workbench.customise.like-everyone": "Like for everyone ({level})",
+  "workbench.customise.areas": "Areas",
+  "workbench.customise.everyone": "for everyone",
+  "workbench.customise.me": "only for me",
+  "workbench.customise.show-for-everyone": "Show {name} for everyone",
+  "workbench.customise.show-for-me": "Show {name} only for me",
+  "workbench.customise.but-hidden": "{what}, but hidden",
+  "workbench.customise.with-notice": "with a notice",
+  "workbench.customise.set-up": "set up",
+  "workbench.customise.item": "selection",
+  "workbench.customise.saved": "Saved. The navigation now shows these areas.",
+  "workbench.customise.save-failed": "Could not save. Try again.",
+  "workbench.customise.failed": "The view of the Workbench could not be loaded.",
+  "workbench.foot.support": "Support the project",
+  "workbench.foot.voluntary": "voluntary, any amount",
+  "workbench.foot.manual": "Manual for administration",
+  "workbench.foot.new-tab": "opens in a new tab",
+  "workbench.help.title": "Help",
+  "workbench.help.online": "Online",
+  "workbench.help.online.text": "the manual of this version on the web, always the newest wording",
+  "workbench.help.offline": "Built in",
+  "workbench.help.offline.text": "the copy that comes with the app, works without internet",
+  "workbench.help.saved": "Saved. Help links now open there.",
+  "workbench.help.failed": "Could not save. Try again.",
+  ...healthEn,
+  ...servicesEn,
   ...versionsEn,
 } as const;

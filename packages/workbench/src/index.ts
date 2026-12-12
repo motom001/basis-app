@@ -74,6 +74,52 @@ export {
   type OverviewState,
 } from "./web/Overview.js";
 export type { OverviewAnswer } from "./server/overview.js";
+export {
+  readInstallation,
+  readOwn,
+  forEveryone,
+  visibleFor,
+  viewFrom,
+  allVisible,
+  type InstallationView,
+  type OwnView,
+  type ViewAnswer,
+} from "./customise.js";
+export {
+  CustomisePage,
+  HiddenNote,
+  useView,
+  viewApi,
+  type ViewApi,
+  type ViewState,
+} from "./web/Customise.js";
+export { manualHref, safeLink, type HelpInfo, type HelpMode } from "./help.js";
+export { WorkbenchFoot, HelpSetting, helpApi } from "./web/Foot.js";
+export { HealthPage, type HealthPageProps } from "./health/HealthPage.js";
+export {
+  sustainedHigh,
+  toBytes,
+  checkStorageSettings,
+  STORAGE_DEFAULT,
+  type HealthAnswer,
+  type LoadState,
+  type Sample,
+  type StorageState,
+  type StorageSettings,
+  type FolderState,
+  type WorkerState,
+  type SlowQuery,
+} from "./health/health.js";
+export { ServicesPage, type ServicesPageProps } from "./services/ServicesPage.js";
+export {
+  figures,
+  percentile,
+  type Call,
+  type CallResult,
+  type KeptCall,
+  type ServiceLine,
+  type ServicesAnswer,
+} from "./services/services.js";
 export { VersionsPage, type VersionsPageProps } from "./versions/VersionsPage.js";
 export {
   compareVersions,

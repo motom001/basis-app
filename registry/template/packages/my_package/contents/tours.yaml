@@ -1,0 +1,21 @@
+# Tours of the package (schema: schema/contents/tours.schema.json of @basis-app/packages).
+# A step points at anchors of the app (anchors.yaml), never at any HTML id.
+- key: first_steps
+  title:
+    en: First steps
+    de: Erste Schritte
+  description:
+    en: Where to find what this package brings.
+    de: Wo du findest, was dieses Paket mitbringt.
+  steps:
+    - key: menu
+      title:
+        en: The menu
+        de: Das Menü
+      text:
+        en: Everything this package brings is reached from here.
+        de: Von hier erreichst du alles, was dieses Paket mitbringt.
+      target: menu
+      place:
+        en: top right
+        de: oben rechts

@@ -824,3 +824,9 @@ a.ba-sidenav__part[aria-current] {
     white-space: normal;
   }
 }
+
+/* An entry that is hidden but shown anyway (open, or with a warning). */
+.ba-sidenav__item--muted .ba-sidenav__label {
+  color: var(--ba-muted);
+  font-style: italic;
+}

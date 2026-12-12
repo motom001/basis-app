@@ -2,7 +2,7 @@
 
 The package manager on the server, shared by Ablago, DomusVox, laserlog and CustosHome (ADR 0002). Its pages live in `@basis-app/workbench`.
 
-This first version holds signed catalogues, their sources and the publisher rules. Install, update and remove with a preview, the update check, the offline bundle, the WebAssembly runner and the registry tools follow.
+It holds signed catalogues, their sources and the publisher rules, the WebAssembly runner, the offline bundle and the registry tools. Install, update and remove with a preview and the update check follow.
 
 ```ts
 import { Catalogues, packageTexts } from "@basis-app/packages";
@@ -50,3 +50,38 @@ const { catalogue, check } = await catalogues.fetchCatalogue();
 | `Contents` | the app's own content kinds (install issue)           |
 
 `memoryStore()` and `memoryLogger()` serve tests.
+
+## Offline bundle
+
+An app without internet access gets its packages from one bundle file, put together on the catalogue website: `bundle.json` (schema in `schema/bundle.schema.json`, shared with the registry tools), the unchanged archives under `packages/`, and the signed `catalogue.json` with `catalogue.sig`.
+
+```ts
+import { isBundle, readBundle } from "@basis-app/packages";
+
+if (isBundle(upload)) {
+  const bundle = readBundle(upload, {
+    keys: app.catalogueKeys,
+    official: catalogues.officialCatalogue(),
+  });
+  // bundle.packages: checked archives in install order; bundle.check.confirm is false with a valid signature.
+}
+```
+
+All or nothing: foreign files are refused; every archive is checked for size and SHA-256 against the index, against the signed catalogue inside and against the official catalogue if it was fetched. Nothing is installed here; the install step takes each package with the same checks as a single upload. Ablago's `sammeldatei.json` is read too.
+
+## Registry tools
+
+A package registry (a repository with one folder per package) uses the same code as the app, from `@basis-app/packages/registry` and the command `basis-registry`:
+
+```sh
+basis-registry check                     # every folder under packages/
+basis-registry catalogue --out site      # catalogue.json and deterministic archives
+BASIS_REGISTRY_KEY="$(cat key.pem)" basis-registry sign site/catalogue.json
+basis-registry bundle --site site --out garden.zip garden   # offline bundle with dependencies
+```
+
+- The check covers the required files (`manifest.yaml`, `README.md`, `LICENSE`, `CHANGELOG.md`, `tests/`), no ready-made program files, sizes, the manifest (schema in `schema/manifest.schema.json`, German name and description, id = folder), the licence text, the code section and made-up addresses only in contents and samples. Apps add checks of their content kinds (`kindChecks`).
+- Built-in content kinds have schemas in `schema/contents/` (tours, tips, language, region) and checks in `kinds.ts`. Tours and tips point only at anchor points the app exports (`anchors` in `registry.yaml`, element attribute `data-anchor`); patterns like `settings.section:<key>` are allowed. Categories come from a fixed list in `registry.yaml`.
+- A published version never changes: a rebuild with other content under the same version fails.
+- The private key comes only from the environment variable `BASIS_REGISTRY_KEY`, never from an argument or a file in the registry.
+- The reusable workflow `.github/workflows/registry.yml` checks pull requests and, on the default branch, builds, signs and publishes to GitHub Pages. A template for a new registry with its rules is in `registry/` of this repository.

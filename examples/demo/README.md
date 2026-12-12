@@ -18,6 +18,8 @@ PUBLIC_URL=http://localhost:3000 npm start -w examples/demo
 
 On the first start it creates the made-up account `demo@example.org` and prints its password once. Open <http://localhost:3000> to sign in and see the connected apps.
 
+Lost the password? Write `EMERGENCY_ACCESS` into `.demo-data/RESCUE` (or `EMERGENCY_ACCESS demo@example.org`); within half a minute a one-time link for a new password appears in that file.
+
 ## Connect it to claude.ai
 
 claude.ai reaches the app over the internet, so it needs an https address. A free tunnel is enough, for example [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/):
