@@ -2,7 +2,7 @@
 
 The package manager on the server, shared by Ablago, DomusVox, laserlog and CustosHome (ADR 0002). Its pages live in `@basis-app/workbench`.
 
-It holds signed catalogues, their sources and the publisher rules, the WebAssembly runner, the offline bundle and the registry tools. Install, update and remove with a preview and the update check follow.
+It holds signed catalogues, their sources and the publisher rules, install, update and remove with a preview, the WebAssembly runner, the offline bundle and the registry tools.
 
 ```ts
 import { Catalogues, packageTexts } from "@basis-app/packages";
@@ -50,6 +50,38 @@ const { catalogue, check } = await catalogues.fetchCatalogue();
 | `Contents` | the app's own content kinds (install issue)           |
 
 `memoryStore()` and `memoryLogger()` serve tests.
+
+## Install, update, remove
+
+Plan first, then run. A plan is a preview with everything that needs a confirmation; `run` uses exactly the archives the plan fetched and checked.
+
+```ts
+import { PackageManager, memoryBlobs } from "@basis-app/packages";
+
+const manager = new PackageManager({
+  store,
+  blobs,
+  logger,
+  app,
+  catalogues,
+  contents,
+  runnerApp,
+  runner,
+});
+
+const plan = await manager.planInstall([{ id: "garden" }], actor); // or planUpload(file, actor), planRemove(ids, actor)
+// plan.items: per package what comes, changes and goes per content kind, rights of its code, dependencies, size.
+// plan.confirm: ids whose origin, code rights or first publisher the person must confirm.
+const result = await manager.run(plan.id, { origin: true, rights: true }, actor);
+```
+
+- Several packages in one step; dependencies come along unless a fitting version is installed. Install order: dependencies first.
+- Archive checks: size and ZIP limits, paths, SHA-256 and size against the catalogue, manifest, needed app version, every content file parsed and checked by its kind, and the code section with its module.
+- Uploads: a single package or an offline bundle. A file whose checksum is not in the official catalogue (or the bundle's signed catalogue) needs its origin confirmed; an upload never gets the app's own publisher.
+- Each package is applied all or nothing (in the app's `transaction` if it passes one, else by applying the earlier contents again); a failed package does not stop the others, only those that depend on it are skipped.
+- Remove: preview of what goes and what stays; data made with a package is kept unless the person chooses otherwise (`keepData: false`). A package that others need cannot be removed alone.
+- History per package (installed, updated, removed, by whom) in the store and the log.
+- Content kinds are the extension point: the app's `Contents` port lists its kinds with `check`, `preview`, `apply` and `kept`. Built-in kinds (tours, tips, language, region) are checked here and kept in the store, where the app reads them (`manager.contents(id)`).
 
 ## Offline bundle
 
