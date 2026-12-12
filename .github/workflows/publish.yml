@@ -27,6 +27,10 @@ on:
         type: choice
         options: [stable, next, latest]
         default: stable
+      all:
+        description: "next: publish every package, changed or not (for example to validate trusted publishing)."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -93,6 +97,8 @@ jobs:
           registry-url: https://registry.npmjs.org
       - name: Which packages changed
         id: changed
+        env:
+          ALL: ${{ inputs.all }}
         run: |
           changed=""
           for dir in packages/*/; do
@@ -104,6 +110,8 @@ jobs:
             [ -n "$since" ] || since=$(npm view "$name" gitHead 2>/dev/null || true)
             if [ -z "$since" ] || ! git cat-file -e "$since^{commit}" 2>/dev/null; then
               echo "$name: no earlier release found, publishing"
+            elif [ "$ALL" = true ]; then
+              echo "$name: published by request"
             elif [ -z "$(git log --format=%H "$since..HEAD" -- "$dir")" ]; then
               echo "$name: unchanged since $since"
               continue

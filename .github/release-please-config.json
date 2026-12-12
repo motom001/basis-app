@@ -1,15 +1,21 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "release-type": "node",
-  "bootstrap-sha": "6a7b7390e95b324b0153e850dd659e8e4076d115",
+  "bootstrap-sha": "0a40f221a871c95d120fc0d5e972e724d2b93f39",
   "bump-minor-pre-major": true,
   "bump-patch-for-minor-pre-major": false,
   "separate-pull-requests": false,
   "group-pull-request-title-pattern": "chore: release ${branch}",
   "plugins": ["node-workspace"],
   "packages": {
-    "packages/packages": { "component": "packages" },
-    "packages/ui": { "component": "ui" },
-    "packages/workbench": { "component": "workbench" }
+    "packages/packages": {
+      "component": "packages"
+    },
+    "packages/ui": {
+      "component": "ui"
+    },
+    "packages/workbench": {
+      "component": "workbench"
+    }
   }
 }
