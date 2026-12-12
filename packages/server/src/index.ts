@@ -109,3 +109,21 @@ export {
   redirectMatches,
 } from "./oauth/redirects.js";
 export { fetchDocument, isDocumentId, type FetchDocument } from "./oauth/client-document.js";
+export {
+  Gateways,
+  clientAddress,
+  isPrivate,
+  normalizeAddress,
+  parseTrust,
+  requestOrigin,
+  type ProxyTrust,
+} from "./http/address.js";
+export {
+  chain,
+  fromNode,
+  nodeListener,
+  toNode,
+  type Handler,
+  type NodeOptions,
+  type RequestInfo,
+} from "./http/node.js";
