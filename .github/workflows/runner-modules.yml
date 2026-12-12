@@ -1,9 +1,12 @@
 name: Runner modules
 
 # Builds the package runner's test modules from C with the WASI SDK (fixed version, checked checksum) and runs the
-# runner against them. Only when the runner or its test modules change, to keep CI lean.
+# runner against them. Only when the runner or its test modules change, to keep CI lean. A slow job
+# (AGENTS.md, "CI"): drafts skip it; it runs when the pull request is ready, has the label "preview", or on main.
+# Other labels do not start it again.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths:
       [
         "packages/packages/src/runner/**",
@@ -26,12 +29,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: runner-modules-${{ github.ref }}
+  # A run for another label does nothing, so it gets a group of its own and cancels nothing.
+  group: >-
+    ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}${{
+    github.event.action == 'labeled' && github.event.label.name != 'preview' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
   modules:
     name: Build test modules and run them
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action != 'labeled' || github.event.label.name == 'preview') &&
+      (!github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'preview'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

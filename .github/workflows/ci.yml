@@ -1,34 +1,24 @@
 name: CI
 
-# Formatting, types, tests and the build of every package. Public repository: the runners cost
-# nothing. A new push cancels the run of the previous one. Changes to docs alone skip the checks.
+# basis-app's own CI, through the same reusable workflow the apps call (node-ci.yml).
+# The ruleset (.github/rulesets/main.json) requires only "CI / Gate", which always reports.
+# A new push cancels the run of the previous one; docs-only changes skip the checks.
 on:
   pull_request:
-    paths-ignore: ["**/*.md", "docs/**", ".github/labels.yml"]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   push:
     branches: [main]
-    paths-ignore: ["**/*.md", "docs/**", ".github/labels.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Format, types, tests, build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run check
+  ci:
+    name: CI
+    uses: ./.github/workflows/node-ci.yml
