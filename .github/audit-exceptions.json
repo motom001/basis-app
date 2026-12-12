@@ -1,0 +1,7 @@
+[
+  {
+    "advisory": "GHSA-mrhx-c7xc-m3w5",
+    "reason": "zod 3 comes only into examples/demo, through @modelcontextprotocol/sdk, which needs zod 3; the fix exists only in zod 4. Look again when the SDK moves to zod 4.",
+    "until": "2027-01-31"
+  }
+]

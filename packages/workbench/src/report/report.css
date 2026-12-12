@@ -1,0 +1,143 @@
+/* Report a problem (ReportPage.tsx, #77). Load after @basis-app/workbench/workbench.css. */
+.ba-report {
+  padding-bottom: 32px;
+}
+
+.ba-report__form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 44rem;
+}
+
+.ba-report__label {
+  margin-top: 10px;
+  font-weight: 600;
+}
+
+.ba-report__text {
+  width: 100%;
+  min-height: 8rem;
+  padding: 8px 10px;
+  font: inherit;
+  line-height: 1.5;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.ba-report__file {
+  font: inherit;
+}
+
+.ba-report__quiet {
+  margin: 4px 0 8px;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-report__images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-report__images li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 12rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.ba-report__images img {
+  max-width: 100%;
+  max-height: 8rem;
+  object-fit: contain;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-report__images--large li {
+  max-width: 20rem;
+}
+
+.ba-report__images--large img {
+  max-height: 14rem;
+}
+
+.ba-report__details {
+  margin: 10px 0 4px;
+}
+
+.ba-report__pre {
+  margin: 6px 0 12px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: var(--ba-radius);
+  background: var(--ba-sunken);
+  font-family: var(--ba-mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ba-report__h {
+  margin: 24px 0 8px;
+  font-size: 1rem;
+}
+
+.ba-report__body {
+  margin: 12px 0;
+  white-space: pre-wrap;
+  max-width: 44rem;
+}
+
+.ba-report__mine-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-report__mine-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-report__date {
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+  min-width: 7rem;
+}
+
+.ba-report__beginning {
+  flex: 1 1 16rem;
+}
+
+.ba-report-list__title {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.ba-report-list__done {
+  display: block;
+  margin: 0 0 12px;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-report .ba-facts {
+  margin: 12px 0;
+}

@@ -6,6 +6,7 @@
  *   basis-registry check [folder…]          check package folders (default: every folder in packages/)
  *   basis-registry build --out built [--unpublished] [folder…]   build package code from source (WASI SDK)
  *   basis-registry catalogue --out site [--built built]   build catalogue.json and the new archives
+ *   basis-registry website --out site       catalogue website from site/catalogue.json
  *   basis-registry sign site/catalogue.json sign with the key in BASIS_REGISTRY_KEY
  *   basis-registry key-info key.pem         key id and fingerprint
  *   basis-registry key-change new.pub.pem   sign a new public key with the previous key (BASIS_REGISTRY_KEY)
@@ -28,6 +29,7 @@ import { parseArgs } from "node:util";
 import { parse as parseYaml } from "yaml";
 import { readCatalogue, type Catalogue } from "../catalogue.js";
 import { buildBundle } from "./bundle-build.js";
+import { buildWebsite } from "./website.js";
 import { buildCode, builtFiles, codePackages, unpublished, wasiSdk } from "./build-code.js";
 import { buildCatalogue, catalogueBytes } from "./build.js";
 import { checkPackage } from "./check.js";
@@ -56,6 +58,8 @@ export interface RegistryConfig {
   categories: Category[];
   /** Anchor points of the app's UI (file exported by the app, `anchors` in registry.yaml). */
   anchors: Anchor[];
+  /** Catalogue website: its title, the app's name, the rules and the path in the app that installs. */
+  website: { title: string; app: string; rules?: string; installPath?: string };
   /** Events and rights of the app for package code (`code` in registry.yaml: events and rights, key → name). */
   runner: RunnerApp;
 }
@@ -99,6 +103,15 @@ export function readConfig(dir: string): RegistryConfig {
           }))
           .filter((c) => /^[a-z0-9_.-]{1,40}$/.test(c.key))
       : [],
+    website: (() => {
+      const w = (j.website ?? {}) as Record<string, unknown>;
+      return {
+        title: str(w.title, "Packages"),
+        app: str(w.app, "the app"),
+        ...(typeof w.rules === "string" ? { rules: w.rules } : {}),
+        ...(typeof w.install_path === "string" ? { installPath: w.install_path } : {}),
+      };
+    })(),
     runner: {
       events: names((j.code as Record<string, unknown> | undefined)?.events),
       rights: names((j.code as Record<string, unknown> | undefined)?.rights),
@@ -254,6 +267,24 @@ export function main(argv: readonly string[], io: Io): number {
         io.out(
           `catalogue: ${r.catalogue.packages.length} packages, ${r.archives.size} new archives`,
         );
+        return 0;
+      }
+      case "website": {
+        const out = at(values.out ?? "site");
+        const files = buildWebsite({
+          catalogue: new Uint8Array(readFileSync(join(out, "catalogue.json"))),
+          title: config.website.title,
+          app: config.website.app,
+          ...(config.source ? { registryUrl: config.source } : {}),
+          ...(config.website.rules ? { rulesUrl: config.website.rules } : {}),
+          ...(config.website.installPath ? { installPath: config.website.installPath } : {}),
+          categories: config.categories,
+        });
+        for (const [p, c] of files) {
+          mkdirSync(dirname(join(out, p)), { recursive: true });
+          writeFileSync(join(out, p), c);
+        }
+        io.out(`website: ${files.size} files`);
         return 0;
       }
       case "sign": {
