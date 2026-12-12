@@ -42,6 +42,21 @@ export default defineConfig({
           include: ["packages/workbench/src/**/*.test.ts?(x)"],
         },
       },
+      {
+        resolve: {
+          alias: {
+            "@basis-app/server": fileURLToPath(
+              new URL("./packages/server/src/index.ts", import.meta.url),
+            ),
+          },
+        },
+        test: {
+          name: "demo",
+          globals: true,
+          environment: "node",
+          include: ["examples/demo/src/**/*.test.ts"],
+        },
+      },
     ],
   },
 });
