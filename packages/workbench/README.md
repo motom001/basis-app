@@ -229,6 +229,7 @@ In the browser `<ServicesPage texts={texts} />` (with `package` for a package's 
 | Desktop                                                                | Phone                                                                                     |
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | ![External services](../../docs/screenshots/workbench/services-de.png) | ![External services on the phone](../../docs/screenshots/workbench/services-phone-en.png) |
+
 ## Versions, updates and components (#67)
 
 Version, build date, commit and image digests with a copyable summary for support (versions only, never passwords or keys); "Check for newer versions" only on button press (the app's releases on GitHub, Node.js and the base image on endoflife.date, libraries on npm); the components of the build (SBOM) with the changes against the previous version, licence changes first, and the list as CSV; installed packages.
