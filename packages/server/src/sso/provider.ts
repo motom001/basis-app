@@ -3,7 +3,8 @@ import { type Actor, isAdmin, requireFresh } from "../accounts/accounts.js";
 import { Forbidden, Refused } from "../errors.js";
 import { CODE_MS, type OAuthServer, REQUEST_MS, type ScopeInfo } from "../oauth/server.js";
 import { hashToken } from "../secrets.js";
-import type { Account, OAuthClient, Store } from "../store/types.js";
+import { DEFAULT_FRESH_MS } from "../signin/sessions.js";
+import type { Account, OAuthClient, Session, Store } from "../store/types.js";
 import { SigningKeys } from "./keys.js";
 import { type EventLog, SSO_KEYS, type SecretsPort, type SettingsPort } from "./ports.js";
 import { texts } from "./texts.js";
@@ -277,7 +278,7 @@ export class IdentityProvider {
       aud: code.clientId,
       exp: s(now + ID_TOKEN_MS),
       iat: s(now),
-      auth_time: s(session?.createdAt ?? now),
+      auth_time: s(lastSignIn(session, now)),
       ...(typeof nonce?.value === "string" && { nonce: nonce.value }),
       at_hash: b64sha256Half(accessToken),
       ...this.claimsOf(account),
@@ -304,4 +305,14 @@ export class IdentityProvider {
     }
     return { ok: true, claims: this.claimsOf(access.account) };
   }
+}
+
+/**
+ * When the person last proved who they are in this session: its start, or the last fresh confirmation (#42),
+ * which keeps the session fresh for `DEFAULT_FRESH_MS` from then on.
+ */
+function lastSignIn(session: Session | null, now: number): number {
+  if (!session) return now;
+  const confirmed = session.freshUntil === null ? 0 : session.freshUntil - DEFAULT_FRESH_MS;
+  return Math.min(now, Math.max(session.createdAt, confirmed));
 }

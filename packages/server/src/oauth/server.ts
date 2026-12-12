@@ -108,6 +108,8 @@ interface OpenRequest {
   challenge: string;
   scopes: string[];
   resource: string;
+  /** `prompt=login` or `max_age=0` (OpenID Connect): the person must have signed in just now (#42). */
+  reauth?: boolean;
 }
 
 interface OpenCode extends OpenRequest {
@@ -443,6 +445,9 @@ export class OAuthServer {
       challenge,
       scopes,
       resource: this.resource,
+      ...((params.get("prompt") ?? "").split(" ").includes("login") || params.get("max_age") === "0"
+        ? { reauth: true }
+        : {}),
     };
     await this.store.short.set("oauth.request", id, request, this.clock() + REQUEST_MS);
     const consent = new URL(this.options.consentPath ?? "/oauth/consent", this.issuer);
@@ -505,8 +510,12 @@ export class OAuthServer {
     const asked = peeked.value as OpenRequest;
     const may = this.scopesOf(account).filter((s) => asked.scopes.includes(s));
     const scopes = answer.scopes ? may.filter((s) => answer.scopes!.includes(s)) : may;
-    // Giving an app write rights needs a fresh sign-in (#42); the request stays open for after it.
-    if (answer.allow && scopes.some((s) => this.scopes.find((x) => x.name === s)?.writes))
+    // Giving an app write rights needs a fresh sign-in (#42), and so does an app that asks for one
+    // (`prompt=login`); the request stays open for after it.
+    if (
+      answer.allow &&
+      (asked.reauth || scopes.some((s) => this.scopes.find((x) => x.name === s)?.writes))
+    )
       requireFresh(actor);
     const entry = await this.store.short.take("oauth.request", id);
     if (!entry) return null;

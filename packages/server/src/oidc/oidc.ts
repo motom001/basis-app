@@ -154,9 +154,13 @@ interface Pending {
   binding: string;
   redirectUri: string;
   next: string;
+  /** A fresh sign-in (#42): the provider must ask again, and the answer must be recent. */
+  reauth?: boolean;
 }
 
 const SETTINGS_KEY = "oidc";
+/** How old the provider's authentication may be for a fresh sign-in (#42). */
+const REAUTH_SECONDS = 5 * 60;
 const PENDING = "oidc-pending";
 const PENDING_MS = 10 * 60_000;
 const STARTS = "oidc-starts";
@@ -357,7 +361,11 @@ export class Oidc {
    * Step 1: the address at the provider. `binding` goes into a short cookie, so that a sign-in started in
    * another browser cannot be completed here (login CSRF).
    */
-  async start(redirectUri: string, next = "/"): Promise<{ url: string; binding: string }> {
+  async start(
+    redirectUri: string,
+    next = "/",
+    options: { reauth?: boolean } = {},
+  ): Promise<{ url: string; binding: string }> {
     const s = await this.ready();
     if (!s) throw new OidcError(404, "notOn", {}, "not-set-up");
     const d = await this.discovery(s.issuer);
@@ -367,7 +375,14 @@ export class Oidc {
     const nonce = b64url(randomBytes(24));
     const verifier = b64url(randomBytes(32));
     const binding = b64url(randomBytes(24));
-    const pending: Pending = { verifier, nonce, binding, redirectUri, next };
+    const pending: Pending = {
+      verifier,
+      nonce,
+      binding,
+      redirectUri,
+      next,
+      ...(options.reauth ? { reauth: true } : {}),
+    };
     await this.options.short.set(
       PENDING,
       hashToken(state),
@@ -386,6 +401,11 @@ export class Oidc {
       code_challenge_method: "S256",
     };
     for (const [k, v] of Object.entries(q)) u.searchParams.set(k, v);
+    // For a fresh sign-in the provider must ask again instead of answering from its own session.
+    if (options.reauth) {
+      u.searchParams.set("prompt", "login");
+      u.searchParams.set("max_age", "0");
+    }
     return { url: u.toString(), binding };
   }
 
@@ -393,7 +413,7 @@ export class Oidc {
   async callback(
     query: Record<string, string | undefined>,
     binding: string | undefined,
-  ): Promise<{ identity: ProviderIdentity; next: string }> {
+  ): Promise<{ identity: ProviderIdentity; next: string; reauth: boolean }> {
     const s = await this.ready();
     if (!s) throw new OidcError(404, "notOn", {}, "not-set-up");
     const entry = query.state
@@ -467,9 +487,15 @@ export class Oidc {
       if (!(e instanceof KeyMissing)) throw e;
       claims = verifyIdToken(answer.id_token, await this.keys(d, true), check);
     }
+    // A fresh sign-in needs a recent authentication at the provider, when it says when (`auth_time`).
+    if (pending.reauth && typeof claims.auth_time === "number") {
+      if (this.clock() / 1000 - claims.auth_time > REAUTH_SECONDS)
+        throw new OidcError(400, "expired", {}, "expired");
+    }
     return {
       identity: identityFrom(claims, s.groupsClaim, { signInName: s.signInName }),
       next: pending.next,
+      reauth: pending.reauth === true,
     };
   }
 
@@ -523,10 +549,16 @@ export class Oidc {
     query: Record<string, string | undefined>,
     binding: string | undefined,
     context: RequestContext,
-  ): Promise<{ account: Account; token: string; session: Session; next: string }> {
+  ): Promise<{
+    account: Account;
+    token: string;
+    session: Session;
+    next: string;
+    reauth: boolean;
+  }> {
     let email: string | null = null;
     try {
-      const { identity, next } = await this.callback(query, binding);
+      const { identity, next, reauth } = await this.callback(query, binding);
       email = identity.email;
       const r = await this.signIn(identity, context);
       await this.options.log?.record({
@@ -536,9 +568,9 @@ export class Oidc {
         action: "signin.provider",
         target: r.account.id,
         result: "ok",
-        details: { address: shortenAddress(context.address) },
+        details: { address: shortenAddress(context.address), ...(reauth ? { fresh: true } : {}) },
       });
-      return { ...r, next };
+      return { ...r, next, reauth };
     } catch (e) {
       const error = e instanceof OidcError ? e : null;
       await this.options.log?.record({

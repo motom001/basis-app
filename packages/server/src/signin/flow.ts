@@ -186,6 +186,11 @@ export class SignInFlow {
     return ok;
   }
 
+  /** Does this account have a password at all (not only a provider or passkeys)? For the confirm page. */
+  async hasPassword(accountId: string): Promise<boolean> {
+    return (await this.store.passwords.get(accountId)) !== null;
+  }
+
   /** Does this account need a code for `confirmFresh`? For the confirm page. */
   needsCode(accountId: string): Promise<boolean> {
     return this.secondFactor.enabled(accountId);

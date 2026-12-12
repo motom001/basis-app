@@ -97,6 +97,7 @@ if (!result.sent) showToAdmin(result.link, result.qrSvg, result.mailError);
 - An account without a password gets an **invitation** (7 days), otherwise a **password link** (1 hour). A new link ends the previous one. The old password stays valid until a new one is set at `/password/<token>`.
 - Shown instead of mailed (no `send`, `show`, `qr`, or the mail failed), a password link for an account that was already used needs a fresh sign-in (`NotFresh`). The person then sees a notice after their next sign-in (`/account/notices`).
 - A QR code (`qrSvg`) makes the link valid for at most one hour.
+- With a sign-in provider, pass `passwordAllowed: (a) => provider.passwordAllowed(a)`: accounts that may sign in only through the provider get no password link (`Refused`, `provider-only`), and an open one stops working.
 - Pass `links` to `pageRoutes` as well. Links are stored only as hashes; making and using one is logged (`password.link`, `password.link.used`).
 
 ## 4. Mount the routes
@@ -144,7 +145,7 @@ app.addHook("onRequest", async (request, reply) => {
 
 In your own routes, `sessionOf(sessions, req, info)` returns the signed-in person and an `actor` for the services.
 
-**Fresh sign-in.** Sensitive actions need a sign-in from the last 10 minutes: setting up or removing a second factor, new recovery codes, granting or withdrawing admin rights, sign-in settings, and giving an app write rights. The services check it themselves and throw `NotFresh`; answer with `freshSignIn(next)`, which sends the person to `/signin/fresh` (password and, if set up, a code) and back to `next`. A change of password, second factor or admin rights ends the fresh state of the account's other sessions.
+**Fresh sign-in.** Sensitive actions need a sign-in from the last 10 minutes: setting up or removing a second factor, new recovery codes, granting or withdrawing admin rights, sign-in settings, and giving an app write rights. The services check it themselves and throw `NotFresh`; answer with `freshSignIn(next)`, which sends the person to `/signin/fresh` (password and, if set up, a code) and back to `next`. A change of password, second factor or admin rights ends the fresh state of the account's other sessions. An account that has no password, or may sign in only through the provider (#39), confirms at the provider instead: the page offers its button, which asks the provider to sign in again (`prompt=login`) and replaces the session with a fresh one.
 
 ```ts
 try {

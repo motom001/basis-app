@@ -188,3 +188,47 @@ it("a person signs in on B's sign-in page through A, and signs out again", async
   ))!;
   expect(after.status).toBe(200);
 });
+
+it("an account without a password confirms a fresh sign-in at the provider (#42)", async () => {
+  const { at, asAda, oauth, handleA, handleB } = await twoInstances();
+  const cookiesOf = (res: Response) => res.headers.getSetCookie().map((c) => c.split(";")[0]!);
+  const throughA = async (path: string, cookie = "") => {
+    const start = (await handleB(new Request(`${B}${path}`, { headers: { cookie } })))!;
+    const [binding] = cookiesOf(start);
+    const consent = (await handleA(new Request(start.headers.get("location")!)))!;
+    const id = new URL(consent.headers.get("location")!).searchParams.get("request")!;
+    const back = (await oauth.decide(asAda, id, { allow: true }))!;
+    at.now += 2000;
+    const cookies = cookie ? `${binding!}; ${cookie}` : binding!;
+    return { start, done: (await handleB(new Request(back, { headers: { cookie: cookies } })))! };
+  };
+  const first = (await throughA("/signin/provider?next=%2Fdocs")).done;
+  const session = cookiesOf(first).find((c) => c.startsWith("__Host-bas_session=bas_s_"))!;
+  at.now += 11 * 60_000;
+
+  const page = await (await handleB(
+    new Request(`${B}/signin/fresh?next=%2Fdocs`, { headers: { cookie: session } }),
+  ))!.text();
+  expect(page).not.toContain('name="password"');
+  expect(page).toContain("/signin/provider?next=%2Fdocs&amp;fresh=1");
+  expect(page).toContain("Sign in with the hub");
+  const withPassword = (await handleB(
+    new Request(`${B}/signin/fresh`, {
+      method: "POST",
+      headers: { origin: B, cookie: session, "content-type": "application/x-www-form-urlencoded" },
+      body: "password=anything&next=%2Fdocs",
+    }),
+  ))!;
+  expect(withPassword.status).toBe(403);
+
+  const { start, done } = await throughA("/signin/provider?next=%2Fdocs&fresh=1", session);
+  expect(new URL(start.headers.get("location")!).searchParams.get("prompt")).toBe("login");
+  expect(done.headers.get("location")).toBe("/docs");
+  const fresh = cookiesOf(done).find((c) => c.startsWith("__Host-bas_session=bas_s_"))!;
+  expect(fresh).not.toBe(session);
+  const old = (await handleB(
+    new Request(`${B}/signin/fresh?next=%2Fdocs`, { headers: { cookie: session } }),
+  ))!;
+  expect(old.status).toBe(303);
+  expect(old.headers.get("location")).toMatch(/^\/signin\?/u);
+});

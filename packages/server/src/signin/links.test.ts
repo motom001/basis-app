@@ -150,6 +150,27 @@ describe("invitations and password links (#41)", () => {
     await expect(links.issue(admin(), bo.id)).rejects.toBeInstanceOf(Refused);
   });
 
+  it("gives no password link to an account that may sign in only through the provider", async () => {
+    let allowed = true;
+    const guarded = new PasswordLinks({
+      store,
+      log: new AuditLog(store, () => now),
+      clock: () => now,
+      passwords: password,
+      publicUrl: SITE,
+      passwordAllowed: async () => allowed,
+    });
+    const made = await guarded.issue(admin(), bo.id);
+    if (made.sent) throw new Error("not shown");
+    allowed = false;
+    expect(await guarded.peek(tokenOf(made.link))).toBeNull();
+    expect(await guarded.use(tokenOf(made.link), "bo picks a long password")).toBeNull();
+    await expect(guarded.issue(admin(), bo.id)).rejects.toMatchObject({
+      code: "invalid",
+      message: "provider-only",
+    });
+  });
+
   it("serves the page and shows the notice after the next sign-in", async () => {
     const all = chain(pageRoutes({ site: "Demo", flow, sessions, links: quiet }));
     const handle = (req: Request) => all(req, info);

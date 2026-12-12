@@ -58,6 +58,11 @@ export interface PasswordLinkOptions {
   publicUrl: string;
   /** Sends the link by e-mail. Without it, links are shown to the admin. */
   send?: (mail: LinkMail) => Promise<void>;
+  /**
+   * May this account have a password? With a sign-in provider (#39) pass `provider.passwordAllowed`: an account
+   * that may sign in only through the provider gets no password link, and an open one stops working.
+   */
+  passwordAllowed?: (account: Account) => Promise<boolean>;
 }
 
 interface Entry {
@@ -94,6 +99,8 @@ export class PasswordLinks {
     const account = await store.accounts.get(accountId);
     if (!account) throw new Refused("not-found");
     if (account.locked) throw new Refused("invalid", "locked");
+    if (this.options.passwordAllowed && !(await this.options.passwordAllowed(account)))
+      throw new Refused("invalid", "provider-only");
     const purpose: LinkPurpose = (await passwords.hasPassword(accountId)) ? "reset" : "invite";
     const used = purpose === "reset" || account.lastSignInAt !== null;
     const show = Boolean(options.show || options.qr || !send);
@@ -158,6 +165,7 @@ export class PasswordLinks {
     const { accountId, purpose } = entry.value as Entry;
     const account = await this.options.store.accounts.get(accountId);
     if (!account || account.locked) return null;
+    if (this.options.passwordAllowed && !(await this.options.passwordAllowed(account))) return null;
     return { account, purpose };
   }
 

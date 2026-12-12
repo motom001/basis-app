@@ -30,6 +30,10 @@ const en = {
     "This step changes how your account is protected. Please enter your password and a code from your authenticator app again.",
   "fresh.submit": "Confirm",
   "fresh.refused": "The password or the code is not right.",
+  "fresh.lead-provider":
+    "This step changes how your account is protected. Please sign in again where you usually sign in.",
+  "fresh.provider-only": "This account signs in through its provider. Please confirm there.",
+  "fresh.none": "This account has no way to confirm here. Please ask an admin for a password link.",
   "consent.title": "Connect an app",
   "consent.lead": "{app} wants to use {site} on your behalf, signed in as {name}.",
   "consent.host": "It takes your answer back to {host}.",
@@ -112,6 +116,11 @@ const de: Record<TextKey, string> = {
     "Dieser Schritt ändert, wie dein Konto geschützt ist. Bitte gib dein Passwort und einen Code aus deiner Authenticator-App noch einmal ein.",
   "fresh.submit": "Bestätigen",
   "fresh.refused": "Das Passwort oder der Code stimmt nicht.",
+  "fresh.lead-provider":
+    "Dieser Schritt ändert, wie dein Konto geschützt ist. Bitte melde dich noch einmal dort an, wo du dich sonst anmeldest.",
+  "fresh.provider-only": "Dieses Konto meldet sich über seinen Anbieter an. Bitte bestätige dort.",
+  "fresh.none":
+    "Dieses Konto kann hier nicht bestätigen. Bitte frag einen Admin nach einem Passwort-Link.",
   "consent.title": "App verbinden",
   "consent.lead": "{app} möchte {site} in deinem Namen nutzen, angemeldet als {name}.",
   "consent.host": "Deine Antwort geht zurück an {host}.",
