@@ -1,0 +1,44 @@
+# basis-app package ABI 1
+
+How a package's WebAssembly code talks to the app. Compatible with Ablago's "DMS-Paket-ABI 1": Ablago's packages run unchanged (host module `dms` with the German names, exports `dms_puffer`, `dms_ereignis`, `dms_aktion`).
+
+## Module
+
+- Built for `wasm32-wasi` (wasi-sdk) as a reactor, with `-Wl,--import-memory`. The memory is imported as `env.memory`; the runner sets its upper limit. A module with its own memory is refused, and so are shared or 64-bit memory.
+- Imports only from `env` (only `memory`), `wasi_snapshot_preview1` and the host module `basis`. Anything else is refused before the module runs.
+- WASI is minimal: no file system (no preopened directories, `path_*` answer `ENOTCAPABLE`), no network (`sock_*` answer `ENOTCAPABLE`), no arguments, no environment. Clocks and random numbers work. stdout and stderr go line by line to the package's log, at most 200 lines of 2,000 characters per call.
+
+## Exports
+
+| Export                     | Ablago         | Meaning                                                                     |
+| -------------------------- | -------------- | --------------------------------------------------------------------------- |
+| `buffer(length) → pointer` | `dms_puffer`   | room for the input; the runner writes the JSON of the event or action there |
+| `event(pointer, length)`   | `dms_ereignis` | handles an event of the app; returns 0 or an error code                     |
+| `action(pointer, length)`  | `dms_aktion`   | optional: handles an action a person started                                |
+| `_initialize()`            |                | optional: called once before the call (reactor model of wasi-sdk)           |
+
+Every call runs in a fresh worker thread with limits on memory (default 256 MB) and time (default 120 s). An endless loop ends at the time limit.
+
+## Host module `basis`
+
+All pointers and lengths are `i32` into the imported memory. Requests that return data keep it as "the answer"; read it with `answer_length` and `answer_read`.
+
+| Function                                              | Ablago               | Returns                                                                     |
+| ----------------------------------------------------- | -------------------- | --------------------------------------------------------------------------- |
+| `api(json_ptr, json_len)`                             | `api`                | HTTP status; a call of the app's API, done by the package's service account |
+| `api_binary(json_ptr, json_len, body_ptr, body_len)`  | `api_binaer`         | as `api`, with a binary body                                                |
+| `net(json_ptr, json_len, body_ptr, body_len)`         | `netz`               | HTTP status; only to hosts named in the manifest and confirmed              |
+| `net_stream(json_ptr, json_len, body_ptr, body_len)`  | `netz_strom`         | HTTP status; the body is then read piece by piece                           |
+| `net_next()`                                          | `netz_weiter`        | length of the next piece, 0 at the end, < 0 on an error                     |
+| `part(ptr, len)`                                      | `teil`               | 0; hands a part of the answer to the app while it is being written          |
+| `file(name_ptr, name_len)`                            | `datei`              | length of a file the event hands over, or -1                                |
+| `answer_length()`                                     | `antwort_laenge`     | length of the answer                                                        |
+| `answer_read(ptr, max)`                               | `antwort_lesen`      | bytes copied                                                                |
+| `result(ptr, len)`                                    | `ergebnis`           | 0; sets the result of the call (at most 64,000 characters)                  |
+| `log(level, ptr, len)`                                | `log`                | 0; a line in the package's log                                              |
+| `store_read(key_ptr, key_len)`                        | `speicher_lesen`     | length of the stored value, or -1                                           |
+| `store_write(key_ptr, key_len, value_ptr, value_len)` | `speicher_schreiben` | 0, or -1                                                                    |
+
+The JSON of `net` is `{"url": "...", "method": "GET", "headers": {...}}`. The JSON of `api` is `{"method": "GET", "path": "/api/...", "body": ...}`; the app decides which paths exist.
+
+Which events and actions there are is up to the app; the runner knows none of them.

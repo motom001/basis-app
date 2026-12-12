@@ -46,7 +46,13 @@ describe.each(stores)("%s store: accounts", (_name, open) => {
 
   it("creates, reads and finds an account by e-mail in any case", async () => {
     const created = await store.accounts.create(ada, 1000);
-    expect(created).toEqual({ ...ada, email: "ada@example.org", createdAt: 1000, updatedAt: 1000 });
+    expect(created).toEqual({
+      ...ada,
+      email: "ada@example.org",
+      lastSignInAt: null,
+      createdAt: 1000,
+      updatedAt: 1000,
+    });
     expect(await store.accounts.get("a1")).toEqual(created);
     expect(await store.accounts.findByEmail("ADA@example.org")).toEqual(created);
     expect(await store.accounts.get("nobody")).toBeNull();

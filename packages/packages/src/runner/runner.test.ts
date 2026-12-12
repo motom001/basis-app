@@ -1,0 +1,272 @@
+import { describe, expect, it } from "vitest";
+import {
+  checkModule,
+  loadModule,
+  memoryImport as readMemoryImport,
+  ModuleError,
+} from "./module.js";
+import { runInWorker, type HostRequest } from "./run.js";
+import { buildModule, I, memoryImport, op } from "./wasm-builder.js";
+import { wasiImports } from "./worker.js";
+
+const BUF = 1024;
+/** buffer(len) → 1024 */
+const buffer = { type: I(1), body: op.i32(BUF), export: "buffer" };
+const result = { module: "basis", name: "result", kind: "func" as const, type: I(2) };
+
+/** event(p, l): result(p, l); return 0 — echoes the input. */
+function echo(host = "basis", names = { buffer: "buffer", event: "event", result: "result" }) {
+  return buildModule({
+    imports: [memoryImport(), { ...result, module: host, name: names.result }],
+    funcs: [
+      { ...buffer, export: names.buffer },
+      {
+        type: I(2),
+        body: [...op.get(0), ...op.get(1), ...op.call(0), ...op.drop, ...op.i32(0)],
+        export: names.event,
+      },
+    ],
+  });
+}
+
+const run = (bytes: Uint8Array, extra: Partial<Parameters<typeof runInWorker>[0]> = {}) => {
+  const { module, check } = loadModule(bytes);
+  return runInWorker({
+    module,
+    check,
+    input: { kind: "event", json: '{"event":"door.opened"}' },
+    host: async () => ({ status: 404, body: new Uint8Array() }),
+    ...extra,
+  });
+};
+
+const refused = (bytes: Uint8Array) => {
+  try {
+    loadModule(bytes);
+  } catch (e) {
+    return (e as ModuleError).key;
+  }
+  return null;
+};
+
+describe("module check", () => {
+  it("accepts a module of ABI 1", () => {
+    const { check } = loadModule(echo());
+    expect(check).toMatchObject({
+      memoryMin: 1,
+      memoryMax: null,
+      host: [{ module: "basis", name: "result", fn: "result" }],
+      exports: { buffer: "buffer", event: "event", action: null },
+    });
+  });
+
+  it("accepts Ablago's packages (DMS-Paket-ABI 1)", () => {
+    const { check } = loadModule(
+      echo("dms", { buffer: "dms_puffer", event: "dms_ereignis", result: "ergebnis" }),
+    );
+    expect(check.host).toEqual([{ module: "dms", name: "ergebnis", fn: "result" }]);
+    expect(check.exports).toEqual({ buffer: "dms_puffer", event: "dms_ereignis", action: null });
+  });
+
+  it("refuses imports from anywhere else", () => {
+    const m = buildModule({
+      imports: [memoryImport(), { module: "env", name: "fetch", kind: "func", type: I(0) }],
+      funcs: [buffer, { type: I(2), body: op.i32(0), export: "event" }],
+    });
+    expect(refused(m)).toBe("module.unknownImports");
+    const unknownHost = buildModule({
+      imports: [memoryImport(), { module: "basis", name: "spawn", kind: "func", type: I(0) }],
+      funcs: [buffer, { type: I(2), body: op.i32(0), export: "event" }],
+    });
+    expect(refused(unknownHost)).toBe("module.unknownImports");
+  });
+
+  it("refuses its own memory, missing memory and missing exports", () => {
+    expect(
+      refused(
+        buildModule({
+          ownMemory: { min: 1 },
+          funcs: [buffer, { type: I(2), body: op.i32(0), export: "event" }],
+        }),
+      ),
+    ).toBe("module.ownMemory");
+    expect(
+      refused(buildModule({ funcs: [buffer, { type: I(2), body: op.i32(0), export: "event" }] })),
+    ).toBe("module.noMemoryImport");
+    expect(refused(buildModule({ imports: [memoryImport()], funcs: [buffer] }))).toBe(
+      "module.missingExport",
+    );
+    expect(refused(new Uint8Array([1, 2, 3]))).toBe("module.notWasm");
+  });
+
+  it("reads the memory limits from the binary", () => {
+    const m = buildModule({
+      imports: [memoryImport(3, 10)],
+      funcs: [buffer, { type: I(2), body: op.i32(0), export: "event" }],
+    });
+    expect(readMemoryImport(m)).toEqual({ min: 3, max: 10, shared: false, bit64: false });
+    expect(checkModule(new WebAssembly.Module(m), m).memoryMax).toBe(10);
+  });
+});
+
+describe("running a call", () => {
+  it("hands the input to the module and returns its result", async () => {
+    const r = await run(echo());
+    expect(r).toMatchObject({ ok: true, rc: 0, result: '{"event":"door.opened"}', error: null });
+  });
+
+  it("runs Ablago's packages", async () => {
+    const r = await run(
+      echo("dms", { buffer: "dms_puffer", event: "dms_ereignis", result: "ergebnis" }),
+    );
+    expect(r.result).toBe('{"event":"door.opened"}');
+  });
+
+  it("stops an endless loop at the time limit", async () => {
+    const m = buildModule({
+      imports: [memoryImport()],
+      funcs: [buffer, { type: I(2), body: [...op.loopForever, ...op.i32(0)], export: "event" }],
+    });
+    const r = await run(m, { limits: { seconds: 1 } });
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain("time limit");
+    expect(r.ms).toBeLessThan(5000);
+  });
+
+  it("refuses a module that needs more memory than allowed", async () => {
+    const m = buildModule({
+      imports: [memoryImport(40)],
+      funcs: [buffer, { type: I(2), body: op.i32(0), export: "event" }],
+    });
+    const r = await run(m, { limits: { memoryMB: 1 } });
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain("needs at least");
+  });
+
+  it("does not let memory grow over the limit", async () => {
+    // event: return memory.grow(100) — fails (-1) with a limit of 1 MB (16 pages).
+    const m = buildModule({
+      imports: [memoryImport(1)],
+      funcs: [buffer, { type: I(2), body: [...op.i32(100), ...op.grow], export: "event" }],
+    });
+    const r = await run(m, { limits: { memoryMB: 1 } });
+    expect(r.rc).toBe(-1);
+  });
+
+  it("reports a trap in the module", async () => {
+    const m = buildModule({
+      imports: [memoryImport()],
+      funcs: [buffer, { type: I(2), body: [0x00], export: "event" }],
+    });
+    const r = await run(m);
+    expect(r.error).toContain("stopped in the module");
+  });
+
+  it("answers host requests while the module waits", async () => {
+    // event(p, l): api(p, l); n = answer_read(2048, 100); result(2048, n); return 0
+    const m = buildModule({
+      imports: [
+        memoryImport(),
+        { module: "basis", name: "api", kind: "func", type: I(2) },
+        { module: "basis", name: "answer_read", kind: "func", type: I(2) },
+        result,
+      ],
+      funcs: [
+        buffer,
+        {
+          type: I(2),
+          body: [
+            ...op.get(0),
+            ...op.get(1),
+            ...op.call(0),
+            ...op.drop,
+            ...op.i32(2048),
+            ...op.i32(2048),
+            ...op.i32(100),
+            ...op.call(1),
+            ...op.call(2),
+            ...op.drop,
+            ...op.i32(0),
+          ],
+          export: "event",
+        },
+      ],
+    });
+    const asked: HostRequest[] = [];
+    const r = await run(m, {
+      host: async (q) => {
+        asked.push(q);
+        return { status: 200, body: new TextEncoder().encode('{"rooms":2}') };
+      },
+    });
+    expect(asked).toEqual([{ kind: "api", json: '{"event":"door.opened"}' }]);
+    expect(r.result).toBe('{"rooms":2}');
+  });
+
+  it("says when a package has no actions", async () => {
+    const { module, check } = loadModule(echo());
+    const r = await runInWorker({
+      module,
+      check,
+      input: { kind: "action", json: "{}" },
+      host: async () => ({ status: 404, body: new Uint8Array() }),
+    });
+    expect(r.error).toContain("no actions");
+  });
+});
+
+describe("WASI", () => {
+  const mem = () => new WebAssembly.Memory({ initial: 1 });
+
+  it("gives no files, no network and no environment", () => {
+    const m = mem();
+    const w = wasiImports(
+      () => m,
+      () => {},
+      [
+        "path_open",
+        "sock_accept",
+        "fd_prestat_get",
+        "environ_sizes_get",
+        "args_sizes_get",
+        "made_up",
+      ],
+    );
+    expect(w.path_open!()).toBe(76);
+    expect(w.sock_accept!()).toBe(76);
+    expect(w.fd_prestat_get!()).toBe(8);
+    expect(w.made_up!()).toBe(52);
+    expect(w.environ_sizes_get!(0, 4)).toBe(0);
+    expect(new DataView(m.buffer).getUint32(0, true)).toBe(0);
+  });
+
+  it("writes stdout and stderr line by line, capped", () => {
+    const m = mem();
+    const lines: Array<[string, number]> = [];
+    const w = wasiImports(
+      () => m,
+      (l, fd) => lines.push([l, fd]),
+      ["fd_write"],
+    );
+    const u8 = new Uint8Array(m.buffer);
+    const dv = new DataView(m.buffer);
+    const say = (fd: number, text: string) => {
+      const b = new TextEncoder().encode(text);
+      u8.set(b, 100);
+      dv.setUint32(0, 100, true);
+      dv.setUint32(4, b.length, true);
+      return w.fd_write!(fd, 0, 1, 8);
+    };
+    say(1, "one\ntw");
+    say(1, "o\n");
+    say(2, "oops\n");
+    expect(lines).toEqual([
+      ["one", 1],
+      ["two", 1],
+      ["oops", 2],
+    ]);
+    expect(say(5, "x")).toBe(8);
+    for (let i = 0; i < 300; i++) say(1, "x\n");
+    expect(lines.length).toBe(200);
+  });
+});

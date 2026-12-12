@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -17,6 +18,28 @@ export default defineConfig({
           globals: true,
           environment: "node",
           include: ["packages/server/src/**/*.test.ts"],
+        },
+      },
+      {
+        test: {
+          name: "packages",
+          globals: true,
+          environment: "node",
+          include: ["packages/packages/src/**/*.test.ts"],
+        },
+      },
+      {
+        // The Workbench tests against the sources of @basis-app/ui, so no build is needed first.
+        resolve: {
+          alias: {
+            "@basis-app/ui": fileURLToPath(new URL("packages/ui/src/index.ts", import.meta.url)),
+          },
+        },
+        test: {
+          name: "workbench",
+          globals: true,
+          environment: "jsdom",
+          include: ["packages/workbench/src/**/*.test.ts?(x)"],
         },
       },
     ],

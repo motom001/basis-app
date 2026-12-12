@@ -1,0 +1,63 @@
+import type { Clock } from "../clock.js";
+import type { Account, LogEntry, LogInput, LogQuery, Store } from "../store/types.js";
+import { Forbidden } from "../errors.js";
+import { verifyChain } from "./chain.js";
+
+/**
+ * The log of who did what (#27): every service writes here. Entries can only be added; an admin can trim old
+ * ones for retention, and the trimming itself is logged. Ordinary accounts read only their own entries.
+ */
+export class AuditLog {
+  constructor(
+    private readonly store: Store,
+    private readonly clock: Clock,
+  ) {}
+
+  /** Adds an entry now. Never put secrets into `details`. */
+  record(entry: Omit<LogInput, "at">): Promise<LogEntry> {
+    return this.store.log.append({ ...entry, at: this.clock() });
+  }
+
+  /** Admins read every entry; everyone else only the entries where they acted. Newest first. */
+  read(viewer: Account, q: LogQuery = {}): Promise<LogEntry[]> {
+    const limit = Math.min(Math.max(q.limit ?? 100, 1), 1000);
+    return this.store.log.query(
+      viewer.role === "admin" ? { ...q, limit } : { ...q, actor: viewer.id, limit },
+    );
+  }
+
+  /** Checks the whole chain in batches. Returns the `seq` of the first entry that does not fit, or null. */
+  async verify(): Promise<number | null> {
+    let from = 0;
+    let last: LogEntry | undefined;
+    for (;;) {
+      const batch = await this.store.log.range(from, 500);
+      if (batch.length === 0) return null;
+      const broken = verifyChain(last ? [last, ...batch] : batch);
+      if (broken !== null) return broken;
+      last = batch[batch.length - 1]!;
+      from = last.seq + 1;
+    }
+  }
+
+  /** Retention: removes entries older than `before`. Admins only; logged with the number removed. */
+  async trim(
+    viewer: Account,
+    before: number,
+    via: LogInput["via"],
+    viaId: string | null,
+  ): Promise<number> {
+    if (viewer.role !== "admin" || viewer.locked) throw new Forbidden();
+    const removed = await this.store.log.trimBefore(before);
+    await this.record({
+      actor: viewer.id,
+      via,
+      viaId,
+      action: "log.trim",
+      target: null,
+      result: "ok",
+      details: { before, removed },
+    });
+    return removed;
+  }
+}
