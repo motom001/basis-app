@@ -26,6 +26,7 @@ Die Bausteine sind gegen die React-Schnittstelle geschrieben. Preact-Apps (Domus
 - Niemals personenbezogene Daten: Beispiele nutzen erfundene Daten.
 - Apache License 2.0.
 - Jedes Issue geht von einer [Persona](docs/personas.de.md) aus; die Labels stehen als Code in `.github/labels.yml`.
+- Ein neues Repository der Familie wird mit der [Checkliste für ein neues Repository](docs/new-repository.de.md) eingerichtet.
 
 ## Lizenz
 

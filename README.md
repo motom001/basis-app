@@ -26,6 +26,7 @@ The building blocks are written against the React API. Preact apps (DomusVox) us
 - No personal data, ever: examples use made-up data.
 - Apache License 2.0.
 - Every issue starts from a [persona](docs/personas.md); labels are code in `.github/labels.yml`.
+- A new repository of the family is set up with the [checklist for a new repository](docs/new-repository.md).
 
 ## Licence
 
