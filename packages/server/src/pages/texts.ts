@@ -19,6 +19,9 @@ const en = {
   "signin.code.refused":
     "This code is not right, or the sign-in took too long. Please start again.",
   "signin.foreign": "This form was not sent from this site. Please load the page again.",
+  "signin.provider-only":
+    "This account signs in through the sign-in provider only. Please use the button below the form.",
+  "signin.or": "or",
   "signout.submit": "Sign out",
   "fresh.title": "Confirm it is you",
   "fresh.lead":
@@ -98,6 +101,9 @@ const de: Record<TextKey, string> = {
   "signin.code.refused":
     "Dieser Code stimmt nicht, oder die Anmeldung hat zu lange gedauert. Bitte fang neu an.",
   "signin.foreign": "Dieses Formular kam nicht von dieser Seite. Bitte lade die Seite neu.",
+  "signin.provider-only":
+    "Dieses Konto meldet sich nur über den Anbieter für die Anmeldung an. Bitte nutze den Knopf unter dem Formular.",
+  "signin.or": "oder",
   "signout.submit": "Abmelden",
   "fresh.title": "Bestätige, dass du es bist",
   "fresh.lead":

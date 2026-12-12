@@ -42,6 +42,30 @@ Then click **Check connection**: the app fetches the discovery document and the 
 
 Every sign-in and refusal is in the log (`signin.provider`), new accounts and role changes too. If a sign-in fails, the page shows the reason as a fixed sentence (e.g. "The sign-in provider cannot be reached right now" or "There is no account for this provider account"); the details, such as the provider's message, are only in the log.
 
+If someone who may sign in only through the provider enters the right password, the sign-in page says so ("This account signs in through the sign-in provider only") and offers the button; a wrong password gets the usual answer, so the page never tells whether an account exists.
+
+## For developers
+
+```ts
+import { Oidc, oidcRoutes, pageRoutes, serverKeySecrets } from "@basis-app/server";
+
+const oidc = new Oidc({
+  settings: store.settings,
+  short: store.short,
+  secrets: serverKeySecrets(serverKey),
+  accounts,
+  findAccount: (email) => store.accounts.findByEmail(email),
+  sessions,
+  log,
+});
+const routes = chain(
+  oidcRoutes(oidc, { site, authenticate, session, signOut }),
+  pageRoutes({ site, flow, sessions, provider: oidc }),
+);
+```
+
+With `provider` the server's sign-in pages show the button (linking to `/signin/provider`), refuse the password where **Password sign-in only for people with admin rights** says so (`SignInFlow.withPassword` with `passwordAllowed`), and `/signout` also signs out at the provider when that setting is on. The pages send `Referrer-Policy: same-origin`. Without `provider` the pages behave as before.
+
 ## What is checked
 
 The app uses the authorization code flow with **PKCE** (S256), `state` and `nonce`; an open sign-in is valid for 10 minutes, only once and only in the browser that started it. It checks the **ID token** itself: the signature with the provider's keys (RS, PS, ES and EdDSA; never `none` or shared secrets), the issuer, the audience (and `azp` with several audiences), the expiry with one minute of tolerance and the `nonce`. The discovery document and the keys are kept for an hour; an unknown key makes the app fetch the keys once more (at most once a minute).

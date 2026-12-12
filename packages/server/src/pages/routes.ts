@@ -16,6 +16,8 @@ import type { Account, Session } from "../store/types.js";
 import { ASSETS, PAGES_CSS, type Safe, button, html, layout, notice } from "./html.js";
 import { type Locale, type TextKey, pickLocale, text } from "./texts.js";
 import { text as passkeyText } from "../passkeys/texts.js";
+import type { Oidc } from "../oidc/oidc.js";
+import { START_PATH, afterSignOut } from "../oidc/routes.js";
 
 /**
  * The server's own pages (#28, #23, #24): sign-in with password and second factor, sign-out, the consent page
@@ -33,6 +35,10 @@ import { text as passkeyText } from "../passkeys/texts.js";
  *   GET/POST /password/<token>  set a password with an invitation or password link (#41)
  *   GET/POST /account/notices   after sign-in: a password link for this account was shown to an admin
  *   GET      /_basis/…          styles
+ *
+ * With `provider` (#39) the sign-in page offers the sign-in provider too (`/signin/provider`, served by
+ * `oidcRoutes`), the password is refused for accounts that may sign in only through the provider, and sign-out
+ * also signs out at the provider when its settings say so.
  *
  * Forms are accepted only from the same origin (`Origin`, else `Sec-Fetch-Site`); the session cookie is
  * `HttpOnly`, `SameSite=Lax` and, over https, `__Host-` and `Secure`.
@@ -52,6 +58,12 @@ export interface PageOptions {
   home?: string;
   /** Offer passkeys (#44) on the sign-in, code and confirm pages; the app serves `passkeyRoutes` too. */
   passkeys?: boolean;
+  /**
+   * Sign-in through an OpenID Connect provider (#39). When it is on and complete, the sign-in page shows its
+   * button, the password step asks `passwordAllowed`, and `/signout` also signs out at the provider. The app
+   * serves `oidcRoutes` too.
+   */
+  provider?: Oidc;
 }
 
 const COOKIE = "bas_session";
@@ -164,7 +176,7 @@ async function uiStyle(name: string): Promise<string | null> {
 export function pageRoutes(
   options: PageOptions,
 ): (req: Request, info: RequestInfo) => Promise<Response | null> {
-  const { site, flow, sessions, oauth, rescue, links } = options;
+  const { site, flow, sessions, oauth, rescue, links, provider } = options;
   const home = options.home ?? "/";
   const maxAge = 30 * 24 * 3600;
 
@@ -179,7 +191,27 @@ export function pageRoutes(
     options.passkeys
       ? html`<p><a href="${href}">${passkeyText(locale, key, { app: site })}</a></p>`
       : "";
-  const signInForm = (locale: Locale, next: string, message?: Safe) =>
+  const providerButton = (
+    locale: Locale,
+    next: string,
+    offer: { label: string; href: string } | null,
+  ) =>
+    offer
+      ? html`<p class="bas-muted">${t(locale, "signin.or")}</p>
+          <p>
+            <a
+              class="ba-button ba-button--secondary"
+              href="${offer.href === START_PATH ? `${START_PATH}?next=${encodeURIComponent(next)}` : offer.href}"
+              ><span class="ba-button__label">${offer.label}</span></a
+            >
+          </p>`
+      : "";
+  const signInForm = (
+    locale: Locale,
+    next: string,
+    message?: Safe,
+    offer: { label: string; href: string } | null = null,
+  ) =>
     html`<h1>${t(locale, "signin.title")}</h1>
       <p class="bas-muted">${t(locale, "signin.lead", { app: site })}</p>
       ${message}
@@ -202,7 +234,11 @@ export function pageRoutes(
         /></label>
         <div class="ba-button-row">${button(t(locale, "signin.submit"), "primary")}</div>
       </form>
-      ${passkeyLink(locale, `/signin/passkey?next=${encodeURIComponent(next)}`, "signin.button")}`;
+      ${passkeyLink(locale, `/signin/passkey?next=${encodeURIComponent(next)}`, "signin.button")}
+      ${providerButton(locale, next, offer)}`;
+  /** The sign-in page's form with the provider's button when one is on (#39). */
+  const signInPage = async (locale: Locale, next: string, message?: Safe) =>
+    signInForm(locale, next, message, provider ? await provider.button(locale) : null);
 
   const codeForm = (locale: Locale, pending: string, next: string, message?: Safe) =>
     html`<h1>${t(locale, "signin.code.title")}</h1>
@@ -265,7 +301,7 @@ export function pageRoutes(
     info: RequestInfo,
     next: string,
     run: () => ReturnType<SignInFlow["withPassword"]>,
-    again: (message: Safe) => Safe,
+    again: (message: Safe) => Safe | Promise<Safe>,
     refused: TextKey = "signin.refused",
   ): Promise<Response> => {
     try {
@@ -279,19 +315,29 @@ export function pageRoutes(
       if (result.status === "second-factor") {
         return show(200, locale, "signin.code.title", codeForm(locale, result.pending, next));
       }
-      return show(401, locale, "signin.title", again(notice("bad", t(locale, refused))));
+      const why =
+        result.status === "refused" && result.reason === "provider-only"
+          ? "signin.provider-only"
+          : refused;
+      return show(401, locale, "signin.title", await again(notice("bad", t(locale, why))));
     } catch (error) {
       if (error instanceof Blocked) {
         const message =
           error.minutes === null
             ? t(locale, "signin.blocked-forever")
             : t(locale, "signin.blocked", { minutes: Math.max(1, error.minutes) });
-        return show(429, locale, "signin.title", again(notice("bad", message)));
+        return show(429, locale, "signin.title", await again(notice("bad", message)));
       }
       if (error instanceof HashBusy) {
-        return show(503, locale, "signin.title", again(notice("warn", t(locale, "signin.busy"))), {
-          "Retry-After": "5",
-        });
+        return show(
+          503,
+          locale,
+          "signin.title",
+          await again(notice("warn", t(locale, "signin.busy"))),
+          {
+            "Retry-After": "5",
+          },
+        );
       }
       throw error;
     }
@@ -585,7 +631,7 @@ export function pageRoutes(
       if (method === "GET") {
         const next = localPath(url.searchParams.get("next"), home);
         if (me) return redirect(next);
-        return show(200, locale, "signin.title", signInForm(locale, next));
+        return show(200, locale, "signin.title", await signInPage(locale, next));
       }
       const form = await readForm(req);
       const next = localPath(form.get("next"), home);
@@ -593,8 +639,14 @@ export function pageRoutes(
         locale,
         info,
         next,
-        () => flow.withPassword(form.get("email") ?? "", form.get("password") ?? "", context),
-        (m) => signInForm(locale, next, m),
+        () =>
+          flow.withPassword(
+            form.get("email") ?? "",
+            form.get("password") ?? "",
+            context,
+            provider ? { passwordAllowed: (account) => provider.passwordAllowed(account) } : {},
+          ),
+        (m) => signInPage(locale, next, m),
       );
     }
     if (path === "/signin/code") {
@@ -611,13 +663,20 @@ export function pageRoutes(
             (form.get("code") ?? "").trim(),
             context,
           ),
-        (m) => signInForm(locale, next, m),
+        (m) => signInPage(locale, next, m),
         "signin.code.refused",
       );
     }
     if (path === "/signout") {
       if (method !== "POST") return redirect("/signin");
       if (me) await sessions.signOut(me.session);
+      if (provider) {
+        const after = await afterSignOut(provider, req, { base: info.origin, https: info.https });
+        const headers = new Headers({ Location: after.location, "Cache-Control": "no-store" });
+        for (const c of [sessionCookie(info, "", 0), ...after.cookies])
+          headers.append("Set-Cookie", c);
+        return new Response(null, { status: 303, headers });
+      }
       return redirect("/signin", { "Set-Cookie": sessionCookie(info, "", 0) });
     }
 

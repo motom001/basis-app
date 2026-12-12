@@ -5,6 +5,7 @@ import { AuditLog } from "../log/audit.js";
 import { oauthRoutes } from "../oauth/http.js";
 import { CLAUDE_CALLBACK } from "../oauth/redirects.js";
 import { OAuthServer } from "../oauth/server.js";
+import { type FetchPort, Oidc, memorySettings, serverKeySecrets } from "../oidc/oidc.js";
 import { SignInFlow } from "../signin/flow.js";
 import { SignInGuard } from "../signin/guard.js";
 import { setTestParameters } from "../signin/password-hash.js";
@@ -328,5 +329,165 @@ describe("sign-in, consent and connected apps pages", () => {
     expect(css.headers.get("content-type")).toContain("text/css");
     expect(await css.text()).toContain(".ba-button");
     expect(await get("/_basis/ui/../../secret")).toBeNull();
+  });
+});
+
+describe("sign-in pages with a sign-in provider (#39)", () => {
+  const ISSUER = "https://login.example.org";
+  let store: Store;
+  let oidc: Oidc;
+  let withProvider: (req: Request) => Promise<Response | null>;
+  let without: (req: Request) => Promise<Response | null>;
+
+  beforeEach(async () => {
+    const now = Date.UTC(2026, 11, 1, 9);
+    const clock = () => now;
+    store = memoryStore({ clock });
+    const log = new AuditLog(store, clock);
+    const accounts = new Accounts(store, log, clock);
+    const password = new PasswordSignIn(store, log, clock);
+    const sessions = new Sessions(store, log, clock);
+    const flow = new SignInFlow(
+      store,
+      log,
+      clock,
+      password,
+      new SecondFactor(store, log, clock, randomBytes(32), "Demo"),
+      sessions,
+      new SignInGuard(store, log, clock),
+    );
+    const ada = await accounts.create(system, {
+      email: "ada@example.org",
+      name: "Ada Demo",
+      role: "admin",
+    });
+    const bo = await accounts.create(system, { email: "bo@example.org", name: "Bo Demo" });
+    await password.setPassword(system, ada.id, "demo-password-ada");
+    await password.setPassword(system, bo.id, "demo-password-bo");
+    const discovery = {
+      issuer: ISSUER,
+      authorization_endpoint: `${ISSUER}/authorize`,
+      token_endpoint: `${ISSUER}/token`,
+      jwks_uri: `${ISSUER}/jwks`,
+      end_session_endpoint: `${ISSUER}/logout`,
+    };
+    const fetch: FetchPort = async () => ({ ok: true, status: 200, json: async () => discovery });
+    oidc = new Oidc({
+      settings: memorySettings(),
+      short: store.short,
+      secrets: serverKeySecrets(randomBytes(32)),
+      accounts,
+      findAccount: (email) => store.accounts.findByEmail(email),
+      sessions,
+      fetch,
+      clock,
+    });
+    await oidc.save(
+      {
+        enabled: true,
+        issuer: ISSUER,
+        clientId: "demo-app",
+        buttonLabel: "Sign in with Demo ID",
+        passwordOnlyAdmins: true,
+      },
+      system,
+    );
+    const a = pageRoutes({ site: "Demo", flow, sessions, provider: oidc });
+    const b = pageRoutes({ site: "Demo", flow, sessions });
+    withProvider = (req) => a(req, info);
+    without = (req) => b(req, info);
+  });
+
+  const signInForm = (email: string, password: string, cookie?: string) =>
+    new Request(`${SITE}/signin`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: SITE,
+        ...(cookie ? { cookie } : {}),
+      },
+      body: new URLSearchParams({ email, password, next: "/inbox" }).toString(),
+    });
+
+  it("shows the provider's button on the sign-in page, and only with a provider that is on", async () => {
+    const page = (await withProvider(new Request(`${SITE}/signin?next=%2Finbox`)))!;
+    expect(page.headers.get("referrer-policy")).toBe("same-origin");
+    const body = await page.text();
+    expect(body).toContain('href="/signin/provider?next=%2Finbox"');
+    expect(body).toContain("Sign in with Demo ID");
+    const plain = (await without(new Request(`${SITE}/signin`)))!;
+    expect(plain.headers.get("referrer-policy")).toBe("same-origin");
+    expect(await plain.text()).not.toContain("/signin/provider");
+    await oidc.save({ enabled: false }, system);
+    expect(await (await withProvider(new Request(`${SITE}/signin`)))!.text()).not.toContain(
+      "/signin/provider",
+    );
+  });
+
+  it("refuses the password of accounts that sign in only through the provider", async () => {
+    const bo = (await withProvider(signInForm("bo@example.org", "demo-password-bo")))!;
+    expect(bo.status).toBe(401);
+    expect(bo.headers.get("set-cookie")).toBeNull();
+    const body = await bo.text();
+    expect(body).toContain("signs in through the sign-in provider only");
+    expect(body).toContain("Sign in with Demo ID");
+    // A wrong password says nothing about the account.
+    const wrong = (await withProvider(signInForm("bo@example.org", "nope-nope-nope")))!;
+    expect(await wrong.text()).toContain("The e-mail address or the password is not right.");
+    // Admins keep their password; without a provider everyone does.
+    expect((await withProvider(signInForm("ada@example.org", "demo-password-ada")))!.status).toBe(
+      303,
+    );
+    expect((await without(signInForm("bo@example.org", "demo-password-bo")))!.status).toBe(303);
+    const de = (await withProvider(
+      new Request(`${SITE}/signin`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          origin: SITE,
+          "accept-language": "de",
+        },
+        body: "email=bo%40example.org&password=demo-password-bo",
+      }),
+    ))!;
+    expect(await de.text()).toContain("meldet sich nur über den Anbieter");
+  });
+
+  it("signs out at the provider too after a provider sign-in", async () => {
+    const signIn = async (handle: typeof without) => {
+      const res = (await handle(signInForm("ada@example.org", "demo-password-ada")))!;
+      return res.headers.get("set-cookie")!.split(";")[0]!;
+    };
+    const signOut = (handle: typeof without, cookie: string) =>
+      handle(
+        new Request(`${SITE}/signout`, {
+          method: "POST",
+          headers: { origin: SITE, cookie },
+        }),
+      );
+    const viaProvider = (await signOut(
+      withProvider,
+      `${await signIn(withProvider)}; bas_oidc_signed_in=1`,
+    ))!;
+    expect(viaProvider.status).toBe(303);
+    const to = new URL(viaProvider.headers.get("location")!);
+    expect(to.origin + to.pathname).toBe(`${ISSUER}/logout`);
+    expect(to.searchParams.get("post_logout_redirect_uri")).toBe(`${SITE}/`);
+    const cookies = viaProvider.headers.getSetCookie();
+    expect(cookies.some((c) => c.startsWith("__Host-bas_session=;"))).toBe(true);
+    expect(cookies.some((c) => c.startsWith("bas_oidc_signed_in=;"))).toBe(true);
+    // Signed in with the password: only here. Setting off: only here. No provider: as before.
+    expect((await signOut(withProvider, await signIn(withProvider)))!.headers.get("location")).toBe(
+      "/signin",
+    );
+    await oidc.save({ logoutAtProvider: false }, system);
+    const off = (await signOut(
+      withProvider,
+      `${await signIn(withProvider)}; bas_oidc_signed_in=1`,
+    ))!;
+    expect(off.headers.get("location")).toBe("/signin");
+    const plain = (await signOut(without, `${await signIn(without)}; bas_oidc_signed_in=1`))!;
+    expect(plain.headers.get("location")).toBe("/signin");
+    expect(plain.headers.getSetCookie()).toHaveLength(1);
   });
 });

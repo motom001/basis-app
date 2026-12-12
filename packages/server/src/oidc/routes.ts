@@ -156,12 +156,8 @@ export function oidcRoutes(
         return json({}, 403);
       const session = await options.session(request);
       if (session) await options.signOut(session);
-      const atProvider =
-        readCookie(request, MARKER_COOKIE) === "1" ? await oidc.logoutUrl(postLogoutUri) : null;
-      return redirect(atProvider ?? "/signin", [
-        sessionCookie("", 0),
-        cookie(MARKER_COOKIE, "", "/", 0, https),
-      ]);
+      const after = await afterSignOut(oidc, request, { base, https });
+      return redirect(after.location, [sessionCookie("", 0), ...after.cookies]);
     }
 
     const sub =
@@ -218,4 +214,24 @@ function error(
   values: Record<string, string | number> = {},
 ): Response {
   return json({ error: key, message: text(locale, key, values) }, status);
+}
+
+/**
+ * After a sign-out (#39): where to send the person, and the cookie that forgets the provider sign-in. Whoever
+ * signed in through the provider goes to its sign-out (RP-initiated logout) when "sign out at the provider too"
+ * is on and the provider offers it, then back to `{base}/`; everyone else to `/signin`. The sign-in pages
+ * (`PageOptions.provider`) and `POST /signin/provider/signout` both use it; the session itself the caller ends.
+ */
+export async function afterSignOut(
+  oidc: Oidc,
+  request: Request,
+  at: { base: string; https: boolean },
+): Promise<{ location: string; cookies: string[] }> {
+  const base = at.base.replace(/\/$/u, "");
+  const atProvider =
+    readCookie(request, MARKER_COOKIE) === "1" ? await oidc.logoutUrl(`${base}/`) : null;
+  return {
+    location: atProvider ?? "/signin",
+    cookies: [cookie(MARKER_COOKIE, "", "/", 0, at.https)],
+  };
 }

@@ -42,6 +42,30 @@ Dann klickst du auf **Verbindung prüfen**: Die App holt das Discovery-Dokument 
 
 Jede Anmeldung und Ablehnung steht im Protokoll (`signin.provider`), neue Konten und Rollenwechsel ebenso. Schlägt eine Anmeldung fehl, zeigt die Seite den Grund als festen Satz (z. B. „Der Anbieter für die Anmeldung ist gerade nicht erreichbar“ oder „Für dieses Konto beim Anbieter gibt es keinen Zugang“); die Einzelheiten, etwa die Meldung des Anbieters, stehen nur im Protokoll.
 
+Gibt jemand, der sich nur über den Anbieter anmelden darf, das richtige Passwort ein, sagt die Anmeldeseite das („Dieses Konto meldet sich nur über den Anbieter für die Anmeldung an“) und bietet den Knopf an; ein falsches Passwort bekommt die übliche Antwort, die Seite verrät also nie, ob es ein Konto gibt.
+
+## Für Entwickler
+
+```ts
+import { Oidc, oidcRoutes, pageRoutes, serverKeySecrets } from "@basis-app/server";
+
+const oidc = new Oidc({
+  settings: store.settings,
+  short: store.short,
+  secrets: serverKeySecrets(serverKey),
+  accounts,
+  findAccount: (email) => store.accounts.findByEmail(email),
+  sessions,
+  log,
+});
+const routes = chain(
+  oidcRoutes(oidc, { site, authenticate, session, signOut }),
+  pageRoutes({ site, flow, sessions, provider: oidc }),
+);
+```
+
+Mit `provider` zeigen die Anmeldeseiten des Servers den Knopf (Verweis auf `/signin/provider`), lehnen das Passwort ab, wo **Passwort-Anmeldung nur noch für Personen mit Admin-Rechten** es sagt (`SignInFlow.withPassword` mit `passwordAllowed`), und `/signout` meldet auch beim Anbieter ab, wenn diese Einstellung an ist. Die Seiten senden `Referrer-Policy: same-origin`. Ohne `provider` verhalten sich die Seiten wie bisher.
+
 ## Was geprüft wird
 
 Die App nutzt den Authorization Code Flow mit **PKCE** (S256), `state` und `nonce`; eine offene Anmeldung gilt 10 Minuten, nur einmal und nur in dem Browser, der sie begonnen hat. Das **ID-Token** prüft sie selbst: die Signatur mit den Schlüsseln des Anbieters (RS, PS, ES und EdDSA; nie `none` oder gemeinsame Geheimnisse), den Aussteller, die Anwendung (und `azp` bei mehreren), den Ablauf mit einer Minute Toleranz und die `nonce`. Discovery-Dokument und Schlüssel hält sie eine Stunde vor; ein unbekannter Schlüssel lässt sie die Schlüssel einmal neu holen (höchstens einmal je Minute).
