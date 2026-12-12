@@ -20,6 +20,13 @@ const en = {
     "This code is not right, or the sign-in took too long. Please start again.",
   "signin.foreign": "This form was not sent from this site. Please load the page again.",
   "signout.submit": "Sign out",
+  "fresh.title": "Confirm it is you",
+  "fresh.lead":
+    "This step changes how your account is protected. Please enter your password again.",
+  "fresh.lead-code":
+    "This step changes how your account is protected. Please enter your password and a code from your authenticator app again.",
+  "fresh.submit": "Confirm",
+  "fresh.refused": "The password or the code is not right.",
   "consent.title": "Connect an app",
   "consent.lead": "{app} wants to use {site} on your behalf, signed in as {name}.",
   "consent.host": "It takes your answer back to {host}.",
@@ -83,6 +90,13 @@ const de: Record<TextKey, string> = {
     "Dieser Code stimmt nicht, oder die Anmeldung hat zu lange gedauert. Bitte fang neu an.",
   "signin.foreign": "Dieses Formular kam nicht von dieser Seite. Bitte lade die Seite neu.",
   "signout.submit": "Abmelden",
+  "fresh.title": "Bestätige, dass du es bist",
+  "fresh.lead":
+    "Dieser Schritt ändert, wie dein Konto geschützt ist. Bitte gib dein Passwort noch einmal ein.",
+  "fresh.lead-code":
+    "Dieser Schritt ändert, wie dein Konto geschützt ist. Bitte gib dein Passwort und einen Code aus deiner Authenticator-App noch einmal ein.",
+  "fresh.submit": "Bestätigen",
+  "fresh.refused": "Das Passwort oder der Code stimmt nicht.",
   "consent.title": "App verbinden",
   "consent.lead": "{app} möchte {site} in deinem Namen nutzen, angemeldet als {name}.",
   "consent.host": "Deine Antwort geht zurück an {host}.",

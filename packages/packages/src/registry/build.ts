@@ -17,8 +17,9 @@ import { readCatalogue } from "../catalogue.js";
 import { parseManifestText, type Manifest } from "../manifest.js";
 import { compareVersions } from "../versions.js";
 import { readCode, hasNetwork } from "../runner/code.js";
-import { writeZip } from "../zip.js";
-import { checkPackage, type CheckOptions } from "./check.js";
+import { readZip, writeZip } from "../zip.js";
+import { checkPackage, PACKAGE_MAX, type CheckOptions } from "./check.js";
+import { DATA_FOLDER } from "./build-code.js";
 import { folderFiles } from "./files.js";
 
 /** README and CHANGELOG are carried into the catalogue up to this many characters. */
@@ -39,6 +40,8 @@ export interface BuildOptions extends CheckOptions {
   publisher?: string;
   recommended?: string[];
   noUpdate?: string[];
+  /** Published archives by file name, to compare the sources of published versions with code. */
+  published?: (name: string) => Uint8Array | null;
   /** Built files per package (e.g. the code module built in CI): path in the archive → bytes. */
   built?: Readonly<Record<string, ReadonlyArray<[string, Uint8Array]>>>;
   /** Names of the things a content file brings; default reads `key`/`id` and `name` of list items. */
@@ -80,7 +83,9 @@ export function defaultContentNames(_kind: string, content: unknown): Named[] {
   const out: Named[] = [];
   for (const [k, x] of items) {
     const key = isObj(x) ? String(x.key ?? x.id ?? k) : k;
-    const name = isObj(x) && typeof x.name === "string" ? x.name : key;
+    const title = isObj(x) && isObj(x.title) ? x.title.en : undefined;
+    const name =
+      isObj(x) && typeof x.name === "string" ? x.name : typeof title === "string" ? title : key;
     if (key) out.push({ key, name });
   }
   return out.slice(0, 200);
@@ -114,6 +119,31 @@ export function packageArchive(
   return writeZip(files.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
 
+const moduleOf = (m: Manifest): string | null => {
+  const c = m.code as { module?: unknown } | undefined;
+  return !m.german && c && typeof c.module === "string" ? c.module : null;
+};
+
+/** Do the files of a published archive, apart from what the build added, equal the package folder? */
+function sameSources(published: Uint8Array, dir: string, module: string): boolean {
+  let files: Map<string, Uint8Array>;
+  try {
+    files = readZip(published, { files: 10_000, unpacked: 4 * PACKAGE_MAX });
+  } catch {
+    return false;
+  }
+  const own = (n: string) => n !== module && !n.startsWith(DATA_FOLDER);
+  const theirs = [...files].filter(([n]) => own(n));
+  const ours = folderFiles(dir).filter((f) => !f.path.startsWith("tests/") && own(f.path));
+  return (
+    theirs.length === ours.length &&
+    ours.every((f) => {
+      const t = files.get(f.path);
+      return !!t && Buffer.from(t).equals(Buffer.from(f.read()));
+    })
+  );
+}
+
 /** Builds the catalogue. Problems of any package stop nothing else, but the caller must not publish then. */
 export function buildCatalogue(o: BuildOptions): BuildResult {
   const problems: string[] = [];
@@ -135,17 +165,27 @@ export function buildCatalogue(o: BuildOptions): BuildResult {
       continue;
     }
     const m = r.manifest;
-    const archive = packageArchive(dir, o.built?.[m.id]);
+    const built = o.built?.[m.id] ?? [];
+    const archive = packageArchive(dir, built);
     const name = archiveName(m.id, m.version);
     const hash = sha256(archive);
-    all.set(name, archive);
     const known = packages.get(m.id);
     const before = known?.versions.find((v) => v.version === m.version);
+    const module = moduleOf(m);
     if (before) {
-      if (before.sha256 !== hash)
+      // Code is built in CI and need not build to the same bytes again: compare the sources then.
+      const published = o.published?.(name) ?? null;
+      if (published && sha256(published) !== before.sha256)
+        problems.push(`${folder}: the published archive ${name} differs from the catalogue`);
+      const same = module
+        ? !published || sameSources(published, dir, module)
+        : before.sha256 === hash;
+      if (!same)
         problems.push(
           `${folder}: version ${m.version} is already published with other content; raise the version`,
         );
+      if (published) all.set(name, published);
+      else if (!module) all.set(name, archive);
       packages.set(m.id, {
         ...packageFields(m, o.publisher),
         current: known!.current,
@@ -153,6 +193,11 @@ export function buildCatalogue(o: BuildOptions): BuildResult {
       });
       continue;
     }
+    if (module && !built.some(([p]) => p === module)) {
+      problems.push(`${folder}: ${module} is not built; run basis-registry build first`);
+      continue;
+    }
+    all.set(name, archive);
     if (known && compareVersions(m.version, known.current) < 0)
       problems.push(`${folder}: version ${m.version} is lower than the published ${known.current}`);
     const version = versionOf(dir, m, o, archive, hash, created, names);

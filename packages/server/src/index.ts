@@ -36,9 +36,11 @@ export {
 } from "./store/types.js";
 export { type Clock, systemClock } from "./clock.js";
 export { AuditLog } from "./log/audit.js";
-export { Forbidden, Refused, type RefusalCode } from "./errors.js";
+export { Forbidden, NotFresh, Refused, type RefusalCode } from "./errors.js";
 export {
   Accounts,
+  endFreshness,
+  requireFresh,
   type Actor,
   type NewAccountInput,
   type AccountChange,
@@ -282,7 +284,7 @@ export {
   type NodeOptions,
   type RequestInfo,
 } from "./http/node.js";
-export { pageRoutes, sessionOf, type PageOptions } from "./pages/routes.js";
+export { freshSignIn, pageRoutes, sessionOf, type PageOptions } from "./pages/routes.js";
 export { pickLocale, text, type Locale, type TextKey } from "./pages/texts.js";
 export {
   LEVELS,

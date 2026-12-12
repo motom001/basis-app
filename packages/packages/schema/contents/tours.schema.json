@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/motom001/basis-app/packages/packages/schema/contents/tours.schema.json",
+  "title": "Tours of a package (contents.tours)",
+  "description": "Each step points at anchor points the app exports (anchors.yaml), never at any HTML id. Checked by checkTours.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["key", "title", "description", "steps"],
+    "properties": {
+      "key": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,59}$"
+      },
+      "title": {
+        "type": "object",
+        "required": ["en", "de"],
+        "properties": {
+          "en": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "de": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "additionalProperties": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "description": "English and German; further languages by code."
+      },
+      "description": {
+        "type": "object",
+        "required": ["en", "de"],
+        "properties": {
+          "en": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "de": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": "English and German; further languages by code."
+      },
+      "end": {
+        "type": "object",
+        "required": ["en", "de"],
+        "properties": {
+          "en": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "de": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": "English and German; further languages by code."
+      },
+      "start": {
+        "enum": ["afterInstall", "manual"],
+        "description": "afterInstall: at most one tour per package."
+      },
+      "steps": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 12,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "title", "text"],
+          "properties": {
+            "key": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,59}$"
+            },
+            "title": {
+              "type": "object",
+              "required": ["en", "de"],
+              "properties": {
+                "en": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "de": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                }
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "description": "English and German; further languages by code."
+            },
+            "text": {
+              "type": "object",
+              "required": ["en", "de"],
+              "properties": {
+                "en": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "de": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "description": "English and German; further languages by code."
+            },
+            "target": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Anchor(s)."
+            },
+            "place": {
+              "type": "object",
+              "required": ["en", "de"],
+              "properties": {
+                "en": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "de": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "description": "Where the element is, for screen readers; needed with target."
+            }
+          }
+        }
+      }
+    }
+  }
+}

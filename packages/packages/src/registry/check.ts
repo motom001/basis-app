@@ -9,6 +9,7 @@ import { readManifest, parseManifestText, LICENCES, type Manifest } from "../man
 import type { RunnerApp } from "../ports.js";
 import { readCode } from "../runner/code.js";
 import { folderFiles, type FolderFile } from "./files.js";
+import { builtInKindChecks, type Anchor } from "./kinds.js";
 
 export const REQUIRED = ["manifest.yaml", "README.md", "LICENSE", "CHANGELOG.md"];
 /** Ready-made program files are not allowed: code is built from source in CI. */
@@ -48,6 +49,10 @@ export interface CheckOptions {
   kindChecks?: Readonly<Record<string, (content: unknown, m: Manifest) => string[]>>;
   /** Addresses allowed in contents besides example domains (e.g. the app's own website). */
   allowedHosts?: readonly string[];
+  /** Anchor points of the app's UI, for tours and tips (exported by the app). */
+  anchors?: readonly Anchor[];
+  /** Categories of the registry; a package may only use these. */
+  categories?: readonly string[];
   /** The template folder may keep its placeholders. */
   template?: boolean;
 }
@@ -113,6 +118,20 @@ export function checkPackage(dir: string, o: CheckOptions = {}): CheckResult {
     if (!has("code/build.sh"))
       problems.push("code/build.sh is missing: code is built from source in CI");
   }
+  if (o.categories)
+    for (const c of m.categories ?? [])
+      if (!o.categories.includes(c))
+        problems.push(`manifest.yaml: unknown category "${c}"; one of ${o.categories.join(", ")}`);
+  const read = (path: string) => {
+    const f = files.find((x) => x.path === path);
+    return f ? parseManifestText(Buffer.from(f.read()).toString("utf8")) : null;
+  };
+  const toursFile = m.contents.tours ? read(m.contents.tours)?.value : undefined;
+  const tourKeys = Array.isArray(toursFile)
+    ? toursFile.map((t) => (t && typeof t === "object" ? String((t as { key?: unknown }).key) : ""))
+    : [];
+  // Ablago's German contents have their own format; Ablago checks them itself.
+  const builtIn = m.german ? {} : builtInKindChecks(o.anchors ?? [], () => tourKeys);
   for (const [kind, path] of Object.entries(m.contents)) {
     const f = files.find((x) => x.path === path);
     if (!f) {
@@ -125,7 +144,8 @@ export function checkPackage(dir: string, o: CheckOptions = {}): CheckResult {
       problems.push(`${path}: ${p.problem.values.reason}`);
       continue;
     }
-    problems.push(...(o.kindChecks?.[kind]?.(p.value, m) ?? []).map((x) => `${path}: ${x}`));
+    const check = o.kindChecks?.[kind] ?? builtIn[kind];
+    problems.push(...(check?.(p.value, m) ?? []).map((x) => `${path}: ${x}`));
   }
   problems.push(...madeUpOnly(files, m, o.allowedHosts ?? []));
   return { manifest: problems.length ? null : m, problems };

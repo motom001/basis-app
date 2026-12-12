@@ -16,6 +16,11 @@ export interface Rights {
   managedAreas(request: Request): Promise<readonly string[] | null | false>;
   /** Who is acting, for "accepted by …" and the log (a name or an account id). */
   actor?(request: Request): Promise<string>;
+  /**
+   * The signed-in person, with or without admin rights (an account id), or `null`; for each
+   * person's own design (#64). Without it nobody can choose an own design.
+   */
+  person?(request: Request): Promise<string | null>;
 }
 
 /**
