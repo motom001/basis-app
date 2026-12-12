@@ -55,6 +55,7 @@ All repositories of the family share the same runners. One push that starts many
 - **A new push cancels the old run.** Every workflow has `concurrency` grouped by pull request number (`${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}`) with `cancel-in-progress: true`, label events included. Only publishing never cancels.
 - **Shared workflows, no copies.** The apps call the reusable workflows of basis-app (`node-ci.yml`, `pr-title.yml`, `registry.yml`) instead of copying them; a CI fix is made once in basis-app (`docs/guides/ci.md`).
 - **Pull request titles follow Conventional Commits**, Dependabot too (prefix `chore` or `ci`, grouped, 7 days cooldown, at most 3 open pull requests).
+- **Audit exceptions run out.** `npm audit` fails on high advisories. One that does not apply goes into `.github/audit-exceptions.json` with a reason and an end date (`until`); when it runs out, CI fails until it is looked at again.
 - Every job has a `timeout-minutes`; actions are pinned to a commit.
 
 ## Shared base

@@ -332,3 +332,66 @@ export {
 export { apiKeyRoutes, type ApiKeyRoutesOptions } from "./api-keys/routes.js";
 export { text as apiKeyText, texts as apiKeyTexts, type ApiKeyTextKey } from "./api-keys/texts.js";
 export type { ApiKey, ApiKeyLevel, ApiKeyPatch, ApiKeyRepo } from "./store/types.js";
+// encryption (#71)
+export {
+  Encryption,
+  EncryptionError,
+  type EncryptionOptions,
+  type EncryptionStatus,
+  type KeyChange,
+  type KeyState,
+  type SheetRecord,
+} from "./encryption/encryption.js";
+export {
+  SecretKinds,
+  isSealed,
+  type KindCount,
+  type ResealedSecret,
+  type SecretIssue,
+  type SecretKind,
+  type StoredSecret,
+} from "./encryption/kinds.js";
+export {
+  MAIL_PASSWORD_PURPOSE,
+  SECOND_FACTOR_PURPOSE,
+  mailPasswordKind,
+  mailSecrets,
+  secondFactorKind,
+  settingsFieldKind,
+} from "./encryption/builtin-kinds.js";
+export {
+  EMERGENCY_REPORT_FAILURES,
+  EMERGENCY_WAIT_SECONDS,
+  EmergencyAccess,
+  emergencyAccounts,
+  isHomeNetwork,
+  type EmergencyAccount,
+  type EmergencyAccounts,
+  type EmergencyEvent,
+  type EmergencyOptions,
+  type EmergencySetting,
+  type EmergencyUse,
+} from "./encryption/emergency.js";
+export {
+  deriveKey as deriveServerKey,
+  keyToText,
+  ownVolume,
+  readKeyFile,
+} from "./encryption/key-file.js";
+export {
+  ENCRYPTION_KEYS,
+  memorySettings as memoryEncryptionSettings,
+  type EventLog as EncryptionEventLog,
+  type Label as EncryptionLabel,
+  type Settings as EncryptionSettings,
+} from "./encryption/ports.js";
+export { encryptionRoutes, type EncryptionRoutesOptions } from "./encryption/routes.js";
+export {
+  EMERGENCY_CODE_LENGTH,
+  newEmergencyCode,
+  normalizeEmergencyCode,
+  sheetPdf,
+  type SheetData,
+} from "./encryption/sheet.js";
+export { textPdf, type PdfBlock } from "./encryption/pdf.js";
+export { text as encryptionText, texts as encryptionTexts } from "./encryption/texts.js";
