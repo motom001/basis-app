@@ -1,3 +1,6 @@
+import { healthEn } from "../health/texts.js";
+import { servicesEn } from "../services/texts.js";
+
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
 export const en = {
   "workbench.name": "Workbench",
@@ -247,4 +250,6 @@ export const en = {
   "workbench.region.problem.calling-code-invalid":
     "Give the calling code as 1 to 3 digits without “+”, e.g. 49.",
   "workbench.region.problem.no-working-days": "Choose at least one working day.",
+  ...healthEn,
+  ...servicesEn,
 } as const;

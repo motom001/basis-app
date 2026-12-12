@@ -1,3 +1,5 @@
+import { healthDe } from "../health/texts.js";
+import { servicesDe } from "../services/texts.js";
 import type { en } from "./en.js";
 
 /** Die Texte der Werkbank auf Deutsch; jeder Schlüssel aus `en.ts`. */
@@ -257,4 +259,6 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.region.problem.calling-code-invalid":
     "Die Ländervorwahl als 1 bis 3 Ziffern ohne „+“ angeben, z. B. 49.",
   "workbench.region.problem.no-working-days": "Mindestens einen Arbeitstag wählen.",
+  ...healthDe,
+  ...servicesDe,
 };
