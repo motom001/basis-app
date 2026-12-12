@@ -63,6 +63,28 @@ export {
 } from "./designs.js";
 export { createDesigns, DesignError, type Look, type DesignList } from "./server/designs.js";
 export {
+  REGION,
+  REGION_AREA,
+  DEFAULT_REGION,
+  readRegion,
+  regionFormat,
+  isTimeZone,
+  type Region,
+  type Formats,
+  type RegionFormat,
+} from "./region.js";
+export {
+  GERMANY,
+  BUILT_IN_HOLIDAYS,
+  easterSunday,
+  holidaysOf,
+  holidaySource,
+  checkHolidayRules,
+  type HolidayRules,
+  type HolidaySource,
+} from "./holidays.js";
+export { createRegions, RegionError, type RegionAnswer } from "./server/region.js";
+export {
   createHealthServer,
   type HealthServer,
   type HealthServerOptions,
@@ -130,6 +152,27 @@ export {
 export { memoryErrorStore, sqliteErrorStore, type ErrorStore } from "./errors/store.js";
 export type { ErrorGroup, ErrorInput } from "./errors/errors.js";
 export {
+  LANGUAGES,
+  LANGUAGES_AREA,
+  SOURCE_LANGUAGE,
+  BUILT_IN_LANGUAGES,
+  BUILT_IN_LOCALES,
+  readLanguageSetting,
+  languageFor,
+  checkPackTexts,
+  coverage,
+  type LanguageSetting,
+  type LanguagePack,
+  type Coverage,
+} from "./languages.js";
+export {
+  createLanguages,
+  LanguageError,
+  type LanguagesAnswer,
+  type LanguageLook,
+  type PackTexts,
+} from "./server/languages.js";
+export {
   createReportsServer,
   type ReportsServer,
   type ReportsServerOptions,
@@ -137,6 +180,29 @@ export {
 export { memoryReportStore, sqliteReportStore, type ReportStore } from "./report/store.js";
 export type { Report, MyReport, TechnicalDetails } from "./report/report.js";
 export {
+  createLog,
+  type Log,
+  type LogOptions,
+  type LogContext,
+  type ModuleLogger,
+} from "./log/logger.js";
+export { syncDebug, switchDebug } from "./log/debug.js";
+export {
+  createLogServer,
+  serveLog,
+  logAnswer,
+  type LogServer,
+  type LogServerOptions,
+  type LogCluster,
+  type AuditLine,
+} from "./log/server.js";
+export {
+  LEVELS,
+  withoutSecrets,
+  type Level as LogLevel,
+  type LogEntry,
+  type LogFilter,
+} from "./log/log.js";
   createTimer,
   timedStore,
   developerMode,

@@ -26,6 +26,8 @@ name: Node CI
 #   Check    runs the fast checks ("command") when code changed.
 #   Slow     runs "slow-command" (browser engines, benchmarks, journeys, preview images) when code changed
 #            and the pull request is ready, carries the label "preview", or on main. Drafts skip it.
+#   Audit    runs npm audit when code changed. Advisories in "audit-exceptions" are excepted until their end
+#            date, each with a reason; an exception that ran out fails, so it is looked at again.
 #   Gate     always reports. A skipped job counts as passed, a failed or cancelled one fails the gate.
 #            This is the one check a ruleset requires, so docs-only pull requests never wait forever.
 
@@ -44,6 +46,14 @@ on:
         description: Slow checks, run only when ready, on main or with the label "preview". Empty for none.
         type: string
         default: ""
+      audit-level:
+        description: Fail on advisories of this severity or worse (low, moderate, high, critical). Empty for no audit.
+        type: string
+        default: high
+      audit-exceptions:
+        description: JSON list of excepted advisories, each with advisory, reason and until (YYYY-MM-DD).
+        type: string
+        default: .github/audit-exceptions.json
       ignore:
         description: Extended regular expression of paths that are not code (docs-only changes skip the checks).
         type: string
@@ -134,9 +144,76 @@ jobs:
           COMMAND: ${{ inputs.slow-command }}
         run: eval "$COMMAND"
 
+  audit:
+    name: Audit
+    needs: changes
+    if: inputs.audit-level != '' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+      - name: npm audit with exceptions
+        env:
+          LEVEL: ${{ inputs.audit-level }}
+          EXCEPTIONS: ${{ inputs.audit-exceptions }}
+        run: |
+          set +e
+          npm audit --json > "$RUNNER_TEMP/audit.json"
+          set -e
+          node --input-type=module - "$RUNNER_TEMP/audit.json" "$EXCEPTIONS" "$LEVEL" <<'JS'
+          import { readFileSync, existsSync } from "node:fs";
+          const [file, exceptionsFile, level] = process.argv.slice(2);
+          const order = ["info", "low", "moderate", "high", "critical"];
+          const min = order.indexOf(level);
+          if (min < 0) throw new Error(`Unknown audit level: ${level}`);
+          const report = JSON.parse(readFileSync(file, "utf8"));
+          if (report.error) throw new Error(`npm audit failed: ${JSON.stringify(report.error)}`);
+          const exceptions = existsSync(exceptionsFile)
+            ? JSON.parse(readFileSync(exceptionsFile, "utf8"))
+            : [];
+          const today = new Date().toISOString().slice(0, 10);
+          let failed = false;
+          const valid = new Map();
+          for (const e of exceptions) {
+            if (!e.advisory || !e.reason || !/^\d{4}-\d{2}-\d{2}$/.test(e.until ?? "")) {
+              console.log(`::error::Exception needs advisory, reason and until (YYYY-MM-DD): ${JSON.stringify(e)}`);
+              failed = true;
+            } else if (e.until < today) {
+              console.log(`::error::Exception for ${e.advisory} ran out on ${e.until}. Look at it again: fix, renew with a reason, or remove it.`);
+              failed = true;
+            } else valid.set(e.advisory, e);
+          }
+          const found = new Map();
+          for (const v of Object.values(report.vulnerabilities ?? {}))
+            for (const via of v.via)
+              if (typeof via === "object" && order.indexOf(via.severity) >= min) {
+                const id = via.url?.split("/").pop() ?? String(via.source);
+                const list = found.get(id) ?? { ...via, packages: [] };
+                list.packages.push(v.name);
+                found.set(id, list);
+              }
+          for (const [id, a] of found) {
+            const e = valid.get(id);
+            if (e) console.log(`Excepted until ${e.until}: ${id} (${a.packages.join(", ")}): ${e.reason}`);
+            else {
+              console.log(`::error::${a.severity}: ${id} ${a.title} in ${a.packages.join(", ")} (${a.url})`);
+              failed = true;
+            }
+          }
+          for (const id of valid.keys())
+            if (!found.has(id)) console.log(`::notice::Exception for ${id} is no longer needed; remove it.`);
+          if (!failed) console.log(`No open advisories at level ${level} or above.`);
+          process.exit(failed ? 1 : 0);
+          JS
+
   gate:
     name: Gate
-    needs: [changes, check, slow]
+    needs: [changes, check, slow, audit]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2

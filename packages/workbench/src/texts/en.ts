@@ -3,6 +3,7 @@ import { servicesEn } from "../services/texts.js";
 import { versionsEn } from "../versions/texts.js";
 import { errorsEn } from "../errors/texts.js";
 import { reportEn } from "../report/texts.js";
+import { logEn } from "../log/texts.js";
 import { timingEn } from "../timing/texts.js";
 
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
@@ -191,10 +192,114 @@ export const en = {
   "workbench.designs.problem.logo-type": "Please use PNG, JPEG, WebP or SVG for the logo.",
   "workbench.designs.problem.logo-svg-unsafe":
     "The SVG contains scripts, events or references to other files.",
+  "workbench.area.region.name": "Region",
+  "workbench.area.region.when": "country, time zone, formats and holidays",
+  "workbench.area.region.also": "Time zone|Holidays|Date format|Currency",
+  "workbench.region.lead":
+    "Where this installation is at home and how dates, times, numbers and amounts appear. “Today”, reminders and holidays follow it.",
+  "workbench.region.failed": "The region could not be loaded.",
+  "workbench.region.place": "Place",
+  "workbench.region.country": "Country",
+  "workbench.region.state": "State",
+  "workbench.region.state.none": "No state (no holidays)",
+  "workbench.region.state.hint": "For the public holidays.",
+  "workbench.region.time-zone": "Time zone",
+  "workbench.region.time-zone.hint": "“Today” and every time follow this zone.",
+  "workbench.region.formats": "Formats",
+  "workbench.region.formats.lead":
+    "“Like the language” shows everything as each person’s language does. An own choice holds for everyone.",
+  "workbench.region.formats.like-language": "Like the language",
+  "workbench.region.formats.date": "Date",
+  "workbench.region.formats.date.dd.mm.yyyy": "24.11.2026 (day.month.year)",
+  "workbench.region.formats.date.yyyy-mm-dd": "2026-11-24 (ISO 8601)",
+  "workbench.region.formats.date.dd/mm/yyyy": "24/11/2026 (day/month/year)",
+  "workbench.region.formats.date.mm/dd/yyyy": "11/24/2026 (month/day/year)",
+  "workbench.region.formats.time": "Time",
+  "workbench.region.formats.time.24": "24 hours (14:05)",
+  "workbench.region.formats.time.12": "12 hours (2:05 PM)",
+  "workbench.region.formats.long": "Date written out",
+  "workbench.region.formats.numbers": "Numbers",
+  "workbench.region.formats.amount": "Amount",
+  "workbench.region.formats.currency-position": "Currency sign",
+  "workbench.region.formats.currency-position.before": "before the amount (€ 12.50)",
+  "workbench.region.formats.currency-position.after": "after the amount (12.50 €)",
+  "workbench.region.formats.currency": "Default currency",
+  "workbench.region.formats.currency.hint": "Three letters after ISO 4217, e.g. EUR, CHF, USD.",
+  "workbench.region.formats.phone": "Phone numbers",
+  "workbench.region.formats.phone.canonical": "+49 (351) 1234567",
+  "workbench.region.formats.phone.din-international": "+49 351 1234567 (DIN 5008, international)",
+  "workbench.region.formats.phone.din-national": "0351 1234567 (DIN 5008, national)",
+  "workbench.region.formats.calling-code": "Country calling code",
+  "workbench.region.formats.calling-code.hint": "Without “+”, for numbers without one, e.g. 49.",
+  "workbench.region.formats.week-start": "Week starts on",
+  "workbench.region.formats.working-days": "Working days",
+  "workbench.region.formats.working-days.hint": "Holidays are never working days.",
+  "workbench.region.formats.working-days.mon-fri": "Mon–Fri",
+  "workbench.region.formats.working-days.mon-sat": "Mon–Sat",
+  "workbench.region.formats.working-days.mon-sun": "Every day",
+  "workbench.region.formats.preview": "Preview",
+  "workbench.region.holidays": "Public holidays",
+  "workbench.region.holidays.year": "Public holidays {year}",
+  "workbench.region.holidays.none": "Without a state there are no holidays.",
+  "workbench.region.holidays.saved-state":
+    "The list shows the saved state; save to see the new one.",
+  "workbench.region.holidays.used-for":
+    "Holidays count for schedules “not on holidays”, working days and calendars. Only holidays of the whole state; holidays of single towns are left out.",
+  "workbench.region.saved": "Saved. Dates, times and holidays now follow this region.",
+  "workbench.region.save-failed": "Could not save. Try again.",
+  "workbench.region.problem.country-unknown": "Choose a country from the list.",
+  "workbench.region.problem.state-unknown": "Choose a state of this country.",
+  "workbench.region.problem.time-zone-unknown": "This time zone does not exist.",
+  "workbench.region.problem.currency-invalid":
+    "Give the currency as three capital letters, e.g. EUR.",
+  "workbench.region.problem.calling-code-invalid":
+    "Give the calling code as 1 to 3 digits without “+”, e.g. 49.",
+  "workbench.region.problem.no-working-days": "Choose at least one working day.",
+  "workbench.area.languages.name": "Languages",
+  "workbench.area.languages.when":
+    "allowed languages, language of the installation, language packs",
+  "workbench.area.languages.also": "Language|Translation|Language pack",
+  "workbench.languages.lead":
+    "Which languages people may choose and which one holds for everyone else. German and English are built in; further languages come as language packs.",
+  "workbench.languages.failed": "The languages could not be loaded.",
+  "workbench.languages.allowed": "Allowed languages",
+  "workbench.languages.allowed.text":
+    "Each person picks their own from these. Taking one away asks first if someone chose it; their choice is kept.",
+  "workbench.languages.source": "source language, always allowed",
+  "workbench.languages.installation-always": "language of the installation, always allowed",
+  "workbench.languages.people_one": "{count} person chose it",
+  "workbench.languages.people_other": "{count} people chose it",
+  "workbench.languages.installation": "Language of the installation",
+  "workbench.languages.installation.text":
+    "For everyone without an own choice, the sign-in page (unless the browser asks for an allowed language) and e-mails to them.",
+  "workbench.languages.packs": "Further languages",
+  "workbench.languages.packs.none": "No language pack is installed.",
+  "workbench.languages.packs.text":
+    "Language packs bring texts only. Texts that no longer fit this version are left out; missing texts appear in English, else in German. Dates, numbers and amounts follow the language unless Region sets formats.",
+  "workbench.languages.coverage": "{percent} % translated",
+  "workbench.languages.machine": "machine-translated",
+  "workbench.languages.reviewed-by": "reviewed by {name}",
+  "workbench.languages.pack.line": "{name} {version}, made for version {madeFor}",
+  "workbench.languages.chosen-by": "{name} ({count})",
+  "workbench.languages.remove.ask":
+    "Some people chose a language you take away: {list}. They will see the language of the installation; their choice is kept. Go ahead?",
+  "workbench.languages.item": "languages",
+  "workbench.languages.saved": "Saved.",
+  "workbench.languages.save-failed": "Could not save. Try again.",
+  "workbench.languages.problem.language-unknown": "This language does not exist (any more).",
+  "workbench.languages.problem.installation-not-allowed":
+    "The language of the installation must be allowed.",
+  "workbench.languages.problem.language-not-allowed": "This language is not allowed.",
+  "workbench.languages.mine": "My language",
+  "workbench.languages.mine.installation": "Like the installation ({name})",
+  "workbench.languages.mine.gone":
+    "The language you chose ({code}) is no longer offered. You see the language of the installation; your choice applies again once it is allowed.",
+  "workbench.languages.mine.saved": "Saved. Reload the page to see everything in this language.",
   ...healthEn,
   ...servicesEn,
   ...versionsEn,
   ...errorsEn,
   ...reportEn,
+  ...logEn,
   ...timingEn,
 } as const;

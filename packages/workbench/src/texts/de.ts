@@ -4,6 +4,7 @@ import { versionsDe } from "../versions/texts.js";
 import type { en } from "./en.js";
 import { errorsDe } from "../errors/texts.js";
 import { reportDe } from "../report/texts.js";
+import { logDe } from "../log/texts.js";
 import { timingDe } from "../timing/texts.js";
 
 /** Die Texte der Werkbank auf Deutsch; jeder Schlüssel aus `en.ts`. */
@@ -199,10 +200,115 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.designs.problem.logo-type": "Das Logo bitte als PNG, JPEG, WebP oder SVG.",
   "workbench.designs.problem.logo-svg-unsafe":
     "Das SVG enthält Skripte, Ereignisse oder Verweise auf andere Dateien.",
+  "workbench.area.region.name": "Region",
+  "workbench.area.region.when": "Land, Zeitzone, Formate und Feiertage",
+  "workbench.area.region.also": "Zeitzone|Feiertage|Datumsformat|Währung",
+  "workbench.region.lead":
+    "Wo diese Installation zu Hause ist und wie Datum, Uhrzeit, Zahlen und Beträge aussehen. „Heute“, Erinnerungen und Feiertage richten sich danach.",
+  "workbench.region.failed": "Die Region ließ sich nicht laden.",
+  "workbench.region.place": "Ort",
+  "workbench.region.country": "Land",
+  "workbench.region.state": "Bundesland",
+  "workbench.region.state.none": "Kein Bundesland (keine Feiertage)",
+  "workbench.region.state.hint": "Für die gesetzlichen Feiertage.",
+  "workbench.region.time-zone": "Zeitzone",
+  "workbench.region.time-zone.hint": "„Heute“ und alle Uhrzeiten richten sich nach dieser Zone.",
+  "workbench.region.formats": "Formate",
+  "workbench.region.formats.lead":
+    "„Wie die Sprache“ zeigt alles so, wie es die Sprache der jeweiligen Person tut. Eine eigene Wahl gilt für alle.",
+  "workbench.region.formats.like-language": "Wie die Sprache",
+  "workbench.region.formats.date": "Datum",
+  "workbench.region.formats.date.dd.mm.yyyy": "24.11.2026 (Tag.Monat.Jahr)",
+  "workbench.region.formats.date.yyyy-mm-dd": "2026-11-24 (ISO 8601)",
+  "workbench.region.formats.date.dd/mm/yyyy": "24/11/2026 (Tag/Monat/Jahr)",
+  "workbench.region.formats.date.mm/dd/yyyy": "11/24/2026 (Monat/Tag/Jahr)",
+  "workbench.region.formats.time": "Uhrzeit",
+  "workbench.region.formats.time.24": "24 Stunden (14:05)",
+  "workbench.region.formats.time.12": "12 Stunden (2:05 PM)",
+  "workbench.region.formats.long": "Datum ausgeschrieben",
+  "workbench.region.formats.numbers": "Zahlen",
+  "workbench.region.formats.amount": "Betrag",
+  "workbench.region.formats.currency-position": "Währungszeichen",
+  "workbench.region.formats.currency-position.before": "vor dem Betrag (€ 12,50)",
+  "workbench.region.formats.currency-position.after": "hinter dem Betrag (12,50 €)",
+  "workbench.region.formats.currency": "Standardwährung",
+  "workbench.region.formats.currency.hint": "Drei Buchstaben nach ISO 4217, z. B. EUR, CHF, USD.",
+  "workbench.region.formats.phone": "Telefonnummern",
+  "workbench.region.formats.phone.canonical": "+49 (351) 1234567",
+  "workbench.region.formats.phone.din-international": "+49 351 1234567 (DIN 5008, international)",
+  "workbench.region.formats.phone.din-national": "0351 1234567 (DIN 5008, national)",
+  "workbench.region.formats.calling-code": "Ländervorwahl",
+  "workbench.region.formats.calling-code.hint": "Ohne „+“, für Nummern ohne eigene, z. B. 49.",
+  "workbench.region.formats.week-start": "Woche beginnt am",
+  "workbench.region.formats.working-days": "Arbeitstage",
+  "workbench.region.formats.working-days.hint": "Feiertage sind nie Arbeitstage.",
+  "workbench.region.formats.working-days.mon-fri": "Mo–Fr",
+  "workbench.region.formats.working-days.mon-sat": "Mo–Sa",
+  "workbench.region.formats.working-days.mon-sun": "Jeden Tag",
+  "workbench.region.formats.preview": "Vorschau",
+  "workbench.region.holidays": "Feiertage",
+  "workbench.region.holidays.year": "Feiertage {year}",
+  "workbench.region.holidays.none": "Ohne Bundesland gibt es keine Feiertage.",
+  "workbench.region.holidays.saved-state":
+    "Die Liste zeigt den gespeicherten Stand; speichere, um den neuen zu sehen.",
+  "workbench.region.holidays.used-for":
+    "Feiertage zählen für Zeitpläne „nicht an Feiertagen“, Arbeitstage und Kalender. Nur landesweite Feiertage; Feiertage einzelner Gemeinden fehlen.",
+  "workbench.region.saved":
+    "Gespeichert. Datum, Uhrzeit und Feiertage richten sich jetzt nach dieser Region.",
+  "workbench.region.save-failed": "Speichern ging nicht. Versuch es noch einmal.",
+  "workbench.region.problem.country-unknown": "Ein Land aus der Liste wählen.",
+  "workbench.region.problem.state-unknown": "Ein Bundesland dieses Landes wählen.",
+  "workbench.region.problem.time-zone-unknown": "Diese Zeitzone gibt es nicht.",
+  "workbench.region.problem.currency-invalid":
+    "Die Währung als drei Großbuchstaben angeben, z. B. EUR.",
+  "workbench.region.problem.calling-code-invalid":
+    "Die Ländervorwahl als 1 bis 3 Ziffern ohne „+“ angeben, z. B. 49.",
+  "workbench.region.problem.no-working-days": "Mindestens einen Arbeitstag wählen.",
+  "workbench.area.languages.name": "Sprachen",
+  "workbench.area.languages.when": "erlaubte Sprachen, Sprache der Installation, Sprachpakete",
+  "workbench.area.languages.also": "Sprache|Übersetzung|Sprachpaket",
+  "workbench.languages.lead":
+    "Welche Sprachen Personen wählen dürfen und welche für alle anderen gilt. Deutsch und Englisch sind eingebaut; weitere Sprachen kommen als Sprachpaket.",
+  "workbench.languages.failed": "Die Sprachen ließen sich nicht laden.",
+  "workbench.languages.allowed": "Erlaubte Sprachen",
+  "workbench.languages.allowed.text":
+    "Daraus wählt jede Person ihre eigene. Hat jemand eine Sprache gewählt, die du herausnimmst, wird vorher nachgefragt; die Wahl bleibt gespeichert.",
+  "workbench.languages.source": "Ausgangssprache, immer erlaubt",
+  "workbench.languages.installation-always": "Sprache der Installation, immer erlaubt",
+  "workbench.languages.people_one": "{count} Person hat sie gewählt",
+  "workbench.languages.people_other": "{count} Personen haben sie gewählt",
+  "workbench.languages.installation": "Sprache der Installation",
+  "workbench.languages.installation.text":
+    "Für alle ohne eigene Wahl, die Anmeldeseite (wenn der Browser keine erlaubte Sprache mitschickt) und E-Mails an sie.",
+  "workbench.languages.packs": "Weitere Sprachen",
+  "workbench.languages.packs.none": "Kein Sprachpaket installiert.",
+  "workbench.languages.packs.text":
+    "Sprachpakete bringen nur Texte. Texte, die nicht mehr zu dieser Version passen, fallen weg; fehlende Texte erscheinen auf Englisch, sonst auf Deutsch. Datum, Zahlen und Beträge folgen der Sprache, außer die Region legt Formate fest.",
+  "workbench.languages.coverage": "{percent} % übersetzt",
+  "workbench.languages.machine": "maschinell übersetzt",
+  "workbench.languages.reviewed-by": "geprüft von {name}",
+  "workbench.languages.pack.line": "{name} {version}, gemacht für Version {madeFor}",
+  "workbench.languages.chosen-by": "{name} ({count})",
+  "workbench.languages.remove.ask":
+    "Einige Personen haben eine Sprache gewählt, die du herausnimmst: {list}. Sie sehen dann die Sprache der Installation; ihre Wahl bleibt gespeichert. Trotzdem speichern?",
+  "workbench.languages.item": "Sprachen",
+  "workbench.languages.saved": "Gespeichert.",
+  "workbench.languages.save-failed": "Speichern ging nicht. Versuch es noch einmal.",
+  "workbench.languages.problem.language-unknown": "Diese Sprache gibt es nicht (mehr).",
+  "workbench.languages.problem.installation-not-allowed":
+    "Die Sprache der Installation muss erlaubt sein.",
+  "workbench.languages.problem.language-not-allowed": "Diese Sprache ist nicht erlaubt.",
+  "workbench.languages.mine": "Meine Sprache",
+  "workbench.languages.mine.installation": "Wie die Installation ({name})",
+  "workbench.languages.mine.gone":
+    "Die Sprache, die du gewählt hast ({code}), wird nicht mehr angeboten. Du siehst die Sprache der Installation; deine Wahl gilt wieder, sobald sie erlaubt ist.",
+  "workbench.languages.mine.saved":
+    "Gespeichert. Lade die Seite neu, um alles in dieser Sprache zu sehen.",
   ...healthDe,
   ...servicesDe,
   ...versionsDe,
   ...errorsDe,
   ...reportDe,
+  ...logDe,
   ...timingDe,
 };

@@ -41,6 +41,20 @@ Inputs: `node-version` (default `22`), `command` (default `npm run check`), `slo
 `ignore`, a regular expression of paths that are not code (default: Markdown files, `docs/`,
 `.github/labels.yml`).
 
+`audit-level` (default `high`, empty for no audit) and `audit-exceptions` (default
+`.github/audit-exceptions.json`) control the audit. An exception looks like this; when `until` has passed,
+the audit fails until someone looks again:
+
+```json
+[
+  {
+    "advisory": "GHSA-xxxx-xxxx-xxxx",
+    "reason": "Why it does not apply here",
+    "until": "2027-01-31"
+  }
+]
+```
+
 The gate always reports. When only docs changed, the checks are skipped and the gate passes. When a check
 fails or is cancelled, the gate fails.
 

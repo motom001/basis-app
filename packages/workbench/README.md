@@ -137,6 +137,51 @@ content={(area, id) => area === "designs" ? {
 <MyDesign look={look.look} choose={look.choose} texts={texts} />
 ```
 
+## Region
+
+![Region](../../docs/screenshots/workbench/region-de.png)
+
+Country and state, time zone (default Europe/Berlin) and formats in one place: date, 24 or 12 hours, number separators, currency before or after, default currency, phone number style and default calling code, start of the week and working days, each "like the language" unless chosen. German public holidays are built in as rules (Easter rule, all 16 states, checked against Ablago's calculator for 1990–2100); region packs bring rules for further countries in the same form later (`holidays` option, `checkHolidayRules`).
+
+```ts
+// server
+createAreaList({ areas: [...myAreas, REGION_AREA] });
+const workbench = createWorkbenchServer({ … }); // GET/PUT <api>/region (area "region"), GET /api/look/region
+const format = regionFormat(await workbench.region(), "de", workbench.holidays);
+format.today();                 // "2026-11-24" in the region's time zone
+format.date(new Date(), { dateStyle: "short" });
+format.amount(12.5);            // "12,50 €"
+format.isWorkingDay("2026-11-18"); // false in Saxony (Day of Repentance)
+
+// browser
+const region = useRegionFormat(texts.language); // same API, from /api/look/region
+const state = useRegion(regionApi("/api/workbench", texts.language));
+content={(area) => area === "region" ? { page: <RegionPage state={state} texts={texts} /> } : …}
+```
+
+## Languages
+
+![Languages](../../docs/screenshots/workbench/languages-de.png)
+
+German and English are built in; German is the source language and always allowed, so is the language of the installation. Each person chooses from the allowed languages; the installation language holds for everyone else, for the sign-in page (unless the browser asks for an allowed one) and for e-mails. Taking away a language someone chose asks first (409 `people-chose`, then `confirm: true`); their choice is kept. Language packs (a content kind of `@basis-app/packages`) bring texts per key: what no longer fits this version (unknown key, other placeholders) is dropped on load, HTML and control characters are refused, and missing texts fall back to English, then German.
+
+```ts
+// server
+createAreaList({ areas: [...myAreas, LANGUAGES_AREA] });
+const workbench = createWorkbenchServer({ …,
+  languages: { texts: MY_TEXTS.de, packs: async () => installedLanguagePacks() } });
+// GET/PUT <api>/languages (area "languages"); GET/PUT /api/look/language, GET /api/look/texts/<code>
+const language = await workbench.language(request); // choice, else browser, else installation
+
+// browser
+const lang = useLanguage(languageApi());
+const texts = createTexts(lang.look?.language ?? "de", { ...MY_TEXTS, ...lang.texts });
+const region = useRegionFormat(lang.look?.locale ?? "de-DE"); // dates and numbers in the language's locale
+<MyLanguage look={lang.look} choose={lang.choose} texts={texts} />  // account page
+const languages = useLanguages(languagesApi("/api/workbench", texts.language));
+content={(area) => area === "languages" ? { page: <LanguagesPage state={languages} texts={texts} /> } : …}
+```
+
 ## In the browser
 
 ```tsx
@@ -329,6 +374,34 @@ const trail = createPageTrail(); // trail.visit(location.pathname) on every navi
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | ![Reports from people](../../docs/screenshots/workbench/report-de.png) | ![Report a problem on the phone](../../docs/screenshots/workbench/report-phone-en.png) |
 
+## Log (#68)
+
+What the app did, step by step: a logger with levels (trace … fatal) and modules, who asked from the request context (people and service accounts of packages), secrets removed. Each entry goes to stdout as a readable line for the container logs and into a ring buffer of the last 24 hours (at most 10,000 entries) for the Workbench view: live, filtered by level, module, account and text, one request followed through all modules, copy for support. The debug mode is switched on in the Workbench for all processes or by `LOG_LEVEL=debug` at start, and ends by itself after 24 hours. The audit log of who did what (#27) stays separate; the view can open it.
+
+```ts
+// server
+import { createLog, createLogServer, syncDebug } from "@basis-app/workbench/server";
+const log = createLog({ level: process.env.LOG_LEVEL, modules: ["rooms"] });
+const logs = createLogServer({
+  log,
+  store,
+  logLevel: process.env.LOG_LEVEL,
+  actor: (r) => who(r),
+  audit: (r, q) => audit.read(viewerOf(r), q),
+});
+// rules: [...logs.rules]; every minute in every process: void syncDebug(store, log, process.env.LOG_LEVEL)
+// per request: log.withContext({ request: id, account }, () => handle(request))
+
+// browser
+import { useLog, LogList, LogDetail } from "@basis-app/workbench";
+const view = useLog({ visible: area === "log" });
+// list: <LogList log={view} texts={texts} current={id} hrefOf={(x) => areas.href("log", x)} />
+// page: <LogDetail log={view} texts={texts} id={id} audit />
+```
+
+| Desktop                                             | Phone                                                                                  |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| ![Log](../../docs/screenshots/workbench/log-de.png) | ![An entry of the log on the phone](../../docs/screenshots/workbench/log-phone-en.png) |
 ## Developer mode: timing (#76)
 
 A switch for the own account (My account → Display, #75) shows a panel at the bottom right: for every page and every request where the time went, from waiting in the browser, the line and the server phases (waiting, rights, store queries with their count, processing, JSON) to transfer, parsing and paint, summed per page and copied for support. The server sends `Server-Timing` only when the mode is on for the asking account; off, it costs one cached lookup per request. Store timing works with any store through `timedStore`.
