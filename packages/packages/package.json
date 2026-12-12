@@ -1,5 +1,6 @@
 {
   "name": "@basis-app/packages",
+  "version": "0.7.0",
   "version": "0.5.0",
   "description": "Package manager on the server for Ablago, DomusVox, laserlog and CustosHome: signed catalogues, publishers, install, update, remove, offline bundle, the WebAssembly runner and tools for package registries",
   "license": "Apache-2.0",

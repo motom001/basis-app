@@ -1,0 +1,18 @@
+# Settings of a package registry, read by `basis-registry` (package @basis-app/packages).
+# Address of the registry (repository); shown as the source of the catalogue.
+source: https://example.org/my-registry
+# Where the archives are served: relative to catalogue.json, or an absolute address (e.g. releases).
+archives: archives/
+# Publisher of packages whose manifest names none (reversed domain).
+publisher: org.example
+# Content kinds of the app besides the built-in ones (tours, tips, language, region).
+kinds: []
+# Packages shown "for the start", in this order.
+recommended: []
+# Versions without an update path from the previous one (<id>-v<version>).
+no_update: []
+# Categories a package may use (manifest: categories), with English and German names.
+categories:
+  - { key: examples, en: Examples, de: Beispiele }
+# Anchor points of the app's UI, exported by the app; tours and tips may only point at these.
+anchors: anchors.yaml

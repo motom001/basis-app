@@ -45,6 +45,66 @@ export { createOverview, OverviewError, type OverviewAnswer } from "./server/ove
 export type { OverviewNotice, OverviewCard, Accepted, Acceptance, Level } from "./overview.js";
 export { createViews, ViewError } from "./server/customise.js";
 export type { InstallationView, OwnView, ViewAnswer } from "./customise.js";
+export { manualHref, safeLink, type HelpInfo, type HelpMode } from "./help.js";
+export {
+  createHealthServer,
+  type HealthServer,
+  type HealthServerOptions,
+  type HealthNotice,
+} from "./health/server.js";
+export {
+  createLoadSampler,
+  readCgroup,
+  readNetwork,
+  readPss,
+  type LoadSampler,
+  type LoadOptions,
+} from "./health/load.js";
+export {
+  createStorageWatch,
+  type Folder,
+  type StorageWatch,
+  type SettingsStore,
+} from "./health/storage.js";
+export { createWorkerBoard, QueueFull, type WorkerBoard, type Queue } from "./health/workers.js";
+export type { HealthAnswer, WorkerState, SlowQuery } from "./health/health.js";
+export {
+  createServicesServer,
+  type ServicesServer,
+  type ServicesServerOptions,
+  type ServicesNotice,
+} from "./services/server.js";
+export {
+  createServiceMeter,
+  type ServiceMeter,
+  type MeterOptions,
+  type Probe,
+  type CallKind,
+} from "./services/meter.js";
+export {
+  memoryCallStore,
+  sqliteCallStore,
+  type CallStore,
+  type SqliteDatabase,
+} from "./services/store.js";
+export type { Call, KeptCall, ServicesAnswer } from "./services/services.js";
+export {
+  createVersionsServer,
+  installedVersion,
+  readRuntime,
+  type VersionsServer,
+  type VersionsServerOptions,
+} from "./versions/server.js";
+export { checkForUpdates, fetchJson, type FetchJson } from "./versions/check.js";
+export {
+  checkLicences,
+  componentsFromCsv,
+  componentsToCsv,
+  type BuildInfo,
+  type Component,
+  type LicencePolicy,
+  type VersionsAnswer,
+} from "./versions/versions.js";
 export {
   createErrorsServer,
   type ErrorsServer,

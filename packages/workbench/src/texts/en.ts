@@ -1,3 +1,6 @@
+import { healthEn } from "../health/texts.js";
+import { servicesEn } from "../services/texts.js";
+import { versionsEn } from "../versions/texts.js";
 import { errorsEn } from "../errors/texts.js";
 
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
@@ -94,5 +97,19 @@ export const en = {
   "workbench.customise.saved": "Saved. The navigation now shows these areas.",
   "workbench.customise.save-failed": "Could not save. Try again.",
   "workbench.customise.failed": "The view of the Workbench could not be loaded.",
+  "workbench.foot.support": "Support the project",
+  "workbench.foot.voluntary": "voluntary, any amount",
+  "workbench.foot.manual": "Manual for administration",
+  "workbench.foot.new-tab": "opens in a new tab",
+  "workbench.help.title": "Help",
+  "workbench.help.online": "Online",
+  "workbench.help.online.text": "the manual of this version on the web, always the newest wording",
+  "workbench.help.offline": "Built in",
+  "workbench.help.offline.text": "the copy that comes with the app, works without internet",
+  "workbench.help.saved": "Saved. Help links now open there.",
+  "workbench.help.failed": "Could not save. Try again.",
+  ...healthEn,
+  ...servicesEn,
+  ...versionsEn,
   ...errorsEn,
 } as const;

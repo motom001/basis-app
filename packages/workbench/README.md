@@ -149,6 +149,94 @@ Every Workbench route is bound to an area; a route without one is open only to f
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | ![Areas on the phone](../../docs/screenshots/workbench/phone-areas-de.png) | ![Entry on the phone](../../docs/screenshots/workbench/phone-page-de.png) |
 
+## System health (#65)
+
+Load (CPU, memory, network from cgroup v2 / v1 and `/proc`, one sample a minute, the last hour in memory), storage per folder with a warning threshold and a limit, the queues running in the background and, when the store can measure it, slow queries. What cannot be measured says so; nothing is guessed.
+
+```ts
+import {
+  createHealthServer,
+  createLoadSampler,
+  createStorageWatch,
+  createWorkerBoard,
+} from "@basis-app/workbench/server";
+
+const load = createLoadSampler({ runner: () => packageRunner.pid ?? null });
+load.start();
+const workers = createWorkerBoard(); // workers.queue("export", { name: "Export", limit: 2 }).run(work)
+const health = createHealthServer({
+  load,
+  storage: createStorageWatch({ folders: [{ id: "data", path: "/data" }], store: store.settings }),
+  workers: workers.list,
+  queries: store.slowQueries, // optional; without it the section is hidden
+});
+// rules: [...health.rules], overview: [health.overview], and `health.handle(request)` behind the guard
+```
+
+In the browser `<HealthPage texts={texts} />` with `@basis-app/workbench/health.css`.
+
+| Desktop                                                          | Phone                                                                               |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| ![System health](../../docs/screenshots/workbench/health-de.png) | ![System health on the phone](../../docs/screenshots/workbench/health-phone-en.png) |
+
+## External services (#66)
+
+Every outgoing call of the app and of packages is measured: service, package, purpose, account, time, duration until the first answer and in total, bytes out and in, result. Never contents, URLs or secrets. Single calls are kept 35 days, then monthly sums for 24 months, in memory or in SQLite (`sqliteCallStore(new DatabaseSync(path))`, own tables); Ablago passes its PostgreSQL store behind the same `CallStore`.
+
+```ts
+import {
+  createServiceMeter,
+  createServicesServer,
+  sqliteCallStore,
+} from "@basis-app/workbench/server";
+
+const meter = createServiceMeter({
+  store: sqliteCallStore(db),
+  account: () => requestContext()?.account ?? null,
+});
+const weather = meter.measuredFetch({
+  service: "net",
+  package: "demo.weather",
+  purpose: "forecast",
+});
+await meter.measure({ service: "smtp", purpose: "send" }, async (probe) => {
+  /* … */
+});
+const services = createServicesServer({ meter }); // rules, handle, overview (a notice after 3 failures in a row)
+```
+
+In the browser `<ServicesPage texts={texts} />` (with `package` for a package's own page) and `@basis-app/workbench/services.css`.
+
+| Desktop                                                                | Phone                                                                                     |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| ![External services](../../docs/screenshots/workbench/services-de.png) | ![External services on the phone](../../docs/screenshots/workbench/services-phone-en.png) |
+
+## Versions, updates and components (#67)
+
+Version, build date, commit and image digests with a copyable summary for support (versions only, never passwords or keys); "Check for newer versions" only on button press (the app's releases on GitHub, Node.js and the base image on endoflife.date, libraries on npm); the components of the build (SBOM) with the changes against the previous version, licence changes first, and the list as CSV; installed packages.
+
+```ts
+import {
+  createVersionsServer,
+  installedVersion,
+  componentsFromCsv,
+} from "@basis-app/workbench/server";
+
+const versions = createVersionsServer({
+  build: { name: "Demo House", version, commit, built, digests, repository: "demo/demo-house" },
+  libraries: { "demo-router": installedVersion("demo-router") },
+  packages: () => packageManager.installed(),
+  components: async () => ({
+    current: componentsFromCsv(await readFile("/app/components.csv", "utf8")),
+  }),
+});
+```
+
+`checkLicences(components, policy)` checks a build against the project's policy (allowed, standalone only, blocked, exceptions with a reason) and is meant for the app's CI. In the browser `<VersionsPage texts={texts} />` with `@basis-app/workbench/versions.css`.
+
+| Desktop                                                                      | Phone                                                                            |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| ![Versions and components](../../docs/screenshots/workbench/versions-de.png) | ![Versions on the phone](../../docs/screenshots/workbench/versions-phone-en.png) |
 ## Reported errors (#69)
 
 Errors of the browser and of the server, grouped by cause (source, name, the shape of the message and the first frame), with count, first and last time, versions and areas. E-mail addresses, tokens, keys, ids, query strings and IP addresses are removed before anything is kept. The list sits in the middle with "Show done ones"; the chosen error offers "Mark as done" and "Report on GitHub", a prefilled issue of the app's repository that is sent only when the person submits it there.
