@@ -341,6 +341,26 @@ export {
   type OidcRoutesOptions,
 } from "./oidc/routes.js";
 export { text as oidcText, texts as oidcTexts } from "./oidc/texts.js";
+
+// admin-mode (#43)
+export {
+  ADMIN_MODE_MINUTES,
+  AdminMode,
+  AdminModeRefused,
+  type AdminModeLog,
+  type AdminModeOptions,
+  type AdminModeStatus,
+  type OtherAdmin,
+  type SwitchOnHow,
+} from "./admin-mode/admin-mode.js";
+export { adminModeRoutes, type AdminModeRoutesOptions } from "./admin-mode/routes.js";
+export {
+  localeOf as adminModeLocaleOf,
+  text as adminModeText,
+  texts as adminModeTexts,
+  type Locale as AdminModeLocale,
+  type TextKey as AdminModeTextKey,
+} from "./admin-mode/texts.js";
 // encryption (#71)
 export {
   Encryption,
