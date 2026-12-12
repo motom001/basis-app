@@ -102,6 +102,13 @@
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string" },
         "description": { "type": "string" },
+        "de": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "description"],
+          "properties": { "name": { "type": "string" }, "description": { "type": "string" } },
+          "description": "German name and description."
+        },
         "author": {
           "type": "object",
           "additionalProperties": false,

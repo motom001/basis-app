@@ -1,0 +1,19 @@
+# Package manifest. Schema: schema/manifest.schema.json of @basis-app/packages.
+schema: 1
+id: my_package
+name: My package
+description: What the package brings, in one or two sentences.
+de:
+  name: Mein Paket
+  description: Was das Paket mitbringt, in ein oder zwei Sätzen.
+version: 1.0.0
+author:
+  name: Your name
+  github: your-github-name
+licence: MIT
+app: ">=0.1.0"
+categories: [examples]
+icon: package
+dependencies: {}
+contents:
+  tips: contents/tips.yaml
