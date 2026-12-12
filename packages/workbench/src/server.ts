@@ -203,6 +203,7 @@ export {
   type LogEntry,
   type LogFilter,
 } from "./log/log.js";
+export {
   createTimer,
   timedStore,
   developerMode,

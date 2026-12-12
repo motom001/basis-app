@@ -402,6 +402,7 @@ const view = useLog({ visible: area === "log" });
 | Desktop                                             | Phone                                                                                  |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | ![Log](../../docs/screenshots/workbench/log-de.png) | ![An entry of the log on the phone](../../docs/screenshots/workbench/log-phone-en.png) |
+
 ## Developer mode: timing (#76)
 
 A switch for the own account (My account → Display, #75) shows a panel at the bottom right: for every page and every request where the time went, from waiting in the browser, the line and the server phases (waiting, rights, store queries with their count, processing, JSON) to transfer, parsing and paint, summed per page and copied for support. The server sends `Server-Timing` only when the mode is on for the asking account; off, it costs one cached lookup per request. Store timing works with any store through `timedStore`.

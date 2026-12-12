@@ -319,6 +319,7 @@ export {
   type LogAnswer,
   type DebugState,
 } from "./log/log.js";
+export {
   TimingPanel,
   DeveloperModeSwitch,
   type TimingPanelProps,

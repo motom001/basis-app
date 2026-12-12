@@ -28,7 +28,7 @@
     "./versions.css": "./src/versions/versions.css",
     "./errors.css": "./src/errors/errors.css",
     "./report.css": "./src/report/report.css",
-    "./log.css": "./src/log/log.css"
+    "./log.css": "./src/log/log.css",
     "./errors.css": "./src/errors/errors.css",
     "./report.css": "./src/report/report.css",
     "./timing.css": "./src/timing/timing.css"
