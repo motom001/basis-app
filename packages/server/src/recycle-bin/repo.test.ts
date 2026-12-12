@@ -95,3 +95,23 @@ describe.each(repos)("%s recycle bin repo", (_name, open) => {
     expect((await repo.list()).map((e) => e.id)).toEqual(["e2", "e3"]);
   });
 });
+
+describe("recycle bin table in the store", () => {
+  it("is created by the store's migrations", async () => {
+    const { sqliteStore } = await import("../store/sqlite.js");
+    const { mkdtempSync, rmSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const dir = mkdtempSync(join(tmpdir(), "recycle-bin-"));
+    const file = join(dir, "store.db");
+    const store = await sqliteStore({ path: file });
+    await store.close();
+    const db = new DatabaseSync(file);
+    const table = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'recycle_bin'")
+      .get();
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+    expect(table).toEqual({ name: "recycle_bin" });
+  });
+});

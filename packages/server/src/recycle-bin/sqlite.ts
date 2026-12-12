@@ -2,25 +2,14 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import type { RecycleBinQuery, RecycleBinRepo } from "./repo.js";
 import type { RecycleBinEntry } from "./types.js";
+import { MIGRATIONS } from "../store/migrations.js";
 
 /**
- * Table of the recycle bin (#34). To be added as migration 8 of the store (`src/store/migrations.ts`); until then an
- * app runs it itself. An entry goes when its account goes (the app empties that person's bin first:
- * `RecycleBin.onAccountRemoved`).
+ * Table of the recycle bin (#34): step 8 of the store's migrations, so `sqliteStore` creates it. Exported for an app
+ * that keeps the bin in a database of its own. An entry goes when its account goes (the app empties that person's
+ * bin first: `RecycleBin.onAccountRemoved`).
  */
-export const RECYCLE_BIN_MIGRATION = `CREATE TABLE recycle_bin (
-     id TEXT PRIMARY KEY,
-     batch_id TEXT NOT NULL,
-     kind TEXT NOT NULL,
-     item_id TEXT NOT NULL,
-     deleted_by TEXT REFERENCES accounts(id) ON DELETE CASCADE,
-     deleted_at INTEGER NOT NULL,
-     expires_at INTEGER NOT NULL,
-     UNIQUE (kind, item_id)
-   ) STRICT;
-   CREATE INDEX recycle_bin_batch ON recycle_bin (batch_id);
-   CREATE INDEX recycle_bin_deleted_by ON recycle_bin (deleted_by);
-   CREATE INDEX recycle_bin_expires ON recycle_bin (expires_at);`;
+export const RECYCLE_BIN_MIGRATION: string = MIGRATIONS[7]!;
 
 const row = (r: Record<string, unknown>): RecycleBinEntry => ({
   id: String(r.id),
