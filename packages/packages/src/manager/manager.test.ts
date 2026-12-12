@@ -1,0 +1,274 @@
+import { describe, expect, it } from "vitest";
+import { PackageError } from "../errors.js";
+import { buildBundle } from "../registry/bundle-build.js";
+import { admin, archive, enc, OFFICIAL, setup } from "./test-fixtures.js";
+
+describe("installing from the catalogue", () => {
+  it("plans a package with the dependency that comes along, then installs both", async () => {
+    const s = setup();
+    s.publish([
+      { id: "herbs", version: "1.0.0", plants: ["basil"] },
+      { id: "garden", version: "1.0.0", deps: { herbs: "^1.0.0" }, plants: ["rose", "tulip"] },
+    ]);
+    const plan = await s.manager.planInstall([{ id: "garden" }], admin);
+    expect(plan.problems).toEqual([]);
+    expect(plan.items.map((i) => [i.id, i.action, i.chosen])).toEqual([
+      ["herbs", "install", false],
+      ["garden", "install", true],
+    ]);
+    expect(plan.confirm).toEqual({ origin: [], rights: [], publisher: [] });
+    const garden = plan.items[1]!;
+    expect(garden.publisher).toBe("app.example");
+    expect(garden.contents).toEqual([
+      { kind: "plants", label: "Plants", added: ["rose", "tulip"], changed: [], removed: [] },
+      { kind: "tips", label: "Tips", added: ["water"], changed: [], removed: [] },
+    ]);
+    const r = await s.manager.run(plan.id, {}, admin);
+    expect(r.packages.map((p) => [p.id, p.ok])).toEqual([
+      ["herbs", true],
+      ["garden", true],
+    ]);
+    expect(s.applied).toEqual(["herbs:->basil", "garden:->rose,tulip"]);
+    expect(
+      (await s.manager.installed()).map((p) => [p.id, p.version, p.chosen, p.origin.kind]),
+    ).toEqual([
+      ["garden", "1.0.0", true, "catalogue"],
+      ["herbs", "1.0.0", false, "catalogue"],
+    ]);
+    expect(Object.keys(await s.manager.contents("garden"))).toEqual(["plants", "tips"]);
+    expect((await s.manager.history()).map((h) => `${h.action} ${h.id} ${h.by}`)).toEqual([
+      "installed garden admin@example.org",
+      "installed herbs admin@example.org",
+    ]);
+    // A plan runs once.
+    await expect(s.manager.run(plan.id, {}, admin)).rejects.toMatchObject({ status: 410 });
+  });
+
+  it("shows what an update adds, changes and removes, and keeps a dependency that still fits", async () => {
+    const s = setup();
+    s.publish([
+      { id: "herbs", version: "1.0.0" },
+      { id: "garden", version: "1.0.0", deps: { herbs: "^1.0.0" }, plants: ["rose", "tulip"] },
+    ]);
+    await s.manager.run((await s.manager.planInstall([{ id: "garden" }], admin)).id, {}, admin);
+    s.publish([
+      { id: "garden", version: "1.1.0", deps: { herbs: "^1.0.0" }, plants: ["rose", "lily"] },
+    ]);
+    await s.catalogues.fetchCatalogue();
+    const plan = await s.manager.planInstall([{ id: "garden" }], admin);
+    expect(plan.items.map((i) => [i.id, i.action, i.installed, i.version])).toEqual([
+      ["garden", "update", "1.0.0", "1.1.0"],
+    ]);
+    expect(plan.items[0]!.contents[0]).toEqual({
+      kind: "plants",
+      label: "Plants",
+      added: ["lily"],
+      changed: ["rose"],
+      removed: ["tulip"],
+    });
+    await s.manager.run(plan.id, {}, admin);
+    expect(s.applied.at(-1)).toBe("garden:rose,tulip>rose,lily");
+    expect((await s.manager.history("garden"))[0]).toMatchObject({
+      action: "updated",
+      from: "1.0.0",
+      to: "1.1.0",
+    });
+  });
+
+  it("refuses an archive that differs from the catalogue, an app too old, and a missing package", async () => {
+    const s = setup({ appVersion: "0.1.5" });
+    s.publish([
+      { id: "herbs", version: "1.0.0" },
+      { id: "garden", version: "1.0.0", app: ">=0.2.0" },
+    ]);
+    s.web.files["https://catalogue.example.org/archives/herbs-1.0.0.zip"] = archive({
+      id: "herbs",
+      version: "1.0.0",
+      plants: ["x"],
+    });
+    const plan = await s.manager.planInstall(
+      [{ id: "herbs" }, { id: "garden" }, { id: "nothing" }],
+      admin,
+    );
+    expect(plan.problems).toEqual([
+      "No version of Garden fits app version 0.1.5 .",
+      "nothing is not in the catalogue.",
+      "Herbs: The archive of herbs 1.0.0 differs from the catalogue (size or checksum). It was not installed.",
+    ]);
+    await expect(s.manager.run(plan.id, {}, admin)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("leaves everything as it was when a step fails, and skips what depends on it", async () => {
+    const s = setup({ failKind: "herbs" });
+    s.publish([
+      { id: "herbs", version: "1.0.0", plants: ["basil"] },
+      { id: "garden", version: "1.0.0", deps: { herbs: "^1.0.0" }, plants: ["rose"] },
+      { id: "pond", version: "1.0.0", plants: ["lotus"] },
+    ]);
+    const plan = await s.manager.planInstall([{ id: "garden" }, { id: "pond" }], admin);
+    const r = await s.manager.run(plan.id, {}, admin);
+    expect(r.packages).toEqual([
+      {
+        id: "herbs",
+        name: "Herbs",
+        ok: false,
+        message: "Herbs: the made-up database is full Nothing was changed.",
+      },
+      {
+        id: "garden",
+        name: "Garden",
+        ok: false,
+        skipped: true,
+        message: "Skipped, because herbs failed.",
+      },
+      { id: "pond", name: "Pond", ok: true, version: "1.0.0" },
+    ]);
+    // The failed content was applied again with the earlier state (none), so it undid itself.
+    expect(s.applied).toEqual(["herbs:->basil", "herbs:basil>-", "pond:->lotus"]);
+    expect((await s.manager.installed()).map((p) => p.id)).toEqual(["pond"]);
+    expect(await s.manager.contents("herbs")).toEqual({});
+  });
+});
+
+describe("uploads", () => {
+  it("needs the origin confirmed for a file that is not in the official catalogue", async () => {
+    const s = setup();
+    s.publish([{ id: "herbs", version: "1.0.0" }]);
+    const plan = await s.manager.planUpload(
+      archive({ id: "pond", version: "2.0.0", plants: ["lotus"], publisher: "org.example.ponds" }),
+      admin,
+    );
+    expect(plan.problems).toEqual([]);
+    expect(plan.confirm.origin).toEqual(["pond"]);
+    expect(plan.items[0]).toMatchObject({
+      publisher: "org.example.ponds",
+      publisherChecked: false,
+      check: { kind: "file", official: false },
+    });
+    await expect(s.manager.run(plan.id, {}, admin)).rejects.toMatchObject({
+      status: 409,
+      details: { confirm: ["origin"] },
+    });
+    // A refused run keeps the plan.
+    await s.manager.run(plan.id, { origin: true }, admin);
+    expect((await s.manager.installed())[0]).toMatchObject({
+      id: "pond",
+      origin: { kind: "upload", by: "admin@example.org" },
+    });
+  });
+
+  it("accepts an upload whose checksum stands in the fetched official catalogue", async () => {
+    const s = setup();
+    s.publish([{ id: "herbs", version: "1.0.0" }]);
+    await s.catalogues.fetchCatalogue();
+    const plan = await s.manager.planUpload(
+      s.web.files["https://catalogue.example.org/archives/herbs-1.0.0.zip"] as Uint8Array,
+      admin,
+    );
+    expect(plan.confirm.origin).toEqual([]);
+    expect(plan.items[0]).toMatchObject({
+      publisher: "app.example",
+      check: { catalogueVersion: "1.0.0" },
+    });
+  });
+
+  it("installs an offline bundle with its signed catalogue, dependencies first", async () => {
+    const s = setup();
+    s.publish([
+      { id: "herbs", version: "1.0.0", plants: ["basil"] },
+      { id: "garden", version: "1.0.0", deps: { herbs: "^1.0.0" }, plants: ["rose"] },
+    ]);
+    const files = s.web.files as Record<string, Uint8Array>;
+    const data = buildBundle({
+      catalogue: files[OFFICIAL]!,
+      signature: files["https://catalogue.example.org/catalogue.sig"]!,
+      archive: (name) => files[`https://catalogue.example.org/archives/${name}`] ?? null,
+      ids: ["garden"],
+      created: "2026-12-02T00:00:00Z",
+    });
+    const plan = await s.manager.planUpload(data, admin);
+    expect(plan.problems).toEqual([]);
+    expect(plan.confirm.origin).toEqual([]);
+    expect(plan.items.map((i) => [i.id, i.chosen, i.origin.kind, i.publisher])).toEqual([
+      ["herbs", false, "bundle", "app.example"],
+      ["garden", true, "bundle", "app.example"],
+    ]);
+    await s.manager.run(plan.id, {}, admin);
+    expect((await s.manager.installed()).map((p) => p.id)).toEqual(["garden", "herbs"]);
+  });
+
+  it("refuses an upload that claims the app's own publisher", async () => {
+    const s = setup();
+    const plan = await s.manager.planUpload(
+      archive({ id: "pond", version: "1.0.0", publisher: "app.example" }),
+      admin,
+    );
+    expect(plan.problems).toHaveLength(1);
+  });
+
+  it("names every problem of a broken package", async () => {
+    const s = setup();
+    const plan = await s.manager.planUpload(enc("not a zip"), admin);
+    expect(plan.problems).toEqual(["The archive is not a valid ZIP file."]);
+  });
+});
+
+describe("code", () => {
+  it("asks for the rights of package code to be confirmed, and keeps the module", async () => {
+    const s = setup();
+    s.publish([
+      {
+        id: "sensor",
+        version: "1.0.0",
+        code: "code:\n  module: code/package.wasm\n  actions: true\n  rights: [devices.read]",
+      },
+    ]);
+    const plan = await s.manager.planInstall([{ id: "sensor" }], admin);
+    expect(plan.problems).toEqual([]);
+    expect(plan.confirm.rights).toEqual(["sensor"]);
+    expect(plan.items[0]!.code).toMatchObject({ level: "local", confirm: true });
+    expect(plan.items[0]!.code!.rights.map((r) => r.key)).toContain("devices.read");
+    await s.manager.run(plan.id, { rights: true }, admin);
+    expect(s.blobs.data.has("packages.module.sensor")).toBe(true);
+    // The same rights again: no new confirmation.
+    const again = await s.manager.planInstall([{ id: "sensor" }], admin);
+    expect(again.items[0]).toMatchObject({ action: "reinstall" });
+    expect(again.confirm.rights).toEqual([]);
+  });
+});
+
+describe("removing", () => {
+  it("shows what goes and stays, refuses while another package needs it, and keeps data unless told", async () => {
+    const s = setup();
+    s.publish([
+      { id: "herbs", version: "1.0.0", plants: ["basil"] },
+      { id: "garden", version: "1.0.0", deps: { herbs: "^1.0.0" }, plants: ["rose"] },
+    ]);
+    await s.manager.run((await s.manager.planInstall([{ id: "garden" }], admin)).id, {}, admin);
+    const alone = await s.manager.planRemove(["herbs"], admin);
+    expect(alone.problems).toEqual(["Herbs is needed by Garden; remove those first or together."]);
+    const both = await s.manager.planRemove(["herbs", "garden"], admin);
+    expect(both.problems).toEqual([]);
+    expect(both.items[0]!.contents[0]).toEqual({
+      kind: "plants",
+      label: "Plants",
+      removed: ["basil"],
+      kept: ["1 plants planted"],
+    });
+    await s.manager.run(both.id, { keepData: false }, admin);
+    expect(s.applied.slice(-2)).toEqual(["garden:rose>- drop", "herbs:basil>- drop"]);
+    expect(await s.manager.installed()).toEqual([]);
+    expect((await s.manager.history())[0]).toMatchObject({
+      action: "removed",
+      id: "herbs",
+      keepData: false,
+    });
+  });
+
+  it("names a package that is not installed", async () => {
+    const s = setup();
+    const p = await s.manager.planRemove(["nothing"], admin);
+    expect(p.problems).toEqual(["nothing is not installed."]);
+    await expect(s.manager.run("no-such-plan", {}, admin)).rejects.toBeInstanceOf(PackageError);
+  });
+});

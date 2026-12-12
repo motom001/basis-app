@@ -7,5 +7,10 @@
     "noEmit": false
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/test-support.ts", "src/runner/wasm-builder.ts"]
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/test-support.ts",
+    "src/manager/test-fixtures.ts",
+    "src/runner/wasm-builder.ts"
+  ]
 }
