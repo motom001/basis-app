@@ -46,3 +46,25 @@ The component uses the React API. Preact apps alias `react` to `preact/compat`.
 | `EntryList`, `ListEntry`                          | the list in the middle: "Name · id", tag, quiet line, chosen with an accent bar                                   |
 | `SideNav`                                         | views of an area: search, groups with titles, counts, steps, hints, foldable parts, a note and a foot             |
 | `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card` | heads with over-line, small-capital section titles with an action, button rows, quiet cards                       |
+
+## Web pages
+
+`import "@basis-app/ui/web.css";` (after `tokens.css` and `parts.css`)
+
+Static pages of the family: product website, demo overview and package catalogue. Plain HTML, no React. A site sets its brand on `:root` through `--ba-highlight` (step numbers, over-lines), `--ba-deep`, `--ba-deep-ink` and `--ba-deep-muted` (footer and dark header).
+
+| Class                                                | What for                                                                          |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `ba-site`                                            | on `<body>`: font, ground and link colour                                         |
+| `ba-site-header` (`--deep`)                          | stays at the top while scrolling: `ba-site-brand`, `ba-site-nav`, `__end`         |
+| `ba-site-band` (`--surface`, `--deep`)               | a section of the page; `ba-site-wrap` keeps the content at 1200 px                |
+| `ba-site-split` (`--flip`), `ba-site-stack`          | picture and text side by side, stacking on a phone                                |
+| `ba-site-title`, `-h2`, `-h3`, `-lead`, `-kicker`    | type of a page                                                                    |
+| `ba-site-button` (`--primary`, `--small`)            | large buttons and links that look like buttons, at least 44 px high               |
+| `ba-site-grid`, `ba-site-card` (`__media`, `__body`) | cards; `--ba-site-min` sets the smallest card width                               |
+| `ba-site-chip`, `ba-site-code`, `ba-site-checks`     | marks, a link or path in mono, a list with ticks                                  |
+| `ba-site-preview`, `ba-site-mosaic`                  | model previews, alone or three in a card                                          |
+| `ba-site-persona`, `ba-site-facts`                   | a persona with quote, numbers in a row                                            |
+| `ba-site-search`                                     | large search field with its button                                                |
+| `ba-site-columns`, `ba-site-tile`                    | the three columns on a static page (left list, tiles in the middle, chosen right) |
+| `ba-site-footer`                                     | the deep band at the end                                                          |

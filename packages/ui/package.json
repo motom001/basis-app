@@ -1,7 +1,7 @@
 {
   "name": "@basis-app/ui",
-  "version": "0.3.0",
-  "description": "Design tokens, designs, building blocks and the three-column frame shared by Ablago, DomusVox and laserlog",
+  "version": "0.4.0",
+  "description": "Design tokens, designs, building blocks, the three-column frame and web pages shared by Ablago, DomusVox and laserlog",
   "license": "Apache-2.0",
   "type": "module",
   "repository": {
@@ -20,7 +20,8 @@
     },
     "./tokens.css": "./src/tokens.css",
     "./three-columns.css": "./src/three-columns/three-columns.css",
-    "./parts.css": "./src/parts/parts.css"
+    "./parts.css": "./src/parts/parts.css",
+    "./web.css": "./src/web/web.css"
   },
   "sideEffects": [
     "*.css"
