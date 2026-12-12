@@ -158,6 +158,7 @@ export {
 } from "./report/server.js";
 export { memoryReportStore, sqliteReportStore, type ReportStore } from "./report/store.js";
 export type { Report, MyReport, TechnicalDetails } from "./report/report.js";
+export {
   createLog,
   type Log,
   type LogOptions,

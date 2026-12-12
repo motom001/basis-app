@@ -263,6 +263,7 @@ export {
   type MyReport,
   type TechnicalDetails,
 } from "./report/report.js";
+export {
   useLog,
   LogList,
   LogDetail,

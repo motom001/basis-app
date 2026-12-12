@@ -350,6 +350,7 @@ const trail = createPageTrail(); // trail.visit(location.pathname) on every navi
 | Workbench                                                              | Phone: the person's form                                                               |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | ![Reports from people](../../docs/screenshots/workbench/report-de.png) | ![Report a problem on the phone](../../docs/screenshots/workbench/report-phone-en.png) |
+
 ## Log (#68)
 
 What the app did, step by step: a logger with levels (trace … fatal) and modules, who asked from the request context (people and service accounts of packages), secrets removed. Each entry goes to stdout as a readable line for the container logs and into a ring buffer of the last 24 hours (at most 10,000 entries) for the Workbench view: live, filtered by level, module, account and text, one request followed through all modules, copy for support. The debug mode is switched on in the Workbench for all processes or by `LOG_LEVEL=debug` at start, and ends by itself after 24 hours. The audit log of who did what (#27) stays separate; the view can open it.
