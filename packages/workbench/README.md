@@ -167,3 +167,33 @@ Every Workbench route is bound to an area; a route without one is open only to f
 | Phone: areas                                                               | Phone: an entry                                                           |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | ![Areas on the phone](../../docs/screenshots/workbench/phone-areas-de.png) | ![Entry on the phone](../../docs/screenshots/workbench/phone-page-de.png) |
+
+## System health (#65)
+
+Load (CPU, memory, network from cgroup v2 / v1 and `/proc`, one sample a minute, the last hour in memory), storage per folder with a warning threshold and a limit, the queues running in the background and, when the store can measure it, slow queries. What cannot be measured says so; nothing is guessed.
+
+```ts
+import {
+  createHealthServer,
+  createLoadSampler,
+  createStorageWatch,
+  createWorkerBoard,
+} from "@basis-app/workbench/server";
+
+const load = createLoadSampler({ runner: () => packageRunner.pid ?? null });
+load.start();
+const workers = createWorkerBoard(); // workers.queue("export", { name: "Export", limit: 2 }).run(work)
+const health = createHealthServer({
+  load,
+  storage: createStorageWatch({ folders: [{ id: "data", path: "/data" }], store: store.settings }),
+  workers: workers.list,
+  queries: store.slowQueries, // optional; without it the section is hidden
+});
+// rules: [...health.rules], overview: [health.overview], and `health.handle(request)` behind the guard
+```
+
+In the browser `<HealthPage texts={texts} />` with `@basis-app/workbench/health.css`.
+
+| Desktop                                                          | Phone                                                                               |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| ![System health](../../docs/screenshots/workbench/health-de.png) | ![System health on the phone](../../docs/screenshots/workbench/health-phone-en.png) |

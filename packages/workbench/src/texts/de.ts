@@ -1,3 +1,4 @@
+import { healthDe } from "../health/texts.js";
 import type { en } from "./en.js";
 
 /** Die Texte der Werkbank auf Deutsch; jeder Schlüssel aus `en.ts`. */
@@ -109,4 +110,5 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.help.offline.text": "die Ausgabe, die mit der App kommt, geht auch ohne Internet",
   "workbench.help.saved": "Gespeichert. Hilfe-Links öffnen jetzt dort.",
   "workbench.help.failed": "Speichern ging nicht. Versuche es noch einmal.",
+  ...healthDe,
 };

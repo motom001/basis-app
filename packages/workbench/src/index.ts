@@ -95,3 +95,18 @@ export {
 } from "./web/Customise.js";
 export { manualHref, safeLink, type HelpInfo, type HelpMode } from "./help.js";
 export { WorkbenchFoot, HelpSetting, helpApi } from "./web/Foot.js";
+export { HealthPage, type HealthPageProps } from "./health/HealthPage.js";
+export {
+  sustainedHigh,
+  toBytes,
+  checkStorageSettings,
+  STORAGE_DEFAULT,
+  type HealthAnswer,
+  type LoadState,
+  type Sample,
+  type StorageState,
+  type StorageSettings,
+  type FolderState,
+  type WorkerState,
+  type SlowQuery,
+} from "./health/health.js";

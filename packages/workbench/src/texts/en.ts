@@ -1,3 +1,5 @@
+import { healthEn } from "../health/texts.js";
+
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
 export const en = {
   "workbench.name": "Workbench",
@@ -103,4 +105,5 @@ export const en = {
   "workbench.help.offline.text": "the copy that comes with the app, works without internet",
   "workbench.help.saved": "Saved. Help links now open there.",
   "workbench.help.failed": "Could not save. Try again.",
+  ...healthEn,
 } as const;
