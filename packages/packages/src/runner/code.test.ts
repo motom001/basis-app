@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import { packageTexts } from "../texts.js";
+import { hasNetwork, needsConfirmation, readCode, rightsPoints } from "./code.js";
+
+const app = {
+  events: { "door.opened": "Door opened", "alarm.armed": "Alarm armed" },
+  rights: { "devices.read": "Read devices", "devices.write": "Switch devices" },
+};
+const t = packageTexts("en");
+const base = {
+  module: "code/main.wasm",
+  events: ["door.opened"],
+  rights: ["devices.read"],
+  network: ["https://api.example.org/v1/"],
+};
+
+describe("code section", () => {
+  it("reads a valid section", () => {
+    const r = readCode(base, app, [{ name: "code/main.wasm", size: 1000 }]);
+    expect(r.problems).toEqual([]);
+    expect(r.code).toEqual({ ...base, actions: false, addresses: [] });
+  });
+
+  it("names what is wrong", () => {
+    const r = readCode(
+      {
+        module: "../main.wasm",
+        events: ["made.up"],
+        rights: ["root"],
+        network: ["http://x.example/", "https://u:p@x.example/"],
+        addresses: ["Bad Name"],
+      },
+      app,
+    );
+    expect(r.code).toBeNull();
+    expect(r.problems.map((p) => p.key)).toEqual([
+      "code.module",
+      "code.unknownEvent",
+      "code.unknownRight",
+      "code.networkAddress",
+      "code.networkAddress",
+      "code.addressSetting",
+    ]);
+    expect(
+      readCode(base, app, [{ name: "code/main.wasm", size: 65 * 1048576 }]).problems[0]?.key,
+    ).toBe("code.tooLarge");
+    expect(readCode(base, app, [{ name: "code/other.wasm", size: 1 }]).problems[0]?.key).toBe(
+      "code.moduleMissing",
+    );
+  });
+
+  it("shows rights points and marks new ones", () => {
+    const before = readCode(base, app).code!;
+    const after = readCode({ ...base, rights: ["devices.read", "devices.write"] }, app).code!;
+    const points = rightsPoints(after, app, t, before);
+    expect(points.map((p) => [p.text, p.new])).toEqual([
+      ["Reacts to: Door opened", false],
+      ["Read devices", false],
+      ["Switch devices", true],
+      ["Reaches on the internet: https://api.example.org/v1/", false],
+    ]);
+  });
+
+  it("needs a new confirmation only when the package may do more", () => {
+    const before = readCode(base, app).code!;
+    expect(needsConfirmation(null, before)).toBe(true);
+    expect(needsConfirmation(before, before)).toBe(false);
+    expect(
+      needsConfirmation(
+        before,
+        readCode({ ...base, events: ["door.opened", "alarm.armed"] }, app).code,
+      ),
+    ).toBe(false);
+    expect(
+      needsConfirmation(
+        before,
+        readCode({ ...base, network: [...base.network, "https://b.example/"] }, app).code,
+      ),
+    ).toBe(true);
+    expect(hasNetwork(before)).toBe(true);
+  });
+});

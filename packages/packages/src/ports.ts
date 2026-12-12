@@ -75,3 +75,39 @@ export interface ContentKind {
 export interface Contents {
   kinds(): readonly ContentKind[];
 }
+
+/** A request of a package to the app's API. The app decides which paths exist. */
+export interface ApiRequest {
+  method: string;
+  path: string;
+  body?: unknown;
+  /** A binary body (api_binary) and its content type. */
+  binary?: Uint8Array;
+  type?: string;
+}
+
+/**
+ * Service accounts of packages (#72, built in `@basis-app/server`). Every call a package's code makes goes
+ * through its service account, so the log shows which package did what.
+ */
+export interface ServiceAccounts {
+  /** Creates or updates the service account of a package with exactly these rights. */
+  ensure(pkg: { id: string; name: string }, rights: readonly string[]): Promise<Actor>;
+  /** Removes it together with the package. */
+  remove(packageId: string): Promise<void>;
+  /** A paused service account stops the package's code without removing it. */
+  paused(packageId: string): Promise<boolean>;
+  /** Calls the app's API as this service account. */
+  call(account: Actor, request: ApiRequest): Promise<{ status: number; body: Uint8Array }>;
+}
+
+/**
+ * What the app offers package code: its events and its rights. The runner knows none of them; Ablago names
+ * "document uploaded" and so on, CustosHome its own.
+ */
+export interface RunnerApp {
+  /** Event name → text key of its label. */
+  events: Readonly<Record<string, string>>;
+  /** Right → text key of its label, e.g. `devices.read`. */
+  rights: Readonly<Record<string, string>>;
+}

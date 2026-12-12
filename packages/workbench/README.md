@@ -35,6 +35,40 @@ areas.add({ path: "heating", group: "home" }); // a package adds an area at run 
 
 Texts come from the `Texts` port: `createTexts(language, dictionaries)`. The Workbench brings German and English for its own words; the app adds `workbench.area.<path>.name`, `.short`, `.when`, `.also` (former names, `|`-separated) and `workbench.group.<id>`. Fallback: the person's language, then English, then German.
 
+## Overview
+
+![Overview with cards and notices](../../docs/screenshots/workbench/overview-de.png)
+
+Cards on top, notices below by level (red → yellow → note), each with the way to its area. Every area and every package contributes through one interface, on the server:
+
+```ts
+createWorkbenchServer({
+  …,
+  store: store.settings, // port Store: acceptances are kept per installation
+  app: { name: "CustosHome", version: "1.4.0", latestVersion: () => github.latest() },
+  overview: [
+    {
+      area: "backup",
+      notices: async () => (old ? [{ key: "backup.old", level: "warn", area: "backup",
+        text: { key: "custos.backup.old", values: { days } },
+        action: { label: { key: "custos.backup.open" }, href: "/workbench/backup" } }] : []),
+      cards: async () => [{ id: "backup", area: "backup", title: { key: "custos.backup" }, value: count }],
+    },
+  ],
+});
+```
+
+- A person sees only notices and cards of areas they may manage; the version card everyone. A source that fails becomes a yellow notice instead of breaking the overview.
+- "Acknowledge" (with an optional reason) keeps a yellow notice or a note below under "Knowingly accepted", stored with who and when, and can be undone ("Undo", "Show again"). Red notices cannot be accepted. An accepted notice comes back when it gets worse, or when it was fixed and appears again.
+- A notice with `done` is a question ("No, thanks") and goes away for good.
+- **Reload** checks every card again ("Checking …") and shows the time of the last check; the overview also reloads when the person comes back to the tab.
+
+In the browser: `const overview = useOverview(overviewApi())`, then `<Overview state={overview} texts={texts} />` as the overview's content, and `notices={overview.notices}` on `<Workbench>` for the yellow counts in the navigation.
+
+| Phone                                                                            |
+| -------------------------------------------------------------------------------- |
+| ![Overview on the phone](../../docs/screenshots/workbench/overview-phone-en.png) |
+
 ## In the browser
 
 ```tsx

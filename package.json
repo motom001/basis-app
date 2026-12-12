@@ -5,6 +5,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "workspaces": [
+    "examples/demo",
     "packages/packages",
     "packages/server",
     "packages/ui",

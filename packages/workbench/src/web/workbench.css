@@ -129,3 +129,138 @@
     display: none;
   }
 }
+
+/* Overview (#51): reload line, cards, notices by level, knowingly accepted. */
+.ba-wb-quiet {
+  color: var(--ba-muted);
+  font-size: 0.9em;
+}
+
+.ba-wb-overview__reload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+}
+
+.ba-wb-overview__checked {
+  color: var(--ba-muted);
+  font-size: 0.9em;
+}
+
+.ba-wb-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-wb-card {
+  display: flex;
+  min-width: 0;
+}
+
+.ba-wb-card > a,
+.ba-wb-card > div {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  color: var(--ba-ink);
+  text-decoration: none;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-wb-card > a:hover,
+.ba-wb-card > a:focus-visible {
+  border-color: var(--ba-accent);
+}
+
+.ba-wb-card__title {
+  color: var(--ba-muted);
+  font-size: 0.85em;
+}
+
+.ba-wb-card__value {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.ba-wb-card__sub {
+  color: var(--ba-muted);
+  font-size: 0.85em;
+}
+
+.ba-wb-notices__title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.ba-wb-notices__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-wb-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-left: 4px solid var(--ba-accent);
+  border-radius: var(--ba-radius);
+}
+
+.ba-wb-notice--bad {
+  border-left-color: var(--ba-bad);
+}
+
+.ba-wb-notice--warn {
+  border-left-color: var(--ba-warn);
+}
+
+.ba-wb-notice--accepted {
+  border-left-color: var(--ba-line-strong);
+}
+
+.ba-wb-notice__text,
+.ba-wb-notice .ba-wb-quiet {
+  margin: 0;
+}
+
+.ba-wb-notice__ask {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ba-wb-notice__ask input {
+  max-width: 32rem;
+  padding: 6px 8px;
+  font: inherit;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+}
+
+.ba-wb-overview .ba-notice {
+  margin-bottom: 12px;
+}
+
+.ba-wb-accepted {
+  margin: 24px 0;
+}
+
+.ba-wb-accepted > ul {
+  margin-top: 8px;
+}

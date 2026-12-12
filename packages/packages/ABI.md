@@ -39,6 +39,16 @@ All pointers and lengths are `i32` into the imported memory. Requests that retur
 | `store_read(key_ptr, key_len)`                        | `speicher_lesen`     | length of the stored value, or -1                                           |
 | `store_write(key_ptr, key_len, value_ptr, value_len)` | `speicher_schreiben` | 0, or -1                                                                    |
 
-The JSON of `net` is `{"url": "...", "method": "GET", "headers": {...}}`. The JSON of `api` is `{"method": "GET", "path": "/api/...", "body": ...}`; the app decides which paths exist.
+The JSON of `net` is `{"url": "...", "method": "GET", "headers": {...}}` (Ablago: `methode`, `kopf`). The JSON of `api` is `{"method": "GET", "path": "/...", "body": ..., "type": "..."}` (Ablago: `methode`, `pfad`, `typ`); the app decides which paths exist. `store_*` keep at most 1,000 keys of up to 200 characters, each value up to 1 MB.
 
 Which events and actions there are is up to the app; the runner knows none of them.
+
+## Test modules
+
+`test-modules/` holds small made-up modules in C (echo, an API call, a refused import, an endless loop, too much memory). The workflow "Runner modules" builds them with the WASI SDK 25 (`wasi-sdk.sh` checks its checksum) and runs `src/runner/wasi-sdk.test.ts` against them:
+
+```sh
+sdk=$(packages/packages/test-modules/wasi-sdk.sh)
+packages/packages/test-modules/build.sh "$sdk" /tmp/modules
+WASI_TEST_MODULES=/tmp/modules npx vitest run --project packages packages/packages/src/runner/wasi-sdk.test.ts
+```

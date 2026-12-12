@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { demoAreaList } from "../demo/demo.js";
+import type { OverviewSource } from "../ports.js";
 import { createWorkbenchServer } from "../server/handler.js";
 import { GB, type HealthAnswer } from "./health.js";
 import { createLoadSampler } from "./load.js";
@@ -98,7 +99,8 @@ describe("system health on the server", () => {
   });
 
   it("gives the overview a red notice at the limit", async () => {
-    const notices = await health().overview.notices();
+    const source: OverviewSource = health().overview;
+    const notices = await source.notices?.(new Request("http://demo.invalid/"));
     expect(notices).toEqual([
       {
         key: "health.storage",
