@@ -1,5 +1,7 @@
 import { healthEn } from "../health/texts.js";
 import { servicesEn } from "../services/texts.js";
+import { versionsEn } from "../versions/texts.js";
+import { errorsEn } from "../errors/texts.js";
 
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
 export const en = {
@@ -252,4 +254,6 @@ export const en = {
   "workbench.region.problem.no-working-days": "Choose at least one working day.",
   ...healthEn,
   ...servicesEn,
+  ...versionsEn,
+  ...errorsEn,
 } as const;

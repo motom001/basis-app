@@ -1,4 +1,4 @@
-import { type Actor, isAdmin } from "../accounts/accounts.js";
+import { type Actor, isAdmin, requireFresh } from "../accounts/accounts.js";
 import { type Clock, systemClock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
@@ -58,6 +58,8 @@ const AUTH_METHODS: readonly OAuthAuthMethod[] = [
 export interface ScopeInfo {
   name: string;
   label: { en: string; de: string };
+  /** Lets an app change things: giving it needs a fresh sign-in (#42). */
+  writes?: boolean;
 }
 
 /** The default scopes of an MCP endpoint; rights per tool (#25) build on them. */
@@ -66,6 +68,7 @@ export const MCP_SCOPES: readonly ScopeInfo[] = [
   {
     name: "mcp:write",
     label: { en: "Make changes on your behalf", de: "In deinem Namen Änderungen vornehmen" },
+    writes: true,
   },
 ];
 
@@ -237,6 +240,7 @@ export class OAuthServer {
 
   async setAllowedRedirects(actor: Actor, list: readonly string[] | null): Promise<void> {
     if (!isAdmin(actor)) throw new Forbidden();
+    requireFresh(actor);
     if (list !== null && !list.every(goodRedirect)) throw new Refused("invalid");
     await this.store.settings.set("oauth.redirects", list === null ? null : [...new Set(list)]);
     await this.record(actor, "oauth.redirects", null, "ok", { count: list?.length ?? null });
@@ -496,13 +500,19 @@ export class OAuthServer {
     answer: { allow: boolean; scopes?: readonly string[] },
   ): Promise<string | null> {
     const account = this.person(actor);
+    const peeked = await this.store.short.get("oauth.request", id);
+    if (!peeked) return null;
+    const asked = peeked.value as OpenRequest;
+    const may = this.scopesOf(account).filter((s) => asked.scopes.includes(s));
+    const scopes = answer.scopes ? may.filter((s) => answer.scopes!.includes(s)) : may;
+    // Giving an app write rights needs a fresh sign-in (#42); the request stays open for after it.
+    if (answer.allow && scopes.some((s) => this.scopes.find((x) => x.name === s)?.writes))
+      requireFresh(actor);
     const entry = await this.store.short.take("oauth.request", id);
     if (!entry) return null;
     const r = entry.value as OpenRequest;
     const client = await this.store.oauth.getClient(r.clientId);
     if (!client) return null;
-    const may = this.scopesOf(account).filter((s) => r.scopes.includes(s));
-    const scopes = answer.scopes ? may.filter((s) => answer.scopes!.includes(s)) : may;
     if (!answer.allow || scopes.length === 0) {
       await this.record(actor, "oauth.consent", client.id, "refused", {
         app: client.name,

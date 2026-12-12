@@ -105,6 +105,53 @@ export class SignInFlow {
     return this.finish(account, context);
   }
 
+  /**
+   * A fresh sign-in for a running session (#42): the password again and, if one is set up, a code from the
+   * authenticator app or a recovery code. Wrong answers count for sign-in protection like at sign-in. On
+   * success the session counts as fresh for the next minutes (`Sessions.freshMs`). Throws `Blocked` and
+   * `HashBusy` like `withPassword`.
+   */
+  async confirmFresh(
+    session: Session,
+    password: string,
+    code: string,
+    context: RequestContext,
+  ): Promise<boolean> {
+    const account = await this.store.accounts.get(session.accountId);
+    if (!account || account.locked) return false;
+    const attempt = await this.guard.attempt(account.email, context.address);
+    let ok: boolean;
+    try {
+      ok = (await this.password.check(account.email, password, context)).ok;
+    } catch (error) {
+      if (error instanceof HashBusy) await this.guard.undo(account.email, context.address, attempt);
+      throw error;
+    }
+    let how: "totp" | "recovery" | null = null;
+    if (ok && (await this.secondFactor.enabled(account.id))) {
+      how = await this.secondFactor.verify(account.id, code.trim());
+      ok = how !== null;
+    }
+    if (ok) await this.guard.success(account.email, context.address, attempt);
+    else await this.guard.failure(account.email, context.address, true, attempt);
+    await this.log.record({
+      actor: account.id,
+      via: "session",
+      viaId: session.id,
+      action: "signin.fresh",
+      target: account.id,
+      result: ok ? "ok" : "refused",
+      details: { address: shortenAddress(context.address), ...(how ? { how } : {}) },
+    });
+    if (ok) await this.sessions.markFresh(session);
+    return ok;
+  }
+
+  /** Does this account need a code for `confirmFresh`? For the confirm page. */
+  needsCode(accountId: string): Promise<boolean> {
+    return this.secondFactor.enabled(accountId);
+  }
+
   private async finish(account: Account, context: RequestContext): Promise<SignInStep> {
     const { token, session } = await this.sessions.start(account, context);
     return { status: "signed-in", token, session, account };

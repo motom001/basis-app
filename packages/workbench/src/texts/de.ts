@@ -1,6 +1,8 @@
 import { healthDe } from "../health/texts.js";
 import { servicesDe } from "../services/texts.js";
+import { versionsDe } from "../versions/texts.js";
 import type { en } from "./en.js";
+import { errorsDe } from "../errors/texts.js";
 
 /** Die Texte der Werkbank auf Deutsch; jeder Schlüssel aus `en.ts`. */
 export const de: Record<keyof typeof en, string> = {
@@ -261,4 +263,6 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.region.problem.no-working-days": "Mindestens einen Arbeitstag wählen.",
   ...healthDe,
   ...servicesDe,
+  ...versionsDe,
+  ...errorsDe,
 };

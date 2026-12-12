@@ -1,0 +1,47 @@
+name: Pull request title
+
+# Reusable check that a pull request title follows Conventional Commits. The squash merge takes the
+# title as its commit message, and versions and changelogs are derived from it (AGENTS.md).
+# An app calls it from its own workflow and requires "Title / Conventional Commits" in its ruleset:
+#
+#   on:
+#     pull_request:
+#       types: [opened, edited, synchronize, reopened]
+#   permissions: {}
+#   concurrency:
+#     group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+#     cancel-in-progress: true
+#   jobs:
+#     title:
+#       name: Title
+#       uses: motom001/basis-app/.github/workflows/pr-title.yml@main
+
+on:
+  workflow_call:
+    inputs:
+      types:
+        description: Allowed types, separated by "|".
+        type: string
+        default: build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test
+
+permissions: {}
+
+jobs:
+  title:
+    name: Conventional Commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+          TYPES: ${{ inputs.types }}
+        run: |
+          pattern="^($TYPES)(\([a-z0-9._/-]+\))?!?: [^ ].*$"
+          if printf '%s' "$TITLE" | grep -Eq "$pattern"; then
+            echo "OK: $TITLE"
+          else
+            echo "The title \"$TITLE\" does not follow Conventional Commits." >&2
+            echo "Expected: <type>(<optional scope>): <summary>, with type one of: $TYPES" >&2
+            echo "Example: feat(server): recycle bin for every app" >&2
+            exit 1
+          fi
