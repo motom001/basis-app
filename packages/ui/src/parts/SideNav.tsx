@@ -179,6 +179,11 @@ export function SideNav({
                         .join(" ")}
                       href={item.href}
                       aria-current={item.id === current ? "page" : undefined}
+                      onClick={(event) => {
+                        // The page already open is not loaded again: a reload would throw away
+                        // what is on it and ask the browser's "leave this page?" question.
+                        if (item.id === current && !within) event.preventDefault();
+                      }}
                     >
                       {item.step !== undefined && (
                         <span className="ba-sidenav__step" aria-hidden="true">

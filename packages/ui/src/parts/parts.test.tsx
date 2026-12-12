@@ -121,6 +121,13 @@ describe("SideNav", () => {
     expect(screen.getByRole("link", { name: /Recycle bin/ }).textContent).toContain("82");
   });
 
+  it("does not load the open view again when its link is pressed", () => {
+    render(<SideNav groups={groups} current="backup" texts={texts} locale="en" />);
+    const open = screen.getByRole("link", { name: "Backup" });
+    expect(fireEvent.click(open)).toBe(false);
+    expect(fireEvent.click(screen.getByRole("link", { name: "Overview" }))).toBe(true);
+  });
+
   it("filters by name and keywords, and says when nothing fits", () => {
     render(<SideNav groups={groups} texts={texts} />);
     const search = screen.getByRole("searchbox", { name: "Search areas …" });
