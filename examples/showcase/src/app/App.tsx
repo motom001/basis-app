@@ -84,6 +84,7 @@ import { SHOWCASE_TEXTS } from "./texts.js";
 import { showcaseAsk, showcaseManual } from "./assistant.js";
 import { RoomList, RoomPage } from "./Rooms.js";
 import { Home } from "./Home.js";
+import { RulesMockup } from "./rules/RulesMockup.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
 import type { Router } from "./router.js";
@@ -370,6 +371,8 @@ export function App({
             </Sample>
           ),
         };
+      case "rules":
+        return { page: <RulesMockup texts={texts} narrow={narrow} /> };
       case "backup":
         return {
           page: (
