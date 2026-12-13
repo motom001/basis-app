@@ -15,6 +15,9 @@ name: Image
 # Pull requests: builds the image (amd64) once they are ready or carry the label "preview", pushes nothing.
 # Default branch and by hand: builds amd64 and arm64 and pushes ghcr.io/<owner>/<image> with the tags "next" and
 # "sha-<commit>". Free: public repository, GITHUB_TOKEN, no extra secrets.
+# Build arguments for the app (#245): APP_VERSION (the next patch of the version in `version-file` plus
+# "-next.<date and time>", like the npm next channel), APP_COMMIT and APP_BUILT. A Dockerfile that does not declare
+# them ignores them.
 # Pushed images carry their software bill of materials (SBOM, SPDX, every npm and OS package in the image) and
 # build provenance as attestations: docker buildx imagetools inspect ghcr.io/<owner>/<image>:next --format "{{ json .SBOM }}"
 
@@ -29,6 +32,10 @@ on:
         description: Path of the Dockerfile; the build context is the repository root.
         type: string
         default: Dockerfile
+      version-file:
+        description: The package.json whose version the image carries (APP_VERSION).
+        type: string
+        default: package.json
 
 permissions:
   contents: read
@@ -58,10 +65,24 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Version
+        id: version
+        env:
+          VERSION_FILE: ${{ inputs.version-file }}
+        run: |
+          v=$(node -p 'require(process.argv[1]).version || "0.0.0"' "./$VERSION_FILE" 2>/dev/null || echo 0.0.0)
+          IFS=. read -r major minor patch <<< "${v%%-*}"
+          now=$(date -u +%Y%m%d%H%M)
+          echo "version=${major}.${minor}.$((patch + 1))-next.${now}" >> "$GITHUB_OUTPUT"
+          echo "built=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ${{ inputs.file }}
+          build-args: |
+            APP_VERSION=${{ steps.version.outputs.version }}
+            APP_COMMIT=${{ github.sha }}
+            APP_BUILT=${{ steps.version.outputs.built }}
           platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
