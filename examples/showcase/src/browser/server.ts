@@ -57,6 +57,8 @@ export interface ShowcaseServerOptions {
   /** For the update check: GitHub, npm and endoflife.date answer browsers too. */
   readonly fetchJson?: (url: string) => Promise<unknown>;
   readonly clock?: () => Date;
+  /** The image's server for accounts (#174); without it the users are made up in the tab. */
+  readonly accounts?: typeof fetch;
 }
 
 export interface ShowcaseServer {
@@ -185,7 +187,9 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       packages: async () => DEMO_INSTALLED.length,
       errors: () => errors.counter(),
       users: async () => {
-        const answer = await users(new Request("http://showcase.invalid/api/accounts"));
+        const answer = options.accounts
+          ? await options.accounts(`${options.base}api/accounts`, { credentials: "same-origin" })
+          : await users(new Request("http://showcase.invalid/api/accounts"));
         const list = ((await answer?.json()) as { accounts: { locked: boolean }[] }).accounts;
         return list.filter((a) => !a.locked).length;
       },

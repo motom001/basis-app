@@ -13,12 +13,12 @@ An app built on basis-app, to look at and try: the three-column frame, the Workb
 ## Open it
 
 - **In the browser, nothing to install:** <https://motom001.github.io/basis-app/>
-- **With Docker:** `docker run --rm -p 8080:8080 ghcr.io/motom001/basis-app-showcase:next`, then open <http://localhost:8080>.
+- **With Docker, with real users:** `docker run --rm -p 8080:8080 -v showcase-data:/data ghcr.io/motom001/basis-app-showcase:next`, then open <http://localhost:8080> and sign in as `demo@example.org` with the password the first start prints (`docker logs`).
 - **From the sources:** `npm install`, then `npm run dev -w examples/showcase`.
 
-There is no server behind it and no sign-in: whoever opens the page manages everything, and everything stays in that browser (`localStorage`). "Start again" in the bar on top removes it. The update check under "Versions" is the only thing that goes out, and only when you press the button: it asks GitHub, npm and endoflife.date, like an installed app would.
+On GitHub Pages there is no server behind it and no sign-in: whoever opens the page manages everything, and everything stays in that browser (`localStorage`); Workbench → Users shows made-up people. The Docker image adds a small server (`server/main.ts`, `@basis-app/server` with one SQLite file in `/data`): sign-in, users, rights to manage per area, absence, devices and system accounts are real there, so you see how they are set up. The rest still runs in the browser with made-up data. "Start again" in the bar on top removes it. The update check under "Versions" is the only thing that goes out, and only when you press the button: it asks GitHub, npm and endoflife.date, like an installed app would.
 
-Accounts, sign-in with a second factor and connecting an AI assistant over OAuth need a real server; for those, run the [demo pantry](../demo/README.md) (also as a Docker image).
+Connecting an AI assistant over OAuth is shown by the [demo pantry](../demo/README.md) (also as a Docker image).
 
 ## What to try
 
@@ -59,6 +59,7 @@ How to build your own app this way: [Build an app on basis-app](../../docs/guide
 npm run build -w examples/showcase             # dist/ for the root of a host
 BASE=/basis-app/ npm run build -w examples/showcase   # for GitHub Pages under /basis-app/
 docker build -f examples/showcase/Dockerfile -t basis-app-showcase .
+npm run serve -w examples/showcase              # the image's server on dist/, port 8080 (build ui and server first)
 ```
 
 The workflow [`showcase.yml`](../../.github/workflows/showcase.yml) builds both on ready pull requests and publishes them from `main`: the site to GitHub Pages, the image to `ghcr.io/motom001/basis-app-showcase:next`.
