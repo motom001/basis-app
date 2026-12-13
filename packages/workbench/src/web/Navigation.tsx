@@ -18,6 +18,9 @@ export interface Notice {
   readonly title?: string;
 }
 
+/** Shown in the navigation: yes, no, or hidden but shown for a while (muted). */
+export type Shown = boolean | "muted";
+
 export interface NavigationProps {
   readonly areas: AreaList;
   readonly texts: Texts;
@@ -26,8 +29,11 @@ export interface NavigationProps {
   readonly managed: readonly string[] | null;
   readonly counts?: Readonly<Record<string, number | null>>;
   readonly notices?: Readonly<Record<string, Notice>>;
-  /** Does an area show in the navigation (level and own choice, #52)? The open one and those with a notice always do. */
-  readonly shown?: (path: string) => boolean;
+  /**
+   * Does an area show in the navigation (level and own choice, #52)? `"muted"`: hidden, but shown
+   * for a while ("Show hidden"). The open one and those with a notice always show.
+   */
+  readonly shown?: (path: string) => Shown;
   /** Only the overview while rights and levels are still loading, so the list does not jump. */
   readonly loading?: boolean;
   /** On the phone: areas "for on the go" first. */
@@ -43,7 +49,7 @@ export function navigationGroups({
   managed,
   counts = {},
   notices = {},
-  shown = () => true,
+  shown = () => true as Shown,
   loading = false,
   phone = false,
 }: NavigationProps): SideNavGroup[] {
@@ -75,11 +81,11 @@ export function navigationGroups({
   const visible = loading
     ? []
     : areas.all().filter((a) => !a.searchOnly && areas.mayOpen(managed, a.path));
-  const isShown = (path: string) => shown(path);
   const entry = (path: string): SideNavItem => {
     const base = item(path);
-    if (isShown(path)) return base;
-    const anyway = path === current || (notices[path]?.count ?? 0) > 0;
+    const show = shown(path);
+    if (show === true) return base;
+    const anyway = show === "muted" || path === current || (notices[path]?.count ?? 0) > 0;
     return anyway ? { ...base, muted: true } : { ...base, searchOnly: true };
   };
   const top: SideNavGroup = { items: [item(OVERVIEW)] };

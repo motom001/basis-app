@@ -43,12 +43,18 @@ body {
   font-weight: 600;
 }
 
-.showcase-bar__note {
+.showcase-bar__brand {
   flex: 1;
+}
+
+/* Always visible: this is a showcase, the figures of some pages are made up (#170). */
+.showcase-banner {
   margin: 0;
-  color: var(--ba-deep-muted);
-  font-size: 0.875rem;
-  min-width: 12rem;
+  padding: 8px 16px;
+  background: var(--ba-warn-soft);
+  color: var(--ba-warn);
+  border-bottom: 1px solid var(--ba-warn);
+  font-size: 0.9375rem;
 }
 
 .showcase-bar__links {
@@ -142,8 +148,9 @@ body {
 }
 
 @media (max-width: 767px) {
-  .showcase-bar__note {
-    display: none;
+  .showcase-banner {
+    padding: 6px 10px;
+    font-size: 0.875rem;
   }
   .showcase-bar {
     gap: 8px;
@@ -206,4 +213,8 @@ body {
 .showcase-card__temp {
   font-size: 1.6rem;
   font-weight: 600;
+}
+
+.showcase-sample > .ba-notice {
+  margin: 20px 0 16px;
 }

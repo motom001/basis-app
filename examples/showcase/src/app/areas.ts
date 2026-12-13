@@ -19,13 +19,14 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   TOURS_AREA,
   TIPS_AREA,
   REGION_AREA,
-  LANGUAGES_AREA,
-  DESIGNS_AREA,
+  // Hidden at the showcase's level "household", to show "… areas hidden" in the navigation.
+  { ...LANGUAGES_AREA, from: "business" },
+  { ...DESIGNS_AREA, from: "business" },
   { path: "log", group: "maintenance", middle: true, onTheGo: 3 },
   { path: "errors", group: "maintenance", middle: true, counter: "errors" },
   { path: "versions", group: "maintenance" },
   { path: "health", group: "maintenance" },
-  { path: "services", group: "maintenance" },
+  { path: "services", group: "maintenance", from: "business" },
 ];
 
 /** `base`: the path the site is served under, e.g. "/basis-app/". */

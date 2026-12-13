@@ -26,6 +26,7 @@ dialog.ba-tour {
   position: fixed;
   inset: 0;
   width: 100%;
+  box-sizing: border-box;
   height: 100%;
   max-width: none;
   max-height: none;
