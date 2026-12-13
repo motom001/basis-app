@@ -145,7 +145,7 @@ export function RulesMockup({
       r.when.length === 0
         ? t("showcase.rules.always")
         : r.when.map(conditionText).join(` ${t("showcase.rules.and")} `);
-    const then = sign(r.then.R ? r.then.R === "grant" : undefined);
+    const then = sign(r.does.R ? r.does.R === "grant" : undefined);
     return `${t("showcase.rules.if")} ${when} → ${then}${r.stop ? ` · ${t("showcase.rules.stop")}` : ""}`;
   };
 
@@ -423,16 +423,16 @@ export function RulesMockup({
         <div className="showcase-rules__row">
           <button
             type="button"
-            className={`showcase-rules__mark showcase-rules__mark--${rule.then.R ?? "keep"}`}
+            className={`showcase-rules__mark showcase-rules__mark--${rule.does.R ?? "keep"}`}
             title={t("showcase.rules.then.click")}
             onClick={() =>
               changeRule(rule.id, (r) => {
-                const m = nextMark(r.then.R);
-                return { ...r, then: m ? { R: m } : {} };
+                const m = nextMark(r.does.R);
+                return { ...r, does: m ? { R: m } : {} };
               })
             }
           >
-            {sign(rule.then.R ? rule.then.R === "grant" : undefined)}
+            {sign(rule.does.R ? rule.does.R === "grant" : undefined)}
           </button>
           <label className="showcase-rules__stop">
             <input
@@ -464,7 +464,7 @@ export function RulesMockup({
         ...s.rules,
         rules: [
           ...s.rules.rules,
-          { id, name: "", when: [{ kind: "app", value: DEMO_APPS[0]!.id }], then: { R: "grant" } },
+          { id, name: "", when: [{ kind: "app", value: DEMO_APPS[0]!.id }], does: { R: "grant" } },
         ],
       },
     }));

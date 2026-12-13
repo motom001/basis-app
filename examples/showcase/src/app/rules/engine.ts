@@ -25,7 +25,7 @@ export interface Rule<R extends string> {
   readonly name: string;
   /** All must hold. No condition: the rule always holds. */
   readonly when: readonly Condition[];
-  readonly then: Partial<Record<R, Mark>>;
+  readonly does: Partial<Record<R, Mark>>;
   /** If the rule holds, the rules below it are not checked. */
   readonly stop?: boolean;
 }
@@ -49,7 +49,7 @@ export interface Step<R extends string> {
   /** `null` for the standard. */
   readonly rule: Rule<R> | null;
   /**
-   * `yes` / `no`; `unknown` if a condition's kind is not known (then only the rule's ✗ apply, so an
+   * `yes` / `no`; `unknown` if a condition's kind is not known (only the rule's −R applies, so an
    * unknown condition never grants more); `skipped` after a stop.
    */
   readonly matched: "yes" | "no" | "unknown" | "skipped";
@@ -89,8 +89,8 @@ export function evaluate<R extends string, C>(
     const sets: Partial<Record<R, boolean>> = {};
     if (matched !== "no") {
       const next = { ...now };
-      for (const right of Object.keys(rule.then) as R[]) {
-        const mark = rule.then[right];
+      for (const right of Object.keys(rule.does) as R[]) {
+        const mark = rule.does[right];
         if (mark === "deny") sets[right] = next[right] = false;
         else if (mark === "grant" && matched === "yes") sets[right] = next[right] = true;
       }

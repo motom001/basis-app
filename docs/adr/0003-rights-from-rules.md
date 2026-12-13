@@ -36,7 +36,7 @@ interface Rule<R extends string> {
   id: string;
   name: string;
   when: { kind: string; value: string; not?: boolean }[]; // all must hold; none: always
-  then: Partial<Record<R, "grant" | "deny">>; // a right left out stays as it is ("–")
+  does: Partial<Record<R, "grant" | "deny">>; // a right left out stays as it is ("–")
   stop?: boolean; // if it holds, the rules below are not checked
 }
 ```

@@ -30,7 +30,7 @@ describe("rules from top to bottom (ADR 0003)", () => {
     const set: RuleSet<HomeRight> = {
       standard: { R: false },
       rules: [
-        { id: "a", name: "a", when: [{ kind: "tool", value: "docker.con" }], then: { R: "grant" } },
+        { id: "a", name: "a", when: [{ kind: "tool", value: "docker.con" }], does: { R: "grant" } },
       ],
     };
     expect(run(set, "x", "docker.containers.list").result.R).toBe(false);
@@ -41,12 +41,12 @@ describe("rules from top to bottom (ADR 0003)", () => {
     const set: RuleSet<HomeRight> = {
       standard: { R: true },
       rules: [
-        { id: "a", name: "night", when: [{ kind: "time", value: "22-06" }], then: { R: "deny" } },
+        { id: "a", name: "night", when: [{ kind: "time", value: "22-06" }], does: { R: "deny" } },
         {
           id: "b",
           name: "grant",
           when: [{ kind: "time", value: "22-06" }],
-          then: { R: "grant" },
+          does: { R: "grant" },
           stop: true,
         },
       ],
@@ -60,7 +60,7 @@ describe("rules from top to bottom (ADR 0003)", () => {
   it("lets a rule without conditions always match and “–” leave the right", () => {
     const set: RuleSet<HomeRight> = {
       standard: { R: true },
-      rules: [{ id: "a", name: "keep", when: [], then: {} }],
+      rules: [{ id: "a", name: "keep", when: [], does: {} }],
     };
     const trace = run(set, "x", "y");
     expect(trace.steps[1]!.matched).toBe("yes");
