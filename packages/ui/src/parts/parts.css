@@ -904,3 +904,83 @@ a.ba-sidenav__part[aria-current] {
   display: inline-flex;
   gap: 8px;
 }
+
+/* Sections of a long page (#174): jump bar, framed sections that fold. */
+.ba-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 16px;
+  padding: 8px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-jumps__chip,
+.ba-jumps__all {
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 3px 12px;
+  color: var(--ba-ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ba-jumps__chip--bad {
+  color: var(--ba-bad);
+  border-color: var(--ba-bad);
+}
+
+.ba-jumps__all {
+  margin-left: auto;
+  border-radius: 6px;
+}
+
+.ba-section {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-section--bad {
+  border-color: var(--ba-bad);
+}
+
+.ba-section__head {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ba-section__head button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ba-section__summary {
+  margin: 4px 0 0 20px;
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+}
+
+.ba-section__body {
+  margin-top: 12px;
+}
+
+.ba-section__body > :first-child {
+  margin-top: 0;
+}
