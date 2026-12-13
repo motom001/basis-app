@@ -234,6 +234,7 @@ const handler = chain(
 
 - A tool at level `confirm` gets an optional input `confirmation`. The first call answers with the preview and the token, in the person's language, and asks the assistant to come back with it once the person agrees.
 - `tools.add(tool)` and `tools.remove(name)` work while the server runs (tools of installed packages); `Rights` follows.
+- Then connected AI assistants hear `notifications/tools/list_changed` (#283), one per burst of changes (`tools.onChange`): 2026 clients on their `subscriptions/listen` stream, 2025 clients in their session. A 2025 client that starts with `initialize` gets a session (`Mcp-Session-Id`) bound to its OAuth connection; it ends after 30 minutes without a request, and a request without a session is answered on its own as before.
 - A tool that throws answers "The tool failed"; the log gets `failed` with the error's name, never its message.
 - `run` may return `{ text, data }`; `data` goes out as `structuredContent`.
 - A tool with `instances` (a package with several devices, ADR 0004) takes the input `instance`. Rights, read rules and the log see each call as `<system>.@<instance>.<rest>` (`wallbox.@garage.status`); each instance is a group of the matrix, titled with its name. `tools/list` names only the instances the connection may use, and a call without `instance` takes the only usable one.
