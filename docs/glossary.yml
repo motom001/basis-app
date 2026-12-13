@@ -37,7 +37,7 @@ terms:
       avoid: [Admin panel, Settings (for the whole Workbench)]
     de:
       term: Werkbank
-      meaning: Der Ort, an dem die App betrieben wird, offen für Admins. Hier werden Pakete, Verbindungen, Konten, Rechte, Sicherung und Protokoll gepflegt.
+      meaning: Der Ort, an dem die App betrieben wird, offen für Admins. Hier werden Pakete, Verbindungen, Konten, Berechtigungen, Sicherung und Protokoll gepflegt.
       avoid: [Adminbereich, Einstellungen (für die ganze Werkbank)]
     plain: explain
     meets: [sam, dana, mo]
@@ -311,10 +311,10 @@ terms:
       avoid: [Permissions (as the area name), Access control]
       others: [permissions, access]
     de:
-      term: Rechte
-      meaning: Wer was mit welchem Paket darf, je verbundener App, Rolle und Person. Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen; eine Stufe an einem Paket gilt für alles darunter.
-      avoid: [Berechtigungen (als Name des Bereichs), Zugriffskontrolle]
-      others: [Berechtigungen, Zugriff]
+      term: Berechtigungen
+      meaning: Wer was mit welchem Paket darf, je verbundener App, Rolle und Person. Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen; eine Stufe an einem Paket gilt für alles darunter. Einzahl „Berechtigung“.
+      avoid: [Rechte (wird mit rechts und links verwechselt), Zugriffskontrolle]
+      others: [Rechte, Zugriff]
     plain: everyday
     meets: [sam, dana]
     code: [Rights, authorize]
@@ -340,7 +340,7 @@ terms:
       meaning: A sentence of conditions that narrows or widens rights, such as "an app may read the camera only at night". Rules belong to a package and can name one of its connections.
     de:
       term: Regel
-      meaning: Ein Satz aus Bedingungen, der Rechte enger oder weiter macht, etwa „eine App darf die Kamera nur nachts lesen“. Regeln gehören zu einem Paket und können eine seiner Verbindungen nennen.
+      meaning: Ein Satz aus Bedingungen, der Berechtigungen enger oder weiter macht, etwa „eine App darf die Kamera nur nachts lesen“. Regeln gehören zu einem Paket und können eine seiner Verbindungen nennen.
     plain: everyday
     meets: [sam, dana]
     code: ["@basis-app/rules", Rule]
@@ -383,10 +383,10 @@ terms:
       meaning: The account a package with code or a connected program works under. Nobody can sign in with it; it is there so the log shows who acted. Listed in the folded group "System accounts".
       avoid: [Technical user, Bot account]
     de:
-      term: Dienstkonto
+      term: Systemkonto
       meaning: Das Konto, unter dem ein Paket mit Code oder ein verbundenes Programm arbeitet. Niemand kann sich damit anmelden; es ist da, damit das Protokoll zeigt, wer gehandelt hat. Steht in der eingeklappten Gruppe „Systemkonten“.
-      avoid: [Technischer Benutzer, Bot-Konto]
-      others: [Systembenutzer, technischer Benutzer]
+      avoid: [Dienstkonto, Technischer Benutzer, Bot-Konto]
+      others: [Dienstkonto, Systembenutzer, technischer Benutzer]
     plain: explain
     meets: [sam, dana]
     code: [ServiceAccounts]
@@ -444,3 +444,8 @@ decisions:
       package; "Instance" stays in code (`instance`) and ADR 0004, not on screens. The package tab "Settings"
       (Einstellungen) is the settings of its connection and is named after it. "System" only in compounds
       that mean the computer or the app itself (System health, System accounts).
+  - date: "2026-12-13"
+    question: '"Rechte" can be read as the right-hand side, and "Dienstkonto" and "Systemkonten" named the same thing twice.'
+    answer: >-
+      German screens say "Berechtigungen" (one: "Berechtigung") instead of "Rechte", and "Systemkonto" instead of
+      "Dienstkonto". English stays "Rights" and "Service account".

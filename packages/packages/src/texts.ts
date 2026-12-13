@@ -284,7 +284,7 @@ export const TEXTS_DE: Record<string, string> = {
   "code.module": "code.module: Pfad einer .wasm-Datei unter code/.",
   "code.moduleMissing": "code.module: {module} fehlt im Paket.",
   "code.unknownEvent": "code.events: Diese App kennt kein Ereignis {event}.",
-  "code.unknownRight": "code.rights: Diese App kennt kein Recht {right}.",
+  "code.unknownRight": "code.rights: Diese App kennt keine Berechtigung {right}.",
   "code.networkTooMany": "code.network: höchstens {max} Adressen.",
   "code.networkAddress":
     "code.network: {address} ist keine HTTPS-Adresse ohne Zugangsdaten, Query und Fragment.",
@@ -356,7 +356,7 @@ export const TEXTS_DE: Record<string, string> = {
   "code.point.actions": "Bietet Aktionen an, die du startest",
   "code.point.toolRead": "Werkzeug für KI-Assistenten, liest: {toolDe}",
   "code.point.toolWrite":
-    "Werkzeug für KI-Assistenten, ändert etwas (nur so weit deine Rechte es erlauben): {toolDe}",
+    "Werkzeug für KI-Assistenten, ändert etwas (nur so weit deine Berechtigungen es erlauben): {toolDe}",
   "code.point.network": "Erreicht im Internet: {address}",
   "code.point.address": "Erreicht die Adresse, die du in der Einstellung „{setting}“ einträgst",
   "zip.broken": "Das Archiv ist keine gültige ZIP-Datei.",

@@ -351,7 +351,7 @@ const de: Record<keyof typeof en, string> = {
   "workbench.area.rules.name": "Regeln (Mockup)",
   "workbench.area.rules.when": "welche verbundene App wo lesen darf, aus Regeln, mit Testlauf",
 
-  "showcase.rules.title": "Rechte aus Regeln",
+  "showcase.rules.title": "Berechtigungen aus Regeln",
   "showcase.rules.lead": "Welche verbundene App wo lesen darf.",
   "showcase.rules.mockup.title": "Mockup.",
   "showcase.rules.mockup.body": "Vorerst nur R (lesen). Nichts wird gespeichert.",

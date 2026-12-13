@@ -2,7 +2,7 @@
 
 [English](sso.md) · **Deutsch**
 
-In einem Zuhause können mehrere Apps der Familie laufen, etwa ein Dokumentenarchiv und eine Hauszentrale. Mit einmaligem Anmelden (Single Sign-on) meldet sich eine Person einmal an und ist in jeder App bekannt, ohne ein Passwort je App. **Jede App entscheidet weiter selbst, was die Person in ihr darf**: Was eine andere App über die Person sagt (etwa „ist Admin“), ist nur ein Hinweis, den die App auf ihre eigenen Rechte abbildet.
+In einem Zuhause können mehrere Apps der Familie laufen, etwa ein Dokumentenarchiv und eine Hauszentrale. Mit einmaligem Anmelden (Single Sign-on) meldet sich eine Person einmal an und ist in jeder App bekannt, ohne ein Passwort je App. **Jede App entscheidet weiter selbst, was die Person in ihr darf**: Was eine andere App über die Person sagt (etwa „ist Admin“), ist nur ein Hinweis, den die App auf ihre eigenen Berechtigungen abbildet.
 
 Es gibt zwei Wege (ADR 0001, Entscheidung 10). Je Zuhause wählt man einen.
 

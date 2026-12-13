@@ -8,7 +8,7 @@
 
 - **Entdecken** listet jeden Rundgang, den du machen kannst, und jeden Tipp, nach Bereichen gruppiert. Ein Rundgang startet mit **Starten**; der Satz eines Tipps öffnet die Stelle, startet seinen Rundgang oder öffnet das Handbuch.
 - Der Tipp des Tages bietet **Zeig es mir**, **Nächster Tipp** und **Diesen Tipp ausblenden**. Unter Entdecken holst du einen ausgeblendeten Tipp mit **Wieder einblenden** zurück und schaltest den Tipp des Tages ganz aus.
-- Ein Rundgang lässt sich jederzeit beenden: **Überspringen** oder Esc. Ein Rundgang, der von selbst startet, bietet auch **Später**. Stellen, die du nicht sehen kannst (am Handy oder ohne Recht für die Seite), fallen weg.
+- Ein Rundgang lässt sich jederzeit beenden: **Überspringen** oder Esc. Ein Rundgang, der von selbst startet, bietet auch **Später**. Stellen, die du nicht sehen kannst (am Handy oder ohne Berechtigung für die Seite), fallen weg.
 - Du bekommst nur Tipps zu Stellen, die du öffnen darfst, und Texte in deiner Sprache, wenn die App oder das Paket sie mitbringt.
 
 ## In der Werkbank

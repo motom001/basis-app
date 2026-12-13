@@ -366,7 +366,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.ok": "in Ordnung",
   "workbench.connections.failed-call": "fehlgeschlagen",
   "workbench.connections.rights":
-    "Welche verbundene App sie lesen darf: die Gruppe {path} in der Rechte-Matrix und den Leseregeln.",
+    "Welche verbundene App sie lesen darf: die Gruppe {path} in der Berechtigungsmatrix und den Leseregeln.",
   "workbench.connections.remove": "Verbindung entfernen",
   "workbench.connections.remove.last":
     "Die letzte Verbindung eines Pakets bleibt; entferne stattdessen das Paket.",
@@ -469,7 +469,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.versions_other": "{count} Versionen, auch ältere",
   "workbench.packages.rights": "Was sein Code darf",
   "workbench.packages.rights-none": "Nichts außer laufen.",
-  "workbench.packages.right.right": "Recht: {name}",
+  "workbench.packages.right.right": "Berechtigung: {name}",
   "workbench.packages.right.network": "Netzwerk: {name}",
   "workbench.packages.right.address": "Dienstadresse, die du bestätigst: {name}",
   "workbench.packages.right.event": "Reagiert auf: {name}",
@@ -586,7 +586,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.run.state": "Zustand",
   "workbench.packages.run.loaded": "läuft",
   "workbench.packages.run.stopped": "angehalten",
-  "workbench.packages.run.account": "Dienstkonto",
+  "workbench.packages.run.account": "Systemkonto",
   "workbench.packages.run.calls": "Aufrufe",
   "workbench.packages.run.calls-value": "{calls} Aufrufe, {failures} fehlgeschlagen",
   "workbench.packages.run.last": "Letzter Aufruf",
@@ -640,7 +640,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
     "Es läuft abgeschottet auf diesem Server und erreicht nur die Adressen, die hier stehen. Es darf nur, was hier steht.",
   "workbench.packages.preview.may-read": "KI-Assistenten können damit nachsehen: {names}",
   "workbench.packages.preview.may-write":
-    "KI-Assistenten können damit etwas ändern, nur nach Rückfrage und nur so weit, wie die Rechte der Person reichen: {name}",
+    "KI-Assistenten können damit etwas ändern, nur nach Rückfrage und nur so weit, wie die Berechtigungen der Person reichen: {name}",
   "workbench.packages.preview.may-changes": "ändert etwas",
   "workbench.packages.preview.may-address":
     "Verbindet sich mit der Adresse, die du in der Einstellung „{name}“ einträgst",

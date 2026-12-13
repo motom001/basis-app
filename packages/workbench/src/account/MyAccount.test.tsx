@@ -80,7 +80,7 @@ describe("my account", () => {
 
   it("opens an earlier section as an item of its group", async () => {
     render(<MyAccount texts={createTexts("de")} section="rights" fetcher={demoAccountFetcher()} />);
-    expect(await screen.findByRole("heading", { name: "Meine Rechte" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Meine Berechtigungen" })).toBeTruthy();
   });
 
   it("changes the e-mail address only with the current password and says why not", async () => {

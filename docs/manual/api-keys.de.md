@@ -5,7 +5,7 @@
 Andere Programme – ein Scanner, ein Skript, eine Hausautomatisierung – greifen mit einem **API-Schlüssel** auf die App zu. Jede Person erzeugt ihre Schlüssel selbst unter **Mein Konto**, höchstens 50 je Person. Über einen Schlüssel arbeitet jede Person mit ihren **Alltagsrechten**, nie mit Verwaltungsrechten – auch wer die App verwaltet. Lege für ein Programm am besten eine eigene Person an (z. B. „Scanner“), melde dich als diese an und erzeuge den Schlüssel dort.
 
 - **Name** – wofür der Schlüssel ist, z. B. „Scanner Arbeitszimmer“.
-- **Recht** (Stufe) – eine von dreien:
+- **Berechtigung** (Stufe) – eine von dreien:
   - _nur lesen_ – liest alles, was die Person lesen darf, ändert nichts.
   - _lesen und schreiben_ – liest und ändert alles, was die Person darf.
   - _nur ein Werkzeug_ – nutzt **nur** ein Werkzeug, das die App dafür anbietet (etwa die Zähler für eine Anzeige an der Wand). Alles andere bekommt `403`. Gedacht für Hausautomatisierung, Wand-Tablets und Anzeigen: Geht der Schlüssel verloren, erfährt jemand höchstens, was dieses Werkzeug zeigt. Welche Werkzeuge es hier gibt, legt die App fest.
@@ -17,9 +17,9 @@ Der Schlüssel ist **nur einmal vollständig sichtbar**, direkt nach dem Erzeuge
 
 Einen Schlüssel anzulegen, der liest oder schreibt – und einem solchen Schlüssel ein späteres Ablaufdatum zu geben oder es zu entfernen –, braucht eine **frische Anmeldung**: Liegt deine Anmeldung zu lange zurück, fragt die App noch einmal nach dem Passwort. Die Person bekommt dann einen **Hinweis** (meist eine E-Mail), dass es einen neuen Zugang zu ihrem Konto gibt. Ein Schlüssel „nur ein Werkzeug“ für ein Werkzeug, das nur liest, braucht beides nicht. Einen Schlüssel umzubenennen oder sein Ablaufdatum vorzuziehen braucht nie eine frische Anmeldung.
 
-## Rechte und Ende
+## Berechtigungen und Ende
 
-Ein Schlüssel hat höchstens die Rechte seiner Person, beschnitten auf seine Stufe. Wird die Person gesperrt, gelten ihre Schlüssel sofort nicht mehr und werden gelöscht; wird das Konto gelöscht, gehen seine Schlüssel mit. Schlüssel haben nie Verwaltungsrechte, und ein Schlüssel kann keine Schlüssel anlegen, ändern oder löschen.
+Ein Schlüssel hat höchstens die Berechtigungen seiner Person, beschnitten auf seine Stufe. Wird die Person gesperrt, gelten ihre Schlüssel sofort nicht mehr und werden gelöscht; wird das Konto gelöscht, gehen seine Schlüssel mit. Schlüssel haben nie Verwaltungsrechte, und ein Schlüssel kann keine Schlüssel anlegen, ändern oder löschen.
 
 Die Liste zeigt zu jedem Schlüssel seine Stufe, sein Ablaufdatum und wann er **zuletzt benutzt** wurde (höchstens einmal je Minute aktualisiert). Administratoren sehen die Schlüssel aller und können jeden davon löschen.
 

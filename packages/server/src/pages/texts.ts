@@ -155,7 +155,7 @@ const de: Record<TextKey, string> = {
   "consent.registered":
     "Diese App hat sich selbst angemeldet. Verbinde sie nur, wenn du das gerade begonnen hast.",
   "consent.scopes": "Die App darf",
-  "consent.none": "Dein Konto darf dieser App kein Recht geben.",
+  "consent.none": "Dein Konto darf dieser App keine Berechtigung geben.",
   "consent.allow": "Erlauben",
   "consent.deny": "Nicht erlauben",
   "consent.gone": "Diese Anfrage ist nicht mehr offen. Bitte starte die Verbindung in der App neu.",

@@ -18,7 +18,7 @@ Alle Namen und Daten hier sind ausgedacht.
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `@basis-app/ui`        | Gestaltungswerte, Bausteine, die dreispaltige Ansicht, die Verbindungsleiste                                      | [README](../../packages/ui/README.md)                                |
 | `@basis-app/workbench` | Der Verwaltungsbereich: Bereiche, Übersicht, Anpassen, Designs, Region, Sprachen, Protokoll, Versionen, Rundgänge | [README](../../packages/workbench/README.md)                         |
-| `@basis-app/server`    | Konten, Anmeldung, OAuth für KI-Konnektoren, Rechte, Prüfprotokoll, Sicherung, Wartung                            | [Anleitung](server.de.md), [README](../../packages/server/README.md) |
+| `@basis-app/server`    | Konten, Anmeldung, OAuth für KI-Konnektoren, Berechtigungen, Prüfprotokoll, Sicherung, Wartung                    | [Anleitung](server.de.md), [README](../../packages/server/README.md) |
 | `@basis-app/packages`  | Pakete aus signierten Katalogen, der WebAssembly-Läufer, Werkzeuge für Kataloge                                   | [README](../../packages/packages/README.md)                          |
 
 ## 1. Installieren
@@ -96,7 +96,7 @@ Schreib einen Test, dass beide Sprachen dieselben Schlüssel haben. Vorführung:
 
 ## 3. Die Serverseite
 
-Der Server der Werkbank beantwortet seine eigenen Routen und bewacht deine. Die Reihenfolge ist immer dieselbe: die Routen der Werkbank, die Prüfung der Rechte, dann deine Routen und die Standardteile.
+Der Server der Werkbank beantwortet seine eigenen Routen und bewacht deine. Die Reihenfolge ist immer dieselbe: die Routen der Werkbank, die Prüfung der Berechtigungen, dann deine Routen und die Standardteile.
 
 ```ts
 import {
@@ -153,7 +153,7 @@ import {
 } from "@basis-app/workbench";
 
 function Admin() {
-  const frame = useFrame(fetchFrame()); // Rechte und Zähler in einer Anfrage
+  const frame = useFrame(fetchFrame()); // Berechtigungen und Zähler in einer Anfrage
   const overview = useOverview(overviewApi());
   const location = parseLocation(areas, window.location.pathname, window.location.search);
   return (
@@ -252,7 +252,7 @@ Startseite und Serverseite: [Startseite, Verbindungsleiste und Hinweis auf eine 
 
 ## 8. Konten und Anmeldung
 
-Wenn sich Leute anmelden, bringt `@basis-app/server` Konten, den zweiten Faktor, Passkeys, Sitzungen, OAuth 2.1 für KI-Konnektoren, Rechte je Werkzeug und die Bestätigung vor einer Änderung. Seine Kontoseiten passen in die Werkbank (`MyAccount`). Schritt für Schritt: [`@basis-app/server` in deine App einbauen](server.de.md); eine laufende App mit Docker-Image: [Demo-Vorratskammer](../../examples/demo/README.de.md).
+Wenn sich Leute anmelden, bringt `@basis-app/server` Konten, den zweiten Faktor, Passkeys, Sitzungen, OAuth 2.1 für KI-Konnektoren, Berechtigungen je Werkzeug und die Bestätigung vor einer Änderung. Seine Kontoseiten passen in die Werkbank (`MyAccount`). Schritt für Schritt: [`@basis-app/server` in deine App einbauen](server.de.md); eine laufende App mit Docker-Image: [Demo-Vorratskammer](../../examples/demo/README.de.md).
 
 Eine App, die alles im Browser hält, wie die Vorführung, braucht nichts davon: Gib einen `Rights`-Port mit, der die Person zum Voll-Admin macht.
 

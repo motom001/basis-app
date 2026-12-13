@@ -35,8 +35,8 @@ In den Einstellungen **Anmeldung über einen Anbieter** trägst du ein:
 Dann klickst du auf **Verbindung prüfen**: Die App holt das Discovery-Dokument und die Schlüssel des Anbieters. Danach den Schalter **Anmeldung über diesen Anbieter** einschalten und speichern. Das Client-Secret liegt mit dem Schlüssel des Servers verschlüsselt.
 
 - **Zuordnung:** über die E-Mail-Adresse – nur eine, die der Anbieter **bestätigt** hat (`email_verified`). Hat kein Konto sie, lehnt die App ab – außer **Unbekannte Adressen als neue Benutzer anlegen** ist an; dann entsteht ein Konto mit der Rolle unter **Rolle neuer Konten**. Microsoft Entra ID bestätigt keine Adresse; mit seiner Vorlage dient der Anmeldename (UPN) als Adresse.
-- **Gruppe für die Rolle Admin** und **Claim mit den Gruppen** (meist `groups`): Ist eine Gruppe gesetzt, folgt die Rolle Admin bei jeder Anmeldung der Gruppe: Wer in der Gruppe ist, bekommt sie, wer nicht mehr dazugehört, verliert sie. Die letzte aktive Person mit Admin-Rechten behält sie. Leer: Die Rolle Admin wird nur in der App vergeben.
-- **Passwort-Anmeldung nur noch für Personen mit Admin-Rechten:** Alle anderen melden sich nur noch über den Anbieter an. Admins behalten ihr Passwort als Notzugang, falls der Anbieter einmal nicht erreichbar ist.
+- **Gruppe für die Rolle Admin** und **Claim mit den Gruppen** (meist `groups`): Ist eine Gruppe gesetzt, folgt die Rolle Admin bei jeder Anmeldung der Gruppe: Wer in der Gruppe ist, bekommt sie, wer nicht mehr dazugehört, verliert sie. Die letzte aktive Person mit Admin-Berechtigungen behält sie. Leer: Die Rolle Admin wird nur in der App vergeben.
+- **Passwort-Anmeldung nur noch für Personen mit Admin-Berechtigungen:** Alle anderen melden sich nur noch über den Anbieter an. Admins behalten ihr Passwort als Notzugang, falls der Anbieter einmal nicht erreichbar ist.
 - **Beim Abmelden auch beim Anbieter abmelden:** Wer sich über den Anbieter angemeldet hat, wird beim Abmelden auch dort abgemeldet (wenn der Anbieter das anbietet).
 - **Zweiter Faktor:** Nach einer Anmeldung über den Anbieter fragt die App ihren eigenen zweiten Faktor nicht ab – dafür ist der Anbieter zuständig. Schreibe den zweiten Faktor beim Anbieter vor.
 
@@ -64,7 +64,7 @@ const routes = chain(
 );
 ```
 
-Mit `provider` zeigen die Anmeldeseiten des Servers den Knopf (Verweis auf `/signin/provider`), lehnen das Passwort ab, wo **Passwort-Anmeldung nur noch für Personen mit Admin-Rechten** es sagt (`SignInFlow.withPassword` mit `passwordAllowed`), und `/signout` meldet auch beim Anbieter ab, wenn diese Einstellung an ist. Die Seiten senden `Referrer-Policy: same-origin`. Ohne `provider` verhalten sich die Seiten wie bisher.
+Mit `provider` zeigen die Anmeldeseiten des Servers den Knopf (Verweis auf `/signin/provider`), lehnen das Passwort ab, wo **Passwort-Anmeldung nur noch für Personen mit Admin-Berechtigungen** es sagt (`SignInFlow.withPassword` mit `passwordAllowed`), und `/signout` meldet auch beim Anbieter ab, wenn diese Einstellung an ist. Die Seiten senden `Referrer-Policy: same-origin`. Ohne `provider` verhalten sich die Seiten wie bisher.
 
 ## Was geprüft wird
 

@@ -57,7 +57,7 @@ const SAY = {
   de: {
     unknown: "Dieses Werkzeug gibt es nicht.",
     input: (problem: string) => `Die Eingabe passt nicht: ${problem}`,
-    denied: "Nicht erlaubt. Ein Admin kann dir dieses Recht geben.",
+    denied: "Nicht erlaubt. Ein Admin kann dir diese Berechtigung geben.",
     token: "Diese Bestätigung passt nicht oder wurde schon benutzt. Hol eine neue Vorschau.",
     failed: "Das Werkzeug ist fehlgeschlagen. Der Fehler steht im Protokoll der App.",
     confirm: (preview: string, tool: string, token: string, minutes: number) =>
