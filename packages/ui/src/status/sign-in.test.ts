@@ -41,6 +41,17 @@ describe("signed out while a page is open (#183)", () => {
     expect(onSignedOut).toHaveBeenCalledOnce();
   });
 
+  it("takes the sign-in path of pages mounted under a path", async () => {
+    const go = vi.fn();
+    const api = signInFetch(async () => signedOut(), {
+      here: () => "/app",
+      go,
+      signInPath: "/auth/signin",
+    });
+    await api("/api/x");
+    expect(go).toHaveBeenCalledWith("/auth/signin?next=%2Fapp");
+  });
+
   it("never loops on the sign-in page and lets other answers through", async () => {
     expect(signInUrl("/signin", "/signin?next=%2F")).toBeNull();
     const go = vi.fn();

@@ -32,13 +32,16 @@ import { START_PATH, afterSignOut } from "../oidc/routes.js";
 import {
   cookieName,
   localPath,
+  normalBase,
   page,
   readCookie,
   readForm,
   redirect,
   sameOrigin,
   sessionCookie,
+  withinBase,
 } from "./respond.js";
+export { normalBase, withinBase } from "./respond.js";
 
 /**
  * The server's own pages (#28, #23, #24): sign-in with password and second factor, sign-out, the consent page
@@ -99,6 +102,13 @@ export interface PageOptions {
    * account's e-mail address, else the one active account signs in).
    */
   signIn?: { identifier?: SignInIdentifier; account?: string };
+  /**
+   * Serve the pages under a path, e.g. `/auth` (#160): `/auth/signin`, `/auth/account`, `/auth/_basis/…`.
+   * Every link, form and redirect of the pages follows it; `next` and `home` stay paths of the whole site.
+   * Give the same `base` to `oidcRoutes` and `passkeyRoutes`, `consentPath: "<base>/oauth/consent"` to the
+   * `OAuthServer`, and `signInPath: "<base>/signin"` to `signInFetch`. The session cookie stays on `/`.
+   */
+  base?: string;
 }
 
 /** The signed-in person of a request, for the app's own routes too. */
@@ -124,8 +134,8 @@ export async function sessionOf(
  * Where to send a person whose action was refused with `NotFresh` (#42): the confirm page, which leads back to
  * `next` (a path on this site) afterwards.
  */
-export function freshSignIn(next: string): Response {
-  return redirect(`/signin/fresh?next=${encodeURIComponent(localPath(next, "/"))}`);
+export function freshSignIn(next: string, base = ""): Response {
+  return redirect(`${base}/signin/fresh?next=${encodeURIComponent(localPath(next, "/"))}`);
 }
 
 let uiCss: Map<string, string> | undefined;
@@ -145,6 +155,7 @@ export function pageRoutes(
 ): (req: Request, info: RequestInfo) => Promise<Response | null> {
   const { site, flow, sessions, oauth, rescue, links, provider } = options;
   const home = options.home ?? "/";
+  const b = normalBase(options.base);
   const identifier: SignInIdentifier = options.signIn?.identifier ?? "email";
   const soleAccount = options.signIn?.account;
   const refusedKey: TextKey =
@@ -161,9 +172,21 @@ export function pageRoutes(
     text(locale, key, vars);
   const brand = options.brand ? brandCss(options.brand) : null;
   const show = (status: number, locale: Locale, title: TextKey, body: Safe, headers = {}) =>
-    page(status, layout(locale, t(locale, title), site, body, { brand: brand !== null }), headers);
+    page(
+      status,
+      layout(locale, t(locale, title), site, body, { brand: brand !== null, base: b }),
+      headers,
+    );
   const account = options.account
-    ? accountPages({ site, sessions, oauth, links, brand: brand !== null, ...options.account })
+    ? accountPages({
+        site,
+        sessions,
+        oauth,
+        links,
+        brand: brand !== null,
+        base: b,
+        ...options.account,
+      })
     : null;
 
   const passkeyLink = (locale: Locale, href: string, key: "signin.button" | "fresh.button") =>
@@ -180,7 +203,7 @@ export function pageRoutes(
           <p>
             <a
               class="ba-button ba-button--secondary"
-              href="${offer.href === START_PATH ? `${START_PATH}?next=${encodeURIComponent(next)}` : offer.href}"
+              href="${offer.href === START_PATH ? `${b}${START_PATH}?next=${encodeURIComponent(next)}` : offer.href}"
               ><span class="ba-button__label">${offer.label}</span></a
             >
           </p>`
@@ -218,7 +241,7 @@ export function pageRoutes(
     html`<h1>${t(locale, "signin.title")}</h1>
       <p class="bas-muted">${t(locale, "signin.lead", { app: site })}</p>
       ${message}
-      <form method="post" action="/signin">
+      <form method="post" action="${b}/signin">
         <input type="hidden" name="next" value="${next}" />
         ${who}
         <label class="bas-field"
@@ -231,7 +254,7 @@ export function pageRoutes(
         /></label>
         <div class="ba-button-row">${button(t(locale, "signin.submit"), "primary")}</div>
       </form>
-      ${passkeyLink(locale, `/signin/passkey?next=${encodeURIComponent(next)}`, "signin.button")}
+      ${passkeyLink(locale, `${b}/signin/passkey?next=${encodeURIComponent(next)}`, "signin.button")}
       ${providerButton(locale, next, offer)}`;
   /** The sign-in page's form with the provider's button when one is on (#39). */
   const signInPage = async (locale: Locale, next: string, message?: Safe) =>
@@ -247,7 +270,7 @@ export function pageRoutes(
     html`<h1>${t(locale, "signin.code.title")}</h1>
       <p class="bas-muted">${t(locale, "signin.code.lead")}</p>
       ${message}
-      <form method="post" action="/signin/code">
+      <form method="post" action="${b}/signin/code">
         <input type="hidden" name="pending" value="${pending}" />
         <input type="hidden" name="next" value="${next}" />
         <label class="bas-field"
@@ -262,7 +285,7 @@ export function pageRoutes(
       </form>
       ${
         options.passkeys
-          ? html`<form method="post" action="/signin/passkey/second">
+          ? html`<form method="post" action="${b}/signin/passkey/second">
               <input type="hidden" name="pending" value="${pending}" />
               <input type="hidden" name="next" value="${next}" />
               ${button(passkeyText(locale, "second.offer", { app: site }))}
@@ -287,7 +310,7 @@ export function pageRoutes(
       ${message}
       ${
         ways.password
-          ? html`<form method="post" action="/signin/fresh">
+          ? html`<form method="post" action="${b}/signin/fresh">
               <input type="hidden" name="next" value="${next}" />
               <label class="bas-field"
                 >${t(locale, "signin.password")}<input
@@ -316,14 +339,14 @@ export function pageRoutes(
           ? html`<p>
               <a
                 class="ba-button${ways.password ? "" : " ba-button--primary"}"
-                href="${START_PATH}?next=${encodeURIComponent(next)}&amp;fresh=1"
+                href="${b}${START_PATH}?next=${encodeURIComponent(next)}&amp;fresh=1"
                 ><span class="ba-button__label">${ways.via.label}</span></a
               >
             </p>`
           : ""
       }
       ${!ways.password && !ways.via && !options.passkeys ? notice("warn", t(locale, "fresh.none")) : ""}
-      ${passkeyLink(locale, `/signin/passkey/fresh?next=${encodeURIComponent(next)}`, "fresh.button")}`;
+      ${passkeyLink(locale, `${b}/signin/passkey/fresh?next=${encodeURIComponent(next)}`, "fresh.button")}`;
 
   /** Runs a sign-in step and answers with the next page or the redirect with the cookie. */
   const step = async (
@@ -339,7 +362,7 @@ export function pageRoutes(
       if (result.status === "signed-in") {
         const cookie = { "Set-Cookie": sessionCookie(info, result.token, maxAge) };
         if (links && (await links.unseen(result.account.id)).length > 0)
-          return redirect(`/account/notices?next=${encodeURIComponent(next)}`, cookie);
+          return redirect(`${b}/account/notices?next=${encodeURIComponent(next)}`, cookie);
         return redirect(next, cookie);
       }
       if (result.status === "second-factor") {
@@ -399,7 +422,7 @@ export function pageRoutes(
           ${info.loopback ? t(locale, "consent.loopback") : t(locale, "consent.host", { host: info.host })}
         </p>
         ${info.source === "fixed" ? html`<p class="bas-muted">${t(locale, "consent.fixed")}</p>` : notice("warn", t(locale, "consent.registered"))}
-        <form method="post" action="/oauth/consent">
+        <form method="post" action="${b}/oauth/consent">
           <input type="hidden" name="request" value="${id}" />
           ${
             scopes.length
@@ -451,7 +474,7 @@ export function pageRoutes(
                       <p class="ba-entry__sub">
                         ${c.scopes.map((s) => labels.get(s) ?? s).join(" · ")}
                       </p>
-                      <form method="post" action="/account/apps" class="bas-inline">
+                      <form method="post" action="${b}/account/apps" class="bas-inline">
                         <input
                           type="hidden"
                           name="id"
@@ -466,12 +489,12 @@ export function pageRoutes(
         <div class="ba-button-row">
           ${
             account
-              ? html`<a class="ba-button" href="/account"
+              ? html`<a class="ba-button" href="${b}/account"
                   ><span class="ba-button__label">${t(locale, "apps.account")}</span></a
                 >`
               : ""
           }
-          <form method="post" action="/signout">${button(t(locale, "signout.submit"))}</form>
+          <form method="post" action="${b}/signout">${button(t(locale, "signout.submit"))}</form>
         </div>`,
     );
   };
@@ -507,7 +530,7 @@ export function pageRoutes(
         html`${heading}
           <p>${kind.lead(locale, account)}</p>
           ${message}
-          <form method="post" action="${path}">
+          <form method="post" action="${b}${path}">
             <input type="hidden" name="username" value="${account.email}" autocomplete="username" />
             <label class="bas-field"
               >${t(locale, "rescue.password")}<input
@@ -551,7 +574,7 @@ export function pageRoutes(
         html`${heading} ${notice("good", t(locale, "rescue.done", { email: done.email }))}
           ${kind.after?.(locale, done) ?? ""}
           <p>
-            <a class="ba-button ba-button--primary" href="/signin"
+            <a class="ba-button ba-button--primary" href="${b}/signin"
               ><span class="ba-button__label">${t(locale, "rescue.signin")}</span></a
             >
           </p>`,
@@ -605,7 +628,7 @@ export function pageRoutes(
       html`<h1>${t(locale, "link.notice.title")}</h1>
         ${list.map((n) => notice("warn", t(locale, "link.notice", { by: n.by, at: when(n.at) })))}
         <p>${t(locale, "link.notice.lead")}</p>
-        <form method="post" action="/account/notices">
+        <form method="post" action="${b}/account/notices">
           <input type="hidden" name="next" value="${next}" />
           <div class="ba-button-row">${button(t(locale, "link.notice.ok"), "primary")}</div>
         </form>`,
@@ -614,7 +637,8 @@ export function pageRoutes(
 
   return async (req, info) => {
     const url = new URL(req.url);
-    const path = url.pathname;
+    const path = withinBase(url.pathname, b);
+    if (path === null) return null;
     const method = req.method;
 
     if (path.startsWith(`${ASSETS}/`) && method === "GET") {
@@ -692,7 +716,7 @@ export function pageRoutes(
       );
     }
     if (path === "/signin/code") {
-      if (method !== "POST") return redirect("/signin");
+      if (method !== "POST") return redirect(`${b}/signin`);
       const form = await readForm(req);
       const next = localPath(form.get("next"), home);
       return step(
@@ -710,20 +734,24 @@ export function pageRoutes(
       );
     }
     if (path === "/signout") {
-      if (method !== "POST") return redirect("/signin");
+      if (method !== "POST") return redirect(`${b}/signin`);
       if (me) await sessions.signOut(me.session);
       if (provider) {
-        const after = await afterSignOut(provider, req, { base: info.origin, https: info.https });
+        const after = await afterSignOut(provider, req, {
+          base: info.origin,
+          https: info.https,
+          signInPath: `${b}/signin`,
+        });
         const headers = new Headers({ Location: after.location, "Cache-Control": "no-store" });
         for (const c of [sessionCookie(info, "", 0), ...after.cookies])
           headers.append("Set-Cookie", c);
         return new Response(null, { status: 303, headers });
       }
-      return redirect("/signin", { "Set-Cookie": sessionCookie(info, "", 0) });
+      return redirect(`${b}/signin`, { "Set-Cookie": sessionCookie(info, "", 0) });
     }
 
     if (!me) {
-      return redirect(`/signin?next=${encodeURIComponent(path + url.search)}`);
+      return redirect(`${b}/signin?next=${encodeURIComponent(b + path + url.search)}`);
     }
     if (account && ACCOUNT_PAGES.includes(path)) return account(req, info, path, me, locale);
     if (path === "/signin/fresh") {
@@ -781,7 +809,7 @@ export function pageRoutes(
           : null;
       } catch (error) {
         if (error instanceof NotFresh)
-          return freshSignIn(`/oauth/consent?request=${encodeURIComponent(request)}`);
+          return freshSignIn(`${b}/oauth/consent?request=${encodeURIComponent(request)}`, b);
         throw error;
       }
       if (!back) {
