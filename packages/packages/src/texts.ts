@@ -174,6 +174,8 @@ export const TEXTS_EN: Record<string, string> = {
   "manifest.abbreviation": "abbreviation: two or three capitals, only together with icon.",
   "manifest.german": "de: German name and description are needed.",
   "manifest.contents": "contents must be a map of content kind to file.",
+  "manifest.settingsWithCode":
+    "settings: a package with code keeps its settings under code.settings.",
   "manifest.unknownKind": "contents.{kind}: this app does not know the content kind.",
   "manifest.contentPath": "contents.{kind}: a .yaml or .json file inside the package.",
   "archive.tooLarge": "The package file is larger than {max} MB.",
@@ -394,6 +396,8 @@ export const TEXTS_DE: Record<string, string> = {
   "manifest.abbreviation": "abbreviation: zwei oder drei Großbuchstaben, nur zusammen mit icon.",
   "manifest.german": "de: deutscher Name und deutsche Beschreibung werden gebraucht.",
   "manifest.contents": "contents muss Inhaltsarten auf Dateien abbilden.",
+  "manifest.settingsWithCode":
+    "settings: Ein Paket mit Code hat seine Einstellungen unter code.settings.",
   "manifest.unknownKind": "contents.{kind}: diese Inhaltsart kennt die App nicht.",
   "manifest.contentPath": "contents.{kind}: eine .yaml- oder .json-Datei im Paket.",
   "archive.tooLarge": "Die Paketdatei ist größer als {max} MB.",

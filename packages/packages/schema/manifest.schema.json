@@ -92,6 +92,11 @@
     "code": {
       "type": "object",
       "description": "Code section, read by readCode of the runner; see ABI.md."
+    },
+    "settings": {
+      "type": "array",
+      "description": "Settings of a package without code (#223), same fields as code.settings. A package with code keeps them under code.settings.",
+      "items": { "type": "object" }
     }
   }
 }

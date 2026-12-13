@@ -253,7 +253,18 @@ export class PackageManager {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
     const stored = await this.o.store.get<StoredSettings>(settingsKey(id));
-    return { p, fields: p.code?.settings ?? [], stored };
+    return { p, fields: p.code?.settings ?? p.settings ?? [], stored };
+  }
+
+  private readonly settingsListeners = new Set<(id: string) => void>();
+
+  /**
+   * Called after the settings of a package were saved (#223), e.g. for an app that reads the settings of a package
+   * without code and connects with them. Returns how to stop listening.
+   */
+  onSettings(listener: (id: string) => void): () => void {
+    this.settingsListeners.add(listener);
+    return () => this.settingsListeners.delete(listener);
   }
 
   /** The settings of an installed package (#176): fields, values (defaults until saved), which secrets are set. */
@@ -324,6 +335,7 @@ export class PackageManager {
       by: who(by),
     });
     await this.loadRunner();
+    for (const listener of this.settingsListeners) listener(id);
     this.o.logger.info("Package settings saved", {
       package: id,
       keys: Object.keys(values).join(","),
@@ -407,7 +419,7 @@ export class PackageManager {
   /** The values the package's code gets (#176): defaults until saved, secrets opened. */
   async settingValues(id: string): Promise<Record<string, SettingValue>> {
     const p = (await this.installedMap())[id];
-    const fields = p?.code?.settings ?? [];
+    const fields = p?.code?.settings ?? p?.settings ?? [];
     if (!fields.length) return {};
     const stored = await this.o.store.get<StoredSettings>(settingsKey(id));
     if (!stored) return settingDefaults(fields);
@@ -975,6 +987,7 @@ export class PackageManager {
         by: who(by),
         dependencies: m.dependencies,
         code: pkg.code,
+        ...(m.settings ? { settings: m.settings } : {}),
         replaces: [
           ...new Set([
             ...(before?.replaces ?? []),
