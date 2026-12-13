@@ -6,6 +6,7 @@ These rules hold in every repository of the family. Each app links here from its
 
 - Code, commit messages, pull requests and docs in **English**. German is the first further language: every text a person sees exists in German too, complete.
 - Talk with Thomas in **German**.
+- **One word per thing,** the same in every app: the [glossary](docs/glossary.md) (`docs/glossary.yml`) names each word with its meaning, German and English, who meets it and whether it is plain or technical. A new word on a screen comes with its entry.
 
 ## Commits and pull requests
 

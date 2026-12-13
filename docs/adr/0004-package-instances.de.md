@@ -71,7 +71,7 @@ Ein Paket mit `"many"` nutzt die drei Spalten der Werkbank: links die Navigation
 - Eine Paketinstallation, beliebig viele Geräte, jedes mit eigenen versiegelten Zugangsdaten; Assistent und Rechte sehen sie getrennt.
 - Die Werkzeugliste bleibt so lang wie heute.
 - Pakete müssen nichts ändern, um weiterzulaufen; wer profitieren will, sagt `"many"` und lässt seine nummerierten Einstellungen weg.
-- Ein Wort mehr in der Oberfläche („Instanz“); die Seite erklärt es in einer Zeile.
+- Ein Wort mehr in der Oberfläche: sie sagt **Verbindung**, nicht „Instanz“; „Instanz“ bleibt im Code (`instance`) und in diesem ADR ([Wörterbuch](../glossary.de.md#wort-connection), Entscheidung vom 2026-12-13).
 
 ## Nicht jetzt
 

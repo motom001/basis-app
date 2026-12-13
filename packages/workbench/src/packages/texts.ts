@@ -132,7 +132,10 @@ export const packagesEn = {
   "workbench.packages.kind.region": "Region",
   "workbench.packages.tabs": "Tabs of the package",
   "workbench.packages.tab.overview": "Overview",
-  "workbench.packages.tab.settings": "Settings",
+  "workbench.packages.tab.settings": "Connection",
+  "workbench.packages.tab.connections": "Connections",
+  "workbench.packages.connections.many":
+    "This package has several connections, each with its own name, address and settings. You find them under Connections in the navigation.",
   "workbench.packages.tab.history": "History",
   "workbench.packages.tab.test": "Test",
   "workbench.packages.settings.saved-by": "Last saved {time} by {by}.",
@@ -448,7 +451,10 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.kind.region": "Region",
   "workbench.packages.tabs": "Register des Pakets",
   "workbench.packages.tab.overview": "Übersicht",
-  "workbench.packages.tab.settings": "Einstellungen",
+  "workbench.packages.tab.settings": "Verbindung",
+  "workbench.packages.tab.connections": "Verbindungen",
+  "workbench.packages.connections.many":
+    "Dieses Paket hat mehrere Verbindungen, jede mit eigenem Namen, eigener Adresse und eigenen Einstellungen. Du findest sie links unter Verbindungen.",
   "workbench.packages.tab.history": "Verlauf",
   "workbench.packages.tab.test": "Testen",
   "workbench.packages.settings.saved-by": "Zuletzt gespeichert {time} von {by}.",

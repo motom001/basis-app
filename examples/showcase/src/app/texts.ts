@@ -146,8 +146,8 @@ const en = {
   "showcase.rules.mockup.reset": "Back to the example",
   "showcase.rules.overview": "Overview",
   "showcase.rules.overview.lead":
-    "A click on +R or −R shows in the test run why. A click on a system opens its package.",
-  "showcase.rules.overview.where": "System, group, tool",
+    "A click on +R or −R shows in the test run why. A click on a package opens it.",
+  "showcase.rules.overview.where": "Package, group, tool",
   "showcase.rules.overview.new-note": "not connected yet",
   "showcase.rules.overview.package": "Open the package",
   "showcase.rules.overview.why": "Why? Show in the test run",
@@ -358,8 +358,8 @@ const de: Record<keyof typeof en, string> = {
   "showcase.rules.mockup.reset": "Zurück zum Beispiel",
   "showcase.rules.overview": "Übersicht",
   "showcase.rules.overview.lead":
-    "Ein Klick auf +R oder −R zeigt im Testlauf, warum. Ein Klick auf ein System öffnet sein Paket.",
-  "showcase.rules.overview.where": "System, Gruppe, Werkzeug",
+    "Ein Klick auf +R oder −R zeigt im Testlauf, warum. Ein Klick auf ein Paket öffnet es.",
+  "showcase.rules.overview.where": "Paket, Gruppe, Werkzeug",
   "showcase.rules.overview.new-note": "noch nicht verbunden",
   "showcase.rules.overview.package": "Paket öffnen",
   "showcase.rules.overview.why": "Warum? Im Testlauf zeigen",
