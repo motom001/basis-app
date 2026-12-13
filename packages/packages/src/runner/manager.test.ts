@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { memoryLogger, memoryStore } from "../memory.js";
 import type { ServiceAccounts } from "../ports.js";
-import { PackageRunner, type RunnablePackage } from "./manager.js";
+import { historyKey, PackageRunner, type RunnablePackage } from "./manager.js";
 import { buildModule, I, memoryImport, op } from "./wasm-builder.js";
 
 const app = {
@@ -133,5 +133,105 @@ describe("package runner", () => {
     const s = setup();
     await s.runner.load([pkg("garden", echo())]);
     expect((await s.runner.action("garden", "water")).error).toContain("no actions");
+  });
+});
+
+describe("package history and usage (#177)", () => {
+  it("keeps duration, memory, limit and item per call, counts usage and survives a restart", async () => {
+    const store = memoryStore();
+    const accounts: ServiceAccounts = {
+      ensure: async (p) => ({ id: `svc-${p.id}` }),
+      remove: async () => {},
+      paused: async () => false,
+      call: async () => ({ status: 200, body: new Uint8Array() }),
+    };
+    const make = () =>
+      new PackageRunner({ app, accounts, store, logger: memoryLogger(), limits: { seconds: 1 } });
+    const runner = make();
+    await runner.load([pkg("garden", echo()), pkg("slow", loop())]);
+    await runner.event("door.opened", { item: "folder-17" });
+    const garden = runner
+      .states()
+      .find((x) => x.id === "garden")!
+      .history.at(-1)!;
+    expect(garden).toMatchObject({
+      kind: "call",
+      call: "event",
+      name: "door.opened",
+      ok: true,
+      item: "folder-17",
+    });
+    expect(typeof garden.ms).toBe("number");
+    const slow = runner.usage("slow", 7)!;
+    expect(slow).toMatchObject({ calls: 1, failures: 1, limitTime: 1, limitMemory: 0 });
+    expect(slow.limits).toMatchObject({ memoryMB: 256, seconds: 1, parallel: 2 });
+    expect(runner.usage("garden", 7)?.events).toEqual({ delivered: 1, open: 0 });
+    await runner.flush();
+
+    const again = make();
+    await again.load([pkg("garden", echo())]);
+    expect(again.states()[0]?.history.at(-1)?.item).toBe("folder-17");
+    await again.unload("garden");
+    expect(await store.get(historyKey("garden"))).toEqual([]);
+  });
+
+  it("drops lines older than the days to keep", async () => {
+    const store = memoryStore();
+    await store.set(historyKey("garden"), [
+      { at: "2026-10-01T08:00:00.000Z", kind: "log", text: "old" },
+      { at: "2026-12-10T08:00:00.000Z", kind: "log", text: "new" },
+    ]);
+    const runner = new PackageRunner({
+      app,
+      accounts: {
+        ensure: async (p) => ({ id: p.id }),
+        remove: async () => {},
+        paused: async () => false,
+        call: async () => ({ status: 200, body: new Uint8Array() }),
+      },
+      store,
+      logger: memoryLogger(),
+      now: () => "2026-12-12T08:00:00.000Z",
+    });
+    await runner.load([pkg("garden", echo())]);
+    expect(runner.states()[0]?.history.map((h) => h.text)).toEqual(["new"]);
+  });
+});
+
+describe("test on a sample file (#178)", () => {
+  it("runs the event of code.test read-only, keeps one line and counts no call", async () => {
+    const s = setup();
+    const p = pkg("garden", echo());
+    p.code.test = { event: "door.opened", fileTypes: ["application/pdf", "image/*"] };
+    await s.runner.load([p, pkg("plain", echo())]);
+    const r = await s.runner.tryOut(
+      "garden",
+      { name: "scan 1.pdf", type: "application/pdf", bytes: new Uint8Array([1, 2]) },
+      { threshold: 3 },
+    );
+    expect(r.ok).toBe(true);
+    expect(r.notes).toEqual([]);
+    const state = s.runner.states().find((x) => x.id === "garden")!;
+    expect(state.calls).toBe(0);
+    expect(state.history.at(-1)).toMatchObject({ kind: "test", ok: true, call: "event" });
+    expect(s.runner.usage("garden")?.calls).toBe(0);
+    expect(
+      (
+        await s.runner.tryOut("garden", {
+          name: "a.txt",
+          type: "text/plain",
+          bytes: new Uint8Array(),
+        })
+      ).error,
+    ).toContain("does not fit");
+    expect(
+      (
+        await s.runner.tryOut("plain", {
+          name: "a.pdf",
+          type: "application/pdf",
+          bytes: new Uint8Array(),
+        })
+      ).error,
+    ).toContain("no test");
   });
 });

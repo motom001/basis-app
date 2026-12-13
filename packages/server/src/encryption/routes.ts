@@ -6,6 +6,7 @@ import { type Safe, button, html, layout, notice } from "../pages/html.js";
 import type { EmergencyAccess, EmergencyAccount } from "./emergency.js";
 import { type Encryption, EncryptionError } from "./encryption.js";
 import { type Locale, type TextKey, localeFrom, localeOf, text } from "./texts.js";
+import { signInHeaders } from "../http/sign-in.js";
 
 export interface EncryptionRoutesOptions {
   /** Who is asking; null when not signed in. */
@@ -271,7 +272,11 @@ async function readJson(request: Request): Promise<Record<string, unknown> | und
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...signInHeaders(status),
+    },
   });
 }
 

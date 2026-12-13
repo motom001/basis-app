@@ -13,6 +13,7 @@ import type { Account, Session } from "../store/types.js";
 import { PASSKEY_NAME_MAX, PasskeyRefused, type PasskeyView, type Passkeys } from "./passkeys.js";
 import { PASSKEY_SCRIPT } from "./script.js";
 import { type Locale, type TextKey, text } from "./texts.js";
+import { signInHeaders } from "../http/sign-in.js";
 
 /**
  * Routes and pages of passkeys (#44). Add them to `chain(…)` next to `pageRoutes`.
@@ -419,7 +420,12 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
         const result = await flow.withPasskey(String(body.pending ?? ""), answerOf(body), context);
         return signedIn(locale, info, result, localPath(body.next, home));
       }
-      if (!me) return json(401, { error: "signed-out", message: t(locale, "error.forbidden") });
+      if (!me)
+        return json(
+          401,
+          { error: "signed-out", message: t(locale, "error.forbidden") },
+          signInHeaders(401),
+        );
       const { actor, account, session } = me;
       if (rest === "" && method === "GET") {
         return json(200, {

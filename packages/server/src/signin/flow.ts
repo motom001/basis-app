@@ -38,6 +38,9 @@ export interface PasswordStepOptions {
  * The whole sign-in: sign-in protection, password, then the second factor if one is set up, then the session.
  * Taken over from Ablago's sign-in route, without the HTTP part. Throws `Blocked` (429) and `HashBusy` (503).
  */
+/** What the sign-in form asks for besides the password (#184). */
+export type SignInIdentifier = "email" | "username" | "none";
+
 export class SignInFlow {
   /** Passkeys (#44): second step after the password and fresh sign-in. Set by the app; null = none. */
   passkeys: PasskeyStep | null = null;
@@ -51,6 +54,32 @@ export class SignInFlow {
     private readonly sessions: Sessions,
     private readonly guard: SignInGuard,
   ) {}
+
+  /**
+   * The e-mail address a sign-in form means (#184). `email`: what was typed. `username`: an e-mail address, or a
+   * name exactly one active account has (case does not matter). `none` (password only): `account` when given,
+   * else the one active account there is. Anything unknown comes back as typed, so the password step refuses it
+   * the same way and as slowly as a wrong password.
+   */
+  async identify(
+    input: string,
+    mode: SignInIdentifier = "email",
+    account?: string,
+  ): Promise<string> {
+    const typed = input.trim();
+    if (mode === "email") return typed;
+    if (mode === "username") {
+      if (typed.includes("@")) return typed;
+      const wanted = typed.toLocaleLowerCase();
+      const fits = (await this.store.accounts.list()).filter(
+        (a) => !a.locked && a.name.trim().toLocaleLowerCase() === wanted,
+      );
+      return fits.length === 1 ? fits[0]!.email : typed;
+    }
+    if (account) return account;
+    const active = (await this.store.accounts.list()).filter((a) => !a.locked);
+    return active.length === 1 ? active[0]!.email : "";
+  }
 
   async withPassword(
     email: string,

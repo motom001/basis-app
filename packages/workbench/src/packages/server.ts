@@ -9,6 +9,8 @@
  * - `GET|POST|PATCH|DELETE /packages/sources`, `POST /packages/sources/key`: further catalogues.
  * - `GET  /packages/history`: installed, updated, removed, by whom (#55).
  * - `GET  /packages/item/<id>`: one package with its history, its code state and its stored data.
+ * - `GET  /packages/item/<id>/usage?days=7`: how much its code ran (#177): 1, 7 or 30 days.
+ * - `POST /packages/item/<id>/test`: tries it on a sample file `{name, type, data (base64), settings}` (#178), read-only.
  * - `POST /packages/plan` `{ kind: "install", requests } | { kind: "remove", ids } |
  *   { kind: "updates", ids? }`, `POST /packages/plan/upload` (the file as body): the preview.
  * - `POST /packages/run` `{ plan, origin?, rights?, publisher?, keepData? }`: runs a preview.
@@ -53,7 +55,8 @@ export interface PackagesServerOptions {
     "settings" | "setDaily" | "search" | "planAll" | "notice"
   >;
   /** The runner of package code (#58); without it no code states and no actions. */
-  readonly runner?: Pick<PackageRunner, "states" | "action">;
+  readonly runner?: Pick<PackageRunner, "states" | "action"> &
+    Partial<Pick<PackageRunner, "usage" | "tryOut">>;
   /** The store the runner keeps the packages' data in (#58), to show and clear it. */
   readonly store?: Store;
   /** Who acts, for the history and the log. */
@@ -152,6 +155,11 @@ function storedEntry(key: string, base64: string): StoredDataEntry {
       : null,
   };
 }
+
+/** Periods of the usage card (#177), in days. */
+export const USAGE_DAYS: readonly number[] = [1, 7, 30];
+/** Largest sample file for a test (#178), as the runner allows. */
+export const TEST_MAX = 32 * 1048576;
 
 export function createPackagesServer(options: PackagesServerOptions): PackagesServer {
   const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");
@@ -295,7 +303,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (typeof b?.daily !== "boolean") return problem("daily");
       return json(await updates.setDaily(b.daily, await by()));
     }
-    const found = /^\/item\/([^/]+)(\/action|\/data)?$/u.exec(rest);
+    const found = /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test)?$/u.exec(rest);
     if (found) {
       const id = decodeURIComponent(found[1] ?? "");
       if (!PACKAGE_ID.test(id)) return problem("id", 404);
@@ -303,6 +311,34 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (!tail) {
         if (method !== "GET") return notAllowed("GET");
         return json(await item(id));
+      }
+      if (tail === "/usage") {
+        if (method !== "GET") return notAllowed("GET");
+        const asked = Number(new URL(request.url).searchParams.get("days") ?? 7);
+        const days = USAGE_DAYS.includes(asked) ? asked : 7;
+        const usage = runner?.usage?.(id, days) ?? null;
+        return usage ? json(usage) : problem("no-runner", 404);
+      }
+      if (tail === "/test") {
+        if (method !== "POST") return notAllowed("POST");
+        if (!runner?.tryOut) return problem("no-runner", 404);
+        const b = await body(request);
+        if (typeof b?.name !== "string" || typeof b.type !== "string" || typeof b.data !== "string")
+          return problem("file");
+        const bytes = new Uint8Array(Buffer.from(b.data, "base64"));
+        if (bytes.length > TEST_MAX) return problem("too-large", 413);
+        const settings =
+          b.settings && typeof b.settings === "object" && !Array.isArray(b.settings)
+            ? (b.settings as Record<string, unknown>)
+            : {};
+        const actor = await by();
+        const result = await runner.tryOut(id, { name: b.name, type: b.type, bytes }, settings);
+        logger.info("Package tried on a sample file", {
+          package: id,
+          by: actor.name ?? actor.id,
+          ok: result.ok,
+        });
+        return json(result);
       }
       if (tail === "/action") {
         if (method !== "POST") return notAllowed("POST");

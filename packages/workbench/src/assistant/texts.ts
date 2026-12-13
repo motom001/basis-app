@@ -1,0 +1,76 @@
+/**
+ * Texts of the assistant (#180), English and German. From Ablago (motom001/dms), language file
+ * oberflaeche.json ("begleiter").
+ */
+export const assistantEn = {
+  "workbench.assistant.title": "Assistant",
+  "workbench.assistant.open": "Open the assistant",
+  "workbench.assistant.open-new": "Open the assistant: a new tip of the day",
+  "workbench.assistant.close": "Close the assistant",
+  "workbench.assistant.new": "new",
+  "workbench.assistant.tab.ask": "Ask",
+  "workbench.assistant.tab.tips": "Tips",
+  "workbench.assistant.tab.manual": "Manual",
+  "workbench.assistant.tips.loading": "Loading tips …",
+  "workbench.assistant.tips.none": "No tip for you right now.",
+  "workbench.assistant.tips.off":
+    "The tip of the day is switched off. You can switch it on again under all tours and tips.",
+  "workbench.assistant.tips.all": "All tours and tips",
+  "workbench.assistant.manual.search": "Search the manual",
+  "workbench.assistant.manual.in": "Searches the {name}.",
+  "workbench.assistant.manual.name": "manual",
+  "workbench.assistant.manual.loading": "Loading the manual …",
+  "workbench.assistant.manual.missing": "The manual cannot be searched here. Open it as a whole.",
+  "workbench.assistant.manual.none": "Nothing found for “{query}”.",
+  "workbench.assistant.manual.whole": "Open the whole manual",
+  "workbench.assistant.manual.new-tab": "opens in a new tab",
+  "workbench.assistant.ask.lead": "Ask a question in whole sentences.",
+  "workbench.assistant.ask.placeholder": "Your question …",
+  "workbench.assistant.ask.send": "Ask",
+  "workbench.assistant.ask.busy": "Looking for an answer …",
+  "workbench.assistant.ask.failed": "No answer this time. Try again.",
+  "workbench.assistant.ask.you": "You",
+  "workbench.assistant.ask.answer": "Answer",
+  "workbench.assistant.ask.example": "Example",
+  "workbench.assistant.ask.sources": "Sources",
+  "workbench.assistant.ask.clear": "Start a new conversation",
+  "workbench.assistant.ask.kept":
+    "The conversation stays only in this browser window and is gone when you reload.",
+} as const;
+
+export const assistantDe: Readonly<Record<keyof typeof assistantEn, string>> = {
+  "workbench.assistant.title": "Assistent",
+  "workbench.assistant.open": "Assistent öffnen",
+  "workbench.assistant.open-new": "Assistent öffnen: ein neuer Tipp des Tages",
+  "workbench.assistant.close": "Assistent schließen",
+  "workbench.assistant.new": "neu",
+  "workbench.assistant.tab.ask": "Fragen",
+  "workbench.assistant.tab.tips": "Tipps",
+  "workbench.assistant.tab.manual": "Handbuch",
+  "workbench.assistant.tips.loading": "Tipps werden geladen …",
+  "workbench.assistant.tips.none": "Gerade kein Tipp für dich.",
+  "workbench.assistant.tips.off":
+    "Der Tipp des Tages ist ausgeschaltet. Unter allen Rundgängen und Tipps kannst du ihn wieder einschalten.",
+  "workbench.assistant.tips.all": "Alle Rundgänge und Tipps",
+  "workbench.assistant.manual.search": "Im Handbuch suchen",
+  "workbench.assistant.manual.in": "Sucht im {name}.",
+  "workbench.assistant.manual.name": "Handbuch",
+  "workbench.assistant.manual.loading": "Handbuch wird geladen …",
+  "workbench.assistant.manual.missing":
+    "Das Handbuch lässt sich hier nicht durchsuchen. Öffne es als Ganzes.",
+  "workbench.assistant.manual.none": "Nichts gefunden zu „{query}“.",
+  "workbench.assistant.manual.whole": "Ganzes Handbuch öffnen",
+  "workbench.assistant.manual.new-tab": "öffnet in einem neuen Tab",
+  "workbench.assistant.ask.lead": "Stell eine Frage in ganzen Sätzen.",
+  "workbench.assistant.ask.placeholder": "Deine Frage …",
+  "workbench.assistant.ask.send": "Fragen",
+  "workbench.assistant.ask.busy": "Suche eine Antwort …",
+  "workbench.assistant.ask.failed": "Diesmal keine Antwort. Versuch es noch einmal.",
+  "workbench.assistant.ask.you": "Du",
+  "workbench.assistant.ask.answer": "Antwort",
+  "workbench.assistant.ask.example": "Beispiel",
+  "workbench.assistant.ask.sources": "Quellen",
+  "workbench.assistant.ask.clear": "Neues Gespräch",
+  "workbench.assistant.ask.kept":
+    "Das Gespräch bleibt nur in diesem Browser-Fenster und ist beim Neuladen weg.",
+};

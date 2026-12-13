@@ -5,7 +5,7 @@ import type { RequestInfo } from "../http/node.js";
 import type { OAuthServer } from "../oauth/server.js";
 import type { Rescue } from "../rescue/rescue.js";
 import type { PasswordLinks } from "../signin/links.js";
-import type { SignInFlow } from "../signin/flow.js";
+import type { SignInFlow, SignInIdentifier } from "../signin/flow.js";
 import { NotFresh } from "../errors.js";
 import { Blocked } from "../signin/guard.js";
 import { HashBusy } from "../signin/password-hash.js";
@@ -93,6 +93,12 @@ export interface PageOptions {
   account?: AccountPageServices;
   /** The app's colours (#28) on every page; `#hex` only, checked when the routes are made. */
   brand?: Brand;
+  /**
+   * What the sign-in page asks for besides the password (#184): `email` (default), `username` (a name or an
+   * e-mail address) or `none` (password only, for an app with one person or one admin; `account` names that
+   * account's e-mail address, else the one active account signs in).
+   */
+  signIn?: { identifier?: SignInIdentifier; account?: string };
 }
 
 /** The signed-in person of a request, for the app's own routes too. */
@@ -139,6 +145,14 @@ export function pageRoutes(
 ): (req: Request, info: RequestInfo) => Promise<Response | null> {
   const { site, flow, sessions, oauth, rescue, links, provider } = options;
   const home = options.home ?? "/";
+  const identifier: SignInIdentifier = options.signIn?.identifier ?? "email";
+  const soleAccount = options.signIn?.account;
+  const refusedKey: TextKey =
+    identifier === "none"
+      ? "signin.refused-password"
+      : identifier === "username"
+        ? "signin.refused-username"
+        : "signin.refused";
   const maxAge = 30 * 24 * 3600;
 
   const localeOf = (req: Request, account?: Account | null) =>
@@ -171,31 +185,49 @@ export function pageRoutes(
             >
           </p>`
       : "";
+  /** The field besides the password (#184); password only keeps a hidden user name for password managers. */
+  const whoField = (locale: Locale, sole: string): Safe =>
+    identifier === "none"
+      ? html`<input type="hidden" name="username" value="${sole}" autocomplete="username" />`
+      : identifier === "username"
+        ? html`<label class="bas-field"
+            >${t(locale, "signin.username")}<input
+              name="email"
+              type="text"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              autofocus
+          /></label>`
+        : html`<label class="bas-field"
+            >${t(locale, "signin.email")}<input
+              name="email"
+              type="email"
+              autocomplete="username"
+              required
+              autofocus
+          /></label>`;
   const signInForm = (
     locale: Locale,
     next: string,
     message?: Safe,
     offer: { label: string; href: string } | null = null,
+    who: Safe = whoField(locale, ""),
   ) =>
     html`<h1>${t(locale, "signin.title")}</h1>
       <p class="bas-muted">${t(locale, "signin.lead", { app: site })}</p>
       ${message}
       <form method="post" action="/signin">
         <input type="hidden" name="next" value="${next}" />
-        <label class="bas-field"
-          >${t(locale, "signin.email")}<input
-            name="email"
-            type="email"
-            autocomplete="username"
-            required
-            autofocus
-        /></label>
+        ${who}
         <label class="bas-field"
           >${t(locale, "signin.password")}<input
             name="password"
             type="password"
             autocomplete="current-password"
             required
+            ${identifier === "none" ? html`autofocus` : ""}
         /></label>
         <div class="ba-button-row">${button(t(locale, "signin.submit"), "primary")}</div>
       </form>
@@ -203,7 +235,13 @@ export function pageRoutes(
       ${providerButton(locale, next, offer)}`;
   /** The sign-in page's form with the provider's button when one is on (#39). */
   const signInPage = async (locale: Locale, next: string, message?: Safe) =>
-    signInForm(locale, next, message, provider ? await provider.button(locale) : null);
+    signInForm(
+      locale,
+      next,
+      message,
+      provider ? await provider.button(locale) : null,
+      whoField(locale, identifier === "none" ? await flow.identify("", "none", soleAccount) : ""),
+    );
 
   const codeForm = (locale: Locale, pending: string, next: string, message?: Safe) =>
     html`<h1>${t(locale, "signin.code.title")}</h1>
@@ -294,7 +332,7 @@ export function pageRoutes(
     next: string,
     run: () => ReturnType<SignInFlow["withPassword"]>,
     again: (message: Safe) => Safe | Promise<Safe>,
-    refused: TextKey = "signin.refused",
+    refused: TextKey = refusedKey,
   ): Promise<Response> => {
     try {
       const result = await run();
@@ -643,9 +681,9 @@ export function pageRoutes(
         locale,
         info,
         next,
-        () =>
+        async () =>
           flow.withPassword(
-            form.get("email") ?? "",
+            await flow.identify(form.get("email") ?? "", identifier, soleAccount),
             form.get("password") ?? "",
             context,
             provider ? { passwordAllowed: (account) => provider.passwordAllowed(account) } : {},

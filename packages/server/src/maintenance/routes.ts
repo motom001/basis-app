@@ -6,6 +6,7 @@ import {
   type SwitchOnInput,
 } from "./maintenance.js";
 import { type Locale, type TextKey, localeOf, text } from "./texts.js";
+import { signInHeaders } from "../http/sign-in.js";
 
 export interface MaintenanceRoutesOptions {
   /** Who is asking; null when not signed in. */
@@ -94,6 +95,7 @@ function json(body: unknown, status = 200, retryAfter: number | null = null): Re
     "cache-control": "no-store",
   };
   if (retryAfter !== null) headers["retry-after"] = String(retryAfter);
+  Object.assign(headers, signInHeaders(status));
   return new Response(JSON.stringify(body), { status, headers });
 }
 

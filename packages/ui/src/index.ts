@@ -64,6 +64,13 @@ export {
   type Stage as ReachabilityStage,
 } from "./status/reachability.js";
 export {
+  SIGN_IN_HEADER,
+  signInFetch,
+  signInTarget,
+  signInUrl,
+  type SignInFetchOptions,
+} from "./status/sign-in.js";
+export {
   RELOAD_GAP_MS,
   isPageFile,
   lastReload,
