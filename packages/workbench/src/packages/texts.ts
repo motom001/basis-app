@@ -171,7 +171,7 @@ export const packagesEn = {
   "workbench.packages.settings.secret-set": "stored – leave empty to keep",
   "workbench.packages.settings.save": "Save settings",
   "workbench.packages.settings.discard": "Discard changes",
-  "workbench.packages.settings.unsaved": "Unsaved changes. The Test tab already uses them.",
+  "workbench.packages.settings.unsaved": "Unsaved changes. The tab Try out already uses them.",
   "workbench.packages.settings.done": "Settings saved.",
   "workbench.packages.cert.check": "Check certificate",
   "workbench.packages.cert.pinned":
@@ -570,7 +570,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.settings.save": "Einstellungen speichern",
   "workbench.packages.settings.discard": "Änderungen verwerfen",
   "workbench.packages.settings.unsaved":
-    "Ungespeicherte Änderungen. Der Reiter „Testen“ nutzt sie schon.",
+    "Ungespeicherte Änderungen. Der Reiter „Ausprobieren“ nutzt sie schon.",
   "workbench.packages.settings.done": "Einstellungen gespeichert.",
   "workbench.packages.cert.check": "Zertifikat prüfen",
   "workbench.packages.cert.pinned":
