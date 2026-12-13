@@ -409,14 +409,18 @@ export class PackageManager {
 
   /**
    * Adds an instance to a package that allows several (ADR 0004). Its short name comes from the name and never
-   * changes; a taken one gets a number. Its settings start empty (defaults). A line in the history.
+   * changes; a taken one gets a number. Its settings start empty (defaults). A line in the history. A first
+   * instance that was never saved is replaced, so no unset one stays next to the instance in use (#296).
    */
   async addInstance(id: string, name: string, by: Actor): Promise<PackageInstance> {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
     if (!allowsInstances(p)) this.fail(409, "instances.one", { id });
     const n = this.instanceName(name);
-    const list = await this.instancesOf(p);
+    const unset =
+      !(await this.o.store.get<PackageInstance[]>(instancesKey(id)))?.length &&
+      !(await this.o.store.get<StoredSettings>(settingsKey(id)));
+    const list = unset ? [] : await this.instancesOf(p);
     if (list.length >= INSTANCES_MAX) this.fail(409, "instances.max", { max: INSTANCES_MAX });
     const base = instanceIdOf(n) || "instance";
     let instanceId = base;
@@ -424,7 +428,12 @@ export class PackageManager {
       instanceId = `${base.slice(0, 36)}_${k}`;
     const instance: PackageInstance = { id: instanceId, name: n, created: this.iso(), by: who(by) };
     await this.o.store.set<PackageInstance[]>(instancesKey(id), [...list, instance]);
+    if (unset) await this.noteInstance(p, DEFAULT_INSTANCE, "removed", by);
     await this.noteInstance(p, instanceId, "added", by);
+    if (unset) {
+      await this.loadRunner();
+      for (const listener of this.settingsListeners) listener(id);
+    }
     return instance;
   }
 

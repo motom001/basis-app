@@ -699,8 +699,26 @@ describe("instances (ADR 0004)", () => {
     expect(await s.store.get(instancesKey("wallbox"))).toBeUndefined();
   });
 
+  it("replaces a first instance that was never saved, and keeps a saved one (#296)", async () => {
+    const fresh = await installed();
+    await fresh.manager.addInstance("wallbox", "Garage", admin);
+    expect((await fresh.manager.instances("wallbox")).map((i) => i.id)).toEqual(["garage"]);
+    expect((await fresh.manager.history("wallbox")).slice(0, 2)).toMatchObject([
+      { action: "instance", instance: "garage", step: "added" },
+      { action: "instance", instance: "default", step: "removed" },
+    ]);
+    const set = await installed();
+    await set.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
+    await set.manager.addInstance("wallbox", "Garage", admin);
+    expect((await set.manager.instances("wallbox")).map((i) => i.id)).toEqual([
+      "default",
+      "garage",
+    ]);
+  });
+
   it("adds instances with a fixed short name and their own sealed settings", async () => {
     const s = await installed();
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
     const garage = await s.manager.addInstance("wallbox", " Garage ", admin);
     expect(garage).toMatchObject({ id: "garage", name: "Garage" });
     expect((await s.manager.addInstance("wallbox", "Garage", admin)).id).toBe("garage_2");
@@ -715,7 +733,7 @@ describe("instances (ADR 0004)", () => {
       address: "http://192.0.2.22",
       password: "demo-pass-1",
     });
-    expect(await s.manager.settingValues("wallbox")).toEqual({});
+    expect(await s.manager.settingValues("wallbox")).toEqual({ address: "http://192.0.2.21" });
     expect(JSON.stringify(await s.store.get(settingsKey("wallbox", "garage")))).not.toContain(
       "demo-pass-1",
     );
@@ -730,6 +748,7 @@ describe("instances (ADR 0004)", () => {
 
   it("removes an instance with its settings, but never the last one", async () => {
     const s = await installed();
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
     await s.manager.addInstance("wallbox", "Garage", admin);
     await s.manager.saveSettings("wallbox", { address: "http://192.0.2.22" }, admin, "garage");
     const rest = await s.manager.removeInstance("wallbox", "garage", admin);

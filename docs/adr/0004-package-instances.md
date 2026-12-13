@@ -23,7 +23,7 @@ basis-app stays lean: the change is generic and small. It helps Ablago (several 
 
 - The manifest gets `code.instances: "one" | "many"` (default `"one"`; packages without code: top-level `instances`). A Docker socket stays `"one"`, a wallbox says `"many"`.
 - An **instance** is `{ id, name, created, by }`. `name` is free text ("Garage"); `id` is a slug made from the first name (`garage`), unique within the package and **never changed**, so rules and logs keep pointing at it when the name changes.
-- Every installed package has at least one instance. A package installed today becomes one instance `default` with its current settings: no migration step for the person, the store key moves once at start-up.
+- Every installed package has at least one instance. A package installed today becomes one instance `default` with its current settings: no migration step for the person, the store key moves once at start-up. When `default` was never saved, the first instance an admin adds replaces it (#296), so no unset instance stays next to the one in use.
 - At most 50 instances per package (a limit in code, like `SETTINGS_MAX`).
 
 ### 2. Settings belong to the instance

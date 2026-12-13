@@ -23,7 +23,7 @@ basis-app bleibt schlank: die Änderung ist generisch und klein. Sie hilft Ablag
 
 - Das Manifest bekommt `code.instances: "one" | "many"` (Standard `"one"`; Pakete ohne Code: `instances` auf oberster Ebene). Ein Docker-Socket bleibt `"one"`, eine Wallbox sagt `"many"`.
 - Eine **Instanz** ist `{ id, name, created, by }`. `name` ist freier Text („Garage“); `id` ist ein Kürzel aus dem ersten Namen (`garage`), eindeutig im Paket und **nie geändert**, damit Regeln und Protokoll auch nach einer Umbenennung darauf zeigen.
-- Jedes installierte Paket hat mindestens eine Instanz. Ein heute installiertes Paket wird zu einer Instanz `default` mit seinen bisherigen Einstellungen: kein Schritt für die Person, der Speicherschlüssel zieht einmal beim Start um.
+- Jedes installierte Paket hat mindestens eine Instanz. Ein heute installiertes Paket wird zu einer Instanz `default` mit seinen bisherigen Einstellungen: kein Schritt für die Person, der Speicherschlüssel zieht einmal beim Start um. Wurde `default` nie gespeichert, ersetzt die erste Instanz, die ein Admin hinzufügt, sie (#296), damit keine leere Instanz neben der genutzten stehen bleibt.
 - Höchstens 50 Instanzen je Paket (eine Grenze im Code, wie `SETTINGS_MAX`).
 
 ### 2. Einstellungen gehören zur Instanz
