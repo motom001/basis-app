@@ -31,6 +31,7 @@ All pointers and lengths are `i32` into the imported memory. Requests that retur
 | `net_stream(json_ptr, json_len, body_ptr, body_len)`  | `netz_strom`         | HTTP status; the body is then read piece by piece                           |
 | `net_next()`                                          | `netz_weiter`        | length of the next piece, 0 at the end, < 0 on an error                     |
 | `net_ws(json_ptr, json_len, body_ptr, body_len)`      |                      | 101 when open; a WebSocket snapshot, the messages as JSON in the answer     |
+| `net_tls(json_ptr, json_len, body_ptr, body_len)`     |                      | 200 when open; a TLS snapshot, the bytes the service sent in the answer     |
 | `part(ptr, len)`                                      | `teil`               | 0; hands a part of the answer to the app while it is being written          |
 | `file(name_ptr, name_len)`                            | `datei`              | length of a file the event hands over, or -1                                |
 | `answer_length()`                                     | `antwort_laenge`     | length of the answer                                                        |
@@ -58,6 +59,23 @@ Some home services speak no plain HTTP but push what they know over a WebSocket 
 ```
 
 `quiet_ms` (default 500) ends the snapshot after so long without a message, `max_ms` (default 10,000, at most 30,000) ends it in any case. The status is 101 when it was open; the answer is `{"messages": ["…"], "close": 4401 | null, "reason": "…"}`, with the close code and reason if the service closed it. Binary messages are not kept; together the messages may hold 10 MB like an answer of `net`. Errors as for `net`: -1 bad request, -2 refused, -3 too large, -4 not opened. The log names the method `WS` and the host only. A package that sends something with the body may change the service: such a tool is kind `write`.
+
+### TLS snapshot
+
+Some home devices speak a binary protocol over plain TLS, without HTTP (Google Cast on port 8009, for example). `net_tls` reads such a device once: it opens `tls://host:port` (checked exactly like `https://host:port`: only confirmed addresses or HTTPS addresses of the manifest), sends the body once as it is, collects the bytes the device sends until it is quiet, and closes:
+
+```json
+{
+  "url": "tls://192.0.2.40:8009",
+  "certificate": "any",
+  "quiet_ms": 300,
+  "max_ms": 5000
+}
+```
+
+The certificate must be the pinned one of that address, or else one a public CA signed for the host name. `"certificate": "any"` accepts any certificate, and only for addresses the admin confirmed: for devices whose self-signed certificate changes by itself (Cast devices make a new one every few days), so it cannot be pinned. The connection is then encrypted but not authenticated; a package should use it to read, and say so in its README.
+
+`quiet_ms` (default 300) ends the snapshot after so long without new bytes, `max_ms` (default 5,000, at most 30,000) ends it in any case. The status is 200 when it was open; the answer is the bytes as they came, at most 10 MB like an answer of `net`. Framing the messages is up to the package. Errors as for `net`: -1 bad request, -2 refused (also a changed pinned certificate), -3 too large, -4 not opened. The log names the method `TLS` and the host only. A package that sends a command with the body may change the device: such a tool is kind `write`.
 
 ## Test modules
 

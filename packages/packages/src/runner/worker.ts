@@ -40,6 +40,8 @@ export type HostRequest =
   | { kind: "net_next" }
   /** A WebSocket snapshot: open, send the body once, collect messages until quiet, close. */
   | { kind: "net_ws"; json: string; body?: Uint8Array }
+  /** A TLS snapshot: open, send the body once, collect bytes until quiet, close. */
+  | { kind: "net_tls"; json: string; body?: Uint8Array }
   | { kind: "file"; name: string }
   | { kind: "store_read"; key: string }
   | { kind: "store_write"; key: string; value: Uint8Array };
@@ -244,6 +246,11 @@ export function runCall(d: WorkerData): void {
     net_ws: (p, l, bp, bl) =>
       keep(
         ask({ kind: "net_ws", json: text(p!, l!), ...(bl! > 0 ? { body: copy(bp!, bl!) } : {}) }),
+      ),
+    // A TLS snapshot: status 200 when it was open, the bytes the service sent in the answer.
+    net_tls: (p, l, bp, bl) =>
+      keep(
+        ask({ kind: "net_tls", json: text(p!, l!), ...(bl! > 0 ? { body: copy(bp!, bl!) } : {}) }),
       ),
     // A part of the answer for the app (e.g. to show while writing); the result stays what counts.
     part: (p, l) => {

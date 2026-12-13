@@ -22,6 +22,7 @@ export const HOST_FUNCTIONS = [
   "net_stream",
   "net_next",
   "net_ws",
+  "net_tls",
   "part",
   "file",
   "answer_length",
