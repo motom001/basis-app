@@ -1,15 +1,19 @@
 /**
- * The catalogue website of a registry, built from `catalogue.json`: overview with "for the start", filters and
- * search, a page per package, "install in my app", and a page that puts an offline bundle together in the browser.
- * Every page exists in German (root) and English (`en/`); everything is readable without JavaScript.
+ * The catalogue website of a registry, built from `catalogue.json`: an overview with "for the start", search,
+ * filters and tiles or a list; a page per package with what it brings, what it may do, its description, changes,
+ * versions and the packages that go with it; "install in my app"; and a page that puts an offline bundle together
+ * in the browser. Every page exists in German (root) and English (`en/`); everything is readable without JavaScript.
+ *
+ * The look follows Ablago's package catalogue (motom001/dms-registry, werkzeuge/webseite.py): an icon per package
+ * (Lucide, `site/icons/`), small tiles with one sentence, a fit mark for the version of one's own app, and sections
+ * that fold on the package page.
  *
  * The app version comes from the app only in the fragment (`#app=<X.Y.Z>`), never as a query: the fragment goes to
  * no server. The address of one's own app is kept only in the browser (localStorage); the button opens
- * `<app><installPath><id>@<version>`.
- * From Ablago's registry (motom001/dms-registry), path werkzeuge/webseite.py (generic part). Apps add sections per
- * content kind (`kindSection`).
+ * `<app><installPath><id>@<version>`. Apps add sections per content kind (`kindSection`).
  */
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -23,6 +27,30 @@ import { escapeHtml as e, markdown, safeHref } from "./markdown.js";
 import type { Category } from "./cli.js";
 
 type Lang = "de" | "en";
+type Texts = { en: string; de: string };
+
+/** What the website reads from a package's manifest, beyond the catalogue: its tools and settings. */
+export interface ManifestView {
+  tools?: Array<{
+    name: string;
+    title?: string;
+    description?: string;
+    kind?: string;
+    de?: { title?: string; description?: string };
+  }>;
+  settings?: Array<{
+    key: string;
+    name?: string;
+    type?: string;
+    required?: boolean;
+    help?: string;
+    de?: { name?: string; help?: string };
+  }>;
+  /** Settings whose value is an address the code may reach. */
+  addresses?: string[];
+  /** Several instances (connections) of the package. */
+  instances?: string;
+}
 
 export interface WebsiteOptions {
   /** `catalogue.json` as published (bytes or parsed). */
@@ -37,6 +65,15 @@ export interface WebsiteOptions {
   /** Path in the app that installs a package. Default `/workbench/packages?install=`. */
   installPath?: string;
   categories?: readonly Category[];
+  /** Website and manual of the app, linked in the head of every page. */
+  homeUrl?: string;
+  manualUrl?: string;
+  /** The app's logo (SVG), shown next to the name and used as favicon. */
+  logo?: string;
+  /** Names of the app's own content kinds. */
+  kinds?: Record<string, Texts>;
+  /** What the manifests say beyond the catalogue (tools, settings), per package id. */
+  manifests?: Record<string, ManifestView>;
   /** Extra section of a package page per content kind (HTML, already escaped). */
   kindSection?: (kind: string, v: CatalogueVersion, p: CataloguePackage, lang: Lang) => string;
 }
@@ -44,128 +81,280 @@ export interface WebsiteOptions {
 const T = {
   de: {
     lang: "Deutsch",
-    packages: "Pakete",
+    languages: "Sprache",
+    catalogue: "Paketkatalog",
+    packagesFor: "Pakete für {app}",
     intro:
-      "Pakete erweitern {app} um Vorlagen, Inhalte und Funktionen. Jedes Paket ist geprüft und signiert.",
-    start: "Für den Start",
+      "Fertige Pakete für dein {app} – Open Source, geprüft und signiert. Installieren unter <strong>Werkbank → Pakete</strong> oder direkt von hier.",
+    start: "Für den Anfang",
+    startText: "Mit diesen Paketen fangen die meisten an – den Rest findest du darunter.",
     all: "Alle Pakete",
-    search: "Pakete durchsuchen",
-    allCategories: "Alle",
-    withCode: "Mit Code",
+    more: "Weitere Pakete",
+    moreText: "Suche, Kategorie und Autor grenzen die Liste ein.",
+    search: "Paket suchen …",
+    searchLabel: "Pakete durchsuchen",
+    category: "Kategorie",
+    allCategories: "Alle Kategorien",
+    author: "Autor",
+    allAuthors: "Alle Autoren",
+    kind: "Paketart",
+    allKinds: "Alle Paketarten",
+    kindCode: "Mit Werkzeugen und Code",
+    kindTemplates: "Nur Vorlagen und Inhalte",
+    view: "Ansicht",
+    tiles: "Kacheln",
+    list: "Liste",
+    yourVersion: "Deine {app}-Version",
+    versionPlaceholder: "z. B. 0.3.0",
+    versionHelp: "Steht in {app} in der Werkbank unter „Versionen“. Bleibt nur in diesem Browser.",
+    onlyFitting: "Nur Pakete, die zu meinem {app} passen",
+    onlyLocal: "Nur Pakete, die nichts im Netz erreichen",
+    fits: "passt zu deinem {app}",
+    older: "{app}-Update empfohlen",
+    needs: "braucht {app} {version} oder neuer",
+    nothing: "Keine Pakete gefunden.",
+    state: "Stand",
+    count: ["Paket", "Pakete"],
     install: "In meinem {app} installieren",
-    appAddress: "Adresse meines {app}",
+    appAddress: "{app}-Adresse",
+    appAddressTitle: "Adresse deines {app}",
     appAddressHelp:
-      "Die Adresse bleibt nur in diesem Browser. Die Seite sendet nichts an {app} und speichert keine Zugangsdaten.",
-    save: "Speichern",
+      "Zum Beispiel https://custoshome.example.org. Die Adresse bleibt nur in diesem Browser; die Seite sendet nichts an {app} und speichert keine Zugangsdaten.",
+    save: "Speichern und öffnen",
     cancel: "Abbrechen",
     badAddress: "Bitte eine Adresse mit https:// oder http:// angeben.",
-    offline: "Ohne Internet",
+    offline: "Pakete herunterladen",
+    manual: "Handbuch",
+    home: "Website",
     registry: "Registry",
-    rules: "Regeln",
+    rules: "Regeln für Pakete",
+    icons: "Symbole: Lucide (ISC-Lizenz)",
+    back: "← Alle Pakete",
+    by: "von",
     version: "Version",
-    versions: "Versionen",
-    published: "Veröffentlicht",
-    needs: "Braucht {app}",
+    versionOf: "{version} vom {date}",
+    versions: "Alle Versionen",
+    date: "Datum",
+    download: "Download",
+    archive: "Archiv",
+    installShort: "installieren",
+    needsApp: "Nötige {app}-Version",
     publisher: "Herausgeber",
-    author: "Autor",
     licence: "Lizenz",
-    source: "Quelle",
-    dependencies: "Braucht diese Pakete",
-    contents: "Was das Paket mitbringt",
-    code: "Code",
+    source: "Quellcode",
+    sourceLink: "auf GitHub ansehen",
+    checksum: "Prüfsumme (SHA-256)",
+    dependencies: "Abhängigkeiten",
+    none: "keine",
+    report: "Fehler oder Wunsch zu diesem Paket melden",
+    reportNote: "(auf GitHub; übertragen wird nur der Paketname)",
+    brings: "Was mitkommt",
+    may: "Was das Paket darf",
+    readme: "Beschreibung",
+    readmeShort: "ausführlich",
+    changelog: "Änderungen",
+    advanced: "Für Fortgeschrittene und Entwickler",
+    advancedShort: "Version, Lizenz, Quellcode, Prüfsumme",
+    tools: ["Werkzeug", "Werkzeuge"],
+    toolsText:
+      "Werkzeuge, die dein KI-Assistent über {app} aufrufen kann. Wer welches nutzen darf, legst du in {app} unter „Berechtigungen“ fest.",
+    read: "liest",
+    write: "ändert – fragt vorher",
+    settings: ["Einstellung", "Einstellungen"],
+    required: "Pflicht",
+    secret: "geheim, wird versiegelt gespeichert",
+    instances:
+      "Mehrere Verbindungen: ein Gerät oder Dienst je Verbindung, jede mit eigener Adresse und Anmeldung.",
+    samples: ["Beispiel", "Beispiele"],
+    nothingInside: "Das Paket bringt keine Inhalte mit, nur Code.",
     level: {
-      templates: "Nur Vorlagen und Inhalte, kein Code.",
+      templates: "Kein Code: Das Paket bringt nur Vorlagen und Inhalte für {app} mit.",
       local: "Bringt Code mit, der nur in {app} arbeitet und das Netz nicht erreicht.",
       network:
-        "Bringt Code mit, der Adressen im Netz erreicht. {app} zeigt vor dem Installieren, welche.",
+        "Bringt Code mit, der Adressen im Netz erreicht. {app} zeigt vor dem Installieren, welche, und fragt nach der Bestätigung.",
     },
-    readme: "Beschreibung",
-    changelog: "Änderungen",
-    archive: "Archiv",
-    checksum: "Prüfsumme (SHA-256)",
-    samples: "Beispiele",
-    tooNew: "Braucht ein neueres {app}",
+    levelShort: {
+      templates: "nur Vorlagen, kein Code",
+      local: "kein Zugriff aufs Netz",
+      network: "erreicht Adressen im Netz",
+    },
+    reaches: "Erreicht nur die Adressen aus diesen Einstellungen:",
+    sandbox:
+      "Der Code läuft in einer abgeschotteten WebAssembly-Umgebung von {app}: kein Zugriff auf Dateien, nur auf das, was {app} ihm gibt.",
+    goesWith: "Passt dazu",
+    needsPkgs: "Braucht",
+    similar: "Ähnliche Pakete",
+    moreBy: "Weitere Pakete von {author}",
+    fitNote: "Passt zu deinem {app} {version}.",
+    olderNote:
+      "Die neueste Version braucht {app} {needed}. Zu deinem {app} {version} passt Version {fits}.",
+    noFitNote: "Braucht {app} {needed} oder neuer – du hast {version}.",
+    askVersion: "Passt das Paket zu deinem {app}? Deine {app}-Version:",
+    change: "ändern",
     bundleTitle: "Pakete für {app} ohne Internet",
     bundleIntro:
       "Wähle Pakete aus. Die Seite stellt sie mit allen Abhängigkeiten und dem signierten Katalog zu einer Sammeldatei zusammen. Lade sie in {app} unter Pakete > Aus Datei installieren hoch.",
     bundleButton: "Sammeldatei herunterladen",
     bundleNoScript: "Für die Sammeldatei braucht diese Seite JavaScript.",
-    nothing: "Keine Pakete gefunden.",
-    catalogue: "Katalog vom {date}",
+    description: "Pakete für {app}: geprüft und signiert",
   },
   en: {
     lang: "English",
-    packages: "Packages",
+    languages: "Language",
+    catalogue: "Package catalogue",
+    packagesFor: "Packages for {app}",
     intro:
-      "Packages add templates, contents and features to {app}. Every package is checked and signed.",
+      "Ready-made packages for your {app} – open source, checked and signed. Install them under <strong>Workbench → Packages</strong> or straight from here.",
     start: "For the start",
+    startText: "Most homes start with these packages – the rest is below.",
     all: "All packages",
-    search: "Search packages",
-    allCategories: "All",
-    withCode: "With code",
+    more: "More packages",
+    moreText: "Search, category and author narrow the list.",
+    search: "Search packages …",
+    searchLabel: "Search packages",
+    category: "Category",
+    allCategories: "All categories",
+    author: "Author",
+    allAuthors: "All authors",
+    kind: "Kind of package",
+    allKinds: "All kinds",
+    kindCode: "With tools and code",
+    kindTemplates: "Templates and contents only",
+    view: "View",
+    tiles: "Tiles",
+    list: "List",
+    yourVersion: "Your {app} version",
+    versionPlaceholder: "e.g. 0.3.0",
+    versionHelp: "{app} shows it in the Workbench under “Versions”. It stays in this browser only.",
+    onlyFitting: "Only packages that fit my {app}",
+    onlyLocal: "Only packages that reach nothing on the network",
+    fits: "fits your {app}",
+    older: "{app} update recommended",
+    needs: "needs {app} {version} or newer",
+    nothing: "No packages found.",
+    state: "As of",
+    count: ["package", "packages"],
     install: "Install in my {app}",
-    appAddress: "Address of my {app}",
+    appAddress: "{app} address",
+    appAddressTitle: "Address of your {app}",
     appAddressHelp:
-      "The address stays in this browser only. The page sends nothing to {app} and keeps no credentials.",
-    save: "Save",
+      "For example https://custoshome.example.org. The address stays in this browser only; the page sends nothing to {app} and keeps no credentials.",
+    save: "Save and open",
     cancel: "Cancel",
     badAddress: "Please give an address with https:// or http://.",
-    offline: "Without internet",
+    offline: "Download packages",
+    manual: "Manual",
+    home: "Website",
     registry: "Registry",
-    rules: "Rules",
+    rules: "Rules for packages",
+    icons: "Icons: Lucide (ISC licence)",
+    back: "← All packages",
+    by: "by",
     version: "Version",
-    versions: "Versions",
-    published: "Published",
-    needs: "Needs {app}",
+    versionOf: "{version} of {date}",
+    versions: "All versions",
+    date: "Date",
+    download: "Download",
+    archive: "Archive",
+    installShort: "install",
+    needsApp: "Needed {app} version",
     publisher: "Publisher",
-    author: "Author",
     licence: "Licence",
-    source: "Source",
-    dependencies: "Needs these packages",
-    contents: "What the package brings",
-    code: "Code",
+    source: "Source code",
+    sourceLink: "see it on GitHub",
+    checksum: "Checksum (SHA-256)",
+    dependencies: "Dependencies",
+    none: "none",
+    report: "Report a bug or a wish for this package",
+    reportNote: "(on GitHub; only the package name is passed on)",
+    brings: "What comes with it",
+    may: "What the package may do",
+    readme: "Description",
+    readmeShort: "in full",
+    changelog: "Changes",
+    advanced: "For the advanced and developers",
+    advancedShort: "version, licence, source code, checksum",
+    tools: ["tool", "tools"],
+    toolsText:
+      "Tools your AI assistant can call through {app}. Who may use which one you set in {app} under “Rights”.",
+    read: "reads",
+    write: "changes – asks first",
+    settings: ["setting", "settings"],
+    required: "required",
+    secret: "secret, stored sealed",
+    instances:
+      "Several connections: one device or service per connection, each with its own address and sign-in.",
+    samples: ["sample", "samples"],
+    nothingInside: "The package brings no contents, only code.",
     level: {
-      templates: "Templates and contents only, no code.",
+      templates: "No code: the package brings only templates and contents for {app}.",
       local: "Brings code that works only inside {app} and does not reach the network.",
       network:
-        "Brings code that reaches addresses on the network. {app} shows which before installing.",
+        "Brings code that reaches addresses on the network. {app} shows which before installing and asks for confirmation.",
     },
-    readme: "Description",
-    changelog: "Changes",
-    archive: "Archive",
-    checksum: "Checksum (SHA-256)",
-    samples: "Samples",
-    tooNew: "Needs a newer {app}",
+    levelShort: {
+      templates: "templates only, no code",
+      local: "no network access",
+      network: "reaches addresses on the network",
+    },
+    reaches: "Reaches only the addresses from these settings:",
+    sandbox:
+      "The code runs in a sealed-off WebAssembly sandbox of {app}: no access to files, only to what {app} hands it.",
+    goesWith: "Goes with it",
+    needsPkgs: "Needs",
+    similar: "Similar packages",
+    moreBy: "More packages by {author}",
+    fitNote: "Fits your {app} {version}.",
+    olderNote: "The newest version needs {app} {needed}. Version {fits} fits your {app} {version}.",
+    noFitNote: "Needs {app} {needed} or newer – you have {version}.",
+    askVersion: "Does the package fit your {app}? Your {app} version:",
+    change: "change",
     bundleTitle: "Packages for {app} without internet",
     bundleIntro:
       "Choose packages. The page puts them together with all dependencies and the signed catalogue into one bundle file. Upload it in {app} under Packages > Install from file.",
     bundleButton: "Download bundle",
     bundleNoScript: "This page needs JavaScript for the bundle.",
-    nothing: "No packages found.",
-    catalogue: "Catalogue of {date}",
+    description: "Packages for {app}: checked and signed",
   },
 } as const;
 
-/** Names of the built-in content kinds; apps name their own kinds through `kindSection`. */
-const KIND_NAMES: Record<string, Record<Lang, string>> = {
+/** Names of the built-in content kinds; apps name their own kinds through `kinds` or `kindSection`. */
+const KIND_NAMES: Record<string, Texts> = {
   tours: { de: "Rundgänge", en: "Tours" },
   tips: { de: "Tipps", en: "Tips" },
   language: { de: "Sprache", en: "Language" },
   region: { de: "Region", en: "Region" },
 };
 
-/** Folder of the browser files (style, scripts) shipped with the package. */
+/** Folder of the browser files (style, scripts, icons) shipped with the package. */
 export const siteAssets = (): string => join(dirname(fileURLToPath(import.meta.url)), "../../site");
+
+/** The Lucide icons shipped in `site/icons/`, by name. */
+let iconCache: Map<string, string> | undefined;
+export function icons(): Map<string, string> {
+  if (iconCache) return iconCache;
+  const dir = join(siteAssets(), "icons");
+  iconCache = new Map(
+    existsSync(dir)
+      ? readdirSync(dir)
+          .filter((f) => f.endsWith(".svg"))
+          .map((f) => [f.slice(0, -4), readFileSync(join(dir, f), "utf8").trim()])
+      : [],
+  );
+  return iconCache;
+}
 
 const fill = (s: string, v: Record<string, string>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
+const plural = (n: number, words: readonly [string, string] | readonly string[]) =>
+  `${n} ${n === 1 ? words[0] : words[1]}`;
 const date = (iso: string, lang: Lang) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? iso
     : d.toLocaleDateString(lang === "de" ? "de-DE" : "en-GB", {
         day: "numeric",
-        month: "long",
+        month: lang === "de" ? "2-digit" : "short",
         year: "numeric",
         timeZone: "UTC",
       });
@@ -174,6 +363,27 @@ const nameOf = (p: CataloguePackage, lang: Lang) => (lang === "de" && p.de ? p.d
 const descOf = (p: CataloguePackage, lang: Lang) =>
   lang === "de" && p.de ? p.de.description : p.description;
 const prefix = (lang: Lang) => (lang === "de" ? "" : "en/");
+const currentOf = (p: CataloguePackage) =>
+  p.versions.find((x) => x.version === p.current) ?? p.versions[0]!;
+const levelOf = (v: CatalogueVersion) => v.level ?? (v.code ? "local" : "templates");
+/** The first sentence of a description: small tiles show only that. */
+const firstSentence = (text: string) => /^(.+?[.!?])(\s|$)/.exec(text.trim())?.[1] ?? text.trim();
+/** Versions with the app they need, newest first, for the fit mark in the browser. */
+const versionData = (p: CataloguePackage) =>
+  JSON.stringify(p.versions.map((v) => [v.version, v.app]));
+const githubOf = (p: CataloguePackage) =>
+  p.author.github && /^[A-Za-z0-9-]{1,39}$/.test(p.author.github)
+    ? `https://github.com/${p.author.github}`
+    : "";
+
+function icon(p: CataloguePackage, size: "" | "large" | "small" = "") {
+  const cls = ["icon", ...(size ? [size] : [])].join(" ");
+  const svg = p.icon ? icons().get(p.icon) : undefined;
+  if (!svg)
+    return `<span class="${cls}" aria-hidden="true">${e(p.abbreviation ?? p.name.slice(0, 1).toUpperCase())}</span>`;
+  const abbr = p.abbreviation ? `<span class="abbr">${e(p.abbreviation)}</span>` : "";
+  return `<span class="${cls} svg" aria-hidden="true">${svg}${abbr}</span>`;
+}
 
 /** Builds every file of the website: path → content. */
 export function buildWebsite(o: WebsiteOptions): Map<string, string | Uint8Array> {
@@ -182,192 +392,446 @@ export function buildWebsite(o: WebsiteOptions): Map<string, string | Uint8Array
       ? JSON.parse(Buffer.from(o.catalogue).toString("utf8"))
       : o.catalogue;
   const k = readCatalogue(json);
-  const files = new Map<string, string | Uint8Array>();
-  for (const lang of ["de", "en"] as const) {
-    files.set(`${prefix(lang)}index.html`, overview(k, o, lang));
-    files.set(`${prefix(lang)}bundle.html`, bundlePage(k, o, lang));
-    for (const p of k.packages)
-      files.set(`${prefix(lang)}package/${p.id}/index.html`, packagePage(k, p, o, lang));
-  }
   const assets = siteAssets();
-  for (const f of ["style.css", "site.js", "bundle.js"])
-    files.set(f, readFileSync(join(assets, f), "utf8"));
+  const browser = new Map(
+    ["style.css", "site.js", "bundle.js"].map((f) => [f, readFileSync(join(assets, f), "utf8")]),
+  );
+  // Changes with the browser files, so that a new style is fetched, not the cached one.
+  const stamp = createHash("sha256")
+    .update([...browser.values()].join("\n"))
+    .digest("hex")
+    .slice(0, 10);
+  const files = new Map<string, string | Uint8Array>();
+  const ctx: Ctx = { k, o, stamp, logo: o.logo && /<svg[\s>]/.test(o.logo) ? o.logo : undefined };
+  for (const lang of ["de", "en"] as const) {
+    files.set(`${prefix(lang)}index.html`, overview(ctx, lang));
+    files.set(`${prefix(lang)}bundle.html`, bundlePage(ctx, lang));
+    for (const p of k.packages)
+      files.set(`${prefix(lang)}package/${p.id}/index.html`, packagePage(ctx, p, lang));
+  }
+  for (const [f, c] of browser) files.set(f, c);
+  files.set("icons-LICENSE.txt", readFileSync(join(assets, "icons", "LICENSE"), "utf8"));
+  if (ctx.logo) files.set("logo.svg", ctx.logo);
   return files;
 }
 
+interface Ctx {
+  k: Catalogue;
+  o: WebsiteOptions;
+  stamp: string;
+  logo: string | undefined;
+}
+
 function frame(
-  o: WebsiteOptions,
+  c: Ctx,
   lang: Lang,
   depth: number,
   title: string,
   body: string,
   here: string,
-  scripts: string[] = [],
+  options: { description?: string; scripts?: string[] } = {},
 ) {
+  const { o } = c;
   const t = T[lang];
   const v = { app: o.app };
+  // From a page of the language to the root of the website.
   const root = "../".repeat(depth + (lang === "en" ? 1 : 0));
-  const other: Lang = lang === "de" ? "en" : "de";
+  const start = `${root}${prefix(lang)}index.html`;
   const texts = JSON.stringify({
     badAddress: t.badAddress,
-    tooNew: fill(t.tooNew, v),
-    nothing: t.nothing,
+    fits: fill(t.fits, v),
+    older: fill(t.older, v),
+    needs: fill(t.needs, v),
+    fitNote: fill(t.fitNote, v),
+    olderNote: fill(t.olderNote, v),
+    noFitNote: fill(t.noFitNote, v),
+    askVersion: fill(t.askVersion, v),
+    versionPlaceholder: t.versionPlaceholder,
+    change: t.change,
   });
+  const link = (href: string | undefined, text: string) =>
+    href && safeHref(href) && /^https?:/.test(href) ? `<a href="${e(href)}">${e(text)}</a>` : "";
+  const languages = (["de", "en"] as const)
+    .map(
+      (l) =>
+        `<a href="${root}${prefix(l)}${here}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="page"' : ""}>${e(T[l].lang)}</a>`,
+    )
+    .join(" · ");
+  const alternates = (["de", "en"] as const)
+    .map((l) => `\n  <link rel="alternate" hreflang="${l}" href="${root}${prefix(l)}${here}">`)
+    .join("");
   return `<!doctype html>
 <html lang="${lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${e(title)}</title>
-  <link rel="alternate" hreflang="${other}" href="${root}${prefix(other)}${here}">
-  <link rel="stylesheet" href="${root}style.css">
-  <script src="${root}site.js" defer></script>${scripts.map((s) => `\n  <script src="${root}${s}" defer></script>`).join("")}
+  <meta name="description" content="${e(options.description ?? fill(t.description, v))}">${alternates}${c.logo ? `\n  <link rel="icon" href="${root}logo.svg" type="image/svg+xml">` : ""}
+  <link rel="stylesheet" href="${root}style.css?v=${c.stamp}">
+  <script src="${root}site.js?v=${c.stamp}" defer></script>${(options.scripts ?? []).map((s) => `\n  <script src="${root}${s}?v=${c.stamp}" defer></script>`).join("")}
 </head>
 <body data-install-path="${e(o.installPath ?? "/workbench/packages?install=")}" data-texts="${e(texts)}">
   <header class="top">
-    <a class="brand" href="${root}${prefix(lang)}index.html">${e(o.title)}</a>
+    <a class="brand" href="${start}">${c.logo ? `<img src="${root}logo.svg" alt="" width="28" height="28">` : ""}${e(`${o.app} – ${t.catalogue}`)}</a>
     <nav>
       <a href="${root}${prefix(lang)}bundle.html">${e(t.offline)}</a>
-      ${o.registryUrl && safeHref(o.registryUrl) ? `<a href="${e(o.registryUrl)}">${e(t.registry)}</a>` : ""}
+      ${link(o.manualUrl, t.manual)}
+      ${link(o.homeUrl, t.home)}
+      ${link(o.registryUrl, t.registry)}
       <button type="button" class="link" data-app-address>${e(fill(t.appAddress, v))}</button>
-      <a href="${root}${prefix(other)}${here}" hreflang="${other}" lang="${other}">${e(T[other].lang)}</a>
     </nav>
+    <nav class="languages" aria-label="${e(t.languages)}">${languages}</nav>
   </header>
   <main>
 ${body}
   </main>
   <dialog id="app-dialog">
     <form method="dialog" class="stack">
-      <h2>${e(fill(t.appAddress, v))}</h2>
+      <h2>${e(fill(t.appAddressTitle, v))}</h2>
       <p class="quiet">${e(fill(t.appAddressHelp, v))}</p>
       <input type="url" id="app-url" required placeholder="https://…" autocomplete="url">
       <p class="error" id="app-error" hidden></p>
       <div class="buttons"><button value="ok" class="button primary">${e(t.save)}</button><button value="cancel" class="link" formnovalidate>${e(t.cancel)}</button></div>
     </form>
   </dialog>
-  <footer>${o.rulesUrl && safeHref(o.rulesUrl) ? `<a href="${e(o.rulesUrl)}">${e(t.rules)}</a> · ` : ""}<a href="${root}catalogue.json">catalogue.json</a></footer>
+  <footer>${o.rulesUrl && safeHref(o.rulesUrl) ? `<a href="${e(o.rulesUrl)}">${e(t.rules)}</a> · ` : ""}<a href="${root}catalogue.json">catalogue.json</a> · <a href="${root}icons-LICENSE.txt">${e(t.icons)}</a></footer>
 </body>
 </html>
 `;
 }
 
-function tile(p: CataloguePackage, o: WebsiteOptions, lang: Lang, base: string) {
-  const v = p.versions.find((x) => x.version === p.current) ?? p.versions[0]!;
-  const icon = p.abbreviation ?? nameOf(p, lang).slice(0, 2).toUpperCase();
-  return `<li class="tile" data-id="${e(p.id)}" data-categories="${e((p.categories ?? []).join(" "))}" data-code="${v.code}" data-app="${e(v.app)}" data-search="${e(`${p.id} ${p.name} ${p.description} ${p.de?.name ?? ""} ${p.de?.description ?? ""}`.toLowerCase())}">
-  <a href="${base}package/${e(p.id)}/index.html"><span class="icon" aria-hidden="true">${e(icon)}</span><strong>${e(nameOf(p, lang))}</strong></a>
-  <p>${e(descOf(p, lang))}</p>
-  <p class="quiet small">${e(p.current)}${v.code ? ` · ${e(T[lang].code)}` : ""}</p>
-</li>`;
+/** Small marks on a tile: how many tools, settings, several connections. */
+function marks(c: Ctx, p: CataloguePackage, lang: Lang) {
+  const m = c.o.manifests?.[p.id];
+  const t = T[lang];
+  const out: string[] = [];
+  if (m?.tools?.length) out.push(plural(m.tools.length, t.tools));
+  const kinds = Object.entries(currentOf(p).contents).filter(([, l]) => l.length);
+  for (const [kind] of kinds) {
+    const name = c.o.kinds?.[kind]?.[lang] ?? KIND_NAMES[kind]?.[lang];
+    if (name) out.push(name);
+  }
+  return out;
 }
 
-function overview(k: Catalogue, o: WebsiteOptions, lang: Lang) {
+function tile(c: Ctx, p: CataloguePackage, lang: Lang, start = false) {
+  const v = currentOf(p);
+  const search = [
+    p.id,
+    p.name,
+    p.description,
+    p.de?.name ?? "",
+    p.de?.description ?? "",
+    p.author.name,
+    ...(c.o.manifests?.[p.id]?.tools ?? []).flatMap((x) => [x.title ?? "", x.de?.title ?? ""]),
+  ]
+    .join(" ")
+    .toLowerCase();
+  const under = marks(c, p, lang);
+  return `      <a class="tile" href="package/${e(p.id)}/index.html" data-id="${e(p.id)}"${start ? ' data-start="1"' : ""} data-kind="${v.code ? "code" : "templates"}" data-net="${levelOf(v) === "network" ? "network" : "local"}" data-categories="${e((p.categories ?? []).join(" "))}" data-author="${e(p.author.github || p.author.name)}" data-search="${e(search)}" data-versions="${e(versionData(p))}" title="${e(descOf(p, lang))}">
+        ${icon(p)}
+        <span class="name">${e(nameOf(p, lang))}</span>
+        <span class="text">${e(firstSentence(descOf(p, lang)))}</span>${under.length ? `\n        <span class="under">${e(under.join(" · "))}</span>` : ""}
+        <span class="fit" hidden></span>
+      </a>`;
+}
+
+function overview(c: Ctx, lang: Lang) {
+  const { k, o } = c;
   const t = T[lang];
   const v = { app: o.app };
   const start = (k.recommended ?? [])
     .map((id) => k.packages.find((p) => p.id === id))
     .filter((p): p is CataloguePackage => !!p);
-  const used = new Set(k.packages.flatMap((p) => p.categories ?? []));
+  const count = (key: string) => k.packages.filter((p) => p.categories?.includes(key)).length;
   const cats = (
-    o.categories?.length ? o.categories : [...used].map((key) => ({ key, en: key, de: key }))
-  ).filter((c) => used.has(c.key));
-  const body = `    <h1>${e(t.packages)}</h1>
-    <p class="lead">${e(fill(t.intro, v))}</p>
-    ${k.created ? `<p class="quiet small">${e(fill(t.catalogue, { date: date(k.created, lang) }))}</p>` : ""}
-    ${start.length ? `<section><h2>${e(t.start)}</h2><ul class="tiles">${start.map((p) => tile(p, o, lang, "")).join("\n")}</ul></section>` : ""}
-    <section>
-      <h2>${e(t.all)}</h2>
-      <div class="filters" data-filters hidden>
-        <input type="search" data-search placeholder="${e(t.search)}" aria-label="${e(t.search)}">
-        <button type="button" class="chip" data-category="" aria-pressed="true">${e(t.allCategories)}</button>
-        ${cats.map((c) => `<button type="button" class="chip" data-category="${e(c.key)}" aria-pressed="false">${e(c[lang])}</button>`).join("\n        ")}
-        <label class="chip"><input type="checkbox" data-code-only> ${e(t.withCode)}</label>
+    o.categories?.length
+      ? o.categories
+      : [...new Set(k.packages.flatMap((p) => p.categories ?? []))].map((key) => ({
+          key,
+          en: key,
+          de: key,
+        }))
+  ).filter((x) => count(x.key) > 0);
+  const authors = [
+    ...new Map(k.packages.map((p) => [p.author.github || p.author.name, p.author.name])),
+  ].sort((a, b) => a[1].localeCompare(b[1]));
+  const kinds = { code: 0, templates: 0 };
+  for (const p of k.packages) kinds[currentOf(p).code ? "code" : "templates"]++;
+  const kindOptions = (
+    [
+      ["code", t.kindCode],
+      ["templates", t.kindTemplates],
+    ] as const
+  )
+    .filter(([key]) => kinds[key] > 0)
+    .map(([key, name]) => `<option value="${key}">${e(name)} (${kinds[key]})</option>`)
+    .join("");
+  const body = `    <h1>${e(fill(t.packagesFor, v))}</h1>
+    <p class="quiet lead">${fill(t.intro, { app: e(o.app) })}</p>
+    <div class="tools">
+      <input type="search" id="search" placeholder="${e(t.search)}" aria-label="${e(t.searchLabel)}">
+      <select id="category" aria-label="${e(t.category)}"><option value="">${e(t.allCategories)}</option>${cats.map((x) => `<option value="${e(x.key)}">${e(x[lang])} (${count(x.key)})</option>`).join("")}</select>
+      <select id="author" aria-label="${e(t.author)}"><option value="">${e(t.allAuthors)}</option>${authors.map(([key, name]) => `<option value="${e(key)}">${e(name)}</option>`).join("")}</select>
+      <select id="kind" aria-label="${e(t.kind)}"><option value="">${e(t.allKinds)}</option>${kindOptions}</select>
+      <span class="view" role="group" aria-label="${e(t.view)}" hidden><button type="button" class="switch" data-view="tiles" aria-pressed="true">${e(t.tiles)}</button><button type="button" class="switch" data-view="list" aria-pressed="false">${e(t.list)}</button></span>
+    </div>
+    <div class="appversion">
+      <label for="app-version">${e(fill(t.yourVersion, v))}</label>
+      <input id="app-version" inputmode="decimal" autocomplete="off" placeholder="${e(t.versionPlaceholder)}" aria-describedby="app-version-help">
+      <label class="check"><input type="checkbox" id="only-fitting" disabled> ${e(fill(t.onlyFitting, v))}</label>
+      <label class="check"><input type="checkbox" id="only-local"> ${e(t.onlyLocal)}</label>
+      <span id="app-version-help" class="quiet small">${e(fill(t.versionHelp, v))}</span>
+    </div>
+    <section id="start" class="group"${start.length ? "" : " hidden"}>
+      <h2>${e(t.start)}</h2>
+      <p class="quiet small">${e(t.startText)}</p>
+      <div class="tiles">
+${start.map((p) => tile(c, p, lang)).join("\n")}
       </div>
-      <ul class="tiles" data-all>${k.packages.map((p) => tile(p, o, lang, "")).join("\n")}</ul>
-      <p class="quiet" data-none hidden>${e(t.nothing)}</p>
-    </section>`;
-  return frame(o, lang, 0, `${o.title}`, body, "index.html");
+    </section>
+    <section class="group">
+      <h2 id="all-title" data-all="${e(t.all)}" data-more="${e(t.more)}">${e(start.length ? t.more : t.all)}</h2>
+      <p id="all-text" class="quiet small">${e(t.moreText)}</p>
+      <div class="tiles" id="all">
+${k.packages.map((p) => tile(c, p, lang, start.includes(p))).join("\n")}
+      </div>
+    </section>
+    <p id="none" class="quiet" hidden>${e(t.nothing)}</p>
+    <p class="quiet small">${k.created ? `${e(t.state)}: ${e(date(k.created, lang))} · ` : ""}${e(plural(k.packages.length, t.count))}</p>`;
+  return frame(c, lang, 0, o.title, body, "index.html");
 }
 
-function packagePage(k: Catalogue, p: CataloguePackage, o: WebsiteOptions, lang: Lang) {
+function section(title: string, inner: string, short = "", cls = "", open = true) {
+  return `<details class="part${cls ? ` ${cls}` : ""}"${open ? " open" : ""}><summary><h2>${e(title)}</h2>${short ? ` <span class="quiet short">${e(short)}</span>` : ""}</summary><div class="inner">${inner}</div></details>`;
+}
+
+function mini(p: CataloguePackage, lang: Lang, base: string) {
+  return `<a class="mini" href="${base}package/${e(p.id)}/index.html">${icon(p, "small")}<span><strong>${e(nameOf(p, lang))}</strong><br><span class="quiet clamp">${e(descOf(p, lang))}</span></span></a>`;
+}
+
+/** "What comes with it": tools grouped by their first part, settings, contents and samples. */
+function brings(c: Ctx, p: CataloguePackage, v: CatalogueVersion, lang: Lang) {
+  const t = T[lang];
+  const vv = { app: c.o.app };
+  const m = c.o.manifests?.[p.id];
+  const parts: string[] = [];
+  const short: string[] = [];
+  const tools = m?.tools ?? [];
+  if (tools.length) {
+    short.push(plural(tools.length, t.tools));
+    const groups = new Map<string, typeof tools>();
+    for (const x of tools) {
+      const g = x.name.includes(".") ? x.name.slice(0, x.name.indexOf(".")) : "";
+      groups.set(g, [...(groups.get(g) ?? []), x]);
+    }
+    parts.push(
+      `<h3>${e(tools.length === 1 ? t.tools[0] : t.tools[1]).replace(/^./, (s) => s.toUpperCase())}</h3><p class="quiet small">${e(fill(t.toolsText, vv))}</p><ul class="toolist">${tools
+        .map((x) => {
+          const title = (lang === "de" ? x.de?.title : undefined) ?? x.title ?? x.name;
+          const desc = (lang === "de" ? x.de?.description : undefined) ?? x.description ?? "";
+          const write = x.kind && x.kind !== "read";
+          return `<li><span class="toolhead"><strong>${e(title)}</strong> <code>${e(`${p.id}.${x.name}`)}</code> <span class="kind${write ? " write" : ""}">${e(write ? t.write : t.read)}</span></span>${desc ? `<span class="quiet small"${lang === "de" && !x.de?.description ? ' lang="en"' : ""}>${e(desc)}</span>` : ""}</li>`;
+        })
+        .join("")}</ul>`,
+    );
+  }
+  const settings = m?.settings ?? [];
+  if (settings.length) {
+    short.push(plural(settings.length, t.settings));
+    parts.push(
+      `<h3>${e(t.settings[1]).replace(/^./, (s) => s.toUpperCase())}</h3><ul class="settings">${settings
+        .map((s) => {
+          const name = (lang === "de" ? s.de?.name : undefined) ?? s.name ?? s.key;
+          const help = (lang === "de" ? s.de?.help : undefined) ?? s.help ?? "";
+          return `<li><strong>${e(name)}</strong>${s.required ? ` <span class="required">${e(t.required)}</span>` : ""}${s.type === "secret" ? ` <span class="quiet small">– ${e(t.secret)}</span>` : ""}${help ? `<br><span class="quiet small">${e(help)}</span>` : ""}</li>`;
+        })
+        .join("")}</ul>${m?.instances === "many" ? `<p class="small">${e(t.instances)}</p>` : ""}`,
+    );
+  }
+  const kinds = Object.entries(v.contents).filter(([, list]) => list.length);
+  for (const [kind, list] of kinds) {
+    const own = c.o.kindSection?.(kind, v, p, lang);
+    const name = c.o.kinds?.[kind]?.[lang] ?? KIND_NAMES[kind]?.[lang] ?? kind;
+    short.push(name);
+    parts.push(
+      own ||
+        `<h3>${e(name)}</h3><ul>${list.map((n) => `<li>${e(n.name || n.key)}</li>`).join("")}</ul>`,
+    );
+  }
+  if (v.samples) {
+    short.push(plural(v.samples, t.samples));
+    parts.push(`<p>${e(plural(v.samples, t.samples))}</p>`);
+  }
+  if (!parts.length) parts.push(`<p>${e(t.nothingInside)}</p>`);
+  return { html: parts.join("\n"), short: short.join(" · ") };
+}
+
+function may(c: Ctx, p: CataloguePackage, v: CatalogueVersion, lang: Lang) {
+  const t = T[lang];
+  const vv = { app: c.o.app };
+  const level = levelOf(v);
+  const m = c.o.manifests?.[p.id];
+  const parts = [`<p>${e(fill(t.level[level], vv))}</p>`];
+  const addresses = (m?.addresses ?? [])
+    .map((key) => m?.settings?.find((s) => s.key === key))
+    .filter((s): s is NonNullable<typeof s> => !!s);
+  if (level === "network" && addresses.length)
+    parts.push(
+      `<p>${e(t.reaches)}</p><ul>${addresses.map((s) => `<li>${e((lang === "de" ? s.de?.name : undefined) ?? s.name ?? s.key)}</li>`).join("")}</ul>`,
+    );
+  if (v.code) parts.push(`<p class="quiet small">${e(fill(t.sandbox, vv))}</p>`);
+  return { html: parts.join(""), short: t.levelShort[level] };
+}
+
+function packagePage(c: Ctx, p: CataloguePackage, lang: Lang) {
+  const { k, o } = c;
   const t = T[lang];
   const vv = { app: o.app };
-  const cur = p.versions.find((x) => x.version === p.current) ?? p.versions[0]!;
+  const cur = currentOf(p);
   const shown = versionTexts(cur, lang);
+  // From the package page to the root of this language, and to the root of the website.
   const base = "../../";
-  const dep = Object.entries(cur.dependencies).map(([id, r]) => {
-    const d = k.packages.find((x) => x.id === id);
-    return `<li>${d ? `<a href="../${e(id)}/index.html">${e(nameOf(d, lang))}</a>` : e(id)} <span class="quiet">${e(r)}</span></li>`;
-  });
-  const kinds = Object.entries(cur.contents).filter(([, list]) => list.length);
+  const top = `${base}${lang === "en" ? "../" : ""}`;
   const archiveHref = (v: CatalogueVersion) =>
-    /^[a-z]+:/i.test(v.archive)
-      ? v.archive
-      : `${base}${"../".repeat(lang === "en" ? 1 : 0)}${v.archive}`;
-  const github =
-    p.author.github && /^[A-Za-z0-9-]{1,39}$/.test(p.author.github)
-      ? `https://github.com/${p.author.github}`
-      : "";
+    /^[a-z]+:/i.test(v.archive) ? v.archive : `${top}${v.archive}`;
+  const github = githubOf(p);
   const source = safeHref(cur.source) && /^https?:/.test(cur.source) ? cur.source : "";
-  const body = `    <article class="package">
-    <header class="stack">
-      <h1>${e(nameOf(p, lang))}</h1>
-      <p class="lead">${e(descOf(p, lang))}</p>
-      <p><button type="button" class="button primary" data-install="${e(`${p.id}@${cur.version}`)}" data-app="${e(cur.app)}">${e(fill(t.install, vv))}</button> <span class="error" data-too-new hidden></span></p>
-    </header>
-    <dl class="facts">
-      <dt>${e(t.version)}</dt><dd>${e(cur.version)}${cur.published ? ` · ${e(date(cur.published, lang))}` : ""}</dd>
-      <dt>${e(fill(t.needs, vv))}</dt><dd>${e(cur.app)}</dd>
+  const categories = (p.categories ?? [])
+    .map((key) => {
+      const cat = o.categories?.find((x) => x.key === key);
+      return `<a class="chip" href="${base}index.html?category=${encodeURIComponent(key)}">${e(cat?.[lang] ?? key)}</a>`;
+    })
+    .join("");
+  const deps = Object.entries(cur.dependencies);
+  const b = brings(c, p, cur, lang);
+  const w = may(c, p, cur, lang);
+  const facts = `<dl class="facts">
+      <dt>${e(t.version)}</dt><dd>${e(cur.published ? fill(t.versionOf, { version: cur.version, date: date(cur.published, lang) }) : cur.version)}</dd>
       ${p.publisher ? `<dt>${e(t.publisher)}</dt><dd>${e(p.publisher)}</dd>` : ""}
-      <dt>${e(t.author)}</dt><dd>${github ? `<a href="${e(github)}">${e(p.author.name)}</a>` : e(p.author.name)}</dd>
       <dt>${e(t.licence)}</dt><dd>${e(p.licence)}</dd>
-      ${source ? `<dt>${e(t.source)}</dt><dd><a href="${e(source)}">${e(source)}</a></dd>` : ""}
-      <dt>${e(t.code)}</dt><dd>${e(fill(t.level[cur.level ?? (cur.code ? "local" : "templates")], vv))}</dd>
+      <dt>${e(fill(t.needsApp, vv))}</dt><dd>${e(cur.app)}</dd>
+      <dt>${e(t.dependencies)}</dt><dd>${
+        deps.length
+          ? deps
+              .map(([id, r]) =>
+                k.packages.some((x) => x.id === id)
+                  ? `<a href="../${e(id)}/index.html">${e(id)}</a> ${e(r)}`
+                  : `${e(id)} ${e(r)}`,
+              )
+              .join(", ")
+          : e(t.none)
+      }</dd>
+      ${source ? `<dt>${e(t.source)}</dt><dd><a href="${e(source)}">${e(t.sourceLink)}</a></dd>` : ""}
+      <dt>${e(t.checksum)}</dt><dd><code class="small">${e(cur.sha256)}</code></dd>
     </dl>
-    ${dep.length ? `<section><h2>${e(t.dependencies)}</h2><ul>${dep.join("")}</ul></section>` : ""}
-    ${
-      kinds.length || cur.samples
-        ? `<section><h2>${e(t.contents)}</h2>${kinds
-            .map(
-              ([kind, list]) =>
-                o.kindSection?.(kind, cur, p, lang) ||
-                `<h3>${e(KIND_NAMES[kind]?.[lang] ?? kind)}</h3><ul>${list.map((n) => `<li>${e(n.name)}</li>`).join("")}</ul>`,
-            )
-            .join("\n")}${cur.samples ? `<p>${e(t.samples)}: ${cur.samples}</p>` : ""}</section>`
+    <h3>${e(t.versions)}</h3>
+    <div class="table"><table><thead><tr><th>${e(t.version)}</th><th>${e(t.date)}</th><th>${e(o.app)}</th><th>${e(t.download)}</th><th><span class="sr">${e(t.installShort)}</span></th></tr></thead>
+    <tbody>${p.versions
+      .map(
+        (v) =>
+          `<tr><td>${e(v.version)}</td><td>${e(v.published ? date(v.published, lang) : "")}</td><td>${e(v.app)}</td><td><a href="${e(archiveHref(v))}">${e(t.archive)}</a></td><td><button type="button" class="link" data-install="${e(`${p.id}@${v.version}`)}">${e(t.installShort)}</button></td></tr>`,
+      )
+      .join("")}</tbody></table></div>${
+      o.registryUrl && o.registryUrl.startsWith("https://github.com/")
+        ? `\n    <p><a href="${e(`${o.registryUrl.replace(/\/+$/, "")}/issues/new?title=${encodeURIComponent(`[${p.name}] `)}`)}">${e(t.report)}</a> <span class="quiet small">${e(t.reportNote)}</span></p>`
         : ""
-    }
-    ${shown.readme ? `<section class="text"><h2>${e(t.readme)}</h2>${markdown(shown.readme, 2)}</section>` : ""}
-    ${shown.changelog ? `<section class="text"><h2>${e(t.changelog)}</h2>${markdown(shown.changelog, 2)}</section>` : ""}
-    <section><h2>${e(t.versions)}</h2>
-      <table><thead><tr><th>${e(t.version)}</th><th>${e(t.published)}</th><th>${e(fill(t.needs, vv))}</th><th>${e(t.archive)}</th><th>${e(t.checksum)}</th></tr></thead>
-      <tbody>${p.versions
-        .map(
-          (v) =>
-            `<tr><td>${e(v.version)}</td><td>${e(v.published ? date(v.published, lang) : "")}</td><td>${e(v.app)}</td><td><a href="${e(archiveHref(v))}">${e(`${p.id}-${v.version}.zip`)}</a></td><td><code class="small">${e(v.sha256)}</code></td></tr>`,
-        )
-        .join("")}</tbody></table>
-    </section>
-    </article>`;
-  return frame(o, lang, 2, `${nameOf(p, lang)} · ${o.title}`, body, `package/${p.id}/index.html`);
+    }`;
+  const parts = [
+    section(t.brings, b.html, b.short),
+    section(t.may, w.html, w.short),
+    ...(shown.readme
+      ? [section(t.readme, markdown(shown.readme, 1, true), t.readmeShort, "text")]
+      : []),
+    ...(shown.changelog
+      ? [
+          section(
+            t.changelog,
+            markdown(shown.changelog, 1, true),
+            `${t.version} ${cur.version}`,
+            "text",
+            false,
+          ),
+        ]
+      : []),
+    section(t.advanced, facts, t.advancedShort, "small", false),
+  ];
+  // Goes with it: what it needs, packages of the same category, more by the same author.
+  const needs = deps
+    .map(([id]) => k.packages.find((x) => x.id === id))
+    .filter((x): x is CataloguePackage => !!x);
+  const similar = k.packages
+    .filter(
+      (x) =>
+        x.id !== p.id &&
+        !needs.includes(x) &&
+        (x.categories ?? []).some((key) => p.categories?.includes(key)),
+    )
+    .slice(0, 6);
+  const byAuthor = k.packages
+    .filter(
+      (x) =>
+        x.id !== p.id &&
+        !needs.includes(x) &&
+        !similar.includes(x) &&
+        (x.author.github || x.author.name) === (p.author.github || p.author.name),
+    )
+    .slice(0, 6);
+  const goes = (
+    [
+      [t.needsPkgs, needs],
+      [t.similar, similar],
+      [fill(t.moreBy, { author: p.author.name }), byAuthor],
+    ] as const
+  )
+    .filter(([, list]) => list.length)
+    .map(
+      ([title, list]) =>
+        `<h3>${e(title)}</h3><div class="minis">${list.map((x) => mini(x, lang, base)).join("")}</div>`,
+    )
+    .join("");
+  const body = `    <p class="back"><a href="${base}index.html">${e(t.back)}</a></p>
+    <div class="pkghead" data-package="${e(p.id)}" data-versions="${e(versionData(p))}">
+      ${icon(p, "large")}
+      <div class="title">
+        <h1>${e(nameOf(p, lang))}</h1>
+        <button type="button" class="button primary install" data-install="${e(`${p.id}@${cur.version}`)}">${e(fill(t.install, vv))}</button>
+        <p class="lead">${e(descOf(p, lang))}</p>
+        <p class="quiet small meta">${e(t.version)} ${e(cur.version)} · ${e(t.by)} ${github ? `<a href="${e(github)}">${e(p.author.name)}</a>` : e(p.author.name)}</p>
+        <p class="chips">${categories}</p>
+      </div>
+    </div>
+    <div id="app-fit" class="app-fit"></div>
+    ${parts.join("\n    ")}${goes ? `\n    <section class="goes"><h2>${e(t.goesWith)}</h2>${goes}</section>` : ""}`;
+  return frame(
+    c,
+    lang,
+    2,
+    `${nameOf(p, lang)} – ${o.app} – ${t.catalogue}`,
+    body,
+    `package/${p.id}/index.html`,
+    { description: descOf(p, lang) },
+  );
 }
 
-function bundlePage(k: Catalogue, o: WebsiteOptions, lang: Lang) {
+function bundlePage(c: Ctx, lang: Lang) {
+  const { k, o } = c;
   const t = T[lang];
   const v = { app: o.app };
   const body = `    <h1>${e(fill(t.bundleTitle, v))}</h1>
-    <p class="lead">${e(fill(t.bundleIntro, v))}</p>
+    <p class="quiet lead">${e(fill(t.bundleIntro, v))}</p>
     <noscript><p class="error">${e(t.bundleNoScript)}</p></noscript>
     <form class="stack" data-bundle data-catalogue="${lang === "en" ? "../" : ""}catalogue.json">
       <ul class="choices">${k.packages
         .map(
           (p) =>
-            `<li><label><input type="checkbox" name="id" value="${e(p.id)}"> <strong>${e(nameOf(p, lang))}</strong> <span class="quiet">${e(p.current)}</span></label></li>`,
+            `<li><label><input type="checkbox" name="id" value="${e(p.id)}"> ${icon(p, "small")} <strong>${e(nameOf(p, lang))}</strong> <span class="quiet">${e(p.current)}</span></label></li>`,
         )
         .join("\n")}</ul>
       <p><button class="button primary" disabled>${e(t.bundleButton)}</button></p>
       <p class="quiet" data-status aria-live="polite"></p>
     </form>`;
-  return frame(o, lang, 0, `${fill(t.bundleTitle, v)} · ${o.title}`, body, "bundle.html", [
-    "bundle.js",
-  ]);
+  return frame(c, lang, 0, `${fill(t.bundleTitle, v)} – ${o.app}`, body, "bundle.html", {
+    scripts: ["bundle.js"],
+  });
 }

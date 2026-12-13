@@ -207,9 +207,9 @@ describe("command line and bundle", () => {
     expect(run(root, ["sign", "site/catalogue.json"], { [KEY_VARIABLE]: k.privatePem }).code).toBe(
       0,
     );
-    expect(run(root, ["website", "--out", "site"]).out).toEqual(["website: 11 files"]);
+    expect(run(root, ["website", "--out", "site"]).out).toEqual(["website: 12 files"]);
     expect(readFileSync(join(root, "site/package/garden/index.html"), "utf8")).toContain(
-      "My Registry packages",
+      "My App – Paketkatalog",
     );
     const r = run(root, [
       "bundle",

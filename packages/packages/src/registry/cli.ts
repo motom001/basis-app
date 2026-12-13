@@ -29,7 +29,7 @@ import { parseArgs } from "node:util";
 import { parse as parseYaml } from "yaml";
 import { readCatalogue, type Catalogue } from "../catalogue.js";
 import { buildBundle } from "./bundle-build.js";
-import { buildWebsite } from "./website.js";
+import { buildWebsite, type ManifestView } from "./website.js";
 import { buildCode, builtFiles, codePackages, unpublished, wasiSdk } from "./build-code.js";
 import { buildCatalogue, catalogueBytes } from "./build.js";
 import { checkPackage } from "./check.js";
@@ -58,8 +58,20 @@ export interface RegistryConfig {
   categories: Category[];
   /** Anchor points of the app's UI (file exported by the app, `anchors` in registry.yaml). */
   anchors: Anchor[];
-  /** Catalogue website: its title, the app's name, the rules and the path in the app that installs. */
-  website: { title: string; app: string; rules?: string; installPath?: string };
+  /**
+   * Catalogue website: its title, the app's name, the rules, the path in the app that installs, the app's website
+   * and manual, its logo (SVG file, relative to registry.yaml) and the names of the app's own content kinds.
+   */
+  website: {
+    title: string;
+    app: string;
+    rules?: string;
+    installPath?: string;
+    home?: string;
+    manual?: string;
+    logo?: string;
+    kinds?: Record<string, { en: string; de: string }>;
+  };
   /** Events and rights of the app for package code (`code` in registry.yaml: events and rights, key → name). */
   runner: RunnerApp;
 }
@@ -110,6 +122,21 @@ export function readConfig(dir: string): RegistryConfig {
         app: str(w.app, "the app"),
         ...(typeof w.rules === "string" ? { rules: w.rules } : {}),
         ...(typeof w.install_path === "string" ? { installPath: w.install_path } : {}),
+        ...(typeof w.home === "string" ? { home: w.home } : {}),
+        ...(typeof w.manual === "string" ? { manual: w.manual } : {}),
+        ...(typeof w.logo === "string" ? { logo: w.logo } : {}),
+        ...(w.kinds && typeof w.kinds === "object"
+          ? {
+              kinds: Object.fromEntries(
+                Object.entries(w.kinds as Record<string, unknown>)
+                  .filter(([, v]) => !!v && typeof v === "object")
+                  .map(([k, v]) => {
+                    const n = v as Record<string, unknown>;
+                    return [k, { en: String(n.en ?? k), de: String(n.de ?? n.en ?? k) }];
+                  }),
+              ),
+            }
+          : {}),
       };
     })(),
     runner: {
@@ -121,6 +148,34 @@ export function readConfig(dir: string): RegistryConfig {
         ? readAnchors(parseYaml(readFileSync(resolve(dir, j.anchors), "utf8")))
         : readAnchors(j.anchors),
   };
+}
+
+/** Tools, settings and addresses from each package's manifest, for the catalogue website. */
+export function manifestViews(dir: string): Record<string, ManifestView> {
+  const views: Record<string, ManifestView> = {};
+  if (!existsSync(dir)) return views;
+  for (const id of readdirSync(dir).sort()) {
+    const file = join(dir, id, "manifest.yaml");
+    if (!existsSync(file)) continue;
+    try {
+      const m = (parseYaml(readFileSync(file, "utf8")) ?? {}) as Record<string, unknown>;
+      const code = (m.code && typeof m.code === "object" ? m.code : {}) as Record<string, unknown>;
+      const arr = (v: unknown) =>
+        Array.isArray(v)
+          ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === "object")
+          : [];
+      const settings = arr(code.settings).length ? arr(code.settings) : arr(m.settings);
+      views[typeof m.id === "string" ? m.id : id] = {
+        tools: arr(code.tools) as unknown as NonNullable<ManifestView["tools"]>,
+        settings: settings as unknown as NonNullable<ManifestView["settings"]>,
+        addresses: list(code.addresses),
+        ...(typeof code.instances === "string" ? { instances: code.instances } : {}),
+      };
+    } catch {
+      // A manifest that does not read is reported by `check`; the website goes on without it.
+    }
+  }
+  return views;
 }
 
 export interface Io {
@@ -278,6 +333,13 @@ export function main(argv: readonly string[], io: Io): number {
           ...(config.source ? { registryUrl: config.source } : {}),
           ...(config.website.rules ? { rulesUrl: config.website.rules } : {}),
           ...(config.website.installPath ? { installPath: config.website.installPath } : {}),
+          ...(config.website.home ? { homeUrl: config.website.home } : {}),
+          ...(config.website.manual ? { manualUrl: config.website.manual } : {}),
+          ...(config.website.logo && existsSync(at(config.website.logo))
+            ? { logo: readFileSync(at(config.website.logo), "utf8") }
+            : {}),
+          ...(config.website.kinds ? { kinds: config.website.kinds } : {}),
+          manifests: manifestViews(at(config.packages)),
           categories: config.categories,
         });
         for (const [p, c] of files) {

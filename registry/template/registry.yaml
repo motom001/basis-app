@@ -20,9 +20,17 @@ anchors: anchors.yaml
 code:
   events: {}
   rights: {}
-# Catalogue website: its title, the app's name, the rules, and the path in the app that installs a package.
+# Catalogue website (the look of Ablago's package catalogue): its title, the app's name, the rules, the path in the
+# app that installs a package, and optionally the app's website, its manual, its logo (SVG, relative to this file)
+# and names for the app's own content kinds. Tools and settings come from each package's manifest; the icon of a
+# package (`icon` in the manifest) is one of the Lucide icons in site/icons of @basis-app/packages.
 website:
   title: My Registry packages
   app: My App
   rules: https://example.org/my-registry/RULES.md
   install_path: /workbench/packages?install=
+  # home: https://example.org/
+  # manual: https://example.org/manual/
+  # logo: logo.svg
+  # kinds:
+  #   myKind: { en: My things, de: Meine Dinge }
