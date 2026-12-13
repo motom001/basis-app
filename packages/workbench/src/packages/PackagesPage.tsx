@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Button,
   ButtonRow,
@@ -647,6 +647,15 @@ export function PackagePage(props: PackagePageProps) {
       {lead}
     </PageHead>
   );
+  // Choosing another entry in the list leaves a preview or the summary of a run (#261): they belong to the entry
+  // they were opened from, and would otherwise stay until "Close".
+  const { closePlan, busy } = view;
+  const shown = useRef(id);
+  useEffect(() => {
+    if (shown.current === id) return;
+    shown.current = id;
+    if (busy !== "run") closePlan();
+  }, [id, busy, closePlan]);
   let page: ReactNode;
   if (view.plan) page = <PlanPreview view={view} texts={texts} plan={view.plan} />;
   else if (view.result) page = <RunSummary view={view} texts={texts} result={view.result} />;
@@ -2356,6 +2365,75 @@ function StoredData({
 
 // ------------------------------------------------------------------------------------ preview
 
+type PlanCode = NonNullable<InstallPlan["items"][number]["code"]>;
+type MayPoint = PlanCode["rights"][number];
+
+/**
+ * What a package's code may do, in the reader's language (#261): read tools in one line, a tool that changes
+ * something marked, an address by the name of its setting. Lines the app names itself (its events and rights)
+ * come as the server wrote them.
+ */
+function MayDo({ texts, code }: { texts: Texts; code: PlanCode }) {
+  const t = texts.t;
+  const de = texts.language.split("-")[0] === "de";
+  const name = (r: MayPoint) => (de ? (r.nameDe ?? r.name) : r.name) ?? r.key;
+  const reads = code.rights.filter((r) => r.kind === "tool" && r.tool !== "write");
+  const lines: { key: string; text: string; new: boolean; changes?: boolean }[] = [];
+  for (const fresh of [false, true]) {
+    const group = reads.filter((r) => r.new === fresh);
+    if (group.length)
+      lines.push({
+        key: `read-${String(fresh)}`,
+        text: t("workbench.packages.preview.may-read", { names: group.map(name).join(", ") }),
+        new: fresh,
+      });
+  }
+  for (const r of code.rights) {
+    const key = `${r.kind}-${r.key}`;
+    const line = (text: string, changes?: boolean) => {
+      lines.push({ key, text, new: r.new, ...(changes ? { changes } : {}) });
+    };
+    if (r.kind === "tool") {
+      if (r.tool === "write")
+        line(t("workbench.packages.preview.may-write", { name: name(r) }), true);
+    } else if (r.kind === "address")
+      line(t("workbench.packages.preview.may-address", { name: name(r) }));
+    else if (r.kind === "network")
+      line(t("workbench.packages.preview.may-internet", { address: r.key }));
+    else if (r.kind === "actions") line(t("workbench.packages.preview.may-actions"));
+    else line(r.text);
+  }
+  return (
+    <>
+      <h3 className="ba-pk-item__sub">{t("workbench.packages.preview.may")}</h3>
+      <p className="ba-pk__quiet">{t(`workbench.packages.preview.may-${code.level}`)}</p>
+      <ul className="ba-pk-contents">
+        {lines.map((l) => (
+          <li key={l.key}>
+            {l.text}
+            {l.changes && (
+              <>
+                {" "}
+                <Tag small tone="warn">
+                  {t("workbench.packages.preview.may-changes")}
+                </Tag>
+              </>
+            )}
+            {l.new && (
+              <>
+                {" "}
+                <Tag small tone="warn">
+                  {t("workbench.packages.preview.new")}
+                </Tag>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; plan: Plan }) {
   const t = texts.t;
   const lang = texts.language;
@@ -2370,17 +2448,62 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
       : updating
         ? t("workbench.packages.preview.update")
         : t("workbench.packages.preview.install");
+  const action =
+    plan.kind === "remove"
+      ? t("workbench.packages.remove")
+      : updating
+        ? t("workbench.packages.update")
+        : t("workbench.packages.install");
+  // Pressing the button confirms what the preview lists; only a doubtful origin or a newly named publisher asks
+  // for a tick of its own (#261). The buttons stay at the top, so they do not move with the length of the list.
+  // A preview that cannot run offers only "Close", with the reasons above it.
+  const blocked = plan.problems.length > 0 || plan.items.length === 0;
+  const buttons = (
+    <div className="ba-pk-actions">
+      <ButtonRow>
+        {blocked ? (
+          <Button onClick={view.closePlan}>{t("workbench.packages.close")}</Button>
+        ) : (
+          <>
+            <Button
+              kind={plan.kind === "remove" ? "danger" : "primary"}
+              disabled={!ready}
+              busy={view.busy === "run"}
+              busyText={t("workbench.packages.running")}
+              onClick={() => {
+                void view.run(
+                  plan.kind === "remove"
+                    ? { keepData }
+                    : {
+                        origin: given.origin === true,
+                        rights: true,
+                        publisher: given.publisher === true,
+                      },
+                );
+              }}
+            >
+              {action}
+            </Button>
+            <Button onClick={view.closePlan}>{t("workbench.packages.cancel")}</Button>
+          </>
+        )}
+      </ButtonRow>
+    </div>
+  );
 
   return (
     <>
       <PageHead title={title} over={t("workbench.packages.title")} texts={texts}>
         <p>
-          {plan.kind === "remove"
-            ? t("workbench.packages.preview.remove-lead")
-            : t("workbench.packages.preview.lead", {
-                count: plan.items.length,
-                size: size(plan.size, lang),
-              })}
+          {blocked
+            ? t("workbench.packages.preview.blocked")
+            : plan.kind === "remove"
+              ? t("workbench.packages.preview.remove-lead")
+              : t("workbench.packages.preview.lead", {
+                  count: plan.items.length,
+                  size: size(plan.size, lang),
+                  action,
+                })}
         </p>
       </PageHead>
       {plan.problems.map((p) => (
@@ -2388,6 +2511,39 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
           {p}
         </Notice>
       ))}
+      {buttons}
+      {plan.kind === "remove" && (
+        <label className="ba-pk-check">
+          <input
+            type="checkbox"
+            checked={keepData}
+            onChange={(e) => {
+              setKeepData(e.currentTarget.checked);
+            }}
+          />{" "}
+          {t("workbench.packages.preview.keep-data")}
+        </label>
+      )}
+      {needed.length > 0 && plan.kind === "install" && (
+        <fieldset className="ba-pk-confirm">
+          <legend>{t("workbench.packages.preview.confirm")}</legend>
+          {needed.map((k) => (
+            <div key={k}>
+              <label className="ba-pk-check">
+                <input
+                  type="checkbox"
+                  checked={given[k] === true}
+                  onChange={(e) => {
+                    setGiven({ ...given, [k]: e.currentTarget.checked });
+                  }}
+                />{" "}
+                {t(`workbench.packages.confirm.${k}`, { ids: plan.confirm[k].join(", ") })}
+              </label>
+              <p className="ba-pk__quiet">{t(`workbench.packages.confirm.${k}-why`)}</p>
+            </div>
+          ))}
+        </fieldset>
+      )}
       {plan.kind === "install"
         ? plan.items.map((item) => (
             <section key={item.id} className="ba-pk-item" aria-label={item.name}>
@@ -2455,28 +2611,7 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
                   ))}
                 </ul>
               )}
-              {item.code && (
-                <>
-                  <h3 className="ba-pk-item__sub">
-                    {t("workbench.packages.rights")}{" "}
-                    <Tag small tone={item.code.level === "network" ? "warn" : "info"}>
-                      {t(`workbench.packages.code.${item.code.level}`)}
-                    </Tag>
-                  </h3>
-                  <ul className="ba-pk-contents">
-                    {item.code.rights.map((r) => (
-                      <li key={`${r.kind}-${r.key}`}>
-                        {r.text}{" "}
-                        {r.new && (
-                          <Tag small tone="warn">
-                            {t("workbench.packages.preview.new")}
-                          </Tag>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
+              {item.code && <MayDo texts={texts} code={item.code} />}
               {item.dependencies.length > 0 && (
                 <p className="ba-pk__quiet">
                   {t("workbench.packages.needs")}:{" "}
@@ -2526,61 +2661,6 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
               </ul>
             </section>
           ))}
-      {plan.kind === "remove" && (
-        <label className="ba-pk-check">
-          <input
-            type="checkbox"
-            checked={keepData}
-            onChange={(e) => {
-              setKeepData(e.currentTarget.checked);
-            }}
-          />{" "}
-          {t("workbench.packages.preview.keep-data")}
-        </label>
-      )}
-      {needed.length > 0 && plan.kind === "install" && (
-        <fieldset className="ba-pk-confirm">
-          <legend>{t("workbench.packages.preview.confirm")}</legend>
-          {needed.map((k) => (
-            <label key={k} className="ba-pk-check">
-              <input
-                type="checkbox"
-                checked={given[k] === true}
-                onChange={(e) => {
-                  setGiven({ ...given, [k]: e.currentTarget.checked });
-                }}
-              />{" "}
-              {t(`workbench.packages.confirm.${k}`, { ids: plan.confirm[k].join(", ") })}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <ButtonRow>
-        <Button
-          kind={plan.kind === "remove" ? "danger" : "primary"}
-          disabled={!ready}
-          busy={view.busy === "run"}
-          busyText={t("workbench.packages.running")}
-          onClick={() => {
-            void view.run(
-              plan.kind === "remove"
-                ? { keepData }
-                : {
-                    origin: given.origin === true,
-                    rights: given.rights === true,
-                    publisher: given.publisher === true,
-                  },
-            );
-          }}
-        >
-          {plan.kind === "remove"
-            ? t("workbench.packages.remove")
-            : updating
-              ? t("workbench.packages.update")
-              : t("workbench.packages.install")}
-        </Button>
-        <Button onClick={view.closePlan}>{t("workbench.packages.cancel")}</Button>
-      </ButtonRow>
     </>
   );
 }

@@ -71,6 +71,10 @@ describe("tools in the manifest", () => {
       ["code.point.toolRead List containers", false],
       ["code.point.toolWrite Restart a container", true],
     ]);
+    expect(points.map((p) => [p.tool, p.name, p.nameDe])).toEqual([
+      ["read", LIST.title, LIST.de.title],
+      ["write", RESTART.title, RESTART.de.title],
+    ]);
     expect(needsConfirmation(only.code, both)).toBe(true);
     expect(needsConfirmation(both, both)).toBe(false);
     expect(needsConfirmation(both, only.code)).toBe(false);

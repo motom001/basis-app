@@ -590,7 +590,7 @@ export const DEMO_PLAN: InstallPlan = {
         { kind: "tours", label: "Tours", added: ["Set up the heating"], changed: [], removed: [] },
       ],
       code: {
-        level: "local",
+        level: "network",
         confirm: true,
         rights: [
           { kind: "right", key: "rooms.read", text: "Read the rooms", new: true },
@@ -600,6 +600,29 @@ export const DEMO_PLAN: InstallPlan = {
             text: "Reacts when someone comes or goes",
             new: true,
           },
+          {
+            kind: "address",
+            key: "controller",
+            text: "Reaches the address you enter in the setting “Heating controller”",
+            name: "Heating controller",
+            nameDe: "Heizungssteuerung",
+            new: true,
+          },
+          ...(
+            [
+              ["rooms.temperatures", "Room temperatures", "Raumtemperaturen", "read"],
+              ["heating.schedule", "Heating schedule", "Heizplan", "read"],
+              ["heating.boost", "Heat one room now", "Einen Raum jetzt heizen", "write"],
+            ] as const
+          ).map(([key, name, nameDe, tool]) => ({
+            kind: "tool" as const,
+            key,
+            text: `Tool for AI assistants: ${name}`,
+            name,
+            nameDe,
+            tool,
+            new: true,
+          })),
         ],
       },
       readme: "",
@@ -634,8 +657,8 @@ export const DEMO_PLAN: InstallPlan = {
         rights: [
           {
             kind: "network",
-            key: "weather",
-            text: "https://weather.demo.invalid/api/",
+            key: "https://weather.demo.invalid/api/",
+            text: "Reaches on the internet: https://weather.demo.invalid/api/",
             new: false,
           },
         ],

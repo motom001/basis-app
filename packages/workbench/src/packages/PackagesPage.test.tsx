@@ -45,9 +45,10 @@ describe("package pages", () => {
     expect(screen.queryByText("Heating schedule")).toBeNull();
   });
 
-  it("searches new versions and opens one preview for all, locked until confirmed", async () => {
+  it("searches new versions and opens one preview for all, the button confirms what it lists", async () => {
     const calls: string[] = [];
-    render(<Area texts={createTexts("en")} fetcher={demoPackagesFetcher(calls)} />);
+    const fetcher = demoPackagesFetcher(calls);
+    const { rerender } = render(<Area texts={createTexts("en")} fetcher={fetcher} />);
     await screen.findByText("Weather forecast");
     await click("Search for new versions");
     expect(screen.getByText("1.3.0 available")).toBeTruthy();
@@ -60,14 +61,53 @@ describe("package pages", () => {
         "Its tours and tips do not bring French: people who chose it see them in English.",
       ),
     ).toBeTruthy();
+    // What the code may do, phrased on the page: read tools in one line, a tool that changes something marked.
+    expect(
+      screen.getByText("AI assistants can use it to look up: Room temperatures, Heating schedule"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/AI assistants can use it to change something.*Heat one room now/u),
+    ).toBeTruthy();
+    expect(screen.getByText("changes something")).toBeTruthy();
+    expect(
+      screen.getByText("Connects to the address you enter in the setting “Heating controller”"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Connects over the internet to https://weather.demo.invalid/api/"),
+    ).toBeTruthy();
+    // Pressing the button is the confirmation: no tick for what is listed (#261).
+    expect(screen.queryByText("Please confirm first")).toBeNull();
     const run = screen.getByRole("button", { name: "Install" });
-    expect((run as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: /Its code may do what is listed/u }));
     expect((run as HTMLButtonElement).disabled).toBe(false);
     await click("Install");
     expect(calls).toContain("POST /api/workbench/packages/run");
     expect(screen.getByText("1 done, 1 failed, 0 skipped.")).toBeTruthy();
     expect(screen.getByText(/does not match its checksum/u)).toBeTruthy();
+    // Choosing a package in the list shows that package; the summary does not wait for "Close".
+    rerender(<Area texts={createTexts("en")} id="weather" fetcher={fetcher} />);
+    expect(screen.queryByRole("heading", { name: "Done" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Weather forecast" })).toBeTruthy();
+  });
+
+  it("shows in German what a package may do, with the buttons above the list", async () => {
+    render(<Area texts={createTexts("de")} fetcher={demoPackagesFetcher()} />);
+    await screen.findByText("Wettervorhersage");
+    await click("Nach neuen Versionen suchen");
+    await click("Alle aktualisieren (2)");
+    expect(
+      screen.getByText("KI-Assistenten können damit nachsehen: Raumtemperaturen, Heizplan"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Verbindet sich mit der Adresse, die du in der Einstellung „Heizungssteuerung“ einträgst",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Tool for AI assistants/u)).toBeNull();
+    const bar = document.querySelector(".ba-pk-actions");
+    const list = document.querySelector(".ba-pk-item");
+    expect(
+      bar && list && bar.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("shows one package in the tabs Overview, Settings and History, in German", async () => {

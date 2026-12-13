@@ -62,6 +62,7 @@ export interface PackagesServerOptions {
         PackageManager,
         | "settings"
         | "saveSettings"
+        | "speaking"
         | "certificate"
         | "pinCertificate"
         | "instances"
@@ -86,6 +87,11 @@ export interface PackagesServerOptions {
   readonly store?: Store;
   /** Who acts, for the history and the log. */
   readonly actor: (request: Request) => Promise<Actor>;
+  /**
+   * The language to answer in (#261): previews, problems and results of the manager. Pass the Workbench's
+   * `language(request)`; without it, the first language of the browser (Accept-Language).
+   */
+  readonly language?: (request: Request) => Promise<string> | string;
   readonly area?: string;
   readonly api?: string;
   /** Largest upload in bytes; default `UPLOAD_MAX`. */
@@ -186,6 +192,9 @@ function storedEntry(key: string, base64: string): StoredDataEntry {
 export const USAGE_DAYS: readonly number[] = [1, 7, 30];
 /** Largest sample file for a test (#178), as the runner allows. */
 export const TEST_MAX = 32 * 1048576;
+
+const browserLanguage = (request: Request) =>
+  request.headers.get("accept-language")?.split(",")[0]?.split(";")[0]?.trim() || "en";
 
 export function createPackagesServer(options: PackagesServerOptions): PackagesServer {
   const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");
@@ -489,7 +498,9 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (at !== path && !at.startsWith(`${path}/`)) return null;
       const method = request.method.toUpperCase() === "HEAD" ? "GET" : request.method.toUpperCase();
       try {
-        return await route(request, at, method);
+        if (!manager.speaking) return await route(request, at, method);
+        const language = await (options.language ?? browserLanguage)(request);
+        return await manager.speaking(language, () => route(request, at, method));
       } catch (error) {
         return failed(error, logger);
       }

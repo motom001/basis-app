@@ -179,6 +179,22 @@
   margin: 8px 0;
 }
 
+/* The buttons of a preview stay at the top while the list scrolls (#261). */
+.ba-pk-actions {
+  position: sticky;
+  top: 0;
+  z-index: var(--ba-layer-sticky);
+  margin: 0 0 8px;
+  padding: 10px 0;
+  background: var(--ba-surface);
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-pk-actions .ba-button-row,
+.ba-pk-confirm .ba-pk__quiet {
+  margin: 0;
+}
+
 .ba-pk-confirm {
   margin: 16px 0;
   padding: 10px 14px;

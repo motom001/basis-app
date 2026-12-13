@@ -260,9 +260,10 @@ export const packagesEn = {
   "workbench.packages.preview.install": "Preview: install",
   "workbench.packages.preview.update": "Preview: update",
   "workbench.packages.preview.remove": "Preview: remove",
-  "workbench.packages.preview.lead_one": "One package, {size}. Nothing changes until you confirm.",
+  "workbench.packages.preview.lead_one":
+    "One package, {size}. Nothing changes until you press “{action}”.",
   "workbench.packages.preview.lead_other":
-    "{count} packages, {size} in all. Nothing changes until you confirm. One failure does not stop the others.",
+    "{count} packages, {size} in all. Nothing changes until you press “{action}”. One failure does not stop the others.",
   "workbench.packages.preview.remove-lead":
     "What goes and what stays. Data made with a package is kept unless you choose otherwise.",
   "workbench.packages.preview.from-to": "{from} → {to}",
@@ -276,10 +277,27 @@ export const packagesEn = {
   "workbench.packages.preview.keep-data": "Keep the data made with it",
   "workbench.packages.preview.language-missing":
     "Its tours and tips do not bring {languages}: people who chose it see them in English.",
-  "workbench.packages.preview.confirm": "Please confirm",
-  "workbench.packages.confirm.origin": "I trust where it comes from: {ids}",
-  "workbench.packages.confirm.rights": "Its code may do what is listed above: {ids}",
-  "workbench.packages.confirm.publisher": "The publisher named is right: {ids}",
+  "workbench.packages.preview.confirm": "Please confirm first",
+  "workbench.packages.preview.blocked": "This cannot be done right now. Here is why:",
+  "workbench.packages.confirm.origin": "I trust the source of {ids}",
+  "workbench.packages.confirm.origin-why":
+    "The project has not vouched for it (see “Origin”). Install only what you got from a source you trust.",
+  "workbench.packages.confirm.publisher": "The publisher of {ids} is right",
+  "workbench.packages.confirm.publisher-why":
+    "The installed version named no publisher; this one does. From now on, only updates from this publisher are taken.",
+  "workbench.packages.preview.may": "What the package may do",
+  "workbench.packages.preview.may-local":
+    "It runs sealed off on this server and cannot reach the network. It may do only what is listed here.",
+  "workbench.packages.preview.may-network":
+    "It runs sealed off on this server and reaches only the addresses listed here. It may do only what is listed here.",
+  "workbench.packages.preview.may-read": "AI assistants can use it to look up: {names}",
+  "workbench.packages.preview.may-write":
+    "AI assistants can use it to change something, only after asking and only as far as the person's rights reach: {name}",
+  "workbench.packages.preview.may-changes": "changes something",
+  "workbench.packages.preview.may-address":
+    "Connects to the address you enter in the setting “{name}”",
+  "workbench.packages.preview.may-internet": "Connects over the internet to {address}",
+  "workbench.packages.preview.may-actions": "Offers actions that you start yourself",
   "workbench.packages.running": "Working …",
   "workbench.packages.done": "Done",
   "workbench.packages.done-lead": "{ok} done, {failed} failed, {skipped} skipped.",
@@ -585,9 +603,9 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.preview.update": "Vorschau: aktualisieren",
   "workbench.packages.preview.remove": "Vorschau: entfernen",
   "workbench.packages.preview.lead_one":
-    "Ein Paket, {size}. Es ändert sich nichts, bis du bestätigst.",
+    "Ein Paket, {size}. Es ändert sich nichts, bis du auf „{action}“ drückst.",
   "workbench.packages.preview.lead_other":
-    "{count} Pakete, zusammen {size}. Es ändert sich nichts, bis du bestätigst. Ein Fehler hält die anderen nicht auf.",
+    "{count} Pakete, zusammen {size}. Es ändert sich nichts, bis du auf „{action}“ drückst. Ein Fehler hält die anderen nicht auf.",
   "workbench.packages.preview.remove-lead":
     "Was geht und was bleibt. Daten, die mit einem Paket entstanden sind, bleiben, wenn du nichts anderes wählst.",
   "workbench.packages.preview.from-to": "{from} → {to}",
@@ -601,10 +619,27 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.preview.keep-data": "Damit entstandene Daten behalten",
   "workbench.packages.preview.language-missing":
     "Seine Rundgänge und Tipps bringen kein {languages} mit: Wer das gewählt hat, sieht sie auf Englisch.",
-  "workbench.packages.preview.confirm": "Bitte bestätigen",
-  "workbench.packages.confirm.origin": "Ich vertraue der Herkunft: {ids}",
-  "workbench.packages.confirm.rights": "Sein Code darf, was oben steht: {ids}",
-  "workbench.packages.confirm.publisher": "Der genannte Herausgeber stimmt: {ids}",
+  "workbench.packages.preview.confirm": "Bitte erst bestätigen",
+  "workbench.packages.preview.blocked": "Das geht gerade nicht. Woran es liegt:",
+  "workbench.packages.confirm.origin": "Ich vertraue der Quelle von {ids}",
+  "workbench.packages.confirm.origin-why":
+    "Das Projekt hat es nicht geprüft (siehe „Herkunft“). Installiere nur, was du aus einer Quelle hast, der du vertraust.",
+  "workbench.packages.confirm.publisher": "Der Herausgeber von {ids} stimmt",
+  "workbench.packages.confirm.publisher-why":
+    "Die installierte Version nannte keinen Herausgeber, diese schon. Ab jetzt kommen Updates nur noch von diesem Herausgeber.",
+  "workbench.packages.preview.may": "Was das Paket darf",
+  "workbench.packages.preview.may-local":
+    "Es läuft abgeschottet auf diesem Server und kommt nicht ins Netzwerk. Es darf nur, was hier steht.",
+  "workbench.packages.preview.may-network":
+    "Es läuft abgeschottet auf diesem Server und erreicht nur die Adressen, die hier stehen. Es darf nur, was hier steht.",
+  "workbench.packages.preview.may-read": "KI-Assistenten können damit nachsehen: {names}",
+  "workbench.packages.preview.may-write":
+    "KI-Assistenten können damit etwas ändern, nur nach Rückfrage und nur so weit, wie die Rechte der Person reichen: {name}",
+  "workbench.packages.preview.may-changes": "ändert etwas",
+  "workbench.packages.preview.may-address":
+    "Verbindet sich mit der Adresse, die du in der Einstellung „{name}“ einträgst",
+  "workbench.packages.preview.may-internet": "Verbindet sich über das Internet mit {address}",
+  "workbench.packages.preview.may-actions": "Bietet Aktionen an, die du selbst startest",
   "workbench.packages.running": "Arbeite …",
   "workbench.packages.done": "Fertig",
   "workbench.packages.done-lead": "{ok} erledigt, {failed} fehlgeschlagen, {skipped} übersprungen.",

@@ -127,7 +127,7 @@ export const TEXTS_EN: Record<string, string> = {
   "code.point.toolWrite":
     "Tool for AI assistants, changes something (only as your rights allow): {tool}",
   "code.point.network": "Reaches on the internet: {address}",
-  "code.point.address": "Reaches the service address you enter in the setting {setting}",
+  "code.point.address": "Reaches the address you enter in the setting “{setting}”",
   "zip.broken": "The archive is not a valid ZIP file.",
   "zip.tooManyFiles": "The archive holds more than {max} files.",
   "zip.encrypted": "Encrypted archives are not supported.",
@@ -227,7 +227,8 @@ export const TEXTS_EN: Record<string, string> = {
   "module.ownMemory": "The code module must not bring its own memory.",
   "module.sharedMemory": "The code module must not use shared or 64-bit memory.",
   "module.twoHosts": "The code module imports from both basis and dms.",
-  "module.unknownImports": "The code module imports what the app does not offer: {imports}",
+  "module.unknownImports":
+    "This package needs a newer version of the app: its code uses {imports}, which this version does not know yet. Update the app first.",
 };
 
 export const TEXTS_DE: Record<string, string> = {
@@ -357,8 +358,7 @@ export const TEXTS_DE: Record<string, string> = {
   "code.point.toolWrite":
     "Werkzeug für KI-Assistenten, ändert etwas (nur so weit deine Rechte es erlauben): {toolDe}",
   "code.point.network": "Erreicht im Internet: {address}",
-  "code.point.address":
-    "Erreicht die Dienst-Adresse, die du in der Einstellung {setting} einträgst",
+  "code.point.address": "Erreicht die Adresse, die du in der Einstellung „{setting}“ einträgst",
   "zip.broken": "Das Archiv ist keine gültige ZIP-Datei.",
   "zip.tooManyFiles": "Das Archiv enthält mehr als {max} Dateien.",
   "zip.encrypted": "Verschlüsselte Archive gehen nicht.",
@@ -458,7 +458,8 @@ export const TEXTS_DE: Record<string, string> = {
   "module.ownMemory": "Das Code-Modul darf keinen eigenen Speicher mitbringen.",
   "module.sharedMemory": "Das Code-Modul darf keinen geteilten oder 64-Bit-Speicher nutzen.",
   "module.twoHosts": "Das Code-Modul importiert sowohl aus basis als auch aus dms.",
-  "module.unknownImports": "Das Code-Modul importiert, was die App nicht anbietet: {imports}",
+  "module.unknownImports":
+    "Dieses Paket braucht eine neuere Version der App: Sein Code nutzt {imports}, das diese Version noch nicht kennt. Aktualisiere zuerst die App.",
 };
 
 const DICTIONARIES: Record<string, Record<string, string>> = { en: TEXTS_EN, de: TEXTS_DE };

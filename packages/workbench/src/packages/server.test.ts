@@ -206,6 +206,33 @@ describe("packages server", () => {
     ]);
   });
 
+  it("answers in the language of the person asking (#261)", async () => {
+    const { options } = setup();
+    const heard: string[] = [];
+    const speaking = async <T>(language: string, fn: () => Promise<T>) => {
+      heard.push(language);
+      return fn();
+    };
+    const browser = createPackagesServer({ ...options, manager: { ...options.manager, speaking } });
+    const ask = (headers: Record<string, string>) =>
+      at("/plan", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ kind: "remove", ids: ["plants"] }),
+      });
+    expect(
+      (await browser.handle(ask({ "accept-language": "de-DE,de;q=0.9,en;q=0.5" })))?.status,
+    ).toBe(200);
+    expect((await browser.handle(ask({})))?.status).toBe(200);
+    const chosen = createPackagesServer({
+      ...options,
+      manager: { ...options.manager, speaking },
+      language: () => "fr",
+    });
+    await chosen.handle(ask({ "accept-language": "de" }));
+    expect(heard).toEqual(["de-DE", "en", "fr"]);
+  });
+
   it("checks an upload's size before planning it", async () => {
     const { server, calls } = setup({ uploadMax: 8 });
     const big = await server.handle(
