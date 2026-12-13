@@ -67,6 +67,9 @@ export { addressKind, addressAllowed, type AddressKind } from "./runner/addresse
 export {
   PackageRunner,
   HISTORY_LINES,
+  HISTORY_DAYS,
+  historyKey,
+  type PackageUsage,
   type RunnablePackage,
   type PackageState,
   type HistoryLine,

@@ -89,6 +89,24 @@ describe("package pages", () => {
     ).toBeTruthy();
     expect(screen.getByText(/aktualisiert von 1\.1\.0 auf 1\.2\.0/u)).toBeTruthy();
     expect(window.location.search).toBe("?tab=history");
+    expect(await screen.findByText("41 (im Mittel 5,9 je Tag)")).toBeTruthy();
+    expect(screen.getByText("Zeit 1-mal, Speicher 0-mal")).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "Zeitraum" }), {
+      target: { value: "30" },
+    });
+    expect(await screen.findByText("171 (im Mittel 5,7 je Tag)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Nur Fehler zeigen" }));
+    expect(screen.queryByText("Ereignis day.started")).toBeNull();
+    expect(screen.queryByText(/aktualisiert von/u)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Aktion refresh/u }));
+    expect(screen.getByText("room-kitchen")).toBeTruthy();
+    expect(screen.getByText("time limit of 120 s reached")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Nur Fehler zeigen" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Verlauf durchsuchen …" }), {
+      target: { value: "1.2.0" },
+    });
+    expect(screen.getByText(/aktualisiert von 1\.1\.0 auf 1\.2\.0/u)).toBeTruthy();
+    expect(screen.queryByText("Aktion refresh")).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "Einstellungen" }));
     expect(screen.getByText("Dieses Paket hat keine Einstellungen.")).toBeTruthy();

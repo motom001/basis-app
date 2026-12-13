@@ -9,6 +9,7 @@ import type {
   InstallPlan,
   InstalledPackage,
   PackageItemAnswer,
+  PackageUsage,
   PackagesAnswer,
   RemovePlan,
   RunResult,
@@ -303,16 +304,61 @@ export const DEMO_ITEM: PackageItemAnswer = {
   state: {
     ...(DEMO_PACKAGES.states[0] as PackagesAnswer["states"][number]),
     history: [
-      { at: at(12, 6), kind: "call", text: "event day.started", ok: true },
-      { at: at(12, 6), kind: "log", text: "forecast for today stored", level: 30 },
-      { at: at(12, 7), kind: "call", text: "action refresh", ok: false },
-      { at: at(12, 7), kind: "log", text: "weather service did not answer in time", level: 50 },
+      {
+        at: at(11, 6),
+        kind: "call",
+        call: "event",
+        name: "day.started",
+        text: "event ok in 820 ms",
+        ok: true,
+        ms: 820,
+        memoryMB: 12.4,
+      },
+      {
+        at: at(12, 6),
+        kind: "call",
+        call: "event",
+        name: "day.started",
+        text: "event ok in 760 ms",
+        ok: true,
+        ms: 760,
+        memoryMB: 12.1,
+      },
+      { at: at(12, 6), kind: "log", text: "forecast for today stored", level: 1 },
+      { at: at(12, 7), kind: "log", text: "weather service did not answer in time", level: 2 },
+      {
+        at: at(12, 7),
+        kind: "call",
+        call: "action",
+        name: "refresh",
+        text: "action failed: time limit of 120 s reached in 120000 ms",
+        ok: false,
+        ms: 120_000,
+        memoryMB: 14.8,
+        limit: "time",
+        error: "time limit of 120 s reached",
+        item: "room-kitchen",
+      },
     ],
   },
   data: [
     { key: "today", size: 64, preview: '{"high":4,"low":-2,"sky":"cloudy"}' },
     { key: "icon-cache", size: 18_340, preview: null },
   ],
+};
+
+export const DEMO_USAGE: PackageUsage = {
+  days: 7,
+  calls: 41,
+  perDay: 5.9,
+  failures: 1,
+  msMean: 910,
+  msMax: 120_000,
+  memoryMaxMB: 14.8,
+  limitTime: 1,
+  limitMemory: 0,
+  limits: { memoryMB: 256, seconds: 120, parallel: 2 },
+  events: { delivered: 40, open: 0 },
 };
 
 export const DEMO_PLAN: InstallPlan = {
@@ -478,6 +524,20 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
     }
     if (rest === "/plan/upload") return answer({ error: "This file is not a package." }, 422);
     if (rest === "/run") return answer(DEMO_RESULT);
+    if (rest === "/item/weather/usage") {
+      const days = Number(url.searchParams.get("days") ?? 7);
+      return answer(
+        days === 7
+          ? DEMO_USAGE
+          : {
+              ...DEMO_USAGE,
+              days,
+              calls: days === 1 ? 6 : 171,
+              perDay: days === 1 ? 6 : 5.7,
+              failures: days === 1 ? 1 : 3,
+            },
+      );
+    }
     if (rest.startsWith("/item/weather")) return answer(DEMO_ITEM);
     if (rest.startsWith("/item/"))
       return answer({ installed: null, history: [], state: null, data: [] });
