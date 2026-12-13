@@ -19,6 +19,7 @@ import {
   PAGES_CSS,
   type Safe,
   brandCss,
+  brandLogo,
   button,
   html,
   layout,
@@ -94,7 +95,7 @@ export interface PageOptions {
    * `/account/second-factor` and `/admin/accounts`. Without it these pages are not served.
    */
   account?: AccountPageServices;
-  /** The app's colours (#28) on every page; `#hex` only, checked when the routes are made. */
+  /** The app's colours and mark (#28) on every page; `#hex` and one SVG only, checked when the routes are made. */
   brand?: Brand;
   /**
    * What the sign-in page asks for besides the password (#184): `email` (default), `username` (a name or an
@@ -151,17 +152,29 @@ async function uiStyle(name: string): Promise<string | null> {
 }
 
 /**
- * The style sheets of the server's pages under `/_basis` (`ui/tokens.css`, `ui/parts.css`, `pages.css`, and
- * `brand.css` with a brand), for an app that shows a page of its own in the same look before its services run, such
+ * The style sheets of the server's pages under `/_basis` (`ui/tokens.css`, `ui/parts.css`, `pages.css`,
+ * `brand.css` with a brand's colours, and `logo.svg` with its mark), for an app that shows a page of its own in the same look before its services run, such
  * as a setup page on the first start (#243). `pageRoutes` serves them the same way.
  */
-export function pageAssets(options: { base?: string; brand?: string } = {}): Handler {
+export function pageAssets(
+  options: { base?: string; brand?: string; logo?: string } = {},
+): Handler {
   const b = normalBase(options.base);
   return async (req) => {
     if (req.method !== "GET") return null;
     const path = withinBase(new URL(req.url).pathname, b);
     if (path === null || !path.startsWith(`${ASSETS}/`)) return null;
     const name = path.slice(ASSETS.length + 1);
+    if (name === "logo.svg" && options.logo !== undefined) {
+      return new Response(options.logo, {
+        headers: {
+          "Content-Type": "image/svg+xml",
+          "Cache-Control": "public, max-age=3600",
+          "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
     const css =
       name === "pages.css"
         ? PAGES_CSS
@@ -201,11 +214,16 @@ export function pageRoutes(
     pickLocale(account?.locale, req.headers.get("accept-language"));
   const t = (locale: Locale, key: TextKey, vars?: Record<string, string | number>) =>
     text(locale, key, vars);
-  const brand = options.brand ? brandCss(options.brand) : null;
+  const brand = options.brand?.accent !== undefined ? brandCss(options.brand) : null;
+  const logo = options.brand ? brandLogo(options.brand) : null;
   const show = (status: number, locale: Locale, title: TextKey, body: Safe, headers = {}) =>
     page(
       status,
-      layout(locale, t(locale, title), site, body, { brand: brand !== null, base: b }),
+      layout(locale, t(locale, title), site, body, {
+        brand: brand !== null,
+        logo: logo !== null,
+        base: b,
+      }),
       headers,
     );
   const account = options.account
@@ -215,6 +233,7 @@ export function pageRoutes(
         oauth,
         links,
         brand: brand !== null,
+        logo: logo !== null,
         base: b,
         ...options.account,
       })
@@ -666,7 +685,7 @@ export function pageRoutes(
     );
   };
 
-  const assets = pageAssets({ base: b, ...(brand ? { brand } : {}) });
+  const assets = pageAssets({ base: b, ...(brand ? { brand } : {}), ...(logo ? { logo } : {}) });
 
   return async (req, info) => {
     const url = new URL(req.url);

@@ -341,7 +341,7 @@ pageRoutes({
   oauth,
   links,
   account: { accounts, passwords: password, secondFactor },
-  brand: { accent: "#2f6f4f" }, // optional; #rgb or #rrggbb, accentInk defaults to white
+  brand: { accent: "#2f6f4f", logo: markSvg }, // optional; #rgb or #rrggbb, accentInk defaults to white
 });
 ```
 
@@ -349,7 +349,7 @@ pageRoutes({
 - `/account/second-factor`: set up with a QR code and the key to type by hand, then the ten recovery codes, shown once and ready to print; new codes; remove.
 - `/admin/accounts` (admins): every account with role, second factor, "no password yet" and open links; create an account with its invitation link; lock, unlock, a new password link (also as QR code), remove the second factor.
 
-Steps that need a fresh sign-in lead to `/signin/fresh` and back; the person then sends the form again. `brand` is served as `/_basis/brand.css` and linked from every page. Mounting the pages under a path prefix follows in a later version.
+Steps that need a fresh sign-in lead to `/signin/fresh` and back; the person then sends the form again. `brand` is served as `/_basis/brand.css` and linked from every page. `brand.logo`, the app's mark as one SVG document, is served as `/_basis/logo.svg`, stands beside the app's name on every page and is the tab's icon; a `prefers-color-scheme: dark` rule inside it follows dark mode. A brand with only a mark keeps the colours of `@basis-app/ui`. An app's own page (a setup page) shows it with `pageAssets({ logo })` and `layout(…, { logo: true })`. Mounting the pages under a path prefix follows in a later version.
 
 ![My account](../screenshots/server/account.png)
 ![Set up the second factor](../screenshots/server/second-factor.png)
