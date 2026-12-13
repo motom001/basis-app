@@ -29,6 +29,8 @@ Ohne Schlüssel lässt sich keine Sicherung anlegen.
 
 Die Liste zeigt alle Sicherungen im Ordner. Jede lässt sich **herunterladen** (die verschlüsselte Datei unverändert, als Strom; ein abgebrochener Download setzt fort), **prüfen** und **löschen**. **Prüfen** rechnet die Prüfsumme nach und vergleicht sie mit den Metadaten, dann entschlüsselt es die ganze Datei einmal mit dem aktuellen Schlüssel – „unverändert“ heißt: Die Datei ist so, wie sie geschrieben wurde, und lesbar. Mehrere Sicherungen lassen sich auswählen und mit einer Bestätigung löschen; gelöscht werden genau die ausgewählten, und was sich nicht löschen ließ, steht mit Grund in der Liste.
 
+Herunterladen verlangt eine **frische Anmeldung**, wie in Ablago: Eine Sicherung enthält alle Daten, deshalb bestätigst du vorher, dass du es bist; die Seite führt dazu zur Anmeldung und zurück.
+
 Jedes Herunterladen, Prüfen, Löschen und Ändern steht im Protokoll der App (wer, wann, welche Sicherung – nie Inhalte).
 
 ### Heruntergeladene Sicherung hochladen

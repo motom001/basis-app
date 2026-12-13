@@ -25,6 +25,12 @@ export interface BackupRoutesOptions {
    * need it (`requireFresh` of the accounts); without it they are open to every admin as before.
    */
   fresh?(request: Request, actor: Actor): Promise<boolean> | boolean;
+  /**
+   * The fresh sign-in page (default `/signin/fresh`). Downloading a backup needs a fresh sign-in when `fresh` is
+   * given, as in Ablago: a link followed in the browser is sent there and comes back to the file; a `HEAD` or a
+   * JSON request gets 403 `error.freshSignIn`, so a page can ask first.
+   */
+  freshPath?: string;
   /** Routes of the off-site copy (`offsiteRoutes`, #201), asked first; they check sign-in themselves. */
   offsite?: { handle(request: Request): Promise<Response | undefined> };
 }
@@ -175,7 +181,20 @@ export function backupRoutes(options: BackupRoutesOptions) {
           },
         });
       }
-      if (what === "file" && method === "GET") {
+      if (what === "file" && (method === "GET" || method === "HEAD")) {
+        if (options.fresh && !(await options.fresh(request, actor))) {
+          const asks =
+            method === "HEAD" || (request.headers.get("accept") ?? "").includes("application/json");
+          if (asks) throw new BackupError(403, "error.freshSignIn");
+          const url = new URL(request.url);
+          return new Response(null, {
+            status: 303,
+            headers: {
+              location: `${options.freshPath ?? "/signin/fresh"}?next=${encodeURIComponent(url.pathname + url.search)}`,
+              "cache-control": "no-store",
+            },
+          });
+        }
         const f = await b.file(name);
         const r = range(request.headers.get("range"), f.size);
         const ifRange = request.headers.get("if-range");
@@ -193,6 +212,10 @@ export function backupRoutes(options: BackupRoutesOptions) {
           "cache-control": "no-store",
           ...(f.sha256 ? { etag: `"${f.sha256}"` } : {}),
         };
+        if (method === "HEAD") {
+          headers["content-length"] = String(f.size);
+          return new Response(null, { status: 200, headers });
+        }
         const stream = createReadStream(
           f.path,
           useRange ? { start: useRange.start, end: useRange.end } : {},

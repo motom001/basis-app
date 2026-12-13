@@ -299,6 +299,39 @@ describe("backup page", () => {
     expect(await within(section).findByText(/has been restored/u)).toBeTruthy();
   });
 
+  it("downloads only after a fresh sign-in, as in Ablago", async () => {
+    const followed: string[] = [];
+    const follow = (link: HTMLAnchorElement) => followed.push(link.getAttribute("href") ?? "");
+    render(
+      <BackupPage
+        texts={createTexts("en")}
+        every={0}
+        follow={follow}
+        here={() => "/workbench/backup"}
+        fetcher={demoBackupFetcher({ notFresh: true })}
+      />,
+    );
+    const list = (await screen.findAllByRole("link", { name: "Download" }))[0]!;
+    await click(list);
+    const link = await screen.findByRole("link", { name: "Confirm it’s you" });
+    expect(link.getAttribute("href")).toBe("/signin/fresh?next=%2Fworkbench%2Fbackup");
+    expect(followed).toEqual([]);
+    cleanup();
+
+    render(
+      <BackupPage
+        texts={createTexts("en")}
+        every={0}
+        follow={follow}
+        fetcher={demoBackupFetcher()}
+      />,
+    );
+    await click((await screen.findAllByRole("link", { name: "Download" }))[0]!);
+    expect(followed).toHaveLength(1);
+    expect(followed[0]).toMatch(/^\/api\/backup\/.+\/file$/u);
+    expect(screen.queryByRole("link", { name: "Confirm it’s you" })).toBeNull();
+  });
+
   it("uploads a downloaded backup back into the list (#204)", async () => {
     const calls: string[] = [];
     render(

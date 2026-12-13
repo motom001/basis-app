@@ -17,6 +17,18 @@ import {
 import type { Ask, BackupState } from "./BackupPage.js";
 import type { CopyState } from "./offsite.js";
 import { CopyTag } from "./Offsite.js";
+import { Refusal, asError } from "./Refusal.js";
+
+/** Starts the download with a fresh link of its own, so the list's click handler does not run again. */
+function followLink(link: HTMLAnchorElement): void {
+  const a = document.createElement("a");
+  a.href = link.href;
+  a.download = link.download;
+  a.rel = "noopener";
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
 
 /**
  * The list of backups. From Ablago (motom001/dms), paths web/src/werkbank/SicherungListe.tsx and
@@ -36,6 +48,8 @@ export function BackupList({
   ask,
   copies,
   copyAgain,
+  fresh = () => `/signin/fresh?next=${encodeURIComponent(location.pathname + location.search)}`,
+  follow = followLink,
 }: {
   readonly answer: BackupAnswer;
   readonly texts: Texts;
@@ -46,6 +60,10 @@ export function BackupList({
   readonly copies?: Readonly<Record<string, CopyState>> | undefined;
   /** Copies a backup off site again. */
   readonly copyAgain?: ((name: string) => Promise<void>) | undefined;
+  /** The address of the fresh sign-in, coming back here (for downloading). */
+  readonly fresh?: (() => string) | undefined;
+  /** Follows a download link once it may be followed; default a plain click on it. */
+  readonly follow?: ((link: HTMLAnchorElement) => void) | undefined;
 }) {
   const t = texts.t;
   const lang = texts.language;
@@ -59,6 +77,7 @@ export function BackupList({
   );
   const [checking, setChecking] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState<string | null>(null);
+  const [refused, setRefused] = useState<Error | null>(null);
   const running = answer.run?.status === "running" || answer.restore?.status === "running";
   const locked = running || busy !== null;
   const picked = list.filter((x) => chosen.has(x.name));
@@ -176,6 +195,7 @@ export function BackupList({
             </div>
           )}
           {message && <Notice tone={message.tone}>{message.text}</Notice>}
+          <Refusal error={refused} texts={texts} fresh={fresh} />
           {failures.length > 0 && (
             <div className="ba-backup__failures" role="alert">
               <p>{t("workbench.backup.list.not-deleted", { count: failures.length })}</p>
@@ -265,8 +285,21 @@ export function BackupList({
                           className="ba-button ba-button--secondary ba-button--small"
                           href={api.fileUrl(x.name)}
                           download
-                          onClick={() => {
-                            setDownloaded(x.name);
+                          onClick={(event) => {
+                            // Downloading needs a fresh sign-in (as in Ablago): ask first, then follow the link.
+                            if (event.defaultPrevented) return;
+                            event.preventDefault();
+                            const link = event.currentTarget;
+                            setRefused(null);
+                            void api.mayDownload(x.name).then(
+                              () => {
+                                setDownloaded(x.name);
+                                follow(link);
+                              },
+                              (e: unknown) => {
+                                setRefused(asError(e));
+                              },
+                            );
                           }}
                         >
                           <span className="ba-button__label">
