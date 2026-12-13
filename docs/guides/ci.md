@@ -10,6 +10,7 @@ in basis-app and reaches every app. The rules behind them are in `AGENTS.md`, se
 | `motom001/basis-app/.github/workflows/node-ci.yml`  | Finds out what changed, runs fast and slow checks, reports one gate       | `CI / Gate`                    |
 | `motom001/basis-app/.github/workflows/pr-title.yml` | Checks the pull request title against Conventional Commits                | `Title / Conventional Commits` |
 | `motom001/basis-app/.github/workflows/registry.yml` | Checks, builds, signs and publishes a package registry (see its comments) | none                           |
+| `motom001/basis-app/.github/workflows/image.yml`    | Builds the app's container image; on main pushes it to ghcr.io as `next`  | none                           |
 
 ## CI with a gate
 

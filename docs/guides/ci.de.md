@@ -11,6 +11,7 @@ wird ein CI-Fix einmal in der basis-app gemacht und erreicht jede App. Die Regel
 | `motom001/basis-app/.github/workflows/node-ci.yml`  | Erkennt, was sich geändert hat, führt schnelle und langsame Prüfungen aus, meldet ein Gate | `CI / Gate`                    |
 | `motom001/basis-app/.github/workflows/pr-title.yml` | Prüft den PR-Titel nach Conventional Commits                                               | `Title / Conventional Commits` |
 | `motom001/basis-app/.github/workflows/registry.yml` | Prüft, baut, signiert und veröffentlicht eine Paket-Registry (siehe Kommentare darin)      | keine                          |
+| `motom001/basis-app/.github/workflows/image.yml`    | Baut das Container-Image der App; auf main nach ghcr.io als `next`                         | keine                          |
 
 ## CI mit Gate
 
