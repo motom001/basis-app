@@ -11,6 +11,7 @@ import {
   type Reachability,
 } from "@basis-app/ui";
 import {
+  Assistant,
   BrandMark,
   CustomisePage,
   DesignEditor,
@@ -66,6 +67,7 @@ import {
   type Discover,
 } from "@basis-app/workbench";
 import { SHOWCASE_TEXTS } from "./texts.js";
+import { showcaseAsk, showcaseManual } from "./assistant.js";
 import { RoomList, RoomPage } from "./Rooms.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
@@ -100,6 +102,8 @@ export function App({ areas, router, discover, reachability, status, version, re
     [language, lang.texts],
   );
   const t = texts.t;
+  const manual = useMemo(() => showcaseManual(language), [language]);
+  const ask = useMemo(() => showcaseAsk(language, manual), [language, manual]);
   const frame = useFrame(fetchFrame());
   const overview = useOverview(overviewApi());
   const view = useView(viewApi(), areas);
@@ -369,6 +373,13 @@ export function App({ areas, router, discover, reachability, status, version, re
         />
       </main>
       <TourPlayer discover={discover} texts={texts} />
+      <Assistant
+        texts={texts}
+        discover={discover}
+        allTipsHref={href("tours")}
+        manual={manual}
+        ask={ask}
+      />
     </div>
   );
 }

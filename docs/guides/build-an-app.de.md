@@ -210,6 +210,32 @@ Jeder ist ein Serverteil plus eine Seite; nimm, was deine App braucht. Der Absch
 | Systemzustand       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health-65) |
 | Pakete              | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [README der Pakete](../../packages/packages/README.md)               |
 
+### Der Assistent unten rechts
+
+Ein runder Knopf unten rechts auf jeder Seite öffnet ein kleines Fenster mit den Reitern **Fragen**, **Tipps** und **Handbuch** (#180). Er öffnet sich nie von selbst und verdeckt nichts: Rollbare Spalten bekommen Platz, um über ihn hinaus zu rollen, und die Speicherleiste lässt ihm Platz. Deine App wählt die Reiter; ein Reiter ohne Inhalt fällt weg.
+
+```tsx
+import { Assistant, mkdocsManual } from "@basis-app/workbench";
+import "@basis-app/workbench/assistant.css";
+
+const manual = mkdocsManual({ base: "/help/user/", name: "Benutzerhandbuch" });
+
+<Assistant
+  texts={texts}
+  discover={discover} // Tipps: der Tipp des Tages
+  allTipsHref="/workbench/tours"
+  manual={manual} // Handbuch: Suche beim Tippen, Link zum ganzen Handbuch
+  ask={myAsk} // Fragen: nur, wenn deine App oder ein Paket einen Anbieter mitbringt
+  tabs={["ask", "tips", "manual"]}
+/>;
+```
+
+- **Handbuch** sucht ohne Netz im Suchverzeichnis des Handbuchs: `mkdocsManual` liest das `search/search_index.json`, das mkdocs baut; ohne mkdocs teilt `manualFromMarkdown` Markdown-Seiten an ihren Überschriften.
+- **Fragen** ist nur ein Anschluss: basis-app bringt keinen KI-Dienst mit. `ask.ask(frage, vorher, signal)` liefert `{ text, sources, example }`; DomusVox kann seinen KI-Anschluss einstecken, laserlog eine Suche nach Werten. Ohne `ask` ist der Reiter ausgeblendet.
+- Rundgänge und Tipps können mit den Ankern `assistant`, `assistant.tips`, `assistant.manual` und `assistant.ask` ins Fenster zeigen.
+
+Die Vorführung zeigt alle drei Reiter; ihr Reiter „Fragen“ antwortet aus der Handbuchsuche und kennzeichnet jede Antwort als Beispiel.
+
 ## 7. Statusleisten
 
 Jede App beantwortet `GET /api/status` und zeigt die Verbindungsleiste: rot, solange der Server nicht erreichbar ist, grün, wenn er wieder da ist, blau, wenn eine neue Version läuft.
