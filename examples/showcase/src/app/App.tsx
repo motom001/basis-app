@@ -68,6 +68,7 @@ import {
 import { SHOWCASE_TEXTS } from "./texts.js";
 import { RoomList, RoomPage } from "./Rooms.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
+import { Sample } from "./Sample.js";
 import type { Router } from "./router.js";
 
 export interface AppProps {
@@ -188,13 +189,15 @@ export function App({ areas, router, discover, reachability, status, version, re
             />
           ),
           page: (
-            <PackagePage
-              view={packages}
-              texts={texts}
-              {...at}
-              narrow={narrow}
-              hrefOf={(p) => href("packages", p)}
-            />
+            <Sample texts={texts} what="packages">
+              <PackagePage
+                view={packages}
+                texts={texts}
+                {...at}
+                narrow={narrow}
+                hrefOf={(p) => href("packages", p)}
+              />
+            </Sample>
           ),
         };
       case "tours":
@@ -277,9 +280,21 @@ export function App({ areas, router, discover, reachability, status, version, re
       case "versions":
         return { page: <VersionsPage texts={texts} narrow={narrow} /> };
       case "health":
-        return { page: <HealthPage texts={texts} narrow={narrow} every={0} /> };
+        return {
+          page: (
+            <Sample texts={texts} what="health">
+              <HealthPage texts={texts} narrow={narrow} every={0} />
+            </Sample>
+          ),
+        };
       case "services":
-        return { page: <ServicesPage texts={texts} narrow={narrow} /> };
+        return {
+          page: (
+            <Sample texts={texts} what="services">
+              <ServicesPage texts={texts} narrow={narrow} />
+            </Sample>
+          ),
+        };
       default:
         return null;
     }
@@ -304,7 +319,6 @@ export function App({ areas, router, discover, reachability, status, version, re
         <a className="showcase-bar__brand" href={start}>
           <BrandMark brand={look.look?.brand} name={t("showcase.name")} />
         </a>
-        <p className="showcase-bar__note">{t("showcase.bar.note")}</p>
         <nav className="showcase-bar__links" aria-label={t("showcase.bar.label")}>
           <span
             role="group"
@@ -331,6 +345,9 @@ export function App({ areas, router, discover, reachability, status, version, re
           </button>
         </nav>
       </header>
+      <p className="showcase-banner" role="note">
+        <strong>{t("showcase.banner.title")}</strong> {t("showcase.bar.note")}
+      </p>
       <ConnectionBar
         reachability={reachability}
         appName={t("showcase.name")}
