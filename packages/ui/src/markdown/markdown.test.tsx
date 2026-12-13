@@ -157,3 +157,22 @@ describe("Markdown", () => {
     expect(container.querySelector("a")?.getAttribute("href")).toBe("https://img.example/p.png");
   });
 });
+
+describe("Markdown on hostile input", () => {
+  it("stays fast on long runs that could make a pattern backtrack", () => {
+    const started = performance.now();
+    safeHref("mailto:" + "!@".repeat(20_000));
+    parseInline("<" + "!@!.".repeat(5_000));
+    parseInline("*".repeat(5_000) + "a" + "_".repeat(5_000));
+    parseMarkdown("- ".repeat(2_000) + "\n" + "[".repeat(2_000));
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
+
+  it("still links an e-mail address in angle brackets", () => {
+    expect(parseInline("<a.b@c.example.org>")[0]).toEqual({
+      kind: "link",
+      href: "mailto:a.b@c.example.org",
+      children: [{ kind: "text", text: "a.b@c.example.org" }],
+    });
+  });
+});

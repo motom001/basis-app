@@ -309,14 +309,14 @@ function paragraph(lines: readonly string[]): Inline[] {
 /** Only these links are kept; anything else (javascript:, data:, relative paths) stays text. */
 export function safeHref(raw: string): string | null {
   const href = raw.trim();
-  if (/^https?:\/\/[^\s/?#]+/i.test(href) || /^mailto:[^\s]+@[^\s]+$/i.test(href)) return href;
+  if (/^https?:\/\/[^\s/?#]+/i.test(href) || /^mailto:[^\s@]+@[^\s@]+$/i.test(href)) return href;
   return null;
 }
 
 const PUNCTUATION = /[!-/:-@[-`{-~]/;
 const BARE_URL = /^https?:\/\/[^\s<>]*[^\s<>.,:;"')\]!?*_~]/i;
 const AUTOLINK = /^<((?:https?:\/\/|mailto:)[^\s<>]+)>/i;
-const EMAIL_AUTOLINK = /^<([^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)>/;
+const EMAIL_AUTOLINK = /^<([^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+)>/;
 
 function merge(nodes: Inline[]): Inline[] {
   const out: Inline[] = [];
