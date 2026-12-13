@@ -291,6 +291,40 @@ describe("settings (#176)", () => {
     expect((await s.manager.history("weather"))[0]).toMatchObject({ action: "settings" });
   });
 
+  it("gives a package without code its settings too, and tells the app when they change (#223)", async () => {
+    const s = setup({ secrets });
+    const extra = [
+      "settings:",
+      "  - { key: url, name: Address, type: address, required: true, de: { name: Adresse } }",
+      "  - { key: token, name: Token, type: secret, required: true }",
+    ].join("\n");
+    s.publish([{ id: "upstream", version: "1.0.0", extra }]);
+    const plan = await s.manager.planInstall([{ id: "upstream" }], admin);
+    await s.manager.run(plan.id, {}, admin);
+    expect((await s.manager.settings("upstream")).fields.map((f) => f.key)).toEqual([
+      "url",
+      "token",
+    ]);
+    const saved: string[] = [];
+    const stop = s.manager.onSettings((id) => saved.push(id));
+    await s.manager.saveSettings(
+      "upstream",
+      { url: "http://homeassistant.demo.invalid:8123", token: "demo-token-123" },
+      admin,
+    );
+    expect(saved).toEqual(["upstream"]);
+    expect(JSON.stringify(await s.store.get(settingsKey("upstream")))).not.toContain(
+      "demo-token-123",
+    );
+    expect(await s.manager.settingValues("upstream")).toEqual({
+      url: "http://homeassistant.demo.invalid:8123",
+      token: "demo-token-123",
+    });
+    stop();
+    await s.manager.saveSettings("upstream", { url: "http://other.demo.invalid" }, admin);
+    expect(saved).toEqual(["upstream"]);
+  });
+
   it("refuses a secret without a way to seal it, and a package that is not installed", async () => {
     const s = setup();
     s.publish([{ id: "weather", version: "1.0.0", code }]);

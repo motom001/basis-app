@@ -7,6 +7,7 @@
 import { parse as parseYaml } from "yaml";
 import { readExtension, readReplaces, type Extension } from "./catalogue.js";
 import { PACKAGE_ID, RANGE, VERSION, isPublisher, mainPackage } from "./ids.js";
+import { readSettings, type SettingField } from "./runner/settings.js";
 
 /** Content kinds every app knows; apps add their own through the `Contents` port. */
 export const BUILT_IN_KINDS = ["tours", "tips", "language", "region"] as const;
@@ -47,6 +48,11 @@ export interface Manifest {
   contents: Record<string, string>;
   /** The code section, read by `readCode` of the runner (raw here). */
   code?: unknown;
+  /**
+   * Settings of a package without code (#223): its contents are read by the app, which gets the values through
+   * `PackageManager.settingValues`. A package with code keeps them under `code.settings`.
+   */
+  settings?: SettingField[];
   /** Read from Ablago's German manifest. */
   german?: true;
 }
@@ -174,6 +180,11 @@ export function readManifest(
         p("manifest.contentPath", { kind: k });
       else contents[kind] = v;
     }
+  let settings: SettingField[] | null = null;
+  if (m.settings !== undefined) {
+    if (m.code !== undefined) p("manifest.settingsWithCode");
+    else settings = readSettings(m.settings, problems);
+  }
   if (problems.length) return { manifest: null, problems };
   return {
     manifest: {
@@ -197,6 +208,7 @@ export function readManifest(
       ...(replaces.length ? { replaces } : {}),
       contents,
       ...(m.code !== undefined ? { code: m.code } : {}),
+      ...(settings?.length ? { settings } : {}),
       ...(german ? { german: true as const } : {}),
     },
     problems,

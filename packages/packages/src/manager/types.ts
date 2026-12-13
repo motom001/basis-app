@@ -4,6 +4,7 @@
 import type { ContentChange } from "../ports.js";
 import type { OriginCheck } from "../publisher.js";
 import type { PackageCode, RightsPoint } from "../runner/code.js";
+import type { SettingField } from "../runner/settings.js";
 import type { Origin } from "../versions.js";
 
 export interface InstalledPackage {
@@ -24,6 +25,8 @@ export interface InstalledPackage {
   by: string;
   dependencies: Record<string, string>;
   code: PackageCode | null;
+  /** Settings of a package without code (#223). */
+  settings?: SettingField[];
   /** Earlier ids this installation took over. */
   replaces: string[];
   /** Chosen by a person (false: came along as a dependency). */

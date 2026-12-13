@@ -28,6 +28,20 @@ describe("manifest", () => {
     });
   });
 
+  it("reads settings of a package without code, and refuses them beside code (#223)", () => {
+    const settings = [{ key: "url", name: "Address", type: "address", required: true }];
+    const r = readManifest({ ...good, settings }, ["plants"]);
+    expect(r.problems).toEqual([]);
+    expect(r.manifest?.settings).toMatchObject([{ key: "url", type: "address", required: true }]);
+    expect(
+      readManifest({ ...good, settings: [{ key: "x", type: "colour" }] }, ["plants"]).manifest,
+    ).toBeNull();
+    const withCode = readManifest({ ...good, settings, code: { module: "code/a.wasm" } }, [
+      "plants",
+    ]);
+    expect(withCode.problems.map((p) => p.key)).toEqual(["manifest.settingsWithCode"]);
+  });
+
   it("names every problem at once", () => {
     const r = readManifest({
       ...good,

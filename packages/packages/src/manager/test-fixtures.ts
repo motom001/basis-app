@@ -28,6 +28,8 @@ export interface Made {
   plants?: string[];
   app?: string;
   code?: string;
+  /** Further manifest lines, e.g. top-level `settings` of a package without code. */
+  extra?: string;
   publisher?: string;
 }
 
@@ -50,6 +52,7 @@ export function archive(p: Made): Uint8Array {
     ...(p.plants ? ["  plants: contents/plants.yaml"] : []),
     "  tips: contents/tips.yaml",
     ...(p.code ? [p.code] : []),
+    ...(p.extra ? [p.extra] : []),
   ];
   if (!p.plants) manifest.splice(manifest.indexOf("contents:") + 1, 0);
   files.push(["manifest.yaml", enc(manifest.join("\n") + "\n")]);
