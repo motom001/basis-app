@@ -65,7 +65,7 @@ export interface WebsiteOptions {
   /** Path in the app that installs a package. Default `/workbench/packages?install=`. */
   installPath?: string;
   categories?: readonly Category[];
-  /** Website and manual of the app, linked in the head of every page. */
+  /** Website and manual of the app, linked in the head of every page; `{lang}` becomes the page's language. */
   homeUrl?: string;
   manualUrl?: string;
   /** The app's logo (SVG), shown next to the name and used as favicon. */
@@ -466,8 +466,13 @@ function frame(
     versionPlaceholder: t.versionPlaceholder,
     change: t.change,
   });
-  const link = (href: string | undefined, text: string) =>
-    href && safeHref(href) && /^https?:/.test(href) ? `<a href="${e(href)}">${e(text)}</a>` : "";
+  // `{lang}` in an address becomes the language of the page ("de", "en").
+  const link = (address: string | undefined, text: string) => {
+    const href = address?.replaceAll("{lang}", lang);
+    return href && safeHref(href) && /^https?:/.test(href)
+      ? `<a href="${e(href)}">${e(text)}</a>`
+      : "";
+  };
   const languages = (["de", "en"] as const)
     .map(
       (l) =>

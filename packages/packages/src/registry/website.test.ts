@@ -113,7 +113,7 @@ describe("catalogue website", () => {
       title: "Demo packages",
       app: "Demo",
       logo: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
-      manualUrl: "https://example.org/manual/",
+      manualUrl: "https://example.org/{lang}/manual/",
       manifests: {
         garden: {
           tools: [
@@ -136,7 +136,10 @@ describe("catalogue website", () => {
     expect(g).toContain("<strong>Beete auflisten</strong> <code>garden.beds.list</code>");
     expect(g).toContain('<span class="kind write">ändert – fragt vorher</span>');
     expect(g).toContain('<span class="required">Pflicht</span>');
-    expect(g).toContain('<a href="https://example.org/manual/">Handbuch</a>');
+    expect(g).toContain('<a href="https://example.org/de/manual/">Handbuch</a>');
+    expect(String(withTools.get("en/package/garden/index.html"))).toContain(
+      '<a href="https://example.org/en/manual/">',
+    );
     expect(g).toContain('<img src="../../logo.svg"');
     expect(String(withTools.get("index.html"))).toContain("2 Werkzeuge");
     expect(withTools.get("logo.svg")).toContain("<svg");

@@ -30,7 +30,7 @@ website:
   rules: https://example.org/my-registry/RULES.md
   install_path: /workbench/packages?install=
   # home: https://example.org/
-  # manual: https://example.org/manual/
+  # manual: https://example.org/{lang}/manual/
   # logo: logo.svg
   # kinds:
   #   myKind: { en: My things, de: Meine Dinge }
