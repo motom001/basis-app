@@ -100,3 +100,13 @@ export {
   type AppBarSearch,
   type AppBarTexts,
 } from "./app-bar/AppBar.js";
+// Markdown of packages and apps, safe: no HTML, only http, https and mailto links (#250)
+export { Markdown } from "./markdown/Markdown.js";
+export {
+  parseMarkdown,
+  parseInline,
+  safeHref,
+  type Align as MarkdownAlign,
+  type Block as MarkdownBlock,
+  type Inline as MarkdownInline,
+} from "./markdown/parse.js";

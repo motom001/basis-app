@@ -247,6 +247,20 @@ describe("package pages", () => {
     );
   });
 
+  it("shows the description and the changes as Markdown, not as raw text (#250)", async () => {
+    render(<Area texts={createTexts("de")} id="weather" fetcher={demoPackagesFetcher()} />);
+    await screen.findByRole("heading", { name: "Wettervorhersage" });
+    await click("Katalog abrufen");
+    await click("Beschreibung und Änderungen");
+    expect(screen.getByRole("heading", { level: 4, name: "Setting up" })).toBeTruthy();
+    expect(screen.getByRole("table")).toBeTruthy();
+    expect(screen.getByText("today and tomorrow").tagName).toBe("STRONG");
+    expect(screen.getByRole("heading", { level: 3, name: "Änderungen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 4, name: "1.3.0" })).toBeTruthy();
+    expect(screen.queryByText("Changelog")).toBeNull();
+    expect(screen.queryByText(/\*\*|^# /u)).toBeNull();
+  });
+
   it("shows no Test tab for a package without code.test", async () => {
     render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher()} />);
     expect(await screen.findByRole("tab", { name: "Overview" })).toBeTruthy();
@@ -289,5 +303,54 @@ describe("package pages", () => {
     render(<Area texts={createTexts("en")} id="scan_cleanup" fetcher={demoPackagesFetcher()} />);
     fireEvent.click(await screen.findByRole("tab", { name: "Connection" }));
     expect(await screen.findByText("This package has no settings.")).toBeTruthy();
+  });
+
+  it("shows one notice with the reason when the server is gone, and loads again (#254)", async () => {
+    let down = false;
+    const demo = demoPackagesFetcher();
+    const fetcher = ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (down && !String(input).endsWith("/packages")) throw new TypeError("Failed to fetch");
+      return demo(input, init);
+    }) as typeof fetch;
+    down = true;
+    render(<Area texts={createTexts("en")} id="weather" fetcher={fetcher} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Connection" }));
+    const offline =
+      "The server cannot be reached right now, perhaps it is restarting. The page tries again on its own.";
+    expect(await screen.findByText(offline)).toBeTruthy();
+    expect(screen.getAllByText(offline)).toHaveLength(1);
+    expect(screen.queryByText("The packages could not be loaded.")).toBeNull();
+
+    down = false;
+    await click("Try again");
+    expect(
+      await screen.findByText(
+        "No certificate confirmed: only certificates of known authorities count.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(offline)).toBeNull();
+  });
+
+  it("names a run-out sign-in, and tries the list again when the window comes back", async () => {
+    let status = 401;
+    const demo = demoPackagesFetcher();
+    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      status === 200
+        ? demo(input, init)
+        : new Response(JSON.stringify({ error: "signed out" }), { status })) as typeof fetch;
+    render(<Area texts={createTexts("de")} fetcher={fetcher} />);
+    expect(
+      await screen.findByText("Deine Anmeldung ist abgelaufen. Bitte melde dich neu an."),
+    ).toBeTruthy();
+
+    status = 502;
+    await click("Erneut versuchen");
+    expect(await screen.findByText(/Der Server ist gerade nicht erreichbar/u)).toBeTruthy();
+    status = 200;
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(await screen.findByText("Wettervorhersage")).toBeTruthy();
+    expect(screen.queryByText(/Der Server ist gerade nicht erreichbar/u)).toBeNull();
   });
 });

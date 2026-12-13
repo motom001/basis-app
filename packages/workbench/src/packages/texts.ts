@@ -40,6 +40,11 @@ export const packagesEn = {
     "Ready-made parts for this app: install, update and remove them, each with a preview first. Nothing is fetched from a catalogue unless you press a button.",
   "workbench.packages.loading": "Loading …",
   "workbench.packages.failed": "The packages could not be loaded.",
+  "workbench.packages.failed.offline":
+    "The server cannot be reached right now, perhaps it is restarting. The page tries again on its own.",
+  "workbench.packages.failed.signed-out": "Your sign-in has run out. Please sign in again.",
+  "workbench.packages.failed.server": "The packages could not be loaded: {reason}",
+  "workbench.packages.failed.retry": "Try again",
   "workbench.packages.pick":
     "Pick a package in the list, or fetch the catalogue to see what is available.",
   "workbench.packages.unknown": "This package is neither installed nor in a fetched catalogue.",
@@ -355,6 +360,12 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
     "Fertige Bausteine für diese App: installieren, aktualisieren und entfernen, jeweils erst mit einer Vorschau. Aus einem Katalog wird nur geladen, wenn du einen Knopf drückst.",
   "workbench.packages.loading": "Lade …",
   "workbench.packages.failed": "Die Pakete ließen sich nicht laden.",
+  "workbench.packages.failed.offline":
+    "Der Server ist gerade nicht erreichbar, vielleicht startet er neu. Die Seite versucht es von selbst wieder.",
+  "workbench.packages.failed.signed-out":
+    "Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.",
+  "workbench.packages.failed.server": "Die Pakete ließen sich nicht laden: {reason}",
+  "workbench.packages.failed.retry": "Erneut versuchen",
   "workbench.packages.pick":
     "Wähle ein Paket in der Liste, oder rufe den Katalog ab, um zu sehen, was es gibt.",
   "workbench.packages.unknown":

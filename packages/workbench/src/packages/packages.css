@@ -389,3 +389,10 @@
   flex-wrap: wrap;
   gap: 4px 16px;
 }
+
+.ba-pk-doc {
+  padding: 12px 16px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+}

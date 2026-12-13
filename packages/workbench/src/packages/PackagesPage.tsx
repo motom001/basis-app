@@ -6,6 +6,7 @@ import {
   EntryList,
   Facts,
   ListEntry,
+  Markdown,
   Notice,
   SectionTitle,
   TabPanel,
@@ -83,6 +84,55 @@ export class PackageRequestError extends Error {
 
 type Plan = InstallPlan | RemovePlan;
 
+/**
+ * Why something could not be loaded, so the notice names it: the server is not reachable (it may be
+ * restarting), the sign-in ran out, or the server answered with an error.
+ */
+export type LoadFailure =
+  | { readonly kind: "offline" }
+  | { readonly kind: "signed-out" }
+  | { readonly kind: "server"; readonly reason: string };
+
+export function loadFailure(e: unknown): LoadFailure {
+  if (e instanceof PackageRequestError) {
+    if (e.status === 401) return { kind: "signed-out" };
+    // A proxy in front of a restarting app answers 502 to 504.
+    if (e.status >= 502 && e.status <= 504) return { kind: "offline" };
+    return { kind: "server", reason: e.message };
+  }
+  return { kind: "offline" };
+}
+
+/** One notice for a failed load, with its reason and a button to try again. */
+function LoadFailed({
+  texts,
+  failure,
+  retry,
+}: {
+  texts: Texts;
+  failure: LoadFailure;
+  retry?: (() => void) | undefined;
+}) {
+  const t = texts.t;
+  const text =
+    failure.kind === "server"
+      ? t("workbench.packages.failed.server", { reason: failure.reason })
+      : t(`workbench.packages.failed.${failure.kind}`);
+  return (
+    <Notice tone="bad">
+      {text}
+      {retry && (
+        <>
+          {" "}
+          <Button small kind="link" onClick={retry}>
+            {t("workbench.packages.failed.retry")}
+          </Button>
+        </>
+      )}
+    </Notice>
+  );
+}
+
 export function usePackages({
   api = "/api/workbench",
   fetcher = (...a) => fetch(...a),
@@ -90,7 +140,7 @@ export function usePackages({
 }: UsePackagesOptions = {}) {
   const base = `${api}/packages`;
   const [answer, setAnswer] = useState<PackagesAnswer | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<LoadFailure | null>(null);
   const [catalogues, setCatalogues] = useState<{
     readonly list: readonly FetchedCatalogue[];
     readonly fetched: string;
@@ -128,14 +178,29 @@ export function usePackages({
   const reload = useCallback(async () => {
     try {
       setAnswer(await call<PackagesAnswer>(""));
-      setFailed(false);
-    } catch {
-      setFailed(true);
+      setFailed(null);
+    } catch (e) {
+      setFailed(loadFailure(e));
     }
   }, [call]);
   useEffect(() => {
     if (visible) void reload();
   }, [reload, visible]);
+  // While the server is not reachable (e.g. restarting), try again now and then and when the window
+  // comes back; a new answer reloads what the open page shows.
+  const offline = visible && failed?.kind === "offline";
+  useEffect(() => {
+    if (!offline) return;
+    const again = () => void reload();
+    const timer = setInterval(again, 10_000);
+    window.addEventListener("focus", again);
+    window.addEventListener("online", again);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", again);
+      window.removeEventListener("online", again);
+    };
+  }, [offline, reload]);
 
   /** Runs one step with a busy marker; its error shows above the page. */
   const step = useCallback(async <T,>(name: string, f: () => Promise<T>): Promise<T | null> => {
@@ -464,7 +529,15 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
           </>
         )}
       </div>
-      {view.failed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>}
+      {view.failed && (
+        <LoadFailed
+          texts={texts}
+          failure={view.failed}
+          retry={() => {
+            void view.reload();
+          }}
+        />
+      )}
       {view.answer && list.length === 0 && (
         <p className="ba-pk__quiet">
           {t(
@@ -667,7 +740,7 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
   const rows = useRows(view, lang);
   const row = rows.find((r) => r.id === id);
   const [item, setItem] = useState<PackageItemAnswer | null>(null);
-  const [itemFailed, setItemFailed] = useState(false);
+  const [itemFailed, setItemFailed] = useState<LoadFailure | null>(null);
   const [readme, setReadme] = useState(false);
   const [older, setOlder] = useState(false);
   const [tab, setTab] = usePackageTab();
@@ -680,8 +753,9 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
   const load = useCallback(async () => {
     try {
       setItem(await call<PackageItemAnswer>(`/item/${encodeURIComponent(id)}`));
-    } catch {
-      setItemFailed(true);
+      setItemFailed(null);
+    } catch (e) {
+      setItemFailed(loadFailure(e));
     }
   }, [call, id]);
   useEffect(() => {
@@ -875,11 +949,16 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
       </Disclosure>
       {readme && (
         <div id={`${ids}-readme`}>
-          <pre className="ba-pk-text">{current.readme}</pre>
+          <Markdown source={current.readme} headingLevel={3} withoutTitle className="ba-pk-doc" />
           {current.changelog && (
             <>
               <h3>{t("workbench.packages.changelog")}</h3>
-              <pre className="ba-pk-text">{current.changelog}</pre>
+              <Markdown
+                source={current.changelog}
+                headingLevel={3}
+                withoutTitle
+                className="ba-pk-doc"
+              />
             </>
           )}
         </div>
@@ -926,7 +1005,18 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
       )}
     </section>
   );
-  const failedNotice = itemFailed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>;
+  // One notice for the page: the list's own failure, else the package's (#254).
+  const failure = view.failed ?? itemFailed;
+  const failedNotice = failure && (
+    <LoadFailed
+      texts={texts}
+      failure={failure}
+      retry={() => {
+        void view.reload();
+        void load();
+      }}
+    />
+  );
 
   // Not installed: one page to decide on installing, without tabs (as in Ablago).
   if (!installed)
@@ -1004,6 +1094,7 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
                 id={id}
                 draft={draft}
                 setDraft={setDraft}
+                quiet={failure !== null}
               />
             )}
             {item && item.data.length > 0 && (
@@ -1264,16 +1355,18 @@ function UsageCard({ view, texts, id }: { view: PackagesView; texts: Texts; id: 
   const lang = texts.language;
   const [days, setDays] = useState(7);
   const [usage, setUsage] = useState<PackageUsage | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<LoadFailure | null>(null);
   const { call } = view;
   useEffect(() => {
     let on = true;
     call<PackageUsage>(`/item/${encodeURIComponent(id)}/usage?days=${days}`).then(
       (u) => {
-        if (on) setUsage(u);
+        if (!on) return;
+        setUsage(u);
+        setFailed(null);
       },
-      () => {
-        if (on) setFailed(true);
+      (e: unknown) => {
+        if (on) setFailed(loadFailure(e));
       },
     );
     return () => {
@@ -1298,7 +1391,7 @@ function UsageCard({ view, texts, id }: { view: PackagesView; texts: Texts; id: 
           ))}
         </select>
       </div>
-      {failed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>}
+      {failed && !view.failed && <LoadFailed texts={texts} failure={failed} />}
       {usage && (
         <>
           {usage.calls === 0 && (
@@ -1528,6 +1621,7 @@ export function PackageSettingsTab({
   instance,
   draft,
   setDraft,
+  quiet = false,
 }: {
   view: PackagesView;
   texts: Texts;
@@ -1536,23 +1630,32 @@ export function PackageSettingsTab({
   instance?: string | undefined;
   draft: Draft | null;
   setDraft: (d: Draft | null) => void;
+  /** The page already shows why loading failed: no second notice. */
+  quiet?: boolean;
 }) {
   const t = texts.t;
   const de = inGerman(texts);
   const ids = useId();
   const [data, setData] = useState<PackageSettings | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<LoadFailure | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const { call } = view;
   useEffect(() => {
-    call<PackageSettings>(settingsPath(id, instance)).then(setData, () => {
-      setFailed(true);
-    });
-  }, [call, id, instance]);
-  if (failed) return <Notice tone="bad">{t("workbench.packages.failed")}</Notice>;
+    call<PackageSettings>(settingsPath(id, instance)).then(
+      (d) => {
+        setData(d);
+        setFailed(null);
+      },
+      (e: unknown) => {
+        setFailed(loadFailure(e));
+      },
+    );
+    // A new answer of the list (e.g. after the server is back) loads the settings again.
+  }, [call, id, instance, view.answer]);
+  if (failed) return quiet || view.failed ? null : <LoadFailed texts={texts} failure={failed} />;
   if (!data) return <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>;
   if (!data.fields.length)
     return (
@@ -2719,17 +2822,32 @@ function HistoryPage({
 }) {
   const t = texts.t;
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<LoadFailure | null>(null);
   const { call } = view;
   useEffect(() => {
-    call<HistoryEntry[]>("/history").then(setEntries, () => {
-      setFailed(true);
-    });
+    call<HistoryEntry[]>("/history").then(
+      (e) => {
+        setEntries(e);
+        setFailed(null);
+      },
+      (e: unknown) => {
+        setFailed(loadFailure(e));
+      },
+    );
   }, [call, view.answer]);
+  const shownFailure = view.failed ?? failed;
   return (
     <>
       {head(t("workbench.packages.page.history"), <p>{t("workbench.packages.history-lead")}</p>)}
-      {failed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>}
+      {shownFailure && (
+        <LoadFailed
+          texts={texts}
+          failure={shownFailure}
+          retry={() => {
+            void view.reload();
+          }}
+        />
+      )}
       {entries && entries.length === 0 && (
         <p className="ba-pk__quiet">{t("workbench.packages.history-none")}</p>
       )}
