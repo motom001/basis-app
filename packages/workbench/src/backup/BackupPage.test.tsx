@@ -299,6 +299,35 @@ describe("backup page", () => {
     expect(await within(section).findByText(/has been restored/u)).toBeTruthy();
   });
 
+  it("uploads a downloaded backup back into the list (#204)", async () => {
+    const calls: string[] = [];
+    render(
+      <BackupPage texts={createTexts("de")} every={0} fetcher={demoBackupFetcher({ calls })} />,
+    );
+    const section = (await screen.findByRole("heading", { name: "Jetzt sichern" })).closest(
+      "section",
+    )!;
+    expect(within(section).getByRole("button", { name: "Sicherung hochladen …" })).toBeTruthy();
+    const picker = within(section).getByLabelText<HTMLInputElement>("Sicherung hochladen …");
+    const pick = async (file: File) => {
+      await act(async () => {
+        fireEvent.change(picker, { target: { files: [file] } });
+      });
+    };
+    await pick(new File(["x"], "notes.txt"));
+    expect(await within(section).findByText(/auf .backup endet/u)).toBeTruthy();
+    await pick(new File(["abc"], "2026-11-01_0200-automatic.backup"));
+    expect(
+      await within(section).findByText(/2026-11-01_0200-automatic steht jetzt in der Liste/u),
+    ).toBeTruthy();
+    expect(calls).toContain("PUT /api/backup/upload/2026-11-01_0200-automatic.backup");
+    expect(screen.getAllByRole("checkbox", { name: /^Sicherung vom|^Select backup/u }).length).toBe(
+      DEMO_BACKUP.list.length + 1,
+    );
+    await pick(new File(["abc"], "2026-11-01_0200-automatic.backup"));
+    expect(await within(section).findByText(/schon im Ordner/u)).toBeTruthy();
+  });
+
   it("says when it cannot load", async () => {
     render(
       <BackupPage texts={createTexts("en")} every={0} fetcher={async () => answer({}, 500)} />,

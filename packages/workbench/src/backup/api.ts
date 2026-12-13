@@ -5,6 +5,7 @@
  */
 import type {
   BackupAnswer,
+  BackupEntry,
   BackupPlan,
   BackupRun,
   Comparison,
@@ -47,6 +48,8 @@ export interface BackupApi {
     input: { confirmed: boolean; backupFirst: boolean; key?: string },
   ): Promise<RestoreRun>;
   restoreRun(): Promise<RestoreRun | null>;
+  /** Puts a downloaded `.backup` file back into the backup folder (#204). */
+  upload(file: Blob, name: string): Promise<BackupEntry>;
 }
 
 export function backupApi(
@@ -57,15 +60,18 @@ export function backupApi(
   const base = prefix.replace(/\/$/u, "");
   const at = (name: string, what: string) => `${base}/${encodeURIComponent(name)}/${what}`;
   const call = async <T>(path: string, method = "GET", body?: unknown): Promise<T> => {
+    const file = body instanceof Blob;
     const response = await fetcher(path, {
       method,
       credentials: "same-origin",
       headers: {
         accept: "application/json",
         "accept-language": language,
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
+        ...(body === undefined
+          ? {}
+          : { "content-type": file ? "application/octet-stream" : "application/json" }),
       },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(body === undefined ? {} : { body: file ? body : JSON.stringify(body) }),
     });
     const data: unknown = await response.json().catch(() => null);
     if (!response.ok) {
@@ -94,5 +100,7 @@ export function backupApi(
     compare: (name, key) => call<Comparison>(at(name, "compare"), "POST", key ? { key } : {}),
     restore: (name, input) => call<RestoreRun>(at(name, "restore"), "POST", input),
     restoreRun: () => call<RestoreRun | null>(`${base}/restore`),
+    upload: (file, name) =>
+      call<BackupEntry>(`${base}/upload/${encodeURIComponent(name)}`, "PUT", file),
   };
 }

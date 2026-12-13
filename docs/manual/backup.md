@@ -31,6 +31,10 @@ The list shows all backups in the folder. Each one can be **downloaded** (the en
 
 Every download, check, deletion and change is recorded in the app's log (who, when, which backup – never contents).
 
+### Uploading a downloaded backup
+
+**Upload a backup …** next to "Back up now" takes a `.backup` file you downloaded earlier back into the list, for example on a new machine or after a broken disk. It shows as "only the file" until the key fits; then restore it like any other backup. If it was made with another key, the restore asks for the key from the emergency sheet of that time.
+
 ### Checking a downloaded copy
 
 | System               | Command                                                             |
@@ -96,10 +100,14 @@ Afterwards download a new emergency sheet: the restore brought back the record o
 
 Restoring needs **no internet access**. Keep in a safe place: the backup file (`.backup`), the key (key file or emergency sheet), the app's image or installation in the same or a newer version, and your configuration.
 
-1. Install the app anew and copy the backup file into the backup folder (the `.json` next to it, if you have it; it is not needed).
+1. Install the app anew and bring the backup file into the backup folder: **Upload a backup …** on the Workbench page "Backup", or copy it there by hand (the `.json` next to it, if you have it; it is not needed). An upload never overwrites a backup of the same name, must be a backup file of this format and keeps the minimum storage space free; an aborted upload leaves nothing behind.
 2. In the app's setup choose restoring from a backup and enter the key from the emergency sheet (spaces don't count); it is checked as described above and put in place as this installation's key. Without a `.json`, the app reads versions and counts from the backup itself once the key fits.
 3. Restore. Then sign in with the credentials from the time of the backup.
 
 ## Not provided for
 
 Getting single files back from a backup directly isn't possible; restore it on a second, temporary installation instead. Copying backups off site through a package (WebDAV target) comes later.
+
+## For app developers
+
+`@basis-app/server/backup` holds the backup alone (`Backups`, `backupRoutes`, `folderSource`, `sqliteSource`, `fromNode`, `toNode` …) and needs nothing but Node.js, so an app can ship it without accounts and passkeys. The page for it is `BackupPage` in `@basis-app/workbench`.

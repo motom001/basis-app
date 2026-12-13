@@ -74,6 +74,11 @@ export const backupEn = {
     "A short name, e.g. “Before removing old invoices” – shown in the list, when restoring and in the log.",
   "workbench.backup.now.start": "Back up now",
   "workbench.backup.now.no-key": "Only possible once there is a key.",
+  "workbench.backup.upload.start": "Upload a backup …",
+  "workbench.backup.upload.help":
+    "Puts a .backup file you downloaded earlier back into the list, e.g. on a new machine.",
+  "workbench.backup.upload.done":
+    "{name} is in the list now. Restore it like any other backup; if it was made with another key, the restore asks for the key from its emergency sheet.",
   "workbench.backup.now.progress":
     "{size}{of} · since {time}. You can leave the page; the app stays usable.",
   "workbench.backup.now.of": " of about {size}",
@@ -329,6 +334,11 @@ export const backupDe: Record<keyof typeof backupEn, string> = {
     "Ein kurzer Name, z. B. „Vor dem Entfernen alter Rechnungen“ – steht in der Liste, beim Zurückholen und im Protokoll.",
   "workbench.backup.now.start": "Jetzt sichern",
   "workbench.backup.now.no-key": "Erst möglich, wenn es einen Schlüssel gibt.",
+  "workbench.backup.upload.start": "Sicherung hochladen …",
+  "workbench.backup.upload.help":
+    "Holt eine früher heruntergeladene .backup-Datei zurück in die Liste, etwa auf einem neuen Gerät.",
+  "workbench.backup.upload.done":
+    "{name} steht jetzt in der Liste. Spiel sie zurück wie jede andere Sicherung; wurde sie mit einem anderen Schlüssel gemacht, fragt die Wiederherstellung nach dem Schlüssel von ihrem Notfallblatt.",
   "workbench.backup.now.progress":
     "{size}{of} · seit {time}. Du kannst die Seite verlassen; die App bleibt nutzbar.",
   "workbench.backup.now.of": " von etwa {size}",
