@@ -145,6 +145,16 @@ describe("catalogue website", () => {
     (k.packages[0] as { icon?: string }).icon = "house";
     const tile = String(buildWebsite({ catalogue: k, title: "D", app: "D" }).get("index.html"));
     expect(tile).toContain('<span class="icon svg" aria-hidden="true"><svg');
+    // Or from the website's own list, for packages whose manifest names none.
+    const listed = String(
+      buildWebsite({
+        catalogue: catalogue(),
+        title: "D",
+        app: "D",
+        icons: { garden: "tree-pine" },
+      }).get("package/garden/index.html"),
+    );
+    expect(listed).toContain('<span class="icon large svg" aria-hidden="true"><svg');
   });
 
   it("ships the browser files next to the package", () => {

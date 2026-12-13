@@ -60,7 +60,8 @@ export interface RegistryConfig {
   anchors: Anchor[];
   /**
    * Catalogue website: its title, the app's name, the rules, the path in the app that installs, the app's website
-   * and manual, its logo (SVG file, relative to registry.yaml) and the names of the app's own content kinds.
+   * and manual, its logo (SVG file, relative to registry.yaml), the names of the app's own content kinds and
+   * icons for packages whose manifest names none.
    */
   website: {
     title: string;
@@ -71,6 +72,8 @@ export interface RegistryConfig {
     manual?: string;
     logo?: string;
     kinds?: Record<string, { en: string; de: string }>;
+    /** Icon (Lucide name) per package id, for packages whose manifest names none. */
+    icons?: Record<string, string>;
   };
   /** Events and rights of the app for package code (`code` in registry.yaml: events and rights, key → name). */
   runner: RunnerApp;
@@ -134,6 +137,15 @@ export function readConfig(dir: string): RegistryConfig {
                     const n = v as Record<string, unknown>;
                     return [k, { en: String(n.en ?? k), de: String(n.de ?? n.en ?? k) }];
                   }),
+              ),
+            }
+          : {}),
+        ...(w.icons && typeof w.icons === "object"
+          ? {
+              icons: Object.fromEntries(
+                Object.entries(w.icons as Record<string, unknown>)
+                  .filter(([, v]) => typeof v === "string")
+                  .map(([k, v]) => [k, v as string]),
               ),
             }
           : {}),
@@ -339,6 +351,7 @@ export function main(argv: readonly string[], io: Io): number {
             ? { logo: readFileSync(at(config.website.logo), "utf8") }
             : {}),
           ...(config.website.kinds ? { kinds: config.website.kinds } : {}),
+          ...(config.website.icons ? { icons: config.website.icons } : {}),
           manifests: manifestViews(at(config.packages)),
           categories: config.categories,
         });

@@ -72,6 +72,8 @@ export interface WebsiteOptions {
   logo?: string;
   /** Names of the app's own content kinds. */
   kinds?: Record<string, Texts>;
+  /** Icon (Lucide name in `site/icons/`) per package id, for packages whose catalogue entry names none. */
+  icons?: Record<string, string>;
   /** What the manifests say beyond the catalogue (tools, settings), per package id. */
   manifests?: Record<string, ManifestView>;
   /** Extra section of a package page per content kind (HTML, already escaped). */
@@ -398,7 +400,15 @@ export function buildWebsite(o: WebsiteOptions): Map<string, string | Uint8Array
     o.catalogue instanceof Uint8Array
       ? JSON.parse(Buffer.from(o.catalogue).toString("utf8"))
       : o.catalogue;
-  const k = readCatalogue(json);
+  const read = readCatalogue(json);
+  const extra = o.icons ?? {};
+  const k: Catalogue = {
+    ...read,
+    packages: read.packages.map((p): CataloguePackage => {
+      const named = extra[p.id];
+      return p.icon || !named ? p : { ...p, icon: named };
+    }),
+  };
   const assets = siteAssets();
   const browser = new Map(
     ["style.css", "site.js", "bundle.js"].map((f) => [f, readFileSync(join(assets, f), "utf8")]),
