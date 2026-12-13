@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](0003-rights-from-rules.de.md)
 
-- **Status:** accepted (mockup in the showcase, Workbench → Settings → Rules (mockup))
+- **Status:** accepted; step 1 is built (Workbench → Settings → Read rules)
 - **Date:** 2026-12-13
 - **Builds on:** #197 (rights per connected app), #198 (rights matrix page)
 
@@ -59,7 +59,7 @@ The matrix page (#198) becomes the overview of the result: each tool shows +R (g
 - The engine (`evaluate`, types, validation) is pure TypeScript without dependencies and goes into a new package **`@basis-app/rules`**, so Ablago and CustosHome share it, in the browser and on the server. Ablago can move its folder-type rules onto it later (rights C, R, U, D, P; conditions role, person, field of the folder …).
 - `@basis-app/server` keeps the rule sets per system in the `Store` (`rules:<system>`, with a format version), applies them in `authorize` and `tools/list`, logs every change, and needs a fresh sign-in to save a rule set that grants more.
 - `@basis-app/workbench` brings the page parts (standard, rule editor, test run) and puts them under the matrix.
-- The mockup in the showcase (`examples/showcase/src/app/rules/`) already holds a first version of the engine with tests; it moves into the package once this ADR is accepted.
+- Step 1: the engine is in `packages/rules`, the server part in `Rights.setReadRules` / `mayRead` with the route `PUT /api/rights/rules/<system>`, the page is `ReadRulesPage` (area `read-rules`).
 
 ## Consequences
 

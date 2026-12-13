@@ -133,3 +133,383 @@
 .ba-rights__cell--changed {
   box-shadow: inset 3px 0 0 var(--ba-highlight);
 }
+
+/* The read rules (ADR 0003): overview as a tree, rule cards, test run. */
+.ba-read-rules__lead {
+  margin: 0 0 12px;
+  color: var(--ba-muted);
+  max-width: 48rem;
+}
+
+.ba-read-rules__hint {
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+}
+
+.ba-read-rules__error {
+  color: var(--ba-bad);
+  margin: 4px 0;
+}
+
+.ba-read-rules__scroll {
+  overflow: auto;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-read-rules__matrix,
+.ba-read-rules__trace {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.ba-read-rules__matrix th,
+.ba-read-rules__matrix td,
+.ba-read-rules__trace th,
+.ba-read-rules__trace td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ba-line);
+  text-align: left;
+  vertical-align: top;
+  font-weight: normal;
+}
+
+.ba-read-rules__matrix thead th,
+.ba-read-rules__trace thead th {
+  background: var(--ba-sunken);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ba-muted);
+}
+
+.ba-read-rules__matrix thead th {
+  min-width: 9rem;
+  text-transform: none;
+  font-size: 0.9rem;
+  color: inherit;
+}
+
+.ba-read-rules__app {
+  display: block;
+  font-weight: 600;
+}
+
+.ba-read-rules__note {
+  display: block;
+  font-weight: normal;
+  font-size: 0.8rem;
+  color: var(--ba-muted);
+}
+
+.ba-read-rules__system th,
+.ba-read-rules__system td {
+  background: var(--ba-sunken);
+}
+
+.ba-read-rules__system th {
+  font-weight: 600;
+}
+
+.ba-read-rules__cell,
+.ba-read-rules__mark {
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: var(--ba-radius);
+  padding: 2px 10px;
+  cursor: pointer;
+}
+
+.ba-read-rules__cell--yes,
+.ba-read-rules__mark--grant {
+  color: var(--ba-good);
+  background: var(--ba-good-soft);
+}
+
+.ba-read-rules__cell--no,
+.ba-read-rules__mark--deny {
+  color: var(--ba-bad);
+  background: var(--ba-bad-soft);
+}
+
+.ba-read-rules__mark--keep {
+  color: var(--ba-muted);
+  background: var(--ba-sunken);
+  border-color: var(--ba-line);
+}
+
+.ba-read-rules__cell:hover,
+.ba-read-rules__cell:focus-visible,
+.ba-read-rules__mark:hover,
+.ba-read-rules__mark:focus-visible {
+  border-color: currentColor;
+}
+
+.ba-read-rules__matrix {
+  table-layout: fixed;
+}
+
+.ba-read-rules__col-where {
+  width: 18rem;
+}
+
+.ba-read-rules__col-app {
+  width: 10rem;
+}
+
+.ba-read-rules__matrix td,
+.ba-read-rules__matrix thead th:not(:first-child) {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.ba-read-rules__matrix tbody th {
+  vertical-align: middle;
+}
+
+.ba-read-rules__cell {
+  min-width: 3.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ba-read-rules__group th {
+  font-weight: 600;
+}
+
+.ba-read-rules__fold {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ba-read-rules__fold > span {
+  display: inline-block;
+  width: 1rem;
+  color: var(--ba-muted);
+}
+
+.ba-read-rules__leaf {
+  padding-left: 1rem;
+}
+
+.ba-read-rules__sums {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.ba-read-rules__sum {
+  display: inline-block;
+  font-weight: 600;
+  border-radius: var(--ba-radius);
+  padding: 2px 8px;
+  border: 1px dashed currentColor;
+}
+
+.ba-read-rules__sum small {
+  font-weight: normal;
+}
+
+.ba-read-rules__sum--yes {
+  color: var(--ba-good);
+}
+
+.ba-read-rules__sum--no {
+  color: var(--ba-bad);
+}
+
+.ba-read-rules__keep {
+  color: var(--ba-muted);
+}
+
+.ba-read-rules__systems {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 12px;
+}
+
+.ba-read-rules__systems > span {
+  font-weight: 600;
+}
+
+.ba-read-rules__systems button {
+  font: inherit;
+  padding: 4px 12px;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 999px;
+  background: var(--ba-surface);
+  color: inherit;
+  cursor: pointer;
+}
+
+.ba-read-rules__systems button[aria-pressed="true"] {
+  background: var(--ba-accent-soft);
+  border-color: var(--ba-accent);
+  font-weight: 600;
+}
+
+.ba-read-rules__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 8px 0;
+}
+
+.ba-read-rules__list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.ba-read-rules__list > li {
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  padding: 8px 12px;
+  background: var(--ba-surface);
+}
+
+.ba-read-rules__list > li.ba-read-rules__rule--open {
+  border-color: var(--ba-accent);
+}
+
+.ba-read-rules__rule-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ba-read-rules__rule-number {
+  color: var(--ba-muted);
+  min-width: 1.5rem;
+}
+
+.ba-read-rules__rule-title {
+  flex: 1;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.ba-read-rules__rule-summary {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--ba-muted);
+}
+
+.ba-read-rules__label {
+  margin: 12px 0 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ba-muted);
+}
+
+.ba-read-rules__field {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.ba-read-rules__field > span {
+  font-weight: 600;
+}
+
+.ba-read-rules input[type="text"],
+.ba-read-rules select {
+  font: inherit;
+  color: inherit;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line-strong);
+  border-radius: var(--ba-radius);
+  padding: 6px 8px;
+  max-width: 100%;
+}
+
+.ba-read-rules__condition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  margin: 4px 0;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-sunken);
+}
+
+.ba-read-rules__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ba-read-rules__pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 12px;
+}
+
+.ba-read-rules__checks {
+  margin: 4px 0 0;
+  padding-left: 1rem;
+  color: var(--ba-muted);
+  font-size: 0.85rem;
+}
+
+.ba-read-rules__step--yes > * {
+  background: var(--ba-accent-soft);
+}
+
+.ba-read-rules__step--skipped > * {
+  color: var(--ba-muted);
+}
+
+.ba-read-rules__result {
+  margin: 16px 0 8px;
+}
+
+.ba-read-rules__system th a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--ba-line-strong);
+  text-underline-offset: 3px;
+}
+
+.ba-read-rules__system th a:hover,
+.ba-read-rules__system th a:focus-visible {
+  color: var(--ba-accent);
+  text-decoration-color: currentColor;
+}
+
+.ba-read-rules__cell--open {
+  opacity: 0.6;
+}
+
+.ba-read-rules__list > li.ba-read-rules__rule--bad {
+  border-color: var(--ba-bad);
+}
+
+.ba-read-rules__systems button:focus-visible,
+.ba-read-rules__fold:focus-visible,
+.ba-read-rules__rule-title:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
+}

@@ -200,6 +200,83 @@ describe("rights per connection and group", () => {
     ).rejects.toThrow();
   });
 
+  describe("read rules (ADR 0003)", () => {
+    const DOCKER = {
+      standard: { R: false },
+      rules: [
+        {
+          id: "r1",
+          name: "Containers for all",
+          when: [{ kind: "tool", value: "docker.containers" }],
+          does: { R: "grant" },
+        },
+        {
+          id: "r2",
+          name: "Logs only for g1",
+          when: [
+            { kind: "tool", value: "docker.containers.logs" },
+            { kind: "app", value: "g1", not: true },
+          ],
+          does: { R: "deny" },
+          stop: true,
+        },
+      ],
+    };
+
+    it("does not gate a system without a rule set", async () => {
+      expect(await rights.readRules("docker")).toBeNull();
+      expect(await decide(lea, "docker.images.list", via("g1"))).toBe("allow");
+    });
+
+    it("hides what a connection may not read and lets the levels decide the rest", async () => {
+      await rights.setReadRules(fresh, "docker", DOCKER, ["g1", "g2"]);
+      expect(await decide(lea, "docker.containers.list", via("g2"))).toBe("allow");
+      expect(await decide(lea, "docker.containers.logs", via("g2"))).toBe("deny");
+      expect(await decide(lea, "docker.containers.logs", via("g1"))).toBe("allow");
+      expect(await decide(lea, "docker.images.list", via("g1"))).toBe("deny");
+      // R lets the tool be seen; writing still needs its level (read for new connections here).
+      expect(await decide(lea, "docker.containers.restart", via("g1"))).toBe("deny");
+      // Other systems and the browser are not touched.
+      expect(await decide(lea, "omada.clients.list", via("g2"))).toBe("allow");
+      expect(await decide(lea, "docker.images.list", null)).toBe("allow");
+    });
+
+    it("asks for a fresh sign-in only when a set lets an app read more, and logs every change", async () => {
+      await rights.setReadRules(admin, "docker", { standard: { R: false }, rules: [] }, ["g1"]);
+      await expect(rights.setReadRules(admin, "docker", DOCKER, ["g1"])).rejects.toBeInstanceOf(
+        NotFresh,
+      );
+      await rights.setReadRules(fresh, "docker", DOCKER, ["g1"]);
+      await rights.setReadRules(admin, "docker", { ...DOCKER, rules: [] }, ["g1"]);
+      expect(await rights.allReadRules(admin)).toEqual({
+        docker: { standard: { R: false }, rules: [] },
+        omada: null,
+      });
+      await expect(rights.setReadRules(admin, "docker", null, ["g1"])).rejects.toBeInstanceOf(
+        NotFresh,
+      );
+      await rights.setReadRules(fresh, "docker", null, ["g1"]);
+      expect(await rights.readRules("docker")).toBeNull();
+      const entries = (await log.read(ada, { limit: 50 })).filter(
+        (e) => e.action === "rights.rules",
+      );
+      expect(entries).toHaveLength(4);
+    });
+
+    it("refuses unknown systems, groups instead of systems, bad sets and non-admins", async () => {
+      await expect(rights.setReadRules(fresh, "nas", DOCKER, [])).rejects.toBeInstanceOf(Refused);
+      await expect(
+        rights.setReadRules(fresh, "docker.containers", DOCKER, []),
+      ).rejects.toBeInstanceOf(Refused);
+      await expect(
+        rights.setReadRules(fresh, "docker", { standard: {}, rules: [] }, []),
+      ).rejects.toBeInstanceOf(Refused);
+      await expect(
+        rights.setReadRules({ account: lea, via: "session", viaId: "s2" }, "docker", null, []),
+      ).rejects.toThrow();
+    });
+  });
+
   describe("routes", () => {
     const oauth = {
       connections: async () => [
@@ -248,6 +325,28 @@ describe("rights per connection and group", () => {
         columns: unknown[];
       };
       expect(people.columns).toHaveLength(6);
+    });
+
+    it("serves the read rules and saves them per system", async () => {
+      actor = fresh;
+      const rules = { standard: { R: true }, rules: [] };
+      const save = (system: string, body: unknown) =>
+        rightsRoutes({ rights, oauth, store, authenticate: async () => actor })(
+          new Request(`http://custos.example/api/rights/rules/${system}`, {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          }),
+        );
+      expect((await save("docker", { rules }))!.status).toBe(204);
+      const body = (await (await handle())!.json()) as { rules: Record<string, unknown> };
+      expect(body.rules).toEqual({ docker: rules, omada: null });
+      expect((await save("docker", {}))!.status).toBe(400);
+      expect((await save("nas", { rules }))!.status).toBe(404);
+      actor = admin;
+      const notFresh = (await save("omada", { rules: { standard: { R: false }, rules: [] } }))!;
+      expect(notFresh.status).toBe(204);
+      expect((await save("omada", { rules: null }))!.status).toBe(403);
     });
 
     it("changes cells, asks for a fresh sign-in to let an app write, refuses non-admins", async () => {

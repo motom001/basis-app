@@ -32,6 +32,7 @@ import {
   demoBackupFetcher,
   DEMO_INSTALLED,
   DEMO_RIGHTS,
+  demoReadRules,
   DEMO_SERVICES,
   demoPackagesFetcher,
   demoUsersHandler,
@@ -41,6 +42,7 @@ import { SHOWCASE_TEXTS } from "../app/texts.js";
 import { showcaseTours } from "../app/tours.js";
 import { createRooms } from "./rooms.js";
 import { SYSTEM_PACKAGES } from "../app/rules/packages.js";
+import type { RightsAnswer } from "@basis-app/workbench";
 
 /** What the build tells about itself (`vite.config.ts`). */
 export interface ShowcaseBuild {
@@ -160,6 +162,9 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     actor,
     clock: () => clock().getTime(),
   });
+  type Rules = NonNullable<RightsAnswer["rules"]>;
+  let readRules: Rules | null = null;
+  const german = async (request: Request) => (await workbench.language(request)).startsWith("de");
   const demoPackages = demoPackagesFetcher();
   // Docker, Home Assistant and Omada as installed packages, so the rules mockup can link its systems.
   const packages: typeof fetch = async (input, init) => {
@@ -303,7 +308,16 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     if (path === "/api/workbench/services") return json(DEMO_SERVICES);
     // Made-up rights; a change is accepted but not kept (there is no server behind the showcase).
     if (path === "/api/rights")
-      return request.method === "PUT" ? new Response(null, { status: 204 }) : json(DEMO_RIGHTS);
+      return request.method === "PUT"
+        ? new Response(null, { status: 204 })
+        : json({ ...DEMO_RIGHTS, rules: readRules ?? demoReadRules(await german(request)) });
+    // Read rules (ADR 0003): kept in memory until the page is loaded again.
+    if (path.startsWith("/api/rights/rules/") && request.method === "PUT") {
+      const system = decodeURIComponent(path.slice("/api/rights/rules/".length));
+      const body = (await request.json()) as { rules: Rules[string] };
+      readRules = { ...(readRules ?? demoReadRules(await german(request))), [system]: body.rules };
+      return new Response(null, { status: 204 });
+    }
     if (path === "/api/backup" || path.startsWith("/api/backup/"))
       return backupRoutes(request.url, {
         method: request.method,

@@ -7,6 +7,7 @@ import {
   DESIGNS_AREA,
   LANGUAGES_AREA,
   REGION_AREA,
+  READ_RULES_AREA,
   RIGHTS_AREA,
   TIPS_AREA,
   TOURS_AREA,
@@ -30,8 +31,7 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   USERS_AREA,
   REGION_AREA,
   RIGHTS_AREA,
-  // Mockup of ADR 0003: rights of connected apps from rules, with a test run.
-  { path: "rules", group: "settings" },
+  READ_RULES_AREA,
   // Hidden at the showcase's level "household", to show "… areas hidden" in the navigation.
   { ...LANGUAGES_AREA, from: "business" },
   { ...DESIGNS_AREA, from: "business" },

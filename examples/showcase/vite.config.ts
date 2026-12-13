@@ -16,6 +16,7 @@ const version = (name: string) =>
 // The components of this build, for "Versions" (the same list an app keeps as CSV in its image).
 const components = [
   ["@basis-app/ui", 1],
+  ["@basis-app/rules", 1],
   ["@basis-app/workbench", 1],
   ["@basis-app/packages", 1],
   ["react", 1],
@@ -42,6 +43,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@basis-app\/ui$/u, replacement: at("../../packages/ui/src/index.ts") },
+      { find: /^@basis-app\/rules$/u, replacement: at("../../packages/rules/src/index.ts") },
       {
         find: /^@basis-app\/workbench$/u,
         replacement: at("../../packages/workbench/src/index.ts"),

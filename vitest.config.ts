@@ -14,6 +14,21 @@ export default defineConfig({
       },
       {
         test: {
+          name: "rules",
+          globals: true,
+          environment: "node",
+          include: ["packages/rules/src/**/*.test.ts"],
+        },
+      },
+      {
+        resolve: {
+          alias: {
+            "@basis-app/rules": fileURLToPath(
+              new URL("packages/rules/src/index.ts", import.meta.url),
+            ),
+          },
+        },
+        test: {
           name: "server",
           globals: true,
           environment: "node",
@@ -33,6 +48,9 @@ export default defineConfig({
         resolve: {
           alias: {
             "@basis-app/ui": fileURLToPath(new URL("packages/ui/src/index.ts", import.meta.url)),
+            "@basis-app/rules": fileURLToPath(
+              new URL("packages/rules/src/index.ts", import.meta.url),
+            ),
             "@basis-app/packages/registry": fileURLToPath(
               new URL("packages/packages/src/registry/index.ts", import.meta.url),
             ),
@@ -50,6 +68,9 @@ export default defineConfig({
           alias: {
             "@basis-app/server": fileURLToPath(
               new URL("./packages/server/src/index.ts", import.meta.url),
+            ),
+            "@basis-app/rules": fileURLToPath(
+              new URL("packages/rules/src/index.ts", import.meta.url),
             ),
           },
         },

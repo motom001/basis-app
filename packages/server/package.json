@@ -33,6 +33,7 @@
     "@node-rs/argon2": "^2.2.2"
   },
   "dependencies": {
+    "@basis-app/rules": "^0.0.0",
     "@basis-app/ui": "^0.6.0",
     "@modelcontextprotocol/server": "^2.5.0",
     "@simplewebauthn/server": "^14.2.0",
