@@ -14,6 +14,7 @@ import { PASSKEY_NAME_MAX, PasskeyRefused, type PasskeyView, type Passkeys } fro
 import { PASSKEY_SCRIPT } from "./script.js";
 import { type Locale, type TextKey, text } from "./texts.js";
 import { signInHeaders } from "../http/sign-in.js";
+import { normalBase, withinBase } from "../pages/respond.js";
 
 /**
  * Routes and pages of passkeys (#44). Add them to `chain(…)` next to `pageRoutes`.
@@ -56,6 +57,8 @@ export interface PasskeyRoutesOptions {
   site: string;
   /** Path prefix of the JSON routes, default `/api/passkeys`. */
   prefix?: string;
+  /** The path the sign-in pages are served under (#160), as `PageOptions.base`; default none. */
+  base?: string;
   /** Where to go after sign-in when nothing else was asked for. Default `/`. */
   home?: string;
 }
@@ -156,6 +159,7 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
   const { passkeys, flow, sessions, site } = options;
   const prefix = (options.prefix ?? "/api/passkeys").replace(/\/+$/u, "");
   const home = options.home ?? "/";
+  const b = normalBase(options.base);
   const t = (locale: Locale, key: TextKey, values: Record<string, string | number> = {}) =>
     text(locale, key, { app: site, ...values });
   const localeOf = (req: Request, account?: Account | null): Locale =>
@@ -198,9 +202,9 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
     data-msg-exists="${t(locale, "error.exists")}" data-msg-address="${t(locale, "error.address")}"
     data-msg-unsupported="${t(locale, "error.unsupported")}"`;
   const status = html`<p data-passkey-status hidden></p>`;
-  const script = html`<script src="${PASSKEY_SCRIPT_PATH}" defer></script>`;
+  const script = html`<script src="${b}${PASSKEY_SCRIPT_PATH}" defer></script>`;
   const show = (status: number, locale: Locale, title: TextKey, body: Safe) =>
-    page(status, layout(locale, t(locale, title), site, html`${body}${script}`));
+    page(status, layout(locale, t(locale, title), site, html`${body}${script}`, { base: b }));
 
   const signInPage = (locale: Locale, next: string) =>
     show(
@@ -211,7 +215,7 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
         <p class="bas-muted">${t(locale, "signin.lead")}</p>
         <form
           method="post"
-          action="/signin/passkey"
+          action="${b}/signin/passkey"
           data-passkey="signin"
           data-options="${prefix}/signin/options"
           data-verify="${prefix}/signin"
@@ -222,7 +226,9 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
           <div class="ba-button-row">${button(t(locale, "signin.button"), "primary")}</div>
         </form>
         <p>
-          <a href="/signin?next=${encodeURIComponent(next)}">${t(locale, "signin.or-password")}</a>
+          <a href="${b}/signin?next=${encodeURIComponent(next)}"
+            >${t(locale, "signin.or-password")}</a
+          >
         </p>`,
     );
 
@@ -235,7 +241,7 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
         <p class="bas-muted">${t(locale, "second.lead")}</p>
         <form
           method="post"
-          action="/signin/passkey/second"
+          action="${b}/signin/passkey/second"
           data-passkey="second-step"
           data-options="${prefix}/second-step/options"
           data-verify="${prefix}/second-step"
@@ -247,7 +253,9 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
           <div class="ba-button-row">${button(t(locale, "second.button"), "primary")}</div>
         </form>
         <p>
-          <a href="/signin?next=${encodeURIComponent(next)}">${t(locale, "signin.or-password")}</a>
+          <a href="${b}/signin?next=${encodeURIComponent(next)}"
+            >${t(locale, "signin.or-password")}</a
+          >
         </p>`,
     );
 
@@ -260,7 +268,7 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
         <p class="bas-muted">${t(locale, "fresh.lead")}</p>
         <form
           method="post"
-          action="/signin/passkey/fresh"
+          action="${b}/signin/passkey/fresh"
           data-passkey="fresh"
           data-options="${prefix}/fresh/options"
           data-verify="${prefix}/fresh"
@@ -271,7 +279,7 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
           <div class="ba-button-row">${button(t(locale, "fresh.button"), "primary")}</div>
         </form>
         <p>
-          <a href="/signin/fresh?next=${encodeURIComponent(next)}"
+          <a href="${b}/signin/fresh?next=${encodeURIComponent(next)}"
             >${t(locale, "fresh.or-password")}</a
           >
         </p>`,
@@ -322,7 +330,7 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
                                   : t(locale, "account.not-fitting-https", { old: p.rpId }),
                               )
                         }
-                        <form method="post" action="/account/passkeys">
+                        <form method="post" action="${b}/account/passkeys">
                           <input type="hidden" name="id" value="${p.id}" />
                           <label class="bas-field"
                             >${t(locale, "account.name")}<input
@@ -344,7 +352,7 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
           rp
             ? html`<form
                 method="post"
-                action="/account/passkeys"
+                action="${b}/account/passkeys"
                 data-passkey="register"
                 data-options="${prefix}/register/options"
                 data-verify="${prefix}/register"
@@ -490,8 +498,11 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
 
   return async (req, info) => {
     const url = new URL(req.url);
-    const path = url.pathname;
+    const full = url.pathname;
     const method = req.method;
+    if (full === prefix || full.startsWith(`${prefix}/`)) return api(req, info, full, method);
+    const path = withinBase(full, b);
+    if (path === null) return null;
     if (path === PASSKEY_SCRIPT_PATH && method === "GET")
       return new Response(PASSKEY_SCRIPT, {
         headers: {
@@ -500,7 +511,6 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
           "X-Content-Type-Options": "nosniff",
         },
       });
-    if (path === prefix || path.startsWith(`${prefix}/`)) return api(req, info, path, method);
 
     const pages = [
       "/signin/passkey",
@@ -530,16 +540,16 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
       const form = method === "POST" ? await readForm(req) : new URLSearchParams();
       const pending = form.get("pending") ?? "";
       const next = localPath(form.get("next"), home);
-      if (!pending) return redirect(`/signin?next=${encodeURIComponent(next)}`);
+      if (!pending) return redirect(`${b}/signin?next=${encodeURIComponent(next)}`);
       return secondPage(locale, pending, next);
     }
     if (path === "/signin/passkey/fresh") {
       const next = localPath(url.searchParams.get("next"), home);
-      if (!me) return redirect(`/signin?next=${encodeURIComponent(next)}`);
+      if (!me) return redirect(`${b}/signin?next=${encodeURIComponent(next)}`);
       return freshPage(locale, next);
     }
     // /account/passkeys
-    if (!me) return redirect(`/signin?next=${encodeURIComponent(path)}`);
+    if (!me) return redirect(`${b}/signin?next=${encodeURIComponent(b + path)}`);
     if (method === "GET") return accountPage(locale, me, info);
     const form = await readForm(req);
     const id = form.get("id") ?? "";

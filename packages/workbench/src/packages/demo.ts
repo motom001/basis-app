@@ -11,6 +11,7 @@ import type {
   PackageItemAnswer,
   PackageUsage,
   TestResult,
+  PackageSettings,
   PackagesAnswer,
   RemovePlan,
   RunResult,
@@ -58,6 +59,55 @@ export const DEMO_INSTALLED: readonly InstalledPackage[] = [
       rights: ["notices.write"],
       network: ["https://weather.demo.invalid/api/"],
       addresses: [],
+      settings: [
+        {
+          key: "place",
+          name: "Place",
+          nameDe: "Ort",
+          type: "text",
+          required: true,
+          help: "Town or postcode of the house.",
+          helpDe: "Ort oder Postleitzahl des Hauses.",
+          example: "Musterstadt",
+        },
+        {
+          key: "unit",
+          name: "Unit",
+          nameDe: "Einheit",
+          type: "choice",
+          required: true,
+          default: "c",
+          options: [
+            { value: "c", label: "°C" },
+            { value: "f", label: "°F" },
+          ],
+        },
+        {
+          key: "days",
+          name: "Days ahead",
+          nameDe: "Tage voraus",
+          type: "number",
+          min: 1,
+          max: 7,
+          step: 1,
+          default: 3,
+        },
+        {
+          key: "frost",
+          name: "Warn of frost",
+          nameDe: "Vor Frost warnen",
+          type: "yesno",
+          default: true,
+        },
+        {
+          key: "api_key",
+          name: "Key of the weather service",
+          nameDe: "Schlüssel des Wetterdienstes",
+          type: "secret",
+          help: "Stored encrypted, never shown again.",
+          helpDe: "Wird verschlüsselt gespeichert und nie wieder angezeigt.",
+        },
+      ],
     },
   }),
   installed({
@@ -408,6 +458,15 @@ export const DEMO_TEST_RESULT: TestResult = {
   ],
 };
 
+/** The settings of the weather forecast (#176): the key is stored, so only "set" shows. */
+export const DEMO_SETTINGS: PackageSettings = {
+  fields: DEMO_INSTALLED[0]?.code?.settings ?? [],
+  values: { place: "Musterstadt", unit: "c", days: 3, frost: true },
+  secretsSet: ["api_key"],
+  saved: at(9, 10),
+  by: "demo-anna",
+};
+
 export const DEMO_PLAN: InstallPlan = {
   id: "plan-demo-1",
   kind: "install",
@@ -549,6 +608,7 @@ export const DEMO_SOURCES: readonly Source[] = [
  * the demo data. `calls` lists what was asked.
  */
 export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
+  let demoSettings = DEMO_SETTINGS;
   const answer = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
@@ -585,6 +645,30 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
             },
       );
     }
+    if (rest === "/item/weather/settings") {
+      if (method === "PUT") {
+        const values =
+          (JSON.parse(String(init?.body ?? "{}")) as { values?: Record<string, unknown> }).values ??
+          {};
+        if (typeof values.place !== "string" || !values.place.trim())
+          return answer(
+            {
+              error: "Some settings do not fit; see the fields.",
+              details: { fields: { place: "Please fill this in." } },
+            },
+            422,
+          );
+        const { api_key: key, ...rest } = values;
+        demoSettings = {
+          ...DEMO_SETTINGS,
+          values: rest as PackageSettings["values"],
+          secretsSet: key || DEMO_SETTINGS.secretsSet.length ? ["api_key"] : [],
+          saved: at(12, 11),
+          by: "demo-anna",
+        };
+      }
+      return answer(demoSettings);
+    }
     if (rest.startsWith("/item/weather")) return answer(DEMO_ITEM);
     if (rest === "/item/scan_cleanup/test") return answer(DEMO_TEST_RESULT);
     if (rest === "/item/scan_cleanup/usage")
@@ -618,6 +702,8 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
         },
         data: [],
       });
+    if (rest.endsWith("/settings"))
+      return answer({ fields: [], values: {}, secretsSet: [], saved: null, by: null });
     if (rest.startsWith("/item/"))
       return answer({ installed: null, history: [], state: null, data: [] });
     return answer({ error: "not-found" }, 404);

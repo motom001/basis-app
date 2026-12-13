@@ -9,20 +9,29 @@ import {
   REGION_AREA,
   TIPS_AREA,
   TOURS_AREA,
+  USERS_AREA,
   type AreaDefinition,
 } from "@basis-app/workbench";
 
 export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   { path: "rooms", group: "home", middle: true, counter: "rooms", onTheGo: 1 },
   { path: "blocks", group: "home", onTheGo: 2 },
-  { path: "packages", group: "build", middle: true, counter: "packages", onTheGo: 4 },
+  {
+    path: "packages",
+    group: "build",
+    middle: true,
+    counter: "packages",
+    onTheGo: 4,
+    sensitive: true,
+  },
   TOURS_AREA,
   TIPS_AREA,
+  USERS_AREA,
   REGION_AREA,
   // Hidden at the showcase's level "household", to show "… areas hidden" in the navigation.
   { ...LANGUAGES_AREA, from: "business" },
   { ...DESIGNS_AREA, from: "business" },
-  { path: "backup", group: "data", help: "backup" },
+  { path: "backup", group: "data", help: "backup", sensitive: true },
   { path: "log", group: "maintenance", middle: true, onTheGo: 3 },
   { path: "errors", group: "maintenance", middle: true, counter: "errors" },
   { path: "versions", group: "maintenance" },
@@ -34,6 +43,6 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
 export const showcaseAreas = (base: string) =>
   createAreaList({
     base: `${base}workbench`,
-    groups: ["home", "build", "data", "settings", "maintenance"],
+    groups: ["home", "build", "accounts", "data", "settings", "maintenance"],
     areas: SHOWCASE_AREAS,
   });

@@ -8,6 +8,7 @@ import { type Oidc, failureCode } from "./oidc.js";
 import { PRESETS } from "./presets.js";
 import { type Locale, type TextKey, localeOf, text } from "./texts.js";
 import { signInHeaders } from "../http/sign-in.js";
+import { normalBase, withinBase } from "../pages/respond.js";
 
 export interface OidcRoutesOptions {
   /** Who is asking, for the admin routes; null when not signed in. */
@@ -18,6 +19,8 @@ export interface OidcRoutesOptions {
   baseUrl?: string;
   /** Prefix of the admin routes; default `/api/oidc`. */
   prefix?: string;
+  /** The path the sign-in pages are served under (#160), as `PageOptions.base`; default none. */
+  base?: string;
   /** The asker's language; default from `Accept-Language`. */
   locale?(request: Request): Locale;
   /** For `POST /signin/provider/signout`: the session of the request and how to end it. */
@@ -91,15 +94,18 @@ export function oidcRoutes(
   const prefix = (options.prefix ?? "/api/oidc").replace(/\/$/u, "");
   const localeFor = options.locale ?? localeOf;
   const maxAge = options.maxAgeSeconds ?? 30 * 24 * 3600;
+  const mount = normalBase(options.base);
 
   return async (request, info) => {
     const url = new URL(request.url);
     const path = url.pathname.replace(/(.)\/$/u, "$1");
+    // The provider's pages live under `mount`; the admin routes under `prefix` stay where they are.
+    const inside = withinBase(path, mount);
     const method = request.method.toUpperCase();
     const locale = localeFor(request);
     const base = (options.baseUrl ?? info?.origin ?? url.origin).replace(/\/$/u, "");
     const https = info?.https ?? base.startsWith("https:");
-    const redirectUri = `${base}${CALLBACK_PATH}`;
+    const redirectUri = `${base}${mount}${CALLBACK_PATH}`;
     const postLogoutUri = `${base}/`;
     const sessionCookie = (value: string, age: number) =>
       cookie(https ? "__Host-bas_session" : "bas_session", value, "/", age, https);
@@ -108,7 +114,7 @@ export function oidcRoutes(
         <p class="ba-notice ba-notice--bad" role="alert">
           ${text(locale, `failure.${code}` as TextKey, { app: options.site })}
         </p>
-        <p><a class="ba-button" href="/signin">${text(locale, "backToSignIn")}</a></p>`;
+        <p><a class="ba-button" href="${mount}/signin">${text(locale, "backToSignIn")}</a></p>`;
       const headers = new Headers({
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
@@ -117,28 +123,33 @@ export function oidcRoutes(
         "referrer-policy": "same-origin",
       });
       for (const c of cookies) headers.append("set-cookie", c);
-      return new Response(layout(locale, text(locale, "failedTitle"), options.site, body), {
-        status: 400,
-        headers,
-      });
+      return new Response(
+        layout(locale, text(locale, "failedTitle"), options.site, body, { base: mount }),
+        {
+          status: 400,
+          headers,
+        },
+      );
     };
 
-    if (path === START_PATH) {
+    if (inside === START_PATH) {
       if (method !== "GET") return undefined;
       try {
         const s = await oidc.start(redirectUri, localPath(url.searchParams.get("next")), {
           reauth: url.searchParams.get("fresh") === "1",
         });
-        return redirect(s.url, [cookie(BINDING_COOKIE, s.binding, START_PATH, 600, https)]);
+        return redirect(s.url, [
+          cookie(BINDING_COOKIE, s.binding, `${mount}${START_PATH}`, 600, https),
+        ]);
       } catch (e) {
         if (!(e instanceof OidcError)) throw e;
         return failed(failureCode(e), []);
       }
     }
 
-    if (path === CALLBACK_PATH) {
+    if (inside === CALLBACK_PATH) {
       if (method !== "GET") return undefined;
-      const clear = cookie(BINDING_COOKIE, "", START_PATH, 0, https);
+      const clear = cookie(BINDING_COOKIE, "", `${mount}${START_PATH}`, 0, https);
       const query = Object.fromEntries(url.searchParams);
       try {
         const r = await oidc.complete(query, readCookie(request, BINDING_COOKIE), {
@@ -160,7 +171,7 @@ export function oidcRoutes(
       }
     }
 
-    if (path === SIGNOUT_PATH) {
+    if (inside === SIGNOUT_PATH) {
       if (!options.session || !options.signOut) return undefined;
       if (method !== "POST") return undefined;
       const origin = request.headers.get("origin");
@@ -169,7 +180,11 @@ export function oidcRoutes(
         return json({}, 403);
       const session = await options.session(request);
       if (session) await options.signOut(session);
-      const after = await afterSignOut(oidc, request, { base, https });
+      const after = await afterSignOut(oidc, request, {
+        base,
+        https,
+        signInPath: `${mount}/signin`,
+      });
       return redirect(after.location, [sessionCookie("", 0), ...after.cookies]);
     }
 
@@ -238,13 +253,13 @@ function error(
 export async function afterSignOut(
   oidc: Oidc,
   request: Request,
-  at: { base: string; https: boolean },
+  at: { base: string; https: boolean; signInPath?: string },
 ): Promise<{ location: string; cookies: string[] }> {
   const base = at.base.replace(/\/$/u, "");
   const atProvider =
     readCookie(request, MARKER_COOKIE) === "1" ? await oidc.logoutUrl(`${base}/`) : null;
   return {
-    location: atProvider ?? "/signin",
+    location: atProvider ?? at.signInPath ?? "/signin",
     cookies: [cookie(MARKER_COOKIE, "", "/", 0, at.https)],
   };
 }

@@ -70,6 +70,11 @@ jobs:
               echo "${name} is private (not released yet)"
               continue
             fi
+            # 0.0.0 is a package before its first release pull request: nothing to publish as beta yet.
+            if [ "$version" = "0.0.0" ]; then
+              echo "${name} has no release yet"
+              continue
+            fi
             if npm view "${name}@${version}" version >/dev/null 2>&1; then
               echo "${name}@${version} is already on npm"
             else

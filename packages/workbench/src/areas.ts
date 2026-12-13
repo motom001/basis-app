@@ -51,6 +51,11 @@ export interface AreaDefinition {
   readonly href?: string;
   /** Only found by the search, not shown in the navigation (moved areas keep their right). */
   readonly searchOnly?: boolean;
+  /**
+   * Managing it reaches every person's data (packages, backup, mail …): the rights to manage
+   * mark it "Gives access to all data" (#174).
+   */
+  readonly sensitive?: boolean;
 }
 
 /** An area as the list holds it, with defaults filled in. */

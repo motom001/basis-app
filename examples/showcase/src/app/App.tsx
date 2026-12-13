@@ -24,6 +24,14 @@ import {
   DiscoverPage,
   ErrorDetail,
   ErrorList,
+  NewUser,
+  ServiceAccountDetail,
+  UserDetail,
+  UserList,
+  UsersLead,
+  isSystemEntry,
+  usersApi,
+  useUsers,
   ErrorsLead,
   HealthPage,
   HiddenNote,
@@ -145,6 +153,8 @@ export function App({ areas, router, discover, reachability, status, version, re
   const languages = useLanguages(languagesApi("/api/workbench", language));
   const log = useLog({ visible: area === "log" });
   const packages = usePackages({ visible: area === "packages" });
+  const usersClient = useMemo(() => usersApi(), []);
+  const users = useUsers(usersClient);
   const narrow = useNarrow(PHONE_UP_TO);
   const href = (to: string, entry?: string) => areas.href(to, entry);
   const areaName = (a: string) => (areas.get(a) ? t(`workbench.area.${a}.name`) : a);
@@ -293,6 +303,43 @@ export function App({ areas, router, discover, reachability, status, version, re
           ) : (
             <ErrorsLead texts={texts} narrow={narrow} />
           ),
+        };
+      case "users":
+        return {
+          list: (
+            <UserList
+              texts={texts}
+              users={users}
+              {...cur}
+              me="demo-lea"
+              hrefOf={(e) => href("users", e)}
+            />
+          ),
+          page:
+            entry === "new" ? (
+              <NewUser
+                texts={texts}
+                users={users}
+                narrow={narrow}
+                hrefOf={(e) => href("users", e)}
+                onClose={() => router.go(href("users"))}
+              />
+            ) : entry && isSystemEntry(entry) ? (
+              <ServiceAccountDetail texts={texts} users={users} entry={entry} narrow={narrow} />
+            ) : entry ? (
+              <UserDetail
+                texts={texts}
+                users={users}
+                id={entry}
+                areas={areas}
+                me="demo-lea"
+                viewerManagesAll
+                narrow={narrow}
+                onRemoved={() => router.go(href("users"))}
+              />
+            ) : (
+              <UsersLead texts={texts} narrow={narrow} />
+            ),
         };
       case "versions":
         return { page: <VersionsPage texts={texts} narrow={narrow} /> };
