@@ -303,6 +303,129 @@ describe("settings (#176)", () => {
   });
 });
 
+describe("certificate pins of service addresses (#193)", () => {
+  const code = [
+    "code:",
+    "  module: code/package.wasm",
+    "  actions: true",
+    "  rights: [devices.read]",
+    "  settings:",
+    "    - { key: station, name: Station, type: address }",
+    "    - { key: city, name: City, type: text }",
+    "  addresses: [station]",
+  ].join("\n");
+  const FP = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, "0")).join(":");
+  const OTHER = FP.replace(/^00/, "ff").toUpperCase();
+  const station = "https://station.example:8443";
+
+  async function installed() {
+    const loads: { id: string; pinned?: Record<string, string> }[][] = [];
+    const probed: string[] = [];
+    let seen = FP.toUpperCase();
+    const s = setup({
+      runner: {
+        load: async (list: { id: string; pinned?: Record<string, string> }[]) => {
+          loads.push(list);
+        },
+        useSettings: () => {},
+      } as never,
+      probe: async (url) => {
+        probed.push(url);
+        return {
+          fingerprint: seen,
+          subject: "CN=station.example",
+          issuer: "CN=station.example",
+          validFrom: "2026-01-01T00:00:00.000Z",
+          validTo: "2036-01-01T00:00:00.000Z",
+          selfSigned: true,
+          trusted: false,
+        };
+      },
+    });
+    s.publish([{ id: "weather", version: "1.0.0", code }]);
+    const plan = await s.manager.planInstall([{ id: "weather" }], admin);
+    await s.manager.run(plan.id, { rights: true }, admin);
+    return {
+      s,
+      loads,
+      probed,
+      show: (fp: string) => {
+        seen = fp;
+      },
+    };
+  }
+
+  it("shows the certificate of a saved https address and pins exactly the confirmed one", async () => {
+    const { s, loads, probed, show } = await installed();
+    await expect(s.manager.certificate("weather", "station")).rejects.toMatchObject({
+      status: 422,
+    });
+    await expect(s.manager.certificate("weather", "city")).rejects.toMatchObject({ status: 404 });
+    await s.manager.saveSettings("weather", { station }, admin);
+    const first = await s.manager.certificate("weather", "station");
+    expect(probed).toEqual([station]);
+    expect(first).toMatchObject({
+      address: station,
+      pinned: null,
+      matches: false,
+      selfSigned: true,
+    });
+
+    await expect(
+      s.manager.pinCertificate("weather", "station", "not-a-fingerprint", admin),
+    ).rejects.toMatchObject({ status: 422 });
+    const pinned = await s.manager.pinCertificate("weather", "station", FP, admin);
+    expect(pinned.pins).toEqual({ station: FP.toUpperCase() });
+    expect(loads.at(-1)?.[0]?.pinned).toEqual({ "https://station.example:8443": FP.toUpperCase() });
+    expect(await s.manager.certificate("weather", "station")).toMatchObject({ matches: true });
+    expect((await s.manager.history("weather"))[0]).toMatchObject({ action: "settings" });
+
+    // The device shows another certificate: the page says so, the pin stays until the admin decides.
+    show(OTHER);
+    expect(await s.manager.certificate("weather", "station")).toMatchObject({
+      pinned: FP.toUpperCase(),
+      matches: false,
+    });
+
+    // Another field changes: the pin stays; the address changes: it must be confirmed again.
+    expect(
+      (await s.manager.saveSettings("weather", { station, city: "Musterstadt" }, admin)).pins,
+    ).toEqual({
+      station: FP.toUpperCase(),
+    });
+    const moved = await s.manager.saveSettings(
+      "weather",
+      { station: "https://station.example:9443" },
+      admin,
+    );
+    expect(moved.pins).toEqual({});
+    expect(loads.at(-1)?.[0]?.pinned).toBeUndefined();
+  });
+
+  it("trusts none again, and says so when the device cannot be reached", async () => {
+    const { s, loads } = await installed();
+    await s.manager.saveSettings("weather", { station }, admin);
+    await s.manager.pinCertificate("weather", "station", FP, admin);
+    const none = await s.manager.pinCertificate("weather", "station", null, admin);
+    expect(none.pins).toEqual({});
+    expect(loads.at(-1)?.[0]?.pinned).toBeUndefined();
+    expect(s.logger.lines.some((e) => e.message === "Certificate no longer trusted")).toBe(true);
+
+    const down = setup({
+      probe: async () => {
+        throw new Error("connect ECONNREFUSED");
+      },
+    });
+    down.publish([{ id: "weather", version: "1.0.0", code }]);
+    const plan = await down.manager.planInstall([{ id: "weather" }], admin);
+    await down.manager.run(plan.id, { rights: true }, admin);
+    await down.manager.saveSettings("weather", { station }, admin);
+    await expect(down.manager.certificate("weather", "station")).rejects.toMatchObject({
+      status: 502,
+    });
+  });
+});
+
 describe("removing", () => {
   it("shows what goes and stays, refuses while another package needs it, and keeps data unless told", async () => {
     const s = setup();

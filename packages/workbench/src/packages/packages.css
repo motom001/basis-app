@@ -357,6 +357,17 @@
   font-weight: 600;
 }
 
+.ba-pk-cert {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.ba-pk-cert__fp {
+  overflow-wrap: anywhere;
+  font-size: 0.85em;
+}
+
 .ba-pk-settings input:not([type="checkbox"]),
 .ba-pk-settings select,
 .ba-pk-settings textarea {
