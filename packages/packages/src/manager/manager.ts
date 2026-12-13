@@ -53,7 +53,14 @@ import {
   type SettingValue,
 } from "../runner/settings.js";
 import { packageTexts } from "../texts.js";
-import { appFits, byDependencies, compareVersions, satisfies, type Origin } from "../versions.js";
+import {
+  appFits,
+  byDependencies,
+  compareVersions,
+  type NewVersion,
+  satisfies,
+  type Origin,
+} from "../versions.js";
 import { ArchiveError, checkArchive, type CheckedPackage } from "./archive.js";
 import type {
   HistoryEntry,
@@ -64,6 +71,7 @@ import type {
   RemoveItem,
   RunResult,
 } from "./types.js";
+import { updatesFor } from "./updates.js";
 
 export const INSTALLED_KEY = "packages.installed";
 export const HISTORY_KEY = "packages.history";
@@ -349,6 +357,16 @@ export class PackageManager {
     return Object.values(
       (await this.o.store.get<Record<string, InstalledPackage>>(INSTALLED_KEY)) ?? {},
     ).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /**
+   * Newer versions of the installed packages in catalogues just fetched (#56): the same rule as the search for new
+   * versions (the catalogue a package came from, fitting this app, not pinned), so "Fetch catalogue" shows them too.
+   */
+  async newerIn(
+    catalogues: ReadonlyArray<{ url: string; catalogue: Catalogue | null }>,
+  ): Promise<NewVersion[]> {
+    return updatesFor(await this.installed(), catalogues, this.o.app.version);
   }
 
   private async installedMap(): Promise<Record<string, InstalledPackage>> {

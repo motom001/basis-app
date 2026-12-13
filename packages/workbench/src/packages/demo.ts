@@ -907,7 +907,12 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
     calls.push(`${method} ${url.pathname}${url.search}`);
     const rest = url.pathname.replace(/^.*\/packages/u, "");
     if (rest === "") return answer(DEMO_PACKAGES);
-    if (rest === "/catalogues") return answer({ catalogues: DEMO_CATALOGUES, fetched: at(12, 10) });
+    if (rest === "/catalogues")
+      return answer({
+        catalogues: DEMO_CATALOGUES,
+        fetched: at(12, 10),
+        updates: DEMO_UPDATES.updates,
+      });
     if (rest === "/updates/search") return answer(DEMO_UPDATES);
     if (rest === "/updates/daily") return answer({ daily: true });
     if (rest === "/sources") return answer(DEMO_SOURCES);

@@ -5,7 +5,8 @@
  *
  * All under `<api>/packages`, bound to the area "packages":
  * - `GET  /packages`: installed packages, the notice of the daily search, its setting, code states.
- * - `POST /packages/catalogues` `{ all }`: "Fetch catalogue", only on button press (#54).
+ * - `POST /packages/catalogues` `{ all }`: "Fetch catalogue", only on button press (#54), with the newer versions of
+ *   installed packages it found (`updates`).
  * - `GET|POST|PATCH|DELETE /packages/sources`, `POST /packages/sources/key`: further catalogues.
  * - `GET  /packages/history`: installed, updated, removed, by whom (#55).
  * - `GET  /packages/item/<id>`: one package with its history, its code state and its stored data.
@@ -76,6 +77,7 @@ export interface PackagesServerOptions {
         | "addInstance"
         | "renameInstance"
         | "removeInstance"
+        | "newerIn"
       >
     >;
   readonly catalogues: Pick<
@@ -263,10 +265,19 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       return json(await manager.planRemove(ids, by));
     }
     if (b.kind === "updates") {
-      if (!updates) return problem("no-updates", 404);
       const ids = b.ids === undefined ? undefined : strings(b.ids);
       if (ids === null) return problem("ids");
-      return json(await updates.planAll(by, ids));
+      if (updates) return json(await updates.planAll(by, ids));
+      // Without the search for new versions: the newer versions of the catalogues, fetched again for the preview.
+      if (!manager.newerIn) return problem("no-updates", 404);
+      const { catalogues: got } = await catalogues.fetchAll(true);
+      const chosen = (await manager.newerIn(got)).filter((u) => !ids || ids.includes(u.id));
+      return json(
+        await manager.planInstall(
+          chosen.map((u) => ({ id: u.id, version: u.available, source: u.source })),
+          by,
+        ),
+      );
     }
     return problem("kind");
   }
@@ -308,7 +319,11 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
     if (rest === "/catalogues") {
       if (method !== "POST") return notAllowed("POST");
       const b = await body(request);
-      return json(await catalogues.fetchAll(b?.all === true));
+      const got = await catalogues.fetchAll(b?.all === true);
+      return json({
+        ...got,
+        updates: manager.newerIn ? await manager.newerIn(got.catalogues) : [],
+      });
     }
     if (rest === "/sources") return sources(request, method, await by());
     if (rest === "/sources/key") {

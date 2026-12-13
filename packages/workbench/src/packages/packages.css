@@ -72,6 +72,15 @@
   font-weight: 400;
 }
 
+/* "New versions": the count stands out, so a waiting update is seen. */
+.ba-pk-tabs__count--new {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ba-warn-soft);
+  color: var(--ba-ink);
+  font-weight: 600;
+}
+
 .ba-pk-filter {
   display: grid;
   grid-template-columns: 1fr;

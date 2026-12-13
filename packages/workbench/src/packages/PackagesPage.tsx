@@ -51,6 +51,7 @@ import {
   type RemovePlan,
   type RunResult,
   type Source,
+  type NewVersion,
   type UpdateSearch,
 } from "./packages.js";
 import { browserFetch } from "../web/fetch.js";
@@ -150,6 +151,8 @@ export function usePackages({
   const [catalogues, setCatalogues] = useState<{
     readonly list: readonly FetchedCatalogue[];
     readonly fetched: string;
+    /** Newer versions of installed packages in these catalogues. */
+    readonly updates: readonly NewVersion[];
   } | null>(null);
   const [search, setSearch] = useState<UpdateSearch | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -225,12 +228,17 @@ export function usePackages({
   const fetchCatalogues = useCallback(
     (all = true) =>
       step("fetch", async () => {
-        const got = await call<{ catalogues: FetchedCatalogue[]; fetched: string }>("/catalogues", {
+        const got = await call<{
+          catalogues: FetchedCatalogue[];
+          fetched: string;
+          updates?: NewVersion[];
+        }>("/catalogues", {
           method: "POST",
           body: JSON.stringify({ all }),
         });
-        setCatalogues({ list: got.catalogues, fetched: got.fetched });
-        return got;
+        const updates = got.updates ?? [];
+        setCatalogues({ list: got.catalogues, fetched: got.fetched, updates });
+        return { ...got, updates };
       }),
     [call, step],
   );
@@ -361,8 +369,20 @@ const dateTime = (iso: string, language: string) =>
 const date = (iso: string, language: string) =>
   new Date(iso).toLocaleDateString(language, { dateStyle: "medium" });
 
-/** Newer versions known now: from the search on button press, else from the daily search. */
-const newerOf = (view: PackagesView) => view.search?.updates ?? view.answer?.updates?.updates ?? [];
+/**
+ * Newer versions known now: from the search on button press, else from "Fetch catalogue", else from the daily
+ * search. Only while the package still has the version they were found for: after an update they are done.
+ */
+const newerOf = (view: PackagesView): readonly NewVersion[] => {
+  const found =
+    view.search?.updates ?? view.catalogues?.updates ?? view.answer?.updates?.updates ?? [];
+  const installed = view.answer?.installed ?? [];
+  return found.filter((n) =>
+    installed.some(
+      (p) => (p.id === n.id || p.replaces.includes(n.id)) && p.version === n.installed,
+    ),
+  );
+};
 
 /** The rows of the list, from what is installed and the fetched catalogues. */
 export function useRows(view: PackagesView, language: string): PackageRow[] {
@@ -388,7 +408,7 @@ export interface PackageListProps {
   readonly hrefOf: (id: string) => string;
 }
 
-type Shown = "installed" | "available";
+type Shown = "installed" | "updates" | "available";
 
 export function PackageList({ view, texts, current, hrefOf }: PackageListProps) {
   const t = texts.t;
@@ -400,15 +420,22 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
   const newer = newerOf(view);
   const installedRows = rows.filter((r) => r.installed);
   const availableRows = rows.filter((r) => !r.installed && r.offered);
+  const updateRows = installedRows.filter((r) => r.newer);
+  // The tab "New versions" is there only while there are some; after the last update the list goes back.
+  const tab: Shown = shown === "updates" && updateRows.length === 0 ? "installed" : shown;
+  const tabs: readonly Shown[] =
+    updateRows.length > 0 ? ["installed", "updates", "available"] : ["installed", "available"];
+  const rowsOf = (which: Shown) =>
+    which === "installed" ? installedRows : which === "updates" ? updateRows : availableRows;
   const categories = useMemo(
     () => [...new Set(availableRows.flatMap((r) => r.categories))].sort(),
     [availableRows],
   );
-  const list = (shown === "installed" ? installedRows : availableRows)
+  const list = rowsOf(tab)
     .filter((r) => matches(r, query))
-    .filter((r) => !category || r.categories.includes(category))
+    .filter((r) => tab !== "available" || !category || r.categories.includes(category))
     .sort((a, b) =>
-      shown === "available"
+      tab === "available"
         ? (a.offered?.recommended ?? 99) - (b.offered?.recommended ?? 99) ||
           a.name.localeCompare(b.name, texts.language)
         : 0,
@@ -424,8 +451,9 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
           busy={view.busy === "fetch"}
           busyText={t("workbench.packages.fetching")}
           onClick={() => {
+            // With newer versions of installed packages they come first; else what can be installed.
             void view.fetchCatalogues(true).then((got) => {
-              if (got) setShown("available");
+              if (got) setShown(got.updates.length > 0 ? "updates" : "available");
             });
           }}
         >
@@ -443,7 +471,7 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
             {t("workbench.packages.search-updates")}
           </Button>
         )}
-        {canUpdate && newer.length > 0 && (
+        {newer.length > 0 && (
           <Button
             small
             kind="primary"
@@ -463,7 +491,7 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
             })
           : t("workbench.packages.not-fetched")}
       </p>
-      {view.search && newer.length === 0 && (
+      {(view.search || view.catalogues) && newer.length === 0 && (
         <p className="ba-pk__quiet" role="status">
           {t("workbench.packages.all-current")}
         </p>
@@ -481,19 +509,25 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
           </Notice>
         ))}
       <div className="ba-pk-tabs" role="group" aria-label={t("workbench.packages.show")}>
-        {(["installed", "available"] as const).map((which) => (
+        {tabs.map((which) => (
           <button
             key={which}
             type="button"
             className="ba-pk-tabs__tab"
-            aria-pressed={shown === which}
+            aria-pressed={tab === which}
             onClick={() => {
               setShown(which);
             }}
           >
             {t(`workbench.packages.tab.${which}`)}{" "}
-            <span className="ba-pk-tabs__count">
-              {which === "installed" ? installedRows.length : availableRows.length}
+            <span
+              className={
+                which === "updates"
+                  ? "ba-pk-tabs__count ba-pk-tabs__count--new"
+                  : "ba-pk-tabs__count"
+              }
+            >
+              {rowsOf(which).length}
             </span>
           </button>
         ))}
@@ -511,7 +545,7 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
             setQuery(e.currentTarget.value);
           }}
         />
-        {shown === "available" && categories.length > 0 && (
+        {tab === "available" && categories.length > 0 && (
           <>
             <label htmlFor={`${ids}-category`} className="ba-pk__hidden">
               {t("workbench.packages.category")}
@@ -549,7 +583,7 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
           {t(
             query || category
               ? "workbench.packages.none-found"
-              : shown === "installed"
+              : tab !== "available"
                 ? "workbench.packages.none-installed"
                 : view.catalogues
                   ? "workbench.packages.none-available"
@@ -558,7 +592,7 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
         </p>
       )}
       {list.length > 0 && (
-        <EntryList label={t(`workbench.packages.tab.${shown}`)}>
+        <EntryList label={t(`workbench.packages.tab.${tab}`)}>
           {list.map((row) => (
             <ListEntry
               key={row.id}
