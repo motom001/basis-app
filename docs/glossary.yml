@@ -1,0 +1,446 @@
+# Glossary of basis-app: the one source for the words the family uses.
+#
+# docs/glossary.md and docs/glossary.de.md are written from this file:
+#     node scripts/glossary.mjs
+# `npm test` fails while the pages are behind this file (scripts/glossary.test.mjs).
+#
+# One entry per thing. Fields:
+#   id        A short English key, used by `related` and in code comments ("glossary: connection").
+#   area      basics | packages | rights | accounts | operations
+#   en, de    The word in that language, exactly as the screens, manuals, help texts and release notes write it:
+#               term     the word
+#               meaning  what is meant, in one or two sentences: the basis for every further language
+#               avoid    words we do not write for it (optional)
+#               others   words people know it by from work or elsewhere and search for (optional)
+#   plain     How well Sam and Lea (docs/personas.md) understand the word without help:
+#               everyday   = they understand it at once
+#               explain    = works when the screen explains it in one line
+#               technical  = a technical term; only with an explanation, or only for developers
+#   meets     The personas who meet the word: sam, lea, assistant, dana, mo (docs/personas.md)
+#   code      Names in the code (optional)
+#   related   ids of related entries (optional)
+#   apps      Only these apps use the word (optional; without it, every app of the family)
+#
+# An app keeps its own glossary for its own words (Ablago: docs/glossar.yml in motom001/dms). Where an app
+# says something different for the same thing, the app wins for that app, and its glossary says so.
+# A new word comes here with the pull request that brings it to a screen.
+
+updated: "2026-12-13"
+
+terms:
+  # ---------- Basics ----------
+  - id: workbench
+    area: basics
+    en:
+      term: Workbench
+      meaning: The place for running the app, open to admins. Packages, connections, accounts, rights, backup and the log are looked after here.
+      avoid: [Admin panel, Settings (for the whole Workbench)]
+    de:
+      term: Werkbank
+      meaning: Der Ort, an dem die App betrieben wird, offen für Admins. Hier werden Pakete, Verbindungen, Konten, Rechte, Sicherung und Protokoll gepflegt.
+      avoid: [Adminbereich, Einstellungen (für die ganze Werkbank)]
+    plain: explain
+    meets: [sam, dana, mo]
+    code: ["@basis-app/workbench"]
+    related: [area]
+
+  - id: area
+    area: basics
+    en:
+      term: Area
+      meaning: One entry in the navigation of the Workbench, such as Packages or Backup. Each area fills the middle and right columns.
+    de:
+      term: Bereich
+      meaning: Ein Eintrag in der Navigation der Werkbank, etwa Pakete oder Sicherung. Jeder Bereich füllt die mittlere und die rechte Spalte.
+    plain: everyday
+    meets: [sam, dana]
+    code: [WorkbenchArea, "workbench.area.<id>"]
+    related: [workbench]
+
+  - id: settings
+    area: basics
+    en:
+      term: Settings
+      meaning: The values of a form that change how something behaves, such as the address and password of a connection, or the region of the app. Settings always belong to something; say whose ("settings of the connection Garage").
+      avoid: [Configuration, Config (on screens)]
+    de:
+      term: Einstellungen
+      meaning: Die Werte eines Formulars, die bestimmen, wie sich etwas verhält, etwa Adresse und Passwort einer Verbindung oder die Region der App. Einstellungen gehören immer zu etwas; sag, wozu („Einstellungen der Verbindung Garage“).
+      avoid: [Konfiguration, Config (in der Oberfläche)]
+    plain: everyday
+    meets: [sam, lea, dana]
+    code: [code.settings, settings]
+    related: [connection, secret]
+
+  - id: history
+    area: basics
+    en:
+      term: History
+      meaning: What happened with one thing, newest first, such as the calls and changes of a package. The Workbench-wide record is the log.
+    de:
+      term: Verlauf
+      meaning: Was mit einer Sache geschah, das Neueste zuerst, etwa die Aufrufe und Änderungen eines Pakets. Die Aufzeichnung über die ganze Werkbank ist das Protokoll.
+      avoid: [Historie (in basis-app; Ablago sagt Historie an der Mappe)]
+    plain: everyday
+    meets: [sam, dana]
+    code: [history]
+    related: [log]
+
+  - id: log
+    area: basics
+    en:
+      term: Log
+      meaning: The record of who did what and when across the whole app, people, connected apps and packages alike. Nothing in it can be changed.
+      avoid: [Audit trail (on screens)]
+    de:
+      term: Protokoll
+      meaning: Die Aufzeichnung, wer wann was getan hat, über die ganze App, Menschen, verbundene Apps und Pakete gleichermaßen. Darin lässt sich nichts ändern.
+      avoid: [Verlauf (für die ganze App), Logbuch]
+      others: [Audit-Log, Logdatei]
+    plain: everyday
+    meets: [sam, dana, mo]
+    code: [Log, AuditLog]
+    related: [history]
+
+  # ---------- Packages ----------
+  - id: package
+    area: packages
+    en:
+      term: Package
+      meaning: What you install from the catalogue to teach the app something new, such as Docker, Philips Hue or a wallbox. It knows how to find and talk to one kind of device or service; the connections say which ones. Installed once, however many devices you have.
+      avoid: [System, Integration, Plugin, Add-on, Extension]
+      others: [integration, plugin, add-on, app]
+    de:
+      term: Paket
+      meaning: Was man aus dem Katalog installiert, damit die App etwas Neues kann, etwa Docker, Philips Hue oder eine Wallbox. Es weiß, wie man eine Art von Gerät oder Dienst findet und anspricht; die Verbindungen sagen, welche. Einmal installiert, egal wie viele Geräte es gibt.
+      avoid: [System, Integration, Plugin, Add-on, Erweiterung]
+      others: [Integration, Plugin, Add-on, Erweiterung]
+    plain: explain
+    meets: [sam, assistant, dana, mo]
+    code: [InstalledPackage, "@basis-app/packages"]
+    related: [connection, catalogue, tool]
+
+  - id: connection
+    area: packages
+    en:
+      term: Connection
+      meaning: One device or service a package talks to, with its own name, address and access, such as the wallbox "Garage". Every installed package has at least one; a package that allows several shows "+ Connection".
+      avoid: [Instance (on screens), System, Account (for a device)]
+      others: [instance, device, endpoint]
+    de:
+      term: Verbindung
+      meaning: Ein Gerät oder Dienst, mit dem ein Paket spricht, mit eigenem Namen, eigener Adresse und eigenem Zugang, etwa die Wallbox „Garage“. Jedes installierte Paket hat mindestens eine; ein Paket, das mehrere erlaubt, zeigt „+ Verbindung“.
+      avoid: [Instanz (in der Oberfläche), System, Konto (für ein Gerät)]
+      others: [Instanz, Gerät, Anbindung]
+    plain: everyday
+    meets: [sam, assistant, dana]
+    code: [instance, PackageInstance, "code.instances", "<package>.@<instance>.<tool>"]
+    related: [package, settings, secret, test]
+
+  - id: catalogue
+    area: packages
+    en:
+      term: Catalogue
+      meaning: The list of packages the app can install, read from a registry over HTTPS. The official catalogue comes first; an admin can add further sources.
+      avoid: [Store, Marketplace]
+      others: [registry, app store]
+    de:
+      term: Katalog
+      meaning: Die Liste der Pakete, die die App installieren kann, gelesen aus einer Registry über HTTPS. Der offizielle Katalog steht vorn; ein Admin kann weitere Quellen hinzufügen.
+      avoid: [Store, Marktplatz]
+      others: [Registry, App-Store]
+    plain: everyday
+    meets: [sam, dana, mo]
+    code: [catalogue, registry.yaml]
+    related: [package, publisher]
+
+  - id: publisher
+    area: packages
+    en:
+      term: Publisher
+      meaning: Who made a package, as the package itself says. Not checked unless the catalogue vouches for it.
+    de:
+      term: Herausgeber
+      meaning: Wer ein Paket gemacht hat, so wie das Paket es selbst angibt. Nicht geprüft, außer der Katalog steht dafür ein.
+      avoid: [Autor, Hersteller (für das Paket)]
+    plain: everyday
+    meets: [sam, dana]
+    code: [publisher]
+    related: [catalogue]
+
+  - id: secret
+    area: packages
+    en:
+      term: Secret
+      meaning: A password, token or key in the settings of a connection. It is sealed when saved, never shown again and never reaches the assistant or the log; leaving the field empty keeps the stored one.
+      avoid: [Credential (on screens)]
+      others: [password, token, API key, credentials]
+    de:
+      term: Geheimnis
+      meaning: Ein Passwort, Token oder Schlüssel in den Einstellungen einer Verbindung. Es wird beim Speichern versiegelt, nie wieder angezeigt und erreicht nie den Assistenten oder das Protokoll; ein leeres Feld behält das gespeicherte.
+      avoid: [Credential, Zugangsdaten (für ein einzelnes Feld)]
+      others: [Passwort, Token, API-Schlüssel, Zugangsdaten]
+    plain: explain
+    meets: [sam, dana]
+    code: [secret, "type: secret"]
+    related: [settings, connection]
+
+  - id: test
+    area: packages
+    en:
+      term: Test
+      meaning: A button on a package or connection that tries the settings in the form, before they are saved, and says what came back. A test only reads.
+      avoid: [Dry run, Trial run (for this)]
+    de:
+      term: Testen
+      meaning: Ein Knopf an einem Paket oder einer Verbindung, der die Einstellungen im Formular ausprobiert, noch bevor sie gespeichert sind, und sagt, was zurückkam. Ein Test liest nur.
+      avoid: [Trockenlauf, Probelauf (dafür)]
+    plain: everyday
+    meets: [sam, dana]
+    code: [code.test]
+    related: [connection, settings]
+
+  - id: found
+    area: packages
+    en:
+      term: Found
+      meaning: Devices and services the app has found in the home network, each with the package that fits. Finding only reads; installing and entering access stay with you.
+      avoid: [Scan results, Discovered (as a heading)]
+      others: [discovery, network scan]
+    de:
+      term: Gefunden
+      meaning: Geräte und Dienste, die die App im Heimnetz gefunden hat, jeweils mit dem passenden Paket. Finden ist nur Lesen; Installieren und Zugang eintragen bleiben bei dir.
+      avoid: [Scan-Ergebnisse, Entdeckt (als Überschrift)]
+      others: [Erkennung, Netzwerkscan]
+    plain: everyday
+    meets: [sam]
+    code: [discovery, found]
+    related: [package, connection, clear-match, hint-only]
+    apps: [custoshome]
+
+  - id: clear-match
+    area: packages
+    en:
+      term: Clear match
+      meaning: A find that surely fits a package, such as a Docker container with a known image. Says how sure the match is, nothing about safety; whether the package is installed stands beside it.
+      avoid: [Safe, Sure, Certain (for a match)]
+    de:
+      term: Eindeutig erkannt
+      meaning: Ein Fund, der sicher zu einem Paket passt, etwa ein Docker-Container mit bekanntem Image. Sagt, wie sicher die Zuordnung ist, nichts über Sicherheit; ob das Paket installiert ist, steht daneben.
+      avoid: [Sicher (für einen Fund; wird als Sicherheit gelesen)]
+    plain: everyday
+    meets: [sam]
+    code: [confidence]
+    related: [found, hint-only]
+    apps: [custoshome]
+
+  - id: hint-only
+    area: packages
+    en:
+      term: Hint only
+      meaning: A find that may fit a package, judged only by a port or by the maker of a network card. Worth a look before installing.
+      avoid: [Unsafe, Uncertain, Maybe]
+    de:
+      term: Nur Hinweis
+      meaning: Ein Fund, der vielleicht zu einem Paket passt, erkannt nur an einem Port oder am Hersteller der Netzwerkkarte. Vor dem Installieren lohnt ein Blick.
+      avoid: [Unsicher, Vielleicht]
+    plain: everyday
+    meets: [sam]
+    code: [confidence]
+    related: [found, clear-match]
+    apps: [custoshome]
+
+  # ---------- Rights ----------
+  - id: assistant
+    area: rights
+    en:
+      term: Assistant
+      meaning: An AI such as Claude that works with the app on someone's behalf, through a connected app.
+    de:
+      term: Assistent
+      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, über eine verbundene App.
+      avoid: [Bot, Agent (in der Oberfläche)]
+      others: [KI, Agent, Claude]
+    plain: everyday
+    meets: [sam, lea, assistant]
+    related: [connected-app, tool]
+
+  - id: connected-app
+    area: rights
+    en:
+      term: Connected app
+      meaning: A program a person has allowed to act for them, such as Claude via MCP. It gets at most what the person may do and what they agreed to when connecting.
+      avoid: [Client, OAuth client (on screens), Connection (this is not a package connection)]
+      others: [connector, integration]
+    de:
+      term: Verbundene App
+      meaning: Ein Programm, dem ein Mensch erlaubt hat, für ihn zu handeln, etwa Claude über MCP. Es bekommt höchstens, was der Mensch darf und beim Verbinden zugestimmt hat.
+      avoid:
+        [
+          Client,
+          OAuth-Client (in der Oberfläche),
+          Verbindung (das ist keine Verbindung eines Pakets),
+        ]
+      others: [Connector, Konnektor]
+    plain: explain
+    meets: [sam, lea, assistant, dana]
+    code: [OAuth client, connection (rights column)]
+    related: [assistant, rights, connection]
+
+  - id: tool
+    area: rights
+    en:
+      term: Tool
+      meaning: One thing the assistant can ask the app to do, such as "list containers". Tools come with packages; their names are package.tool.
+      avoid: [Function, Command, Action (for a tool)]
+    de:
+      term: Werkzeug
+      meaning: Eine Sache, um die der Assistent die App bitten kann, etwa „Container auflisten“. Werkzeuge kommen mit den Paketen; ihr Name ist paket.werkzeug.
+      avoid: [Funktion, Befehl, Aktion (für ein Werkzeug)]
+      others: [Tool, MCP-Tool]
+    plain: explain
+    meets: [sam, assistant, dana]
+    code: [code.tools, "<package>.<tool>"]
+    related: [package, rights, level]
+
+  - id: rights
+    area: rights
+    en:
+      term: Rights
+      meaning: Who may do what with which package, per connected app, role and person. Rows are packages with their groups and tools; a level set on a package holds for everything below it.
+      avoid: [Permissions (as the area name), Access control]
+      others: [permissions, access]
+    de:
+      term: Rechte
+      meaning: Wer was mit welchem Paket darf, je verbundener App, Rolle und Person. Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen; eine Stufe an einem Paket gilt für alles darunter.
+      avoid: [Berechtigungen (als Name des Bereichs), Zugriffskontrolle]
+      others: [Berechtigungen, Zugriff]
+    plain: everyday
+    meets: [sam, dana]
+    code: [Rights, authorize]
+    related: [level, rule, tool]
+
+  - id: level
+    area: rights
+    en:
+      term: Level
+      meaning: How far a right goes, from None over Read and Write after confirmation to Write.
+    de:
+      term: Stufe
+      meaning: Wie weit ein Recht reicht, von Keins über Lesen und Schreiben nach Bestätigung bis Schreiben.
+    plain: explain
+    meets: [sam, dana]
+    code: [level]
+    related: [rights]
+
+  - id: rule
+    area: rights
+    en:
+      term: Rule
+      meaning: A sentence of conditions that narrows or widens rights, such as "an app may read the camera only at night". Rules belong to a package and can name one of its connections.
+    de:
+      term: Regel
+      meaning: Ein Satz aus Bedingungen, der Rechte enger oder weiter macht, etwa „eine App darf die Kamera nur nachts lesen“. Regeln gehören zu einem Paket und können eine seiner Verbindungen nennen.
+    plain: everyday
+    meets: [sam, dana]
+    code: ["@basis-app/rules", Rule]
+    related: [rights, read-rule]
+
+  - id: read-rule
+    area: rights
+    en:
+      term: Read rule
+      meaning: A rule that decides which connected app may read which package at all, before any level is looked at.
+    de:
+      term: Leseregel
+      meaning: Eine Regel, die entscheidet, welche verbundene App welches Paket überhaupt lesen darf, bevor eine Stufe zählt.
+    plain: explain
+    meets: [sam, dana]
+    code: [read rules]
+    related: [rule, rights]
+
+  # ---------- Accounts ----------
+  - id: account
+    area: accounts
+    en:
+      term: Account
+      meaning: "What a person signs in with: name, password or passkey, second factor and role."
+      avoid: [Profile, Login (for the account)]
+    de:
+      term: Konto
+      meaning: "Womit sich ein Mensch anmeldet: Name, Passwort oder Passkey, zweiter Faktor und Rolle."
+      avoid: [Profil, Login (für das Konto)]
+      others: [Benutzerkonto, Zugang]
+    plain: everyday
+    meets: [sam, lea, dana]
+    code: [Accounts, account]
+    related: [service-account]
+
+  - id: service-account
+    area: accounts
+    en:
+      term: Service account
+      meaning: The account a package with code or a connected program works under. Nobody can sign in with it; it is there so the log shows who acted. Listed in the folded group "System accounts".
+      avoid: [Technical user, Bot account]
+    de:
+      term: Dienstkonto
+      meaning: Das Konto, unter dem ein Paket mit Code oder ein verbundenes Programm arbeitet. Niemand kann sich damit anmelden; es ist da, damit das Protokoll zeigt, wer gehandelt hat. Steht in der eingeklappten Gruppe „Systemkonten“.
+      avoid: [Technischer Benutzer, Bot-Konto]
+      others: [Systembenutzer, technischer Benutzer]
+    plain: explain
+    meets: [sam, dana]
+    code: [ServiceAccounts]
+    related: [account, package, log]
+
+  # ---------- Operations ----------
+  - id: backup
+    area: operations
+    en:
+      term: Backup
+      meaning: A copy of all data of the app, encrypted, to restore from. "Backup off-site" sends it to a second place.
+    de:
+      term: Sicherung
+      meaning: Eine verschlüsselte Kopie aller Daten der App, aus der sich wiederherstellen lässt. „Sicherung außer Haus“ schickt sie an einen zweiten Ort.
+      avoid: [Backup (in deutschen Texten), Datensicherung (als Name des Bereichs)]
+      others: [Backup, Datensicherung]
+    plain: everyday
+    meets: [sam, mo]
+    code: [backup]
+    related: [recycle-bin]
+
+  - id: recycle-bin
+    area: operations
+    en:
+      term: Recycle bin
+      meaning: Where removed things wait before they are gone for good, so they can be brought back.
+      avoid: [Trash, Deleted items]
+    de:
+      term: Papierkorb
+      meaning: Wo Entferntes wartet, bevor es endgültig weg ist, damit es sich zurückholen lässt.
+    plain: everyday
+    meets: [sam, lea]
+    code: [recycle bin]
+    related: [backup]
+
+  - id: system-health
+    area: operations
+    en:
+      term: System health
+      meaning: How the computer and the app are doing, such as load, memory and disk. "System" means the computer here, never a package.
+    de:
+      term: Systemzustand
+      meaning: Wie es dem Rechner und der App geht, etwa Last, Speicher und Platte. „System“ meint hier den Rechner, nie ein Paket.
+    plain: everyday
+    meets: [sam, mo]
+    code: [health]
+
+# Decisions on words. A word that was in question stays here with the answer, so it is not asked again.
+decisions:
+  - date: "2026-12-13"
+    question: Package, system, instance, connection and settings name the same few things in different places.
+    answer: >-
+      "Package" (Paket) is what you install; "System" is no longer a word for it (CustosHome's area "Systeme"
+      becomes "Pakete", the rights matrix says "Paket"). "Connection" (Verbindung) is one device or service of a
+      package; "Instance" stays in code (`instance`) and ADR 0004, not on screens. The package tab "Settings"
+      (Einstellungen) is the settings of its connection and is named after it. "System" only in compounds
+      that mean the computer or the app itself (System health, System accounts).

@@ -6,6 +6,7 @@ Diese Regeln gelten in jedem Repository der Familie. Jede App verweist aus ihrer
 
 - Code, Commit-Nachrichten, Pull Requests und Doku auf **Englisch**. Deutsch ist die erste weitere Sprache: Jeder Text, den ein Mensch sieht, gibt es auch vollständig auf Deutsch.
 - Mit Thomas wird **Deutsch** gesprochen.
+- **Ein Wort je Sache,** gleich in jeder App: das [Wörterbuch](docs/glossary.de.md) (`docs/glossary.yml`) nennt zu jedem Wort Bedeutung, Deutsch und Englisch, wer ihm begegnet und ob es allgemeinverständlich oder ein Fachwort ist. Ein neues Wort in der Oberfläche kommt mit seinem Eintrag.
 
 ## Commits und Pull Requests
 

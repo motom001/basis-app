@@ -71,7 +71,7 @@ A package with `"many"` uses the three columns of the Workbench: navigation on t
 - One package installation, any number of devices, each with its own sealed credentials; the assistant and the rights see them apart.
 - The tool list stays as long as it is today.
 - Packages need no change to keep working; to profit, they declare `"many"` and drop their numbered settings.
-- One more word in the interface ("instance"). In German it is "Instanz"; the page explains it in one line.
+- One more word in the interface: it says **connection** (Verbindung), not "instance"; "instance" stays in code (`instance`) and in this ADR ([glossary](../glossary.md#word-connection), decision of 2026-12-13).
 
 ## Not now
 

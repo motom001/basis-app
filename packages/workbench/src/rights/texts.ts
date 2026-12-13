@@ -1,14 +1,14 @@
 /** Texts of the rights matrix (#198), English and German. */
 export const rightsEn = {
   "workbench.area.rights.name": "Rights",
-  "workbench.area.rights.when": "who may do what with which system, per app and person",
+  "workbench.area.rights.when": "who may do what with which package, per app and person",
   "workbench.rights.title": "Rights",
   "workbench.rights.lead":
-    "Who may do what with which system. Columns are the connected apps, the roles and, if you like, the people; rows are the systems with their groups and tools. A level set on a system holds for everything below it unless a row sets its own.",
+    "Who may do what with which package. Columns are the connected apps, the roles and, if you like, the people; rows are the packages with their groups and tools. A level set on a package holds for everything below it unless a row sets its own.",
   "workbench.rights.loading": "Loading rights …",
   "workbench.rights.failed": "The rights could not be loaded.",
   "workbench.rights.empty": "No tool is registered yet. Tools come with the packages.",
-  "workbench.rights.corner": "System and tool",
+  "workbench.rights.corner": "Package and tool",
   "workbench.rights.search": "Search tools",
   "workbench.rights.people": "Show people",
   "workbench.rights.open-all": "Open all",
@@ -52,14 +52,14 @@ export const rightsEn = {
 
 export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.area.rights.name": "Rechte",
-  "workbench.area.rights.when": "wer was mit welchem System darf, je App und Person",
+  "workbench.area.rights.when": "wer was mit welchem Paket darf, je App und Person",
   "workbench.rights.title": "Rechte",
   "workbench.rights.lead":
-    "Wer was mit welchem System darf. Spalten sind die verbundenen Apps, die Rollen und auf Wunsch die Personen; Zeilen sind die Systeme mit ihren Gruppen und Werkzeugen. Eine Stufe an einem System gilt für alles darunter, solange eine Zeile keine eigene setzt.",
+    "Wer was mit welchem Paket darf. Spalten sind die verbundenen Apps, die Rollen und auf Wunsch die Personen; Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen. Eine Stufe an einem Paket gilt für alles darunter, solange eine Zeile keine eigene setzt.",
   "workbench.rights.loading": "Rechte werden geladen …",
   "workbench.rights.failed": "Die Rechte konnten nicht geladen werden.",
   "workbench.rights.empty": "Noch ist kein Werkzeug angemeldet. Werkzeuge kommen mit den Paketen.",
-  "workbench.rights.corner": "System und Werkzeug",
+  "workbench.rights.corner": "Paket und Werkzeug",
   "workbench.rights.search": "Werkzeuge suchen",
   "workbench.rights.people": "Personen zeigen",
   "workbench.rights.open-all": "Alle aufklappen",

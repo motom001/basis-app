@@ -25,6 +25,25 @@ const click = async (name: string | RegExp) => {
 };
 
 describe("package pages", () => {
+  it("points a package with several connections to the area Connections (ADR 0004)", async () => {
+    const demo = demoPackagesFetcher();
+    // The demo weather package, as if it allowed several connections.
+    const fetcher: typeof fetch = async (input, init) => {
+      const answer = await demo(input, init);
+      if (!String(input).endsWith("/api/workbench/packages")) return answer;
+      const body = (await answer.json()) as { installed: { id: string }[] };
+      body.installed = body.installed.map((p) =>
+        p.id === "weather" ? { ...p, instances: "many" } : p,
+      );
+      return new Response(JSON.stringify(body), { headers: answer.headers });
+    };
+    render(<Area texts={createTexts("de")} id="weather" fetcher={fetcher} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Verbindungen" }));
+    expect(screen.getByText(/Dieses Paket hat mehrere Verbindungen/u)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Einstellungen speichern" })).toBeNull();
+    history.replaceState(null, "", "/"); // the tab went into the address
+  });
+
   it("lists what is installed and fetches the catalogue only on button press", async () => {
     const calls: string[] = [];
     render(<Area texts={createTexts("en")} fetcher={demoPackagesFetcher(calls)} />);
@@ -110,7 +129,7 @@ describe("package pages", () => {
     ).toBeTruthy();
   });
 
-  it("shows one package in the tabs Overview, Settings and History, in German", async () => {
+  it("shows one package in the tabs Overview, Connection and History, in German", async () => {
     render(<Area texts={createTexts("de")} id="weather" fetcher={demoPackagesFetcher()} />);
     expect(await screen.findByRole("heading", { name: "Wettervorhersage" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Übersicht" }).getAttribute("aria-selected")).toBe(
@@ -148,7 +167,7 @@ describe("package pages", () => {
     expect(screen.getByText(/aktualisiert von 1\.1\.0 auf 1\.2\.0/u)).toBeTruthy();
     expect(screen.queryByText("Aktion refresh")).toBeNull();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Einstellungen" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Verbindung" }));
     const place = (await screen.findByLabelText("Ort *")) as HTMLInputElement;
     expect(place.value).toBe("Musterstadt");
     expect(
@@ -301,7 +320,7 @@ describe("package pages", () => {
   it("checks and trusts the certificate of a service address in the settings (#193)", async () => {
     const calls: string[] = [];
     render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher(calls)} />);
-    fireEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Connection" }));
     expect(
       await screen.findByText(
         "No certificate confirmed: only certificates of known authorities count.",
@@ -332,7 +351,7 @@ describe("package pages", () => {
 
   it("says so when a package has no settings", async () => {
     render(<Area texts={createTexts("en")} id="scan_cleanup" fetcher={demoPackagesFetcher()} />);
-    fireEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Connection" }));
     expect(await screen.findByText("This package has no settings.")).toBeTruthy();
   });
 
@@ -345,7 +364,7 @@ describe("package pages", () => {
     }) as typeof fetch;
     down = true;
     render(<Area texts={createTexts("en")} id="weather" fetcher={fetcher} />);
-    fireEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Connection" }));
     const offline =
       "The server cannot be reached right now, perhaps it is restarting. The page tries again on its own.";
     expect(await screen.findByText(offline)).toBeTruthy();

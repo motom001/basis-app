@@ -1046,6 +1046,8 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
 
   const errors = item?.state?.history.filter((l) => l.ok === false).length ?? 0;
   const tabs = packageTabs(installed);
+  // Several connections live in their own area (ADR 0004); this tab only points there.
+  const many = (installed.instances ?? installed.code?.instances) === "many";
   const open = tabs.includes(tab) ? tab : "overview";
   return (
     <>
@@ -1057,7 +1059,11 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
         onChange={setTab}
         choices={tabs.map((value) => ({
           value,
-          label: t(`workbench.packages.tab.${value}`),
+          label: t(
+            value === "settings" && many
+              ? "workbench.packages.tab.connections"
+              : `workbench.packages.tab.${value}`,
+          ),
           ...(value === "history" && errors
             ? { errors, errorLabel: t("workbench.packages.tab.errors", { count: errors }) }
             : {}),
@@ -1090,14 +1096,18 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
         )}
         {open === "settings" && (
           <>
-            <PackageSettingsTab
-              view={view}
-              texts={texts}
-              id={id}
-              draft={draft}
-              setDraft={setDraft}
-              quiet={failure !== null}
-            />
+            {many ? (
+              <p className="ba-pk__quiet">{t("workbench.packages.connections.many")}</p>
+            ) : (
+              <PackageSettingsTab
+                view={view}
+                texts={texts}
+                id={id}
+                draft={draft}
+                setDraft={setDraft}
+                quiet={failure !== null}
+              />
+            )}
             {item && item.data.length > 0 && (
               <StoredData
                 view={view}
