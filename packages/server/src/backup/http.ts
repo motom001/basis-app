@@ -25,6 +25,8 @@ export interface BackupRoutesOptions {
    * need it (`requireFresh` of the accounts); without it they are open to every admin as before.
    */
   fresh?(request: Request, actor: Actor): Promise<boolean> | boolean;
+  /** Routes of the off-site copy (`offsiteRoutes`, #201), asked first; they check sign-in themselves. */
+  offsite?: { handle(request: Request): Promise<Response | undefined> };
 }
 
 const json = (body: unknown, status = 200) =>
@@ -216,6 +218,8 @@ export function backupRoutes(options: BackupRoutesOptions) {
     async handle(request: Request): Promise<Response | undefined> {
       const url = new URL(request.url);
       if (url.pathname !== prefix && !url.pathname.startsWith(`${prefix}/`)) return undefined;
+      const own = await options.offsite?.handle(request);
+      if (own) return own;
       const locale = localeOf(request.headers.get("accept-language"));
       try {
         const actor = await options.authenticate(request);

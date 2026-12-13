@@ -53,3 +53,9 @@ export {
   demoBackupFetcher,
   type DemoBackupOptions,
 } from "./backup/demo.js";
+// backup page: off-site copy (#201) and the key from the emergency sheet (#202)
+export {
+  DEMO_OFFSITE as DEMO_BACKUP_OFFSITE,
+  DEMO_REMOTE as DEMO_BACKUP_REMOTE,
+  DEMO_SHEET_KEY as DEMO_BACKUP_SHEET_KEY,
+} from "./backup/demo.js";

@@ -9,6 +9,8 @@ import type {
   BackupPlan,
   BackupRun,
   Comparison,
+  KeyCheck,
+  RestoreKeyChoice,
   RestoreRun,
   ServerText,
   TestPlan,
@@ -20,46 +22,21 @@ export class BackupRequestError extends Error {
     readonly status: number,
     message: string,
     readonly details: Readonly<Record<string, unknown>> = {},
+    /** The key of the server's text, e.g. `restore.keyMismatch`. */
+    readonly key: string | null = null,
   ) {
     super(message);
     this.name = "BackupRequestError";
   }
+  /** The step needs a fresh sign-in first (403 `error.freshSignIn`). */
+  get notFresh(): boolean {
+    return this.status === 403 && this.key === "error.freshSignIn";
+  }
 }
 
-export interface BackupApi {
-  /** Path of a backup file for the browser to download. */
-  fileUrl(name: string): string;
-  load(): Promise<BackupAnswer>;
-  run(): Promise<BackupRun | null>;
-  now(reason?: string): Promise<BackupRun>;
-  check(name: string): Promise<BackupRun>;
-  remove(names: readonly string[]): Promise<{
-    deleted: string[];
-    failed: Array<{ name: string; error: ServerText }>;
-  }>;
-  setReason(name: string, reason: string): Promise<{ reason: string | null }>;
-  savePlan(plan: BackupPlan): Promise<BackupPlan>;
-  saveTestPlan(plan: TestPlan): Promise<TestPlan>;
-  startTest(name?: string): Promise<RestoreRun>;
-  test(): Promise<RestoreRun | null>;
-  compare(name: string, key?: string): Promise<Comparison>;
-  restore(
-    name: string,
-    input: { confirmed: boolean; backupFirst: boolean; key?: string },
-  ): Promise<RestoreRun>;
-  restoreRun(): Promise<RestoreRun | null>;
-  /** Puts a downloaded `.backup` file back into the backup folder (#204). */
-  upload(file: Blob, name: string): Promise<BackupEntry>;
-}
-
-export function backupApi(
-  prefix = "/api/backup",
-  fetcher: typeof fetch = (input, init) => fetch(input, init),
-  language = "en",
-): BackupApi {
-  const base = prefix.replace(/\/$/u, "");
-  const at = (name: string, what: string) => `${base}/${encodeURIComponent(name)}/${what}`;
-  const call = async <T>(path: string, method = "GET", body?: unknown): Promise<T> => {
+/** Sends a JSON request and reads the answer; a refusal becomes a `BackupRequestError`. */
+export function jsonCall(fetcher: typeof fetch, language: string) {
+  return async <T>(path: string, method = "GET", body?: unknown): Promise<T> => {
     const file = body instanceof Blob;
     const response = await fetcher(path, {
       method,
@@ -81,10 +58,54 @@ export function backupApi(
         response.status,
         error?.text ?? error?.key ?? `HTTP ${String(response.status)}`,
         details,
+        error?.key ?? null,
       );
     }
     return data as T;
   };
+}
+
+export interface BackupApi {
+  /** Path of a backup file for the browser to download. */
+  fileUrl(name: string): string;
+  load(): Promise<BackupAnswer>;
+  run(): Promise<BackupRun | null>;
+  now(reason?: string): Promise<BackupRun>;
+  check(name: string): Promise<BackupRun>;
+  remove(names: readonly string[]): Promise<{
+    deleted: string[];
+    failed: Array<{ name: string; error: ServerText }>;
+  }>;
+  setReason(name: string, reason: string): Promise<{ reason: string | null }>;
+  savePlan(plan: BackupPlan): Promise<BackupPlan>;
+  saveTestPlan(plan: TestPlan): Promise<TestPlan>;
+  startTest(name?: string): Promise<RestoreRun>;
+  test(): Promise<RestoreRun | null>;
+  compare(name: string, key?: string): Promise<Comparison>;
+  /** Checks a key from the emergency sheet against a backup, without touching anything (#202). */
+  checkKey(name: string, key: string): Promise<KeyCheck>;
+  restore(
+    name: string,
+    input: {
+      confirmed: boolean;
+      backupFirst: boolean;
+      key?: string;
+      keyChoice?: RestoreKeyChoice;
+    },
+  ): Promise<RestoreRun>;
+  restoreRun(): Promise<RestoreRun | null>;
+  /** Puts a downloaded `.backup` file back into the backup folder (#204). */
+  upload(file: Blob, name: string): Promise<BackupEntry>;
+}
+
+export function backupApi(
+  prefix = "/api/backup",
+  fetcher: typeof fetch = (input, init) => fetch(input, init),
+  language = "en",
+): BackupApi {
+  const base = prefix.replace(/\/$/u, "");
+  const at = (name: string, what: string) => `${base}/${encodeURIComponent(name)}/${what}`;
+  const call = jsonCall(fetcher, language);
   return {
     fileUrl: (name) => at(name, "file"),
     load: () => call<BackupAnswer>(base),
@@ -98,6 +119,7 @@ export function backupApi(
     startTest: (name) => call<RestoreRun>(`${base}/test`, "POST", name ? { name } : {}),
     test: () => call<RestoreRun | null>(`${base}/test`),
     compare: (name, key) => call<Comparison>(at(name, "compare"), "POST", key ? { key } : {}),
+    checkKey: (name, key) => call<KeyCheck>(at(name, "check-key"), "POST", { key }),
     restore: (name, input) => call<RestoreRun>(at(name, "restore"), "POST", input),
     restoreRun: () => call<RestoreRun | null>(`${base}/restore`),
     upload: (file, name) =>

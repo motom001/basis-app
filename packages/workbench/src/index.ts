@@ -560,3 +560,23 @@ export {
   type TestPlan as BackupTestPlan,
   type ServerText as BackupServerText,
 } from "./backup/backup.js";
+// backup page: off-site copy (#201) and the key from the emergency sheet (#202)
+export {
+  offsiteApi as backupOffsiteApi,
+  offsiteNotices as backupOffsiteNotices,
+  type OffsiteApi as BackupOffsiteApi,
+  type OffsiteAnswer as BackupOffsiteAnswer,
+  type OffsiteStatus as BackupOffsiteStatus,
+  type OffsiteTarget as BackupOffsiteTarget,
+  type OffsiteTargetInput as BackupOffsiteTargetInput,
+  type CopyState as BackupCopyState,
+  type FetchRun as BackupFetchRun,
+  type RemoteBackup as BackupRemoteBackup,
+} from "./backup/offsite.js";
+export {
+  defaultKeyChoice as backupDefaultKeyChoice,
+  type KeyCheck as BackupKeyCheck,
+  type RestoreKeyChoice as BackupRestoreKeyChoice,
+  type RestoreKeyOutcome as BackupRestoreKeyOutcome,
+  type RestoreSummary as BackupRestoreSummary,
+} from "./backup/backup.js";

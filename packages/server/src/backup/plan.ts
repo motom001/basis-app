@@ -282,4 +282,8 @@ export const OPERATING_KEYS = [
   KEYS.testNotified,
   KEYS.lastError,
   KEYS.notified,
+  // Off-site copy (#201): states and notices describe the copies, not the app's data.
+  "backup.offsite.copies",
+  "backup.offsite.notified",
+  "backup.offsite.lastTest",
 ] as const;

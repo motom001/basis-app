@@ -49,7 +49,7 @@ Jedes Herunterladen, Prüfen, Löschen und Ändern steht im Protokoll der App (w
 - Einschalten lässt sie sich erst, wenn das **Notfallblatt** heruntergeladen ist – nur mit dem Schlüssel darauf lässt sich eine Sicherung öffnen.
 - War die App zur Uhrzeit aus, sichert sie, sobald sie wieder läuft – aber nur am selben Tag. Mehr als eine automatische Sicherung am Tag gibt es nie. Gab es in den letzten 60 Minuten schon eine Sicherung, entfällt das Nachholen.
 - **Aufbewahrung:** Von den automatischen Sicherungen bleibt je Tag, je ISO-Woche und je Monat die neueste, so viele wie eingestellt; ältere werden nach jeder automatischen Sicherung entfernt. Sicherungen von Hand bleiben, bis jemand sie löscht.
-- **Lokal nur die neueste behalten:** nur mit einer Kopie außer Haus, deren letzte Kopie erfolgreich war (ein späterer Schritt); sonst gilt die normale Aufbewahrung.
+- **Lokal nur die neueste behalten:** nur mit einer Kopie außer Haus, deren letzte Kopie erfolgreich war ([Sicherung außer Haus](backup-offsite.de.md)); sonst gilt die normale Aufbewahrung.
 - **Mindest-Speicherplatz** (Standard 1 GB): Ist im Sicherungsordner weniger frei, beginnt keine Sicherung.
 - Im aktiven **Wartungsmodus** pausieren Zeitplan und Probe-Wiederherstellung.
 
@@ -106,7 +106,7 @@ Zum Wiederherstellen braucht es **keinen Internetzugang**. Lege an einen sichere
 
 ## Nicht vorgesehen
 
-Einzelne Dateien direkt aus einer Sicherung zurückzuholen geht nicht; stelle sie dafür auf einer zweiten, vorläufigen Installation wieder her. Kopien außer Haus über ein Paket (WebDAV-Ziel) kommen später.
+Einzelne Dateien direkt aus einer Sicherung zurückzuholen geht nicht; stelle sie dafür auf einer zweiten, vorläufigen Installation wieder her. Kopien außer Haus über WebDAV: siehe [Sicherung außer Haus](backup-offsite.de.md).
 
 ## Für App-Entwickler
 

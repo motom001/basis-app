@@ -36,7 +36,7 @@ import {
   demoPackagesFetcher,
   demoUsersHandler,
 } from "@basis-app/workbench/demo";
-import type { AreaList, BackupAnswer } from "@basis-app/workbench";
+import type { AreaList, BackupAnswer, BackupOffsiteAnswer } from "@basis-app/workbench";
 import { SHOWCASE_TEXTS } from "../app/texts.js";
 import { showcaseTours } from "../app/tours.js";
 import { createRooms } from "./rooms.js";
@@ -168,6 +168,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       const answer = (await (await backupRoutes("/api/backup")).json()) as BackupAnswer;
       return { status: answer.status, storage: answer.storage };
     },
+    offsite: async () =>
+      ((await (await backupRoutes("/api/backup/offsite")).json()) as BackupOffsiteAnswer).status,
   });
 
   const workbench = createWorkbenchServer({

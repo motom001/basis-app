@@ -151,6 +151,7 @@ describe("showcase server in the browser", () => {
       ["GET", "/api/workbench/errors"],
       ["GET", "/api/backup"],
       ["POST", "/api/backup/now"],
+      ["PUT", "/api/backup/offsite/target"],
     ].map(([method = "", path = ""]) => ({ method, path }));
     expect(unboundRoutes(server.rules, routes)).toEqual([]);
   });
