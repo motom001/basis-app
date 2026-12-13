@@ -172,6 +172,63 @@ describe("mcpRoutes", () => {
     await client.close();
   });
 
+  it("lists a tool with instances with only the usable ones and checks each call per instance (ADR 0004)", async () => {
+    const seen: unknown[] = [];
+    tools.add({
+      name: "wallbox.status",
+      title: { en: "Read the state", de: "Zustand lesen" },
+      description: "Shows whether the wallbox is charging.",
+      kind: "read",
+      inputSchema: {
+        type: "object",
+        properties: { instance: { type: "string", enum: ["garage", "carport"] } },
+      },
+      instances: [
+        { id: "garage", name: "Garage" },
+        { id: "carport", name: "Carport" },
+      ],
+      run: async (input) => {
+        seen.push(input.instance);
+        return "charging";
+      },
+    });
+    expect(rights.groups().map((g) => [g.name, g.title.de])).toEqual([
+      ["wallbox.@garage", "Garage"],
+      ["wallbox.@carport", "Carport"],
+    ]);
+    const client = await as(lea);
+    const listed = async () =>
+      (await client.listTools()).tools.find((t) => t.name === "wallbox_status")?.inputSchema;
+    expect(await listed()).toMatchObject({
+      properties: { instance: { enum: ["garage", "carport"] } },
+      required: ["instance"],
+    });
+
+    // The connection may not use the carport: it is no longer offered, and the garage needs no name.
+    await rights.setMany({ account: ada, via: "session", viaId: "s1" }, [
+      { column: { kind: "connection", id: "g1" }, row: "wallbox.@carport", level: "none" },
+    ]);
+    const narrowed = await listed();
+    expect(narrowed).toMatchObject({ properties: { instance: { enum: ["garage"] } } });
+    expect(narrowed?.required).toBeUndefined();
+    expect(text(await client.callTool({ name: "wallbox_status", arguments: {} }))).toBe("charging");
+    const refused = await client.callTool({
+      name: "wallbox_status",
+      arguments: { instance: "carport" },
+    });
+    expect(refused.isError).toBe(true);
+    expect(seen).toEqual(["garage"]);
+    expect(await toolCalls()).toEqual([
+      "wallbox.@garage.status ok",
+      "wallbox.@carport.status refused",
+    ]);
+
+    // An instance that goes away takes its group with it.
+    tools.add({ ...tools.get("wallbox.status")!, instances: [{ id: "garage", name: "Garage" }] });
+    expect(rights.groups().map((g) => g.name)).toEqual(["wallbox.@garage"]);
+    await client.close();
+  });
+
   it("caps a read-only connection: write tools are hidden", async () => {
     scopes = ["mcp:read"];
     const client = await as(lea);

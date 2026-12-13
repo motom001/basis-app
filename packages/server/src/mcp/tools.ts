@@ -45,7 +45,23 @@ export interface McpTool<I extends Record<string, unknown> = Record<string, unkn
   run: (input: I, context: McpToolContext) => Promise<McpToolResult>;
   /** What of the input goes into the log. Default: nothing. Never secrets. */
   summary?: (input: I) => Record<string, unknown>;
+  /**
+   * The instances of a package with several (ADR 0004). The tool then takes the input `instance`; rights, rules
+   * and the log see each call as `<system>.@<instance>.<rest>` (`wallbox.@garage.status`), and `tools/list`
+   * names only the instances the connection may use.
+   */
+  instances?: ReadonlyArray<{ id: string; name: string }>;
 }
+
+/** The rights path of a tool for one instance: `wallbox.status` → `wallbox.@garage.status` (ADR 0004). */
+export const instancePath = (name: string, instance: string): string => {
+  const dot = name.indexOf(".");
+  return dot < 0 ? `${name}.@${instance}` : `${name.slice(0, dot)}.@${instance}${name.slice(dot)}`;
+};
+
+/** The names a tool has in `Rights`: its own, or one per instance. */
+export const rightsNamesOf = (tool: Pick<McpTool, "name" | "instances">): string[] =>
+  tool.instances?.length ? tool.instances.map((i) => instancePath(tool.name, i.id)) : [tool.name];
 
 const MCP_NAME = /^[a-zA-Z0-9_-]{1,64}$/u;
 
@@ -55,6 +71,7 @@ export const mcpNameOf = (tool: Pick<McpTool, "name" | "mcpName">) =>
 export class McpTools {
   private readonly byName = new Map<string, McpTool>();
   private readonly byMcpName = new Map<string, McpTool>();
+  private instanceGroups = new Set<string>();
 
   constructor(
     private readonly rights: Rights,
@@ -74,16 +91,37 @@ export class McpTools {
       throw new Error(`Write tool ${tool.name} needs a preview`);
     if (tool.kind === "write" && tool.inputSchema?.properties?.confirmation)
       throw new Error(`Write tool ${tool.name} must not have an input named confirmation`);
-    this.rights.register({
-      name: tool.name,
-      title: tool.title,
-      kind: tool.kind,
-      ...(tool.level ? { level: tool.level } : {}),
-    });
     const previous = this.byName.get(tool.name);
-    if (previous) this.byMcpName.delete(mcpNameOf(previous));
+    if (previous) {
+      this.byMcpName.delete(mcpNameOf(previous));
+      for (const name of rightsNamesOf(previous)) this.rights.unregister(name);
+    }
+    for (const name of rightsNamesOf(tool))
+      this.rights.register({
+        name,
+        title: tool.title,
+        kind: tool.kind,
+        ...(tool.level ? { level: tool.level } : {}),
+      });
     this.byName.set(tool.name, tool as unknown as McpTool);
     this.byMcpName.set(mcpName, tool as unknown as McpTool);
+    this.syncInstanceGroups();
+  }
+
+  /**
+   * An instance is a group of the matrix between the system and its tools, titled with its name (ADR 0004).
+   * Groups of instances no tool names any more are dropped.
+   */
+  private syncInstanceGroups(): void {
+    const now = new Map<string, string>();
+    for (const tool of this.byName.values())
+      for (const i of tool.instances ?? [])
+        now.set(instancePath(tool.name.split(".")[0]!, i.id), i.name);
+    for (const group of this.instanceGroups)
+      if (!now.has(group)) this.rights.unregisterGroup(group);
+    for (const [group, name] of now)
+      this.rights.registerGroup({ name: group, title: { en: name, de: name } });
+    this.instanceGroups = new Set(now.keys());
   }
 
   /** Removes a tool from MCP and from `Rights`. Levels set for it stay stored, in case it comes back. */
@@ -92,7 +130,8 @@ export class McpTools {
     if (!tool) return;
     this.byName.delete(name);
     this.byMcpName.delete(mcpNameOf(tool));
-    this.rights.unregister(name);
+    for (const n of rightsNamesOf(tool)) this.rights.unregister(n);
+    this.syncInstanceGroups();
   }
 
   list(): McpTool[] {

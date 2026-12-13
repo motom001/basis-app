@@ -236,6 +236,7 @@ const handler = chain(
 - `tools.add(tool)` and `tools.remove(name)` work while the server runs (tools of installed packages); `Rights` follows.
 - A tool that throws answers "The tool failed"; the log gets `failed` with the error's name, never its message.
 - `run` may return `{ text, data }`; `data` goes out as `structuredContent`.
+- A tool with `instances` (a package with several devices, ADR 0004) takes the input `instance`. Rights, read rules and the log see each call as `<system>.@<instance>.<rest>` (`wallbox.@garage.status`); each instance is a group of the matrix, titled with its name. `tools/list` names only the instances the connection may use, and a call without `instance` takes the only usable one.
 
 The parts below (sections 5a, 6 and 7) are what `mcpRoutes` uses; you need them only for your own endpoint.
 
