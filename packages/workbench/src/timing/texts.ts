@@ -61,7 +61,7 @@ export const timingDe: Record<keyof typeof timingEn, string> = {
   "workbench.timing.part.waitBrowser": "Warten (Browser)",
   "workbench.timing.part.line": "Leitung",
   "workbench.timing.part.waitServer": "Warten (Server)",
-  "workbench.timing.part.rights": "Rechte",
+  "workbench.timing.part.rights": "Berechtigungen",
   "workbench.timing.part.store": "Speicher",
   "workbench.timing.part.processing": "Aufbereitung",
   "workbench.timing.part.json": "JSON",

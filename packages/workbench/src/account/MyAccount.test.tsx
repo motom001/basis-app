@@ -80,7 +80,7 @@ describe("my account", () => {
 
   it("opens an earlier section as an item of its group", async () => {
     render(<MyAccount texts={createTexts("de")} section="rights" fetcher={demoAccountFetcher()} />);
-    expect(await screen.findByRole("heading", { name: "Meine Rechte" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Meine Berechtigungen" })).toBeTruthy();
   });
 
   it("changes the e-mail address only with the current password and says why not", async () => {
@@ -117,7 +117,7 @@ describe("my account", () => {
       />,
     );
     expect(
-      await screen.findByText(/1 aktiver API-Schlüssel und 1 verbundene App dürfen/u),
+      await screen.findByText(/1 aktiver API-Schlüssel und 1 verbundener Assistent dürfen/u),
     ).toBeTruthy();
     expect(await screen.findByText("Laptop")).toBeTruthy();
     expect(screen.getByText("synchronisiert")).toBeTruthy();
@@ -132,7 +132,7 @@ describe("my account", () => {
     await click("Safari auf iOS abmelden");
     expect(calls).toContain("DELETE /api/account/sessions/s2");
     await click("Zu den Schnittstellen");
-    expect(screen.getByRole("heading", { name: "Verbundene Apps" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Verbundene Assistenten" })).toBeTruthy();
   });
 
   it("lists connected apps and keys, and leads to a fresh sign-in before making a key", async () => {

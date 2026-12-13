@@ -234,7 +234,7 @@ const de: Record<keyof typeof en, string> = {
   "showcase.sample.health":
     "Ein Browser kann CPU, Arbeitsspeicher, Netzwerk und Speicherplatz nicht messen; diese Werte sind ausgedacht. Auf einem echten Server liest die Werkbank sie aus cgroup und /proc des Containers, einmal pro Minute, und zeigt, was sich nicht messen lässt, auch so an.",
   "showcase.sample.rights":
-    "Ein ausgedachtes Zuhause mit zwei verbundenen Apps. Änderungen werden angenommen, aber nicht behalten; auf einem echten Server gelten sie sofort für jede App.",
+    "Ein ausgedachtes Zuhause mit zwei verbundenen Assistenten. Änderungen werden angenommen, aber nicht behalten; auf einem echten Server gelten sie sofort für jeden Assistenten.",
   "showcase.sample.services":
     "Hinter der Vorführung stehen keine Dienste draußen; diese Aufrufe sind ausgedacht. Auf einem echten Server wird hier jeder Aufruf an einen Dienst draußen gezählt, wenn er passiert.",
   "showcase.sample.packages":
@@ -349,10 +349,11 @@ const de: Record<keyof typeof en, string> = {
   "showcase.blocks.tips.all": "Alle Rundgänge und Tipps",
 
   "workbench.area.rules.name": "Regeln (Mockup)",
-  "workbench.area.rules.when": "welche verbundene App wo lesen darf, aus Regeln, mit Testlauf",
+  "workbench.area.rules.when":
+    "welcher verbundene Assistent wo lesen darf, aus Regeln, mit Testlauf",
 
-  "showcase.rules.title": "Rechte aus Regeln",
-  "showcase.rules.lead": "Welche verbundene App wo lesen darf.",
+  "showcase.rules.title": "Berechtigungen aus Regeln",
+  "showcase.rules.lead": "Welcher verbundene Assistent wo lesen darf.",
   "showcase.rules.mockup.title": "Mockup.",
   "showcase.rules.mockup.body": "Vorerst nur R (lesen). Nichts wird gespeichert.",
   "showcase.rules.mockup.reset": "Zurück zum Beispiel",
@@ -375,7 +376,7 @@ const de: Record<keyof typeof en, string> = {
   "showcase.rules.standard.later": "Später kommen hier C, U, D und P zu R dazu.",
   "showcase.rules.rules": "Regeln",
   "showcase.rules.rules.lead": "Von oben nach unten; „Stopp“ beendet die Prüfung.",
-  "showcase.rules.rules.none": "Noch keine Regeln: Der Standard gilt für jede App.",
+  "showcase.rules.rules.none": "Noch keine Regeln: Der Standard gilt für jeden Assistenten.",
   "showcase.rules.rules.count_one": "{count} Regel",
   "showcase.rules.rules.count_other": "{count} Regeln",
   "showcase.rules.rule.add": "Regel",
@@ -413,7 +414,7 @@ const de: Record<keyof typeof en, string> = {
   "showcase.rules.kind.tool.says": "Werkzeug {not}in {value}",
   "showcase.rules.kind.tool.is.says": "Werkzeug ist {not}{value}",
   "showcase.rules.test": "Testlauf",
-  "showcase.rules.test.lead": "Welche Regel entscheidet für eine App und ein Werkzeug?",
+  "showcase.rules.test.lead": "Welche Regel entscheidet für einen Assistenten und ein Werkzeug?",
   "showcase.rules.test.app": "App",
   "showcase.rules.test.tool": "Werkzeug",
   "showcase.rules.test.result": "{app} an „{tool}“:",

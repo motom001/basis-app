@@ -53,7 +53,7 @@ const de: Record<keyof typeof en, string> = {
   subtitle: "Zugang für andere Programme, etwa einen Scanner",
   newKey: "Neuer API-Schlüssel",
   name: "Name",
-  level: "Recht",
+  level: "Berechtigung",
   expires: "Ablaufdatum",
   noExpiry: "kein Ablauf",
   lastUsed: "Zuletzt benutzt",
@@ -69,7 +69,7 @@ const de: Record<keyof typeof en, string> = {
     "Für Hausautomatisierung und Anzeigen: Der Schlüssel nutzt nur dieses eine Werkzeug. Geht er verloren, erfährt jemand höchstens, was dieses Werkzeug zeigt.",
   nameRequired: "Bitte einen Namen angeben, z. B. „Scanner Büro“.",
   invalidLevel:
-    "Recht: „read“ (nur lesen), „write“ (lesen und schreiben) oder „tool“ (nur ein Werkzeug).",
+    "Berechtigung: „read“ (nur lesen), „write“ (lesen und schreiben) oder „tool“ (nur ein Werkzeug).",
   unknownTool: "Ein Schlüssel „nur ein Werkzeug“ braucht eines der angebotenen Werkzeuge.",
   invalidExpiry: "Ablaufdatum ist kein gültiges Datum.",
   expiryPast: "Das Ablaufdatum liegt in der Vergangenheit.",

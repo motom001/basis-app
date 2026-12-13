@@ -151,7 +151,7 @@ const de: Record<TextKey, string> = {
   hintAdminGroup: "leer: die Rolle Admin nur in der App vergeben",
   labelGroupsClaim: "Claim mit den Gruppen",
   hintGroupsClaim: "meist groups",
-  labelPasswordOnlyAdmins: "Passwort-Anmeldung nur noch für Personen mit Admin-Rechten",
+  labelPasswordOnlyAdmins: "Passwort-Anmeldung nur noch für Personen mit Admin-Berechtigungen",
   hintPasswordOnlyAdmins: "als Notzugang, falls der Anbieter ausfällt",
   labelLogoutAtProvider: "Beim Abmelden auch beim Anbieter abmelden",
   labelEnabled: "Anmeldung über diesen Anbieter",
@@ -228,7 +228,7 @@ const de: Record<TextKey, string> = {
   "failure.unknown":
     "Die Anmeldung über den Anbieter hat nicht geklappt. Einzelheiten stehen im Protokoll für die Verwaltung.",
   signInRequired: "Bitte melde dich an.",
-  adminsOnly: "Das dürfen nur Personen mit Admin-Rechten.",
+  adminsOnly: "Das dürfen nur Personen mit Admin-Berechtigungen.",
   invalidJson: "Die Anfrage ist kein gültiges JSON.",
 };
 

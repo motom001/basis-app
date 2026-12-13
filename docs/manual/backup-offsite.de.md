@@ -44,7 +44,7 @@ Die E-Mail nennt nur das Ziel, nie Benutzer oder Passwort. Ein einzelner Fehlver
 
 **Lokal wird nichts gelöscht, weil die Kopie angekommen ist.** Lokal heißt schnelle Wiederherstellung, außer Haus heißt Schutz bei Verlust des Geräts. Ist der Platz knapp, wähle im Zeitplan der Sicherung **Lokal nur die neueste behalten**: Das geht nur, solange die letzte Kopie erfolgreich war, seitdem keine gescheitert ist und keine länger als 2 Tage wartet. Eine Sicherung, deren Kopie noch unterwegs ist, bleibt lokal stehen, bis sie angekommen ist (höchstens 2 Tage).
 
-Am Ziel löscht die App von sich aus **nichts**. **Alte Sicherungen am Ziel löschen** wendet dort dieselbe Regel wie lokal an (standardmäßig 7 tägliche, 4 wöchentliche, 3 monatliche), für automatische Sicherungen; von Hand gemachte bleiben. Dann braucht der Zugang aber das Recht zu löschen – und wer die App übernimmt, könnte die Kopien ebenfalls löschen (siehe unten).
+Am Ziel löscht die App von sich aus **nichts**. **Alte Sicherungen am Ziel löschen** wendet dort dieselbe Regel wie lokal an (standardmäßig 7 tägliche, 4 wöchentliche, 3 monatliche), für automatische Sicherungen; von Hand gemachte bleiben. Dann braucht der Zugang aber die Berechtigung zu löschen – und wer die App übernimmt, könnte die Kopien ebenfalls löschen (siehe unten).
 
 ## Sicherungen am Ziel und zurückholen
 
@@ -62,7 +62,7 @@ Platz brauchst du im Sicherungsordner so viel, wie die Sicherung groß ist.
 
 ## Löschschutz gegen Erpressersoftware
 
-Übernimmt jemand die App, kennt er auch die gespeicherten Zugangsdaten des Ziels. Damit er die Kopien **nicht löschen oder überschreiben** kann, gib der App so wenig Rechte wie möglich:
+Übernimmt jemand die App, kennt er auch die gespeicherten Zugangsdaten des Ziels. Damit er die Kopien **nicht löschen oder überschreiben** kann, gib der App so wenig Berechtigungen wie möglich:
 
 - Nimm einen **eigenen Benutzer** nur für die Sicherungen, mit Zugriff nur auf diesen Ordner.
 - Schalte am Ziel **Versionierung oder Schnappschüsse** ein, die dieser Benutzer nicht löschen kann (Schnappschüsse des NAS, Snapshots beim Hoster).

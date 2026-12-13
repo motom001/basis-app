@@ -37,7 +37,7 @@ terms:
       avoid: [Admin panel, Settings (for the whole Workbench)]
     de:
       term: Werkbank
-      meaning: Der Ort, an dem die App betrieben wird, offen für Admins. Hier werden Pakete, Verbindungen, Konten, Rechte, Sicherung und Protokoll gepflegt.
+      meaning: Der Ort, an dem die App betrieben wird, offen für Admins. Hier werden Pakete, Verbindungen, Konten, Berechtigungen, Sicherung und Protokoll gepflegt.
       avoid: [Adminbereich, Einstellungen (für die ganze Werkbank)]
     plain: explain
     meets: [sam, dana, mo]
@@ -94,7 +94,7 @@ terms:
       avoid: [Audit trail (on screens)]
     de:
       term: Protokoll
-      meaning: Die Aufzeichnung, wer wann was getan hat, über die ganze App, Menschen, verbundene Apps und Pakete gleichermaßen. Darin lässt sich nichts ändern.
+      meaning: Die Aufzeichnung, wer wann was getan hat, über die ganze App, Menschen, verbundene Assistenten und Pakete gleichermaßen. Darin lässt sich nichts ändern.
       avoid: [Verlauf (für die ganze App), Logbuch]
       others: [Audit-Log, Logdatei]
     plain: everyday
@@ -258,7 +258,7 @@ terms:
       meaning: An AI such as Claude that works with the app on someone's behalf, through a connected app.
     de:
       term: Assistent
-      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, über eine verbundene App.
+      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, als verbundener Assistent.
       avoid: [Bot, Agent (in der Oberfläche)]
       others: [KI, Agent, Claude]
     plain: everyday
@@ -273,16 +273,18 @@ terms:
       avoid: [Client, OAuth client (on screens), Connection (this is not a package connection)]
       others: [connector, integration]
     de:
-      term: Verbundene App
-      meaning: Ein Programm, dem ein Mensch erlaubt hat, für ihn zu handeln, etwa Claude über MCP. Es bekommt höchstens, was der Mensch darf und beim Verbinden zugestimmt hat.
+      term: Verbundener Assistent
+      meaning: Ein Assistent wie Claude, dem ein Mensch erlaubt hat, über MCP in seinem Namen zu handeln. Er bekommt höchstens, was der Mensch darf und beim Verbinden zugestimmt hat.
       avoid:
         [
+          Verbundene App (unklar,
+          was eine App ist),
           Client,
-          OAuth-Client (in der Oberfläche),
-          Verbindung (das ist keine Verbindung eines Pakets),
+          OAuth-Client,
+          Verbindung (keine Verbindung eines Pakets),
         ]
-      others: [Connector, Konnektor]
-    plain: explain
+      others: [Connector, Konnektor, verbundene App]
+    plain: everyday
     meets: [sam, lea, assistant, dana]
     code: [OAuth client, connection (rights column)]
     related: [assistant, rights, connection]
@@ -311,10 +313,10 @@ terms:
       avoid: [Permissions (as the area name), Access control]
       others: [permissions, access]
     de:
-      term: Rechte
-      meaning: Wer was mit welchem Paket darf, je verbundener App, Rolle und Person. Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen; eine Stufe an einem Paket gilt für alles darunter.
-      avoid: [Berechtigungen (als Name des Bereichs), Zugriffskontrolle]
-      others: [Berechtigungen, Zugriff]
+      term: Berechtigungen
+      meaning: Wer was mit welchem Paket darf, je verbundenem Assistenten, Rolle und Person. Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen; eine Stufe an einem Paket gilt für alles darunter. Einzahl „Berechtigung“.
+      avoid: [Rechte (wird mit rechts und links verwechselt), Zugriffskontrolle]
+      others: [Rechte, Zugriff]
     plain: everyday
     meets: [sam, dana]
     code: [Rights, authorize]
@@ -340,7 +342,7 @@ terms:
       meaning: A sentence of conditions that narrows or widens rights, such as "an app may read the camera only at night". Rules belong to a package and can name one of its connections.
     de:
       term: Regel
-      meaning: Ein Satz aus Bedingungen, der Rechte enger oder weiter macht, etwa „eine App darf die Kamera nur nachts lesen“. Regeln gehören zu einem Paket und können eine seiner Verbindungen nennen.
+      meaning: Ein Satz aus Bedingungen, der Berechtigungen enger oder weiter macht, etwa „eine App darf die Kamera nur nachts lesen“. Regeln gehören zu einem Paket und können eine seiner Verbindungen nennen.
     plain: everyday
     meets: [sam, dana]
     code: ["@basis-app/rules", Rule]
@@ -353,7 +355,7 @@ terms:
       meaning: A rule that decides which connected app may read which package at all, before any level is looked at.
     de:
       term: Leseregel
-      meaning: Eine Regel, die entscheidet, welche verbundene App welches Paket überhaupt lesen darf, bevor eine Stufe zählt.
+      meaning: Eine Regel, die entscheidet, welcher verbundene Assistent welches Paket überhaupt lesen darf, bevor eine Stufe zählt.
     plain: explain
     meets: [sam, dana]
     code: [read rules]
@@ -383,10 +385,10 @@ terms:
       meaning: The account a package with code or a connected program works under. Nobody can sign in with it; it is there so the log shows who acted. Listed in the folded group "System accounts".
       avoid: [Technical user, Bot account]
     de:
-      term: Dienstkonto
+      term: Systemkonto
       meaning: Das Konto, unter dem ein Paket mit Code oder ein verbundenes Programm arbeitet. Niemand kann sich damit anmelden; es ist da, damit das Protokoll zeigt, wer gehandelt hat. Steht in der eingeklappten Gruppe „Systemkonten“.
-      avoid: [Technischer Benutzer, Bot-Konto]
-      others: [Systembenutzer, technischer Benutzer]
+      avoid: [Dienstkonto, Technischer Benutzer, Bot-Konto]
+      others: [Dienstkonto, Systembenutzer, technischer Benutzer]
     plain: explain
     meets: [sam, dana]
     code: [ServiceAccounts]
@@ -444,3 +446,13 @@ decisions:
       package; "Instance" stays in code (`instance`) and ADR 0004, not on screens. The package tab "Settings"
       (Einstellungen) is the settings of its connection and is named after it. "System" only in compounds
       that mean the computer or the app itself (System health, System accounts).
+  - date: "2026-12-13"
+    question: '"Rechte" can be read as the right-hand side, and "Dienstkonto" and "Systemkonten" named the same thing twice.'
+    answer: >-
+      German screens say "Berechtigungen" (one: "Berechtigung") instead of "Rechte", and "Systemkonto" instead of
+      "Dienstkonto". English stays "Rights" and "Service account".
+  - date: "2026-12-13"
+    question: '"Verbundene App" left open what an app is and where it comes from.'
+    answer: >-
+      German screens say "verbundener Assistent" for a program like Claude that a person connected over MCP.
+      "App" stays the word for the app itself (Ablago, CustosHome). English stays "Connected app".

@@ -94,7 +94,7 @@ describe("rights matrix", () => {
     const head = await screen.findByRole("columnheader", { name: /Claude/ });
     fireEvent.change(within(head).getByRole("combobox"), { target: { value: "write" } });
     await act(async () => {
-      fireEvent.click(screen.getByText("Rechte speichern"));
+      fireEvent.click(screen.getByText("Berechtigungen speichern"));
     });
     expect(await screen.findByText("Bestätigen, dass du es bist")).toBeTruthy();
   });

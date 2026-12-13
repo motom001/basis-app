@@ -145,9 +145,9 @@ const de: Record<AccountTextKey, string> = {
   "account.device.ended": "Das Gerät ist abgemeldet.",
   "account.devices.end-others": "Alle anderen Geräte abmelden",
   "account.devices.ended": "{count} andere Geräte sind abgemeldet.",
-  "account.apps": "Verbundene Apps",
-  "account.apps.lead": "Apps, die {site} in deinem Namen nutzen.",
-  "account.apps.open": "Verbundene Apps anzeigen",
+  "account.apps": "Verbundene Assistenten",
+  "account.apps.lead": "Assistenten, die {site} in deinem Namen nutzen.",
+  "account.apps.open": "Verbundene Assistenten anzeigen",
   "account.admin": "Konten verwalten",
   "second.title": "Zweiter Faktor",
   "second.on":

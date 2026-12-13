@@ -2,7 +2,7 @@
 
 [English](admin-mode.md) · **Deutsch**
 
-Im Alltag arbeitet auch eine Person mit Verwaltungsrecht ohne diese Rechte – sie sieht und tut nur, was eine Person darf. In die Verwaltung wechselt sie bewusst. So erreicht ein Versehen oder eine gestohlene Sitzung im Alltag die Konfiguration nicht. Der Modus stammt aus Ablago; `@basis-app/server` enthält die Logik und die Schnittstellen, die App zeigt den Schalter und die Zeile.
+Im Alltag arbeitet auch eine Person mit Verwaltungsrecht ohne diese Berechtigungen – sie sieht und tut nur, was eine Person darf. In die Verwaltung wechselt sie bewusst. So erreicht ein Versehen oder eine gestohlene Sitzung im Alltag die Konfiguration nicht. Der Modus stammt aus Ablago; `@basis-app/server` enthält die Logik und die Schnittstellen, die App zeigt den Schalter und die Zeile.
 
 ## Einschalten
 
@@ -37,4 +37,4 @@ const actor = await adminMode.effective(signedIn, { request });
 chain(adminModeRoutes(adminMode, { authenticate: signedInActor, app: "Ablago" }), …);
 ```
 
-`effective` gibt eine Person mit Verwaltungsrecht außerhalb des Modus als gewöhnliche Person zurück. So sehen `isAdmin`, die Rechte und jede Prüfung des Pakets die Alltagsrechte, ohne den Modus zu kennen. Schnittstellen: `GET /api/admin-mode` (Stand, Zeile, andere), `POST /api/admin-mode/on` (antwortet 403 `notFresh` mit der Adresse der Bestätigungsseite, wenn eine frische Anmeldung nötig ist), `POST /api/admin-mode/off`.
+`effective` gibt eine Person mit Verwaltungsrecht außerhalb des Modus als gewöhnliche Person zurück. So sehen `isAdmin`, die Berechtigungen und jede Prüfung des Pakets die Alltagsrechte, ohne den Modus zu kennen. Schnittstellen: `GET /api/admin-mode` (Stand, Zeile, andere), `POST /api/admin-mode/on` (antwortet 403 `notFresh` mit der Adresse der Bestätigungsseite, wenn eine frische Anmeldung nötig ist), `POST /api/admin-mode/off`.
