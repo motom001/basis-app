@@ -240,6 +240,7 @@ export function App({
                 {...at}
                 narrow={narrow}
                 hrefOf={(p) => href("packages", p)}
+                connectionHref={(e, q) => href("connections", e) + (q ?? "")}
               />
             </Sample>
           ),

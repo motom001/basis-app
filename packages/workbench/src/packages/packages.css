@@ -412,3 +412,34 @@
   border-radius: var(--ba-radius);
   background: var(--ba-surface);
 }
+
+/* Chips of the connections list: one per package, the pressed one filters (ADR 0004). */
+.ba-pk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ba-pk-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: 999px;
+  background: var(--ba-surface);
+  color: var(--ba-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.ba-pk-chip[aria-pressed="true"] {
+  border-color: var(--ba-ink);
+  color: var(--ba-ink);
+  font-weight: 600;
+}
+
+/* Search and chips above the connections; the search field brings its own look (SearchField of the UI). */
+.ba-pk-find {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+}

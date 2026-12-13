@@ -271,6 +271,39 @@ describe("tools of a package with several instances", () => {
     await expect(tool!.run({ instance: "attic" })).rejects.toThrow(/no instance attic/);
   });
 
+  it("tests a connection with the first read tool without input, logged as a call", async () => {
+    const { runner, asked } = withInstances();
+    await runner.load([wallbox(TWO)]);
+    const r = await runner.checkConnection("wallbox", "carport");
+    expect(r).toMatchObject({ ok: true, tool: "containers.list" });
+    expect(asked).toEqual(["carport"]);
+    expect(runner.states()[0]!.history.at(-1)).toMatchObject({ kind: "call", instance: "carport" });
+    expect(await runner.checkConnection("wallbox", "attic")).toMatchObject({
+      ok: false,
+      tool: "containers.list",
+      error: "no instance attic",
+    });
+  });
+
+  it("says when a package has no tool to test the connection with", async () => {
+    const runner = setup();
+    await runner.load([
+      {
+        id: "writer",
+        name: "Writer",
+        version: "1.0.0",
+        module: echoAction(),
+        code: readCode({ module: "code/main.wasm", tools: [RESTART] }, app).code!,
+      },
+    ]);
+    expect(await runner.checkConnection("writer")).toEqual({
+      ok: false,
+      ms: 0,
+      tool: null,
+      error: "no tool to test with",
+    });
+  });
+
   it("takes the only instance when there is one, without requiring the parameter", async () => {
     const { runner } = withInstances();
     await runner.load([wallbox([TWO[0]!])]);

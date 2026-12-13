@@ -35,6 +35,8 @@ import {
   type HistoryLine,
   type InstallPlan,
   type InstalledPackage,
+  type InstancesAnswer,
+  type ConnectionCheck,
   type PackageItemAnswer,
   type PackageRow,
   type PackageUsage,
@@ -52,6 +54,7 @@ import {
   type UpdateSearch,
 } from "./packages.js";
 import { browserFetch } from "../web/fetch.js";
+import { NEW_CONNECTION, connectionEntry, connectionPresetQuery } from "./connections.js";
 
 /**
  * Workbench → Build → Packages (#54 to #58). After Ablago (motom001/dms), paths
@@ -639,6 +642,11 @@ export interface PackagePageProps {
   readonly help?: string;
   readonly narrow?: boolean;
   readonly hrefOf: (id: string) => string;
+  /**
+   * Where a connection is shown (ADR 0004), `entry` as in `ConnectionPage` and `search` a preset query. With it the
+   * Connections tab lists the package's connections and offers a new one.
+   */
+  readonly connectionHref?: (entry: string, search?: string) => string;
 }
 
 /** The right column: a preview first, then the chosen page or package, else the start. */
@@ -675,7 +683,15 @@ export function PackagePage(props: PackagePageProps) {
     page = <HistoryPage view={view} texts={texts} head={head} hrefOf={props.hrefOf} />;
   else if (id === PACKAGE_PAGES.upload) page = <UploadPage view={view} texts={texts} head={head} />;
   else if (id && !isPackagePage(id))
-    page = <PackageDetail key={id} view={view} texts={texts} id={id} />;
+    page = (
+      <PackageDetail
+        key={id}
+        view={view}
+        texts={texts}
+        id={id}
+        {...(props.connectionHref ? { connectionHref: props.connectionHref } : {})}
+      />
+    );
   else page = <StartPage view={view} texts={texts} head={head} />;
   return (
     <div className="ba-wb-page ba-pk">
@@ -754,7 +770,17 @@ const ORIGIN_TONE: Record<string, Tone> = {
   invalid: "bad",
 };
 
-function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; id: string }) {
+function PackageDetail({
+  view,
+  texts,
+  id,
+  connectionHref,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  connectionHref?: PackagePageProps["connectionHref"];
+}) {
   const t = texts.t;
   const lang = texts.language;
   const rows = useRows(view, lang);
@@ -1056,7 +1082,7 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
 
   const errors = item?.state?.history.filter((l) => l.ok === false).length ?? 0;
   const tabs = packageTabs(installed);
-  // Several connections live in their own area (ADR 0004); this tab only points there.
+  // Several connections live in the Connections area (ADR 0004); this tab lists them and links there.
   const many = (installed.instances ?? installed.code?.instances) === "many";
   const open = tabs.includes(tab) ? tab : "overview";
   return (
@@ -1107,16 +1133,30 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
         {open === "settings" && (
           <>
             {many ? (
-              <p className="ba-pk__quiet">{t("workbench.packages.connections.many")}</p>
-            ) : (
-              <PackageSettingsTab
+              <PackageConnections
                 view={view}
                 texts={texts}
                 id={id}
-                draft={draft}
-                setDraft={setDraft}
-                quiet={failure !== null}
+                {...(connectionHref ? { connectionHref } : {})}
               />
+            ) : (
+              <>
+                <PackageSettingsTab
+                  view={view}
+                  texts={texts}
+                  id={id}
+                  draft={draft}
+                  setDraft={setDraft}
+                  quiet={failure !== null}
+                />
+                {connectionHref && (
+                  <p className="ba-pk__quiet">
+                    <a href={connectionHref(connectionEntry(id, "default"))}>
+                      {t("workbench.connections.also")}
+                    </a>
+                  </p>
+                )}
+              </>
             )}
             {item && item.data.length > 0 && (
               <StoredData
@@ -1152,6 +1192,64 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
 
 /** The tabs of an installed package (#175): the same for every package. */
 export type PackageTab = "overview" | "settings" | "test" | "history";
+type PackageInstance = InstancesAnswer["packages"][number]["instances"][number];
+
+/** The Connections tab of a package that allows several (ADR 0004): its connections and "+ Connection". */
+function PackageConnections({
+  view,
+  texts,
+  id,
+  connectionHref,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  connectionHref?: PackagePageProps["connectionHref"];
+}) {
+  const t = texts.t;
+  const { call } = view;
+  const [list, setList] = useState<readonly PackageInstance[] | null>(null);
+  const linked = connectionHref !== undefined;
+  useEffect(() => {
+    if (!linked) return;
+    call<PackageInstance[]>(`/item/${encodeURIComponent(id)}/instances`).then(setList, () =>
+      setList([]),
+    );
+  }, [call, id, linked]);
+  if (!connectionHref)
+    return <p className="ba-pk__quiet">{t("workbench.packages.connections.many")}</p>;
+  return (
+    <section className="ba-pk-card" aria-label={t("workbench.connections.list")}>
+      <ListHead
+        title={t("workbench.connections.list")}
+        action={
+          <a
+            className="ba-button ba-button--create ba-button--small"
+            href={connectionHref(NEW_CONNECTION, connectionPresetQuery({ package: id }))}
+          >
+            {t("workbench.connections.add")}
+          </a>
+        }
+      />
+      {list === null ? (
+        <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>
+      ) : (
+        <EntryList label={t("workbench.connections.list")}>
+          {list.map((i) => (
+            <ListEntry
+              key={i.id}
+              title={i.name}
+              id={`@${i.id}`}
+              href={connectionHref(connectionEntry(id, i.id))}
+            />
+          ))}
+        </EntryList>
+      )}
+      <p className="ba-pk__quiet">{t("workbench.packages.connections.many")}</p>
+    </section>
+  );
+}
+
 const PACKAGE_TABS: readonly PackageTab[] = ["overview", "settings", "test", "history"];
 /** Overview, Settings and History always; Test when the package names `code.test` (#178). */
 export const packageTabs = (installed: InstalledPackage): PackageTab[] =>
@@ -1697,6 +1795,8 @@ export function PackageSettingsTab({
   const [saved, setSaved] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [checking, setChecking] = useState(false);
+  const [checked, setChecked] = useState<ConnectionCheck | null>(null);
   const { call } = view;
   useEffect(() => {
     call<PackageSettings>(settingsPath(id, instance)).then(
@@ -1722,6 +1822,7 @@ export function PackageSettingsTab({
   const form: Draft = draft ?? data.values;
   const set = (key: string, value: SettingValue | undefined) => {
     setSaved(false);
+    setChecked(null);
     setDraft({ ...form, [key]: value });
   };
   const save = async () => {
@@ -1736,12 +1837,30 @@ export function PackageSettingsTab({
       setData(next);
       setDraft(null);
       setSaved(true);
+      setChecked(null);
     } catch (e) {
       setProblem((e as Error).message);
       const fields = e instanceof PackageRequestError ? e.details.fields : undefined;
       if (fields && typeof fields === "object") setFieldErrors(fields as Record<string, string>);
     } finally {
       setSaving(false);
+    }
+  };
+  // "Test connection" (with the saved settings): the package calls its first read tool, logged like any call.
+  const canCheck = view.answer?.canRun === true && data.saved !== null;
+  const check = async () => {
+    setChecking(true);
+    setChecked(null);
+    try {
+      setChecked(
+        await call<ConnectionCheck>(settingsPath(id, instance).replace(/\/settings$/u, "/check"), {
+          method: "POST",
+        }),
+      );
+    } catch (e) {
+      setChecked({ ok: false, ms: 0, tool: "", error: (e as Error).message });
+    } finally {
+      setChecking(false);
     }
   };
   return (
@@ -1942,8 +2061,31 @@ export function PackageSettingsTab({
               {t("workbench.packages.settings.discard")}
             </Button>
           )}
+          {canCheck && (
+            <Button
+              busy={checking}
+              disabled={!!draft}
+              onClick={() => {
+                void check();
+              }}
+            >
+              {t("workbench.packages.connection-test")}
+            </Button>
+          )}
         </ButtonRow>
         {draft && <p className="ba-pk__quiet">{t("workbench.packages.settings.unsaved")}</p>}
+        {checked &&
+          (checked.ok ? (
+            <Notice tone="good">
+              {t("workbench.packages.connection-test.ok", { ms: String(checked.ms) })}
+            </Notice>
+          ) : checked.tool === null ? (
+            <Notice tone="warn">{t("workbench.packages.connection-test.none")}</Notice>
+          ) : (
+            <Notice tone="bad">
+              {t("workbench.packages.connection-test.failed", { error: checked.error ?? "" })}
+            </Notice>
+          ))}
         {saved && <Notice tone="good">{t("workbench.packages.settings.done")}</Notice>}
         {problem && <Notice tone="bad">{problem}</Notice>}
       </form>

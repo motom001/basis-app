@@ -7,14 +7,30 @@ import { PackageList, PackagePage, usePackages } from "./PackagesPage.js";
 
 afterEach(cleanup);
 
-function Area({ texts, id, fetcher }: { texts: Texts; id?: string; fetcher?: typeof fetch }) {
+function Area({
+  texts,
+  id,
+  fetcher,
+  connectionHref,
+}: {
+  texts: Texts;
+  id?: string;
+  fetcher?: typeof fetch;
+  connectionHref?: (entry: string, search?: string) => string;
+}) {
   // No fetcher: the browser's fetch, as an app that passes none (CustosHome).
   const view = usePackages(fetcher ? { fetcher } : {});
   const hrefOf = (x: string) => `/workbench/packages/${x}`;
   return (
     <>
       <PackageList view={view} texts={texts} hrefOf={hrefOf} {...(id ? { current: id } : {})} />
-      <PackagePage view={view} texts={texts} hrefOf={hrefOf} {...(id ? { id } : {})} />
+      <PackagePage
+        view={view}
+        texts={texts}
+        hrefOf={hrefOf}
+        {...(id ? { id } : {})}
+        {...(connectionHref ? { connectionHref } : {})}
+      />
     </>
   );
 }
@@ -40,9 +56,64 @@ describe("package pages", () => {
     };
     render(<Area texts={createTexts("de")} id="weather" fetcher={fetcher} />);
     fireEvent.click(await screen.findByRole("tab", { name: "Verbindungen" }));
-    expect(screen.getByText(/Dieses Paket hat mehrere Verbindungen/u)).toBeTruthy();
+    expect(screen.getByText(/Dieses Paket kann mehrere Verbindungen/u)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Einstellungen speichern" })).toBeNull();
     history.replaceState(null, "", "/"); // the tab went into the address
+  });
+
+  it("lists the connections of such a package and offers a new one, when the app says where they are", async () => {
+    const demo = demoPackagesFetcher();
+    const fetcher: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/item/weather/instances"))
+        return new Response(
+          JSON.stringify([
+            { id: "garden", name: "Garten", created: "2026-12-01T09:00:00Z", by: "demo-anna" },
+            { id: "roof", name: "Dach", created: "2026-12-02T09:00:00Z", by: "demo-anna" },
+          ]),
+          { headers: { "content-type": "application/json" } },
+        );
+      const answer = await demo(input, init);
+      if (!url.endsWith("/api/workbench/packages")) return answer;
+      const body = (await answer.json()) as { installed: { id: string }[] };
+      body.installed = body.installed.map((p) =>
+        p.id === "weather" ? { ...p, instances: "many" } : p,
+      );
+      return new Response(JSON.stringify(body), { headers: answer.headers });
+    };
+    render(
+      <Area
+        texts={createTexts("de")}
+        id="weather"
+        fetcher={fetcher}
+        connectionHref={(e, q) => `/workbench/connections/${e}${q ?? ""}`}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Verbindungen" }));
+    const garden = await screen.findByRole("link", { name: /Garten/u });
+    expect(garden.getAttribute("href")).toBe("/workbench/connections/weather:garden");
+    expect(screen.getByRole("link", { name: /Dach/u }).getAttribute("href")).toBe(
+      "/workbench/connections/weather:roof",
+    );
+    expect(screen.getByRole("link", { name: "+ Verbindung" }).getAttribute("href")).toBe(
+      "/workbench/connections/new?package=weather",
+    );
+    history.replaceState(null, "", "/");
+  });
+
+  it("links the one connection of a package to the area Connections", async () => {
+    render(
+      <Area
+        texts={createTexts("de")}
+        id="weather"
+        fetcher={demoPackagesFetcher()}
+        connectionHref={(e) => `/workbench/connections/${e}`}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Verbindung" }));
+    const also = await screen.findByRole("link", { name: /auch links unter Verbindungen/u });
+    expect(also.getAttribute("href")).toBe("/workbench/connections/weather:default");
+    history.replaceState(null, "", "/");
   });
 
   it("lists what is installed and fetches the catalogue only on button press", async () => {

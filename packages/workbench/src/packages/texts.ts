@@ -8,16 +8,26 @@ export const packagesEn = {
   "workbench.area.connections.also": "Instances|Devices|Wallbox|Printer|Several",
   "workbench.connections.title": "Connections",
   "workbench.connections.lead":
-    "One package, several devices: each connection has its own name, address and credentials. Pick one in the list, or add one.",
+    "Every device a package reaches, in one place: each connection has its own name, address and credentials. Pick one in the list, or add one.",
   "workbench.connections.add": "+ Connection",
   "workbench.connections.failed": "The connections could not be loaded.",
-  "workbench.connections.none": "No installed package allows several connections.",
+  "workbench.connections.none": "No installed package connects to a device or service.",
+  "workbench.connections.search": "Search connections",
+  "workbench.connections.filter": "Show the connections of one package",
+  "workbench.connections.filter.all": "All",
+  "workbench.connections.none-found": "No connection fits the search.",
+  "workbench.connections.one":
+    "“{package}” allows only one connection, and it is there already. Open it to set it up.",
+  "workbench.connections.open": "Open connection",
+  "workbench.connections.list": "Connections of this package",
+  "workbench.connections.also":
+    "You also find this connection under Connections in the navigation.",
   "workbench.connections.unknown": "This connection does not exist (any more).",
   "workbench.connections.new": "New connection",
   "workbench.connections.new.lead":
     "Choose the package and give the connection a name; its settings follow on the next page.",
   "workbench.connections.preset.missing":
-    "The package “{package}” is not installed, or it allows only one connection. Install it first.",
+    "The package “{package}” is not installed, or it connects to nothing. Install it first.",
   "workbench.connections.preset.values":
     "What was found is filled in. After “Add connection” its settings stand in the form; check them and save.",
   "workbench.connections.package": "Package",
@@ -36,6 +46,8 @@ export const packagesEn = {
   "workbench.connections.remove": "Remove connection",
   "workbench.connections.remove.last":
     "The last connection of a package stays; remove the package instead.",
+  "workbench.connections.remove.one":
+    "This package has exactly one connection; remove the package instead.",
   "workbench.connections.remove.ask":
     "Remove “{name}”? Its settings and sealed secrets are deleted. Rules that name it stay.",
   "workbench.connections.cancel": "Cancel",
@@ -144,10 +156,16 @@ export const packagesEn = {
   "workbench.packages.tab.settings": "Connection",
   "workbench.packages.tab.connections": "Connections",
   "workbench.packages.connections.many":
-    "This package has several connections, each with its own name, address and settings. You find them under Connections in the navigation.",
+    "This package can have several connections, each with its own name, address and settings. All of them are under Connections in the navigation too.",
   "workbench.packages.tab.history": "History",
   "workbench.packages.tab.test": "Try out",
   "workbench.packages.settings.saved-by": "Last saved {time} by {by}.",
+  "workbench.packages.connection-test": "Test connection",
+  "workbench.packages.connection-test.ok":
+    "The connection works: the package got an answer in {ms} ms.",
+  "workbench.packages.connection-test.failed": "The connection does not work: {error}",
+  "workbench.packages.connection-test.none":
+    "This package has no tool to test the connection with.",
   "workbench.packages.settings.none-chosen": "– none –",
   "workbench.packages.settings.secret-set": "stored – leave empty to keep",
   "workbench.packages.settings.save": "Save settings",
@@ -382,16 +400,26 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.area.connections.also": "Instanzen|Geräte|Wallbox|Drucker|Mehrere",
   "workbench.connections.title": "Verbindungen",
   "workbench.connections.lead":
-    "Ein Paket, mehrere Geräte: jede Verbindung hat eigenen Namen, Adresse und Zugangsdaten. Wähle eine in der Liste oder lege eine an.",
+    "Jedes Gerät, das ein Paket erreicht, an einem Ort: jede Verbindung hat eigenen Namen, Adresse und Zugangsdaten. Wähle eine in der Liste oder lege eine an.",
   "workbench.connections.add": "+ Verbindung",
   "workbench.connections.failed": "Die Verbindungen ließen sich nicht laden.",
-  "workbench.connections.none": "Kein installiertes Paket erlaubt mehrere Verbindungen.",
+  "workbench.connections.none":
+    "Kein installiertes Paket verbindet sich mit einem Gerät oder Dienst.",
+  "workbench.connections.search": "Verbindungen durchsuchen",
+  "workbench.connections.filter": "Verbindungen eines Pakets zeigen",
+  "workbench.connections.filter.all": "Alle",
+  "workbench.connections.none-found": "Keine Verbindung passt zur Suche.",
+  "workbench.connections.one":
+    "„{package}“ erlaubt nur eine Verbindung, und die gibt es schon. Öffne sie, um sie einzurichten.",
+  "workbench.connections.open": "Verbindung öffnen",
+  "workbench.connections.list": "Verbindungen dieses Pakets",
+  "workbench.connections.also": "Diese Verbindung findest du auch links unter Verbindungen.",
   "workbench.connections.unknown": "Diese Verbindung gibt es nicht (mehr).",
   "workbench.connections.new": "Neue Verbindung",
   "workbench.connections.new.lead":
     "Wähle das Paket und gib der Verbindung einen Namen; ihre Einstellungen folgen auf der nächsten Seite.",
   "workbench.connections.preset.missing":
-    "Das Paket „{package}“ ist nicht installiert oder erlaubt nur eine Verbindung. Installiere es zuerst.",
+    "Das Paket „{package}“ ist nicht installiert oder verbindet sich mit nichts. Installiere es zuerst.",
   "workbench.connections.preset.values":
     "Was gefunden wurde, ist eingetragen. Nach „Verbindung anlegen“ stehen die Einstellungen im Formular; prüfe sie und speichere.",
   "workbench.connections.package": "Paket",
@@ -410,6 +438,8 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.remove": "Verbindung entfernen",
   "workbench.connections.remove.last":
     "Die letzte Verbindung eines Pakets bleibt; entferne stattdessen das Paket.",
+  "workbench.connections.remove.one":
+    "Dieses Paket hat genau eine Verbindung; entferne stattdessen das Paket.",
   "workbench.connections.remove.ask":
     "„{name}“ entfernen? Einstellungen und versiegelte Geheimnisse werden gelöscht. Regeln, die sie nennen, bleiben.",
   "workbench.connections.cancel": "Abbrechen",
@@ -523,10 +553,16 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.tab.settings": "Verbindung",
   "workbench.packages.tab.connections": "Verbindungen",
   "workbench.packages.connections.many":
-    "Dieses Paket hat mehrere Verbindungen, jede mit eigenem Namen, eigener Adresse und eigenen Einstellungen. Du findest sie links unter Verbindungen.",
+    "Dieses Paket kann mehrere Verbindungen haben, jede mit eigenem Namen, eigener Adresse und eigenen Einstellungen. Alle stehen auch links unter Verbindungen.",
   "workbench.packages.tab.history": "Verlauf",
   "workbench.packages.tab.test": "Ausprobieren",
   "workbench.packages.settings.saved-by": "Zuletzt gespeichert {time} von {by}.",
+  "workbench.packages.connection-test": "Verbindung testen",
+  "workbench.packages.connection-test.ok":
+    "Die Verbindung steht: Das Paket bekam in {ms} ms eine Antwort.",
+  "workbench.packages.connection-test.failed": "Die Verbindung steht nicht: {error}",
+  "workbench.packages.connection-test.none":
+    "Dieses Paket hat kein Werkzeug, mit dem sich die Verbindung testen lässt.",
   "workbench.packages.settings.none-chosen": "– keine –",
   "workbench.packages.settings.secret-set": "gespeichert – leer lassen, um es zu behalten",
   "workbench.packages.settings.save": "Einstellungen speichern",

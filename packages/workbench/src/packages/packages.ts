@@ -18,6 +18,7 @@ import type {
   TestResult,
   PackageSettings,
   PackageInstance,
+  ConnectionCheck,
   AddressCertificate,
   TrustedCertificateEntry,
   TrustedCertificate,
@@ -51,6 +52,7 @@ export type {
   PackageTest,
   TestResult,
   PackageSettings,
+  ConnectionCheck,
   SettingField,
   SettingValue,
   HistoryLine,
@@ -93,12 +95,18 @@ export interface PackageItemAnswer {
   readonly data: readonly StoredDataEntry[];
 }
 
-/** `GET <api>/packages/instances` (ADR 0004): packages that allow several instances, with them. */
+/**
+ * `GET <api>/packages/instances` (ADR 0004): the installed packages that connect to something (they have settings or
+ * allow several instances), with their instances. A package that allows one has exactly its default instance, the
+ * same settings as on its page.
+ */
 export interface InstancesAnswer {
   readonly packages: ReadonlyArray<{
     readonly id: string;
     readonly name: string;
     readonly de?: { name: string; description: string };
+    /** false: only one connection, its settings are the package's. Absent (older servers): several. */
+    readonly many?: boolean;
     readonly instances: readonly PackageInstance[];
   }>;
 }
