@@ -51,6 +51,10 @@ If the key could have become known – for instance because a printed emergency 
 
 If the change stops halfway (power cut), nothing is lost: every value can be read with the old or the new key, and the next start or another **Change key** finishes it. Values that were unreadable before stay as they are; the app says how many. Afterwards download a **new emergency sheet** and make a new backup – older backups still need the old sheet.
 
+## Restoring a backup made with another key
+
+A backup made with another key – before a key change, or on another machine – is restored with the key from its emergency sheet. The restore checks that key against the backup's fingerprint and check word before it touches anything, and afterwards either **re-encrypts** every value to the key in place (the default when its emergency sheet was downloaded: the key file and your sheet stay valid) or **puts the sheet key in place** (on a new machine, or by choice; the previous key file is kept as `server.key.before-restore-<time>`). The overview then shows whether every value can be read. Details: [Backup and restore](backup.md#with-another-key-than-the-one-in-place).
+
 ## Emergency sheet
 
 Creating the key, downloading the sheet, changing the key and allowing the emergency code from the internet each need a fresh sign-in: if yours is older, the app asks you to confirm it first.

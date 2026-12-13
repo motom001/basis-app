@@ -11,6 +11,7 @@ import "@basis-app/workbench/workbench.css";
 import "@basis-app/workbench/log.css";
 import "@basis-app/workbench/versions.css";
 import "@basis-app/workbench/health.css";
+import "@basis-app/workbench/backup.css";
 import "@basis-app/workbench/services.css";
 import "@basis-app/workbench/errors.css";
 import "@basis-app/workbench/users.css";
@@ -20,12 +21,12 @@ import "@basis-app/workbench/assistant.css";
 import "./showcase.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { browserReachability } from "@basis-app/ui";
+import { browserReachability, signInFetch } from "@basis-app/ui";
 import { createDiscover, installErrorReporter } from "@basis-app/workbench";
 import { App } from "./app/App.js";
 import { showcaseAreas } from "./app/areas.js";
 import { createRouter } from "./app/router.js";
-import { installFetch } from "./browser/fetch.js";
+import { findServer, installFetch } from "./browser/fetch.js";
 import { createShowcaseServer, type ShowcaseBuild } from "./browser/server.js";
 import { browserStore, forget } from "./browser/store.js";
 
@@ -34,8 +35,20 @@ declare const __SHOWCASE_BUILD__: ShowcaseBuild;
 const base = import.meta.env.BASE_URL;
 const build = __SHOWCASE_BUILD__;
 const areas = showcaseAreas(base);
-const server = createShowcaseServer({ areas, store: browserStore(), build, base });
-installFetch((request) => server.handle(request));
+// Behind the image's server (#174) sign-in and accounts are real; on GitHub Pages there is none.
+const toServer = signInFetch(window.fetch.bind(window));
+const found = await findServer(toServer, base);
+// Not signed in: `signInFetch` is on its way to the sign-in page already.
+if (found === "sign-in") await new Promise(() => {});
+const session = found === "sign-in" ? null : found;
+const server = createShowcaseServer({
+  areas,
+  store: browserStore(),
+  build,
+  base,
+  ...(session ? { accounts: toServer } : {}),
+});
+installFetch((request) => server.handle(request), session ? toServer : undefined);
 server.log.module("system").info("Showcase started in the browser", { version: build.version });
 
 const router = createRouter(base);
@@ -60,6 +73,7 @@ createRoot(document.getElementById("root")!).render(
       discover={discover}
       reachability={reachability}
       version={build.version}
+      session={session}
       status={{
         down: () => {
           server.status.reachable = false;

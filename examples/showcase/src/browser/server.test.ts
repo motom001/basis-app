@@ -149,6 +149,8 @@ describe("showcase server in the browser", () => {
       ["GET", "/api/workbench/log"],
       ["POST", "/api/workbench/versions/check"],
       ["GET", "/api/workbench/errors"],
+      ["GET", "/api/backup"],
+      ["POST", "/api/backup/now"],
     ].map(([method = "", path = ""]) => ({ method, path }));
     expect(unboundRoutes(server.rules, routes)).toEqual([]);
   });
@@ -182,5 +184,39 @@ describe("transport and store", () => {
 describe("texts", () => {
   it("has every key in English and German", () => {
     expect(Object.keys(SHOWCASE_TEXTS.de).sort()).toEqual(Object.keys(SHOWCASE_TEXTS.en).sort());
+  });
+});
+
+describe("a real server behind the page (#174)", () => {
+  it("finds the image's server, a sign-in, or none", async () => {
+    const { findServer, SERVER_PATHS } = await import("./fetch.js");
+    const answer = (
+      body: string,
+      status: number,
+      type: string,
+      extra: Record<string, string> = {},
+    ) =>
+      (async () =>
+        new Response(body, {
+          status,
+          headers: { "content-type": type, ...extra },
+        })) as unknown as typeof fetch;
+    expect(await findServer(answer("<!doctype html>", 200, "text/html"), "/")).toBeNull();
+    expect(await findServer(answer("<!doctype html>", 404, "text/html"), "/")).toBeNull();
+    expect(
+      await findServer(answer("{}", 401, "application/json", { "x-sign-in": "/signin" }), "/"),
+    ).toBe("sign-in");
+    expect(
+      await findServer(
+        answer(
+          JSON.stringify({ account: { id: "a1" }, adminAreas: null }),
+          200,
+          "application/json",
+        ),
+        "/",
+      ),
+    ).toEqual({ me: "a1", managesAll: true });
+    expect(SERVER_PATHS.test("/api/accounts/a1/sessions")).toBe(true);
+    expect(SERVER_PATHS.test("/api/workbench/frame")).toBe(false);
   });
 });

@@ -242,3 +242,10 @@ export {
   type PackagesServerOptions,
 } from "./packages/server.js";
 export type { PackagesAnswer, PackageItemAnswer, StoredDataEntry } from "./packages/packages.js";
+// backup page (#200)
+export {
+  createBackupServer,
+  type BackupServer,
+  type BackupOverviewOptions,
+} from "./backup/server.js";
+export type { BackupStatus, BackupStorage } from "./backup/backup.js";

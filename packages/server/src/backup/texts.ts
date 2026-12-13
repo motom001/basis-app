@@ -106,6 +106,28 @@ const en = {
   "notice.testFailedSubject": "Test restore failed",
   "notice.testFailedBody":
     "The test restore of the backup {name} failed:\n\n{reason}\n\nIn an emergency this backup might not be restorable. Details are in the Workbench under “Backup”.",
+  // Restore with the key from the emergency sheet (#202)
+  "restoreStep.key": "Key and encrypted values",
+  "restore.checkWordWrong":
+    "The key has the right fingerprint, but the backup’s check word can’t be read with it. Nothing was changed.",
+  "restore.noCheckWord":
+    "This backup holds no check word; the key was checked by its fingerprint only.",
+  "restore.keyFits": "The key fits this backup (fingerprint {fingerprint}, check word readable).",
+  "restore.noKeyToReencrypt":
+    "There is no key in place to re-encrypt to. Put the key from the emergency sheet in place instead.",
+  "restore.keyChoiceInvalid": "Choose “adopt” or “reencrypt” for the key.",
+  "restore.keyKept": "The backup was made with the current key.",
+  "restore.keyAdopted":
+    "The key from the emergency sheet (fingerprint {fingerprint}) is now this installation’s key.",
+  "restore.keyReencrypted":
+    "{count} encrypted values were sealed anew with the current key (fingerprint {fingerprint}).",
+  "restore.previousKeyKept": "The previous key file lies next to it as {where}.",
+  "restore.allReadable": "Every encrypted value can be read.",
+  "restore.someUnreadable":
+    "{count} encrypted values can’t be read: {kinds}. Enter them again in the Workbench.",
+  "restore.keyStepFailed":
+    "The data is restored, but the key step failed: {reason}. Open the Workbench page “Encryption”.",
+  "error.freshSignIn": "Please sign in again first: this step needs a fresh sign-in.",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -222,6 +244,31 @@ const de: Record<TextKey, string> = {
   "notice.testFailedSubject": "Probe-Wiederherstellung fehlgeschlagen",
   "notice.testFailedBody":
     "Die probeweise Wiederherstellung der Sicherung {name} ist fehlgeschlagen:\n\n{reason}\n\nIm Ernstfall ließe sich diese Sicherung womöglich nicht einspielen. Details stehen in der Werkbank unter „Sicherung“.",
+  // Restore with the key from the emergency sheet (#202)
+  "restoreStep.key": "Schlüssel und verschlüsselte Werte",
+  "restore.checkWordWrong":
+    "Der Schlüssel hat den richtigen Fingerabdruck, aber das Prüfwort der Sicherung lässt sich damit nicht lesen. Es wurde nichts verändert.",
+  "restore.noCheckWord":
+    "Diese Sicherung enthält kein Prüfwort; der Schlüssel wurde nur am Fingerabdruck geprüft.",
+  "restore.keyFits":
+    "Der Schlüssel passt zu dieser Sicherung (Fingerabdruck {fingerprint}, Prüfwort lesbar).",
+  "restore.noKeyToReencrypt":
+    "Es ist kein Schlüssel da, auf den umgeschlüsselt werden kann. Übernimm stattdessen den Schlüssel vom Notfallblatt.",
+  "restore.keyChoiceInvalid":
+    "Wähle für den Schlüssel „übernehmen“ (adopt) oder „umschlüsseln“ (reencrypt).",
+  "restore.keyKept": "Die Sicherung wurde mit dem jetzigen Schlüssel gemacht.",
+  "restore.keyAdopted":
+    "Der Schlüssel vom Notfallblatt (Fingerabdruck {fingerprint}) ist jetzt der Schlüssel dieser Installation.",
+  "restore.keyReencrypted":
+    "{count} verschlüsselte Werte wurden mit dem jetzigen Schlüssel (Fingerabdruck {fingerprint}) neu verschlüsselt.",
+  "restore.previousKeyKept": "Die bisherige Schlüsseldatei liegt als {where} daneben.",
+  "restore.allReadable": "Alle verschlüsselten Werte sind lesbar.",
+  "restore.someUnreadable":
+    "{count} verschlüsselte Werte sind nicht lesbar: {kinds}. Gib sie in der Werkbank neu ein.",
+  "restore.keyStepFailed":
+    "Die Daten sind wiederhergestellt, aber der Schritt mit dem Schlüssel ist fehlgeschlagen: {reason}. Öffne in der Werkbank die Seite „Verschlüsselung“.",
+  "error.freshSignIn":
+    "Bitte melde dich zuerst neu an: dieser Schritt braucht eine frische Anmeldung.",
 };
 
 export const texts: Record<Locale, Record<TextKey, string>> = { en, de };

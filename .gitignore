@@ -3,3 +3,4 @@ dist/
 coverage/
 *.tsbuildinfo
 .demo-data/
+.showcase-data/

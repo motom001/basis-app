@@ -61,7 +61,18 @@ export const TEXTS_EN: Record<string, string> = {
   "code.networkAddress":
     "code.network: {address} is not an HTTPS address without credentials, query or fragment.",
   "code.addressSetting": "code.addresses: {setting} is not a valid setting name.",
-  "code.nothingToDo": "code: neither events nor actions.",
+  "code.nothingToDo": "code: neither events, actions nor tools.",
+  "code.toolsTooMany": "code.tools: at most {max} tools.",
+  "code.toolName":
+    "code.tools: the name {tool} is not allowed (lower case letters, digits and _, at most three parts joined by dots).",
+  "code.toolTwice": "code.tools: the tool {tool} is listed twice.",
+  "code.toolTexts": "code.tools: the tool {tool} needs title, de.title and description.",
+  "code.toolKind": "code.tools: kind of {tool} must be read or write.",
+  "code.toolLevel": "code.tools: level of {tool} must be none, read, confirm or write.",
+  "code.toolInput":
+    "code.tools: input of {tool} must be a JSON Schema of type object, at most {max} characters.",
+  "code.toolConfirmation":
+    "code.tools: the write tool {tool} must not have an input named confirmation; the app adds it.",
   "code.test": "code.test: an object with event or action and fileTypes is expected.",
   "code.testTarget": "code.test: name exactly one of event and action.",
   "code.testEvent": "code.test: the event {event} must be in code.events.",
@@ -104,6 +115,9 @@ export const TEXTS_EN: Record<string, string> = {
   "settings.fingerprint": "The fingerprint is not a SHA-256 fingerprint.",
   "code.point.event": "Reacts to: {event}",
   "code.point.actions": "Offers actions you can start",
+  "code.point.toolRead": "Tool for AI assistants, reads: {tool}",
+  "code.point.toolWrite":
+    "Tool for AI assistants, changes something (only as your rights allow): {tool}",
   "code.point.network": "Reaches on the internet: {address}",
   "code.point.address": "Reaches the service address you enter in the setting {setting}",
   "zip.broken": "The archive is not a valid ZIP file.",
@@ -264,7 +278,18 @@ export const TEXTS_DE: Record<string, string> = {
   "code.networkAddress":
     "code.network: {address} ist keine HTTPS-Adresse ohne Zugangsdaten, Query und Fragment.",
   "code.addressSetting": "code.addresses: {setting} ist kein gültiger Name einer Einstellung.",
-  "code.nothingToDo": "code: weder Ereignisse noch Aktionen.",
+  "code.nothingToDo": "code: weder Ereignisse noch Aktionen noch Werkzeuge.",
+  "code.toolsTooMany": "code.tools: höchstens {max} Werkzeuge.",
+  "code.toolName":
+    "code.tools: Der Name {tool} ist nicht erlaubt (Kleinbuchstaben, Ziffern und _, höchstens drei Teile mit Punkten).",
+  "code.toolTwice": "code.tools: Das Werkzeug {tool} steht zweimal da.",
+  "code.toolTexts": "code.tools: Das Werkzeug {tool} braucht title, de.title und description.",
+  "code.toolKind": "code.tools: kind von {tool} muss read oder write sein.",
+  "code.toolLevel": "code.tools: level von {tool} muss none, read, confirm oder write sein.",
+  "code.toolInput":
+    "code.tools: input von {tool} muss ein JSON Schema vom Typ object sein, höchstens {max} Zeichen.",
+  "code.toolConfirmation":
+    "code.tools: Das schreibende Werkzeug {tool} darf keine Eingabe confirmation haben; die App ergänzt sie.",
   "code.test": "code.test: Erwartet wird ein Objekt mit event oder action und fileTypes.",
   "code.testTarget": "code.test: Nenne genau eines von event und action.",
   "code.testEvent": "code.test: Das Ereignis {event} muss in code.events stehen.",
@@ -309,6 +334,9 @@ export const TEXTS_DE: Record<string, string> = {
   "settings.fingerprint": "Der Fingerabdruck ist kein SHA-256-Fingerabdruck.",
   "code.point.event": "Reagiert auf: {event}",
   "code.point.actions": "Bietet Aktionen an, die du startest",
+  "code.point.toolRead": "Werkzeug für KI-Assistenten, liest: {toolDe}",
+  "code.point.toolWrite":
+    "Werkzeug für KI-Assistenten, ändert etwas (nur so weit deine Rechte es erlauben): {toolDe}",
   "code.point.network": "Erreicht im Internet: {address}",
   "code.point.address":
     "Erreicht die Dienst-Adresse, die du in der Einstellung {setting} einträgst",

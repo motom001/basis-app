@@ -612,4 +612,16 @@ export {
   MAX_RETENTION_DAYS as LOG_MAX_RETENTION_DAYS,
   MIN_RETENTION_DAYS as LOG_MIN_RETENTION_DAYS,
 } from "./log/retention.js";
+export {
+  McpTools,
+  mcpNameOf,
+  type McpTool,
+  type McpToolContext,
+  type McpToolResult,
+  type ObjectSchema,
+} from "./mcp/tools.js";
+export { mcpRoutes, type McpRoutesOptions } from "./mcp/routes.js";
 export { SIGN_IN_HEADER, SIGN_IN_PATH, signInHeaders, signInRedirect } from "./http/sign-in.js";
+// restore-key (#202)
+export type { RestoreKeyChoice, RestoreKeyOutcome, RestoreKeys } from "./backup/ports.js";
+export type { RestoredKey } from "./encryption/encryption.js";

@@ -16,7 +16,9 @@ const en = {
   "showcase.bar.manual": "Manual",
   "showcase.banner.title": "Showcase with sample data.",
   "showcase.bar.note":
-    "Runs entirely in your browser and keeps everything there; nothing is sent anywhere. System health, connected services and packages show made-up values.",
+    "Runs entirely in your browser and keeps everything there; nothing is sent anywhere. System health, connected services, packages and backups show made-up values.",
+  "showcase.bar.note-server":
+    "Sign-in, users and system accounts are real and kept on this server. Everything else runs in your browser with made-up data; system health, connected services, packages and backups show made-up values.",
   "showcase.sample.title": "Sample values, not measured.",
   "showcase.sample.health":
     "A browser cannot measure CPU, memory, network or storage; these figures are made up. On a real server the Workbench reads them from the container's cgroup and /proc, one sample a minute, and shows what it cannot measure as such.",
@@ -24,6 +26,8 @@ const en = {
     "There are no outside services behind the showcase; these calls are made up. On a real server every call to an outside service is counted here as it happens.",
   "showcase.sample.packages":
     "Installed packages, catalogues and plans are made-up answers; nothing is downloaded or installed. On a real server the package manager fetches signed catalogues and runs packages in its WebAssembly runner.",
+  "showcase.sample.backup":
+    "The backups here are made-up answers; nothing is written and every run finishes at once. On a real server the backup part of @basis-app/server makes encrypted backups of the app's data.",
 
   "workbench.group.home": "Your home",
   "workbench.area.rooms.name": "Rooms",
@@ -40,6 +44,9 @@ const en = {
   "workbench.area.versions.also": "Update|Components|Licences",
   "workbench.area.health.name": "System health",
   "workbench.area.health.when": "storage, load and the queues in the background",
+  "workbench.area.backup.name": "Backup",
+  "workbench.area.backup.when": "back up, check backups, schedule and restore",
+  "workbench.area.backup.also": "Restore|Test restore",
   "workbench.area.services.name": "Connected services",
   "workbench.area.services.when": "calls to outside services and how they went",
   "workbench.area.errors.name": "Errors",
@@ -139,7 +146,9 @@ const de: Record<keyof typeof en, string> = {
   "showcase.bar.manual": "Handbuch",
   "showcase.banner.title": "Vorführung mit Beispieldaten.",
   "showcase.bar.note":
-    "Läuft ganz in deinem Browser und speichert alles dort; nichts wird irgendwohin geschickt. Systemzustand, verbundene Dienste und Pakete zeigen ausgedachte Werte.",
+    "Läuft ganz in deinem Browser und speichert alles dort; nichts wird irgendwohin geschickt. Systemzustand, verbundene Dienste, Pakete und Sicherungen zeigen ausgedachte Werte.",
+  "showcase.bar.note-server":
+    "Anmeldung, Benutzer und Systemkonten sind echt und liegen auf diesem Server. Alles andere läuft in deinem Browser mit ausgedachten Daten; Systemzustand, verbundene Dienste, Pakete und Sicherungen zeigen ausgedachte Werte.",
   "showcase.sample.title": "Beispielwerte, nicht gemessen.",
   "showcase.sample.health":
     "Ein Browser kann CPU, Arbeitsspeicher, Netzwerk und Speicherplatz nicht messen; diese Werte sind ausgedacht. Auf einem echten Server liest die Werkbank sie aus cgroup und /proc des Containers, einmal pro Minute, und zeigt, was sich nicht messen lässt, auch so an.",
@@ -147,6 +156,8 @@ const de: Record<keyof typeof en, string> = {
     "Hinter der Vorführung stehen keine Dienste draußen; diese Aufrufe sind ausgedacht. Auf einem echten Server wird hier jeder Aufruf an einen Dienst draußen gezählt, wenn er passiert.",
   "showcase.sample.packages":
     "Installierte Pakete, Kataloge und Pläne sind ausgedachte Antworten; nichts wird heruntergeladen oder installiert. Auf einem echten Server holt die Paketverwaltung signierte Kataloge und führt Pakete in ihrem WebAssembly-Läufer aus.",
+  "showcase.sample.backup":
+    "Die Sicherungen hier sind ausgedachte Antworten; nichts wird geschrieben und jeder Lauf ist sofort fertig. Auf einem echten Server legt der Sicherungsteil von @basis-app/server verschlüsselte Sicherungen der App-Daten an.",
 
   "workbench.group.home": "Dein Zuhause",
   "workbench.area.rooms.name": "Räume",
@@ -164,6 +175,9 @@ const de: Record<keyof typeof en, string> = {
   "workbench.area.versions.also": "Update|Bestandteile|Lizenzen",
   "workbench.area.health.name": "Systemzustand",
   "workbench.area.health.when": "Speicherplatz, Auslastung und die Warteschlangen im Hintergrund",
+  "workbench.area.backup.name": "Sicherung",
+  "workbench.area.backup.when": "sichern, Sicherungen prüfen, Zeitplan und wiederherstellen",
+  "workbench.area.backup.also": "Wiederherstellen|Probe-Wiederherstellung",
   "workbench.area.services.name": "Verbundene Dienste",
   "workbench.area.services.when": "Aufrufe an Dienste draußen und wie sie liefen",
   "workbench.area.errors.name": "Fehler",

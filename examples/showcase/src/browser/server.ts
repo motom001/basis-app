@@ -17,6 +17,7 @@ import {
   createErrorsServer,
   createLog,
   createLogServer,
+  createBackupServer,
   createVersionsServer,
   createWorkbenchServer,
   memoryErrorStore,
@@ -28,12 +29,13 @@ import {
 } from "@basis-app/workbench/server";
 import {
   DEMO_HEALTH,
+  demoBackupFetcher,
   DEMO_INSTALLED,
   DEMO_SERVICES,
   demoPackagesFetcher,
   demoUsersHandler,
 } from "@basis-app/workbench/demo";
-import type { AreaList } from "@basis-app/workbench";
+import type { AreaList, BackupAnswer } from "@basis-app/workbench";
 import { SHOWCASE_TEXTS } from "../app/texts.js";
 import { showcaseTours } from "../app/tours.js";
 import { createRooms } from "./rooms.js";
@@ -55,6 +57,8 @@ export interface ShowcaseServerOptions {
   /** For the update check: GitHub, npm and endoflife.date answer browsers too. */
   readonly fetchJson?: (url: string) => Promise<unknown>;
   readonly clock?: () => Date;
+  /** The image's server for accounts (#174); without it the users are made up in the tab. */
+  readonly accounts?: typeof fetch;
 }
 
 export interface ShowcaseServer {
@@ -155,6 +159,15 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     clock: () => clock().getTime(),
   });
   const packages = demoPackagesFetcher();
+  // The backup routes of @basis-app/server, played from memory (#200).
+  const backupRoutes = demoBackupFetcher();
+  const backup = createBackupServer({
+    href: `${base}workbench/backup`,
+    state: async () => {
+      const answer = (await (await backupRoutes("/api/backup")).json()) as BackupAnswer;
+      return { status: answer.status, storage: answer.storage };
+    },
+  });
 
   const workbench = createWorkbenchServer({
     areas,
@@ -174,7 +187,9 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       packages: async () => DEMO_INSTALLED.length,
       errors: () => errors.counter(),
       users: async () => {
-        const answer = await users(new Request("http://showcase.invalid/api/accounts"));
+        const answer = options.accounts
+          ? await options.accounts(`${options.base}api/accounts`, { credentials: "same-origin" })
+          : await users(new Request("http://showcase.invalid/api/accounts"));
         const list = ((await answer?.json()) as { accounts: { locked: boolean }[] }).accounts;
         return list.filter((a) => !a.locked).length;
       },
@@ -221,6 +236,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
         ],
       },
       errors.overview,
+      backup.overview,
     ],
     rules: [
       rule("*", "/api/rooms*", "rooms"),
@@ -231,6 +247,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/workbench/packages*", "packages"),
       rule("*", "/api/workbench/health*", "health"),
       rule("*", "/api/workbench/services*", "services"),
+      ...backup.rules,
     ],
     languages: { texts: SHOWCASE_TEXTS.de },
     // Start at "household": tours, tips, languages, designs and services are hidden, and the
@@ -268,6 +285,12 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     if (path === "/api/workbench/health")
       return json({ ...DEMO_HEALTH, at: clock().toISOString() });
     if (path === "/api/workbench/services") return json(DEMO_SERVICES);
+    if (path === "/api/backup" || path.startsWith("/api/backup/"))
+      return backupRoutes(request.url, {
+        method: request.method,
+        headers: request.headers,
+        ...(request.method === "GET" ? {} : { body: await request.text() }),
+      });
     return json({ error: "not-found" }, 404);
   }
 
