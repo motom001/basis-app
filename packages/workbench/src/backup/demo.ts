@@ -160,6 +160,8 @@ const SERVER_TEXTS = {
     "restore.unchanged": "unchanged",
     "restore.sourceNotInBackup": "“{source}” is not in this backup and stays unchanged.",
     "error.notFound": "This backup doesn’t exist (any more).",
+    "error.uploadName": "Please choose a backup file ending in .backup.",
+    "error.exists": "A backup with this name is already in the folder.",
     "error.emergencySheetFirst":
       "Automatic backup can only be switched on once you have downloaded the emergency sheet – because a backup can only be opened with the key on it.",
   },
@@ -173,6 +175,8 @@ const SERVER_TEXTS = {
     "restore.unchanged": "unverändert",
     "restore.sourceNotInBackup": "„{source}“ ist nicht in dieser Sicherung und bleibt unverändert.",
     "error.notFound": "Diese Sicherung gibt es nicht (mehr).",
+    "error.uploadName": "Bitte eine Sicherungsdatei wählen, die auf .backup endet.",
+    "error.exists": "Eine Sicherung mit diesem Namen liegt schon im Ordner.",
     "error.emergencySheetFirst":
       "Die automatische Sicherung lässt sich erst einschalten, wenn du das Notfallblatt heruntergeladen hast – denn eine Sicherung lässt sich nur mit dem Schlüssel darauf öffnen.",
   },
@@ -209,7 +213,8 @@ export function demoBackupFetcher(options: DemoBackupOptions = {}): typeof fetch
         values[n] === undefined ? w : String(values[n]),
       ),
     });
-    const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+    const body =
+      typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : {};
     options.calls?.push(`${method} ${url.pathname}`);
     const parts = url.pathname
       .replace(/^\/api\/backup\/?/u, "")
@@ -227,6 +232,18 @@ export function demoBackupFetcher(options: DemoBackupOptions = {}): typeof fetch
         storage: { ...state.storage, count: list.length, backupsBytes: sum(list) },
       };
     };
+    if (method === "PUT" && parts[0] === "upload" && parts.length === 2) {
+      // A downloaded file put back (#204): only the file, no metadata until the key fits.
+      const file = parts[1] ?? "";
+      if (!file.endsWith(".backup")) return answer({ error: say("error.uploadName") }, 422);
+      const named = file.slice(0, -".backup".length);
+      if (state.list.some((x) => x.name === named))
+        return answer({ error: say("error.exists") }, 409);
+      const bytes = init?.body instanceof Blob ? init.body.size : 0;
+      const made: BackupEntry = { name: named, metadata: null, bytes, fingerprint: FINGERPRINT };
+      recount([made, ...state.list]);
+      return answer(made, 201);
+    }
     switch (route) {
       case "GET ":
         return answer(state);

@@ -516,4 +516,46 @@ describe("HTTP routes", () => {
     expect(await del!.json()).toEqual({ deleted: [name], failed: [] });
     expect(t.events).toContain("backup.downloaded");
   });
+
+  it("uploads a downloaded backup back into the folder; it restores on a new machine (#204)", async () => {
+    const t = await setup();
+    const routes = backupRoutes({ backups: t.backups, authenticate: async () => ADMIN });
+    const req = (path: string, init: RequestInit = {}) =>
+      routes.handle(new Request(`http://example.org${path}`, init));
+    const m = (await (await t.backups.create("manual", ADMIN)).finished)!;
+    const name = m.file.replace(/\.backup$/, "");
+    const archive = await readFile(join(t.backups.folder, m.file));
+    // A new machine: empty backup folder, another key.
+    const oldKey = t.key();
+    await rm(t.backups.folder, { recursive: true, force: true });
+    t.setKey(randomBytes(32));
+    t.db().exec("DELETE FROM notes");
+
+    const notBackup = await req("/api/backup/upload/notes.backup", {
+      method: "PUT",
+      body: "just some text",
+    });
+    expect(notBackup!.status).toBe(422);
+    expect((await readdir(t.backups.folder)).filter((f) => !f.startsWith("."))).toEqual([]);
+    expect((await readdir(t.backups.folder)).filter((f) => f.endsWith(".upload"))).toEqual([]);
+    expect(
+      (await req("/api/backup/upload/notes.zip", { method: "PUT", body: archive }))!.status,
+    ).toBe(422);
+
+    const up = await req(`/api/backup/upload/${m.file}`, { method: "PUT", body: archive });
+    expect(up!.status).toBe(201);
+    const entry = (await up!.json()) as { name: string; metadata: unknown; fingerprint: string };
+    expect(entry).toMatchObject({ name, metadata: null, fingerprint: m.encryption.fingerprint });
+    expect(
+      (await req(`/api/backup/upload/${m.file}`, { method: "PUT", body: archive }))!.status,
+    ).toBe(409);
+    expect(t.events).toContain("backup.uploaded");
+
+    const keyText = oldKey.toString("base64url");
+    const { finished } = await t.backups.restorer.restore({ name, key: keyText }, null, {
+      fresh: true,
+    });
+    expect(await finished).toBe(true);
+    expect((t.db().prepare("SELECT count(*) AS n FROM notes").get() as { n: number }).n).toBe(2);
+  });
 });

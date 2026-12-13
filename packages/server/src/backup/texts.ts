@@ -28,6 +28,11 @@ const en = {
   "error.spaceWillNotLast":
     "There probably isn’t enough space for the next backup: {free} GB free, the backup needs about {estimated} GB, and {minimum} GB should stay free afterwards. The backup was skipped so the disk doesn’t fill up.",
   "error.reasonInvalid": 'Please give "What for?" as a short text of at most {max} characters.',
+  "error.uploadName": "Please choose a backup file ending in .backup.",
+  "error.exists": "A backup with this name is already in the folder.",
+  "error.uploadEmpty": "The uploaded file is empty.",
+  "error.uploadSpace":
+    "Not enough free space for this file: {free} GB free, the file needs {size} GB, and {minimum} GB should stay free.",
   "error.invalidItemPath": "The source {source} handed over an item with an invalid path.",
   "format.notBackup": "This is not a backup file (or an unknown format).",
   "format.headerDamaged": "The header of the backup file is damaged.",
@@ -161,6 +166,11 @@ const de: Record<TextKey, string> = {
   "error.spaceWillNotLast":
     "Der Platz reicht für die nächste Sicherung voraussichtlich nicht: frei {free} GB, die Sicherung braucht etwa {estimated} GB, danach sollen noch {minimum} GB frei bleiben. Die Sicherung wurde ausgelassen, damit die Platte nicht vollläuft.",
   "error.reasonInvalid": "„Wozu?“ bitte als kurzen Text, höchstens {max} Zeichen.",
+  "error.uploadName": "Bitte eine Sicherungsdatei wählen, die auf .backup endet.",
+  "error.exists": "Eine Sicherung mit diesem Namen liegt schon im Ordner.",
+  "error.uploadEmpty": "Die hochgeladene Datei ist leer.",
+  "error.uploadSpace":
+    "Zu wenig freier Speicherplatz für diese Datei: {free} GB frei, die Datei braucht {size} GB, und {minimum} GB sollen frei bleiben.",
   "error.invalidItemPath": "Die Quelle {source} hat einen Eintrag mit ungültigem Pfad geliefert.",
   "format.notBackup": "Das ist keine Sicherungsdatei (oder ein unbekanntes Format).",
   "format.headerDamaged": "Der Kopf der Sicherungsdatei ist beschädigt.",
