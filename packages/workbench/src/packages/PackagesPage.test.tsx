@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
 import { DEMO_CERTIFICATE, DEMO_PLAN, demoPackagesFetcher } from "./demo.js";
@@ -318,13 +318,61 @@ describe("package pages", () => {
     expect(screen.queryByRole("tab", { name: "Try out" })).toBeNull();
   });
 
+  it("lists the trusted certificates with their connections and stops trusting one (#277)", async () => {
+    const calls: string[] = [];
+    render(
+      <Area
+        texts={createTexts("en")}
+        id={PACKAGE_PAGES.certificates}
+        fetcher={demoPackagesFetcher(calls)}
+      />,
+    );
+    const card = await screen.findByRole("listitem", { name: "*.home.example" });
+    expect(within(card).getByText("*.home.example, home.example")).toBeTruthy();
+    expect(within(card).getByText("https://garage.home.example")).toBeTruthy();
+    expect(within(card).getByText("https://carport.home.example")).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Stop trusting" }));
+    expect(
+      within(card).getByText(
+        "Stop trusting it? The 2 connections that use it then reach their addresses only with a certificate of a known authority.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Keep" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Stop trusting" }));
+    await act(async () => {
+      fireEvent.click(within(card).getAllByRole("button", { name: "Stop trusting" }).at(-1)!);
+    });
+    expect(
+      await screen.findByText(
+        "No certificate trusted yet. Certificates of known authorities count without it.",
+      ),
+    ).toBeTruthy();
+    expect(calls.some((c) => c.startsWith("DELETE") && c.includes("/certificates/"))).toBe(true);
+    expect(screen.getByRole("link", { name: "Certificates" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+  });
+
+  it("says a German page for the trusted certificates (#277)", async () => {
+    render(
+      <Area
+        texts={createTexts("de")}
+        id={PACKAGE_PAGES.certificates}
+        fetcher={demoPackagesFetcher()}
+      />,
+    );
+    const card = await screen.findByRole("listitem", { name: "*.home.example" });
+    expect(within(card).getByText("Genutzt von")).toBeTruthy();
+    expect(within(card).getAllByText(/Demo-Wallbox · Garage/u)).toHaveLength(1);
+  });
+
   it("checks and trusts the certificate of a service address in the settings (#193)", async () => {
     const calls: string[] = [];
     render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher(calls)} />);
     fireEvent.click(await screen.findByRole("tab", { name: "Connection" }));
     expect(
       await screen.findByText(
-        "No certificate confirmed: only certificates of known authorities count.",
+        "No certificate confirmed here: certificates of known authorities and those in your list of trusted certificates count.",
       ),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Check certificate" }));
@@ -333,7 +381,11 @@ describe("package pages", () => {
     expect(screen.getByText("Compare the fingerprint with the one the device shows.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Trust this certificate" }));
     expect(await screen.findByText("This is the confirmed certificate.")).toBeTruthy();
-    expect(screen.getByText("Only the confirmed certificate is trusted here.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "The confirmed certificate counts here, and every trusted certificate that names this address.",
+      ),
+    ).toBeTruthy();
     expect(calls.some((c) => c.startsWith("PUT") && c.endsWith("/certificate/station"))).toBe(true);
     // A changed address must be saved before its certificate can be checked.
     fireEvent.change(screen.getByLabelText("Weather station at home"), {
@@ -345,7 +397,7 @@ describe("package pages", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop trusting it" }));
     expect(
       await screen.findByText(
-        "No certificate confirmed: only certificates of known authorities count.",
+        "No certificate confirmed here: certificates of known authorities and those in your list of trusted certificates count.",
       ),
     ).toBeTruthy();
   });
@@ -376,7 +428,7 @@ describe("package pages", () => {
     await click("Try again");
     expect(
       await screen.findByText(
-        "No certificate confirmed: only certificates of known authorities count.",
+        "No certificate confirmed here: certificates of known authorities and those in your list of trusted certificates count.",
       ),
     ).toBeTruthy();
     expect(screen.queryByText(offline)).toBeNull();

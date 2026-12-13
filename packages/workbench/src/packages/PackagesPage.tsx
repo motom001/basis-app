@@ -41,6 +41,7 @@ import {
   type PackageTest,
   type PackageSettings,
   type AddressCertificate,
+  type TrustedCertificateEntry,
   type SettingValue,
   type TestResult,
   fileTypeFits,
@@ -581,6 +582,12 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
           {t("workbench.packages.page.sources")}
         </a>
         <a
+          href={hrefOf(PACKAGE_PAGES.certificates)}
+          aria-current={current === PACKAGE_PAGES.certificates ? "page" : undefined}
+        >
+          {t("workbench.packages.page.certificates")}
+        </a>
+        <a
           href={hrefOf(PACKAGE_PAGES.history)}
           aria-current={current === PACKAGE_PAGES.history ? "page" : undefined}
         >
@@ -662,6 +669,8 @@ export function PackagePage(props: PackagePageProps) {
   else if (view.result) page = <RunSummary view={view} texts={texts} result={view.result} />;
   else if (id === PACKAGE_PAGES.sources)
     page = <SourcesPage view={view} texts={texts} head={head} />;
+  else if (id === PACKAGE_PAGES.certificates)
+    page = <CertificatesPage view={view} texts={texts} head={head} />;
   else if (id === PACKAGE_PAGES.history)
     page = <HistoryPage view={view} texts={texts} head={head} hrefOf={props.hrefOf} />;
   else if (id === PACKAGE_PAGES.upload) page = <UploadPage view={view} texts={texts} head={head} />;
@@ -1498,6 +1507,15 @@ const settingsPath = (id: string, instance?: string) =>
     ? `/item/${encodeURIComponent(id)}/instances/${encodeURIComponent(instance)}/settings`
     : `/item/${encodeURIComponent(id)}/settings`;
 
+/** The host of an address, for texts; the address itself when it is none. */
+const hostOf = (address: string) => {
+  try {
+    return new URL(address).hostname;
+  } catch {
+    return address;
+  }
+};
+
 function CertificateCheck({
   view,
   texts,
@@ -1550,7 +1568,14 @@ function CertificateCheck({
       );
       onSettings(next);
       setCert((c) =>
-        c ? { ...c, pinned: fingerprint, matches: fingerprint === c.fingerprint } : c,
+        c
+          ? {
+              ...c,
+              pinned: fingerprint,
+              matches: fingerprint === c.fingerprint,
+              listed: c.listed || fingerprint === c.fingerprint,
+            }
+          : c,
       );
     });
   return (
@@ -1581,6 +1606,9 @@ function CertificateCheck({
                 value: <code className="ba-pk-cert__fp">{cert.fingerprint}</code>,
               },
               { label: t("workbench.packages.cert.subject"), value: cert.subject },
+              ...(cert.names?.length
+                ? [{ label: t("workbench.packages.cert.names"), value: cert.names.join(", ") }]
+                : []),
               { label: t("workbench.packages.cert.issuer"), value: cert.issuer },
               {
                 label: t("workbench.packages.cert.valid"),
@@ -1603,14 +1631,29 @@ function CertificateCheck({
             ]}
           />
           {cert.matches ? (
-            <Notice tone="good">{t("workbench.packages.cert.matches")}</Notice>
+            <Notice tone="good">
+              {cert.pinned === cert.fingerprint
+                ? t("workbench.packages.cert.matches")
+                : t("workbench.packages.cert.from-list")}
+            </Notice>
+          ) : !cert.pinned && cert.trusted ? (
+            <Notice tone="good">{t("workbench.packages.cert.authority")}</Notice>
           ) : (
             <>
               <Notice tone={cert.pinned ? "bad" : "info"}>
                 {cert.pinned
                   ? t("workbench.packages.cert.changed")
-                  : t("workbench.packages.cert.compare")}
+                  : cert.listed
+                    ? t("workbench.packages.cert.listed-elsewhere", {
+                        host: hostOf(cert.address),
+                      })
+                    : t("workbench.packages.cert.compare")}
               </Notice>
+              {cert.covers && (cert.names?.length ?? 0) > 0 && (
+                <small className="ba-pk__quiet">
+                  {t("workbench.packages.cert.counts-for", { names: cert.names!.join(", ") })}
+                </small>
+              )}
               <ButtonRow>
                 <Button kind="primary" busy={busy} onClick={() => void pin(cert.fingerprint)}>
                   {t("workbench.packages.cert.trust")}
@@ -2870,6 +2913,169 @@ function SourcesPage({ view, texts, head }: { view: PackagesView; texts: Texts; 
           </Button>
         </div>
       </form>
+    </>
+  );
+}
+
+/** Days before the end of a trusted certificate from which the list warns (#277). */
+const CERT_SOON_DAYS = 30;
+
+/**
+ * The trusted certificates (#277): one list for every connection. Each counts at every confirmed HTTPS address it
+ * names; it shows where it is used, warns before it runs out, and stops trusting one everywhere.
+ */
+function CertificatesPage({ view, texts, head }: { view: PackagesView; texts: Texts; head: Head }) {
+  const t = texts.t;
+  const [list, setList] = useState<TrustedCertificateEntry[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { call } = view;
+  useEffect(() => {
+    let live = true;
+    call<TrustedCertificateEntry[]>("/certificates").then(
+      (l) => live && setList(l),
+      (e: unknown) => live && setProblem((e as Error).message),
+    );
+    return () => {
+      live = false;
+    };
+  }, [call]);
+  const untrust = async (fingerprint: string) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      setList(
+        await call<TrustedCertificateEntry[]>(
+          `/certificates/${encodeURIComponent(fingerprint.replace(/:/g, ""))}`,
+          { method: "DELETE" },
+        ),
+      );
+      setAsking(null);
+    } catch (e) {
+      setProblem((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const now = Date.now();
+  const nameOf = (u: TrustedCertificateEntry["usedBy"][number]) =>
+    texts.language.startsWith("de") && u.de?.name ? u.de.name : u.name;
+  return (
+    <>
+      {head(t("workbench.packages.page.certificates"), <p>{t("workbench.packages.certs.lead")}</p>)}
+      {problem && <Notice tone="bad">{problem}</Notice>}
+      {list?.length === 0 && <p className="ba-pk__quiet">{t("workbench.packages.certs.none")}</p>}
+      {list && list.length > 0 && (
+        <ul className="ba-pk-sources ba-pk-trusted">
+          {list.map((c) => {
+            const ends = c.listed ? Date.parse(c.validTo) : Number.NaN;
+            const ended = ends < now;
+            const soon = !ended && ends - now < CERT_SOON_DAYS * 86_400_000;
+            const title = c.listed
+              ? (c.names[0] ?? c.subject.replace(/^.*CN=([^,]+).*$/u, "$1"))
+              : `${c.fingerprint.slice(0, 23)}…`;
+            return (
+              <li key={c.fingerprint} aria-label={title}>
+                <div className="ba-pk-sources__head">
+                  <strong>{title}</strong>{" "}
+                  {ended ? (
+                    <Tag small tone="bad">
+                      {t("workbench.packages.certs.ended")}
+                    </Tag>
+                  ) : soon ? (
+                    <Tag small tone="warn">
+                      {t("workbench.packages.certs.soon")}
+                    </Tag>
+                  ) : null}{" "}
+                  {c.listed && c.selfSigned && (
+                    <Tag small tone="muted">
+                      {t("workbench.packages.cert.self-signed")}
+                    </Tag>
+                  )}
+                </div>
+                {c.listed ? (
+                  <Facts
+                    rows={[
+                      {
+                        label: t("workbench.packages.cert.names"),
+                        value: c.names.join(", ") || "–",
+                      },
+                      { label: t("workbench.packages.cert.issuer"), value: c.issuer },
+                      {
+                        label: t("workbench.packages.cert.valid"),
+                        value: t("workbench.packages.cert.valid-range", {
+                          from: date(c.validFrom, texts.language),
+                          to: date(c.validTo, texts.language),
+                        }),
+                      },
+                      {
+                        label: t("workbench.packages.cert.fingerprint"),
+                        value: <code className="ba-pk-cert__fp">{c.fingerprint}</code>,
+                      },
+                      {
+                        label: t("workbench.packages.certs.since"),
+                        value: t("workbench.packages.certs.since-by", {
+                          time: dateTime(c.at, texts.language),
+                          by: c.by,
+                        }),
+                      },
+                    ]}
+                  />
+                ) : (
+                  <>
+                    <code className="ba-pk-cert__fp">{c.fingerprint}</code>
+                    <p className="ba-pk__quiet">{t("workbench.packages.certs.unlisted")}</p>
+                  </>
+                )}
+                {soon && <Notice tone="warn">{t("workbench.packages.certs.soon-lead")}</Notice>}
+                <SectionTitle>{t("workbench.packages.certs.used")}</SectionTitle>
+                {c.usedBy.length ? (
+                  <ul className="ba-pk-history">
+                    {c.usedBy.map((u) => (
+                      <li key={`${u.package}/${u.instance}/${u.setting}`}>
+                        {nameOf(u)} · {u.instanceName} – <code>{u.address}</code>
+                        {u.pinned && (
+                          <span className="ba-pk__quiet">
+                            {" "}
+                            ({t("workbench.packages.certs.pinned-here")})
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="ba-pk__quiet">{t("workbench.packages.certs.unused")}</p>
+                )}
+                {asking === c.fingerprint ? (
+                  <Notice tone="warn">
+                    {t("workbench.packages.certs.ask", { count: c.usedBy.length })}
+                    <ButtonRow>
+                      <Button
+                        small
+                        kind="danger"
+                        busy={busy}
+                        onClick={() => void untrust(c.fingerprint)}
+                      >
+                        {t("workbench.packages.certs.untrust")}
+                      </Button>
+                      <Button small onClick={() => setAsking(null)}>
+                        {t("workbench.packages.certs.keep")}
+                      </Button>
+                    </ButtonRow>
+                  </Notice>
+                ) : (
+                  <ButtonRow>
+                    <Button small kind="danger" onClick={() => setAsking(c.fingerprint)}>
+                      {t("workbench.packages.certs.untrust")}
+                    </Button>
+                  </ButtonRow>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 }

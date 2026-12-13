@@ -13,6 +13,8 @@
  * - `GET|PUT /packages/item/<id>/settings`: its settings (#176), `{values}` to save; secrets only as "set".
  * - `GET|PUT|DELETE /packages/item/<id>/settings/certificate/<key>`: the certificate of a saved HTTPS service
  *   address (#193), `{fingerprint}` to trust exactly that one, DELETE to trust none again.
+ * - `GET /packages/certificates`: the trusted certificates (#277) and where they count; `DELETE
+ *   /packages/certificates/<fingerprint>` stops trusting one, at every address.
  * - `POST /packages/item/<id>/test`: tries it on a sample file `{name, type, data (base64), settings}` (#178), read-only.
  * - `POST /packages/plan` `{ kind: "install", requests } | { kind: "remove", ids } |
  *   { kind: "updates", ids? }`, `POST /packages/plan/upload` (the file as body): the preview.
@@ -65,6 +67,8 @@ export interface PackagesServerOptions {
         | "speaking"
         | "certificate"
         | "pinCertificate"
+        | "trustedCertificates"
+        | "untrustCertificate"
         | "instances"
         | "addInstance"
         | "renameInstance"
@@ -302,6 +306,17 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
     if (rest === "/history") {
       if (method !== "GET") return notAllowed("GET");
       return json(await manager.history());
+    }
+    if (rest === "/certificates") {
+      if (!manager.trustedCertificates) return problem("no-settings", 404);
+      if (method !== "GET") return notAllowed("GET");
+      return json(await manager.trustedCertificates());
+    }
+    const trusted = /^\/certificates\/([0-9A-Fa-f:]{64,95})$/u.exec(rest);
+    if (trusted) {
+      if (!manager.untrustCertificate) return problem("no-settings", 404);
+      if (method !== "DELETE") return notAllowed("DELETE");
+      return json(await manager.untrustCertificate(trusted[1] ?? "", await by()));
     }
     if (rest === "/plan") {
       if (method !== "POST") return notAllowed("POST");

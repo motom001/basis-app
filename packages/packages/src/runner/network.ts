@@ -43,6 +43,17 @@ export interface NetworkGrant {
    * not; any other one refuses the call. Origins without a pin need a certificate a public CA signed.
    */
   pinned?: Readonly<Record<string, string>>;
+  /**
+   * Certificates the admin trusts for every confirmed HTTPS address whose host they name (#277), e.g. one wildcard
+   * certificate for `*.home.example`. They count next to the pin of an address, never for manifest addresses.
+   */
+  trusted?: readonly TrustedName[];
+}
+
+/** A certificate of the list of trusted ones (#277): its fingerprint and the host names it covers. */
+export interface TrustedName {
+  fingerprint: string;
+  names: readonly string[];
 }
 
 /** One line of the network log of a call: method, host, status, counts and bytes; nothing else. */
@@ -201,10 +212,22 @@ export async function checkedDispatcher(
   return d;
 }
 
-/** The pinned fingerprint for an HTTPS address, by its origin. */
-function pinOf(url: string, grant: NetworkGrant): string | undefined {
+/**
+ * The certificates accepted at a confirmed HTTPS address besides one a public CA signed: its pin (#193) and the
+ * trusted certificates that name its host (#277). Empty: only a public CA counts. `authority`: may a certificate a
+ * public CA signed still count (not when the address has a pin of its own)?
+ */
+function acceptedAt(url: string, grant: NetworkGrant): { pins: string[]; authority: boolean } {
   const u = new URL(url);
-  return u.protocol === "https:" ? grant.pinned?.[u.origin] : undefined;
+  if (u.protocol !== "https:") return { pins: [], authority: true };
+  const pin = normalFingerprint(grant.pinned?.[u.origin]);
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  const pins = new Set(pin ? [pin] : []);
+  for (const t of grant.trusted ?? []) {
+    const fp = normalFingerprint(t.fingerprint);
+    if (fp && namesCover(t.names, host)) pins.add(fp);
+  }
+  return { pins: [...pins].sort(), authority: !pin };
 }
 
 /** An IP right in the host has nothing to resolve; it is checked here. */
@@ -220,6 +243,41 @@ export function normalFingerprint(f: unknown): string | null {
   if (typeof f !== "string") return null;
   const hex = f.replace(/[:\s]/g, "").toUpperCase();
   return /^[0-9A-F]{64}$/.test(hex) ? hex.match(/../g)!.join(":") : null;
+}
+
+/**
+ * The host names a certificate covers (#277): its DNS and IP names, or its common name when it has none. Lower
+ * case, as they stand (`*.home.example` stays a wildcard).
+ */
+export function certificateNames(c: Pick<PeerCertificate, "subject" | "subjectaltname">): string[] {
+  const names = new Set<string>();
+  for (const part of (c.subjectaltname ?? "").split(/,\s*/)) {
+    const m = /^(DNS|IP Address):(.+)$/i.exec(part.trim());
+    if (m?.[2]) names.add(m[2].trim().toLowerCase());
+  }
+  const cn = c.subject?.CN;
+  if (!names.size && typeof cn === "string" && cn) names.add(cn.toLowerCase());
+  return [...names];
+}
+
+/**
+ * Does one of these names cover the host (#277)? Exact, or a wildcard for exactly one label at the left
+ * (`*.home.example` covers `nas.home.example`, not `home.example` and not `a.nas.home.example`).
+ */
+export function namesCover(names: readonly string[], host: string): boolean {
+  const h = host
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.$/, "")
+    .toLowerCase();
+  if (!h) return false;
+  return names.some((raw) => {
+    const n = raw.replace(/\.$/, "").toLowerCase();
+    if (n === h) return true;
+    if (!n.startsWith("*.") || isIP(h)) return false;
+    const rest = n.slice(2);
+    const dot = h.indexOf(".");
+    return rest.includes(".") && dot > 0 && h.slice(dot + 1) === rest;
+  });
 }
 
 /** The certificate of a pinned address is not the confirmed one. */
@@ -239,17 +297,23 @@ interface ConnectOptions {
 }
 
 /**
- * A dispatcher for one pinned address: TLS without the usual chain and host name check, but the certificate must
- * be exactly the confirmed one. The checking lookup still decides which addresses are reachable.
+ * A dispatcher for a pinned address (#193) or one a trusted certificate names (#277): TLS without the usual chain
+ * and host name check, but the certificate must be one of `fingerprints`, or, with `authority`, one a public CA
+ * signed for the host. The checking lookup still decides which addresses are reachable.
  */
 export async function pinnedDispatcher(
-  fingerprint: string,
+  fingerprints: string | readonly string[],
   home: boolean,
   resolve: Resolve = dnsAll,
+  authority = false,
 ): Promise<unknown> {
-  const pin = normalFingerprint(fingerprint);
-  if (!pin) return null;
-  const key = `pin|${pin}|${home}`;
+  const pins = new Set(
+    (typeof fingerprints === "string" ? [fingerprints] : fingerprints)
+      .map(normalFingerprint)
+      .filter((f): f is string => f !== null),
+  );
+  if (!pins.size) return null;
+  const key = `pin|${[...pins].sort().join(",")}|${home}|${authority}`;
   if (resolve === dnsAll && dispatchers.has(key)) return dispatchers.get(key);
   if (!agentClass()) await fetch("data:,").catch(() => undefined);
   const Agent = agentClass();
@@ -273,7 +337,7 @@ export async function pinnedDispatcher(
     };
     socket.once("secureConnect", () => {
       const seen = normalFingerprint(socket.getPeerCertificate().fingerprint256) ?? "?";
-      if (seen !== pin) {
+      if (!pins.has(seen) && !(authority && socket.authorized)) {
         socket.destroy();
         answer(new CertificateChanged(host, seen));
         return;
@@ -297,6 +361,8 @@ export interface CertificateInfo {
   selfSigned: boolean;
   /** Would a public CA's chain and the host name be accepted without a pin? */
   trusted: boolean;
+  /** The host names it covers (#277): DNS and IP names, else its common name. */
+  names?: string[];
 }
 
 const nameOf = (n: PeerCertificate["subject"] | undefined) =>
@@ -340,6 +406,7 @@ export function probeCertificate(
         validTo: new Date(c.valid_to).toISOString(),
         selfSigned: subject === issuer,
         trusted: socket.authorized,
+        names: certificateNames(c),
       });
       socket.end();
     });
@@ -497,11 +564,11 @@ export function packageNetwork(o: NetworkOptions) {
         `network refused: ${netHost(url)} is neither in the manifest nor confirmed`,
       );
     const home = target === "confirmed";
-    const pin = home ? pinOf(url, o.grant) : undefined;
+    const accepted = home ? acceptedAt(url, o.grant) : { pins: [], authority: true };
     const dispatcher = hostIpBlocked(url, home)
       ? null
-      : pin
-        ? await pinnedDispatcher(pin, home, o.resolve)
+      : accepted.pins.length
+        ? await pinnedDispatcher(accepted.pins, home, o.resolve, accepted.authority)
         : await checkedDispatcher(home, o.resolve);
     if (!dispatcher)
       return refused(method, url, `network refused: ${netHost(url)} is not a public address`);
@@ -639,11 +706,11 @@ export function packageNetwork(o: NetworkOptions) {
         `network refused: ${netHost(url)} is neither in the manifest nor confirmed`,
       );
     const home = target === "confirmed";
-    const pin = home ? pinOf(asHttp, o.grant) : undefined;
+    const accepted = home ? acceptedAt(asHttp, o.grant) : { pins: [], authority: true };
     const dispatcher = hostIpBlocked(asHttp, home)
       ? null
-      : pin
-        ? await pinnedDispatcher(pin, home, o.resolve)
+      : accepted.pins.length
+        ? await pinnedDispatcher(accepted.pins, home, o.resolve, accepted.authority)
         : await checkedDispatcher(home, o.resolve);
     if (!dispatcher)
       return refused("WS", url, `network refused: ${netHost(url)} is not a public address`);
@@ -733,7 +800,7 @@ export function packageNetwork(o: NetworkOptions) {
           finish(
             fail(
               -4,
-              pin
+              accepted.pins.length
                 ? "network error: the WebSocket did not open (a changed certificate must be confirmed by an admin)"
                 : "network error: the WebSocket did not open",
             ),
@@ -777,8 +844,8 @@ export function packageNetwork(o: NetworkOptions) {
       return refused("TLS", url, "network refused: any certificate only for confirmed addresses");
     if (hostIpBlocked(asHttps, home))
       return refused("TLS", url, `network refused: ${netHost(asHttps)} is not a public address`);
-    const pin = home ? pinOf(asHttps, o.grant) : undefined;
-    const pinned = pin ? normalFingerprint(pin) : null;
+    const accepted = home ? acceptedAt(asHttps, o.grant) : { pins: [], authority: true };
+    const pinned = accepted.pins.length ? new Set(accepted.pins) : null;
     const u = new URL(asHttps);
     const port = Number(u.port);
     if (!(port > 0 && port < 65536)) return fail(-1, "not a valid port");
@@ -829,7 +896,7 @@ export function packageNetwork(o: NetworkOptions) {
       socket.once("secureConnect", () => {
         if (pinned) {
           const seen = normalFingerprint(socket.getPeerCertificate().fingerprint256) ?? "?";
-          if (seen !== pinned) {
+          if (!pinned.has(seen) && !(accepted.authority && socket.authorized)) {
             finish(
               fail(
                 -2,
