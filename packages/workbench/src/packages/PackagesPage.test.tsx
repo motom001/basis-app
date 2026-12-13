@@ -109,7 +109,21 @@ describe("package pages", () => {
     expect(screen.queryByText("Aktion refresh")).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "Einstellungen" }));
-    expect(screen.getByText("Dieses Paket hat keine Einstellungen.")).toBeTruthy();
+    const place = (await screen.findByLabelText("Ort *")) as HTMLInputElement;
+    expect(place.value).toBe("Musterstadt");
+    expect(
+      (screen.getByLabelText("Schlüssel des Wetterdienstes") as HTMLInputElement).placeholder,
+    ).toBe("gespeichert – leer lassen, um es zu behalten");
+    expect((screen.getByLabelText("Vor Frost warnen") as HTMLInputElement).checked).toBe(true);
+    fireEvent.change(place, { target: { value: "" } });
+    expect(screen.getByText(/Ungespeicherte Änderungen/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Einstellungen speichern" }));
+    expect(await screen.findByText("Please fill this in.")).toBeTruthy();
+    expect(place.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(place, { target: { value: "Beispielheim" } });
+    fireEvent.click(screen.getByRole("button", { name: "Einstellungen speichern" }));
+    expect(await screen.findByText("Einstellungen gespeichert.")).toBeTruthy();
+    expect(place.value).toBe("Beispielheim");
     expect(screen.getByText("Der Code hält 2 Einträge (18 kB).")).toBeTruthy();
     expect(screen.getByText("kein Text")).toBeTruthy();
 
@@ -195,5 +209,11 @@ describe("package pages", () => {
     render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher()} />);
     expect(await screen.findByRole("tab", { name: "Overview" })).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Test" })).toBeNull();
+  });
+
+  it("says so when a package has no settings", async () => {
+    render(<Area texts={createTexts("en")} id="scan_cleanup" fetcher={demoPackagesFetcher()} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    expect(await screen.findByText("This package has no settings.")).toBeTruthy();
   });
 });

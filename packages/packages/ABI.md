@@ -79,3 +79,48 @@ The runner calls the event or action as usual, with `"test": true`, `"file": "<n
 ```
 
 `notes` are lines (with an optional page), `files` are files the package made, to view or download; both are thrown away afterwards. `basis-registry check` refuses an event that is not in `code.events`, an action without `code.actions: true`, both or neither, and file types that are not like `application/pdf` or `image/*` (1 to 20).
+
+## Settings
+
+A package describes its settings under `code.settings`; the app shows them as a form in the Settings tab, checks and stores them (secrets sealed with the app's key) and adds the values to every call as `"settings"` in the JSON:
+
+```yaml
+code:
+  module: code/main.wasm
+  events: [day.started]
+  addresses: [server]
+  settings:
+    - {
+        key: place,
+        name: Place,
+        de: { name: Ort },
+        type: text,
+        required: true,
+        example: Musterstadt,
+      }
+    - {
+        key: days,
+        name: Days ahead,
+        de: { name: Tage voraus },
+        type: number,
+        min: 1,
+        max: 7,
+        step: 1,
+        default: 3,
+      }
+    - {
+        key: unit,
+        name: Unit,
+        type: choice,
+        options: [{ value: c, label: "°C" }, { value: f, label: "°F" }],
+      }
+    - { key: api_key, name: Key of the service, type: secret }
+    - {
+        key: server,
+        name: Server in the home network,
+        type: address,
+        example: "http://192.0.2.10:8080",
+      }
+```
+
+Types: `text`, `multiline`, `number`, `yesno`, `date`, `choice`, `multichoice`, `secret`, `address`. Rules: `required`, `default` (not for secrets), `options`, `min`/`max`/`step`, `minLength`/`maxLength`, `pattern` with `message`, `example`, and `de.name`, `de.help`, `de.message`. At most 40 fields. A setting named in `code.addresses` must be of type `address`; its value counts as confirmed by the admin, so `net` may reach it, also in the home network. A secret is never shown again and never written to a log or the history.

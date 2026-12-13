@@ -37,6 +37,8 @@ import {
   type PackageRow,
   type PackageUsage,
   type PackageTest,
+  type PackageSettings,
+  type SettingValue,
   type TestResult,
   fileTypeFits,
   type PackagesAnswer,
@@ -662,6 +664,8 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
   const [readme, setReadme] = useState(false);
   const [older, setOlder] = useState(false);
   const [tab, setTab] = usePackageTab();
+  // The unsaved settings (#176) stay while switching between Settings and Test, as in Ablago.
+  const [draft, setDraft] = useState<Draft | null>(null);
   const ids = useId();
   const { call } = view;
   const installed = row?.installed ?? item?.installed ?? null;
@@ -978,10 +982,13 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
         )}
         {open === "settings" && (
           <>
-            <section aria-labelledby="pk-settings">
-              <SectionTitle id="pk-settings">{t("workbench.packages.tab.settings")}</SectionTitle>
-              <p className="ba-pk__quiet">{t("workbench.packages.settings-none")}</p>
-            </section>
+            <PackageSettingsTab
+              view={view}
+              texts={texts}
+              id={id}
+              draft={draft}
+              setDraft={setDraft}
+            />
             {item && item.data.length > 0 && (
               <StoredData
                 view={view}
@@ -995,7 +1002,16 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
           </>
         )}
         {open === "test" && installed.code?.test && (
-          <PackageTestTab view={view} texts={texts} id={id} test={installed.code.test} />
+          <PackageTestTab
+            view={view}
+            texts={texts}
+            id={id}
+            test={installed.code.test}
+            draft={draft}
+            toSettings={() => {
+              setTab("settings");
+            }}
+          />
         )}
         {open === "history" && item && (
           <PackageHistory view={view} texts={texts} id={id} item={item} />
@@ -1336,6 +1352,277 @@ function UsageCard({ view, texts, id }: { view: PackagesView; texts: Texts; id: 
   );
 }
 
+type Draft = Record<string, SettingValue | undefined>;
+
+/** Name, help and option labels in the person's language. */
+const inGerman = (texts: Texts) => texts.language.startsWith("de");
+
+/** Without empty values: an empty secret means "keep the stored one". */
+const filled = (d: Draft): Record<string, SettingValue> =>
+  Object.fromEntries(
+    Object.entries(d).filter(
+      (e): e is [string, SettingValue] =>
+        e[1] !== undefined && e[1] !== "" && !(Array.isArray(e[1]) && e[1].length === 0),
+    ),
+  );
+
+/** Settings tab (#176): a form from the package's manifest; the draft stays while switching to Test. */
+function PackageSettingsTab({
+  view,
+  texts,
+  id,
+  draft,
+  setDraft,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  draft: Draft | null;
+  setDraft: (d: Draft | null) => void;
+}) {
+  const t = texts.t;
+  const de = inGerman(texts);
+  const ids = useId();
+  const [data, setData] = useState<PackageSettings | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const { call } = view;
+  useEffect(() => {
+    call<PackageSettings>(`/item/${encodeURIComponent(id)}/settings`).then(setData, () => {
+      setFailed(true);
+    });
+  }, [call, id]);
+  if (failed) return <Notice tone="bad">{t("workbench.packages.failed")}</Notice>;
+  if (!data) return <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>;
+  if (!data.fields.length)
+    return (
+      <section aria-labelledby="pk-settings">
+        <SectionTitle id="pk-settings">{t("workbench.packages.tab.settings")}</SectionTitle>
+        <p className="ba-pk__quiet">{t("workbench.packages.settings-none")}</p>
+      </section>
+    );
+  const form: Draft = draft ?? data.values;
+  const set = (key: string, value: SettingValue | undefined) => {
+    setSaved(false);
+    setDraft({ ...form, [key]: value });
+  };
+  const save = async () => {
+    setSaving(true);
+    setProblem(null);
+    setFieldErrors({});
+    try {
+      const next = await call<PackageSettings>(`/item/${encodeURIComponent(id)}/settings`, {
+        method: "PUT",
+        body: JSON.stringify({ values: form }),
+      });
+      setData(next);
+      setDraft(null);
+      setSaved(true);
+    } catch (e) {
+      setProblem((e as Error).message);
+      const fields = e instanceof PackageRequestError ? e.details.fields : undefined;
+      if (fields && typeof fields === "object") setFieldErrors(fields as Record<string, string>);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <section aria-labelledby="pk-settings" className="ba-pk-card">
+      <SectionTitle id="pk-settings">{t("workbench.packages.tab.settings")}</SectionTitle>
+      {data.saved && (
+        <p className="ba-pk__quiet">
+          {t("workbench.packages.settings.saved-by", {
+            time: dateTime(data.saved, texts.language),
+            by: data.by ?? "",
+          })}
+        </p>
+      )}
+      <form
+        className="ba-pk-settings"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        {data.fields.map((f) => {
+          const fid = `${ids}-${f.key}`;
+          const help = de && f.helpDe ? f.helpDe : f.help;
+          const error = fieldErrors[f.key];
+          const described = [help ? `${fid}-help` : "", error ? `${fid}-error` : ""]
+            .filter(Boolean)
+            .join(" ");
+          const value = form[f.key];
+          const common = {
+            id: fid,
+            ...(described ? { "aria-describedby": described } : {}),
+            ...(error ? { "aria-invalid": true } : {}),
+            ...(f.required ? { required: true } : {}),
+          };
+          const label = (de && f.nameDe ? f.nameDe : f.name) + (f.required ? " *" : "");
+          const optionLabel = (o: { label: string; labelDe?: string }) =>
+            de && o.labelDe ? o.labelDe : o.label;
+          let input: ReactNode;
+          if (f.type === "yesno")
+            input = (
+              <input
+                {...common}
+                type="checkbox"
+                checked={value === true}
+                onChange={(e) => {
+                  set(f.key, e.currentTarget.checked);
+                }}
+              />
+            );
+          else if (f.type === "multiline")
+            input = (
+              <textarea
+                {...common}
+                rows={4}
+                value={typeof value === "string" ? value : ""}
+                onChange={(e) => {
+                  set(f.key, e.currentTarget.value);
+                }}
+              />
+            );
+          else if (f.type === "choice")
+            input = (
+              <select
+                {...common}
+                value={typeof value === "string" ? value : ""}
+                onChange={(e) => {
+                  set(f.key, e.currentTarget.value || undefined);
+                }}
+              >
+                {!f.required || value === undefined ? (
+                  <option value="">{t("workbench.packages.settings.none-chosen")}</option>
+                ) : null}
+                {f.options?.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {optionLabel(o)}
+                  </option>
+                ))}
+              </select>
+            );
+          else if (f.type === "multichoice") {
+            const chosen = Array.isArray(value) ? value : [];
+            input = (
+              <span
+                className="ba-pk-settings__choices"
+                role="group"
+                aria-labelledby={`${fid}-label`}
+              >
+                {f.options?.map((o) => (
+                  <label key={o.value} className="ba-pk-check">
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(o.value)}
+                      onChange={(e) => {
+                        set(
+                          f.key,
+                          e.currentTarget.checked
+                            ? [...chosen, o.value]
+                            : chosen.filter((x) => x !== o.value),
+                        );
+                      }}
+                    />{" "}
+                    {optionLabel(o)}
+                  </label>
+                ))}
+              </span>
+            );
+          } else if (f.type === "number")
+            input = (
+              <input
+                {...common}
+                type="number"
+                {...(f.min !== undefined ? { min: f.min } : {})}
+                {...(f.max !== undefined ? { max: f.max } : {})}
+                {...(f.step !== undefined ? { step: f.step } : {})}
+                value={typeof value === "number" ? value : ""}
+                onChange={(e) => {
+                  const v = e.currentTarget.value;
+                  set(f.key, v === "" ? undefined : Number(v));
+                }}
+              />
+            );
+          else
+            input = (
+              <input
+                {...common}
+                type={
+                  f.type === "secret"
+                    ? "password"
+                    : f.type === "date"
+                      ? "date"
+                      : f.type === "address"
+                        ? "url"
+                        : "text"
+                }
+                autoComplete={f.type === "secret" ? "new-password" : "off"}
+                placeholder={
+                  f.type === "secret" && data.secretsSet.includes(f.key)
+                    ? t("workbench.packages.settings.secret-set")
+                    : (f.example ?? "")
+                }
+                value={typeof value === "string" ? value : ""}
+                onChange={(e) => {
+                  set(f.key, e.currentTarget.value);
+                }}
+              />
+            );
+          return (
+            <div key={f.key} className="ba-pk-settings__field" data-type={f.type}>
+              {f.type === "multichoice" ? (
+                <span id={`${fid}-label`} className="ba-pk-settings__label">
+                  {label}
+                </span>
+              ) : (
+                <label htmlFor={fid} className="ba-pk-settings__label">
+                  {label}
+                </label>
+              )}
+              {input}
+              {help && (
+                <small id={`${fid}-help`} className="ba-pk__quiet">
+                  {help}
+                </small>
+              )}
+              {error && (
+                <small id={`${fid}-error`} className="ba-pk-bad">
+                  {error}
+                </small>
+              )}
+            </div>
+          );
+        })}
+        <ButtonRow>
+          <Button type="submit" kind="primary" busy={saving} disabled={!draft}>
+            {t("workbench.packages.settings.save")}
+          </Button>
+          {draft && (
+            <Button
+              onClick={() => {
+                setDraft(null);
+                setFieldErrors({});
+                setProblem(null);
+              }}
+            >
+              {t("workbench.packages.settings.discard")}
+            </Button>
+          )}
+        </ButtonRow>
+        {draft && <p className="ba-pk__quiet">{t("workbench.packages.settings.unsaved")}</p>}
+        {saved && <Notice tone="good">{t("workbench.packages.settings.done")}</Notice>}
+        {problem && <Notice tone="bad">{problem}</Notice>}
+      </form>
+    </section>
+  );
+}
+
 /** File as base64, without "data:…," in front. */
 const asBase64 = (file: File) =>
   new Promise<string>((done, fail) => {
@@ -1361,11 +1648,15 @@ function PackageTestTab({
   texts,
   id,
   test,
+  draft,
+  toSettings,
 }: {
   view: PackagesView;
   texts: Texts;
   id: string;
   test: PackageTest;
+  draft: Draft | null;
+  toSettings: () => void;
 }) {
   const t = texts.t;
   const ids = useId();
@@ -1388,7 +1679,7 @@ function PackageTestTab({
             name: file.name,
             type: file.type,
             data: await asBase64(file),
-            settings: {},
+            settings: draft ? filled(draft) : {},
           }),
         }),
       );
@@ -1403,6 +1694,14 @@ function PackageTestTab({
       <section aria-labelledby="pk-test" className="ba-pk-card">
         <SectionTitle id="pk-test">{t("workbench.packages.test.title")}</SectionTitle>
         <p className="ba-pk__quiet">{help ?? t("workbench.packages.test.lead")}</p>
+        {draft && (
+          <p className="ba-pk__quiet">
+            {t("workbench.packages.test.with-draft")}{" "}
+            <Button small kind="link" onClick={toSettings}>
+              {t("workbench.packages.test.to-settings")}
+            </Button>
+          </p>
+        )}
         <div className="ba-pk-test-file">
           <label htmlFor={`${ids}-file`}>{t("workbench.packages.test.file")}</label>
           <input
