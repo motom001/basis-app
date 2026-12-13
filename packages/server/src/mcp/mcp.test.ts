@@ -1,7 +1,9 @@
 import { type Server as HttpServer, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+// The 1.x client stands in for connectors that still speak the 2025 protocol revisions, as Claude does today.
+import { Client as Client1 } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport as Transport1 } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Accounts, type Actor } from "../accounts/accounts.js";
 import { nodeListener } from "../http/node.js";
 import { AuditLog } from "../log/audit.js";
@@ -100,7 +102,7 @@ describe("mcpRoutes", () => {
   });
   afterEach(() => new Promise<void>((done) => http.close(() => done())));
 
-  async function as(account: Account): Promise<Client> {
+  function signIn(account: Account) {
     access = {
       account,
       scopes,
@@ -108,6 +110,9 @@ describe("mcpRoutes", () => {
       grant: { id: "g1" } as OAuthAccess["grant"],
       client: {} as OAuthAccess["client"],
     };
+  }
+  async function as(account: Account): Promise<Client> {
+    signIn(account);
     const client = new Client({ name: "test", version: "0.0.0" });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
     return client;
@@ -240,6 +245,42 @@ describe("mcpRoutes", () => {
     expect(text(r)).toBe("There is no such tool.");
     await client.close();
   });
+
+  it("serves clients of the 2025 protocol revisions: the 1.x client lists and calls tools", async () => {
+    signIn(lea);
+    const client = new Client1({ name: "legacy", version: "0.0.0" });
+    await client.connect(new Transport1(new URL(`${base}/mcp`)));
+    expect((await client.listTools()).tools.map((t) => t.name)).toContain("shelf_list");
+    expect(text(await client.callTool({ name: "shelf_list", arguments: {} }))).toBe("2 × Rice");
+    await client.close();
+  });
+
+  it.each(["2025-03-26", "2025-06-18", "2025-11-25"])(
+    "answers an initialize of revision %s with the newest revision both know",
+    async (version) => {
+      signIn(lea);
+      const res = await fetch(`${base}/mcp`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "initialize",
+          params: {
+            protocolVersion: version,
+            capabilities: {},
+            clientInfo: { name: "connector", version: "0.0.0" },
+          },
+        }),
+      });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { result: { protocolVersion: string } };
+      expect(body.result.protocolVersion).toBe(version);
+    },
+  );
 
   it("refuses tools that cannot work", () => {
     expect(() => tools.add({ ...LIST, name: "other.list", mcpName: "shelf_list" })).toThrow(

@@ -51,6 +51,28 @@ Eine App braucht dafür nichts: `node-ci.yml` führt die Prüfung aus. Eingaben:
 
 Lokal: `node scripts/licenses.mjs` (in einer App: `node ../basis-app/scripts/licenses.mjs`).
 
+## Gebündelter Code
+
+Manche Pakete kopieren beim Bauen andere Pakete in ihre eigenen Dateien. Die Lockfile zeigt diese nicht, also
+sähen weder die Lizenzprüfung noch `npm audit` sie. Sie stehen in `.github/license-bundled.json`, jeweils mit
+dem tragenden Paket und seiner Version (`in`) und dem gebündelten Paket, seiner Version und Lizenz:
+
+```json
+[
+  {
+    "in": "@modelcontextprotocol/server@2.5.0",
+    "package": "ajv",
+    "version": "8.18.0",
+    "license": "MIT"
+  }
+]
+```
+
+Die Prüfung behandelt sie wie jedes andere Paket, und die Übersicht führt sie mit „(bundled)“ für die Module,
+die ihren Träger mitbringen. Wechselt der Träger die Version, schlägt die Prüfung fehl, bis jemand nachgesehen
+hat, was die neue Version bündelt, und die Liste angepasst hat. Was ein Paket bündelt, zeigen Quellpfade wie
+`node_modules/.pnpm/<name>@<version>` in seinen `dist`-Dateien und Source Maps.
+
 ## Lizenzübersicht
 
 `node scripts/licenses.mjs --overview LICENSES.md` schreibt die Übersicht als Markdown:
@@ -78,6 +100,7 @@ Release.
 
 ## Geprüft
 
-| Paket               | Angegeben                                                         | Ergebnis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `json-schema-typed` | 8.0.2: BSD-2-Clause (package.json und LICENSE.md stimmen überein) | Passt. Kommt über `@modelcontextprotocol/sdk` 1.x, das nur seine TypeScript-Typen importiert (`import type`); von seinem Code läuft nichts. Unklar wirkte es aus zwei Gründen: npm zeigt für die neueste Version 9.0.0 BSD-3-Clause, und die Lizenzdatei nennt für die JSON-Schema-Beschreibungen in den Kommentaren zusätzlich den IETF Trust als Rechteinhaber; das sind unveränderte Auszüge mit Quellenangabe, was die IETF Trust Legal Provisions (Abschnitt 3.c) erlauben. Die 2.x-Pakete des MCP-SDK (`@modelcontextprotocol/server`) brauchen es nicht mehr. |
+| Paket                              | Angegeben                                                                                   | Ergebnis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `json-schema-typed`                | 8.0.2: BSD-2-Clause (package.json und LICENSE.md stimmen überein)                           | Passt. Unklar wirkte es aus zwei Gründen: npm zeigt für die neueste Version 9.0.0 BSD-3-Clause, und die Lizenzdatei nennt für die JSON-Schema-Beschreibungen in den Kommentaren zusätzlich den IETF Trust als Rechteinhaber; das sind unveränderte Auszüge mit Quellenangabe, was die IETF Trust Legal Provisions (Abschnitt 3.c) erlauben. Genutzt werden nur seine TypeScript-Typen; von seinem Code läuft nichts. `@modelcontextprotocol/server` 2.x bündelt diese Typen in seine eigenen `.d.ts`-Dateien (als gebündelt geführt); das 1.x-SDK, das es als Paket installierte, ist nur noch Entwicklungsabhängigkeit für den Test mit einem älteren Client. |
+| `@modelcontextprotocol/server` 2.x | Apache-2.0, mit MIT für Code, dessen Autoren der Umlizenzierung noch nicht zugestimmt haben | Passt. Ersetzt das 1.x-SDK zur Laufzeit; dadurch fallen rund 90 Pakete (Express und seine Abhängigkeiten) aus `@basis-app/server` weg. Bündelt ajv, ajv-formats, @cfworker/json-schema, content-type, fast-deep-equal, json-schema-traverse (MIT), fast-uri (BSD-3-Clause) und die Typen von json-schema-typed; deren Lizenztexte liegen nicht im Paket, die Übersicht führt sie.                                                                                                                                                                                                                                                                              |

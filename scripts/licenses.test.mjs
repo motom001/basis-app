@@ -1,4 +1,4 @@
-import { analyse, check, DEFAULT_ALLOW, overview, satisfies } from "./licenses.mjs";
+import { addBundled, analyse, check, DEFAULT_ALLOW, overview, satisfies } from "./licenses.mjs";
 
 const lock = {
   lockfileVersion: 3,
@@ -59,6 +59,20 @@ describe("licences", () => {
     const icons = analyse(withUi).packages.find((p) => p.name === "icons");
     expect(icons.usedBy.get("@x/app")).toMatchObject({ runtime: true });
     expect([...icons.requiredBy]).toEqual(["@x/ui"]);
+  });
+
+  it("adds bundled code for the modules of its carrier and asks again when the carrier changes", () => {
+    const result = analyse(lock);
+    const entry = { in: "lib@1.0.0", package: "inner", version: "2.0.0", license: "MIT" };
+    expect(addBundled(result, [entry])).toEqual([]);
+    const inner = result.packages.find((p) => p.name === "inner");
+    expect(inner.usedBy.get("@x/app")).toMatchObject({ runtime: true });
+    expect([...inner.requiredBy]).toEqual(["lib (bundled)"]);
+    const stale = addBundled(analyse(lock), [{ ...entry, in: "lib@0.9.0" }]);
+    expect(stale[0].message).toMatch(/lockfile has lib@1.0.0/u);
+    const gpl = analyse(lock);
+    addBundled(gpl, [{ ...entry, license: "GPL-3.0-only" }]);
+    expect(check(gpl, DEFAULT_ALLOW).problems.map((p) => p.package.name)).toContain("inner");
   });
 
   it("writes an overview per licence and module", () => {

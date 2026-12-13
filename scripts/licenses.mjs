@@ -3,13 +3,16 @@
 //
 //   node scripts/licenses.mjs [--lock package-lock.json] [--exceptions .github/license-exceptions.json]
 //                             [--allow "MIT, ISC, …"] [--overview LICENSES.md] [--summary <file>]
-//                             [--module <workspace name>]
+//                             [--module <workspace name>] [--bundled .github/license-bundled.json]
 //
 // Reads package-lock.json, so nothing needs to be installed. Every package in it (runtime and build) must
 // carry a licence from the allowed list, or an SPDX expression that the list satisfies ("MIT OR GPL-3.0"
 // passes, "MIT AND GPL-3.0" does not). A package that does not fit may be excepted in the exceptions file,
 // with the licence it declares and a reason; when the declared licence changes, the exception no longer
 // matches and the check fails again, so someone looks again.
+//
+// Code that a package bundles into its own files does not show in the lockfile; list it in
+// .github/license-bundled.json (see addBundled), so it is checked and appears in the overview too.
 //
 // --overview writes the licence overview as Markdown: which licences, in which module, through which
 // direct dependency, runtime or build only. --module limits both to what one module (a workspace, by its
@@ -205,6 +208,53 @@ export function analyse(lock) {
   };
 }
 
+/**
+ * Adds code that a package bundles into its own files (so the lockfile does not show it) from the
+ * list in `.github/license-bundled.json`: each entry names the bundling package as `name@version`, and
+ * the bundled package, version and licence. The bundled package counts for the same modules as the
+ * package that carries it. Returns problems: an entry whose carrier is not in the lockfile at that
+ * version is out of date, so someone looks at the new version's bundle again.
+ */
+export function addBundled(result, bundled = []) {
+  const problems = [];
+  for (const b of bundled) {
+    if (!b.in || !b.package || !b.version || typeof b.license !== "string") {
+      problems.push({
+        kind: "bundled",
+        message: `Bundled entry needs in, package, version and license: ${JSON.stringify(b)}`,
+      });
+      continue;
+    }
+    const at = b.in.lastIndexOf("@");
+    const [host, hostVersion] = [b.in.slice(0, at), b.in.slice(at + 1)];
+    const carriers = result.packages.filter((p) => p.name === host && !p.bundledIn);
+    const carrier = carriers.find((p) => p.version === hostVersion);
+    if (!carrier) {
+      if (carriers.length)
+        problems.push({
+          kind: "bundled",
+          message: `${b.package} is listed as bundled in ${b.in}, but the lockfile has ${host}@${carriers.map((p) => p.version).join(", ")}. Look at what the new version bundles and update .github/license-bundled.json.`,
+        });
+      continue;
+    }
+    result.packages.push({
+      location: `${carrier.location}#${b.package}`,
+      name: b.package,
+      version: b.version,
+      license: b.license,
+      bundledIn: b.in,
+      usedBy: new Map(
+        [...carrier.usedBy].map(([m, u]) => [m, { via: new Set(u.via), runtime: u.runtime }]),
+      ),
+      requiredBy: new Set([`${host} (bundled)`]),
+    });
+  }
+  result.packages.sort((a, b) =>
+    a.name === b.name ? a.version.localeCompare(b.version) : a.name.localeCompare(b.name),
+  );
+  return problems;
+}
+
 /** Checks every package against the allowed licences and the exceptions. */
 export function check(result, allow, exceptions = []) {
   const problems = [];
@@ -324,6 +374,9 @@ function main() {
   const exceptionsFile = opts.exceptions ?? ".github/license-exceptions.json";
   const allow = opts.allow ? opts.allow.split(/[\s,]+/).filter(Boolean) : DEFAULT_ALLOW;
   const result = analyse(JSON.parse(readFileSync(lockFile, "utf8")));
+  const bundledFile = opts.bundled ?? ".github/license-bundled.json";
+  const bundled = existsSync(bundledFile) ? JSON.parse(readFileSync(bundledFile, "utf8")) : [];
+  const bundledProblems = addBundled(result, bundled);
   if (opts.module) {
     if (!result.modules.includes(opts.module))
       throw new Error(`No module ${opts.module} in ${lockFile}`);
@@ -334,7 +387,9 @@ function main() {
   const exceptions = existsSync(exceptionsFile)
     ? JSON.parse(readFileSync(exceptionsFile, "utf8"))
     : [];
-  const { problems, unused } = check(result, allow, exceptions);
+  const checked = check(result, allow, exceptions);
+  const problems = [...bundledProblems, ...checked.problems];
+  const unused = checked.unused;
   const date = new Date().toISOString().slice(0, 10);
   if (opts.overview) writeFileSync(opts.overview, overview(result, { date }) + "\n");
   const ci = process.env.GITHUB_ACTIONS === "true";

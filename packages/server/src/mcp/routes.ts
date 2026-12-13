@@ -1,13 +1,11 @@
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import {
-  CallToolRequestSchema,
   type CallToolResult,
-  ListToolsRequestSchema,
+  type JsonSchemaValidator,
+  Server,
   type Tool,
-} from "@modelcontextprotocol/sdk/types.js";
-import { AjvJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/ajv";
-import type { JsonSchemaValidator } from "@modelcontextprotocol/sdk/validation";
+  WebStandardStreamableHTTPServerTransport,
+} from "@modelcontextprotocol/server";
+import { AjvJsonSchemaValidator } from "@modelcontextprotocol/server/validators/ajv";
 import type { Handler } from "../http/node.js";
 import type { AuditLog } from "../log/audit.js";
 import { bearerOf, insufficientScope, unauthorized } from "../oauth/http.js";
@@ -101,7 +99,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
     const through = { scopes: access.scopes, connection: access.grant.id };
     const context: McpToolContext = { actor: access.actor, scopes: access.scopes };
 
-    server.setRequestHandler(ListToolsRequestSchema, async () => {
+    server.setRequestHandler("tools/list", async () => {
       const listed: Tool[] = [];
       for (const tool of tools.list()) {
         const decision = await rights.authorize({
@@ -135,7 +133,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
       return { tools: listed };
     });
 
-    server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    server.setRequestHandler("tools/call", async (request) => {
       const tool = tools.byMcp(request.params.name);
       if (!tool) return textResult(say.unknown, true);
       const given = { ...(request.params.arguments ?? {}) } as Record<string, unknown>;
