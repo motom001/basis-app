@@ -126,6 +126,13 @@ describe("package pages", () => {
 
     await click("Fetch catalogue");
     expect(calls.at(-1)).toBe("POST /api/workbench/packages/catalogues");
+    // Newer versions of installed packages come first, in their own tab.
+    expect(
+      screen.getByRole("button", { name: "New versions 2" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByText("1.3.0 available")).toBeTruthy();
+    expect(screen.queryByText("Heating schedule")).toBeNull();
+    await click(/^Available \d+$/u);
     expect(screen.getByText("Heating schedule")).toBeTruthy();
     expect(screen.getByText("for the start")).toBeTruthy();
     expect(screen.getByText(/garden-club\.demo\.invalid.*no answer within 10 s/u)).toBeTruthy();
@@ -134,6 +141,28 @@ describe("package pages", () => {
     });
     expect(screen.getByText("French")).toBeTruthy();
     expect(screen.queryByText("Heating schedule")).toBeNull();
+  });
+
+  it("shows newer versions after fetching the catalogue and updates them, without the search (#56)", async () => {
+    const calls: string[] = [];
+    const demo = demoPackagesFetcher(calls);
+    // An app without the search for new versions (CustosHome): canUpdate is false.
+    const fetcher: typeof fetch = async (input, init) => {
+      const response = await demo(input, init);
+      if (!String(input).endsWith("/packages")) return response;
+      return new Response(JSON.stringify({ ...(await response.json()), canUpdate: false }));
+    };
+    render(<Area texts={createTexts("de")} fetcher={fetcher} />);
+    await screen.findByText("Wettervorhersage");
+    expect(screen.queryByText("Nach neuen Versionen suchen")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Neue Versionen/u })).toBeNull();
+    await click("Katalog abrufen");
+    expect(
+      screen.getByRole("button", { name: "Neue Versionen 2" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByText("1.3.0 verfügbar")).toBeTruthy();
+    await click("Alle aktualisieren (2)");
+    expect(calls.at(-1)).toBe("POST /api/workbench/packages/plan");
   });
 
   it("searches new versions and opens one preview for all, the button confirms what it lists", async () => {

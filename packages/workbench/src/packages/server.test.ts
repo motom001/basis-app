@@ -64,6 +64,10 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
         log("untrustCertificate", fingerprint, by.id);
         return [];
       },
+      newerIn: async (catalogues) => {
+        log("newerIn", catalogues.length);
+        return DEMO_UPDATES.updates;
+      },
       planInstall: async (requests, by) => {
         log("planInstall", requests, by.id);
         return DEMO_PLAN;
@@ -188,8 +192,20 @@ describe("packages server", () => {
   it("fetches catalogues only on POST and passes whether all are wanted", async () => {
     const { server, calls } = setup();
     expect((await server.handle(at("/catalogues")))?.status).toBe(405);
-    await read(await server.handle(post("/catalogues", { all: true })));
-    expect(calls).toEqual(["fetchAll [true]"]);
+    const { body } = await read(await server.handle(post("/catalogues", { all: true })));
+    expect(calls).toEqual(["fetchAll [true]", `newerIn [${DEMO_CATALOGUES.length}]`]);
+    // With the newer versions of installed packages in them (#56).
+    expect(body.updates).toEqual(DEMO_UPDATES.updates);
+  });
+
+  it("plans updates from the catalogues when the app has no search for new versions", async () => {
+    const { server, calls } = setup({}, ["updates"]);
+    await read(await server.handle(post("/plan", { kind: "updates", ids: ["weather"] })));
+    expect(calls).toEqual([
+      "fetchAll [true]",
+      `newerIn [${DEMO_CATALOGUES.length}]`,
+      `planInstall [[{"id":"weather","version":"1.3.0","source":"${DEMO_UPDATES.updates[0]!.source}"}],"${admin.id}"]`,
+    ]);
   });
 
   it("plans install, remove and updates, and runs with the confirmations given", async () => {

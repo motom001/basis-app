@@ -178,6 +178,23 @@ terms:
     code: [catalogue, registry.yaml]
     related: [package, publisher]
 
+  - id: new-version
+    area: packages
+    en:
+      term: New version
+      meaning: A newer version of an installed package in the catalogue it came from, that fits this app. "Fetch catalogue" and "Search for new versions" show them in the list's own tab "New versions"; updating stays a click, with a preview first.
+      avoid: [Upgrade, Patch]
+      others: [update]
+    de:
+      term: Neue Version
+      meaning: Eine neuere Version eines installierten Pakets in dem Katalog, aus dem es kam, die zu dieser App passt. „Katalog abrufen“ und „Nach neuen Versionen suchen“ zeigen sie in der Liste unter „Neue Versionen“; aktualisiert wird erst auf Klick, mit Vorschau.
+      avoid: [Upgrade, Patch]
+      others: [Update]
+    plain: everyday
+    meets: [sam, dana]
+    code: [NewVersion, newerIn, updatesFor]
+    related: [catalogue]
+
   - id: publisher
     area: packages
     en:
