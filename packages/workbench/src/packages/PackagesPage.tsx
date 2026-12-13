@@ -35,6 +35,9 @@ import {
   type PackageItemAnswer,
   type PackageRow,
   type PackageUsage,
+  type PackageTest,
+  type TestResult,
+  fileTypeFits,
   type PackagesAnswer,
   type RemovePlan,
   type RunResult,
@@ -990,6 +993,9 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
             )}
           </>
         )}
+        {open === "test" && installed.code?.test && (
+          <PackageTestTab view={view} texts={texts} id={id} test={installed.code.test} />
+        )}
         {open === "history" && item && (
           <PackageHistory view={view} texts={texts} id={id} item={item} />
         )}
@@ -999,9 +1005,11 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
 }
 
 /** The tabs of an installed package (#175): the same for every package. */
-export type PackageTab = "overview" | "settings" | "history";
-const PACKAGE_TABS: readonly PackageTab[] = ["overview", "settings", "history"];
-export const packageTabs = (_installed: InstalledPackage): PackageTab[] => [...PACKAGE_TABS];
+export type PackageTab = "overview" | "settings" | "test" | "history";
+const PACKAGE_TABS: readonly PackageTab[] = ["overview", "settings", "test", "history"];
+/** Overview, Settings and History always; Test when the package names `code.test` (#178). */
+export const packageTabs = (installed: InstalledPackage): PackageTab[] =>
+  PACKAGE_TABS.filter((tab) => tab !== "test" || !!installed.code?.test);
 
 /** The open tab, from `?tab=` in the address when the page opens, and back into it. */
 function usePackageTab(): [PackageTab, (tab: PackageTab) => void] {
@@ -1073,7 +1081,9 @@ function PackageHistory({
         })
       : e.line.kind === "call"
         ? t(`workbench.packages.log.${e.line.call ?? "event"}`, { name: e.line.name ?? "" })
-        : e.line.text;
+        : e.line.kind === "test"
+          ? t("workbench.packages.log.test")
+          : e.line.text;
   const needle = search.trim().toLowerCase();
   const shown = entries
     .map((e, i) => ({ e, i }))
@@ -1148,7 +1158,7 @@ function PackageHistory({
                       )}
                     </Tag>
                   )}
-                  {line?.kind === "call" && line.ms !== undefined && (
+                  {(line?.kind === "call" || line?.kind === "test") && line.ms !== undefined && (
                     <span className="ba-pk__quiet">
                       {" "}
                       ·{" "}
@@ -1321,6 +1331,178 @@ function UsageCard({ view, texts, id }: { view: PackagesView; texts: Texts; id: 
           />
         </>
       )}
+    </section>
+  );
+}
+
+/** File as base64, without "data:…," in front. */
+const asBase64 = (file: File) =>
+  new Promise<string>((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      done(String(reader.result).replace(/^data:[^,]*,/u, ""));
+    };
+    reader.onerror = () => {
+      fail(reader.error ?? new Error("file"));
+    };
+    reader.readAsDataURL(file);
+  });
+
+/** A file the package made, as an address in the browser to view and download. */
+const asAddress = (f: { type: string; data: string }) =>
+  URL.createObjectURL(
+    new Blob([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], { type: f.type }),
+  );
+
+/** Test tab (#178, Ablago's "Ausprobieren"): a sample file through the package, nothing changes. */
+function PackageTestTab({
+  view,
+  texts,
+  id,
+  test,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  test: PackageTest;
+}) {
+  const t = texts.t;
+  const ids = useId();
+  const [file, setFile] = useState<File | null>(null);
+  const [running, setRunning] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [result, setResult] = useState<TestResult | null>(null);
+  const fits = !file || fileTypeFits(test.fileTypes, file.type);
+  const help = texts.language.startsWith("de") && test.helpDe ? test.helpDe : test.help;
+  const start = async () => {
+    if (!file) return;
+    setRunning(true);
+    setProblem(null);
+    setResult(null);
+    try {
+      setResult(
+        await view.call<TestResult>(`/item/${encodeURIComponent(id)}/test`, {
+          method: "POST",
+          body: JSON.stringify({
+            name: file.name,
+            type: file.type,
+            data: await asBase64(file),
+            settings: {},
+          }),
+        }),
+      );
+    } catch (e) {
+      setProblem((e as Error).message);
+    } finally {
+      setRunning(false);
+    }
+  };
+  return (
+    <>
+      <section aria-labelledby="pk-test" className="ba-pk-card">
+        <SectionTitle id="pk-test">{t("workbench.packages.test.title")}</SectionTitle>
+        <p className="ba-pk__quiet">{help ?? t("workbench.packages.test.lead")}</p>
+        <div className="ba-pk-test-file">
+          <label htmlFor={`${ids}-file`}>{t("workbench.packages.test.file")}</label>
+          <input
+            id={`${ids}-file`}
+            type="file"
+            accept={test.fileTypes.join(",")}
+            aria-describedby={`${ids}-types`}
+            onChange={(e) => {
+              setFile(e.currentTarget.files?.[0] ?? null);
+              setResult(null);
+              setProblem(null);
+            }}
+          />
+          <small id={`${ids}-types`} className="ba-pk__quiet">
+            {t("workbench.packages.test.types", { types: test.fileTypes.join(", ") })}
+          </small>
+        </div>
+        {!fits && <Notice tone="bad">{t("workbench.packages.test.type-wrong")}</Notice>}
+        <ButtonRow>
+          <Button
+            kind="primary"
+            busy={running}
+            disabled={!file || !fits}
+            onClick={() => {
+              void start();
+            }}
+          >
+            {t("workbench.packages.test.start")}
+          </Button>
+        </ButtonRow>
+        <p className="ba-pk__quiet">{t("workbench.packages.test.thrown-away")}</p>
+        {problem && <Notice tone="bad">{problem}</Notice>}
+      </section>
+      {result && <TestOutcome texts={texts} result={result} />}
+    </>
+  );
+}
+
+/** What a test gave: ok or not, time and memory, lines, notes per page and the files it made. */
+function TestOutcome({ texts, result }: { texts: Texts; result: TestResult }) {
+  const t = texts.t;
+  const lang = texts.language;
+  const addresses = useMemo(() => result.files.map(asAddress), [result]);
+  useEffect(
+    () => () => {
+      for (const a of addresses) URL.revokeObjectURL(a);
+    },
+    [addresses],
+  );
+  const nothing = result.ok && !result.lines.length && !result.notes.length && !result.files.length;
+  return (
+    <section aria-labelledby="pk-test-result" className="ba-pk-card">
+      <SectionTitle id="pk-test-result">{t("workbench.packages.test.result")}</SectionTitle>
+      <p>
+        <Tag tone={result.ok ? "good" : "bad"} small>
+          {t(result.ok ? "workbench.packages.test.ok" : "workbench.packages.run.error")}
+        </Tag>{" "}
+        <span className="ba-pk__quiet">
+          {t("workbench.packages.log.measure", {
+            seconds: seconds(result.ms, lang),
+            mb: number(result.memoryMB, lang),
+          })}
+        </span>
+      </p>
+      {result.error && <Notice tone="bad">{result.error}</Notice>}
+      {result.notes.length > 0 && (
+        <ul className="ba-pk-contents" aria-label={t("workbench.packages.test.notes")}>
+          {result.notes.map((n, i) => (
+            <li key={i}>
+              {n.page !== undefined && (
+                <strong>{t("workbench.packages.test.page", { page: n.page })} </strong>
+              )}
+              {n.text}
+            </li>
+          ))}
+        </ul>
+      )}
+      {result.lines.length > 0 && (
+        <ol className="ba-pk-lines" aria-label={t("workbench.packages.run.lines")}>
+          {result.lines.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ol>
+      )}
+      {result.files.length > 0 && (
+        <ul className="ba-pk-contents" aria-label={t("workbench.packages.test.files")}>
+          {result.files.map((f, i) => (
+            <li key={`${f.name}-${i}`}>
+              <code>{f.name}</code> ·{" "}
+              <a href={addresses[i]} target="_blank" rel="noreferrer">
+                {t("workbench.packages.test.view")}
+              </a>{" "}
+              ·{" "}
+              <a href={addresses[i]} download={f.name}>
+                {t("workbench.packages.test.download")}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {nothing && <p className="ba-pk__quiet">{t("workbench.packages.test.nothing")}</p>}
     </section>
   );
 }

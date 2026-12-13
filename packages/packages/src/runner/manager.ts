@@ -7,7 +7,7 @@
  * answers, OCR, translation), which come back through the app's events and actions.
  */
 import type { Actor, Logger, RunnerApp, ServiceAccounts, Store } from "../ports.js";
-import type { PackageCode } from "./code.js";
+import { fileTypeFits, type PackageCode } from "./code.js";
 import { packageHost } from "./host.js";
 import { loadModule, ModuleError, type ModuleCheck } from "./module.js";
 import { DEFAULT_LIMITS, runInWorker, type CallResult, type Limits } from "./run.js";
@@ -27,7 +27,7 @@ export interface RunnablePackage {
 /** One line of a package's history: a call or a log line of its code. */
 export interface HistoryLine {
   at: string;
-  kind: "call" | "log";
+  kind: "call" | "log" | "test";
   text: string;
   level?: number;
   ok?: boolean;
@@ -43,6 +43,30 @@ export interface HistoryLine {
   /** What the call was about, from `item` of the event's or action's data (an id, never content). */
   item?: string;
 }
+
+/** A sample file for a test (#178). */
+export interface TestFile {
+  name: string;
+  type: string;
+  bytes: Uint8Array;
+}
+
+/** What a test on a sample file gave (#178). Nothing of it is kept. */
+export interface TestResult {
+  ok: boolean;
+  ms: number;
+  memoryMB: number;
+  error: string | null;
+  /** Log lines of the package during the test. */
+  lines: string[];
+  /** Notes of its result, with an optional page. */
+  notes: Array<{ page?: number; text: string }>;
+  /** Files it made, as base64. */
+  files: Array<{ name: string; type: string; data: string }>;
+}
+
+/** Largest sample file for a test. */
+export const TEST_FILE_MAX = 32 * 1048576;
 
 /** How much a package ran in a period (#177). */
 export interface PackageUsage {
@@ -116,6 +140,8 @@ export interface CallInput {
   /** The JSON the module gets: `{ "event": name, ... }` or `{ "action": name, ... }`. */
   json: string;
   files?: ReadonlyMap<string, Uint8Array>;
+  /** A test on a sample file (#178): read-only host, log lines go to `lines`, one "test" line in the history. */
+  test?: { lines: string[] };
 }
 
 export class PackageRunner {
@@ -299,6 +325,51 @@ export class PackageRunner {
     return this.call(id, { kind: "action", json: JSON.stringify({ ...data, action }) });
   }
 
+  /**
+   * Tries the package on a sample file (#178) with the settings as they stand in the form: the event or action
+   * named in `code.test`, read-only, nothing kept. One line "tried out" goes into the history, without the file.
+   */
+  async tryOut(
+    id: string,
+    file: TestFile,
+    settings: Record<string, unknown> = {},
+  ): Promise<TestResult> {
+    const l = this.packages.get(id);
+    const test = l?.pkg.code.test;
+    const empty = { lines: [], notes: [], files: [] };
+    const refuse = (error: string): TestResult => ({
+      ok: false,
+      ms: 0,
+      memoryMB: 0,
+      error,
+      ...empty,
+    });
+    if (!l?.module || !test) return refuse(`package ${id} offers no test`);
+    if (test.action && !l.check?.exports.action) return refuse(`package ${id} offers no actions`);
+    if (!fileTypeFits(test.fileTypes, file.type))
+      return refuse(`the file type ${file.type || "?"} does not fit ${test.fileTypes.join(", ")}`);
+    if (file.bytes.length > TEST_FILE_MAX) return refuse("the file is too large");
+    const name = file.name.replace(/[^\w.-]+/g, "_").slice(0, 100) || "sample";
+    const base = { test: true, file: name, settings };
+    const lines: string[] = [];
+    const r = await this.call(id, {
+      kind: test.event ? "event" : "action",
+      json: JSON.stringify(
+        test.event ? { ...base, event: test.event } : { ...base, action: test.action },
+      ),
+      files: new Map([[name, file.bytes]]),
+      test: { lines },
+    });
+    return {
+      ok: r.ok,
+      ms: r.ms,
+      memoryMB: r.memoryMB,
+      error: r.error,
+      lines,
+      ...readTestResult(r.result),
+    };
+  }
+
   private failed(error: string): CallResult {
     return { ok: false, rc: null, result: "", ms: 0, memoryMB: 0, error };
   }
@@ -331,6 +402,7 @@ export class PackageRunner {
       network: { manifest: l.pkg.code.network, confirmed: l.pkg.confirmed ?? [] },
       ...(input.files ? { files: input.files } : {}),
       callMs: this.limits.seconds * 1000,
+      ...(input.test ? { readOnly: true } : {}),
       ...(this.o.fetch ? { fetch: this.o.fetch } : {}),
     });
     try {
@@ -340,8 +412,23 @@ export class PackageRunner {
         input: { kind: input.kind, json: input.json },
         limits: this.limits,
         host,
-        log: (level, text) => this.note(l, { kind: "log", level, text }),
+        log: (level, text) => {
+          if (input.test) input.test.lines.push(text);
+          else this.note(l, { kind: "log", level, text });
+        },
       });
+      if (input.test) {
+        this.note(l, {
+          kind: "test",
+          ok: r.ok,
+          call: input.kind,
+          ms: r.ms,
+          memoryMB: r.memoryMB,
+          ...(r.ok ? {} : { error: r.error ?? `rc ${r.rc}` }),
+          text: `test ${r.ok ? "ok" : "failed"} in ${r.ms} ms`,
+        });
+        return r;
+      }
       l.calls++;
       l.lastCall = this.now();
       if (!r.ok) l.failures++;
@@ -392,4 +479,41 @@ function aboutOf(json: string): { name?: string; item?: string } {
   } catch {
     return {};
   }
+}
+
+/** Notes and files of a test's result, if it is JSON in that shape; anything else is one note. */
+function readTestResult(result: string): Pick<TestResult, "notes" | "files"> {
+  if (!result.trim()) return { notes: [], files: [] };
+  let x: unknown;
+  try {
+    x = JSON.parse(result);
+  } catch {
+    return { notes: [{ text: result.slice(0, 2000) }], files: [] };
+  }
+  const o = x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
+  const notes = (Array.isArray(o.notes) ? o.notes : [])
+    .filter((n): n is Record<string, unknown> => !!n && typeof n === "object")
+    .filter((n) => typeof n.text === "string")
+    .slice(0, 200)
+    .map((n) => ({
+      ...(typeof n.page === "number" && n.page > 0 ? { page: Math.floor(n.page) } : {}),
+      text: String(n.text).slice(0, 500),
+    }));
+  const files = (Array.isArray(o.files) ? o.files : [])
+    .filter((f): f is Record<string, unknown> => !!f && typeof f === "object")
+    .filter((f) => typeof f.name === "string" && typeof f.data === "string")
+    .slice(0, 10)
+    .map((f) => ({
+      name: String(f.name)
+        .replace(/[^\w.-]+/g, "_")
+        .slice(0, 100),
+      type:
+        typeof f.type === "string" && /^[a-z]+\/[\w.+-]+$/.test(f.type)
+          ? f.type
+          : "application/octet-stream",
+      data: String(f.data),
+    }));
+  if (!notes.length && !files.length && !Object.keys(o).length)
+    return { notes: [{ text: result.slice(0, 2000) }], files: [] };
+  return { notes, files };
 }

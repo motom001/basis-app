@@ -197,3 +197,41 @@ describe("package history and usage (#177)", () => {
     expect(runner.states()[0]?.history.map((h) => h.text)).toEqual(["new"]);
   });
 });
+
+describe("test on a sample file (#178)", () => {
+  it("runs the event of code.test read-only, keeps one line and counts no call", async () => {
+    const s = setup();
+    const p = pkg("garden", echo());
+    p.code.test = { event: "door.opened", fileTypes: ["application/pdf", "image/*"] };
+    await s.runner.load([p, pkg("plain", echo())]);
+    const r = await s.runner.tryOut(
+      "garden",
+      { name: "scan 1.pdf", type: "application/pdf", bytes: new Uint8Array([1, 2]) },
+      { threshold: 3 },
+    );
+    expect(r.ok).toBe(true);
+    expect(r.notes).toEqual([]);
+    const state = s.runner.states().find((x) => x.id === "garden")!;
+    expect(state.calls).toBe(0);
+    expect(state.history.at(-1)).toMatchObject({ kind: "test", ok: true, call: "event" });
+    expect(s.runner.usage("garden")?.calls).toBe(0);
+    expect(
+      (
+        await s.runner.tryOut("garden", {
+          name: "a.txt",
+          type: "text/plain",
+          bytes: new Uint8Array(),
+        })
+      ).error,
+    ).toContain("does not fit");
+    expect(
+      (
+        await s.runner.tryOut("plain", {
+          name: "a.pdf",
+          type: "application/pdf",
+          bytes: new Uint8Array(),
+        })
+      ).error,
+    ).toContain("no test");
+  });
+});

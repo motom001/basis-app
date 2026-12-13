@@ -151,7 +151,7 @@ describe("packages server", () => {
   it("answers the overview without the code history lines", async () => {
     const { server } = setup();
     const { body } = await read(await server.handle(at("")));
-    expect((body.installed as unknown[]).length).toBe(4);
+    expect((body.installed as unknown[]).length).toBe(5);
     expect(body.canUpdate).toBe(true);
     expect((body.states as Record<string, unknown>[])[0]).not.toHaveProperty("history");
   });

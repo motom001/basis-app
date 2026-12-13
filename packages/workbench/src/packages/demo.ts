@@ -10,6 +10,7 @@ import type {
   InstalledPackage,
   PackageItemAnswer,
   PackageUsage,
+  TestResult,
   PackagesAnswer,
   RemovePlan,
   RunResult,
@@ -74,6 +75,31 @@ export const DEMO_INSTALLED: readonly InstalledPackage[] = [
     installed: at(3),
     updated: at(3),
     dependencies: { rooms_basic: ">=2.0.0" },
+  }),
+  installed({
+    id: "scan_cleanup",
+    name: "Clean scans",
+    de: {
+      name: "Scans aufräumen",
+      description: "Entfernt leere Seiten aus eingescannten Briefen.",
+    },
+    version: "0.3.0",
+    installed: at(6),
+    updated: at(6),
+    code: {
+      module: "code/scan_cleanup.wasm",
+      events: ["letter.scanned"],
+      actions: false,
+      rights: ["letters.read"],
+      network: [],
+      addresses: [],
+      test: {
+        event: "letter.scanned",
+        fileTypes: ["application/pdf", "image/*"],
+        help: "Shows which pages of a scan count as blank and would be removed.",
+        helpDe: "Zeigt, welche Seiten eines Scans als leer gelten und entfernt würden.",
+      },
+    },
   }),
   installed({
     id: "plants",
@@ -361,6 +387,27 @@ export const DEMO_USAGE: PackageUsage = {
   events: { delivered: 40, open: 0 },
 };
 
+/** What a test of "Clean scans" on a made-up three-page scan gives (#178). */
+export const DEMO_TEST_RESULT: TestResult = {
+  ok: true,
+  ms: 1_340,
+  memoryMB: 38.2,
+  error: null,
+  lines: ["3 pages read", "page 2: 99.6 % white, below the threshold"],
+  notes: [
+    { page: 1, text: "kept, text found" },
+    { page: 2, text: "blank, would be removed" },
+    { page: 3, text: "kept, text found" },
+  ],
+  files: [
+    {
+      name: "scan-cleaned.pdf",
+      type: "application/pdf",
+      data: "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgNTk1IDg0Ml0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==",
+    },
+  ],
+};
+
 export const DEMO_PLAN: InstallPlan = {
   id: "plan-demo-1",
   kind: "install",
@@ -539,6 +586,38 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
       );
     }
     if (rest.startsWith("/item/weather")) return answer(DEMO_ITEM);
+    if (rest === "/item/scan_cleanup/test") return answer(DEMO_TEST_RESULT);
+    if (rest === "/item/scan_cleanup/usage")
+      return answer({
+        ...DEMO_USAGE,
+        calls: 0,
+        perDay: 0,
+        failures: 0,
+        msMean: null,
+        msMax: null,
+        memoryMaxMB: null,
+        limitTime: 0,
+        events: { delivered: 0, open: 0 },
+      });
+    if (rest === "/item/scan_cleanup")
+      return answer({
+        installed: DEMO_INSTALLED.find((p) => p.id === "scan_cleanup") ?? null,
+        history: [],
+        state: {
+          id: "scan_cleanup",
+          name: "Clean scans",
+          version: "0.3.0",
+          loaded: true,
+          error: null,
+          account: { id: "package:scan_cleanup", name: "Clean scans (package)" },
+          events: ["letter.scanned"],
+          calls: 0,
+          failures: 0,
+          lastCall: null,
+          history: [],
+        },
+        data: [],
+      });
     if (rest.startsWith("/item/"))
       return answer({ installed: null, history: [], state: null, data: [] });
     return answer({ error: "not-found" }, 404);

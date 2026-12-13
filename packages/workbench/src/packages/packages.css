@@ -314,3 +314,14 @@
 .ba-pk-bad {
   color: var(--ba-bad);
 }
+
+/* Test tab (#178). */
+.ba-pk-test-file {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+}
+
+.ba-pk-test-file label {
+  font-weight: 600;
+}

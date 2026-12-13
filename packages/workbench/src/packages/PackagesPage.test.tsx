@@ -160,4 +160,40 @@ describe("package pages", () => {
     expect(calls.at(-1)).toBe("POST /api/workbench/packages/plan/upload");
     expect(screen.getByRole("alert").textContent).toBe("This file is not a package.");
   });
+
+  it("tries a package on a sample file in the Test tab, only when it offers one", async () => {
+    const calls: string[] = [];
+    render(
+      <Area texts={createTexts("de")} id="scan_cleanup" fetcher={demoPackagesFetcher(calls)} />,
+    );
+    expect(await screen.findByRole("heading", { name: "Scans aufräumen" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("tab", { name: "Testen" }));
+    expect(
+      screen.getByText("Zeigt, welche Seiten eines Scans als leer gelten und entfernt würden."),
+    ).toBeTruthy();
+    const start = screen.getByRole("button", { name: "Testen" });
+    expect((start as HTMLButtonElement).disabled).toBe(true);
+    const input = screen.getByLabelText("Beispieldatei");
+    fireEvent.change(input, {
+      target: { files: [new File(["x"], "notes.txt", { type: "text/plain" })] },
+    });
+    expect(screen.getByText("Diese Art von Datei nimmt das Paket nicht.")).toBeTruthy();
+    fireEvent.change(input, {
+      target: { files: [new File(["%PDF"], "scan.pdf", { type: "application/pdf" })] },
+    });
+    URL.createObjectURL ??= () => "blob:demo";
+    URL.revokeObjectURL ??= () => {};
+    fireEvent.click(screen.getByRole("button", { name: "Testen" }));
+    expect(await screen.findByText("blank, would be removed")).toBeTruthy();
+    expect(screen.getByText("scan-cleaned.pdf")).toBeTruthy();
+    expect(calls.some((c) => c.startsWith("POST") && c.endsWith("/item/scan_cleanup/test"))).toBe(
+      true,
+    );
+  });
+
+  it("shows no Test tab for a package without code.test", async () => {
+    render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher()} />);
+    expect(await screen.findByRole("tab", { name: "Overview" })).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Test" })).toBeNull();
+  });
 });

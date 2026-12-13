@@ -14,6 +14,8 @@ import type {
   NewVersion,
   PackageState,
   PackageUsage,
+  PackageTest,
+  TestResult,
   HistoryLine,
   RemovePlan,
   RunResult,
@@ -34,6 +36,8 @@ export type {
   NewVersion,
   PackageState,
   PackageUsage,
+  PackageTest,
+  TestResult,
   HistoryLine,
   RemovePlan,
   RunResult,
@@ -216,3 +220,7 @@ export function resultCounts(result: RunResult): { ok: number; failed: number; s
     else failed += 1;
   return { ok, failed, skipped };
 }
+
+/** Does a file type fit the types of `code.test` (`image/*` is every image)? As in `@basis-app/packages`. */
+export const fileTypeFits = (types: readonly string[], type: string) =>
+  types.some((x) => x === type || (x.endsWith("/*") && type.startsWith(x.slice(0, -1))));

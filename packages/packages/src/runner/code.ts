@@ -24,6 +24,76 @@ export interface PackageCode {
   network: string[];
   /** Names of settings in which the admin confirms a service address (may be HTTP, may be in the home network). */
   addresses: string[];
+  /** The package may be tried on a sample file (#178): which event or action, which file types. */
+  test?: PackageTest;
+}
+
+/** `code.test` (#178, Ablago's `code.ausprobieren`): what an admin may try on a sample file, without changes. */
+export interface PackageTest {
+  /** Exactly one of `event` (one of `code.events`) and `action` (needs `code.actions: true`). */
+  event?: string;
+  action?: string;
+  /** File types such as `application/pdf` or `image/*`, 1 to 20. */
+  fileTypes: string[];
+  /** A short help above the file field, and its German text. */
+  help?: string;
+  helpDe?: string;
+}
+
+/** At most this many file types in `code.test`. */
+export const TEST_TYPES_MAX = 20;
+const FILE_TYPE = /^[a-z]+\/(\*|[a-z0-9][a-z0-9.+-]*)$/;
+
+/** Does a file type fit the types of `code.test` (`image/*` is every image)? */
+export const fileTypeFits = (types: readonly string[], type: string) =>
+  types.some((t) => t === type || (t.endsWith("/*") && type.startsWith(t.slice(0, -1))));
+
+function readTest(
+  x: unknown,
+  events: readonly string[],
+  actions: boolean,
+  problems: CodeProblem[],
+): PackageTest | null {
+  if (!x || typeof x !== "object" || Array.isArray(x)) {
+    problems.push({ key: "code.test", values: {} });
+    return null;
+  }
+  const o = x as Record<string, unknown>;
+  const event = typeof o.event === "string" ? o.event : undefined;
+  const action = typeof o.action === "string" ? o.action : undefined;
+  let ok = true;
+  if ((event === undefined) === (action === undefined)) {
+    problems.push({ key: "code.testTarget", values: {} });
+    ok = false;
+  } else if (event !== undefined && !events.includes(event)) {
+    problems.push({ key: "code.testEvent", values: { event } });
+    ok = false;
+  } else if (action !== undefined && (!actions || !/^[a-z][a-z0-9_.]{0,59}$/.test(action))) {
+    problems.push({ key: "code.testAction", values: { action } });
+    ok = false;
+  }
+  const types = Array.isArray(o.fileTypes) ? o.fileTypes : [];
+  if (
+    !types.length ||
+    types.length > TEST_TYPES_MAX ||
+    types.some((t) => typeof t !== "string" || !FILE_TYPE.test(t))
+  ) {
+    problems.push({ key: "code.testTypes", values: { max: String(TEST_TYPES_MAX) } });
+    ok = false;
+  }
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 300) : "");
+  const de = o.de && typeof o.de === "object" ? (o.de as Record<string, unknown>) : {};
+  const help = text(o.help);
+  const helpDe = text(de.help);
+  return ok
+    ? {
+        ...(event !== undefined ? { event } : {}),
+        ...(action !== undefined ? { action } : {}),
+        fileTypes: [...new Set(types as string[])],
+        ...(help ? { help } : {}),
+        ...(helpDe ? { helpDe } : {}),
+      }
+    : null;
 }
 
 export interface CodeProblem {
@@ -87,8 +157,11 @@ export function readCode(
       problems.push({ key: "code.addressSetting", values: { setting: a } });
   const actions = x.actions === true;
   if (!events.length && !actions) problems.push({ key: "code.nothingToDo", values: {} });
+  const test = x.test === undefined ? null : readTest(x.test, events, actions, problems);
   return {
-    code: problems.length ? null : { module, events, actions, rights, network, addresses },
+    code: problems.length
+      ? null
+      : { module, events, actions, rights, network, addresses, ...(test ? { test } : {}) },
     problems,
   };
 }
