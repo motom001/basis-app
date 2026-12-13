@@ -12,6 +12,7 @@ import {
   Tabs,
   Tag,
   type Tone,
+  ListHead,
 } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
@@ -336,7 +337,7 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
 
   return (
     <div className="ba-pk-list">
-      <h2 className="ba-pk-list__title">{t("workbench.packages.title")}</h2>
+      <ListHead title={t("workbench.packages.title")} />
       <ButtonRow>
         <Button
           small

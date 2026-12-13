@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, ButtonRow, EntryList, ListEntry, Notice, Tag } from "@basis-app/ui";
+import {
+  Button,
+  ButtonRow,
+  EntryList,
+  ListEntry,
+  Notice,
+  Tag,
+  SearchField,
+  ListHead,
+} from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import {
@@ -105,21 +114,20 @@ export function TourList({ texts, api, fetcher, current, hrefOf }: TourListProps
   );
   return (
     <div className="ba-discover-list">
-      <h2 className="ba-discover-list__title">{t("workbench.discover.tours.title")}</h2>
-      <ButtonRow>
-        <a className="ba-button ba-button--create ba-button--small" href={hrefOf(NEW_TOUR)}>
-          <span className="ba-button__label">{t("workbench.discover.tours.new")}</span>
-        </a>
-      </ButtonRow>
-      <input
-        type="search"
+      <ListHead
+        title={t("workbench.discover.tours.title")}
+        lead={t("workbench.discover.tours.lead")}
+        action={
+          <a className="ba-button ba-button--create ba-button--small" href={hrefOf(NEW_TOUR)}>
+            <span className="ba-button__label">{t("workbench.discover.tours.new")}</span>
+          </a>
+        }
+      />
+      <SearchField
         className="ba-discover-list__search"
+        label={t("workbench.discover.search")}
         value={search}
-        aria-label={t("workbench.discover.search")}
-        placeholder={t("workbench.discover.search")}
-        onChange={(e) => {
-          setSearch(e.currentTarget.value);
-        }}
+        onChange={setSearch}
       />
       {failed && <Notice tone="bad">{t("workbench.discover.failed")}</Notice>}
       {!answer && !failed && (

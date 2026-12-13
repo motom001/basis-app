@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button, ButtonRow, EntryList, Facts, ListEntry, Notice, Tag } from "@basis-app/ui";
+import {
+  Button,
+  ButtonRow,
+  ListHead,
+  EntryList,
+  Facts,
+  ListEntry,
+  Notice,
+  Tag,
+  SearchField,
+} from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import {
@@ -85,21 +95,20 @@ export function TipList({
   );
   return (
     <div className="ba-discover-list">
-      <h2 className="ba-discover-list__title">{t("workbench.discover.tips.title")}</h2>
-      <ButtonRow>
-        <a className="ba-button ba-button--create ba-button--small" href={hrefOf(NEW_TIP)}>
-          <span className="ba-button__label">{t("workbench.discover.tips.new")}</span>
-        </a>
-      </ButtonRow>
-      <input
-        type="search"
+      <ListHead
+        title={t("workbench.discover.tips.title")}
+        lead={t("workbench.discover.tips.lead")}
+        action={
+          <a className="ba-button ba-button--create ba-button--small" href={hrefOf(NEW_TIP)}>
+            <span className="ba-button__label">{t("workbench.discover.tips.new")}</span>
+          </a>
+        }
+      />
+      <SearchField
         className="ba-discover-list__search"
+        label={t("workbench.discover.search")}
         value={search}
-        aria-label={t("workbench.discover.search")}
-        placeholder={t("workbench.discover.search")}
-        onChange={(e) => {
-          setSearch(e.currentTarget.value);
-        }}
+        onChange={setSearch}
       />
       {failed && <Notice tone="bad">{t("workbench.discover.failed")}</Notice>}
       {!answer && !failed && (
