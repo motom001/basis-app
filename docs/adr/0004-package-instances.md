@@ -1,0 +1,77 @@
+# ADR 0004: Several instances of one package
+
+**English** · [Deutsch](0004-package-instances.de.md)
+
+- **Status:** proposed (mockup in the showcase, Workbench → Settings → Package instances (mockup))
+- **Date:** 2026-12-13
+- **Issue:** #233
+- **Builds on:** #176 (package settings), #192 (MCP tools of a package), #193 (confirmed addresses), ADR 0003 (rights from rules)
+
+![Instances of a wallbox package](../screenshots/workbench/instances-en.png)
+
+## Context
+
+A package is installed once and has one set of settings. A home often has several devices of one kind: two wallboxes, three printers, a TV in every room, a few cameras. Today packages work around it on their own: google_cast and printer offer `address_2` and `address_3`, Reolink reads several cameras only through the channels of one NVR. That ends at three devices, mixes the settings of different devices in one form, and the assistant and the rights cannot tell the devices apart.
+
+Thomas wants to install a package once and then add as many connections as he has devices, each with a name, an address and its own user and password.
+
+basis-app stays lean: the change is generic and small. It helps Ablago (several mailboxes to import from) as much as CustosHome; nothing in it knows about devices.
+
+## Decision
+
+### 1. An installation has instances; the package says whether it wants more than one
+
+- The manifest gets `code.instances: "one" | "many"` (default `"one"`; packages without code: top-level `instances`). A Docker socket stays `"one"`, a wallbox says `"many"`.
+- An **instance** is `{ id, name, created, by }`. `name` is free text ("Garage"); `id` is a slug made from the first name (`garage`), unique within the package and **never changed**, so rules and logs keep pointing at it when the name changes.
+- Every installed package has at least one instance. A package installed today becomes one instance `default` with its current settings: no migration step for the person, the store key moves once at start-up.
+- At most 50 instances per package (a limit in code, like `SETTINGS_MAX`).
+
+### 2. Settings belong to the instance
+
+- The fields stay those of `code.settings` (#176); the values are stored per instance under `packages.settings.<package>/<instance>`. Secrets are sealed per instance exactly as today, and an empty secret keeps the stored one.
+- `code.addresses` and the confirmed certificates (#193) are per instance as well. A call of an instance may only reach the addresses of **that** instance, not those of its siblings.
+- Package-wide settings (the same polling interval for all wallboxes) are not part of step 1.
+
+### 3. The package gets the instance with every call
+
+The call keeps its shape and gains one field: `{ "action": "tool", "tool": "status", "input": {…}, "settings": {…the instance's…}, "instance": { "id": "garage", "name": "Garage" } }`. Packages that know nothing of instances keep working unchanged: they see their settings as before. An event (Ablago) is delivered once per instance.
+
+### 4. One tool for the assistant, with an `instance` parameter
+
+- The MCP name stays `<package>.<tool>` (`wallbox.status`). For a package with more than one instance, the app adds a required input `instance` whose `enum` holds the ids the connected app may read, and names them in the description (`garage: Garage, carport: Carport`). With exactly one visible instance the parameter is optional.
+- So `tools/list` does not grow with the number of devices, and the assistant can still say "the wallbox in the garage".
+- The alternative, one tool per instance (`wallbox.garage.status`), was rejected: twenty tools per package times five devices floods the context of the assistant, and a new device would change the tool list of every connected app.
+
+### 5. Rights and rules: the instance is a segment of the path
+
+- For rights, logs and rules a call is addressed as `<package>.@<instance>.<tool>`: `wallbox.@garage.status`, `wallbox.@carport.sessions.list`. A segment starting with `@` can never be a tool or group name (those start with a letter), so nothing clashes.
+- The rule engine of ADR 0003 needs nothing new: `tool in wallbox.@garage` matches by the prefix it already uses, `tool in wallbox` still means every instance. Rule sets stay per package (per system), not per instance.
+- The matrix shows instances as a group between system and tools. A package with one instance shows no extra row.
+- `authorize` is asked with the full path; the `instance` enum in `tools/list` is filtered by it, so an app sees only the instances it may read, and a tool with no visible instance is not listed at all.
+
+### 6. Package page
+
+The Settings tab of a package with `"many"` becomes **Instances**: a list (name, address, state of the last call, last call), **+ Instance** (name, then the package's own form) and per instance its settings, a test, rename and remove. Removing an instance deletes its settings and sealed secrets after a confirmation; rules that name it stay and are marked "instance removed".
+
+### 7. Discovery and log
+
+- A find from discovery (thread "Plan package discovery and network tools") names the package and suggested values keyed by the package's setting keys. The package page turns it into **Add as new instance** with the form filled in. An address already used by an instance counts as known.
+- Every call and every change is logged with package **and** instance (`wallbox.@garage.status`); the history of a package can be filtered by instance. Adding, renaming and removing an instance are entries in the package history.
+
+### 8. Where the code lives
+
+- `@basis-app/packages`: instances in the manager (store, start-up move, limits), the `instance` field of the call, addresses per instance, the `instance` parameter on the tools it hands out.
+- `@basis-app/server`: only that tool paths may carry an `@` segment: `Rights.register` checks names with `/^[a-z][a-z0-9_.-]{0,63}$/` and has to allow `.@` before a segment. Rule sets already hang on the first segment (the system) and `tool` conditions already compare prefixes of the full path (#234).
+- `@basis-app/workbench`: the Instances tab and the instance group in the matrix.
+- CustosHome: the gateway passes the parameter through; google_cast and printer drop `address_2`/`address_3` and say `instances: many`. Reolink keeps its channels (a channel is part of one device); several NVRs become instances.
+
+## Consequences
+
+- One package installation, any number of devices, each with its own sealed credentials; the assistant and the rights see them apart.
+- The tool list stays as long as it is today.
+- Packages need no change to keep working; to profit, they declare `"many"` and drop their numbered settings.
+- One more word in the interface ("instance"). In German it is "Instanz"; the page explains it in one line.
+
+## Not now
+
+Package-wide settings next to the instance settings; copying an instance; moving an instance to another package; instances of packages without code that bring no settings; per-instance tool levels other than through rules.

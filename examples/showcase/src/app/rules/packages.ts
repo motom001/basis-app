@@ -1,6 +1,6 @@
 /**
- * The made-up packages that bring the systems of the rules mockup (ADR 0003): Docker, Home Assistant
- * and Omada. The overview links each system to its package. No real data.
+ * The made-up packages that bring the systems of the rules mockup (ADR 0003): Docker, Home Assistant,
+ * Omada and a wallbox with several instances (ADR 0004). The overview links each system to its package. No real data.
  */
 import { DEMO_INSTALLED } from "@basis-app/workbench/demo";
 
@@ -24,6 +24,12 @@ export const SYSTEM_PACKAGES: readonly Installed[] = [
     "Home Assistant",
     "Home Assistant",
     "Licht und Klima aus Home Assistant.",
+  ),
+  system(
+    "wallbox",
+    "Demo wallbox",
+    "Demo-Wallbox",
+    "Zustand und Ladevorgänge der Wallboxen, je Gerät eine Instanz.",
   ),
   system("omada", "Omada network", "Omada-Netzwerk", "Geräte und WLAN des Omada-Controllers."),
 ];

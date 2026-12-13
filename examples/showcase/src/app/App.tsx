@@ -84,6 +84,7 @@ import { SHOWCASE_TEXTS } from "./texts.js";
 import { showcaseAsk, showcaseManual } from "./assistant.js";
 import { RoomList, RoomPage } from "./Rooms.js";
 import { Home } from "./Home.js";
+import { InstancesMockup } from "./instances/InstancesMockup.js";
 import { RulesMockup } from "./rules/RulesMockup.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
@@ -375,6 +376,17 @@ export function App({
         return {
           page: (
             <RulesMockup texts={texts} narrow={narrow} packageHref={(id) => href("packages", id)} />
+          ),
+        };
+      case "instances":
+        return {
+          page: (
+            <InstancesMockup
+              texts={texts}
+              narrow={narrow}
+              packageHref={href("packages", "wallbox")}
+              rulesHref={href("rules")}
+            />
           ),
         };
       case "backup":

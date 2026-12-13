@@ -1,0 +1,77 @@
+# ADR 0004: Mehrere Instanzen eines Pakets
+
+[English](0004-package-instances.md) · **Deutsch**
+
+- **Status:** vorgeschlagen (Mockup in der Vorführung, Werkbank → Einstellungen → Paket-Instanzen (Mockup))
+- **Datum:** 2026-12-13
+- **Issue:** #233
+- **Baut auf:** #176 (Paket-Einstellungen), #192 (MCP-Werkzeuge eines Pakets), #193 (bestätigte Adressen), ADR 0003 (Rechte aus Regeln)
+
+![Instanzen eines Wallbox-Pakets](../screenshots/workbench/instances-de.png)
+
+## Ausgangslage
+
+Ein Paket wird einmal installiert und hat einen Satz Einstellungen. Ein Zuhause hat aber oft mehrere Geräte derselben Art: zwei Wallboxen, drei Drucker, in jedem Zimmer einen Fernseher, mehrere Kameras. Heute helfen sich Pakete selbst: google_cast und printer bieten `address_2` und `address_3`, Reolink liest mehrere Kameras nur über die Kanäle eines NVR. Bei drei Geräten ist Schluss, die Einstellungen verschiedener Geräte stehen in einem Formular, und Assistent und Rechte können die Geräte nicht unterscheiden.
+
+Thomas möchte ein Paket einmal installieren und dann so viele Anbindungen anlegen, wie er Geräte hat, jede mit Namen, Adresse und eigenem Benutzer und Passwort.
+
+basis-app bleibt schlank: die Änderung ist generisch und klein. Sie hilft Ablago (mehrere Postfächer zum Einlesen) genauso wie CustosHome; nichts darin weiß etwas von Geräten.
+
+## Entscheidung
+
+### 1. Eine Installation hat Instanzen; das Paket sagt, ob es mehr als eine will
+
+- Das Manifest bekommt `code.instances: "one" | "many"` (Standard `"one"`; Pakete ohne Code: `instances` auf oberster Ebene). Ein Docker-Socket bleibt `"one"`, eine Wallbox sagt `"many"`.
+- Eine **Instanz** ist `{ id, name, created, by }`. `name` ist freier Text („Garage“); `id` ist ein Kürzel aus dem ersten Namen (`garage`), eindeutig im Paket und **nie geändert**, damit Regeln und Protokoll auch nach einer Umbenennung darauf zeigen.
+- Jedes installierte Paket hat mindestens eine Instanz. Ein heute installiertes Paket wird zu einer Instanz `default` mit seinen bisherigen Einstellungen: kein Schritt für die Person, der Speicherschlüssel zieht einmal beim Start um.
+- Höchstens 50 Instanzen je Paket (eine Grenze im Code, wie `SETTINGS_MAX`).
+
+### 2. Einstellungen gehören zur Instanz
+
+- Die Felder bleiben die aus `code.settings` (#176); die Werte liegen je Instanz unter `packages.settings.<paket>/<instanz>`. Geheimnisse werden je Instanz genauso versiegelt wie heute, und ein leeres Geheimnis behält das gespeicherte.
+- `code.addresses` und die bestätigten Zertifikate (#193) gelten ebenfalls je Instanz. Ein Aufruf einer Instanz erreicht nur die Adressen **dieser** Instanz, nicht die ihrer Geschwister.
+- Paketweite Einstellungen (dasselbe Abfrageintervall für alle Wallboxen) gehören nicht zu Schritt 1.
+
+### 3. Das Paket bekommt die Instanz bei jedem Aufruf
+
+Der Aufruf behält seine Form und bekommt ein Feld dazu: `{ "action": "tool", "tool": "status", "input": {…}, "settings": {…die der Instanz…}, "instance": { "id": "garage", "name": "Garage" } }`. Pakete, die nichts von Instanzen wissen, laufen unverändert weiter: sie sehen ihre Einstellungen wie bisher. Ein Ereignis (Ablago) geht einmal je Instanz hinaus.
+
+### 4. Ein Werkzeug für den Assistenten, mit Parameter `instance`
+
+- Der MCP-Name bleibt `<paket>.<werkzeug>` (`wallbox.status`). Bei einem Paket mit mehr als einer Instanz ergänzt die App eine Pflichteingabe `instance`, deren `enum` die Kürzel enthält, die die verbundene App lesen darf, und nennt sie in der Beschreibung (`garage: Garage, carport: Carport`). Bei genau einer sichtbaren Instanz ist der Parameter optional.
+- So wächst `tools/list` nicht mit der Zahl der Geräte, und der Assistent kann trotzdem „die Wallbox in der Garage“ sagen.
+- Die Alternative, ein Werkzeug je Instanz (`wallbox.garage.status`), ist verworfen: zwanzig Werkzeuge je Paket mal fünf Geräte fluten den Kontext des Assistenten, und ein neues Gerät würde die Werkzeugliste jeder verbundenen App ändern.
+
+### 5. Rechte und Regeln: die Instanz ist ein Segment des Pfads
+
+- Für Rechte, Protokoll und Regeln heißt ein Aufruf `<paket>.@<instanz>.<werkzeug>`: `wallbox.@garage.status`, `wallbox.@carport.sessions.list`. Ein Segment mit `@` am Anfang kann nie ein Werkzeug- oder Gruppenname sein (die beginnen mit einem Buchstaben), es gibt also keine Überschneidung.
+- Die Regel-Engine aus ADR 0003 braucht nichts Neues: `Werkzeug in wallbox.@garage` greift über den Präfixvergleich, den sie schon hat, `Werkzeug in wallbox` meint weiter alle Instanzen. Regelwerke bleiben je Paket (je System), nicht je Instanz.
+- Die Matrix zeigt Instanzen als Gruppe zwischen System und Werkzeugen. Ein Paket mit einer Instanz zeigt keine zusätzliche Zeile.
+- `authorize` wird mit dem vollen Pfad gefragt; danach wird das `enum` von `instance` in `tools/list` gefiltert, eine App sieht also nur die Instanzen, die sie lesen darf, und ein Werkzeug ohne sichtbare Instanz steht gar nicht in der Liste.
+
+### 6. Paketseite
+
+Der Reiter Einstellungen eines Pakets mit `"many"` wird zu **Instanzen**: eine Liste (Name, Adresse, Zustand des letzten Aufrufs, letzter Aufruf), **+ Instanz** (Name, dann das eigene Formular des Pakets) und je Instanz ihre Einstellungen, ein Test, Umbenennen und Entfernen. Entfernen löscht nach einer Rückfrage Einstellungen und versiegelte Geheimnisse; Regeln, die sie nennen, bleiben und sind als „Instanz entfernt“ markiert.
+
+### 7. Erkennung und Protokoll
+
+- Ein Fund der Erkennung (Thread „Plan package discovery and network tools“) nennt das Paket und Vorschlagswerte, gekeyt nach den Setting-Keys des Pakets. Die Paketseite macht daraus **Als neue Instanz anlegen** mit ausgefülltem Formular. Eine Adresse, die schon in einer Instanz steht, gilt als bekannt.
+- Jeder Aufruf und jede Änderung wird mit Paket **und** Instanz protokolliert (`wallbox.@garage.status`); der Verlauf eines Pakets lässt sich nach Instanz filtern. Anlegen, Umbenennen und Entfernen einer Instanz sind Einträge im Paketverlauf.
+
+### 8. Wo der Code liegt
+
+- `@basis-app/packages`: Instanzen im Manager (Speicher, Umzug beim Start, Grenzen), das Feld `instance` im Aufruf, Adressen je Instanz, der Parameter `instance` an den Werkzeugen, die er herausgibt.
+- `@basis-app/server`: nur dass Werkzeugpfade ein `@`-Segment tragen dürfen: `Rights.register` prüft Namen mit `/^[a-z][a-z0-9_.-]{0,63}$/` und muss `.@` vor einem Segment erlauben. Regelwerke hängen schon am ersten Segment (dem System), und `tool`-Bedingungen vergleichen schon Präfixe des vollen Pfads (#234).
+- `@basis-app/workbench`: der Reiter Instanzen und die Instanzgruppe in der Matrix.
+- CustosHome: das Gateway reicht den Parameter durch; google_cast und printer lassen `address_2`/`address_3` weg und sagen `instances: many`. Reolink behält seine Kanäle (ein Kanal ist Teil eines Geräts); mehrere NVR werden Instanzen.
+
+## Folgen
+
+- Eine Paketinstallation, beliebig viele Geräte, jedes mit eigenen versiegelten Zugangsdaten; Assistent und Rechte sehen sie getrennt.
+- Die Werkzeugliste bleibt so lang wie heute.
+- Pakete müssen nichts ändern, um weiterzulaufen; wer profitieren will, sagt `"many"` und lässt seine nummerierten Einstellungen weg.
+- Ein Wort mehr in der Oberfläche („Instanz“); die Seite erklärt es in einer Zeile.
+
+## Nicht jetzt
+
+Paketweite Einstellungen neben denen der Instanz; Instanz kopieren; Instanz in ein anderes Paket verschieben; Instanzen von Paketen ohne Code, die keine Einstellungen mitbringen; Stufen je Instanz außer über Regeln.

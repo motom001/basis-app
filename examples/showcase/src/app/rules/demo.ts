@@ -109,6 +109,42 @@ const SYSTEMS: readonly (DemoNode & {
     },
   },
   {
+    // A package with several instances (ADR 0004): each instance is a group `wallbox.@<id>`.
+    ...t("wallbox", "Demo wallbox", "Demo-Wallbox", [
+      t("wallbox.@garage", "Instance: Garage", "Instanz: Garage", [
+        t("wallbox.@garage.status", "Read the state", "Zustand lesen"),
+        t("wallbox.@garage.sessions.list", "List charging sessions", "Ladevorgänge auflisten"),
+      ]),
+      t("wallbox.@carport", "Instance: Carport", "Instanz: Carport", [
+        t("wallbox.@carport.status", "Read the state", "Zustand lesen"),
+        t("wallbox.@carport.sessions.list", "List charging sessions", "Ladevorgänge auflisten"),
+      ]),
+    ]),
+    rules: {
+      standard: { R: true },
+      rules: [
+        {
+          id: "r6",
+          name: {
+            en: "Demo assistant only in the garage",
+            de: "Demo-Assistent nur in der Garage",
+          },
+          when: [
+            { kind: "app", value: "demo-other" },
+            { kind: "tool", value: "wallbox.@carport" },
+          ],
+          does: { R: "deny" },
+        },
+        {
+          id: "r7",
+          name: { en: "New apps see no wallbox", de: "Neue Apps sehen keine Wallbox" },
+          when: [{ kind: "app", value: "new" }],
+          does: { R: "deny" },
+        },
+      ],
+    },
+  },
+  {
     ...t("omada", "Omada network", "Omada-Netzwerk", [
       t("omada.clients", "Devices", "Geräte", [
         t("omada.clients.list", "List devices", "Geräte auflisten"),
