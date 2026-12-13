@@ -63,6 +63,21 @@ describe("my account", () => {
     expect(picked).toEqual(["account/email", "security/", "absence/", "about/"]);
   });
 
+  it("leaves out what the app does not serve", async () => {
+    render(
+      <MyAccount
+        texts={createTexts("en")}
+        section="security"
+        hide={["passkeys", "apps", "keys"]}
+        fetcher={demoAccountFetcher()}
+      />,
+    );
+    expect(await screen.findByRole("heading", { name: "Password" })).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "My account" });
+    expect(within(nav).queryByText("Interfaces")).toBeNull();
+    expect(screen.queryByText("Passkeys")).toBeNull();
+  });
+
   it("opens an earlier section as an item of its group", async () => {
     render(<MyAccount texts={createTexts("de")} section="rights" fetcher={demoAccountFetcher()} />);
     expect(await screen.findByRole("heading", { name: "Meine Rechte" })).toBeTruthy();

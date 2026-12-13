@@ -90,6 +90,11 @@ export interface MyAccountProps {
   readonly onSection?: (group: string, item?: string) => void;
   /** Addresses of groups and items: they become links (opened here, without loading the page). */
   readonly hrefOf?: (group: string, item?: string) => string;
+  /**
+   * Items the app does not serve, e.g. `["passkeys", "keys"]` without the passkey or API key routes. A group
+   * whose items are all hidden is left out.
+   */
+  readonly hide?: readonly string[];
   /** A way back above "My account", e.g. to the Workbench. */
   readonly back?: { readonly href: string; readonly label: string };
   /** Language choice in "Account", e.g. `<MyLanguage …/>`; without it a plain choice of `languages`. */
@@ -465,7 +470,8 @@ function accountGroups({
       {...(props.apiDocs ? { apiDocs: props.apiDocs } : {})}
     />
   );
-  return [
+  const hide = new Set(props.hide ?? []);
+  const groups: AccountGroup[] = [
     {
       id: "account",
       title: t("workbench.account.section.account"),
@@ -539,6 +545,9 @@ function accountGroups({
         ]
       : []),
   ];
+  return groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => !hide.has(i.id)) }))
+    .filter((g) => g.items.length > 0 || g.page !== undefined);
 }
 
 // ------------------------------------------------------------------------------------ account
