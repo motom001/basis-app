@@ -13,12 +13,12 @@ Eine App auf basis-app zum Anschauen und Ausprobieren: die dreispaltige Ansicht,
 ## Öffnen
 
 - **Im Browser, ohne Installation:** <https://motom001.github.io/basis-app/>
-- **Mit Docker:** `docker run --rm -p 8080:8080 ghcr.io/motom001/basis-app-showcase:next`, dann <http://localhost:8080> öffnen.
+- **Mit Docker, mit echten Benutzern:** `docker run --rm -p 8080:8080 -v showcase-data:/data ghcr.io/motom001/basis-app-showcase:next`, dann <http://localhost:8080> öffnen und als `demo@example.org` mit dem Passwort anmelden, das der erste Start ausgibt (`docker logs`).
 - **Aus den Quellen:** `npm install`, dann `npm run dev -w examples/showcase`.
 
-Dahinter steht kein Server und es gibt keine Anmeldung: Wer die Seite öffnet, verwaltet alles, und alles bleibt in diesem Browser (`localStorage`). „Neu beginnen“ in der Leiste oben entfernt es. Nur die Update-Suche unter „Versionen“ fragt draußen nach, und nur, wenn du den Knopf drückst: bei GitHub, npm und endoflife.date, wie es eine installierte App auch tut.
+Auf GitHub Pages steht kein Server dahinter und es gibt keine Anmeldung: Wer die Seite öffnet, verwaltet alles, und alles bleibt in diesem Browser (`localStorage`); Werkbank → Benutzer zeigt ausgedachte Personen. Das Docker-Image bringt einen kleinen Server mit (`server/main.ts`, `@basis-app/server` mit einer SQLite-Datei in `/data`): Dort sind Anmeldung, Benutzer, Verwaltungsrechte je Bereich, Vertretung, Geräte und Systemkonten echt, damit du siehst, wie man sie einrichtet. Der Rest läuft weiter im Browser mit ausgedachten Daten. „Neu beginnen“ in der Leiste oben entfernt es. Nur die Update-Suche unter „Versionen“ fragt draußen nach, und nur, wenn du den Knopf drückst: bei GitHub, npm und endoflife.date, wie es eine installierte App auch tut.
 
-Konten, Anmeldung mit zweitem Faktor und das Verbinden eines KI-Assistenten über OAuth brauchen einen echten Server; dafür gibt es die [Demo-Vorratskammer](../demo/README.de.md) (auch als Docker-Image).
+Das Verbinden eines KI-Assistenten über OAuth zeigt die [Demo-Vorratskammer](../demo/README.de.md) (auch als Docker-Image).
 
 ## Was du ausprobieren kannst
 
@@ -59,6 +59,7 @@ Wie du deine eigene App so baust: [Eine App auf basis-app bauen](../../docs/guid
 npm run build -w examples/showcase             # dist/ für die Wurzel eines Hosts
 BASE=/basis-app/ npm run build -w examples/showcase   # für GitHub Pages unter /basis-app/
 docker build -f examples/showcase/Dockerfile -t basis-app-showcase .
+npm run serve -w examples/showcase              # der Server des Images auf dist/, Port 8080 (vorher ui und server bauen)
 ```
 
 Der Workflow [`showcase.yml`](../../.github/workflows/showcase.yml) baut beides bei fertigen Pull Requests und veröffentlicht es von `main` aus: die Seite auf GitHub Pages, das Image als `ghcr.io/motom001/basis-app-showcase:next`.

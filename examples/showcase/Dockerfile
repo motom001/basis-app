@@ -1,5 +1,6 @@
-# The showcase as an image (#166): the same static site as on GitHub Pages, served by nginx as a
-# non-root user on port 8080. No server behind it: everything runs and stays in the browser.
+# The showcase as an image (#166, #174): the same page as on GitHub Pages, served by a small
+# Node.js server with real sign-in, users and system accounts (@basis-app/server, one SQLite file
+# in /data). Everything else runs in the browser with made-up data.
 # Build from the repository root: docker build -f examples/showcase/Dockerfile -t basis-app-showcase .
 # Made-up data only. See examples/showcase/README.md.
 
@@ -14,17 +15,36 @@ COPY examples/demo/package.json examples/demo/
 COPY examples/showcase/package.json examples/showcase/
 RUN npm ci --no-audit --no-fund
 COPY packages/ui packages/ui
+COPY packages/server packages/server
 COPY packages/packages packages/packages
 COPY packages/workbench packages/workbench
 COPY examples/showcase examples/showcase
 ARG COMMIT=""
-RUN GITHUB_SHA="$COMMIT" npm run build -w examples/showcase
+RUN GITHUB_SHA="$COMMIT" npm run build -w examples/showcase \
+  && npm run build -w packages/ui -w packages/server \
+  && npm prune --omit=dev --no-audit --no-fund \
+  && rm -rf node_modules/@basis-app/packages node_modules/@basis-app/workbench
 
-FROM nginxinc/nginx-unprivileged:alpine
+FROM node:24-alpine
 LABEL org.opencontainers.image.title="basis-app showcase" \
-      org.opencontainers.image.description="An app on basis-app that runs entirely in the browser, made-up data only" \
+      org.opencontainers.image.description="An app on basis-app with real sign-in and users, made-up data only" \
       org.opencontainers.image.source="https://github.com/motom001/basis-app" \
       org.opencontainers.image.licenses="Apache-2.0"
-COPY examples/showcase/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/examples/showcase/dist /usr/share/nginx/html
+ENV NODE_ENV=production PORT=8080 DATA_DIR=/data NODE_NO_WARNINGS=1
+WORKDIR /app
+COPY --from=build /app/node_modules node_modules
+COPY --from=build /app/package.json ./
+COPY --from=build /app/packages/ui/package.json packages/ui/
+COPY --from=build /app/packages/ui/dist packages/ui/dist
+COPY --from=build /app/packages/ui/src packages/ui/src
+COPY --from=build /app/packages/server/package.json packages/server/
+COPY --from=build /app/packages/server/dist packages/server/dist
+COPY --from=build /app/examples/showcase/package.json examples/showcase/
+COPY --from=build /app/examples/showcase/server examples/showcase/server
+COPY --from=build /app/examples/showcase/dist examples/showcase/dist
+RUN mkdir -p /data && chown node:node /data
+USER node
+VOLUME /data
 EXPOSE 8080
+WORKDIR /app/examples/showcase
+CMD ["node", "--experimental-strip-types", "server/main.ts"]
