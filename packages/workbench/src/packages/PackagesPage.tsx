@@ -6,6 +6,7 @@ import {
   EntryList,
   Facts,
   ListEntry,
+  Markdown,
   Notice,
   SectionTitle,
   TabPanel,
@@ -875,11 +876,16 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
       </Disclosure>
       {readme && (
         <div id={`${ids}-readme`}>
-          <pre className="ba-pk-text">{current.readme}</pre>
+          <Markdown source={current.readme} headingLevel={3} withoutTitle className="ba-pk-doc" />
           {current.changelog && (
             <>
               <h3>{t("workbench.packages.changelog")}</h3>
-              <pre className="ba-pk-text">{current.changelog}</pre>
+              <Markdown
+                source={current.changelog}
+                headingLevel={3}
+                withoutTitle
+                className="ba-pk-doc"
+              />
             </>
           )}
         </div>
