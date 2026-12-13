@@ -4,7 +4,8 @@
  * tokens.css; light and dark through the tokens.
  *
  * It never covers content and never takes a row of its own: scrollable columns get room to scroll
- * past the button (--ba-assistant-room), and the save bar leaves room for it on its right.
+ * past the button (--ba-assistant-room), and a save bar that reaches the right edge
+ * of the window leaves room for it there (SaveBar marks itself `ba-savebar--at-edge`).
  */
 :root {
   --ba-assistant-room: 76px;
@@ -362,7 +363,7 @@
   display: block;
   height: var(--ba-assistant-room);
 }
-:root:has(.ba-assistant) .ba-savebar {
+:root:has(.ba-assistant) .ba-savebar--at-edge {
   padding-right: var(--ba-assistant-room);
 }
 

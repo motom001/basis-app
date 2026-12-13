@@ -797,8 +797,12 @@ a.ba-sidenav__part[aria-current] {
   }
 }
 
-/* SaveBar: sticks to the bottom of a form; "… delete" left, state in the middle, buttons right. */
+/* SaveBar: sticks to the bottom of a form; "… delete" left, state in the middle, buttons right.
+   When the bar gets too narrow, the buttons move as one group to a row of their own, flush right;
+   in a very narrow bar they share its full width. The bar measures itself (container), so it
+   behaves the same in a wide window with a narrow column as on a phone. */
 .ba-savebar {
+  container: ba-savebar / inline-size;
   position: sticky;
   bottom: 0;
   z-index: var(--ba-layer-sticky);
@@ -829,23 +833,25 @@ a.ba-sidenav__part[aria-current] {
 
 .ba-savebar__buttons {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
+  max-width: 100%;
   margin-left: auto;
 }
 
-.ba-savebar__discard {
-  flex: none;
+.ba-savebar__buttons > .ba-button {
   white-space: nowrap;
 }
 
-@media (max-width: 600px) {
+@container ba-savebar (max-width: 30rem) {
   .ba-savebar__status:empty {
     display: none;
   }
 
   .ba-savebar__buttons {
-    flex: 1 1 auto;
+    flex: 1 1 100%;
     flex-wrap: nowrap;
   }
 
