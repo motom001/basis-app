@@ -27,6 +27,7 @@ import {
   packageRows,
   resultCounts,
   size,
+  versionTexts,
   type CallResult,
   type CatalogueVersion,
   type FetchedCatalogue,
@@ -935,7 +936,8 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
       </ul>
     </section>
   );
-  const more = current?.readme && (
+  const shown = current ? versionTexts(current, lang) : null;
+  const more = shown?.readme && (
     <section>
       <Disclosure
         open={readme}
@@ -949,12 +951,12 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
       </Disclosure>
       {readme && (
         <div id={`${ids}-readme`}>
-          <Markdown source={current.readme} headingLevel={3} withoutTitle className="ba-pk-doc" />
-          {current.changelog && (
+          <Markdown source={shown.readme} headingLevel={3} withoutTitle className="ba-pk-doc" />
+          {shown.changelog && (
             <>
               <h3>{t("workbench.packages.changelog")}</h3>
               <Markdown
-                source={current.changelog}
+                source={shown.changelog}
                 headingLevel={3}
                 withoutTitle
                 className="ba-pk-doc"

@@ -142,6 +142,19 @@ export function localName(
     : { name: p.name, description };
 }
 
+/** README and CHANGELOG in the person's language: German when the package brings them. */
+export function versionTexts(
+  v: {
+    readonly readme: string;
+    readonly changelog: string;
+    readonly de?: { readme: string; changelog: string };
+  },
+  language: string,
+): { readme: string; changelog: string } {
+  const de = language.startsWith("de") ? v.de : undefined;
+  return { readme: de?.readme || v.readme, changelog: de?.changelog || v.changelog };
+}
+
 /** Packages of the fetched catalogues; the official one first, a package only once. */
 export function offeredPackages(catalogues: readonly FetchedCatalogue[]): Offered[] {
   const seen = new Set<string>();

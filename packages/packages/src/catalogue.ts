@@ -50,6 +50,8 @@ export interface CatalogueVersion {
   source: string;
   readme: string;
   changelog: string;
+  /** German README and CHANGELOG (README.de.md, CHANGELOG.de.md); empty when the package has none. */
+  de?: { readme: string; changelog: string };
   extends?: Extension;
   language?: CatalogueLanguage;
 }
@@ -187,6 +189,7 @@ function readVersion(v: Obj): CatalogueVersion | null {
     source: text(pick(v, "source", "quelle")),
     readme: text(v.readme),
     changelog: text(v.changelog),
+    ...readGermanTexts(v.de),
     ...(ext ? { extends: ext } : {}),
     ...(language ? { language } : {}),
   };
@@ -203,6 +206,22 @@ export function readReplaces(v: unknown, id: string): string[] {
   )
     return [];
   return [...new Set(list as string[])];
+}
+
+function readGermanTexts(v: unknown): Pick<CatalogueVersion, "de"> {
+  if (!isObj(v)) return {};
+  const readme = typeof v.readme === "string" ? v.readme : "";
+  const changelog = typeof v.changelog === "string" ? v.changelog : "";
+  return readme || changelog ? { de: { readme, changelog } } : {};
+}
+
+/** README and CHANGELOG in the language of the page: German when there, else the English ones. */
+export function versionTexts(
+  v: Pick<CatalogueVersion, "readme" | "changelog" | "de">,
+  language: string,
+): { readme: string; changelog: string } {
+  const de = language.startsWith("de") ? v.de : undefined;
+  return { readme: de?.readme || v.readme, changelog: de?.changelog || v.changelog };
 }
 
 function readGerman(v: unknown): Pick<CataloguePackage, "de"> {

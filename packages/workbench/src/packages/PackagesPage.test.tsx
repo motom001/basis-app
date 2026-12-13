@@ -228,18 +228,28 @@ describe("package pages", () => {
     );
   });
 
-  it("shows the description and the changes as Markdown, not as raw text (#250)", async () => {
+  it("shows the description and the changes as Markdown, in German when the package brings it", async () => {
     render(<Area texts={createTexts("de")} id="weather" fetcher={demoPackagesFetcher()} />);
     await screen.findByRole("heading", { name: "Wettervorhersage" });
     await click("Katalog abrufen");
     await click("Beschreibung und Änderungen");
-    expect(screen.getByRole("heading", { level: 4, name: "Setting up" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 4, name: "Einrichten" })).toBeTruthy();
     expect(screen.getByRole("table")).toBeTruthy();
-    expect(screen.getByText("today and tomorrow").tagName).toBe("STRONG");
+    expect(screen.getByText("heute und morgen").tagName).toBe("STRONG");
     expect(screen.getByRole("heading", { level: 3, name: "Änderungen" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 4, name: "1.3.0" })).toBeTruthy();
-    expect(screen.queryByText("Changelog")).toBeNull();
+    expect(screen.getByText("Frostwarnung für den Garten.")).toBeTruthy();
+    expect(screen.queryByText("Setting up")).toBeNull();
     expect(screen.queryByText(/\*\*|^# /u)).toBeNull();
+  });
+
+  it("shows the English description where the interface is English", async () => {
+    render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher()} />);
+    await screen.findByRole("heading", { name: "Weather forecast" });
+    await click("Fetch catalogue");
+    await click("Description and changes");
+    expect(screen.getByRole("heading", { level: 4, name: "Setting up" })).toBeTruthy();
+    expect(screen.queryByText("Einrichten")).toBeNull();
   });
 
   it("shows no Test tab for a package without code.test", async () => {

@@ -14,6 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   readCatalogue,
+  versionTexts,
   type Catalogue,
   type CataloguePackage,
   type CatalogueVersion,
@@ -292,6 +293,7 @@ function packagePage(k: Catalogue, p: CataloguePackage, o: WebsiteOptions, lang:
   const t = T[lang];
   const vv = { app: o.app };
   const cur = p.versions.find((x) => x.version === p.current) ?? p.versions[0]!;
+  const shown = versionTexts(cur, lang);
   const base = "../../";
   const dep = Object.entries(cur.dependencies).map(([id, r]) => {
     const d = k.packages.find((x) => x.id === id);
@@ -334,8 +336,8 @@ function packagePage(k: Catalogue, p: CataloguePackage, o: WebsiteOptions, lang:
             .join("\n")}${cur.samples ? `<p>${e(t.samples)}: ${cur.samples}</p>` : ""}</section>`
         : ""
     }
-    ${cur.readme ? `<section class="text"><h2>${e(t.readme)}</h2>${markdown(cur.readme, 2)}</section>` : ""}
-    ${cur.changelog ? `<section class="text"><h2>${e(t.changelog)}</h2>${markdown(cur.changelog, 2)}</section>` : ""}
+    ${shown.readme ? `<section class="text"><h2>${e(t.readme)}</h2>${markdown(shown.readme, 2)}</section>` : ""}
+    ${shown.changelog ? `<section class="text"><h2>${e(t.changelog)}</h2>${markdown(shown.changelog, 2)}</section>` : ""}
     <section><h2>${e(t.versions)}</h2>
       <table><thead><tr><th>${e(t.version)}</th><th>${e(t.published)}</th><th>${e(fill(t.needs, vv))}</th><th>${e(t.archive)}</th><th>${e(t.checksum)}</th></tr></thead>
       <tbody>${p.versions
