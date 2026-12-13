@@ -88,6 +88,7 @@ import { SHOWCASE_TEXTS } from "./texts.js";
 import { showcaseAsk, showcaseManual } from "./assistant.js";
 import { RoomList, RoomPage } from "./Rooms.js";
 import { Home } from "./Home.js";
+import { InstanceList, InstancePage } from "./instances/InstancesMockup.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
 import type { Router } from "./router.js";
@@ -412,6 +413,20 @@ export function App({
                 packageHref={(system) => href("packages", system)}
               />
             </Sample>
+          ),
+        };
+      case "instances":
+        return {
+          list: <InstanceList texts={texts} {...cur} hrefOf={(e) => href("instances", e)} />,
+          page: (
+            <InstancePage
+              texts={texts}
+              narrow={narrow}
+              {...(entry === undefined ? {} : { entry })}
+              packageHref={href("packages", "wallbox")}
+              hrefOf={(e) => href("instances", e)}
+              go={(to) => router.go(to)}
+            />
           ),
         };
       case "backup":

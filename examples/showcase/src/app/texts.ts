@@ -138,6 +138,8 @@ const en = {
 
   "workbench.area.rules.name": "Rules (mockup)",
   "workbench.area.rules.when": "which connected app may read where, from rules, with a test run",
+  "workbench.area.instances.name": "Package instances (mockup)",
+  "workbench.area.instances.when": "one package, several devices, each with its own settings",
 
   "showcase.rules.title": "Rights from rules",
   "showcase.rules.lead": "Which connected app may read where.",
@@ -350,6 +352,8 @@ const de: Record<keyof typeof en, string> = {
 
   "workbench.area.rules.name": "Regeln (Mockup)",
   "workbench.area.rules.when": "welche verbundene App wo lesen darf, aus Regeln, mit Testlauf",
+  "workbench.area.instances.name": "Paket-Instanzen (Mockup)",
+  "workbench.area.instances.when": "ein Paket, mehrere Geräte, jedes mit eigenen Einstellungen",
 
   "showcase.rules.title": "Rechte aus Regeln",
   "showcase.rules.lead": "Welche verbundene App wo lesen darf.",

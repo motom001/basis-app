@@ -13,11 +13,13 @@ import type { OAuthAccess, OAuthServer } from "../oauth/server.js";
 import { CONFIRM_MS, type Confirmations } from "../rights/confirm.js";
 import type { Rights } from "../rights/rights.js";
 import {
+  instancePath,
   type McpTool,
   type McpToolContext,
   type McpToolResult,
   mcpNameOf,
   type McpTools,
+  type ObjectSchema,
 } from "./tools.js";
 
 /**
@@ -75,6 +77,33 @@ const textResult = (text: string, isError = false): CallToolResult => ({
 
 const NO_INPUT = { type: "object", properties: {} } as const;
 
+/**
+ * The input schema as one connection sees it: for a tool with instances (ADR 0004), `instance` names only the
+ * usable ones and is required only when there is a choice.
+ */
+function withUsableInstances(
+  tool: McpTool,
+  open: ReadonlyArray<{ id: string; name: string }>,
+): ObjectSchema {
+  const schema: ObjectSchema = tool.inputSchema ?? { ...NO_INPUT };
+  if (!tool.instances?.length) return schema;
+  const required = (schema.required ?? []).filter((r) => r !== "instance");
+  return {
+    ...schema,
+    properties: {
+      ...schema.properties,
+      instance: {
+        type: "string",
+        enum: open.map((i) => i.id),
+        description: `Which one: ${open.map((i) => `${i.id} (${i.name})`).join(", ")}.`,
+      },
+    },
+    ...(open.length > 1 || required.length
+      ? { required: open.length > 1 ? [...required, "instance"] : required }
+      : {}),
+  };
+}
+
 export function mcpRoutes(options: McpRoutesOptions): Handler {
   const { oauth, rights, confirmations, log, tools } = options;
   const path = options.path ?? "/mcp";
@@ -99,16 +128,28 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
     const through = { scopes: access.scopes, connection: access.grant.id };
     const context: McpToolContext = { actor: access.actor, scopes: access.scopes };
 
+    /** The instances of a tool this connection may use, with the decision for each; `[]`: none. */
+    const usable = async (tool: McpTool) => {
+      const out: Array<{ id: string; name: string; decision: "allow" | "confirm" }> = [];
+      for (const i of tool.instances?.length ? tool.instances : [{ id: "", name: "" }]) {
+        const decision = await rights.authorize({
+          account: access.account,
+          tool: i.id ? instancePath(tool.name, i.id) : tool.name,
+          through,
+        });
+        if (decision !== "deny") out.push({ ...i, decision });
+      }
+      return out;
+    };
+
     server.setRequestHandler("tools/list", async () => {
       const listed: Tool[] = [];
       for (const tool of tools.list()) {
-        const decision = await rights.authorize({
-          account: access.account,
-          tool: tool.name,
-          through,
-        });
-        if (decision === "deny") continue;
-        const schema = tool.inputSchema ?? NO_INPUT;
+        // A tool of a package with several instances (ADR 0004) is listed with the instances it may use.
+        const open = await usable(tool);
+        if (!open.length) continue;
+        const decision = open.some((o) => o.decision === "confirm") ? "confirm" : "allow";
+        const schema = withUsableInstances(tool, open);
         const inputSchema =
           decision === "confirm"
             ? {
@@ -137,6 +178,18 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
       const tool = tools.byMcp(request.params.name);
       if (!tool) return textResult(say.unknown, true);
       const given = { ...request.params.arguments } as Record<string, unknown>;
+      // The rights path of the call: per instance for a package with several (ADR 0004). Without a named
+      // instance, the only one the connection may use is taken.
+      let rightsName = tool.name;
+      if (tool.instances?.length) {
+        if (typeof given.instance !== "string") {
+          const open = await usable(tool);
+          if (open.length === 1) given.instance = open[0]!.id;
+        }
+        const named = tool.instances.find((i) => i.id === given.instance);
+        if (!named) return textResult(say.input("instance"), true);
+        rightsName = instancePath(tool.name, named.id);
+      }
       let token: string | null = null;
       if (tool.kind === "write" && "confirmation" in given) {
         token = typeof given.confirmation === "string" ? given.confirmation : null;
@@ -148,7 +201,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
       try {
         const result = await confirmations.run<string, McpToolResult>({
           actor: access.actor,
-          tool: tool.name,
+          tool: rightsName,
           through,
           args: given,
           token,
@@ -174,7 +227,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           via: access.actor.via,
           viaId: access.actor.viaId,
           action: "tool.call",
-          target: tool.name,
+          target: rightsName,
           result: "failed",
           details: { ...summary, error: error instanceof Error ? error.name : "error" },
         });
