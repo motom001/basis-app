@@ -13,6 +13,7 @@ name: Image
 #         packages: write
 #
 # Pull requests: builds the image (amd64) once they are ready or carry the label "preview", pushes nothing.
+# Before anything is pushed, the amd64 image is started once and must become healthy (input start-check).
 # Default branch and by hand: builds amd64 and arm64 and pushes ghcr.io/<owner>/<image> with the tags "next" and
 # "sha-<commit>". Free: public repository, GITHUB_TOKEN, no extra secrets.
 # Build arguments for the app (#245): APP_VERSION (the next patch of the version in `version-file` plus
@@ -37,6 +38,16 @@ on:
         description: The package.json whose version the image carries (APP_VERSION).
         type: string
         default: package.json
+      start-check:
+        description: >-
+          Start the built image (amd64) before anything is pushed and wait until it is healthy (its HEALTHCHECK)
+          or, without one, still running after 20 s. Logs of a failed start are printed.
+        type: boolean
+        default: true
+      start-env:
+        description: Extra environment for the start check, one NAME=value per line (made-up values only).
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -93,6 +104,46 @@ jobs:
             echo "index:org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
+      # The image as it will be pushed, for amd64, loaded into the runner and started once (#269): a published
+      # image that cannot start is caught here, not by the people who pull it.
+      - name: Build for the start check
+        if: inputs.start-check
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ inputs.file }}
+          build-args: |
+            APP_VERSION=${{ steps.version.outputs.version }}
+            APP_COMMIT=${{ github.sha }}
+            APP_BUILT=${{ steps.version.outputs.built }}
+          platforms: linux/amd64
+          load: true
+          tags: start-check:local
+          cache-from: type=gha
+      - name: Start check
+        if: inputs.start-check
+        env:
+          START_ENV: ${{ inputs.start-env }}
+        run: |
+          args=()
+          while IFS= read -r line; do [ -n "$line" ] && args+=(-e "$line"); done <<< "$START_ENV"
+          docker run -d --name start-check "${args[@]}" start-check:local >/dev/null
+          health=$(docker inspect --format '{{if .State.Health}}yes{{end}}' start-check)
+          ok=""
+          for i in $(seq 1 45); do
+            sleep 2
+            running=$(docker inspect --format '{{.State.Running}}' start-check)
+            if [ "$running" != "true" ]; then break; fi
+            if [ -n "$health" ]; then
+              status=$(docker inspect --format '{{.State.Health.Status}}' start-check)
+              if [ "$status" = "healthy" ]; then ok=1; break; fi
+              if [ "$status" = "unhealthy" ]; then break; fi
+            elif [ "$i" -ge 10 ]; then ok=1; break; fi
+          done
+          docker logs start-check 2>&1 | tail -n 60
+          docker rm -f start-check >/dev/null
+          if [ -z "$ok" ]; then echo "::error::The image does not start (see its log above)."; exit 1; fi
+          echo "The image starts."
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
