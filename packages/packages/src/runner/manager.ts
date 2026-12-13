@@ -31,6 +31,34 @@ export interface HistoryLine {
   text: string;
   level?: number;
   ok?: boolean;
+  /** A call: event or action, and its name. */
+  call?: "event" | "action";
+  name?: string;
+  ms?: number;
+  memoryMB?: number;
+  /** A call that ended because it reached a limit of the runner. */
+  limit?: "time" | "memory";
+  /** A failed call: why. */
+  error?: string;
+  /** What the call was about, from `item` of the event's or action's data (an id, never content). */
+  item?: string;
+}
+
+/** How much a package ran in a period (#177). */
+export interface PackageUsage {
+  days: number;
+  calls: number;
+  perDay: number;
+  failures: number;
+  /** Mean and longest duration of a call in ms, null without calls. */
+  msMean: number | null;
+  msMax: number | null;
+  memoryMaxMB: number | null;
+  limitTime: number;
+  limitMemory: number;
+  /** The same for all packages, not changeable per package. */
+  limits: Limits & { parallel: number };
+  events: { delivered: number; open: number };
 }
 
 export interface PackageState {
@@ -53,6 +81,8 @@ export interface RunnerOptions {
   store: Store;
   logger: Logger;
   limits?: Partial<Limits>;
+  /** Days a line of history is kept (#177), default 30. */
+  keepDays?: number;
   /** Calls at once over all packages. */
   parallel?: number;
   /** For tests. */
@@ -60,8 +90,12 @@ export interface RunnerOptions {
   now?: () => string;
 }
 
-/** Lines of history kept per package. */
-export const HISTORY_LINES = 200;
+/** Lines of history kept per package at most, besides `keepDays`. */
+export const HISTORY_LINES = 2000;
+/** Days a line of history is kept unless the app says otherwise. */
+export const HISTORY_DAYS = 30;
+/** Store key of a package's history, so it survives a restart. */
+export const historyKey = (packageId: string) => `packages.history.${packageId}`;
 
 interface Loaded {
   pkg: RunnablePackage;
@@ -73,6 +107,8 @@ interface Loaded {
   failures: number;
   lastCall: string | null;
   history: HistoryLine[];
+  /** Calls waiting for a free slot. */
+  open: number;
 }
 
 export interface CallInput {
@@ -88,6 +124,7 @@ export class PackageRunner {
   private readonly waiting: Array<() => void> = [];
   readonly limits: Limits;
   private readonly parallel: number;
+  private saving: Promise<void> = Promise.resolve();
 
   constructor(private readonly o: RunnerOptions) {
     this.limits = { ...DEFAULT_LIMITS, ...o.limits };
@@ -100,7 +137,33 @@ export class PackageRunner {
 
   private note(l: Loaded, line: Omit<HistoryLine, "at">) {
     l.history.push({ at: this.now(), ...line });
+    this.trim(l);
+    this.save(l);
+  }
+
+  /** Drops lines older than `keepDays` and beyond `HISTORY_LINES`. */
+  private trim(l: Loaded) {
+    const days = this.o.keepDays ?? HISTORY_DAYS;
+    const oldest = new Date(Date.parse(this.now()) - days * 86_400_000).toISOString();
+    const first = l.history.findIndex((h) => h.at >= oldest);
+    if (first !== 0) l.history.splice(0, first < 0 ? l.history.length : first);
     if (l.history.length > HISTORY_LINES) l.history.splice(0, l.history.length - HISTORY_LINES);
+  }
+
+  /** Writes the history in order; a failing store is logged, never thrown into a call. */
+  private save(l: Loaded) {
+    const id = l.pkg.id;
+    const lines = [...l.history];
+    this.saving = this.saving
+      .then(() => this.o.store.set(historyKey(id), lines))
+      .catch((e: unknown) => {
+        this.o.logger.warn("Package history not saved", { package: id, error: String(e) });
+      });
+  }
+
+  /** Waits until the history is written (for tests and a clean stop). */
+  flush(): Promise<void> {
+    return this.saving;
   }
 
   /**
@@ -135,7 +198,9 @@ export class PackageRunner {
           module = null;
         }
       }
-      this.packages.set(pkg.id, {
+      const history =
+        before?.history ?? (await this.o.store.get<HistoryLine[]>(historyKey(pkg.id))) ?? [];
+      const loaded: Loaded = {
         pkg,
         module,
         check,
@@ -144,16 +209,47 @@ export class PackageRunner {
         calls: before?.calls ?? 0,
         failures: before?.failures ?? 0,
         lastCall: before?.lastCall ?? null,
-        history: before?.history ?? [],
-      });
+        history: Array.isArray(history) ? history : [],
+        open: before?.open ?? 0,
+      };
+      this.trim(loaded);
+      this.packages.set(pkg.id, loaded);
     }
     return this.states();
   }
 
-  /** Unloads a package (it was removed); its service account goes with it. */
+  /** Unloads a package (it was removed); its service account and its history go with it. */
   async unload(id: string): Promise<void> {
     this.packages.delete(id);
     await this.o.accounts.remove(id);
+    await this.saving;
+    await this.o.store.set(historyKey(id), []);
+  }
+
+  /** How much a package ran in the last `days` days (#177), from its history. */
+  usage(id: string, days = 7): PackageUsage | null {
+    const l = this.packages.get(id);
+    if (!l) return null;
+    const from = new Date(Date.parse(this.now()) - days * 86_400_000).toISOString();
+    const calls = l.history.filter((h) => h.kind === "call" && h.at >= from);
+    const ms = calls.map((c) => c.ms ?? 0);
+    const memory = calls.map((c) => c.memoryMB ?? 0);
+    return {
+      days,
+      calls: calls.length,
+      perDay: Math.round((calls.length / days) * 10) / 10,
+      failures: calls.filter((c) => c.ok === false).length,
+      msMean: ms.length ? Math.round(ms.reduce((a, b) => a + b, 0) / ms.length) : null,
+      msMax: ms.length ? Math.max(...ms) : null,
+      memoryMaxMB: memory.length ? Math.max(...memory) : null,
+      limitTime: calls.filter((c) => c.limit === "time").length,
+      limitMemory: calls.filter((c) => c.limit === "memory").length,
+      limits: { ...this.limits, parallel: this.parallel },
+      events: {
+        delivered: calls.filter((c) => c.call === "event" && c.ok !== false).length,
+        open: l.open,
+      },
+    };
   }
 
   states(): PackageState[] {
@@ -223,7 +319,9 @@ export class PackageRunner {
       return this.failed(l?.error ?? `package ${id} is not loaded`);
     if (await this.o.accounts.paused(id))
       return this.failed(`the service account of ${id} is paused`);
+    l.open++;
     const free = await this.slot();
+    l.open--;
     const host = await packageHost({
       pkg: { id, name: l.pkg.name },
       account: l.account,
@@ -247,9 +345,24 @@ export class PackageRunner {
       l.calls++;
       l.lastCall = this.now();
       if (!r.ok) l.failures++;
+      const about = aboutOf(input.json);
+      const limit = r.ok
+        ? undefined
+        : r.error?.startsWith("time limit")
+          ? ("time" as const)
+          : r.error?.startsWith("memory limit")
+            ? ("memory" as const)
+            : undefined;
       this.note(l, {
         kind: "call",
         ok: r.ok,
+        call: input.kind,
+        ...(about.name ? { name: about.name } : {}),
+        ms: r.ms,
+        memoryMB: r.memoryMB,
+        ...(limit ? { limit } : {}),
+        ...(r.ok ? {} : { error: r.error ?? `rc ${r.rc}` }),
+        ...(about.item ? { item: about.item } : {}),
         text: `${input.kind} ${r.ok ? "ok" : `failed: ${r.error ?? `rc ${r.rc}`}`} in ${r.ms} ms`,
       });
       this.o.logger[r.ok ? "debug" : "warn"]("Package call", {
@@ -265,5 +378,18 @@ export class PackageRunner {
       host.close();
       free();
     }
+  }
+}
+
+/** Name and item of a call from its JSON; only short ids, never content. */
+function aboutOf(json: string): { name?: string; item?: string } {
+  try {
+    const x = JSON.parse(json) as Record<string, unknown>;
+    const name =
+      typeof x.event === "string" ? x.event : typeof x.action === "string" ? x.action : "";
+    const item = typeof x.item === "string" && x.item.length <= 100 ? x.item : "";
+    return { ...(name ? { name } : {}), ...(item ? { item } : {}) };
+  } catch {
+    return {};
   }
 }
