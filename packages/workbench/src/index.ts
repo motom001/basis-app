@@ -197,6 +197,16 @@ export {
   type SlowQuery,
 } from "./health/health.js";
 export { ServicesPage, type ServicesPageProps } from "./services/ServicesPage.js";
+// AI assistants: connect them and see, disconnect the approved ones (#280)
+export {
+  AiAssistantsPage,
+  onlyLocal,
+  serverName as aiServerName,
+  type AiAssistantsPageProps,
+  type AiAssistantsAnswer,
+  type ApprovedAiAssistant,
+  type AiSystem,
+} from "./ai-assistants/AiAssistantsPage.js";
 export {
   figures,
   percentile,

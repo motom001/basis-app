@@ -34,6 +34,7 @@ import {
   DEMO_RIGHTS,
   demoReadRules,
   DEMO_SERVICES,
+  demoAiAssistants,
   demoPackagesFetcher,
   demoUsersHandler,
 } from "@basis-app/workbench/demo";
@@ -163,6 +164,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     clock: () => clock().getTime(),
   });
   type Rules = NonNullable<RightsAnswer["rules"]>;
+  let aiAssistants = demoAiAssistants();
   let readRules: Rules | null = null;
   const german = async (request: Request) => (await workbench.language(request)).startsWith("de");
   const demoPackages = demoPackagesFetcher();
@@ -268,6 +270,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/workbench/health*", "health"),
       rule("*", "/api/workbench/services*", "services"),
       rule("*", "/api/rights*", "rights"),
+      rule("*", "/api/assistants*", "ai-assistants"),
       ...backup.rules,
     ],
     languages: { texts: SHOWCASE_TEXTS.de },
@@ -306,6 +309,17 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     if (path === "/api/workbench/health")
       return json({ ...DEMO_HEALTH, at: clock().toISOString() });
     if (path === "/api/workbench/services") return json(DEMO_SERVICES);
+    // Made-up AI assistants (#280): disconnecting one is kept until the page is loaded again.
+    if (path === "/api/assistants")
+      return json({ ...aiAssistants, mcp: `${new URL(request.url).origin}/mcp` });
+    if (path.startsWith("/api/assistants/") && request.method === "DELETE") {
+      const id = decodeURIComponent(path.slice("/api/assistants/".length));
+      aiAssistants = {
+        ...aiAssistants,
+        assistants: aiAssistants.assistants.filter((a) => a.id !== id),
+      };
+      return new Response(null, { status: 204 });
+    }
     // Made-up rights; a change is accepted but not kept (there is no server behind the showcase).
     if (path === "/api/rights")
       return request.method === "PUT"

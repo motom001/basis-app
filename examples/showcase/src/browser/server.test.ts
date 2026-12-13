@@ -61,6 +61,7 @@ describe("showcase server in the browser", () => {
       "/api/workbench/versions",
       "/api/workbench/health",
       "/api/workbench/services",
+      "/api/assistants",
       "/api/status",
     ])
       expect([path, (await call(path)).status]).toEqual([path, 200]);

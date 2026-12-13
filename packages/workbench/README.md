@@ -304,6 +304,22 @@ In the browser `<ServicesPage texts={texts} />` (with `package` for a package's 
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | ![External services](../../docs/screenshots/workbench/services-de.png) | ![External services on the phone](../../docs/screenshots/workbench/services-phone-en.png) |
 
+## AI assistants (#280)
+
+An area to connect an AI assistant without a manual and to see which ones may act now. On top the one address an AI assistant needs (the MCP endpoint), to copy, with a warning when it only works inside the home network; below a guide per AI system (Claude in the browser and the apps, Claude Code, other AI assistants that speak MCP with OAuth); then every approved AI assistant of every person, with the person, when it was approved and last used, and "Disconnect". What each one may do stays in the rights matrix.
+
+```ts
+import { assistantsRoutes } from "@basis-app/server";
+
+const assistants = assistantsRoutes({ oauth, store, authenticate }); // GET /api/assistants, DELETE /api/assistants/:id, admins only
+```
+
+In the browser `<AiAssistantsPage texts={texts} app="CustosHome" rightsHref="/workbench/rights" />` and `@basis-app/workbench/ai-assistants.css`; `demoAiAssistants()` in `@basis-app/workbench/demo` answers with made-up data.
+
+| Desktop                                                                 | Phone                                                                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| ![AI assistants](../../docs/screenshots/workbench/ai-assistants-de.png) | ![AI assistants on the phone](../../docs/screenshots/workbench/ai-assistants-phone-en.png) |
+
 ## Versions, updates and components (#67)
 
 Version, build date, commit and image digests with a copyable summary for support (versions only, never passwords or keys); "Check for newer versions" only on button press (the app's releases on GitHub, Node.js and the base image on endoflife.date, libraries on npm); the components of the build (SBOM) with the changes against the previous version, licence changes first, and the list as CSV; installed packages.

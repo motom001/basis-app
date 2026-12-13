@@ -1,6 +1,7 @@
 import { backupEn } from "../backup/texts.js";
 import { healthEn } from "../health/texts.js";
 import { servicesEn } from "../services/texts.js";
+import { aiAssistantsEn } from "../ai-assistants/texts.js";
 import { versionsEn } from "../versions/texts.js";
 import { packagesEn } from "../packages/texts.js";
 import { accountEn } from "../account/texts.js";
@@ -315,6 +316,7 @@ export const en = {
   "workbench.languages.mine.saved": "Saved. Reload the page to see everything in this language.",
   ...healthEn,
   ...servicesEn,
+  ...aiAssistantsEn,
   ...versionsEn,
   ...packagesEn,
   ...accountEn,
