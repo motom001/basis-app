@@ -292,8 +292,12 @@ describe("sign-in, consent and connected apps pages", () => {
     now += 11 * 60_000;
     const consentUrl = new URL((await get(`/oauth/authorize?${q}`))!.headers.get("location")!);
     const id = consentUrl.searchParams.get("request")!;
-    const consentPath = `/oauth/consent?request=${id}`;
+    const consentPath = `/oauth/consent?request=${id}&resume=1`;
     const allow = { request: id, decision: "allow", scope: ["mcp:read", "mcp:write"] };
+    // Writing is not ticked from the start (#285).
+    const shown = await (await get(`/oauth/consent?request=${id}`, cookie))!.text();
+    expect(shown).toMatch(/value="mcp:read"\s*checked/u);
+    expect(shown).not.toMatch(/value="mcp:write"\s*checked/u);
     const refused = (await post("/oauth/consent", allow, cookie))!;
     expect(refused.status).toBe(303);
     expect(refused.headers.get("location")).toBe(
@@ -311,8 +315,12 @@ describe("sign-in, consent and connected apps pages", () => {
       cookie,
     ))!;
     expect(ok.headers.get("location")).toBe(consentPath);
-    const answer = (await post("/oauth/consent", allow, cookie))!;
-    expect(new URL(answer.headers.get("location")!).searchParams.get("code")).toMatch(/^bas_c_/u);
+    // Back from the fresh sign-in, the answer completes without a second click (#285), once.
+    const answer = (await get(consentPath, cookie))!;
+    expect(answer.status).toBe(303);
+    const back = new URL(answer.headers.get("location")!);
+    expect(back.searchParams.get("code")).toMatch(/^bas_c_/u);
+    expect((await get(consentPath, cookie))!.status).toBe(410);
   });
 
   it("says when a consent request is gone, and signs out", async () => {
