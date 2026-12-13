@@ -96,11 +96,11 @@ export const readRulesEn = {
 export const readRulesDe: Record<keyof typeof readRulesEn, string> = {
   "workbench.area.read-rules.name": "Leseregeln",
   "workbench.area.read-rules.when":
-    "welcher verbundene Assistent welches Paket lesen darf, mit Testlauf",
+    "welcher zugelassene Assistent welches Paket lesen darf, mit Testlauf",
   "workbench.area.read-rules.also": "Regeln|Testlauf|Apps",
   "workbench.read-rules.title": "Leseregeln",
   "workbench.read-rules.lead":
-    "Welcher verbundene Assistent wo lesen darf. Ohne R sieht ein Assistent ein Werkzeug nicht einmal.",
+    "Welcher zugelassene Assistent wo lesen darf. Ohne R sieht ein Assistent ein Werkzeug nicht einmal.",
   "workbench.read-rules.loading": "Die Regeln werden geladen …",
   "workbench.read-rules.failed": "Die Regeln konnten nicht geladen werden.",
   "workbench.read-rules.empty": "Noch kein Paket hat Werkzeuge.",
@@ -121,7 +121,7 @@ export const readRulesDe: Record<keyof typeof readRulesEn, string> = {
   "workbench.read-rules.new-app": "Neuer Assistent",
   "workbench.read-rules.new-app.note": "noch nicht verbunden",
   "workbench.read-rules.no-apps":
-    "Noch ist kein Assistent verbunden; die Spalte „Neuer Assistent“ zeigt, was einer bekäme.",
+    "Noch ist kein Assistent zugelassen; die Spalte „Neuer Assistent“ zeigt, was einer bekäme.",
   "workbench.read-rules.system": "Regeln für",
   "workbench.read-rules.ungated":
     "Dieses Paket hat keine Regeln: Jeder Assistent darf es lesen, die Stufen entscheiden, was er ändern darf.",

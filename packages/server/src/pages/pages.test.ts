@@ -246,7 +246,7 @@ describe("sign-in, consent and connected apps pages", () => {
     expect(tokens.scope).toBe("mcp:read");
 
     const apps = await (await get("/account/apps", cookie))!.text();
-    expect(apps).toContain("Verbundene Assistenten");
+    expect(apps).toContain("Zugelassene Assistenten");
     expect(apps).toContain("Claude");
     const grantId = /name="id"\s+value="([^"]+)"/u.exec(apps)![1]!;
     const after = await (await post("/account/apps", { id: grantId }, cookie))!.text();

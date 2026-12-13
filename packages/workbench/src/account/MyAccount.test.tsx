@@ -117,7 +117,7 @@ describe("my account", () => {
       />,
     );
     expect(
-      await screen.findByText(/1 aktiver API-Schlüssel und 1 verbundener Assistent dürfen/u),
+      await screen.findByText(/1 aktiver API-Schlüssel und 1 zugelassener Assistent dürfen/u),
     ).toBeTruthy();
     expect(await screen.findByText("Laptop")).toBeTruthy();
     expect(screen.getByText("synchronisiert")).toBeTruthy();
@@ -132,7 +132,7 @@ describe("my account", () => {
     await click("Safari auf iOS abmelden");
     expect(calls).toContain("DELETE /api/account/sessions/s2");
     await click("Zu den Schnittstellen");
-    expect(screen.getByRole("heading", { name: "Verbundene Assistenten" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Zugelassene Assistenten" })).toBeTruthy();
   });
 
   it("lists connected apps and keys, and leads to a fresh sign-in before making a key", async () => {

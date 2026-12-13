@@ -147,20 +147,20 @@ const de: Record<TextKey, string> = {
   "fresh.provider-only": "Dieses Konto meldet sich über seinen Anbieter an. Bitte bestätige dort.",
   "fresh.none":
     "Dieses Konto kann hier nicht bestätigen. Bitte frag einen Admin nach einem Passwort-Link.",
-  "consent.title": "App verbinden",
+  "consent.title": "Assistent zulassen",
   "consent.lead": "{app} möchte {site} in deinem Namen nutzen, angemeldet als {name}.",
   "consent.host": "Deine Antwort geht zurück an {host}.",
   "consent.loopback": "Deine Antwort geht zurück an ein Programm auf diesem Computer.",
   "consent.fixed": "Diesen Assistenten hat ein Admin eingerichtet.",
   "consent.registered":
-    "Dieser Assistent hat sich selbst angemeldet. Verbinde ihn nur, wenn du das gerade begonnen hast.",
+    "Dieser Assistent hat sich selbst angemeldet. Lass ihn nur zu, wenn du das gerade begonnen hast.",
   "consent.scopes": "Der Assistent darf",
   "consent.none": "Dein Konto darf diesem Assistenten keine Berechtigung geben.",
   "consent.allow": "Erlauben",
   "consent.deny": "Nicht erlauben",
   "consent.gone":
     "Diese Anfrage ist nicht mehr offen. Bitte starte die Verbindung im Assistenten neu.",
-  "apps.title": "Verbundene Assistenten",
+  "apps.title": "Zugelassene Assistenten",
   "apps.lead":
     "Diese Assistenten können {site} in deinem Namen nutzen. Trennst du einen, hört er sofort auf.",
   "apps.none": "Keine App ist verbunden.",

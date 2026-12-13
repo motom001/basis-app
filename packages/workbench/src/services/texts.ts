@@ -87,7 +87,7 @@ export const servicesDe: Record<keyof typeof servicesEn, string> = {
   "workbench.services.column.purpose": "Funktion",
   "workbench.services.column.duration": "Dauer",
   "workbench.services.column.result": "Ergebnis",
-  "workbench.services.column.account": "Konto",
+  "workbench.services.column.account": "Benutzerkonto",
   "workbench.services.app": "App",
   "workbench.services.background": "Hintergrund",
   "workbench.services.out-in": "{sent} / {received}",

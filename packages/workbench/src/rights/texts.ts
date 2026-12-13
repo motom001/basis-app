@@ -55,7 +55,7 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.area.rights.when": "wer was mit welchem Paket darf, je Assistent und Person",
   "workbench.rights.title": "Berechtigungen",
   "workbench.rights.lead":
-    "Wer was mit welchem Paket darf. Spalten sind die verbundenen Assistenten, die Rollen und auf Wunsch die Personen; Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen. Eine Stufe an einem Paket gilt für alles darunter, solange eine Zeile keine eigene setzt.",
+    "Wer was mit welchem Paket darf. Spalten sind die zugelassenen Assistenten, die Rollen und auf Wunsch die Personen; Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen. Eine Stufe an einem Paket gilt für alles darunter, solange eine Zeile keine eigene setzt.",
   "workbench.rights.loading": "Berechtigungen werden geladen …",
   "workbench.rights.failed": "Die Berechtigungen konnten nicht geladen werden.",
   "workbench.rights.empty": "Noch ist kein Werkzeug angemeldet. Werkzeuge kommen mit den Paketen.",
@@ -79,7 +79,7 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.clear": "Erben (zurücksetzen)",
   "workbench.rights.column.connection-default": "Neue Assistenten",
   "workbench.rights.column.connection-default.help":
-    "Was ein Assistent gleich nach dem Verbinden darf, bis du seine eigene Spalte setzt.",
+    "Was ein Assistent gleich nach dem Zulassen darf, bis du seine eigene Spalte setzt.",
   "workbench.rights.column.role.person": "Rolle: Person",
   "workbench.rights.column.role.admin": "Rolle: Admin",
   "workbench.rights.column.role": "Rolle: {role}",
@@ -90,7 +90,7 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.kind.read": "liest",
   "workbench.rights.kind.write": "ändert",
   "workbench.rights.cap":
-    "Ein Assistent bekommt nie mehr als die Person, für die er handelt, und nie mehr, als die Person beim Verbinden zugestimmt hat.",
+    "Ein Assistent bekommt nie mehr als die Person, für die er handelt, und nie mehr, als die Person beim Zulassen zugestimmt hat.",
   "workbench.rights.saved": "Die Berechtigungen sind gespeichert.",
   "workbench.rights.save-failed": "Die Berechtigungen konnten nicht gespeichert werden.",
   "workbench.rights.not-fresh":

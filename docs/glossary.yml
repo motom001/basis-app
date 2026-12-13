@@ -94,7 +94,7 @@ terms:
       avoid: [Audit trail (on screens)]
     de:
       term: Protokoll
-      meaning: Die Aufzeichnung, wer wann was getan hat, über die ganze App, Menschen, verbundene Assistenten und Pakete gleichermaßen. Darin lässt sich nichts ändern.
+      meaning: Die Aufzeichnung, wer wann was getan hat, über die ganze App, Menschen, zugelassene Assistenten und Pakete gleichermaßen. Darin lässt sich nichts ändern.
       avoid: [Verlauf (für die ganze App), Logbuch]
       others: [Audit-Log, Logdatei]
     plain: everyday
@@ -258,7 +258,7 @@ terms:
       meaning: An AI such as Claude that works with the app on someone's behalf, through a connected app.
     de:
       term: Assistent
-      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, als verbundener Assistent.
+      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, als zugelassener Assistent.
       avoid: [Bot, Agent (in der Oberfläche)]
       others: [KI, Agent, Claude]
     plain: everyday
@@ -273,16 +273,13 @@ terms:
       avoid: [Client, OAuth client (on screens), Connection (this is not a package connection)]
       others: [connector, integration]
     de:
-      term: Verbundener Assistent
-      meaning: Ein Assistent wie Claude, dem ein Mensch erlaubt hat, über MCP in seinem Namen zu handeln. Er bekommt höchstens, was der Mensch darf und beim Verbinden zugestimmt hat.
+      term: Zugelassener Assistent
+      meaning: Ein Assistent wie Claude, dem ein Mensch erlaubt hat, über MCP in seinem Namen zu handeln. Er bekommt höchstens, was der Mensch darf und beim Zulassen zugestimmt hat. „Trennen“ nimmt die Zulassung zurück.
       avoid:
-        [
-          Verbundene App (unklar,
-          was eine App ist),
-          Client,
-          OAuth-Client,
-          Verbindung (keine Verbindung eines Pakets),
-        ]
+        - "Verbundene App (unklar, was eine App ist)"
+        - "Verbundener Assistent (klingt wie die Verbindung eines Pakets)"
+        - Client
+        - OAuth-Client
       others: [Connector, Konnektor, verbundene App]
     plain: everyday
     meets: [sam, lea, assistant, dana]
@@ -314,7 +311,7 @@ terms:
       others: [permissions, access]
     de:
       term: Berechtigungen
-      meaning: Wer was mit welchem Paket darf, je verbundenem Assistenten, Rolle und Person. Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen; eine Stufe an einem Paket gilt für alles darunter. Einzahl „Berechtigung“.
+      meaning: Wer was mit welchem Paket darf, je zugelassenem Assistenten, Rolle und Person. Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen; eine Stufe an einem Paket gilt für alles darunter. Einzahl „Berechtigung“.
       avoid: [Rechte (wird mit rechts und links verwechselt), Zugriffskontrolle]
       others: [Rechte, Zugriff]
     plain: everyday
@@ -355,7 +352,7 @@ terms:
       meaning: A rule that decides which connected app may read which package at all, before any level is looked at.
     de:
       term: Leseregel
-      meaning: Eine Regel, die entscheidet, welcher verbundene Assistent welches Paket überhaupt lesen darf, bevor eine Stufe zählt.
+      meaning: Eine Regel, die entscheidet, welcher zugelassene Assistent welches Paket überhaupt lesen darf, bevor eine Stufe zählt.
     plain: explain
     meets: [sam, dana]
     code: [read rules]
@@ -369,10 +366,10 @@ terms:
       meaning: "What a person signs in with: name, password or passkey, second factor and role."
       avoid: [Profile, Login (for the account)]
     de:
-      term: Konto
-      meaning: "Womit sich ein Mensch anmeldet: Name, Passwort oder Passkey, zweiter Faktor und Rolle."
-      avoid: [Profil, Login (für das Konto)]
-      others: [Benutzerkonto, Zugang]
+      term: Benutzerkonto
+      meaning: "Womit sich ein Mensch anmeldet: Name, Passwort oder Passkey, zweiter Faktor und Rolle. Das Gegenstück zum Systemkonto. In Überschriften, Spalten und Knöpfen steht „Benutzerkonto“; im Satz reicht „Konto“, wenn klar ist, welches gemeint ist („dein Konto“), und der Menüpunkt bleibt kurz „Mein Konto“."
+      avoid: [Profil, Login (für das Konto), Konto (allein als Überschrift)]
+      others: [Konto, Zugang]
     plain: everyday
     meets: [sam, lea, dana]
     code: [Accounts, account]
@@ -454,5 +451,11 @@ decisions:
   - date: "2026-12-13"
     question: '"Verbundene App" left open what an app is and where it comes from.'
     answer: >-
-      German screens say "verbundener Assistent" for a program like Claude that a person connected over MCP.
+      German screens say "zugelassener Assistent" for a program like Claude that a person connected over MCP.
       "App" stays the word for the app itself (Ablago, CustosHome). English stays "Connected app".
+  - date: "2026-12-13"
+    question: '"Verbindung" (to a device) and "verbundener Assistent" sounded like the same thing; "Konto" did not pair with "Systemkonto".'
+    answer: >-
+      An assistant a person lets in is a "zugelassener Assistent" (letting it in is "zulassen", taking it back
+      "trennen"); "Verbindung" stays for devices. Headings, columns and buttons say "Benutzerkonto"; "Mein Konto"
+      and "dein Konto" in sentences stay short. English is unchanged.

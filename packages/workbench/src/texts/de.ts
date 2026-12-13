@@ -19,7 +19,7 @@ import { timingDe } from "../timing/texts.js";
 export const de: Record<keyof typeof en, string> = {
   "workbench.name": "Werkbank",
   "workbench.group.build": "Aufbauen",
-  "workbench.group.accounts": "Konten und Sicherheit",
+  "workbench.group.accounts": "Benutzerkonten und Sicherheit",
   "workbench.group.data": "Daten sichern",
   "workbench.group.settings": "Einstellungen",
   "workbench.group.maintenance": "Wartung und Fehlersuche",
