@@ -50,6 +50,29 @@ An app needs nothing for this: `node-ci.yml` runs the check. Inputs: `license-ch
 
 Locally: `node scripts/licenses.mjs` (in an app: `node ../basis-app/scripts/licenses.mjs`).
 
+## Bundled code
+
+Some packages copy other packages into their own files when they are built. The lockfile does not show
+those, so neither the licence check nor `npm audit` would see them. They are listed in
+`.github/license-bundled.json`, each with the carrying package and its version (`in`), and the bundled
+package, version and licence:
+
+```json
+[
+  {
+    "in": "@modelcontextprotocol/server@2.5.0",
+    "package": "ajv",
+    "version": "8.18.0",
+    "license": "MIT"
+  }
+]
+```
+
+The check treats them like any other package, and the overview lists them with "(bundled)" for the modules
+that ship their carrier. When the carrier moves to another version, the check fails until someone has looked
+at what the new version bundles and updated the list. To find out what a package bundles, look for
+`node_modules/.pnpm/<name>@<version>` or similar source paths in its `dist` files and source maps.
+
 ## Licence overview
 
 `node scripts/licenses.mjs --overview LICENSES.md` writes the overview as Markdown:
@@ -76,6 +99,7 @@ Locally: `node scripts/licenses.mjs` (in an app: `node ../basis-app/scripts/lice
 
 ## Looked at
 
-| Package             | Declared                                                | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `json-schema-typed` | 8.0.2: BSD-2-Clause (package.json and LICENSE.md agree) | Fits. Pulled in by `@modelcontextprotocol/sdk` 1.x, which only imports its TypeScript types (`import type`), so none of its code runs. It looked unclear for two reasons: npm shows BSD-3-Clause for the newest version 9.0.0, and the licence file also names the IETF Trust as holder of the JSON Schema descriptions in its comments; those are unchanged excerpts with attribution, which the IETF Trust Legal Provisions (section 3.c) allow. The 2.x packages of the MCP SDK (`@modelcontextprotocol/server`) no longer need it. |
+| Package                            | Declared                                                                           | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `json-schema-typed`                | 8.0.2: BSD-2-Clause (package.json and LICENSE.md agree)                            | Fits. It looked unclear for two reasons: npm shows BSD-3-Clause for the newest version 9.0.0, and the licence file also names the IETF Trust as holder of the JSON Schema descriptions in its comments; those are unchanged excerpts with attribution, which the IETF Trust Legal Provisions (section 3.c) allow. Only its TypeScript types are used, so none of its code runs. `@modelcontextprotocol/server` 2.x bundles these types into its own `.d.ts` files (listed as bundled); the 1.x SDK that installed it as a package is only a dev dependency now, for the test with an older client. |
+| `@modelcontextprotocol/server` 2.x | Apache-2.0, with MIT for code whose authors have not yet agreed to the relicensing | Fits. Replaced the 1.x SDK at runtime, which dropped about 90 packages (Express and its dependencies) from `@basis-app/server`. Bundles ajv, ajv-formats, @cfworker/json-schema, content-type, fast-deep-equal, json-schema-traverse (MIT), fast-uri (BSD-3-Clause) and the types of json-schema-typed; their licence texts are not in the package, the overview lists them.                                                                                                                                                                                                                       |
