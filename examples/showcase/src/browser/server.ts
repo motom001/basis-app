@@ -40,6 +40,7 @@ import type { AreaList, BackupAnswer, BackupOffsiteAnswer } from "@basis-app/wor
 import { SHOWCASE_TEXTS } from "../app/texts.js";
 import { showcaseTours } from "../app/tours.js";
 import { createRooms } from "./rooms.js";
+import { SYSTEM_PACKAGES } from "../app/rules/packages.js";
 
 /** What the build tells about itself (`vite.config.ts`). */
 export interface ShowcaseBuild {
@@ -139,7 +140,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     libraries: Object.fromEntries(
       build.components.filter((c) => c.level === 1).map((c) => [c.name, c.version]),
     ),
-    packages: async () => DEMO_INSTALLED,
+    packages: async () => [...DEMO_INSTALLED, ...SYSTEM_PACKAGES],
     components: async () => ({ current: build.components }),
     runtime: () => ({
       node: "—",
@@ -159,7 +160,18 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     actor,
     clock: () => clock().getTime(),
   });
-  const packages = demoPackagesFetcher();
+  const demoPackages = demoPackagesFetcher();
+  // Docker, Home Assistant and Omada as installed packages, so the rules mockup can link its systems.
+  const packages: typeof fetch = async (input, init) => {
+    const url = new URL(String(input), "https://demo.invalid");
+    const rest = url.pathname.replace(/^.*\/packages/u, "");
+    const own = SYSTEM_PACKAGES.find((p) => rest === `/item/${p.id}`);
+    if (own) return json({ installed: own, history: [], state: null, data: [] });
+    const answer = await demoPackages(input, init);
+    if (rest !== "" || (init?.method ?? "GET") !== "GET") return answer;
+    const body = (await answer.json()) as { installed: readonly unknown[] };
+    return json({ ...body, installed: [...body.installed, ...SYSTEM_PACKAGES] });
+  };
   // The backup routes of @basis-app/server, played from memory (#200).
   const backupRoutes = demoBackupFetcher();
   const backup = createBackupServer({
@@ -187,7 +199,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     },
     counters: {
       rooms: async () => (await rooms.list()).length,
-      packages: async () => DEMO_INSTALLED.length,
+      packages: async () => DEMO_INSTALLED.length + SYSTEM_PACKAGES.length,
       errors: () => errors.counter(),
       users: async () => {
         const answer = options.accounts
