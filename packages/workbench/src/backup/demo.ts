@@ -308,6 +308,8 @@ const SERVER_TEXTS = {
     "restore.unchanged": "unchanged",
     "restore.sourceNotInBackup": "“{source}” is not in this backup and stays unchanged.",
     "error.notFound": "This backup doesn’t exist (any more).",
+    "error.uploadName": "Please choose a backup file ending in .backup.",
+    "error.exists": "A backup with this name is already in the folder.",
     "error.freshSignIn": "Please sign in again first: this step needs a fresh sign-in.",
     "restore.keyInvalid":
       "The key entered doesn’t have the right form: 43 characters from A–Z, a–z, 0–9, - and _ (spaces don’t count).",
@@ -336,6 +338,8 @@ const SERVER_TEXTS = {
     "restore.unchanged": "unverändert",
     "restore.sourceNotInBackup": "„{source}“ ist nicht in dieser Sicherung und bleibt unverändert.",
     "error.notFound": "Diese Sicherung gibt es nicht (mehr).",
+    "error.uploadName": "Bitte eine Sicherungsdatei wählen, die auf .backup endet.",
+    "error.exists": "Eine Sicherung mit diesem Namen liegt schon im Ordner.",
     "error.freshSignIn":
       "Bitte melde dich zuerst neu an: dieser Schritt braucht eine frische Anmeldung.",
     "restore.keyInvalid":
@@ -433,7 +437,8 @@ export function demoBackupFetcher(options: DemoBackupOptions = {}): typeof fetch
         values[n] === undefined ? w : String(values[n]),
       ),
     });
-    const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+    const body =
+      typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : {};
     options.calls?.push(`${method} ${url.pathname}`);
     const notFresh = () => answer({ error: say("error.freshSignIn") }, 403);
     // The server's off-site texts carry their own keys; the demo keeps them apart with "offsite.".
@@ -585,6 +590,18 @@ export function demoBackupFetcher(options: DemoBackupOptions = {}): typeof fetch
         storage: { ...state.storage, count: list.length, backupsBytes: sum(list) },
       };
     };
+    if (method === "PUT" && parts[0] === "upload" && parts.length === 2) {
+      // A downloaded file put back (#204): only the file, no metadata until the key fits.
+      const file = parts[1] ?? "";
+      if (!file.endsWith(".backup")) return answer({ error: say("error.uploadName") }, 422);
+      const named = file.slice(0, -".backup".length);
+      if (state.list.some((x) => x.name === named))
+        return answer({ error: say("error.exists") }, 409);
+      const bytes = init?.body instanceof Blob ? init.body.size : 0;
+      const made: BackupEntry = { name: named, metadata: null, bytes, fingerprint: FINGERPRINT };
+      recount([made, ...state.list]);
+      return answer(made, 201);
+    }
     switch (route) {
       case "GET ":
         return answer(state);

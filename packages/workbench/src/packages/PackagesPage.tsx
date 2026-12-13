@@ -38,6 +38,7 @@ import {
   type PackageUsage,
   type PackageTest,
   type PackageSettings,
+  type AddressCertificate,
   type SettingValue,
   type TestResult,
   fileTypeFits,
@@ -1366,6 +1367,135 @@ const filled = (d: Draft): Record<string, SettingValue> =>
     ),
   );
 
+/**
+ * The certificate of a saved HTTPS service address (#193): shows what the device presents and lets the admin trust
+ * exactly that certificate, for devices at home with a self-signed one.
+ */
+function CertificateCheck({
+  view,
+  texts,
+  id,
+  setting,
+  saved,
+  pinned,
+  changed,
+  onSettings,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  setting: string;
+  saved: string;
+  pinned: string | null;
+  changed: boolean;
+  onSettings: (s: PackageSettings) => void;
+}) {
+  const t = texts.t;
+  const [cert, setCert] = useState<AddressCertificate | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  if (!saved.startsWith("https://")) return null;
+  const path = `/item/${encodeURIComponent(id)}/settings/certificate/${setting}`;
+  const run = async (step: () => Promise<void>) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await step();
+    } catch (e) {
+      setProblem((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const check = () =>
+    run(async () => {
+      setCert(await view.call<AddressCertificate>(path));
+    });
+  const pin = (fingerprint: string | null) =>
+    run(async () => {
+      const next = await view.call<PackageSettings>(
+        path,
+        fingerprint
+          ? { method: "PUT", body: JSON.stringify({ fingerprint }) }
+          : { method: "DELETE" },
+      );
+      onSettings(next);
+      setCert((c) =>
+        c ? { ...c, pinned: fingerprint, matches: fingerprint === c.fingerprint } : c,
+      );
+    });
+  return (
+    <div className="ba-pk-cert">
+      <small className="ba-pk__quiet">
+        {pinned ? t("workbench.packages.cert.pinned") : t("workbench.packages.cert.none")}
+      </small>
+      {changed ? (
+        <small className="ba-pk__quiet">{t("workbench.packages.cert.save-first")}</small>
+      ) : (
+        <ButtonRow>
+          <Button onClick={() => void check()} busy={busy && !cert}>
+            {t("workbench.packages.cert.check")}
+          </Button>
+          {pinned && (
+            <Button kind="danger" onClick={() => void pin(null)}>
+              {t("workbench.packages.cert.untrust")}
+            </Button>
+          )}
+        </ButtonRow>
+      )}
+      {cert && !changed && (
+        <>
+          <Facts
+            rows={[
+              {
+                label: t("workbench.packages.cert.fingerprint"),
+                value: <code className="ba-pk-cert__fp">{cert.fingerprint}</code>,
+              },
+              { label: t("workbench.packages.cert.subject"), value: cert.subject },
+              { label: t("workbench.packages.cert.issuer"), value: cert.issuer },
+              {
+                label: t("workbench.packages.cert.valid"),
+                value: t("workbench.packages.cert.valid-range", {
+                  from: date(cert.validFrom, texts.language),
+                  to: date(cert.validTo, texts.language),
+                }),
+              },
+              {
+                label: t("workbench.packages.cert.signature"),
+                value: [
+                  cert.selfSigned ? t("workbench.packages.cert.self-signed") : "",
+                  cert.trusted
+                    ? t("workbench.packages.cert.trusted")
+                    : t("workbench.packages.cert.untrusted"),
+                ]
+                  .filter(Boolean)
+                  .join(", "),
+              },
+            ]}
+          />
+          {cert.matches ? (
+            <Notice tone="good">{t("workbench.packages.cert.matches")}</Notice>
+          ) : (
+            <>
+              <Notice tone={cert.pinned ? "bad" : "info"}>
+                {cert.pinned
+                  ? t("workbench.packages.cert.changed")
+                  : t("workbench.packages.cert.compare")}
+              </Notice>
+              <ButtonRow>
+                <Button kind="primary" busy={busy} onClick={() => void pin(cert.fingerprint)}>
+                  {t("workbench.packages.cert.trust")}
+                </Button>
+              </ButtonRow>
+            </>
+          )}
+        </>
+      )}
+      {problem && <Notice tone="bad">{problem}</Notice>}
+    </div>
+  );
+}
+
 /** Settings tab (#176): a form from the package's manifest; the draft stays while switching to Test. */
 function PackageSettingsTab({
   view,
@@ -1595,6 +1725,18 @@ function PackageSettingsTab({
                 <small id={`${fid}-error`} className="ba-pk-bad">
                   {error}
                 </small>
+              )}
+              {f.type === "address" && typeof data.values[f.key] === "string" && (
+                <CertificateCheck
+                  view={view}
+                  texts={texts}
+                  id={id}
+                  setting={f.key}
+                  saved={data.values[f.key] as string}
+                  pinned={data.pins?.[f.key] ?? null}
+                  changed={value !== data.values[f.key]}
+                  onSettings={setData}
+                />
               )}
             </div>
           );

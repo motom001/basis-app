@@ -17,6 +17,7 @@ import type {
   PackageTest,
   TestResult,
   PackageSettings,
+  AddressCertificate,
   SettingField,
   SettingValue,
   HistoryLine,
@@ -28,6 +29,7 @@ import type {
 } from "@basis-app/packages";
 
 export type {
+  AddressCertificate,
   CallResult,
   Catalogue,
   CataloguePackage,

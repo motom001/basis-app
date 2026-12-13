@@ -12,6 +12,7 @@ import type {
   PackageUsage,
   TestResult,
   PackageSettings,
+  AddressCertificate,
   PackagesAnswer,
   RemovePlan,
   RunResult,
@@ -98,6 +99,15 @@ export const DEMO_INSTALLED: readonly InstalledPackage[] = [
           nameDe: "Vor Frost warnen",
           type: "yesno",
           default: true,
+        },
+        {
+          key: "station",
+          name: "Weather station at home",
+          nameDe: "Wetterstation im Haus",
+          type: "address",
+          help: "Optional: its own readings instead of the forecast.",
+          helpDe: "Optional: ihre eigenen Messwerte statt der Vorhersage.",
+          example: "https://station.example",
         },
         {
           key: "api_key",
@@ -461,10 +471,35 @@ export const DEMO_TEST_RESULT: TestResult = {
 /** The settings of the weather forecast (#176): the key is stored, so only "set" shows. */
 export const DEMO_SETTINGS: PackageSettings = {
   fields: DEMO_INSTALLED[0]?.code?.settings ?? [],
-  values: { place: "Musterstadt", unit: "c", days: 3, frost: true },
+  values: {
+    place: "Musterstadt",
+    unit: "c",
+    days: 3,
+    frost: true,
+    station: "https://station.example",
+  },
   secretsSet: ["api_key"],
   saved: at(9, 10),
   by: "demo-anna",
+  pins: {},
+};
+
+/** A made-up self-signed certificate of the demo weather station (#193). */
+export const DEMO_CERTIFICATE: AddressCertificate = {
+  address: "https://station.example",
+  fingerprint: Array.from({ length: 32 }, (_, i) =>
+    ((i * 37 + 11) % 256).toString(16).padStart(2, "0"),
+  )
+    .join(":")
+    .toUpperCase(),
+  subject: "CN=station.example",
+  issuer: "CN=station.example",
+  validFrom: "2026-01-01T00:00:00.000Z",
+  validTo: "2036-01-01T00:00:00.000Z",
+  selfSigned: true,
+  trusted: false,
+  pinned: null,
+  matches: false,
 };
 
 export const DEMO_PLAN: InstallPlan = {
@@ -645,6 +680,22 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
             },
       );
     }
+    if (rest === "/item/weather/settings/certificate/station") {
+      if (method === "GET") {
+        const pinned = demoSettings.pins.station ?? null;
+        return answer({
+          ...DEMO_CERTIFICATE,
+          pinned,
+          matches: pinned === DEMO_CERTIFICATE.fingerprint,
+        });
+      }
+      const fingerprint =
+        method === "PUT"
+          ? (JSON.parse(String(init?.body ?? "{}")) as { fingerprint?: string }).fingerprint
+          : undefined;
+      demoSettings = { ...demoSettings, pins: fingerprint ? { station: fingerprint } : {} };
+      return answer(demoSettings);
+    }
     if (rest === "/item/weather/settings") {
       if (method === "PUT") {
         const values =
@@ -662,6 +713,7 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
         demoSettings = {
           ...DEMO_SETTINGS,
           values: rest as PackageSettings["values"],
+          pins: rest.station === demoSettings.values.station ? demoSettings.pins : {},
           secretsSet: key || DEMO_SETTINGS.secretsSet.length ? ["api_key"] : [],
           saved: at(12, 11),
           by: "demo-anna",

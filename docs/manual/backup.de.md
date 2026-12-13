@@ -31,6 +31,10 @@ Die Liste zeigt alle Sicherungen im Ordner. Jede lässt sich **herunterladen** (
 
 Jedes Herunterladen, Prüfen, Löschen und Ändern steht im Protokoll der App (wer, wann, welche Sicherung – nie Inhalte).
 
+### Heruntergeladene Sicherung hochladen
+
+**Sicherung hochladen …** neben „Jetzt sichern“ holt eine früher heruntergeladene `.backup`-Datei zurück in die Liste, etwa auf einem neuen Gerät oder nach einer kaputten Platte. Sie steht dort als „nur die Datei“, bis der Schlüssel passt; dann spielst du sie zurück wie jede andere Sicherung. Wurde sie mit einem anderen Schlüssel erstellt, fragt die Wiederherstellung nach dem Schlüssel vom Notfallblatt von damals.
+
 ### Heruntergeladene Kopie prüfen
 
 | System               | Befehl                                                              |
@@ -96,10 +100,14 @@ Lade danach ein neues Notfallblatt herunter: Die Wiederherstellung hat den Verme
 
 Zum Wiederherstellen braucht es **keinen Internetzugang**. Lege an einen sicheren Ort: die Sicherungsdatei (`.backup`), den Schlüssel (Schlüsseldatei oder Notfallblatt), das Abbild oder die Installation der App in derselben oder einer neueren Version und deine Konfiguration.
 
-1. Die App neu installieren und die Sicherungsdatei in den Sicherungsordner legen (die `.json` daneben, falls vorhanden; nötig ist sie nicht).
+1. Die App neu installieren und die Sicherungsdatei in den Sicherungsordner bringen: **Sicherung hochladen …** auf der Werkbank-Seite „Sicherung“, oder von Hand hineinkopieren (die `.json` daneben, falls vorhanden; nötig ist sie nicht). Ein Hochladen überschreibt nie eine Sicherung gleichen Namens, muss eine Sicherungsdatei dieses Formats sein und hält den Mindest-Speicherplatz frei; ein abgebrochenes Hochladen hinterlässt nichts.
 2. In der Einrichtung der App „aus einer Sicherung wiederherstellen“ wählen und den Schlüssel vom Notfallblatt eingeben (Leerzeichen zählen nicht); er wird wie oben beschrieben geprüft und als Schlüssel dieser Installation übernommen. Ohne `.json` liest die App Versionen und Anzahlen aus der Sicherung selbst, sobald der Schlüssel passt.
 3. Wiederherstellen. Danach mit den Zugangsdaten aus der Zeit der Sicherung anmelden.
 
 ## Nicht vorgesehen
 
 Einzelne Dateien direkt aus einer Sicherung zurückzuholen geht nicht; stelle sie dafür auf einer zweiten, vorläufigen Installation wieder her. Kopien außer Haus über WebDAV: siehe [Sicherung außer Haus](backup-offsite.de.md).
+
+## Für App-Entwickler
+
+`@basis-app/server/backup` enthält die Sicherung allein (`Backups`, `backupRoutes`, `folderSource`, `sqliteSource`, `fromNode`, `toNode` …) und braucht nur Node.js, sodass eine App sie ohne Konten und Passkeys mitliefern kann. Die Seite dazu ist `BackupPage` in `@basis-app/workbench`.

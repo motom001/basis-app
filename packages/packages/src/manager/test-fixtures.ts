@@ -7,7 +7,7 @@ import { buildModule, I, memoryImport, op } from "../runner/wasm-builder.js";
 import { bytes, fakeWeb, signatureFile, testKey } from "../test-support.js";
 import { packageTexts } from "../texts.js";
 import { writeZip } from "../zip.js";
-import { PackageManager } from "./manager.js";
+import { PackageManager, type ManagerOptions } from "./manager.js";
 
 export const OFFICIAL = "https://catalogue.example.org/catalogue.json";
 export const admin = { id: "admin-1", name: "admin@example.org" };
@@ -84,6 +84,8 @@ export function setup(
     appVersion?: string;
     failKind?: string;
     secrets?: { seal(plain: string): string; unseal(sealed: string): string };
+    runner?: ManagerOptions["runner"];
+    probe?: ManagerOptions["probe"];
   } = {},
 ) {
   const key = testKey();
@@ -131,6 +133,8 @@ export function setup(
     fetch: web.fetch,
     now: () => Date.parse("2026-12-12T10:00:00Z"),
     ...(o.secrets ? { secrets: o.secrets } : {}),
+    ...(o.runner ? { runner: o.runner } : {}),
+    ...(o.probe ? { probe: o.probe } : {}),
   });
   const packages: Made[] = [];
   const publish = (list: Made[]) => {

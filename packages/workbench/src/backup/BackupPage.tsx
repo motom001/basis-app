@@ -342,6 +342,9 @@ function BackupNow({
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploaded, setUploaded] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const run = answer.run;
   const running = run?.status === "running";
   const result =
@@ -361,6 +364,23 @@ function BackupNow({
       setProblem((error as Error).message);
     } finally {
       setSending(false);
+    }
+  };
+
+  // A downloaded backup put back into the folder (#204), e.g. on a new machine.
+  const upload = async (file: File) => {
+    setProblem(null);
+    setUploaded(null);
+    setUploading(true);
+    try {
+      const entry = await api.upload(file, file.name);
+      setUploaded(entry.name);
+      await state.reload();
+    } catch (error) {
+      setProblem((error as Error).message);
+    } finally {
+      setUploading(false);
+      if (picker.current) picker.current.value = "";
     }
   };
 
@@ -412,8 +432,29 @@ function BackupNow({
               title={answer.status.key ? undefined : t("workbench.backup.now.no-key")}
             >
               {t("workbench.backup.now.start")}
+            </Button>{" "}
+            <Button
+              busy={uploading}
+              title={t("workbench.backup.upload.help")}
+              onClick={() => picker.current?.click()}
+            >
+              {t("workbench.backup.upload.start")}
             </Button>
+            <input
+              ref={picker}
+              type="file"
+              accept=".backup"
+              hidden
+              aria-label={t("workbench.backup.upload.start")}
+              onChange={(e) => {
+                const file = e.currentTarget.files?.[0];
+                if (file) void upload(file);
+              }}
+            />
           </div>
+          {uploaded && (
+            <Notice tone="good">{t("workbench.backup.upload.done", { name: uploaded })}</Notice>
+          )}
           {run?.kind === "backup" && run.status === "failed" && (
             <Notice tone="bad">
               {t("workbench.backup.now.failed", { title: said(run.title), error: said(run.error) })}
