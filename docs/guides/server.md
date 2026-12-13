@@ -221,6 +221,22 @@ const rights = new Rights(store, log, clock, {
 
 Levels are `none`, `read`, `confirm` (write only after confirmation) and `write`. Admins set them per role (`rights.setForRole`) and per person (`rights.setForPerson`). `rights.authorize({ account, tool, through })` answers `allow`, `confirm` or `deny`; `through` is `{ scopes }` for a connection and `null` for a person in the browser. A connection never gets more than its scopes, and never admin rights.
 
+**Groups and connected apps: the rights matrix (#197).** A tool name is a path: a level set on `docker` or `docker.containers` holds for every tool below it, unless a deeper row sets its own (`registerGroup` gives a group a title). Levels can also be set per connection, that is per connected app of a person (`through: { scopes, connection: grantId }`): the connection's own row, else the column "new connections" (`connection-default`), else `connectionDefault` (default `write`, no extra cap; `read` starts every new app read-only). The effective level is the lowest of person, connection and scopes.
+
+```ts
+const rights = new Rights(store, log, clock, {
+  groups: [{ name: "docker", title: { en: "Docker", de: "Docker" } }],
+  connectionDefault: "read",
+});
+await rights.setMany(me.actor, [
+  { column: { kind: "connection", id: grantId }, row: "docker.containers", level: "confirm" },
+  { column: { kind: "connection-default" }, row: "omada", level: "none" },
+]);
+const matrix = await rights.matrix(me.actor, columns); // rows as a tree, cells with set and effective level
+```
+
+`rightsRoutes({ rights, oauth, store, authenticate })` serves the matrix as JSON under `/api/rights` (GET; PUT `{ changes: [{ column, row, level }] }`) for the Workbench page (#198). Columns: new connections, every open connection with app, person and last use, the roles, and with `?people=1` the people. Giving an app a writing level needs a fresh sign-in. A connection that is ended and made again is a new connection and starts with the default; call `rights.endConnection(id)` to drop the levels of an ended one.
+
 ## 7. Confirmation before a change
 
 ```ts

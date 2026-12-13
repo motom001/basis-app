@@ -221,6 +221,22 @@ const rights = new Rights(store, log, clock, {
 
 Die Stufen sind `none`, `read`, `confirm` (schreiben erst nach Bestätigung) und `write`. Admins setzen sie pro Rolle (`rights.setForRole`) und pro Person (`rights.setForPerson`). `rights.authorize({ account, tool, through })` antwortet `allow`, `confirm` oder `deny`; `through` ist `{ scopes }` für eine Verbindung und `null` für eine Person im Browser. Eine Verbindung bekommt nie mehr als ihre Scopes und nie Admin-Rechte.
 
+**Gruppen und verbundene Apps: die Rechte-Matrix (#197).** Ein Werkzeugname ist ein Pfad: Eine Stufe an `docker` oder `docker.containers` gilt für jedes Werkzeug darunter, solange eine tiefere Zeile keine eigene setzt (`registerGroup` gibt einer Gruppe einen Titel). Stufen lassen sich auch pro Verbindung setzen, also pro verbundener App einer Person (`through: { scopes, connection: grantId }`): die eigene Zeile der Verbindung, sonst die Spalte „neue Verbindungen“ (`connection-default`), sonst `connectionDefault` (Standard `write`, keine zusätzliche Grenze; `read` lässt jede neue App nur lesend starten). Die wirksame Stufe ist die niedrigste aus Person, Verbindung und Scopes.
+
+```ts
+const rights = new Rights(store, log, clock, {
+  groups: [{ name: "docker", title: { en: "Docker", de: "Docker" } }],
+  connectionDefault: "read",
+});
+await rights.setMany(me.actor, [
+  { column: { kind: "connection", id: grantId }, row: "docker.containers", level: "confirm" },
+  { column: { kind: "connection-default" }, row: "omada", level: "none" },
+]);
+const matrix = await rights.matrix(me.actor, columns); // Zeilen als Baum, Zellen mit gesetzter und wirksamer Stufe
+```
+
+`rightsRoutes({ rights, oauth, store, authenticate })` liefert die Matrix als JSON unter `/api/rights` (GET; PUT `{ changes: [{ column, row, level }] }`) für die Seite in der Werkbank (#198). Spalten: neue Verbindungen, jede offene Verbindung mit App, Person und letzter Nutzung, die Rollen und mit `?people=1` die Personen. Einer App eine schreibende Stufe zu geben, braucht eine frische Anmeldung. Eine beendete und neu hergestellte Verbindung ist eine neue Verbindung und startet mit dem Standard; `rights.endConnection(id)` verwirft die Stufen einer beendeten.
+
 ## 7. Bestätigung vor einer Änderung
 
 ```ts
