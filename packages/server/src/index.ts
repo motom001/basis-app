@@ -591,6 +591,18 @@ export {
   type NodeRequestListener,
 } from "./startup/early.js";
 export {
+  NODE_IMAGE_USER,
+  checkDataWritable,
+  chooseDataOwner,
+  dataNotWritable,
+  handOverData,
+  socketGroups,
+  startAsDataOwner,
+  type DataOwner,
+  type ProcessUser,
+  type StartAsDataOwnerOptions,
+} from "./startup/data-owner.js";
+export {
   localeOf as startupLocaleOf,
   text as startupText,
   texts as startupTexts,

@@ -408,3 +408,25 @@ docker exec pantry cat /data/RESCUE
 4. Personen sehen und trennen ihre Apps unter `/account/apps`.
 
 Schritt für Schritt mit der Demo: [`examples/demo/README.de.md`](../../examples/demo/README.de.md).
+
+## 11. Container-Start
+
+Die App läuft als der Benutzer, der ihren Datenordner schreiben darf, nie als root (#238). Das Image startet als root (kein `USER`), und die Startdatei ruft `startAsDataOwner`, bevor sie die App lädt:
+
+```ts
+import { startAsDataOwner } from "@basis-app/server";
+
+startAsDataOwner({
+  app: "CustosHome",
+  dir: process.env.CUSTOSHOME_DATA_DIR ?? "/data",
+  sockets: [process.env.CUSTOSHOME_DOCKER_SOCKET ?? "/var/run/docker.sock"],
+});
+await import("./main.ts");
+```
+
+- Ein Datenordner eines normalen Benutzers (zum Beispiel eines NAS-Benutzers) wird als dieser Benutzer genutzt; nichts wird geändert.
+- Ein Ordner von root, als Benutzer oder Gruppe, oder ein fehlender wird angelegt, und was root gehört, geht an den Benutzer des Images (`node`, 1000:1000).
+- Jeder gemountete Socket in `sockets` bringt seine Gruppe mit, ausgelesen am Socket; nie die Gruppe root.
+- Dann wird root endgültig abgegeben, und eine Schreibprobe läuft. Scheitert sie, nennt der Fehler den Ordner, beide IDs und die Abhilfe (`sudo chown -R 1000:1000 …`); zeig ihn auf der Startseite und beende nach einer Weile, damit der Container neu startet.
+
+In der Compose-Datei: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Ohne root gestartet (`docker run --user`, außerhalb eines Containers) läuft nur die Schreibprobe.

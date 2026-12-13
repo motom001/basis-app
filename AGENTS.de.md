@@ -62,6 +62,17 @@ Alle Repositories der Familie teilen sich dieselben Runner. Ein Push, der viele 
 - **Lizenzen werden geprüft.** Jedes Paket in `package-lock.json`, für Laufzeit und Build, muss eine Lizenz tragen, die zu Apache-2.0 passt (Job „Licenses“ in `node-ci.yml`); eines, das nicht passt, kommt mit seiner Lizenz und einer Begründung in `.github/license-exceptions.json`. Releases tragen eine SBOM (CycloneDX und SPDX) und eine Lizenzübersicht, Images eine SBOM-Attestierung (`docs/guides/licenses.de.md`).
 - Jeder Job hat ein `timeout-minutes`; Actions sind auf einen Commit festgelegt.
 
+## Betrieb und Sicherheit
+
+Diese Grundsätze gelten für jede App der Familie; Ablago hat sie mitgebracht, CustosHome folgt ihnen.
+
+- **Nie als root.** Im Container wird root nur im ersten Moment des Starts gebraucht: Benutzer für den Datenordner finden, übergeben, was root gehört, die Gruppen gemounteter Sockets dazunehmen, root endgültig abgeben. Die App selbst läuft als Benutzer ohne Rechte und ohne Capabilities (`startAsDataOwner` aus `@basis-app/server`, `docs/guides/server.de.md`, „Container-Start“).
+- **Nichts von Hand einstellen.** Kein PUID/PGID, keine Gruppen-IDs, kein `chmod 777`: Der Container liest Besitzer und Gruppen an dem ab, was gemountet ist. Kann er trotzdem nicht schreiben, nennt das Protokoll Ordner, IDs und Abhilfe.
+- **Eigene Benutzer für das, was im Auftrag anderer läuft,** wo die Plattform es erlaubt: Paket-Läufer, Dokumentwerkzeuge und andere Helfer laufen unter einem eigenen Benutzer, getrennt von der App, mit Grenzen für Speicher, Zeit und Dateien (Ablago: `ablago-werkzeug`, 61000). Code im Prozess der App selbst (WASM in Worker-Threads) hält stattdessen seine Sandbox getrennt.
+- **Die Compose-Datei erlaubt nur, was der Start braucht:** `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `no-new-privileges`, `read_only` mit tmpfs für `/tmp`, Ports auf `127.0.0.1` hinter dem Reverse Proxy.
+- **Variablen tragen das Präfix der App** (`CUSTOSHOME_`, `ABLAGO_` …), und keine ist Pflicht; alte Namen gehen übergangsweise mit Warnung.
+- Pakete für Windows oder andere Plattformen folgen diesen Grundsätzen sinngemäß: ein Dienstkonto ohne Admin-Rechte, Daten nur im eigenen Ordner.
+
 ## Gemeinsame Grundlage
 
 Was mehr als eine App braucht (Bausteine, dreispaltige Ansicht, Werkbank, Konten, Sicherung …), kommt als Paket in `basis-app`, nicht in eine App. Eine Korrektur dort erreicht jede App über eine neue Version; Code wird nie zwischen den Apps kopiert.
