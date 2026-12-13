@@ -89,6 +89,8 @@ export function setup(
     secrets?: { seal(plain: string): string; unseal(sealed: string): string };
     runner?: ManagerOptions["runner"];
     probe?: ManagerOptions["probe"];
+    /** The manager uses its own texts, in the language of each request (`speaking`). */
+    ownTexts?: true;
   } = {},
 ) {
   const key = testKey();
@@ -130,7 +132,7 @@ export function setup(
     logger,
     app,
     catalogues,
-    texts,
+    ...(o.ownTexts ? {} : { texts }),
     contents: { kinds: () => [plants] },
     runnerApp: { events: {}, rights: { "devices.read": "Read devices" } },
     fetch: web.fetch,

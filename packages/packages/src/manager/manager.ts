@@ -6,6 +6,7 @@
  * hochladen}.ts and mitkommt.ts (generic part; folder types, views, samples and conversions stay with Ablago and
  * come back through the `Contents` port).
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { isBundle, readBundle } from "../bundle.js";
 import type { Catalogue, CatalogueVersion } from "../catalogue.js";
@@ -243,12 +244,24 @@ const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 
 export class PackageManager {
   private readonly t: Texts;
+  /** The texts of the request being answered (`speaking`), else the manager's own. */
+  private readonly speech = new AsyncLocalStorage<Texts>();
   private readonly plans = new Map<string, StoredPlan>();
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly o: ManagerOptions) {
-    this.t = o.texts ?? packageTexts();
+    const own = o.texts ?? packageTexts();
+    this.t = (key, values) => (this.speech.getStore() ?? own)(key, values);
     o.runner?.useSettings((id, instance) => this.settingValues(id, instance));
+  }
+
+  /**
+   * Answers in the language of the person asking (#261): previews, problems and results that `fn` makes are
+   * phrased in `language`. An app that brought its own `texts` keeps them; they decide the language themselves.
+   */
+  speaking<T>(language: string, fn: () => Promise<T>): Promise<T> {
+    if (this.o.texts) return fn();
+    return this.speech.run(packageTexts(language), fn);
   }
 
   private now() {

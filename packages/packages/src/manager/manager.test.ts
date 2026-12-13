@@ -76,6 +76,18 @@ describe("installing from the catalogue", () => {
     });
   });
 
+  it("answers in the language of the person asking (#261)", async () => {
+    const s = setup({ ownTexts: true });
+    s.publish([{ id: "herbs", version: "1.0.0" }]);
+    const plan = (language: string) =>
+      s.manager.speaking(language, () => s.manager.planInstall([{ id: "nothing" }], admin));
+    expect((await plan("de-DE")).problems).toEqual(["nothing steht nicht im Katalog."]);
+    expect((await plan("en")).problems).toEqual(["nothing is not in the catalogue."]);
+    expect((await s.manager.planInstall([{ id: "nothing" }], admin)).problems).toEqual([
+      "nothing is not in the catalogue.",
+    ]);
+  });
+
   it("refuses an archive that differs from the catalogue, an app too old, and a missing package", async () => {
     const s = setup({ appVersion: "0.1.5" });
     s.publish([

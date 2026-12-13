@@ -221,11 +221,10 @@ export function size(bytes: number, language: string): string {
 }
 
 /** The plan needs these confirmations before it may run. */
-export function confirmationsOf(
-  plan: InstallPlan | RemovePlan,
-): ("origin" | "rights" | "publisher")[] {
+export function confirmationsOf(plan: InstallPlan | RemovePlan): ("origin" | "publisher")[] {
   if (plan.kind !== "install") return [];
-  return (["origin", "rights", "publisher"] as const).filter((k) => plan.confirm[k].length > 0);
+  // What the code may do is confirmed by pressing the button of the preview, which lists it (#261).
+  return (["origin", "publisher"] as const).filter((k) => plan.confirm[k].length > 0);
 }
 
 /** The run result in counts: done, failed, skipped. */
