@@ -5,7 +5,7 @@
  * Ablago's own events, interfaces and folder types (the app names its events and rights through `RunnerApp`).
  */
 import type { RunnerApp, Texts } from "../ports.js";
-import { readSettings, type SettingField } from "./settings.js";
+import { readInstances, readSettings, type SettingField } from "./settings.js";
 import { type PackageTool, readTools } from "./tools.js";
 
 /** Largest size of all files under `code/` of a package. */
@@ -32,6 +32,8 @@ export interface PackageCode {
   settings?: SettingField[];
   /** MCP tools the package answers as the action `tool` (#192). */
   tools?: PackageTool[];
+  /** `many`: the admin may add several instances, each with its own settings (ADR 0004). Default: one. */
+  instances?: "many";
 }
 
 /** `code.test` (#178, Ablago's `code.ausprobieren`): what an admin may try on a sample file, without changes. */
@@ -171,6 +173,7 @@ export function readCode(
     for (const a of addresses)
       if (!settings.some((f) => f.key === a && f.type === "address"))
         problems.push({ key: "settings.addressMissing", values: { setting: a } });
+  const many = readInstances(x.instances, !!settings?.length, "code.instances", problems);
   return {
     code: problems.length
       ? null
@@ -184,6 +187,7 @@ export function readCode(
           ...(test ? { test } : {}),
           ...(settings?.length ? { settings } : {}),
           ...(tools.length ? { tools } : {}),
+          ...(many ? { instances: "many" as const } : {}),
         },
     problems,
   };

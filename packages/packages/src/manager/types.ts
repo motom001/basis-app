@@ -27,6 +27,8 @@ export interface InstalledPackage {
   code: PackageCode | null;
   /** Settings of a package without code (#223). */
   settings?: SettingField[];
+  /** `many`: several instances of a package without code (ADR 0004); with code it is `code.instances`. */
+  instances?: "many";
   /** Earlier ids this installation took over. */
   replaces: string[];
   /** Chosen by a person (false: came along as a dependency). */
@@ -37,7 +39,11 @@ export interface HistoryEntry {
   at: string;
   id: string;
   name: string;
-  action: "installed" | "updated" | "reinstalled" | "removed" | "settings";
+  action: "installed" | "updated" | "reinstalled" | "removed" | "settings" | "instance";
+  /** The instance a change of settings or an instance step is about (ADR 0004). */
+  instance?: string;
+  /** An instance step: added, renamed or removed. */
+  step?: "added" | "renamed" | "removed";
   from: string | null;
   to: string | null;
   by: string;

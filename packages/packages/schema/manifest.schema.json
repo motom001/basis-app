@@ -97,6 +97,10 @@
       "type": "array",
       "description": "Settings of a package without code (#223), same fields as code.settings. A package with code keeps them under code.settings.",
       "items": { "type": "object" }
+    },
+    "instances": {
+      "enum": ["one", "many"],
+      "description": "many: several instances, each with its own settings (ADR 0004); needs settings. A package with code says it under code.instances."
     }
   }
 }
