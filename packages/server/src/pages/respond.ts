@@ -72,3 +72,17 @@ export async function readForm(req: Request): Promise<URLSearchParams> {
   const body = await req.text();
   return new URLSearchParams(body.length > 16_384 ? "" : body);
 }
+
+/** `/auth/` → `/auth`; nothing → "". */
+export function normalBase(base: string | undefined): string {
+  const b = (base ?? "").trim().replace(/\/+$/u, "");
+  if (b && !/^\/[\w.~-]+(\/[\w.~-]+)*$/u.test(b)) throw new TypeError(`Not a path: ${base}`);
+  return b;
+}
+
+/** The path inside `base`, or null when the request is not under it. */
+export function withinBase(path: string, base: string): string | null {
+  if (!base) return path;
+  if (path === base) return "/";
+  return path.startsWith(`${base}/`) ? path.slice(base.length) : null;
+}
