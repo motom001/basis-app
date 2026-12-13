@@ -80,12 +80,14 @@ export function onlyLocal(address: string): boolean {
 }
 
 /** Name for `claude mcp add`: the app's name in small letters, digits and dashes. */
-export const serverName = (app: string) =>
-  app
+export function serverName(app: string): string {
+  const parts = app
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[^a-z0-9]+/gu, "-")
-    .replace(/^-+|-+$/gu, "") || "app";
+    .split(/[^a-z0-9]/u)
+    .filter((part) => part !== "");
+  return parts.length > 0 ? parts.join("-") : "app";
+}
 
 const when = (ms: number | null, language: string) =>
   ms === null

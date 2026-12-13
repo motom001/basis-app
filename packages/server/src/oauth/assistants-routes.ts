@@ -42,6 +42,13 @@ export interface AssistantsAnswer {
   assistants: ApprovedAssistant[];
 }
 
+/** Without slashes at the end ("/" stays), without a regular expression that could run long. */
+function withoutTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 1 && path[end - 1] === "/") end -= 1;
+  return path.slice(0, end);
+}
+
 const json = (body: unknown, status = 200) =>
   new Response(body === null ? null : JSON.stringify(body), {
     status,
@@ -55,7 +62,7 @@ const json = (body: unknown, status = 200) =>
 export function assistantsRoutes(
   options: AssistantsRoutesOptions,
 ): (request: Request) => Promise<Response | undefined> {
-  const prefix = (options.prefix ?? "/api/assistants").replace(/\/+$/u, "");
+  const prefix = withoutTrailingSlashes(options.prefix ?? "/api/assistants");
   const { oauth, store } = options;
   const mcp = options.mcp ?? oauth.resource;
 
@@ -79,7 +86,7 @@ export function assistantsRoutes(
 
   return async (request) => {
     const url = new URL(request.url);
-    const path = url.pathname.replace(/(.)\/+$/u, "$1");
+    const path = withoutTrailingSlashes(url.pathname);
     const one = path.startsWith(`${prefix}/`)
       ? decodeURIComponent(path.slice(prefix.length + 1))
       : null;
