@@ -378,7 +378,8 @@ describe("packages server", () => {
       name: "Wallbox",
       de: wallbox.de,
       many: true,
-      instances: [garage],
+      // Its mark: settings complete, never called yet.
+      instances: [{ ...garage, state: { kind: "todo", reason: "untested" } }],
     });
     expect(await server.installedCounter()).toBe(DEMO_INSTALLED.length + 1);
     expect(await server.connectionsCounter()).toBe(packages.length);
@@ -402,6 +403,9 @@ describe("packages server", () => {
     await server.handle(at("/item/wallbox/instances/garage/check", { method: "POST" }));
     await server.handle(at("/item/wallbox/instances/garage", { method: "DELETE" }));
     expect(calls.filter((c) => !c.startsWith("GET"))).toEqual([
+      // The list reads each connection's settings for its mark.
+      "settings weather ",
+      "settings wallbox garage",
       "addInstance wallbox Carport demo-anna",
       "renameInstance wallbox garage Nord",
       "settings wallbox garage",

@@ -30,6 +30,8 @@ import type { AreaDefinition } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
 import { countsChangedOnChange } from "../web/changed.js";
 import { PageHead } from "../web/PageHead.js";
+import { ConnectionMark } from "./ConnectionMark.js";
+export { ConnectionMark } from "./ConnectionMark.js";
 import { type Draft, PackageSettingsTab, type PackagesView } from "./PackagesPage.js";
 import type { InstancesAnswer, PackageItemAnswer, SettingValue } from "./packages.js";
 import {
@@ -204,6 +206,7 @@ export function ConnectionList({
                   key={entry}
                   title={i.name}
                   {...(allowsMany(p) ? { id: `@${i.id}` } : {})}
+                  tag={<ConnectionMark state={i.state} texts={texts} />}
                   current={entry === current}
                   href={hrefOf(entry)}
                 />
@@ -519,6 +522,8 @@ function Connection({
         id={pkg.id}
         // One connection: the package's own settings, the same as on its page.
         {...(many ? { instance: instance.id } : {})}
+        // A save or a test changes the mark in the list.
+        onChange={() => void connections.reload()}
         draft={draft}
         setDraft={setDraft}
       />

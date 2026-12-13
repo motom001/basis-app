@@ -61,6 +61,8 @@ Added after the first build, at Thomas's wish:
 - The **Connections** tab of a package that allows several lists its connections and offers "+ Connection" with the package filled in, when the app says where Connections are (`connectionHref` of `PackagePage`).
 - **Test connection** under the saved settings, of a package and of every connection: the package calls its first read tool that needs no input, with the saved settings (`PackageRunner.checkConnection`, `POST …/check`). Read tools change nothing; the call is logged like any other. A package without such a tool says so.
 
+- Every connection in the lists carries a **mark**: ✓ _works_ (its last call worked), ✎ _to do_ (required settings missing, never called, or changed since the last call) and ✕ _failed_ (its last call failed). The reason is in the tooltip and read out with the mark. The server works it out per connection from the settings and the call lines of the package (`connectionState`); a save or a test on the connection page loads the list again.
+
 ### 7. Discovery and log
 
 - A find from discovery (thread "Plan package discovery and network tools") names the package and suggested values keyed by the package's setting keys. Finds show in the overview, not in the list of instances; **Add as new instance** opens the form of a new instance filled in. An address already used by an instance counts as known. The link is the entry `new` of Connections with `?package=…&name=…&values=<JSON>` (`connectionPresetQuery`); the values stand in the settings form as an unsaved draft until the admin saves them.

@@ -188,7 +188,9 @@ describe("connections", () => {
     });
     expect(calls).toContain("POST /api/workbench/packages/item/wallbox/instances/carport/check");
     expect(
-      await screen.findByText(/Die Verbindung steht nicht: http:\/\/192\.0\.2\.22 did not answer/u),
+      await screen.findByText(
+        /Die Verbindung steht nicht: https:\/\/carport\.home\.example did not answer/u,
+      ),
     ).toBeTruthy();
     // A change in the form waits to be saved before it can be tested.
     fireEvent.change(screen.getByRole("textbox", { name: "Benutzer" }), {
@@ -214,6 +216,40 @@ describe("connections", () => {
     });
     expect(calls).toContain("POST /api/workbench/packages/item/weather/check");
     expect(await screen.findByText(/The connection works: .* 140 ms/u)).toBeTruthy();
+  });
+
+  it("marks each connection: works, to do or failed, with the reason", async () => {
+    render(<Area texts={createTexts("de")} fetcher={demoPackagesFetcher()} />);
+    const garage = await screen.findByRole("link", { name: /Garage/u });
+    expect(garage.textContent).toMatch(/läuft/u);
+    const carport = screen.getByRole("link", { name: /Carport/u });
+    expect(carport.textContent).toMatch(
+      /Fehler.*fehlgeschlagen.*carport\.home\.example did not answer/u,
+    );
+    expect(carport.querySelector("[title]")?.getAttribute("title")).toMatch(
+      /^Der letzte Aufruf ist fehlgeschlagen/u,
+    );
+    expect(screen.getByRole("link", { name: /Wettervorhersage/u }).textContent).toMatch(
+      /offen.*Noch nicht getestet/u,
+    );
+  });
+
+  it("loads the list again after a connection test, so its mark follows", async () => {
+    const calls: string[] = [];
+    render(
+      <Area
+        texts={createTexts("de")}
+        entry="wallbox:garage"
+        fetcher={demoPackagesFetcher(calls)}
+      />,
+    );
+    const test = await screen.findByRole("button", { name: "Verbindung testen" });
+    const before = calls.filter((c) => c.endsWith("/packages/instances")).length;
+    await act(async () => {
+      fireEvent.click(test);
+    });
+    await screen.findByText(/Die Verbindung steht/u);
+    expect(calls.filter((c) => c.endsWith("/packages/instances")).length).toBe(before + 1);
   });
 
   it("finds connections by search and by the chip of a package", async () => {

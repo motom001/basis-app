@@ -107,8 +107,60 @@ export interface InstancesAnswer {
     readonly de?: { name: string; description: string };
     /** false: only one connection, its settings are the package's. Absent (older servers): several. */
     readonly many?: boolean;
-    readonly instances: readonly PackageInstance[];
+    readonly instances: ReadonlyArray<PackageInstance & { readonly state?: ConnectionState }>;
   }>;
+}
+
+/**
+ * How a connection stands, for the mark behind it in the lists: `ok` its last call worked, `todo` something is
+ * still to do (required settings missing, never tried, or changed since the last call), `failed` its last call
+ * failed. `missing` lists the required settings without a value, `error` why the last call failed.
+ */
+export interface ConnectionState {
+  readonly kind: "ok" | "todo" | "failed";
+  readonly reason: "ok" | "missing" | "untested" | "changed" | "failed";
+  /** The last call, if there is one. */
+  readonly at?: string;
+  readonly missing?: ReadonlyArray<{
+    readonly key: string;
+    readonly name: string;
+    readonly nameDe?: string;
+  }>;
+  readonly error?: string;
+}
+
+/**
+ * The state of one connection from its settings and the call lines of its package (newest last). `instance`:
+ * the instance whose lines count; none for a package with one connection, whose lines carry no instance.
+ */
+export function connectionState(
+  settings: Pick<PackageSettings, "fields" | "values" | "secretsSet" | "saved"> | null,
+  lines: readonly Pick<HistoryLine, "at" | "kind" | "ok" | "error" | "instance">[],
+  instance?: string,
+): ConnectionState {
+  const missing = (settings?.fields ?? [])
+    .filter((f) => f.required)
+    .filter((f) => {
+      if (f.type === "secret") return !settings?.secretsSet.includes(f.key);
+      const v = settings?.values[f.key] ?? f.default;
+      return v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
+    })
+    .map((f) => ({ key: f.key, name: f.name, ...(f.nameDe ? { nameDe: f.nameDe } : {}) }));
+  if (missing.length) return { kind: "todo", reason: "missing", missing };
+  const last = [...lines]
+    .reverse()
+    .find((l) => l.kind === "call" && (instance === undefined || l.instance === instance));
+  if (!last) return { kind: "todo", reason: "untested" };
+  if (settings?.saved && settings.saved > last.at)
+    return { kind: "todo", reason: "changed", at: last.at };
+  if (last.ok === false)
+    return {
+      kind: "failed",
+      reason: "failed",
+      at: last.at,
+      ...(last.error ? { error: last.error } : {}),
+    };
+  return { kind: "ok", reason: "ok", at: last.at };
 }
 
 /**

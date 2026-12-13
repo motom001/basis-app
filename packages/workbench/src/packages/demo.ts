@@ -763,8 +763,25 @@ export const DEMO_CONNECTIONS: InstancesAnswer = {
       de: { name: "Demo-Wallbox", description: "Zustand und Ladevorgänge der Wallboxen." },
       many: true,
       instances: [
-        { id: "garage", name: "Garage", created: at(3), by: "demo-anna" },
-        { id: "carport", name: "Carport", created: at(8), by: "demo-anna" },
+        {
+          id: "garage",
+          name: "Garage",
+          created: at(3),
+          by: "demo-anna",
+          state: { kind: "ok", reason: "ok", at: at(12, 9) },
+        },
+        {
+          id: "carport",
+          name: "Carport",
+          created: at(8),
+          by: "demo-anna",
+          state: {
+            kind: "failed",
+            reason: "failed",
+            at: at(12, 9),
+            error: "https://carport.home.example did not answer within 3 s",
+          },
+        },
       ],
     },
     {
@@ -773,7 +790,15 @@ export const DEMO_CONNECTIONS: InstancesAnswer = {
       name: "Weather forecast",
       de: { name: "Wettervorhersage", description: "Die Vorhersage für den Ort des Hauses." },
       many: false,
-      instances: [{ id: "default", name: "Wettervorhersage", created: at(1), by: "demo-anna" }],
+      instances: [
+        {
+          id: "default",
+          name: "Wettervorhersage",
+          created: at(1),
+          by: "demo-anna",
+          state: { kind: "todo", reason: "untested" },
+        },
+      ],
     },
   ],
 };
@@ -999,7 +1024,7 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
               ok: false,
               ms: 3000,
               tool: "status",
-              error: "http://192.0.2.22 did not answer within 3 s",
+              error: "https://carport.home.example did not answer within 3 s",
             }
           : { ok: true, ms: 95, tool: "status" },
       );
@@ -1046,7 +1071,13 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
         if (!/^[a-z]/u.test(made)) made = `i_${made}`;
         const base = made;
         for (let k = 2; list.some((i) => i.id === made); k++) made = `${base}_${k}`;
-        const instance = { id: made, name, created: at(12, 12), by: "demo-anna" };
+        const instance = {
+          id: made,
+          name,
+          created: at(12, 12),
+          by: "demo-anna",
+          state: { kind: "todo" as const, reason: "untested" as const },
+        };
         set([...list, instance]);
         return answer(instance, 201);
       }

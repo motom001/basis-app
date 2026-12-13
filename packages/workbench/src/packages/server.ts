@@ -50,6 +50,7 @@ import type {
   PackagesAnswer,
   StoredDataEntry,
 } from "./packages.js";
+import { connectionState } from "./packages.js";
 
 /** Store key of a package's key-value data (same as `dataKey` of `@basis-app/packages`). */
 const dataKey = (id: string) => `packages.data.${id}`;
@@ -220,21 +221,32 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
   const states = () =>
     (runner?.states() ?? []).map(({ history: _history, ...state }) => ({ ...state }));
 
-  /** Every package that connects to something, with its connections (the area "Connections"). */
-  async function connections(): Promise<InstancesAnswer["packages"][number][]> {
+  /** The instances of a package, each with its mark: settings complete, and how its last call went. */
+  async function marked(id: string, many: boolean) {
+    const lines = runner?.states().find((x) => x.id === id)?.history ?? [];
+    const out: InstancesAnswer["packages"][number]["instances"][number][] = [];
+    for (const i of await (manager.instances?.(id) ?? [])) {
+      const settings = manager.settings
+        ? await manager.settings(id, many ? i.id : undefined).catch(() => null)
+        : null;
+      out.push({ ...i, state: connectionState(settings, lines, many ? i.id : undefined) });
+    }
+    return out;
+  }
+
+  /**
+   * Every package that connects to something, with its connections (the area "Connections"). With `withState`
+   * each connection carries its mark, for the list.
+   */
+  async function connections(withState = false): Promise<InstancesAnswer["packages"][number][]> {
     const out: InstancesAnswer["packages"][number][] = [];
     if (!manager.instances) return out;
     for (const p of await manager.installed()) {
       const many = p.code?.instances === "many" || p.instances === "many";
       // One connection too: the package's settings say how to reach something.
-      if (many || (p.code?.settings ?? p.settings ?? []).length > 0)
-        out.push({
-          id: p.id,
-          name: p.name,
-          ...(p.de ? { de: p.de } : {}),
-          many,
-          instances: await manager.instances(p.id),
-        });
+      if (!many && !(p.code?.settings ?? p.settings ?? []).length) continue;
+      const instances = withState ? await marked(p.id, many) : await manager.instances(p.id);
+      out.push({ id: p.id, name: p.name, ...(p.de ? { de: p.de } : {}), many, instances });
     }
     return out;
   }
@@ -411,7 +423,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
     if (rest === "/instances") {
       if (method !== "GET") return notAllowed("GET");
       if (!manager.instances) return problem("no-instances", 404);
-      return json({ packages: await connections() } satisfies InstancesAnswer);
+      return json({ packages: await connections(true) } satisfies InstancesAnswer);
     }
     const inst =
       /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/check|\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(
@@ -427,7 +439,11 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (!m.instances || !m.addInstance || !m.renameInstance || !m.removeInstance)
         return problem("no-instances", 404);
       if (!instance) {
-        if (method === "GET") return json(await m.instances(id));
+        if (method === "GET") {
+          const p = (await manager.installed()).find((x) => x.id === id);
+          if (!p) return json(await m.instances(id));
+          return json(await marked(id, p.code?.instances === "many" || p.instances === "many"));
+        }
         if (method !== "POST") return notAllowed("GET, POST");
         const b = await body(request);
         if (typeof b?.name !== "string") return problem("name");
