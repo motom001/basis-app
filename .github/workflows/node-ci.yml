@@ -28,6 +28,9 @@ name: Node CI
 #            and the pull request is ready, carries the label "preview", or on main. Drafts skip it.
 #   Audit    runs npm audit when code changed. Advisories in "audit-exceptions" are excepted until their end
 #            date, each with a reason; an exception that ran out fails, so it is looked at again.
+#   Licenses checks the licence of every package in package-lock.json (runtime and build) against the
+#            licences that fit Apache-2.0 (scripts/licenses.mjs, docs/guides/licenses.md) and writes the licence
+#            overview into the job summary. Exceptions in "license-exceptions", each with licence and reason.
 #   Gate     always reports. A skipped job counts as passed, a failed or cancelled one fails the gate.
 #            This is the one check a ruleset requires, so docs-only pull requests never wait forever.
 
@@ -54,6 +57,18 @@ on:
         description: JSON list of excepted advisories, each with advisory, reason and until (YYYY-MM-DD).
         type: string
         default: .github/audit-exceptions.json
+      license-check:
+        description: Check the licences of all dependencies (docs/guides/licenses.md).
+        type: boolean
+        default: true
+      license-allow:
+        description: Allowed SPDX licences, separated by commas. Empty for the family's list (scripts/licenses.mjs).
+        type: string
+        default: ""
+      license-exceptions:
+        description: JSON list of excepted packages, each with package, license (as declared) and reason.
+        type: string
+        default: .github/license-exceptions.json
       ignore:
         description: Extended regular expression of paths that are not code (docs-only changes skip the checks).
         type: string
@@ -211,9 +226,41 @@ jobs:
           process.exit(failed ? 1 : 0);
           JS
 
+  licenses:
+    name: Licenses
+    needs: changes
+    if: inputs.license-check && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The check lives in basis-app. basis-app's own pull requests use their own version of it.
+      - if: github.repository != 'motom001/basis-app'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: motom001/basis-app
+          ref: main
+          path: .basis-app
+          persist-credentials: false
+          sparse-checkout: scripts/licenses.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+      - name: Licences of all dependencies
+        env:
+          ALLOW: ${{ inputs.license-allow }}
+          EXCEPTIONS: ${{ inputs.license-exceptions }}
+        run: |
+          script=scripts/licenses.mjs
+          [ -f .basis-app/$script ] && script=.basis-app/$script
+          node "$script" --exceptions "$EXCEPTIONS" --summary "$GITHUB_STEP_SUMMARY" ${ALLOW:+--allow "$ALLOW"}
+
   gate:
     name: Gate
-    needs: [changes, check, slow, audit]
+    needs: [changes, check, slow, audit, licenses]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2

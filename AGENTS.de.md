@@ -58,6 +58,7 @@ Alle Repositories der Familie teilen sich dieselben Runner. Ein Push, der viele 
 - **Gemeinsame Workflows, keine Kopien.** Die Apps rufen die wiederverwendbaren Workflows der basis-app auf (`node-ci.yml`, `pr-title.yml`, `registry.yml`), statt sie zu kopieren; ein CI-Fix wird einmal in der basis-app gemacht (`docs/guides/ci.de.md`).
 - **PR-Titel folgen Conventional Commits**, auch bei Dependabot (Präfix `chore` oder `ci`, gruppiert, 7 Tage Wartezeit, höchstens 3 offene Pull Requests).
 - **Audit-Ausnahmen laufen ab.** `npm audit` schlägt bei hohen Meldungen fehl. Eine Meldung, die nicht zutrifft, kommt mit Begründung und Enddatum (`until`) in `.github/audit-exceptions.json`; läuft sie ab, schlägt die CI fehl, bis jemand wieder hinschaut.
+- **Lizenzen werden geprüft.** Jedes Paket in `package-lock.json`, für Laufzeit und Build, muss eine Lizenz tragen, die zu Apache-2.0 passt (Job „Licenses“ in `node-ci.yml`); eines, das nicht passt, kommt mit seiner Lizenz und einer Begründung in `.github/license-exceptions.json`. Releases tragen eine SBOM (CycloneDX und SPDX) und eine Lizenzübersicht, Images eine SBOM-Attestierung (`docs/guides/licenses.de.md`).
 - Jeder Job hat ein `timeout-minutes`; Actions sind auf einen Commit festgelegt.
 
 ## Gemeinsame Grundlage

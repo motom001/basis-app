@@ -9,6 +9,9 @@ name: Release
 # The token: checks started by the workflow's own GITHUB_TOKEN do not run, so the release pull request
 # would wait forever. The secret RELEASE_TOKEN is a fine-grained token of the maintainer for this
 # repository only (contents and pull requests: read and write). See docs/guides/ci.md, "Releases".
+#
+# Each release gets its software bill of materials (SBOM, CycloneDX and SPDX) and its licence overview
+# attached: what the package ships at runtime, with which licence (docs/guides/licenses.md).
 on:
   schedule:
     - cron: "17 4 * * 1"
@@ -49,3 +52,34 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           PR: ${{ fromJSON(steps.please.outputs.pr).number }}
         run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --auto --squash
+      - if: steps.please.outputs.releases_created == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.please.outputs.releases_created == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Attach SBOM and licence overview to each release
+        if: steps.please.outputs.releases_created == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          OUTPUTS: ${{ toJSON(steps.please.outputs) }}
+        run: |
+          set -euo pipefail
+          # npm sbom needs a version on the (private) root package; it is not committed.
+          npm pkg set version=0.0.0
+          mkdir -p "$RUNNER_TEMP/sbom"
+          for path in $(jq -r '.paths_released | fromjson | .[]' <<<"$OUTPUTS"); do
+            tag=$(jq -r --arg k "$path--tag_name" '.[$k]' <<<"$OUTPUTS")
+            name=$(jq -r .name "$path/package.json")
+            file="$RUNNER_TEMP/sbom/${name#@basis-app/}"
+            npm sbom --package-lock-only --omit dev --workspace "$path" --sbom-type library \
+              --sbom-format cyclonedx > "$file.sbom.cdx.json"
+            npm sbom --package-lock-only --omit dev --workspace "$path" --sbom-type library \
+              --sbom-format spdx > "$file.sbom.spdx.json"
+            node scripts/licenses.mjs --module "$name" --overview "$file.licenses.md"
+            gh release upload "$tag" "$file.sbom.cdx.json" "$file.sbom.spdx.json" "$file.licenses.md" \
+              --repo "$GITHUB_REPOSITORY" --clobber
+            echo "$tag: SBOM and licence overview attached" >> "$GITHUB_STEP_SUMMARY"
+          done
