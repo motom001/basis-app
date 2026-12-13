@@ -31,6 +31,7 @@ import {
   DEMO_HEALTH,
   demoBackupFetcher,
   DEMO_INSTALLED,
+  DEMO_RIGHTS,
   DEMO_SERVICES,
   demoPackagesFetcher,
   demoUsersHandler,
@@ -247,6 +248,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/workbench/packages*", "packages"),
       rule("*", "/api/workbench/health*", "health"),
       rule("*", "/api/workbench/services*", "services"),
+      rule("*", "/api/rights*", "rights"),
       ...backup.rules,
     ],
     languages: { texts: SHOWCASE_TEXTS.de },
@@ -285,6 +287,9 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     if (path === "/api/workbench/health")
       return json({ ...DEMO_HEALTH, at: clock().toISOString() });
     if (path === "/api/workbench/services") return json(DEMO_SERVICES);
+    // Made-up rights; a change is accepted but not kept (there is no server behind the showcase).
+    if (path === "/api/rights")
+      return request.method === "PUT" ? new Response(null, { status: 204 }) : json(DEMO_RIGHTS);
     if (path === "/api/backup" || path.startsWith("/api/backup/"))
       return backupRoutes(request.url, {
         method: request.method,

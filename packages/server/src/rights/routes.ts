@@ -41,6 +41,8 @@ export interface MatrixColumn {
   title: string;
   host?: string;
   account?: { id: string; name: string };
+  /** People: their role, whose levels they inherit. */
+  role?: string;
   scopes?: string[];
   createdAt?: number;
   lastUsedAt?: number | null;
@@ -91,6 +93,7 @@ export function rightsRoutes(
           kind: "person",
           title: a.name,
           account: { id: a.id, name: a.name },
+          role: a.role,
         });
     return out;
   }

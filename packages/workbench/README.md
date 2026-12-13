@@ -514,6 +514,19 @@ applyFontSize(readFontSize()); // once at start, on every page
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | ![Security](../../docs/screenshots/workbench/account-security-de.png) | ![Interfaces](../../docs/screenshots/workbench/account-interfaces-de.png) | ![My account on the phone](../../docs/screenshots/workbench/account-phone-en.png) |
 
+## Rights (#198)
+
+`RightsPage` shows the rights matrix of `@basis-app/server` (#197, `rightsRoutes` under `/api/rights`): columns are "new apps", every connected app (with person, host and last use), the roles and, on request, the people; rows are the systems with their groups and tools as a tree that opens and closes, with sticky heads on both axes. Each cell is a choice: inherited (showing what it inherits) or a level of its own; "Set all …" in a column head sets every system of that column, in a group row every column of that row. Changes stay a draft until the save bar saves them in one step; letting an app write asks for a fresh sign-in first. Search finds tools with their groups. Texts in English and German; `RIGHTS_AREA` places it under "settings", `DEMO_RIGHTS` (from `@basis-app/workbench/demo`) is a made-up home, and the styles are in `rights.css`.
+
+```tsx
+import { RIGHTS_AREA, RightsPage } from "@basis-app/workbench";
+import "@basis-app/workbench/rights.css";
+
+<RightsPage texts={texts} narrow={narrow} help="rights/" />;
+```
+
+![Rights matrix](../../docs/screenshots/workbench/rights-en.png)
+
 ## Developer mode: timing (#76)
 
 A switch for the own account (My account → Display, #75) shows a panel at the bottom right: for every page and every request where the time went, from waiting in the browser, the line and the server phases (waiting, rights, store queries with their count, processing, JSON) to transfer, parsing and paint, summed per page and copied for support. The server sends `Server-Timing` only when the mode is on for the asking account; off, it costs one cached lookup per request. Store timing works with any store through `timedStore`.
