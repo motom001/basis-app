@@ -38,6 +38,8 @@ export type HostRequest =
   | { kind: "net"; json: string; body?: Uint8Array; stream?: boolean }
   /** Next piece of an answer opened with net_stream. */
   | { kind: "net_next" }
+  /** A WebSocket snapshot: open, send the body once, collect messages until quiet, close. */
+  | { kind: "net_ws"; json: string; body?: Uint8Array }
   | { kind: "file"; name: string }
   | { kind: "store_read"; key: string }
   | { kind: "store_write"; key: string; value: Uint8Array };
@@ -238,6 +240,11 @@ export function runCall(d: WorkerData): void {
       answer = r.body;
       return r.status === 200 ? r.body.length : r.status === 0 ? 0 : r.status < 0 ? r.status : -1;
     },
+    // A WebSocket snapshot: status 101 when it was open, the collected messages as JSON in the answer.
+    net_ws: (p, l, bp, bl) =>
+      keep(
+        ask({ kind: "net_ws", json: text(p!, l!), ...(bl! > 0 ? { body: copy(bp!, bl!) } : {}) }),
+      ),
     // A part of the answer for the app (e.g. to show while writing); the result stays what counts.
     part: (p, l) => {
       const t = text(p!, Math.min(l!, PART_MAX * 4)).slice(0, PART_MAX);
