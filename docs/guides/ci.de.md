@@ -57,6 +57,10 @@ das Audit fehl, bis jemand wieder hinschaut:
 ]
 ```
 
+`license-check` (Standard `true`), `license-allow` und `license-exceptions` (Standard
+`.github/license-exceptions.json`) steuern die Lizenzprüfung: Jedes Paket in `package-lock.json` muss eine Lizenz
+tragen, die zu Apache-2.0 passt. Siehe [Lizenzen, SBOM und Lizenzübersicht](licenses.de.md).
+
 Das Gate meldet sich immer. Hat sich nur Doku geändert, werden die Prüfungen übersprungen und das Gate ist
 bestanden. Schlägt eine Prüfung fehl oder wird sie abgebrochen, schlägt das Gate fehl.
 

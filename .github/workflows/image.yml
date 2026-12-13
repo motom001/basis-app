@@ -15,6 +15,8 @@ name: Image
 # Pull requests: builds the image (amd64) once they are ready or carry the label "preview", pushes nothing.
 # Default branch and by hand: builds amd64 and arm64 and pushes ghcr.io/<owner>/<image> with the tags "next" and
 # "sha-<commit>". Free: public repository, GITHUB_TOKEN, no extra secrets.
+# Pushed images carry their software bill of materials (SBOM, SPDX, every npm and OS package in the image) and
+# build provenance as attestations: docker buildx imagetools inspect ghcr.io/<owner>/<image>:next --format "{{ json .SBOM }}"
 
 on:
   workflow_call:
@@ -65,5 +67,7 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository_owner }}/${{ inputs.image }}:next
             ghcr.io/${{ github.repository_owner }}/${{ inputs.image }}:sha-${{ github.sha }}
+          sbom: ${{ github.event_name != 'pull_request' }}
+          provenance: ${{ github.event_name != 'pull_request' && 'mode=max' || 'false' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

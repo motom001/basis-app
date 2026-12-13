@@ -56,6 +56,10 @@ the audit fails until someone looks again:
 ]
 ```
 
+`license-check` (default `true`), `license-allow` and `license-exceptions` (default
+`.github/license-exceptions.json`) control the licence check: every package in `package-lock.json` must carry a
+licence that fits Apache-2.0. See [Licences, SBOM and licence overview](licenses.md).
+
 The gate always reports. When only docs changed, the checks are skipped and the gate passes. When a check
 fails or is cancelled, the gate fails.
 
