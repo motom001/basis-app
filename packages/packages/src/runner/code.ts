@@ -6,6 +6,7 @@
  */
 import type { RunnerApp, Texts } from "../ports.js";
 import { readSettings, type SettingField } from "./settings.js";
+import { type PackageTool, readTools } from "./tools.js";
 
 /** Largest size of all files under `code/` of a package. */
 export const CODE_MAX = 64 * 1048576;
@@ -29,6 +30,8 @@ export interface PackageCode {
   test?: PackageTest;
   /** Its settings (#176), shown as a form in the Settings tab and given to every call as `settings`. */
   settings?: SettingField[];
+  /** MCP tools the package answers as the action `tool` (#192). */
+  tools?: PackageTool[];
 }
 
 /** `code.test` (#178, Ablago's `code.ausprobieren`): what an admin may try on a sample file, without changes. */
@@ -159,7 +162,9 @@ export function readCode(
     if (!/^[a-z][a-z0-9_]{0,59}$/.test(a))
       problems.push({ key: "code.addressSetting", values: { setting: a } });
   const actions = x.actions === true;
-  if (!events.length && !actions) problems.push({ key: "code.nothingToDo", values: {} });
+  const tools = x.tools === undefined ? [] : readTools(x.tools, problems);
+  if (!events.length && !actions && !tools.length)
+    problems.push({ key: "code.nothingToDo", values: {} });
   const test = x.test === undefined ? null : readTest(x.test, events, actions, problems);
   const settings = x.settings === undefined ? null : readSettings(x.settings, problems);
   if (settings)
@@ -178,6 +183,7 @@ export function readCode(
           addresses,
           ...(test ? { test } : {}),
           ...(settings?.length ? { settings } : {}),
+          ...(tools.length ? { tools } : {}),
         },
     problems,
   };
@@ -185,7 +191,7 @@ export function readCode(
 
 /** One line of "what this package may do" in the preview. */
 export interface RightsPoint {
-  kind: "right" | "network" | "address" | "event" | "actions";
+  kind: "right" | "network" | "address" | "event" | "actions" | "tool";
   key: string;
   text: string;
   /** New compared to the installed version: needs a new confirmation. */
@@ -209,7 +215,10 @@ export function rightsPoints(
           ? before.addresses.includes(key)
           : kind === "event"
             ? before.events.includes(key)
-            : before.actions);
+            : kind === "tool"
+              ? (before.tools ?? []).some((x) => x.name === key && x.kind === toolKind(key))
+              : before.actions);
+  const toolKind = (name: string) => code.tools?.find((x) => x.name === name)?.kind;
   const point = (kind: RightsPoint["kind"], key: string, text: string): RightsPoint => ({
     kind,
     key,
@@ -224,6 +233,16 @@ export function rightsPoints(
     ...code.rights.map((r) => point("right", r, t(app.rights[r] ?? r))),
     ...code.network.map((n) => point("network", n, t("code.point.network", { address: n }))),
     ...code.addresses.map((a) => point("address", a, t("code.point.address", { setting: a }))),
+    ...(code.tools ?? []).map((x) =>
+      point(
+        "tool",
+        x.name,
+        t(x.kind === "write" ? "code.point.toolWrite" : "code.point.toolRead", {
+          tool: x.title,
+          toolDe: x.titleDe,
+        }),
+      ),
+    ),
   ];
 }
 
@@ -240,7 +259,13 @@ export function needsConfirmation(
   return (
     after.rights.some((r) => !before.rights.includes(r)) ||
     after.network.some((n) => !before.network.includes(n)) ||
-    after.addresses.some((a) => !before.addresses.includes(a))
+    after.addresses.some((a) => !before.addresses.includes(a)) ||
+    // A tool that changes something, new or a read tool turned into one.
+    (after.tools ?? []).some(
+      (x) =>
+        x.kind === "write" &&
+        !(before.tools ?? []).some((b) => b.name === x.name && b.kind === "write"),
+    )
   );
 }
 
