@@ -210,7 +210,8 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
       }
       const checked = validatorOf(tool)(given);
       if (!checked.valid) return textResult(say.input(checked.errorMessage ?? "?"), true);
-      const summary = tool.summary?.(given) ?? {};
+      // The log names the connected app with every call (#293).
+      const summary = { ...tool.summary?.(given), app: access.client.name };
       try {
         const result = await confirmations.run<string, McpToolResult>({
           actor: access.actor,
@@ -221,6 +222,13 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           summary,
           preview: () => tool.preview!(given, context),
           run: () => tool.run(given, context),
+          // A change keeps its preview and result in the log (#293); a read keeps neither.
+          ...(tool.kind === "write" && {
+            logged: {
+              preview: (p: string) => p,
+              result: (r: McpToolResult) => (typeof r === "string" ? r : r.text),
+            },
+          }),
         });
         if (result.status === "denied")
           return textResult(result.reason === "token" ? say.token : say.denied, true);

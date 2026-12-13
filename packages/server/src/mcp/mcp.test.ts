@@ -108,7 +108,7 @@ describe("mcpRoutes", () => {
       scopes,
       actor: { account, via: "connection", viaId: "g1" },
       grant: { id: "g1" } as OAuthAccess["grant"],
-      client: {} as OAuthAccess["client"],
+      client: { name: "Shelf assistant" } as OAuthAccess["client"],
     };
   }
   async function as(account: Account): Promise<Client> {
@@ -264,6 +264,20 @@ describe("mcpRoutes", () => {
       "shelf.add confirmed",
       "shelf.add refused",
     ]);
+    // The log keeps what was shown, what came back and the connected app (#293).
+    const [refused, confirmed, previewed] = await log.read(ada, { action: "tool.call" });
+    expect(previewed!.details).toEqual({
+      item: "Salt",
+      app: "Shelf assistant",
+      preview: "Would put Salt on the shelf.",
+    });
+    expect(confirmed!.details).toEqual({
+      item: "Salt",
+      app: "Shelf assistant",
+      preview: "Would put Salt on the shelf.",
+      result: "Put Salt on the shelf.",
+    });
+    expect(refused!.details).toEqual({ item: "Salt", app: "Shelf assistant", reason: "token" });
     await client.close();
   });
 
@@ -275,6 +289,9 @@ describe("mcpRoutes", () => {
     const extra = await client.callTool({ name: "shelf_list", arguments: { secret: "x" } });
     expect(text(extra)).toBe("2 × Rice");
     expect(await toolCalls()).toEqual(["shelf.list ok"]);
+    // A read keeps no result in the log.
+    const [read] = await log.read(ada, { action: "tool.call" });
+    expect(read!.details).toEqual({ app: "Shelf assistant" });
     await client.close();
   });
 
