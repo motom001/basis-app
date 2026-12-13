@@ -94,7 +94,7 @@ terms:
       avoid: [Audit trail (on screens)]
     de:
       term: Protokoll
-      meaning: Die Aufzeichnung, wer wann was getan hat, über die ganze App, Menschen, verbundene Apps und Pakete gleichermaßen. Darin lässt sich nichts ändern.
+      meaning: Die Aufzeichnung, wer wann was getan hat, über die ganze App, Menschen, verbundene Assistenten und Pakete gleichermaßen. Darin lässt sich nichts ändern.
       avoid: [Verlauf (für die ganze App), Logbuch]
       others: [Audit-Log, Logdatei]
     plain: everyday
@@ -258,7 +258,7 @@ terms:
       meaning: An AI such as Claude that works with the app on someone's behalf, through a connected app.
     de:
       term: Assistent
-      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, über eine verbundene App.
+      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, als verbundener Assistent.
       avoid: [Bot, Agent (in der Oberfläche)]
       others: [KI, Agent, Claude]
     plain: everyday
@@ -273,16 +273,18 @@ terms:
       avoid: [Client, OAuth client (on screens), Connection (this is not a package connection)]
       others: [connector, integration]
     de:
-      term: Verbundene App
-      meaning: Ein Programm, dem ein Mensch erlaubt hat, für ihn zu handeln, etwa Claude über MCP. Es bekommt höchstens, was der Mensch darf und beim Verbinden zugestimmt hat.
+      term: Verbundener Assistent
+      meaning: Ein Assistent wie Claude, dem ein Mensch erlaubt hat, über MCP in seinem Namen zu handeln. Er bekommt höchstens, was der Mensch darf und beim Verbinden zugestimmt hat.
       avoid:
         [
+          Verbundene App (unklar,
+          was eine App ist),
           Client,
-          OAuth-Client (in der Oberfläche),
-          Verbindung (das ist keine Verbindung eines Pakets),
+          OAuth-Client,
+          Verbindung (keine Verbindung eines Pakets),
         ]
-      others: [Connector, Konnektor]
-    plain: explain
+      others: [Connector, Konnektor, verbundene App]
+    plain: everyday
     meets: [sam, lea, assistant, dana]
     code: [OAuth client, connection (rights column)]
     related: [assistant, rights, connection]
@@ -312,7 +314,7 @@ terms:
       others: [permissions, access]
     de:
       term: Berechtigungen
-      meaning: Wer was mit welchem Paket darf, je verbundener App, Rolle und Person. Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen; eine Stufe an einem Paket gilt für alles darunter. Einzahl „Berechtigung“.
+      meaning: Wer was mit welchem Paket darf, je verbundenem Assistenten, Rolle und Person. Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen; eine Stufe an einem Paket gilt für alles darunter. Einzahl „Berechtigung“.
       avoid: [Rechte (wird mit rechts und links verwechselt), Zugriffskontrolle]
       others: [Rechte, Zugriff]
     plain: everyday
@@ -353,7 +355,7 @@ terms:
       meaning: A rule that decides which connected app may read which package at all, before any level is looked at.
     de:
       term: Leseregel
-      meaning: Eine Regel, die entscheidet, welche verbundene App welches Paket überhaupt lesen darf, bevor eine Stufe zählt.
+      meaning: Eine Regel, die entscheidet, welcher verbundene Assistent welches Paket überhaupt lesen darf, bevor eine Stufe zählt.
     plain: explain
     meets: [sam, dana]
     code: [read rules]
@@ -449,3 +451,8 @@ decisions:
     answer: >-
       German screens say "Berechtigungen" (one: "Berechtigung") instead of "Rechte", and "Systemkonto" instead of
       "Dienstkonto". English stays "Rights" and "Service account".
+  - date: "2026-12-13"
+    question: '"Verbundene App" left open what an app is and where it comes from.'
+    answer: >-
+      German screens say "verbundener Assistent" for a program like Claude that a person connected over MCP.
+      "App" stays the word for the app itself (Ablago, CustosHome). English stays "Connected app".

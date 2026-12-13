@@ -52,10 +52,10 @@ export const rightsEn = {
 
 export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.area.rights.name": "Berechtigungen",
-  "workbench.area.rights.when": "wer was mit welchem Paket darf, je App und Person",
+  "workbench.area.rights.when": "wer was mit welchem Paket darf, je Assistent und Person",
   "workbench.rights.title": "Berechtigungen",
   "workbench.rights.lead":
-    "Wer was mit welchem Paket darf. Spalten sind die verbundenen Apps, die Rollen und auf Wunsch die Personen; Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen. Eine Stufe an einem Paket gilt für alles darunter, solange eine Zeile keine eigene setzt.",
+    "Wer was mit welchem Paket darf. Spalten sind die verbundenen Assistenten, die Rollen und auf Wunsch die Personen; Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen. Eine Stufe an einem Paket gilt für alles darunter, solange eine Zeile keine eigene setzt.",
   "workbench.rights.loading": "Berechtigungen werden geladen …",
   "workbench.rights.failed": "Die Berechtigungen konnten nicht geladen werden.",
   "workbench.rights.empty": "Noch ist kein Werkzeug angemeldet. Werkzeuge kommen mit den Paketen.",
@@ -77,9 +77,9 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.set-column": "Ganze Spalte {column} setzen",
   "workbench.rights.set-all": "Alle setzen …",
   "workbench.rights.clear": "Erben (zurücksetzen)",
-  "workbench.rights.column.connection-default": "Neue Apps",
+  "workbench.rights.column.connection-default": "Neue Assistenten",
   "workbench.rights.column.connection-default.help":
-    "Was eine App gleich nach dem Verbinden darf, bis du ihre eigene Spalte setzt.",
+    "Was ein Assistent gleich nach dem Verbinden darf, bis du seine eigene Spalte setzt.",
   "workbench.rights.column.role.person": "Rolle: Person",
   "workbench.rights.column.role.admin": "Rolle: Admin",
   "workbench.rights.column.role": "Rolle: {role}",
@@ -90,11 +90,11 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.kind.read": "liest",
   "workbench.rights.kind.write": "ändert",
   "workbench.rights.cap":
-    "Eine App bekommt nie mehr als die Person, für die sie handelt, und nie mehr, als die Person beim Verbinden zugestimmt hat.",
+    "Ein Assistent bekommt nie mehr als die Person, für die er handelt, und nie mehr, als die Person beim Verbinden zugestimmt hat.",
   "workbench.rights.saved": "Die Berechtigungen sind gespeichert.",
   "workbench.rights.save-failed": "Die Berechtigungen konnten nicht gespeichert werden.",
   "workbench.rights.not-fresh":
-    "Einer App das Ändern zu erlauben, braucht eine frische Anmeldung. Bestätige, dass du es bist, und speichere dann noch einmal.",
+    "Einem Assistenten das Ändern zu erlauben, braucht eine frische Anmeldung. Bestätige, dass du es bist, und speichere dann noch einmal.",
   "workbench.rights.not-fresh.link": "Bestätigen, dass du es bist",
   "workbench.rights.item": "Berechtigungen",
   "workbench.rights.changes_one": "{count} Änderung nicht gespeichert",
