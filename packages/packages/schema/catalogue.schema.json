@@ -72,6 +72,15 @@
         "source": { "type": "string", "format": "uri" },
         "readme": { "type": "string", "format": "uri" },
         "changelog": { "type": "string", "format": "uri" },
+        "de": {
+          "type": "object",
+          "description": "German README and CHANGELOG (README.de.md, CHANGELOG.de.md).",
+          "additionalProperties": false,
+          "properties": {
+            "readme": { "type": "string" },
+            "changelog": { "type": "string" }
+          }
+        },
         "extends": {
           "type": "object",
           "additionalProperties": false,

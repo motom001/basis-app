@@ -1,9 +1,13 @@
+import { randomUUID } from "node:crypto";
 import {
   type CallToolResult,
   type JsonSchemaValidator,
   Server,
   type Tool,
   WebStandardStreamableHTTPServerTransport,
+  createMcpHandler,
+  isInitializeRequest,
+  isLegacyRequest,
 } from "@modelcontextprotocol/server";
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/server/validators/ajv";
 import type { Handler } from "../http/node.js";
@@ -26,6 +30,15 @@ import {
  * Serves `McpTools` over MCP Streamable HTTP (#191): sign-in through the OAuth server, a tool list filtered by the
  * rights of the person and the connection, input checked against the tool's schema, write tools through
  * `Confirmations` (preview, one-time token, then the change), and every call in the log.
+ *
+ * When tools come or go (a package is installed, updated or removed), connected AI assistants are told with
+ * `notifications/tools/list_changed` (#283):
+ *
+ * - 2026 protocol: on the `subscriptions/listen` streams of `createMcpHandler`.
+ * - 2025 protocol: a client that starts with `initialize` gets a session (`Mcp-Session-Id`, bound to its OAuth
+ *   connection) and may keep a GET stream open for the notice. Sessions end after `SESSION_IDLE_MS` without a
+ *   request, when the client ends them, or when too many are open. A request without a session is answered on
+ *   its own, as before.
  */
 export interface McpRoutesOptions {
   oauth: OAuthServer;
@@ -57,7 +70,7 @@ const SAY = {
   de: {
     unknown: "Dieses Werkzeug gibt es nicht.",
     input: (problem: string) => `Die Eingabe passt nicht: ${problem}`,
-    denied: "Nicht erlaubt. Ein Admin kann dir dieses Recht geben.",
+    denied: "Nicht erlaubt. Ein Admin kann dir diese Berechtigung geben.",
     token: "Diese Bestätigung passt nicht oder wurde schon benutzt. Hol eine neue Vorschau.",
     failed: "Das Werkzeug ist fehlgeschlagen. Der Fehler steht im Protokoll der App.",
     confirm: (preview: string, tool: string, token: string, minutes: number) =>
@@ -121,7 +134,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
   };
 
   function serverFor(access: OAuthAccess): Server {
-    const server = new Server(options.server, { capabilities: { tools: { listChanged: false } } });
+    const server = new Server(options.server, { capabilities: { tools: { listChanged: true } } });
     const lang = langOf(access);
     const say = SAY[lang];
     // The connection's own levels count too (#197): the rights matrix per connected app.
@@ -237,6 +250,91 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
     return server;
   }
 
+  // 2026 protocol: one server per request, notices on the listen streams.
+  const modern = createMcpHandler((ctx) => serverFor(ctx.authInfo?.extra?.access as OAuthAccess), {
+    legacy: "reject",
+    onerror: () => undefined,
+  });
+
+  // 2025 protocol: sessions of the clients that started with `initialize`, to send them the notice.
+  const sessions = new Map<string, LegacySession>();
+  const endSession = (id: string) => {
+    const session = sessions.get(id);
+    if (!session) return;
+    sessions.delete(id);
+    void session.server.close().catch(() => undefined);
+  };
+  const sweep = () => {
+    const now = Date.now();
+    for (const [id, session] of sessions) if (now - session.seen > SESSION_IDLE_MS) endSession(id);
+  };
+  setInterval(sweep, 60_000).unref();
+
+  tools.onChange(() => {
+    modern.notify.toolsChanged();
+    for (const session of sessions.values())
+      void session.server.sendToolListChanged().catch(() => undefined);
+  });
+
+  async function legacy(req: Request, access: OAuthAccess): Promise<Response> {
+    const id = req.headers.get("mcp-session-id");
+    if (id !== null) {
+      const session = sessions.get(id);
+      // Unknown, ended, or the session of another connection: the client starts anew (spec: 404).
+      if (!session || session.grant !== access.grant.id)
+        return Response.json(
+          { jsonrpc: "2.0", error: { code: -32001, message: "Session not found" }, id: null },
+          { status: 404 },
+        );
+      session.seen = Date.now();
+      const response = await session.transport.handleRequest(req);
+      if (req.method === "DELETE") endSession(id);
+      return response;
+    }
+    const body: unknown =
+      req.method === "POST"
+        ? await req
+            .clone()
+            .json()
+            .catch(() => undefined)
+        : undefined;
+    if (body !== undefined && isInitializeRequest(body)) {
+      sweep();
+      if (sessions.size >= MAX_SESSIONS) {
+        const oldest = [...sessions.entries()].sort((a, b) => a[1].seen - b[1].seen)[0];
+        if (oldest) endSession(oldest[0]);
+      }
+      const ofGrant = [...sessions.entries()].filter(([, s]) => s.grant === access.grant.id);
+      if (ofGrant.length >= MAX_SESSIONS_PER_CONNECTION) {
+        const oldest = ofGrant.sort((a, b) => a[1].seen - b[1].seen)[0];
+        if (oldest) endSession(oldest[0]);
+      }
+      const server = serverFor(access);
+      const transport: WebStandardStreamableHTTPServerTransport =
+        new WebStandardStreamableHTTPServerTransport({
+          sessionIdGenerator: () => randomUUID(),
+          enableJsonResponse: true,
+          onsessioninitialized: (sessionId) => {
+            sessions.set(sessionId, {
+              server,
+              transport,
+              grant: access.grant.id,
+              seen: Date.now(),
+            });
+          },
+          onsessionclosed: (sessionId) => {
+            sessions.delete(sessionId);
+          },
+        });
+      await server.connect(transport);
+      return transport.handleRequest(req, { parsedBody: body });
+    }
+    // Without a session: answered on its own, as before (#191).
+    const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
+    await serverFor(access).connect(transport);
+    return transport.handleRequest(req, body === undefined ? {} : { parsedBody: body });
+  }
+
   return async (req) => {
     if (new URL(req.url).pathname !== path) return null;
     const access = await authenticate(req);
@@ -244,8 +342,27 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
     // Writing includes reading (see `defaultScopeCap`).
     if (!access.scopes.some((s) => s === "mcp:read" || s === "mcp:write"))
       return insufficientScope(oauth, ["mcp:read"]);
-    const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-    await serverFor(access).connect(transport);
-    return transport.handleRequest(req);
+    if (await isLegacyRequest(req)) return legacy(req, access);
+    return modern.fetch(req, {
+      authInfo: {
+        token: bearerOf(req) ?? "",
+        clientId: access.grant.clientId ?? "",
+        scopes: access.scopes,
+        extra: { access },
+      },
+    });
   };
 }
+
+/** A 2025-protocol session: its server, its transport, the OAuth connection it belongs to, its last request. */
+interface LegacySession {
+  readonly server: Server;
+  readonly transport: WebStandardStreamableHTTPServerTransport;
+  readonly grant: string;
+  seen: number;
+}
+
+/** A session without a request for this long ends; the client starts a new one (#283). */
+export const SESSION_IDLE_MS = 30 * 60_000;
+const MAX_SESSIONS = 500;
+const MAX_SESSIONS_PER_CONNECTION = 8;

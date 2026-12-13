@@ -79,6 +79,28 @@ describe("SaveBar", () => {
     expect(close).toHaveBeenCalled();
   });
 
+  it("leaves room for the corner button only when it reaches the window's right edge", () => {
+    document.documentElement.style.setProperty("--ba-assistant-room", "76px");
+    const width = document.documentElement.clientWidth || 1024;
+    Object.defineProperty(document.documentElement, "clientWidth", {
+      configurable: true,
+      value: width,
+    });
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");
+    try {
+      rect.mockReturnValue({ right: width - 200 } as DOMRect);
+      const { container, unmount } = render(<Form />);
+      expect(container.querySelector(".ba-savebar--at-edge")).toBeNull();
+      unmount();
+      rect.mockReturnValue({ right: width - 10 } as DOMRect);
+      const edge = render(<Form />);
+      expect(edge.container.querySelector(".ba-savebar--at-edge")).not.toBeNull();
+    } finally {
+      rect.mockRestore();
+      document.documentElement.style.removeProperty("--ba-assistant-room");
+    }
+  });
+
   it("has every text in German too", () => {
     expect(Object.keys(SAVE_BAR_TEXTS_DE).sort()).toEqual(Object.keys(SAVE_BAR_TEXTS_EN).sort());
     expect(SAVE_BAR_TEXTS_DE.saveItem).toContain("{item}");

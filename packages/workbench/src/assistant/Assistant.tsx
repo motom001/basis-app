@@ -13,6 +13,7 @@ import type { Texts } from "../texts/texts.js";
 import { TipOfTheDay } from "../discover/TipOfTheDay.js";
 import { onAnchorWanted, type Discover } from "../discover/state.js";
 import { manualFromMkdocs, searchManual, type ManualSection, type TextPart } from "./manual.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * The assistant at the bottom right (#180), on every page of an app: a round button that opens a
@@ -513,7 +514,7 @@ export function mkdocsManual(options: {
   readonly fetcher?: typeof fetch;
 }): AssistantManual {
   const base = options.base.endsWith("/") ? options.base : `${options.base}/`;
-  const fetcher = options.fetcher ?? ((...a) => fetch(...a));
+  const fetcher = options.fetcher ?? browserFetch;
   return {
     ...(options.name ? { name: options.name } : {}),
     href: (path = "") => `${base}${path.replace(/^\/+/u, "")}`,

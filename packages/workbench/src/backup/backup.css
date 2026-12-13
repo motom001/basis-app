@@ -63,6 +63,7 @@
 .ba-backup__field > span {
   font-weight: 600;
   font-size: 0.9rem;
+  line-height: 1.25;
 }
 
 .ba-backup__field small {
@@ -88,11 +89,21 @@
   width: 7em;
 }
 
+/* Fields in a row line up on their inputs: they hang from the top, so a hint under one input
+   ("below this no backup starts") does not push the others down. A switch or a button in the row
+   leaves a label's height above it and sits in the middle of the inputs' line. */
 .ba-backup__grid {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 20px;
-  align-items: end;
+  align-items: start;
+}
+
+.ba-backup__grid > :not(.ba-backup__field) {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  margin-top: calc(0.9rem * 1.25 + 4px);
 }
 
 .ba-backup__check {

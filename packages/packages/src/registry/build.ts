@@ -240,7 +240,7 @@ function canonical(p: CataloguePackage): CataloguePackage {
     versions: versions.map((v) => {
       const { version, app, dependencies, contents, samples, code, level, archive, sha256, size } =
         v;
-      const { published, source, readme, changelog, extends: ext, language } = v;
+      const { published, source, readme, changelog, de, extends: ext, language } = v;
       return {
         version,
         app,
@@ -256,6 +256,7 @@ function canonical(p: CataloguePackage): CataloguePackage {
         source,
         readme,
         changelog,
+        ...(de ? { de: { readme: de.readme, changelog: de.changelog } } : {}),
         ...(ext ? { extends: ext } : {}),
         ...(language ? { language } : {}),
       };
@@ -281,6 +282,10 @@ function packageFields(
     ...(pub ? { publisher: pub } : {}),
     ...(m.replaces?.length ? { replaces: m.replaces } : {}),
   };
+}
+
+function germanTexts(readme: string, changelog: string): Pick<CatalogueVersion, "de"> {
+  return readme || changelog ? { de: { readme, changelog } } : {};
 }
 
 function versionOf(
@@ -323,6 +328,7 @@ function versionOf(
     source: o.sourceOf?.(m.id, m.version) ?? o.source,
     readme: text("README.md"),
     changelog: text("CHANGELOG.md"),
+    ...germanTexts(text("README.de.md"), text("CHANGELOG.de.md")),
     ...(m.extends ? { extends: m.extends } : {}),
     ...(language ? { language } : {}),
   };

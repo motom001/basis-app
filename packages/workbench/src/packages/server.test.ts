@@ -3,6 +3,7 @@ import { createPackagesServer, type PackagesServerOptions } from "./server.js";
 import {
   DEMO_CATALOGUES,
   DEMO_CERTIFICATE,
+  DEMO_WILDCARD,
   DEMO_HISTORY,
   DEMO_INSTALLED,
   DEMO_PLAN,
@@ -14,6 +15,7 @@ import {
   DEMO_USAGE,
 } from "./demo.js";
 import { areasOfRoute } from "../server/routes.js";
+import type { InstancesAnswer } from "./packages.js";
 
 class PackageError extends Error {
   constructor(
@@ -53,6 +55,18 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
       pinCertificate: async (id, key, fingerprint, by) => {
         log("pinCertificate", id, key, fingerprint, by.id);
         return { ...DEMO_SETTINGS, pins: fingerprint ? { [key]: fingerprint } : {} };
+      },
+      trustedCertificates: async () => {
+        log("trustedCertificates");
+        return [{ ...DEMO_WILDCARD, listed: true as const, usedBy: [] }];
+      },
+      untrustCertificate: async (fingerprint, by) => {
+        log("untrustCertificate", fingerprint, by.id);
+        return [];
+      },
+      newerIn: async (catalogues) => {
+        log("newerIn", catalogues.length);
+        return DEMO_UPDATES.updates;
       },
       planInstall: async (requests, by) => {
         log("planInstall", requests, by.id);
@@ -126,6 +140,10 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
         log("action", id, action, d);
         return { ok: true, rc: 0, result: "done", ms: 3, memoryMB: 1, error: null };
       },
+      checkConnection: async (id, instance) => {
+        log("checkConnection", id, instance ?? "");
+        return { ok: true, ms: 12, tool: "forecast" };
+      },
     },
     store: {
       get: async <T>(key: string) => data.get(key) as T | undefined,
@@ -139,7 +157,7 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
   const kept = Object.fromEntries(
     Object.entries(options).filter(([key]) => !without.includes(key)),
   ) as unknown as PackagesServerOptions;
-  return { server: createPackagesServer(kept), calls };
+  return { server: createPackagesServer(kept), calls, options };
 }
 
 const at = (path: string, init?: RequestInit) =>
@@ -174,8 +192,20 @@ describe("packages server", () => {
   it("fetches catalogues only on POST and passes whether all are wanted", async () => {
     const { server, calls } = setup();
     expect((await server.handle(at("/catalogues")))?.status).toBe(405);
-    await read(await server.handle(post("/catalogues", { all: true })));
-    expect(calls).toEqual(["fetchAll [true]"]);
+    const { body } = await read(await server.handle(post("/catalogues", { all: true })));
+    expect(calls).toEqual(["fetchAll [true]", `newerIn [${DEMO_CATALOGUES.length}]`]);
+    // With the newer versions of installed packages in them (#56).
+    expect(body.updates).toEqual(DEMO_UPDATES.updates);
+  });
+
+  it("plans updates from the catalogues when the app has no search for new versions", async () => {
+    const { server, calls } = setup({}, ["updates"]);
+    await read(await server.handle(post("/plan", { kind: "updates", ids: ["weather"] })));
+    expect(calls).toEqual([
+      "fetchAll [true]",
+      `newerIn [${DEMO_CATALOGUES.length}]`,
+      `planInstall [[{"id":"weather","version":"1.3.0","source":"${DEMO_UPDATES.updates[0]!.source}"}],"${admin.id}"]`,
+    ]);
   });
 
   it("plans install, remove and updates, and runs with the confirmations given", async () => {
@@ -204,6 +234,33 @@ describe("packages server", () => {
       'run ["p1",{},"demo-anna"]',
       'run ["p1",{"rights":true},"demo-anna"]',
     ]);
+  });
+
+  it("answers in the language of the person asking (#261)", async () => {
+    const { options } = setup();
+    const heard: string[] = [];
+    const speaking = async <T>(language: string, fn: () => Promise<T>) => {
+      heard.push(language);
+      return fn();
+    };
+    const browser = createPackagesServer({ ...options, manager: { ...options.manager, speaking } });
+    const ask = (headers: Record<string, string>) =>
+      at("/plan", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ kind: "remove", ids: ["plants"] }),
+      });
+    expect(
+      (await browser.handle(ask({ "accept-language": "de-DE,de;q=0.9,en;q=0.5" })))?.status,
+    ).toBe(200);
+    expect((await browser.handle(ask({})))?.status).toBe(200);
+    const chosen = createPackagesServer({
+      ...options,
+      manager: { ...options.manager, speaking },
+      language: () => "fr",
+    });
+    await chosen.handle(ask({ "accept-language": "de" }));
+    expect(heard).toEqual(["de-DE", "en", "fr"]);
   });
 
   it("checks an upload's size before planning it", async () => {
@@ -267,6 +324,94 @@ describe("packages server", () => {
     expect((await read(await server.handle(at("/item/weather/usage?days=9")))).body.days).toBe(7);
   });
 
+  it("lists, adds, renames and removes instances and keeps their settings apart (ADR 0004)", async () => {
+    const wallbox = {
+      ...DEMO_INSTALLED[0]!,
+      id: "wallbox",
+      name: "Wallbox",
+      code: null,
+      instances: "many" as const,
+    };
+    const garage = {
+      id: "garage",
+      name: "Garage",
+      created: "2026-12-12T09:00:00Z",
+      by: "demo-anna",
+    };
+    const { server, calls } = setup({
+      manager: {
+        ...setup().options.manager,
+        installed: async () => [...DEMO_INSTALLED, wallbox],
+        instances: async () => [garage],
+        addInstance: async (id, name, by) => {
+          calls.push(`addInstance ${id} ${name} ${by.id}`);
+          return { ...garage, id: "carport", name };
+        },
+        renameInstance: async (id, instance, name) => {
+          calls.push(`renameInstance ${id} ${instance} ${name}`);
+          return { ...garage, name };
+        },
+        removeInstance: async (id, instance) => {
+          calls.push(`removeInstance ${id} ${instance}`);
+          return [garage];
+        },
+        settings: async (id, instance) => {
+          calls.push(`settings ${id} ${instance ?? ""}`);
+          return DEMO_SETTINGS;
+        },
+        saveSettings: async (id, values, _by, instance) => {
+          calls.push(`saveSettings ${id} ${JSON.stringify(values)} ${instance ?? ""}`);
+          return DEMO_SETTINGS;
+        },
+      },
+    });
+    const list = await read(await server.handle(at("/instances")));
+    // Packages with settings have one connection, the same as on their page; packages without none.
+    const packages = (list.body as unknown as InstancesAnswer).packages;
+    expect(packages.map((p) => [p.id, p.many])).toEqual(
+      DEMO_INSTALLED.filter((p) => (p.code?.settings ?? p.settings ?? []).length)
+        .map((p) => [p.id, false])
+        .concat([["wallbox", true]]),
+    );
+    expect(packages.at(-1)).toEqual({
+      id: "wallbox",
+      name: "Wallbox",
+      de: wallbox.de,
+      many: true,
+      instances: [garage],
+    });
+    expect(await server.installedCounter()).toBe(DEMO_INSTALLED.length + 1);
+    expect(await server.connectionsCounter()).toBe(packages.length);
+    const added = await server.handle(
+      at("/item/wallbox/instances", { method: "POST", body: JSON.stringify({ name: "Carport" }) }),
+    );
+    expect(added?.status).toBe(201);
+    await server.handle(
+      at("/item/wallbox/instances/garage", {
+        method: "PATCH",
+        body: JSON.stringify({ name: "Nord" }),
+      }),
+    );
+    await server.handle(at("/item/wallbox/instances/garage/settings"));
+    await server.handle(
+      at("/item/wallbox/instances/garage/settings", {
+        method: "PUT",
+        body: JSON.stringify({ values: { address: "http://192.0.2.21" } }),
+      }),
+    );
+    await server.handle(at("/item/wallbox/instances/garage/check", { method: "POST" }));
+    await server.handle(at("/item/wallbox/instances/garage", { method: "DELETE" }));
+    expect(calls.filter((c) => !c.startsWith("GET"))).toEqual([
+      "addInstance wallbox Carport demo-anna",
+      "renameInstance wallbox garage Nord",
+      "settings wallbox garage",
+      'saveSettings wallbox {"address":"http://192.0.2.21"} garage',
+      'checkConnection ["wallbox","garage"]',
+      "removeInstance wallbox garage",
+    ]);
+    expect((await server.handle(at("/item/wallbox/instances/Bad")))?.status).not.toBe(200);
+  });
+
   it("shows and pins the certificate of a service address (#193)", async () => {
     const { server, calls } = setup();
     const path = "/item/weather/settings/certificate/station";
@@ -293,6 +438,33 @@ describe("packages server", () => {
     expect(
       (await server.handle(at("/item/weather/settings/certificate/Bad-Key")))?.status,
     ).toBeUndefined();
+  });
+
+  it("tests the connection of a package and of an instance with POST only", async () => {
+    const { server, calls } = setup();
+    const own = await read(await server.handle(at("/item/weather/check", { method: "POST" })));
+    expect(own.body).toEqual({ ok: true, ms: 12, tool: "forecast" });
+    expect(calls).toContain('checkConnection ["weather",""]');
+    expect((await server.handle(at("/item/weather/check")))?.status).toBe(405);
+  });
+
+  it("lists the trusted certificates and stops trusting one (#277)", async () => {
+    const { server, calls } = setup();
+    const list = await read(await server.handle(at("/certificates")));
+    expect((list.body as unknown as { names: string[] }[])[0]?.names).toEqual([
+      "*.home.example",
+      "home.example",
+    ]);
+    const hex = DEMO_WILDCARD.fingerprint.replace(/:/g, "");
+    expect((await server.handle(at(`/certificates/${hex}`)))?.status).toBe(405);
+    expect((await server.handle(at(`/certificates/${hex}`, { method: "DELETE" })))?.status).toBe(
+      200,
+    );
+    expect(calls.at(-1)).toBe(`untrustCertificate ["${hex}","demo-anna"]`);
+    expect((await server.handle(at("/certificates", { method: "POST" })))?.status).toBe(405);
+    expect((await server.handle(at("/certificates/xyz", { method: "DELETE" })))?.status).toBe(
+      undefined,
+    );
   });
 
   it("leaves out updates and the runner when the app gives none", async () => {

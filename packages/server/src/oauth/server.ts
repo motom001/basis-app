@@ -515,8 +515,20 @@ export class OAuthServer {
     if (
       answer.allow &&
       (asked.reauth || scopes.some((s) => this.scopes.find((x) => x.name === s)?.writes))
-    )
-      requireFresh(actor);
+    ) {
+      try {
+        requireFresh(actor);
+      } catch (error) {
+        // The answer waits for the fresh sign-in, so the person does not have to give it twice (#285).
+        await this.store.short.set(
+          "oauth.answer",
+          id,
+          { accountId: account.id, scopes },
+          this.clock() + REQUEST_MS,
+        );
+        throw error;
+      }
+    }
     const entry = await this.store.short.take("oauth.request", id);
     if (!entry) return null;
     const r = entry.value as OpenRequest;
@@ -539,6 +551,19 @@ export class OAuthServer {
     await this.store.short.set("oauth.code", hashToken(code), open, this.clock() + CODE_MS);
     await this.record(actor, "oauth.consent", client.id, "ok", { app: client.name, scopes });
     return withParams(r.redirectUri, { code, state: r.state, iss: this.issuer });
+  }
+
+  /**
+   * After the fresh sign-in that `decide` asked for: gives the answer the person had given, once, only to the same
+   * person (#285). Null when there is none; then the consent page shows again.
+   */
+  async resume(actor: Actor, id: string): Promise<string | null> {
+    const account = this.person(actor);
+    const held = await this.store.short.take("oauth.answer", id);
+    if (!held) return null;
+    const answer = held.value as { accountId: string; scopes: string[] };
+    if (answer.accountId !== account.id) return null;
+    return this.decide(actor, id, { allow: true, scopes: answer.scopes });
   }
 
   // ---- tokens ----------------------------------------------------------------------------------------------
@@ -618,8 +643,23 @@ export class OAuthServer {
     const now = this.clock();
     const access = newToken(ACCESS_PREFIX);
     const refresh = newToken(REFRESH_PREFIX);
+    // The same AI assistant of the same person connecting anew replaces its old connection and keeps its id, so
+    // the levels set for it in the rights matrix stay (#285). Claude registers itself anew each time; it is the
+    // same when name and return address are the same.
+    const same: OAuthGrant[] = [];
+    for (const g of await this.store.oauth.listGrants(account.id)) {
+      if (g.clientId === client.id) {
+        same.push(g);
+        continue;
+      }
+      const other = await this.store.oauth.getClient(g.clientId);
+      if (other && other.name === client.name && other.redirectUris.includes(code.redirectUri))
+        same.push(g);
+    }
+    same.sort((a, b) => (b.lastUsedAt ?? b.createdAt) - (a.lastUsedAt ?? a.createdAt));
+    for (const g of same) await this.store.oauth.deleteGrant(g.id);
     const grant: OAuthGrant = {
-      id: newId(),
+      id: same[0]?.id ?? newId(),
       clientId: client.id,
       accountId: account.id,
       scopes,
@@ -776,6 +816,13 @@ export class OAuthServer {
       });
     }
     return out;
+  }
+
+  /** How many AI assistants are connected, of every person: for the count in the navigation. */
+  async connectionCount(): Promise<number> {
+    const now = this.clock();
+    return (await this.store.oauth.listGrants(undefined)).filter((g) => g.refreshUntil > now)
+      .length;
   }
 
   /** Ends a connection; its tokens stop working at once. Own connections, or any for an admin. */

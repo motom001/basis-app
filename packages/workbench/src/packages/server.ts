@@ -5,7 +5,8 @@
  *
  * All under `<api>/packages`, bound to the area "packages":
  * - `GET  /packages`: installed packages, the notice of the daily search, its setting, code states.
- * - `POST /packages/catalogues` `{ all }`: "Fetch catalogue", only on button press (#54).
+ * - `POST /packages/catalogues` `{ all }`: "Fetch catalogue", only on button press (#54), with the newer versions of
+ *   installed packages it found (`updates`).
  * - `GET|POST|PATCH|DELETE /packages/sources`, `POST /packages/sources/key`: further catalogues.
  * - `GET  /packages/history`: installed, updated, removed, by whom (#55).
  * - `GET  /packages/item/<id>`: one package with its history, its code state and its stored data.
@@ -13,12 +14,21 @@
  * - `GET|PUT /packages/item/<id>/settings`: its settings (#176), `{values}` to save; secrets only as "set".
  * - `GET|PUT|DELETE /packages/item/<id>/settings/certificate/<key>`: the certificate of a saved HTTPS service
  *   address (#193), `{fingerprint}` to trust exactly that one, DELETE to trust none again.
+ * - `GET /packages/certificates`: the trusted certificates (#277) and where they count; `DELETE
+ *   /packages/certificates/<fingerprint>` stops trusting one, at every address.
  * - `POST /packages/item/<id>/test`: tries it on a sample file `{name, type, data (base64), settings}` (#178), read-only.
  * - `POST /packages/plan` `{ kind: "install", requests } | { kind: "remove", ids } |
  *   { kind: "updates", ids? }`, `POST /packages/plan/upload` (the file as body): the preview.
  * - `POST /packages/run` `{ plan, origin?, rights?, publisher?, keepData? }`: runs a preview.
  * - `POST /packages/updates/search`, `PUT /packages/updates/daily` `{ daily }` (#56).
  * - `POST /packages/item/<id>/action` `{ action, data? }`, `DELETE /packages/item/<id>/data` (#58).
+ * - `POST /packages/item/<id>/check`, `POST /packages/item/<id>/instances/<i>/check`: tests the connection with
+ *   the saved settings (its first read tool without input), answers `ConnectionCheck`.
+ * - `GET  /packages/instances`: the packages that connect to something (several instances or settings), with their
+ *   instances and `many` (ADR 0004).
+ * - `POST /packages/item/<id>/instances` `{ name }`: adds one; `PATCH|DELETE /packages/item/<id>/instances/<i>`
+ *   `{ name }` renames or removes it; `GET|PUT /packages/item/<id>/instances/<i>/settings` and its
+ *   `/certificate/<key>` work as those of the package.
  *
  * The bundle file of #57 comes through the same upload as a single package: the manager tells
  * them apart.
@@ -34,7 +44,12 @@ import type {
 import type { Logger } from "../ports.js";
 import { SILENT } from "../ports.js";
 import { rule, type RouteRule } from "../server/routes.js";
-import type { PackageItemAnswer, PackagesAnswer, StoredDataEntry } from "./packages.js";
+import type {
+  InstancesAnswer,
+  PackageItemAnswer,
+  PackagesAnswer,
+  StoredDataEntry,
+} from "./packages.js";
 
 /** Store key of a package's key-value data (same as `dataKey` of `@basis-app/packages`). */
 const dataKey = (id: string) => `packages.data.${id}`;
@@ -48,7 +63,23 @@ export interface PackagesServerOptions {
     PackageManager,
     "installed" | "history" | "planInstall" | "planUpload" | "planRemove" | "run"
   > &
-    Partial<Pick<PackageManager, "settings" | "saveSettings" | "certificate" | "pinCertificate">>;
+    Partial<
+      Pick<
+        PackageManager,
+        | "settings"
+        | "saveSettings"
+        | "speaking"
+        | "certificate"
+        | "pinCertificate"
+        | "trustedCertificates"
+        | "untrustCertificate"
+        | "instances"
+        | "addInstance"
+        | "renameInstance"
+        | "removeInstance"
+        | "newerIn"
+      >
+    >;
   readonly catalogues: Pick<
     Catalogues,
     "sources" | "addSource" | "confirmSourceKey" | "switchSource" | "removeSource" | "fetchAll"
@@ -60,11 +91,16 @@ export interface PackagesServerOptions {
   >;
   /** The runner of package code (#58); without it no code states and no actions. */
   readonly runner?: Pick<PackageRunner, "states" | "action"> &
-    Partial<Pick<PackageRunner, "usage" | "tryOut">>;
+    Partial<Pick<PackageRunner, "usage" | "tryOut" | "checkConnection">>;
   /** The store the runner keeps the packages' data in (#58), to show and clear it. */
   readonly store?: Store;
   /** Who acts, for the history and the log. */
   readonly actor: (request: Request) => Promise<Actor>;
+  /**
+   * The language to answer in (#261): previews, problems and results of the manager. Pass the Workbench's
+   * `language(request)`; without it, the first language of the browser (Accept-Language).
+   */
+  readonly language?: (request: Request) => Promise<string> | string;
   readonly area?: string;
   readonly api?: string;
   /** Largest upload in bytes; default `UPLOAD_MAX`. */
@@ -77,6 +113,10 @@ export interface PackagesServer {
   handle(request: Request): Promise<Response | null>;
   /** Packages with a newer version from the daily search, for the navigation count. */
   counter(): Promise<number>;
+  /** Installed packages, for the count beside "Packages". */
+  installedCounter(): Promise<number>;
+  /** Connections as the area "Connections" lists them, for the count beside it. */
+  connectionsCounter(): Promise<number>;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -166,6 +206,9 @@ export const USAGE_DAYS: readonly number[] = [1, 7, 30];
 /** Largest sample file for a test (#178), as the runner allows. */
 export const TEST_MAX = 32 * 1048576;
 
+const browserLanguage = (request: Request) =>
+  request.headers.get("accept-language")?.split(",")[0]?.split(";")[0]?.trim() || "en";
+
 export function createPackagesServer(options: PackagesServerOptions): PackagesServer {
   const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");
   const area = options.area ?? "packages";
@@ -176,6 +219,25 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
 
   const states = () =>
     (runner?.states() ?? []).map(({ history: _history, ...state }) => ({ ...state }));
+
+  /** Every package that connects to something, with its connections (the area "Connections"). */
+  async function connections(): Promise<InstancesAnswer["packages"][number][]> {
+    const out: InstancesAnswer["packages"][number][] = [];
+    if (!manager.instances) return out;
+    for (const p of await manager.installed()) {
+      const many = p.code?.instances === "many" || p.instances === "many";
+      // One connection too: the package's settings say how to reach something.
+      if (many || (p.code?.settings ?? p.settings ?? []).length > 0)
+        out.push({
+          id: p.id,
+          name: p.name,
+          ...(p.de ? { de: p.de } : {}),
+          many,
+          instances: await manager.instances(p.id),
+        });
+    }
+    return out;
+  }
 
   async function overview(): Promise<PackagesAnswer> {
     return {
@@ -226,10 +288,19 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       return json(await manager.planRemove(ids, by));
     }
     if (b.kind === "updates") {
-      if (!updates) return problem("no-updates", 404);
       const ids = b.ids === undefined ? undefined : strings(b.ids);
       if (ids === null) return problem("ids");
-      return json(await updates.planAll(by, ids));
+      if (updates) return json(await updates.planAll(by, ids));
+      // Without the search for new versions: the newer versions of the catalogues, fetched again for the preview.
+      if (!manager.newerIn) return problem("no-updates", 404);
+      const { catalogues: got } = await catalogues.fetchAll(true);
+      const chosen = (await manager.newerIn(got)).filter((u) => !ids || ids.includes(u.id));
+      return json(
+        await manager.planInstall(
+          chosen.map((u) => ({ id: u.id, version: u.available, source: u.source })),
+          by,
+        ),
+      );
     }
     return problem("kind");
   }
@@ -249,6 +320,20 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
 
   async function route(request: Request, at: string, method: string): Promise<Response | null> {
     const by = () => options.actor(request);
+    // "Test connection": the first read tool of the package, with the saved settings; logged.
+    const check = async (id: string, instance?: string) => {
+      if (method !== "POST") return notAllowed("POST");
+      if (!runner?.checkConnection) return problem("no-runner", 404);
+      const actor = await by();
+      const result = await runner.checkConnection(id, instance);
+      logger.info("Package connection tested", {
+        package: id,
+        ...(instance ? { instance } : {}),
+        by: actor.name ?? actor.id,
+        ok: result.ok,
+      });
+      return json(result);
+    };
     if (at === path) {
       if (method !== "GET") return notAllowed("GET");
       return json(await overview());
@@ -257,7 +342,11 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
     if (rest === "/catalogues") {
       if (method !== "POST") return notAllowed("POST");
       const b = await body(request);
-      return json(await catalogues.fetchAll(b?.all === true));
+      const got = await catalogues.fetchAll(b?.all === true);
+      return json({
+        ...got,
+        updates: manager.newerIn ? await manager.newerIn(got.catalogues) : [],
+      });
     }
     if (rest === "/sources") return sources(request, method, await by());
     if (rest === "/sources/key") {
@@ -272,6 +361,17 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
     if (rest === "/history") {
       if (method !== "GET") return notAllowed("GET");
       return json(await manager.history());
+    }
+    if (rest === "/certificates") {
+      if (!manager.trustedCertificates) return problem("no-settings", 404);
+      if (method !== "GET") return notAllowed("GET");
+      return json(await manager.trustedCertificates());
+    }
+    const trusted = /^\/certificates\/([0-9A-Fa-f:]{64,95})$/u.exec(rest);
+    if (trusted) {
+      if (!manager.untrustCertificate) return problem("no-settings", 404);
+      if (method !== "DELETE") return notAllowed("DELETE");
+      return json(await manager.untrustCertificate(trusted[1] ?? "", await by()));
     }
     if (rest === "/plan") {
       if (method !== "POST") return notAllowed("POST");
@@ -308,6 +408,60 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (typeof b?.daily !== "boolean") return problem("daily");
       return json(await updates.setDaily(b.daily, await by()));
     }
+    if (rest === "/instances") {
+      if (method !== "GET") return notAllowed("GET");
+      if (!manager.instances) return problem("no-instances", 404);
+      return json({ packages: await connections() } satisfies InstancesAnswer);
+    }
+    const inst =
+      /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/check|\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(
+        rest,
+      );
+    if (inst) {
+      const id = decodeURIComponent(inst[1] ?? "");
+      const instance = inst[2];
+      const tail = inst[3];
+      const key = inst[4];
+      if (!PACKAGE_ID.test(id)) return problem("id", 404);
+      const m = manager;
+      if (!m.instances || !m.addInstance || !m.renameInstance || !m.removeInstance)
+        return problem("no-instances", 404);
+      if (!instance) {
+        if (method === "GET") return json(await m.instances(id));
+        if (method !== "POST") return notAllowed("GET, POST");
+        const b = await body(request);
+        if (typeof b?.name !== "string") return problem("name");
+        return json(await m.addInstance(id, b.name, await by()), 201);
+      }
+      if (!tail) {
+        if (method === "DELETE") return json(await m.removeInstance(id, instance, await by()));
+        if (method !== "PATCH") return notAllowed("PATCH, DELETE");
+        const b = await body(request);
+        if (typeof b?.name !== "string") return problem("name");
+        return json(await m.renameInstance(id, instance, b.name, await by()));
+      }
+      if (tail === "/check") return check(id, instance);
+      if (!m.settings || !m.saveSettings || !m.certificate || !m.pinCertificate)
+        return problem("no-settings", 404);
+      if (key) {
+        if (method === "GET") return json(await m.certificate(id, key, instance));
+        if (method === "DELETE")
+          return json(await m.pinCertificate(id, key, null, await by(), instance));
+        if (method !== "PUT") return notAllowed("GET, PUT, DELETE");
+        const b = await body(request);
+        if (typeof b?.fingerprint !== "string") return problem("fingerprint");
+        return json(await m.pinCertificate(id, key, b.fingerprint, await by(), instance));
+      }
+      if (method === "GET") return json(await m.settings(id, instance));
+      if (method !== "PUT") return notAllowed("GET, PUT");
+      const b = await body(request);
+      const values =
+        b?.values && typeof b.values === "object" && !Array.isArray(b.values)
+          ? (b.values as Record<string, unknown>)
+          : null;
+      if (!values) return problem("values");
+      return json(await m.saveSettings(id, values, await by(), instance));
+    }
     const pin = /^\/item\/([^/]+)\/settings\/certificate\/([a-z][a-z0-9_]{0,59})$/u.exec(rest);
     if (pin) {
       const id = decodeURIComponent(pin[1] ?? "");
@@ -321,7 +475,9 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (typeof b?.fingerprint !== "string") return problem("fingerprint");
       return json(await manager.pinCertificate(id, key, b.fingerprint, await by()));
     }
-    const found = /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/settings)?$/u.exec(rest);
+    const found = /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/check|\/settings)?$/u.exec(
+      rest,
+    );
     if (found) {
       const id = decodeURIComponent(found[1] ?? "");
       if (!PACKAGE_ID.test(id)) return problem("id", 404);
@@ -330,6 +486,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
         if (method !== "GET") return notAllowed("GET");
         return json(await item(id));
       }
+      if (tail === "/check") return check(id);
       if (tail === "/usage") {
         if (method !== "GET") return notAllowed("GET");
         const asked = Number(new URL(request.url).searchParams.get("days") ?? 7);
@@ -406,10 +563,18 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (at !== path && !at.startsWith(`${path}/`)) return null;
       const method = request.method.toUpperCase() === "HEAD" ? "GET" : request.method.toUpperCase();
       try {
-        return await route(request, at, method);
+        if (!manager.speaking) return await route(request, at, method);
+        const language = await (options.language ?? browserLanguage)(request);
+        return await manager.speaking(language, () => route(request, at, method));
       } catch (error) {
         return failed(error, logger);
       }
+    },
+    async installedCounter() {
+      return (await manager.installed()).length;
+    },
+    async connectionsCounter() {
+      return (await connections()).reduce((n, p) => n + p.instances.length, 0);
     },
     async counter() {
       return (await updates?.notice())?.updates.length ?? 0;

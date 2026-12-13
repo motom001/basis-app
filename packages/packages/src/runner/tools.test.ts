@@ -71,6 +71,10 @@ describe("tools in the manifest", () => {
       ["code.point.toolRead List containers", false],
       ["code.point.toolWrite Restart a container", true],
     ]);
+    expect(points.map((p) => [p.tool, p.name, p.nameDe])).toEqual([
+      ["read", LIST.title, LIST.de.title],
+      ["write", RESTART.title, RESTART.de.title],
+    ]);
     expect(needsConfirmation(only.code, both)).toBe(true);
     expect(needsConfirmation(both, both)).toBe(false);
     expect(needsConfirmation(both, only.code)).toBe(false);
@@ -184,5 +188,128 @@ describe("tools of loaded packages", () => {
     const [list] = runner.tools();
     await runner.unload("docker");
     await expect(list!.run({})).rejects.toThrow(ToolFailed);
+  });
+});
+
+/** Several instances of one package (ADR 0004): a made-up wallbox package with two instances. */
+describe("tools of a package with several instances", () => {
+  const SETTINGS = [{ key: "address", name: "Address", type: "address" }];
+  const wallbox = (instances: RunnablePackage["instances"]): RunnablePackage => ({
+    id: "wallbox",
+    name: "Wallbox",
+    version: "1.0.0",
+    module: echoAction(),
+    code: readCode(
+      { module: "code/main.wasm", tools: [LIST], settings: SETTINGS, instances: "many" },
+      app,
+    ).code!,
+    ...(instances ? { instances } : {}),
+  });
+  const TWO = [
+    { id: "garage", name: "Garage", confirmed: ["http://192.0.2.21"] },
+    { id: "carport", name: "Carport", confirmed: ["http://192.0.2.22"] },
+  ];
+
+  function withInstances() {
+    const runner = setup();
+    const asked: Array<string | undefined> = [];
+    runner.useSettings(async (_id, instance) => {
+      asked.push(instance);
+      return { address: instance === "carport" ? "http://192.0.2.22" : "http://192.0.2.21" };
+    });
+    return { runner, asked };
+  }
+
+  it("reads instances: many only with settings", () => {
+    const keys = (x: unknown) => readCode(x, app).problems.map((p) => p.key);
+    expect(keys({ module: "code/main.wasm", tools: [LIST], instances: "many" })).toEqual([
+      "instances.noSettings",
+    ]);
+    expect(
+      keys({ module: "code/main.wasm", tools: [LIST], settings: SETTINGS, instances: "some" }),
+    ).toEqual(["instances.kind"]);
+    expect(wallbox(undefined).code.instances).toBe("many");
+  });
+
+  it("adds instance to the input schema and names the instances", async () => {
+    const { runner } = withInstances();
+    await runner.load([wallbox(TWO)]);
+    const [tool] = runner.tools();
+    expect(tool!.name).toBe("wallbox.containers.list");
+    expect(tool!.instances).toEqual([
+      { id: "garage", name: "Garage" },
+      { id: "carport", name: "Carport" },
+    ]);
+    expect(tool!.inputSchema).toMatchObject({
+      properties: { instance: { type: "string", enum: ["garage", "carport"] } },
+      required: ["instance"],
+    });
+  });
+
+  it("calls the named instance with its settings and without instance in the input", async () => {
+    const { runner, asked } = withInstances();
+    await runner.load([wallbox(TWO)]);
+    const [tool] = runner.tools();
+    const answer = JSON.parse((await tool!.run({ instance: "carport" })).text) as Record<
+      string,
+      unknown
+    >;
+    expect(answer).toMatchObject({
+      input: {},
+      settings: { address: "http://192.0.2.22" },
+      instance: { id: "carport", name: "Carport" },
+    });
+    expect(asked).toEqual(["carport"]);
+    expect(runner.states()[0]!.history.at(-1)).toMatchObject({ kind: "call", instance: "carport" });
+  });
+
+  it("refuses a missing or unknown instance when there are several", async () => {
+    const { runner } = withInstances();
+    await runner.load([wallbox(TWO)]);
+    const [tool] = runner.tools();
+    await expect(tool!.run({})).rejects.toThrow(/instance missing/);
+    await expect(tool!.run({ instance: "attic" })).rejects.toThrow(/no instance attic/);
+  });
+
+  it("tests a connection with the first read tool without input, logged as a call", async () => {
+    const { runner, asked } = withInstances();
+    await runner.load([wallbox(TWO)]);
+    const r = await runner.checkConnection("wallbox", "carport");
+    expect(r).toMatchObject({ ok: true, tool: "containers.list" });
+    expect(asked).toEqual(["carport"]);
+    expect(runner.states()[0]!.history.at(-1)).toMatchObject({ kind: "call", instance: "carport" });
+    expect(await runner.checkConnection("wallbox", "attic")).toMatchObject({
+      ok: false,
+      tool: "containers.list",
+      error: "no instance attic",
+    });
+  });
+
+  it("says when a package has no tool to test the connection with", async () => {
+    const runner = setup();
+    await runner.load([
+      {
+        id: "writer",
+        name: "Writer",
+        version: "1.0.0",
+        module: echoAction(),
+        code: readCode({ module: "code/main.wasm", tools: [RESTART] }, app).code!,
+      },
+    ]);
+    expect(await runner.checkConnection("writer")).toEqual({
+      ok: false,
+      ms: 0,
+      tool: null,
+      error: "no tool to test with",
+    });
+  });
+
+  it("takes the only instance when there is one, without requiring the parameter", async () => {
+    const { runner } = withInstances();
+    await runner.load([wallbox([TWO[0]!])]);
+    const [tool] = runner.tools();
+    expect(tool!.inputSchema?.required).toBeUndefined();
+    const answer = JSON.parse((await tool!.run({})).text) as Record<string, unknown>;
+    expect(answer).toMatchObject({ instance: { id: "garage" } });
   });
 });

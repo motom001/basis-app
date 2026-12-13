@@ -43,6 +43,13 @@ describe("Count", () => {
     render(<Count value={5} kind="warning" label="5 new versions" />);
     expect(screen.getByText("5 new versions")).toBeTruthy();
   });
+
+  it("shows a dot without the number", () => {
+    const { container } = render(<Count value={1} kind="dot" label="A newer version is out" />);
+    const dot = container.querySelector("[data-count]") as HTMLElement;
+    expect(dot.dataset.count).toBe("dot");
+    expect(dot.textContent).toBe("A newer version is out");
+  });
 });
 
 describe("Disclosure", () => {

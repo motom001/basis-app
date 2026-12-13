@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 import { SideNav, type SideNavGroup, type SideNavItem } from "@basis-app/ui";
 import { areaKey, OVERVIEW, type AreaList } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
+import type { CountValue } from "../server/counts.js";
 
 /**
  * The navigation of the Workbench on the left. From Ablago (motom001/dms), paths
  * web/src/werkbank/uebersicht/WerkbankNavigation.tsx and uebersicht/HandyBereiche.tsx, now on the
  * `SideNav` of `@basis-app/ui`: the overview on top, then the groups with their areas, a count
- * beside each area (grey amounts, yellow notices), a search over names, "when" and former names.
+ * beside each area (grey amounts, bold things to do, a dot for something new, yellow notices), a
+ * search over names, "when" and former names.
  *
  * On the phone the areas are a step of their own: the areas "for on the go" first, below "All
  * areas" by group. Each area stands exactly once.
@@ -27,7 +29,7 @@ export interface NavigationProps {
   readonly current: string;
   /** Areas the person may open (rights); `null` = all. */
   readonly managed: readonly string[] | null;
-  readonly counts?: Readonly<Record<string, number | null>>;
+  readonly counts?: Readonly<Record<string, CountValue | null>>;
   readonly notices?: Readonly<Record<string, Notice>>;
   /**
    * Does an area show in the navigation (level and own choice, #52)? `"muted"`: hidden, but shown
@@ -40,6 +42,31 @@ export interface NavigationProps {
   readonly phone?: boolean;
   readonly note?: ReactNode;
   readonly foot?: ReactNode;
+}
+
+/** An amount (grey), things to do (bold) or a dot for something new; nothing for `null`. */
+function shownCount(
+  path: string,
+  count: CountValue | null | undefined,
+  texts: Texts,
+): Pick<SideNavItem, "count" | "countKind" | "countLabel"> {
+  if (typeof count === "number")
+    return { count, countLabel: texts.t("workbench.count.amount", { count }) };
+  if (!count) return {};
+  if ("todo" in count)
+    return count.todo > 0
+      ? {
+          count: count.todo,
+          countKind: "waiting",
+          countLabel: texts.t("workbench.count.todo", { count: count.todo }),
+        }
+      : {};
+  const hint = areaKey(path, "hint");
+  return {
+    count: 1,
+    countKind: "dot",
+    countLabel: texts.has(hint) ? texts.t(hint) : texts.t("workbench.count.hint"),
+  };
 }
 
 export function navigationGroups({
@@ -71,9 +98,7 @@ export function navigationGroups({
               ? `${String(notice.count)} – ${notice.title}`
               : texts.t("workbench.count.notice", { count: notice.count }),
           }
-        : typeof count === "number"
-          ? { count, countLabel: texts.t("workbench.count.amount", { count }) }
-          : {}),
+        : shownCount(path, count, texts)),
     };
   };
   // Hidden areas stay in the list for the search only (hiding is navigation only); the open one and

@@ -95,7 +95,7 @@ const de: Record<TextKey, string> = {
   "error.busy": "Läuft schon. Bitte warte, bis es fertig ist.",
   "error.tooLittleSpace": "Zu wenig Platz im Sicherungsordner für {size} MB.",
   "target.auth":
-    "Das Ziel hat die Anmeldung abgelehnt (Benutzer oder Passwort falsch, oder kein Recht zu schreiben).",
+    "Das Ziel hat die Anmeldung abgelehnt (Benutzer oder Passwort falsch, oder keine Berechtigung zu schreiben).",
   "target.notFound": "Den Ordner am Ziel gibt es nicht, und er ließ sich nicht anlegen.",
   "target.full": "Der Speicher am Ziel ist voll.",
   "target.redirect":

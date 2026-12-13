@@ -41,10 +41,15 @@ import {
   Overview,
   PackageList,
   PackagePage,
+  ConnectionList,
+  ConnectionPage,
+  useConnections,
+  connectionPresetOf,
   RegionPage,
   RightsPage,
   ReadRulesPage,
   ServicesPage,
+  AiAssistantsPage,
   TipDetail,
   TipList,
   TipOfTheDay,
@@ -85,7 +90,6 @@ import { SHOWCASE_TEXTS } from "./texts.js";
 import { showcaseAsk, showcaseManual } from "./assistant.js";
 import { RoomList, RoomPage } from "./Rooms.js";
 import { Home } from "./Home.js";
-import { InstanceList, InstancePage } from "./instances/InstancesMockup.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
 import type { Router } from "./router.js";
@@ -165,7 +169,8 @@ export function App({
   const region = useRegion(regionApi("/api/workbench", language));
   const languages = useLanguages(languagesApi("/api/workbench", language));
   const log = useLog({ visible: area === "log" });
-  const packages = usePackages({ visible: area === "packages" });
+  const packages = usePackages({ visible: area === "packages" || area === "connections" });
+  const connections = useConnections(packages, area === "connections");
   const usersClient = useMemo(() => usersApi(), []);
   const users = useUsers(usersClient);
   const narrow = useNarrow(PHONE_UP_TO);
@@ -236,6 +241,33 @@ export function App({
                 {...at}
                 narrow={narrow}
                 hrefOf={(p) => href("packages", p)}
+                connectionHref={(e, q) => href("connections", e) + (q ?? "")}
+              />
+            </Sample>
+          ),
+        };
+      case "connections":
+        return {
+          list: (
+            <ConnectionList
+              connections={connections}
+              texts={texts}
+              {...cur}
+              hrefOf={(e) => href("connections", e)}
+            />
+          ),
+          page: (
+            <Sample texts={texts} what="packages">
+              <ConnectionPage
+                view={packages}
+                connections={connections}
+                texts={texts}
+                entry={entry}
+                narrow={narrow}
+                hrefOf={(e) => href("connections", e)}
+                packageHref={(p) => href("packages", p)}
+                go={(to) => router.go(to)}
+                preset={connectionPresetOf(where.search)}
               />
             </Sample>
           ),
@@ -386,26 +418,23 @@ export function App({
             </Sample>
           ),
         };
-      case "instances":
-        return {
-          list: <InstanceList texts={texts} {...cur} hrefOf={(e) => href("instances", e)} />,
-          page: (
-            <InstancePage
-              texts={texts}
-              narrow={narrow}
-              {...(entry === undefined ? {} : { entry })}
-              packageHref={href("packages", "wallbox")}
-              hrefOf={(e) => href("instances", e)}
-              go={(to) => router.go(to)}
-            />
-          ),
-        };
       case "backup":
         return {
           page: (
             <Sample texts={texts} what="backup">
               <BackupPage texts={texts} narrow={narrow} offsiteApi="/api/backup/offsite" />
             </Sample>
+          ),
+        };
+      case "ai-assistants":
+        return {
+          page: (
+            <AiAssistantsPage
+              texts={texts}
+              app="Showcase"
+              narrow={narrow}
+              rightsHref={href("rights")}
+            />
           ),
         };
       case "services":

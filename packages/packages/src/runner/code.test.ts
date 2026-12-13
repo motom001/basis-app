@@ -61,6 +61,34 @@ describe("code section", () => {
     ]);
   });
 
+  it("names an address setting by its name in both languages", () => {
+    const code = readCode(
+      {
+        module: "code/main.wasm",
+        actions: true,
+        addresses: ["server"],
+        settings: [
+          {
+            key: "server",
+            name: "Server address",
+            de: { name: "Server-Adresse" },
+            type: "address",
+          },
+        ],
+      },
+      app,
+    ).code!;
+    const point = rightsPoints(code, app, t).find((p) => p.kind === "address");
+    expect(point).toMatchObject({
+      text: "Reaches the address you enter in the setting “Server address”",
+      name: "Server address",
+      nameDe: "Server-Adresse",
+    });
+    expect(rightsPoints(code, app, packageTexts("de"))[1]?.text).toBe(
+      "Erreicht die Adresse, die du in der Einstellung „Server address“ einträgst",
+    );
+  });
+
   it("needs a new confirmation only when the package may do more", () => {
     const before = readCode(base, app).code!;
     expect(needsConfirmation(null, before)).toBe(true);

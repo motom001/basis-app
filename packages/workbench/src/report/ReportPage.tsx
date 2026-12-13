@@ -26,6 +26,7 @@ import {
   type Report,
   type TechnicalDetails,
 } from "./report.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Report a problem (#77). After Ablago (motom001/dms), paths web/src/profil/FehlerMelden.tsx,
@@ -95,7 +96,7 @@ export function ReportProblem({
   texts,
   details,
   own = "/api/reports",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   help,
   narrow = false,
   mine = true,
@@ -333,11 +334,7 @@ export interface MyReportsProps {
   readonly fetcher?: typeof fetch;
 }
 
-export function MyReports({
-  texts,
-  own = "/api/reports",
-  fetcher = (...a) => fetch(...a),
-}: MyReportsProps) {
+export function MyReports({ texts, own = "/api/reports", fetcher = browserFetch }: MyReportsProps) {
   const t = texts.t;
   const [list, setList] = useState<MyReport[] | null>(null);
   useEffect(() => {
@@ -394,7 +391,7 @@ export interface ReportListProps extends Shared {
 export function ReportList({
   texts,
   api = "/api/workbench",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   current,
   hrefOf,
   nameOf = (a) => a,
@@ -482,7 +479,7 @@ export interface ReportDetailProps extends Shared {
 export function ReportDetail({
   texts,
   api = "/api/workbench",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   id,
   help,
   narrow = false,

@@ -1,6 +1,6 @@
 # `@basis-app/server` in deine App einbauen
 
-`@basis-app/server` gibt einer App Konten, Anmeldung mit zweitem Faktor, Sitzungen, Anmeldeschutz, einen OAuth-2.1-Server für MCP-Connectoren wie Claude, Rechte pro Person und Werkzeug, Bestätigung vor Änderungen und ein Protokoll, wer was getan hat. Das Paket hängt an keinem Framework: Handler nehmen einen Web-`Request` und geben eine `Response` zurück. Die Entscheidungen dahinter stehen in [ADR 0001](../adr/0001-server-technology.de.md).
+`@basis-app/server` gibt einer App Konten, Anmeldung mit zweitem Faktor, Sitzungen, Anmeldeschutz, einen OAuth-2.1-Server für MCP-Connectoren wie Claude, Berechtigungen pro Person und Werkzeug, Bestätigung vor Änderungen und ein Protokoll, wer was getan hat. Das Paket hängt an keinem Framework: Handler nehmen einen Web-`Request` und geben eine `Response` zurück. Die Entscheidungen dahinter stehen in [ADR 0001](../adr/0001-server-technology.de.md).
 
 [English](server.md) · Lauffähiges Beispiel: [`examples/demo`](../../examples/demo)
 
@@ -20,7 +20,7 @@ Ab Node 22.13. Argon2id nutzt ab Node 24.7 das eingebaute `crypto.argon2`, sonst
 import { loadServerKey, sqliteStore } from "@basis-app/server";
 
 const store = sqliteStore({ path: "/data/app.db" }); // eine Datei, Migrationen laufen beim Öffnen
-const key = loadServerKey("/data/server.key"); // beim ersten Start angelegt, Rechte 0600
+const key = loadServerKey("/data/server.key"); // beim ersten Start angelegt, Berechtigungen 0600
 ```
 
 `memoryStore()` ist für Tests. Der Server-Schlüssel verschlüsselt Geheimnisse, die der Server wieder lesen muss (TOTP-Geheimnisse). Sichere den Schlüssel zusammen mit der Datenbank, sonst sind diese Geheimnisse verloren.
@@ -145,7 +145,7 @@ app.addHook("onRequest", async (request, reply) => {
 
 In deinen eigenen Routen liefert `sessionOf(sessions, req, info)` die angemeldete Person und einen `actor` für die Dienste.
 
-**Frische Anmeldung.** Heikle Schritte brauchen eine Anmeldung aus den letzten 10 Minuten: einen zweiten Faktor einrichten oder entfernen, neue Wiederherstellungscodes, Admin-Rechte geben oder nehmen, Anmelde-Einstellungen und einer App Schreibrechte geben. Die Dienste prüfen das selbst und werfen `NotFresh`; antworte dann mit `freshSignIn(next)`. Das schickt die Person zu `/signin/fresh` (Passwort und, falls eingerichtet, ein Code) und danach zurück zu `next`. Ändern sich Passwort, zweiter Faktor oder Admin-Rechte, gelten die anderen Sitzungen des Kontos nicht mehr als frisch. Ein Konto ohne Passwort, oder eines, das sich nur über den Anbieter anmelden darf (#39), bestätigt stattdessen beim Anbieter: Die Seite zeigt dessen Knopf, der den Anbieter um eine neue Anmeldung bittet (`prompt=login`) und die Sitzung durch eine frische ersetzt.
+**Frische Anmeldung.** Heikle Schritte brauchen eine Anmeldung aus den letzten 10 Minuten: einen zweiten Faktor einrichten oder entfernen, neue Wiederherstellungscodes, Admin-Berechtigungen geben oder nehmen, Anmelde-Einstellungen und einer App Schreibrechte geben. Die Dienste prüfen das selbst und werfen `NotFresh`; antworte dann mit `freshSignIn(next)`. Das schickt die Person zu `/signin/fresh` (Passwort und, falls eingerichtet, ein Code) und danach zurück zu `next`. Ändern sich Passwort, zweiter Faktor oder Admin-Berechtigungen, gelten die anderen Sitzungen des Kontos nicht mehr als frisch. Ein Konto ohne Passwort, oder eines, das sich nur über den Anbieter anmelden darf (#39), bestätigt stattdessen beim Anbieter: Die Seite zeigt dessen Knopf, der den Anbieter um eine neue Anmeldung bittet (`prompt=login`) und die Sitzung durch eine frische ersetzt.
 
 ```ts
 try {
@@ -195,7 +195,7 @@ const rights = new Rights(store, log, clock);
 const confirmations = new Confirmations(store, log, clock, rights);
 const tools = new McpTools(rights, [
   {
-    name: "pantry.list", // für Rechte und Protokoll; in MCP "pantry_list" (oder mcpName setzen)
+    name: "pantry.list", // für Berechtigungen und Protokoll; in MCP "pantry_list" (oder mcpName setzen)
     title: { en: "See the pantry", de: "Vorrat ansehen" },
     description: "Lists what is in the pantry.",
     kind: "read",
@@ -236,7 +236,7 @@ const handler = chain(
 - `tools.add(tool)` und `tools.remove(name)` gehen im laufenden Betrieb (Werkzeuge installierter Pakete); `Rights` zieht mit.
 - Ein Werkzeug, das einen Fehler wirft, antwortet „Das Werkzeug ist fehlgeschlagen“; im Protokoll steht `failed` mit dem Namen des Fehlers, nie seine Meldung.
 - `run` darf `{ text, data }` liefern; `data` geht als `structuredContent` hinaus.
-- Ein Werkzeug mit `instances` (ein Paket mit mehreren Geräten, ADR 0004) nimmt die Eingabe `instance`. Rechte, Leseregeln und Protokoll sehen jeden Aufruf als `<system>.@<instanz>.<rest>` (`wallbox.@garage.status`); jede Instanz ist eine Gruppe der Matrix mit ihrem Namen als Titel. `tools/list` nennt nur die Instanzen, die die Verbindung nutzen darf, und ein Aufruf ohne `instance` nimmt die einzige nutzbare.
+- Ein Werkzeug mit `instances` (ein Paket mit mehreren Geräten, ADR 0004) nimmt die Eingabe `instance`. Berechtigungen, Leseregeln und Protokoll sehen jeden Aufruf als `<system>.@<instanz>.<rest>` (`wallbox.@garage.status`); jede Instanz ist eine Gruppe der Matrix mit ihrem Namen als Titel. `tools/list` nennt nur die Instanzen, die die Verbindung nutzen darf, und ein Aufruf ohne `instance` nimmt die einzige nutzbare.
 
 Die Teile unten (Abschnitte 5a, 6 und 7) nutzt `mcpRoutes`; du brauchst sie nur für einen eigenen Endpunkt.
 
@@ -259,7 +259,7 @@ const mcp = async (req: Request) => {
 
 Admins können eine App auch mit fester Client-ID und festem Secret einrichten (`oauth.createFixedClient`), die Rücksprungadressen begrenzen (`oauth.setAllowedRedirects`) und Client-ID-Metadaten-Dokumente erlauben (`metadataDocuments: true`).
 
-## 6. Werkzeuge mit Rechten anmelden
+## 6. Werkzeuge mit Berechtigungen anmelden
 
 ```ts
 import { Confirmations, Rights } from "@basis-app/server";
@@ -277,9 +277,9 @@ const rights = new Rights(store, log, clock, {
 });
 ```
 
-Die Stufen sind `none`, `read`, `confirm` (schreiben erst nach Bestätigung) und `write`. Admins setzen sie pro Rolle (`rights.setForRole`) und pro Person (`rights.setForPerson`). `rights.authorize({ account, tool, through })` antwortet `allow`, `confirm` oder `deny`; `through` ist `{ scopes }` für eine Verbindung und `null` für eine Person im Browser. Eine Verbindung bekommt nie mehr als ihre Scopes und nie Admin-Rechte.
+Die Stufen sind `none`, `read`, `confirm` (schreiben erst nach Bestätigung) und `write`. Admins setzen sie pro Rolle (`rights.setForRole`) und pro Person (`rights.setForPerson`). `rights.authorize({ account, tool, through })` antwortet `allow`, `confirm` oder `deny`; `through` ist `{ scopes }` für eine Verbindung und `null` für eine Person im Browser. Eine Verbindung bekommt nie mehr als ihre Scopes und nie Admin-Berechtigungen.
 
-**Gruppen und verbundene Apps: die Rechte-Matrix (#197).** Ein Werkzeugname ist ein Pfad: Eine Stufe an `docker` oder `docker.containers` gilt für jedes Werkzeug darunter, solange eine tiefere Zeile keine eigene setzt (`registerGroup` gibt einer Gruppe einen Titel). Stufen lassen sich auch pro Verbindung setzen, also pro verbundener App einer Person (`through: { scopes, connection: grantId }`): die eigene Zeile der Verbindung, sonst die Spalte „neue Verbindungen“ (`connection-default`), sonst `connectionDefault` (Standard `write`, keine zusätzliche Grenze; `read` lässt jede neue App nur lesend starten). Die wirksame Stufe ist die niedrigste aus Person, Verbindung und Scopes.
+**Gruppen und verbundene Apps: die Berechtigungsmatrix (#197).** Ein Werkzeugname ist ein Pfad: Eine Stufe an `docker` oder `docker.containers` gilt für jedes Werkzeug darunter, solange eine tiefere Zeile keine eigene setzt (`registerGroup` gibt einer Gruppe einen Titel). Stufen lassen sich auch pro Verbindung setzen, also pro verbundener App einer Person (`through: { scopes, connection: grantId }`): die eigene Zeile der Verbindung, sonst die Spalte „neue Verbindungen“ (`connection-default`), sonst `connectionDefault` (Standard `write`, keine zusätzliche Grenze; `read` lässt jede neue App nur lesend starten). Die wirksame Stufe ist die niedrigste aus Person, Verbindung und Scopes.
 
 ```ts
 const rights = new Rights(store, log, clock, {
@@ -310,14 +310,14 @@ const result = await confirmations.run({
   run: async () => zumVorratHinzufuegen(item, amount),
 });
 // "preview": result.preview zeigen, die Person fragen, mit result.token erneut aufrufen
-// "done": die Änderung lief; "denied": Rechte oder Token passten nicht
+// "done": die Änderung lief; "denied": Berechtigungen oder Token passten nicht
 ```
 
 Das Token gilt einmal, fünf Minuten lang, nur für dieselbe Person, Verbindung, dasselbe Werkzeug und dieselben Argumente.
 
 ## 8. Das Protokoll
 
-Jeder Dienst schreibt ins Protokoll: Anmeldungen, Kontoänderungen, Rechte, OAuth-Verbindungen, Werkzeugaufrufe mit `previewed` und `confirmed`. Die Einträge sind per Hash verkettet; `log.verify()` findet einen veränderten Eintrag. Admins lesen alles, alle anderen nur ihre eigenen Einträge: `log.read(account, { action: "tool.call" })`. Schreib nie Geheimnisse in `details`.
+Jeder Dienst schreibt ins Protokoll: Anmeldungen, Kontoänderungen, Berechtigungen, OAuth-Verbindungen, Werkzeugaufrufe mit `previewed` und `confirmed`. Die Einträge sind per Hash verkettet; `log.verify()` findet einen veränderten Eintrag. Admins lesen alles, alle anderen nur ihre eigenen Einträge: `log.read(account, { action: "tool.call" })`. Schreib nie Geheimnisse in `details`.
 
 ## 8a. Konto- und Protokoll-Routen für die Workbench
 
@@ -341,7 +341,7 @@ pageRoutes({
   oauth,
   links,
   account: { accounts, passwords: password, secondFactor },
-  brand: { accent: "#2f6f4f" }, // optional; #rgb oder #rrggbb, accentInk ist sonst Weiß
+  brand: { accent: "#2f6f4f", logo: markSvg }, // optional; #rgb oder #rrggbb, accentInk ist sonst Weiß
 });
 ```
 
@@ -349,7 +349,7 @@ pageRoutes({
 - `/account/second-factor`: Einrichten mit QR-Code und dem Schlüssel zum Abtippen, danach die zehn Wiederherstellungscodes, einmal angezeigt und zum Ausdrucken; neue Codes; entfernen.
 - `/admin/accounts` (Admins): alle Konten mit Rolle, zweitem Faktor, „noch kein Passwort“ und offenen Links; Konto mit Einladungslink anlegen; sperren, entsperren, neuer Passwort-Link (auch als QR-Code), zweiten Faktor entfernen.
 
-Schritte, die eine frische Anmeldung brauchen, führen über `/signin/fresh` und zurück; danach schickt die Person das Formular noch einmal. `brand` wird als `/_basis/brand.css` ausgeliefert und von jeder Seite eingebunden. Das Einhängen unter einem Pfad-Präfix folgt in einer späteren Version.
+Schritte, die eine frische Anmeldung brauchen, führen über `/signin/fresh` und zurück; danach schickt die Person das Formular noch einmal. `brand` wird als `/_basis/brand.css` ausgeliefert und von jeder Seite eingebunden. `brand.logo`, das Zeichen der App als ein SVG-Dokument, wird als `/_basis/logo.svg` ausgeliefert, steht auf jeder Seite neben dem Namen der App und ist das Symbol im Browser-Tab; eine Regel `prefers-color-scheme: dark` darin folgt dem dunklen Modus. Eine Marke nur mit Zeichen behält die Farben von `@basis-app/ui`. Eine eigene Seite der App (etwa die Einrichtung) zeigt es mit `pageAssets({ logo })` und `layout(…, { logo: true })`. Das Einhängen unter einem Pfad-Präfix folgt in einer späteren Version.
 
 ![Mein Konto](../screenshots/server/account.de.png)
 ![Zweiten Faktor einrichten](../screenshots/server/second-factor.de.png)
@@ -408,3 +408,25 @@ docker exec pantry cat /data/RESCUE
 4. Personen sehen und trennen ihre Apps unter `/account/apps`.
 
 Schritt für Schritt mit der Demo: [`examples/demo/README.de.md`](../../examples/demo/README.de.md).
+
+## 11. Container-Start
+
+Die App läuft als der Benutzer, der ihren Datenordner schreiben darf, nie als root (#238). Das Image startet als root (kein `USER`), und die Startdatei ruft `startAsDataOwner`, bevor sie die App lädt:
+
+```ts
+import { startAsDataOwner } from "@basis-app/server";
+
+startAsDataOwner({
+  app: "CustosHome",
+  dir: process.env.CUSTOSHOME_DATA_DIR ?? "/data",
+  sockets: [process.env.CUSTOSHOME_DOCKER_SOCKET ?? "/var/run/docker.sock"],
+});
+await import("./main.ts");
+```
+
+- Ein Datenordner eines normalen Benutzers (zum Beispiel eines NAS-Benutzers) wird als dieser Benutzer genutzt; nichts wird geändert.
+- Ein Ordner von root, als Benutzer oder Gruppe, oder ein fehlender wird angelegt, und was root gehört, geht an den Benutzer des Images (`node`, 1000:1000).
+- Jeder gemountete Socket in `sockets` bringt seine Gruppe mit, ausgelesen am Socket; nie die Gruppe root.
+- Dann wird root endgültig abgegeben, und eine Schreibprobe läuft. Scheitert sie, nennt der Fehler den Ordner, beide IDs und die Abhilfe (`sudo chown -R 1000:1000 …`); zeig ihn auf der Startseite und beende nach einer Weile, damit der Container neu startet.
+
+In der Compose-Datei: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Ohne root gestartet (`docker run --user`, außerhalb eines Containers) läuft nur die Schreibprobe.

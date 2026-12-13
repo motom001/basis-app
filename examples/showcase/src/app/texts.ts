@@ -138,8 +138,6 @@ const en = {
 
   "workbench.area.rules.name": "Rules (mockup)",
   "workbench.area.rules.when": "which connected app may read where, from rules, with a test run",
-  "workbench.area.instances.name": "Package instances (mockup)",
-  "workbench.area.instances.when": "one package, several devices, each with its own settings",
 
   "showcase.rules.title": "Rights from rules",
   "showcase.rules.lead": "Which connected app may read where.",
@@ -148,8 +146,8 @@ const en = {
   "showcase.rules.mockup.reset": "Back to the example",
   "showcase.rules.overview": "Overview",
   "showcase.rules.overview.lead":
-    "A click on +R or −R shows in the test run why. A click on a system opens its package.",
-  "showcase.rules.overview.where": "System, group, tool",
+    "A click on +R or −R shows in the test run why. A click on a package opens it.",
+  "showcase.rules.overview.where": "Package, group, tool",
   "showcase.rules.overview.new-note": "not connected yet",
   "showcase.rules.overview.package": "Open the package",
   "showcase.rules.overview.why": "Why? Show in the test run",
@@ -236,7 +234,7 @@ const de: Record<keyof typeof en, string> = {
   "showcase.sample.health":
     "Ein Browser kann CPU, Arbeitsspeicher, Netzwerk und Speicherplatz nicht messen; diese Werte sind ausgedacht. Auf einem echten Server liest die Werkbank sie aus cgroup und /proc des Containers, einmal pro Minute, und zeigt, was sich nicht messen lässt, auch so an.",
   "showcase.sample.rights":
-    "Ein ausgedachtes Zuhause mit zwei verbundenen Apps. Änderungen werden angenommen, aber nicht behalten; auf einem echten Server gelten sie sofort für jede App.",
+    "Ein ausgedachtes Zuhause mit zwei zugelassenen KI-Assistenten. Änderungen werden angenommen, aber nicht behalten; auf einem echten Server gelten sie sofort für jeden KI-Assistenten.",
   "showcase.sample.services":
     "Hinter der Vorführung stehen keine Dienste draußen; diese Aufrufe sind ausgedacht. Auf einem echten Server wird hier jeder Aufruf an einen Dienst draußen gezählt, wenn er passiert.",
   "showcase.sample.packages":
@@ -351,19 +349,18 @@ const de: Record<keyof typeof en, string> = {
   "showcase.blocks.tips.all": "Alle Rundgänge und Tipps",
 
   "workbench.area.rules.name": "Regeln (Mockup)",
-  "workbench.area.rules.when": "welche verbundene App wo lesen darf, aus Regeln, mit Testlauf",
-  "workbench.area.instances.name": "Paket-Instanzen (Mockup)",
-  "workbench.area.instances.when": "ein Paket, mehrere Geräte, jedes mit eigenen Einstellungen",
+  "workbench.area.rules.when":
+    "welcher zugelassene KI-Assistent wo lesen darf, aus Regeln, mit Testlauf",
 
-  "showcase.rules.title": "Rechte aus Regeln",
-  "showcase.rules.lead": "Welche verbundene App wo lesen darf.",
+  "showcase.rules.title": "Berechtigungen aus Regeln",
+  "showcase.rules.lead": "Welcher zugelassene KI-Assistent wo lesen darf.",
   "showcase.rules.mockup.title": "Mockup.",
   "showcase.rules.mockup.body": "Vorerst nur R (lesen). Nichts wird gespeichert.",
   "showcase.rules.mockup.reset": "Zurück zum Beispiel",
   "showcase.rules.overview": "Übersicht",
   "showcase.rules.overview.lead":
-    "Ein Klick auf +R oder −R zeigt im Testlauf, warum. Ein Klick auf ein System öffnet sein Paket.",
-  "showcase.rules.overview.where": "System, Gruppe, Werkzeug",
+    "Ein Klick auf +R oder −R zeigt im Testlauf, warum. Ein Klick auf ein Paket öffnet es.",
+  "showcase.rules.overview.where": "Paket, Gruppe, Werkzeug",
   "showcase.rules.overview.new-note": "noch nicht verbunden",
   "showcase.rules.overview.package": "Paket öffnen",
   "showcase.rules.overview.why": "Warum? Im Testlauf zeigen",
@@ -379,7 +376,7 @@ const de: Record<keyof typeof en, string> = {
   "showcase.rules.standard.later": "Später kommen hier C, U, D und P zu R dazu.",
   "showcase.rules.rules": "Regeln",
   "showcase.rules.rules.lead": "Von oben nach unten; „Stopp“ beendet die Prüfung.",
-  "showcase.rules.rules.none": "Noch keine Regeln: Der Standard gilt für jede App.",
+  "showcase.rules.rules.none": "Noch keine Regeln: Der Standard gilt für jeden KI-Assistenten.",
   "showcase.rules.rules.count_one": "{count} Regel",
   "showcase.rules.rules.count_other": "{count} Regeln",
   "showcase.rules.rule.add": "Regel",
@@ -417,7 +414,7 @@ const de: Record<keyof typeof en, string> = {
   "showcase.rules.kind.tool.says": "Werkzeug {not}in {value}",
   "showcase.rules.kind.tool.is.says": "Werkzeug ist {not}{value}",
   "showcase.rules.test": "Testlauf",
-  "showcase.rules.test.lead": "Welche Regel entscheidet für eine App und ein Werkzeug?",
+  "showcase.rules.test.lead": "Welche Regel entscheidet für einen KI-Assistenten und ein Werkzeug?",
   "showcase.rules.test.app": "App",
   "showcase.rules.test.tool": "Werkzeug",
   "showcase.rules.test.result": "{app} an „{tool}“:",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Button,
   ButtonRow,
@@ -6,6 +6,7 @@ import {
   EntryList,
   Facts,
   ListEntry,
+  Markdown,
   Notice,
   SectionTitle,
   TabPanel,
@@ -14,6 +15,7 @@ import {
   type Tone,
   ListHead,
 } from "@basis-app/ui";
+import { countsChangedOnChange } from "../web/changed.js";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import {
@@ -26,6 +28,7 @@ import {
   packageRows,
   resultCounts,
   size,
+  versionTexts,
   type CallResult,
   type CatalogueVersion,
   type FetchedCatalogue,
@@ -33,12 +36,15 @@ import {
   type HistoryLine,
   type InstallPlan,
   type InstalledPackage,
+  type InstancesAnswer,
+  type ConnectionCheck,
   type PackageItemAnswer,
   type PackageRow,
   type PackageUsage,
   type PackageTest,
   type PackageSettings,
   type AddressCertificate,
+  type TrustedCertificateEntry,
   type SettingValue,
   type TestResult,
   fileTypeFits,
@@ -46,8 +52,11 @@ import {
   type RemovePlan,
   type RunResult,
   type Source,
+  type NewVersion,
   type UpdateSearch,
 } from "./packages.js";
+import { browserFetch } from "../web/fetch.js";
+import { NEW_CONNECTION, connectionEntry, connectionPresetQuery } from "./connections.js";
 
 /**
  * Workbench → Build → Packages (#54 to #58). After Ablago (motom001/dms), paths
@@ -83,17 +92,68 @@ export class PackageRequestError extends Error {
 
 type Plan = InstallPlan | RemovePlan;
 
+/**
+ * Why something could not be loaded, so the notice names it: the server is not reachable (it may be
+ * restarting), the sign-in ran out, or the server answered with an error.
+ */
+export type LoadFailure =
+  | { readonly kind: "offline" }
+  | { readonly kind: "signed-out" }
+  | { readonly kind: "server"; readonly reason: string };
+
+export function loadFailure(e: unknown): LoadFailure {
+  if (e instanceof PackageRequestError) {
+    if (e.status === 401) return { kind: "signed-out" };
+    // A proxy in front of a restarting app answers 502 to 504.
+    if (e.status >= 502 && e.status <= 504) return { kind: "offline" };
+    return { kind: "server", reason: e.message };
+  }
+  return { kind: "offline" };
+}
+
+/** One notice for a failed load, with its reason and a button to try again. */
+function LoadFailed({
+  texts,
+  failure,
+  retry,
+}: {
+  texts: Texts;
+  failure: LoadFailure;
+  retry?: (() => void) | undefined;
+}) {
+  const t = texts.t;
+  const text =
+    failure.kind === "server"
+      ? t("workbench.packages.failed.server", { reason: failure.reason })
+      : t(`workbench.packages.failed.${failure.kind}`);
+  return (
+    <Notice tone="bad">
+      {text}
+      {retry && (
+        <>
+          {" "}
+          <Button small kind="link" onClick={retry}>
+            {t("workbench.packages.failed.retry")}
+          </Button>
+        </>
+      )}
+    </Notice>
+  );
+}
+
 export function usePackages({
   api = "/api/workbench",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   visible = true,
 }: UsePackagesOptions = {}) {
   const base = `${api}/packages`;
   const [answer, setAnswer] = useState<PackagesAnswer | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<LoadFailure | null>(null);
   const [catalogues, setCatalogues] = useState<{
     readonly list: readonly FetchedCatalogue[];
     readonly fetched: string;
+    /** Newer versions of installed packages in these catalogues. */
+    readonly updates: readonly NewVersion[];
   } | null>(null);
   const [search, setSearch] = useState<UpdateSearch | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -125,17 +185,36 @@ export function usePackages({
     [base, fetcher],
   );
 
+  // An install or removal changes the count beside "Packages" (and "Connections").
+  const [installedChanged] = useState(countsChangedOnChange);
   const reload = useCallback(async () => {
     try {
-      setAnswer(await call<PackagesAnswer>(""));
-      setFailed(false);
-    } catch {
-      setFailed(true);
+      const next = await call<PackagesAnswer>("");
+      setAnswer(next);
+      installedChanged(next.installed.length);
+      setFailed(null);
+    } catch (e) {
+      setFailed(loadFailure(e));
     }
-  }, [call]);
+  }, [call, installedChanged]);
   useEffect(() => {
     if (visible) void reload();
   }, [reload, visible]);
+  // While the server is not reachable (e.g. restarting), try again now and then and when the window
+  // comes back; a new answer reloads what the open page shows.
+  const offline = visible && failed?.kind === "offline";
+  useEffect(() => {
+    if (!offline) return;
+    const again = () => void reload();
+    const timer = setInterval(again, 10_000);
+    window.addEventListener("focus", again);
+    window.addEventListener("online", again);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", again);
+      window.removeEventListener("online", again);
+    };
+  }, [offline, reload]);
 
   /** Runs one step with a busy marker; its error shows above the page. */
   const step = useCallback(async <T,>(name: string, f: () => Promise<T>): Promise<T | null> => {
@@ -154,12 +233,17 @@ export function usePackages({
   const fetchCatalogues = useCallback(
     (all = true) =>
       step("fetch", async () => {
-        const got = await call<{ catalogues: FetchedCatalogue[]; fetched: string }>("/catalogues", {
+        const got = await call<{
+          catalogues: FetchedCatalogue[];
+          fetched: string;
+          updates?: NewVersion[];
+        }>("/catalogues", {
           method: "POST",
           body: JSON.stringify({ all }),
         });
-        setCatalogues({ list: got.catalogues, fetched: got.fetched });
-        return got;
+        const updates = got.updates ?? [];
+        setCatalogues({ list: got.catalogues, fetched: got.fetched, updates });
+        return { ...got, updates };
       }),
     [call, step],
   );
@@ -290,8 +374,20 @@ const dateTime = (iso: string, language: string) =>
 const date = (iso: string, language: string) =>
   new Date(iso).toLocaleDateString(language, { dateStyle: "medium" });
 
-/** Newer versions known now: from the search on button press, else from the daily search. */
-const newerOf = (view: PackagesView) => view.search?.updates ?? view.answer?.updates?.updates ?? [];
+/**
+ * Newer versions known now: from the search on button press, else from "Fetch catalogue", else from the daily
+ * search. Only while the package still has the version they were found for: after an update they are done.
+ */
+const newerOf = (view: PackagesView): readonly NewVersion[] => {
+  const found =
+    view.search?.updates ?? view.catalogues?.updates ?? view.answer?.updates?.updates ?? [];
+  const installed = view.answer?.installed ?? [];
+  return found.filter((n) =>
+    installed.some(
+      (p) => (p.id === n.id || p.replaces.includes(n.id)) && p.version === n.installed,
+    ),
+  );
+};
 
 /** The rows of the list, from what is installed and the fetched catalogues. */
 export function useRows(view: PackagesView, language: string): PackageRow[] {
@@ -317,7 +413,7 @@ export interface PackageListProps {
   readonly hrefOf: (id: string) => string;
 }
 
-type Shown = "installed" | "available";
+type Shown = "installed" | "updates" | "available";
 
 export function PackageList({ view, texts, current, hrefOf }: PackageListProps) {
   const t = texts.t;
@@ -329,15 +425,22 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
   const newer = newerOf(view);
   const installedRows = rows.filter((r) => r.installed);
   const availableRows = rows.filter((r) => !r.installed && r.offered);
+  const updateRows = installedRows.filter((r) => r.newer);
+  // The tab "New versions" is there only while there are some; after the last update the list goes back.
+  const tab: Shown = shown === "updates" && updateRows.length === 0 ? "installed" : shown;
+  const tabs: readonly Shown[] =
+    updateRows.length > 0 ? ["installed", "updates", "available"] : ["installed", "available"];
+  const rowsOf = (which: Shown) =>
+    which === "installed" ? installedRows : which === "updates" ? updateRows : availableRows;
   const categories = useMemo(
     () => [...new Set(availableRows.flatMap((r) => r.categories))].sort(),
     [availableRows],
   );
-  const list = (shown === "installed" ? installedRows : availableRows)
+  const list = rowsOf(tab)
     .filter((r) => matches(r, query))
-    .filter((r) => !category || r.categories.includes(category))
+    .filter((r) => tab !== "available" || !category || r.categories.includes(category))
     .sort((a, b) =>
-      shown === "available"
+      tab === "available"
         ? (a.offered?.recommended ?? 99) - (b.offered?.recommended ?? 99) ||
           a.name.localeCompare(b.name, texts.language)
         : 0,
@@ -353,8 +456,9 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
           busy={view.busy === "fetch"}
           busyText={t("workbench.packages.fetching")}
           onClick={() => {
+            // With newer versions of installed packages they come first; else what can be installed.
             void view.fetchCatalogues(true).then((got) => {
-              if (got) setShown("available");
+              if (got) setShown(got.updates.length > 0 ? "updates" : "available");
             });
           }}
         >
@@ -372,7 +476,7 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
             {t("workbench.packages.search-updates")}
           </Button>
         )}
-        {canUpdate && newer.length > 0 && (
+        {newer.length > 0 && (
           <Button
             small
             kind="primary"
@@ -392,7 +496,7 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
             })
           : t("workbench.packages.not-fetched")}
       </p>
-      {view.search && newer.length === 0 && (
+      {(view.search || view.catalogues) && newer.length === 0 && (
         <p className="ba-pk__quiet" role="status">
           {t("workbench.packages.all-current")}
         </p>
@@ -410,19 +514,25 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
           </Notice>
         ))}
       <div className="ba-pk-tabs" role="group" aria-label={t("workbench.packages.show")}>
-        {(["installed", "available"] as const).map((which) => (
+        {tabs.map((which) => (
           <button
             key={which}
             type="button"
             className="ba-pk-tabs__tab"
-            aria-pressed={shown === which}
+            aria-pressed={tab === which}
             onClick={() => {
               setShown(which);
             }}
           >
             {t(`workbench.packages.tab.${which}`)}{" "}
-            <span className="ba-pk-tabs__count">
-              {which === "installed" ? installedRows.length : availableRows.length}
+            <span
+              className={
+                which === "updates"
+                  ? "ba-pk-tabs__count ba-pk-tabs__count--new"
+                  : "ba-pk-tabs__count"
+              }
+            >
+              {rowsOf(which).length}
             </span>
           </button>
         ))}
@@ -440,7 +550,7 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
             setQuery(e.currentTarget.value);
           }}
         />
-        {shown === "available" && categories.length > 0 && (
+        {tab === "available" && categories.length > 0 && (
           <>
             <label htmlFor={`${ids}-category`} className="ba-pk__hidden">
               {t("workbench.packages.category")}
@@ -464,13 +574,21 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
           </>
         )}
       </div>
-      {view.failed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>}
+      {view.failed && (
+        <LoadFailed
+          texts={texts}
+          failure={view.failed}
+          retry={() => {
+            void view.reload();
+          }}
+        />
+      )}
       {view.answer && list.length === 0 && (
         <p className="ba-pk__quiet">
           {t(
             query || category
               ? "workbench.packages.none-found"
-              : shown === "installed"
+              : tab !== "available"
                 ? "workbench.packages.none-installed"
                 : view.catalogues
                   ? "workbench.packages.none-available"
@@ -479,7 +597,7 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
         </p>
       )}
       {list.length > 0 && (
-        <EntryList label={t(`workbench.packages.tab.${shown}`)}>
+        <EntryList label={t(`workbench.packages.tab.${tab}`)}>
           {list.map((row) => (
             <ListEntry
               key={row.id}
@@ -504,6 +622,12 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
           aria-current={current === PACKAGE_PAGES.sources ? "page" : undefined}
         >
           {t("workbench.packages.page.sources")}
+        </a>
+        <a
+          href={hrefOf(PACKAGE_PAGES.certificates)}
+          aria-current={current === PACKAGE_PAGES.certificates ? "page" : undefined}
+        >
+          {t("workbench.packages.page.certificates")}
         </a>
         <a
           href={hrefOf(PACKAGE_PAGES.history)}
@@ -557,6 +681,11 @@ export interface PackagePageProps {
   readonly help?: string;
   readonly narrow?: boolean;
   readonly hrefOf: (id: string) => string;
+  /**
+   * Where a connection is shown (ADR 0004), `entry` as in `ConnectionPage` and `search` a preset query. With it the
+   * Connections tab lists the package's connections and offers a new one.
+   */
+  readonly connectionHref?: (entry: string, search?: string) => string;
 }
 
 /** The right column: a preview first, then the chosen page or package, else the start. */
@@ -573,16 +702,35 @@ export function PackagePage(props: PackagePageProps) {
       {lead}
     </PageHead>
   );
+  // Choosing another entry in the list leaves a preview or the summary of a run (#261): they belong to the entry
+  // they were opened from, and would otherwise stay until "Close".
+  const { closePlan, busy } = view;
+  const shown = useRef(id);
+  useEffect(() => {
+    if (shown.current === id) return;
+    shown.current = id;
+    if (busy !== "run") closePlan();
+  }, [id, busy, closePlan]);
   let page: ReactNode;
   if (view.plan) page = <PlanPreview view={view} texts={texts} plan={view.plan} />;
   else if (view.result) page = <RunSummary view={view} texts={texts} result={view.result} />;
   else if (id === PACKAGE_PAGES.sources)
     page = <SourcesPage view={view} texts={texts} head={head} />;
+  else if (id === PACKAGE_PAGES.certificates)
+    page = <CertificatesPage view={view} texts={texts} head={head} />;
   else if (id === PACKAGE_PAGES.history)
     page = <HistoryPage view={view} texts={texts} head={head} hrefOf={props.hrefOf} />;
   else if (id === PACKAGE_PAGES.upload) page = <UploadPage view={view} texts={texts} head={head} />;
   else if (id && !isPackagePage(id))
-    page = <PackageDetail key={id} view={view} texts={texts} id={id} />;
+    page = (
+      <PackageDetail
+        key={id}
+        view={view}
+        texts={texts}
+        id={id}
+        {...(props.connectionHref ? { connectionHref: props.connectionHref } : {})}
+      />
+    );
   else page = <StartPage view={view} texts={texts} head={head} />;
   return (
     <div className="ba-wb-page ba-pk">
@@ -661,13 +809,23 @@ const ORIGIN_TONE: Record<string, Tone> = {
   invalid: "bad",
 };
 
-function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; id: string }) {
+function PackageDetail({
+  view,
+  texts,
+  id,
+  connectionHref,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  connectionHref?: PackagePageProps["connectionHref"];
+}) {
   const t = texts.t;
   const lang = texts.language;
   const rows = useRows(view, lang);
   const row = rows.find((r) => r.id === id);
   const [item, setItem] = useState<PackageItemAnswer | null>(null);
-  const [itemFailed, setItemFailed] = useState(false);
+  const [itemFailed, setItemFailed] = useState<LoadFailure | null>(null);
   const [readme, setReadme] = useState(false);
   const [older, setOlder] = useState(false);
   const [tab, setTab] = usePackageTab();
@@ -680,8 +838,9 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
   const load = useCallback(async () => {
     try {
       setItem(await call<PackageItemAnswer>(`/item/${encodeURIComponent(id)}`));
-    } catch {
-      setItemFailed(true);
+      setItemFailed(null);
+    } catch (e) {
+      setItemFailed(loadFailure(e));
     }
   }, [call, id]);
   useEffect(() => {
@@ -861,7 +1020,8 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
       </ul>
     </section>
   );
-  const more = current?.readme && (
+  const shown = current ? versionTexts(current, lang) : null;
+  const more = shown?.readme && (
     <section>
       <Disclosure
         open={readme}
@@ -875,11 +1035,16 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
       </Disclosure>
       {readme && (
         <div id={`${ids}-readme`}>
-          <pre className="ba-pk-text">{current.readme}</pre>
-          {current.changelog && (
+          <Markdown source={shown.readme} headingLevel={3} withoutTitle className="ba-pk-doc" />
+          {shown.changelog && (
             <>
               <h3>{t("workbench.packages.changelog")}</h3>
-              <pre className="ba-pk-text">{current.changelog}</pre>
+              <Markdown
+                source={shown.changelog}
+                headingLevel={3}
+                withoutTitle
+                className="ba-pk-doc"
+              />
             </>
           )}
         </div>
@@ -926,7 +1091,18 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
       )}
     </section>
   );
-  const failedNotice = itemFailed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>;
+  // One notice for the page: the list's own failure, else the package's (#254).
+  const failure = view.failed ?? itemFailed;
+  const failedNotice = failure && (
+    <LoadFailed
+      texts={texts}
+      failure={failure}
+      retry={() => {
+        void view.reload();
+        void load();
+      }}
+    />
+  );
 
   // Not installed: one page to decide on installing, without tabs (as in Ablago).
   if (!installed)
@@ -945,6 +1121,8 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
 
   const errors = item?.state?.history.filter((l) => l.ok === false).length ?? 0;
   const tabs = packageTabs(installed);
+  // Several connections live in the Connections area (ADR 0004); this tab lists them and links there.
+  const many = (installed.instances ?? installed.code?.instances) === "many";
   const open = tabs.includes(tab) ? tab : "overview";
   return (
     <>
@@ -956,7 +1134,11 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
         onChange={setTab}
         choices={tabs.map((value) => ({
           value,
-          label: t(`workbench.packages.tab.${value}`),
+          label: t(
+            value === "settings" && many
+              ? "workbench.packages.tab.connections"
+              : `workbench.packages.tab.${value}`,
+          ),
           ...(value === "history" && errors
             ? { errors, errorLabel: t("workbench.packages.tab.errors", { count: errors }) }
             : {}),
@@ -989,13 +1171,32 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
         )}
         {open === "settings" && (
           <>
-            <PackageSettingsTab
-              view={view}
-              texts={texts}
-              id={id}
-              draft={draft}
-              setDraft={setDraft}
-            />
+            {many ? (
+              <PackageConnections
+                view={view}
+                texts={texts}
+                id={id}
+                {...(connectionHref ? { connectionHref } : {})}
+              />
+            ) : (
+              <>
+                <PackageSettingsTab
+                  view={view}
+                  texts={texts}
+                  id={id}
+                  draft={draft}
+                  setDraft={setDraft}
+                  quiet={failure !== null}
+                />
+                {connectionHref && (
+                  <p className="ba-pk__quiet">
+                    <a href={connectionHref(connectionEntry(id, "default"))}>
+                      {t("workbench.connections.also")}
+                    </a>
+                  </p>
+                )}
+              </>
+            )}
             {item && item.data.length > 0 && (
               <StoredData
                 view={view}
@@ -1030,6 +1231,64 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
 
 /** The tabs of an installed package (#175): the same for every package. */
 export type PackageTab = "overview" | "settings" | "test" | "history";
+type PackageInstance = InstancesAnswer["packages"][number]["instances"][number];
+
+/** The Connections tab of a package that allows several (ADR 0004): its connections and "+ Connection". */
+function PackageConnections({
+  view,
+  texts,
+  id,
+  connectionHref,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  connectionHref?: PackagePageProps["connectionHref"];
+}) {
+  const t = texts.t;
+  const { call } = view;
+  const [list, setList] = useState<readonly PackageInstance[] | null>(null);
+  const linked = connectionHref !== undefined;
+  useEffect(() => {
+    if (!linked) return;
+    call<PackageInstance[]>(`/item/${encodeURIComponent(id)}/instances`).then(setList, () =>
+      setList([]),
+    );
+  }, [call, id, linked]);
+  if (!connectionHref)
+    return <p className="ba-pk__quiet">{t("workbench.packages.connections.many")}</p>;
+  return (
+    <section className="ba-pk-card" aria-label={t("workbench.connections.list")}>
+      <ListHead
+        title={t("workbench.connections.list")}
+        action={
+          <a
+            className="ba-button ba-button--create ba-button--small"
+            href={connectionHref(NEW_CONNECTION, connectionPresetQuery({ package: id }))}
+          >
+            {t("workbench.connections.add")}
+          </a>
+        }
+      />
+      {list === null ? (
+        <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>
+      ) : (
+        <EntryList label={t("workbench.connections.list")}>
+          {list.map((i) => (
+            <ListEntry
+              key={i.id}
+              title={i.name}
+              id={`@${i.id}`}
+              href={connectionHref(connectionEntry(id, i.id))}
+            />
+          ))}
+        </EntryList>
+      )}
+      <p className="ba-pk__quiet">{t("workbench.packages.connections.many")}</p>
+    </section>
+  );
+}
+
 const PACKAGE_TABS: readonly PackageTab[] = ["overview", "settings", "test", "history"];
 /** Overview, Settings and History always; Test when the package names `code.test` (#178). */
 export const packageTabs = (installed: InstalledPackage): PackageTab[] =>
@@ -1254,16 +1513,18 @@ function UsageCard({ view, texts, id }: { view: PackagesView; texts: Texts; id: 
   const lang = texts.language;
   const [days, setDays] = useState(7);
   const [usage, setUsage] = useState<PackageUsage | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<LoadFailure | null>(null);
   const { call } = view;
   useEffect(() => {
     let on = true;
     call<PackageUsage>(`/item/${encodeURIComponent(id)}/usage?days=${days}`).then(
       (u) => {
-        if (on) setUsage(u);
+        if (!on) return;
+        setUsage(u);
+        setFailed(null);
       },
-      () => {
-        if (on) setFailed(true);
+      (e: unknown) => {
+        if (on) setFailed(loadFailure(e));
       },
     );
     return () => {
@@ -1288,7 +1549,7 @@ function UsageCard({ view, texts, id }: { view: PackagesView; texts: Texts; id: 
           ))}
         </select>
       </div>
-      {failed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>}
+      {failed && !view.failed && <LoadFailed texts={texts} failure={failed} />}
       {usage && (
         <>
           {usage.calls === 0 && (
@@ -1359,7 +1620,7 @@ function UsageCard({ view, texts, id }: { view: PackagesView; texts: Texts; id: 
   );
 }
 
-type Draft = Record<string, SettingValue | undefined>;
+export type Draft = Record<string, SettingValue | undefined>;
 
 /** Name, help and option labels in the person's language. */
 const inGerman = (texts: Texts) => texts.language.startsWith("de");
@@ -1377,10 +1638,26 @@ const filled = (d: Draft): Record<string, SettingValue> =>
  * The certificate of a saved HTTPS service address (#193): shows what the device presents and lets the admin trust
  * exactly that certificate, for devices at home with a self-signed one.
  */
+/** Where the settings of a package live, or those of one of its instances (ADR 0004). */
+const settingsPath = (id: string, instance?: string) =>
+  instance
+    ? `/item/${encodeURIComponent(id)}/instances/${encodeURIComponent(instance)}/settings`
+    : `/item/${encodeURIComponent(id)}/settings`;
+
+/** The host of an address, for texts; the address itself when it is none. */
+const hostOf = (address: string) => {
+  try {
+    return new URL(address).hostname;
+  } catch {
+    return address;
+  }
+};
+
 function CertificateCheck({
   view,
   texts,
   id,
+  instance,
   setting,
   saved,
   pinned,
@@ -1390,6 +1667,7 @@ function CertificateCheck({
   view: PackagesView;
   texts: Texts;
   id: string;
+  instance?: string | undefined;
   setting: string;
   saved: string;
   pinned: string | null;
@@ -1401,7 +1679,7 @@ function CertificateCheck({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   if (!saved.startsWith("https://")) return null;
-  const path = `/item/${encodeURIComponent(id)}/settings/certificate/${setting}`;
+  const path = `${settingsPath(id, instance)}/certificate/${setting}`;
   const run = async (step: () => Promise<void>) => {
     setBusy(true);
     setProblem(null);
@@ -1427,7 +1705,14 @@ function CertificateCheck({
       );
       onSettings(next);
       setCert((c) =>
-        c ? { ...c, pinned: fingerprint, matches: fingerprint === c.fingerprint } : c,
+        c
+          ? {
+              ...c,
+              pinned: fingerprint,
+              matches: fingerprint === c.fingerprint,
+              listed: c.listed || fingerprint === c.fingerprint,
+            }
+          : c,
       );
     });
   return (
@@ -1458,6 +1743,9 @@ function CertificateCheck({
                 value: <code className="ba-pk-cert__fp">{cert.fingerprint}</code>,
               },
               { label: t("workbench.packages.cert.subject"), value: cert.subject },
+              ...(cert.names?.length
+                ? [{ label: t("workbench.packages.cert.names"), value: cert.names.join(", ") }]
+                : []),
               { label: t("workbench.packages.cert.issuer"), value: cert.issuer },
               {
                 label: t("workbench.packages.cert.valid"),
@@ -1480,14 +1768,29 @@ function CertificateCheck({
             ]}
           />
           {cert.matches ? (
-            <Notice tone="good">{t("workbench.packages.cert.matches")}</Notice>
+            <Notice tone="good">
+              {cert.pinned === cert.fingerprint
+                ? t("workbench.packages.cert.matches")
+                : t("workbench.packages.cert.from-list")}
+            </Notice>
+          ) : !cert.pinned && cert.trusted ? (
+            <Notice tone="good">{t("workbench.packages.cert.authority")}</Notice>
           ) : (
             <>
               <Notice tone={cert.pinned ? "bad" : "info"}>
                 {cert.pinned
                   ? t("workbench.packages.cert.changed")
-                  : t("workbench.packages.cert.compare")}
+                  : cert.listed
+                    ? t("workbench.packages.cert.listed-elsewhere", {
+                        host: hostOf(cert.address),
+                      })
+                    : t("workbench.packages.cert.compare")}
               </Notice>
+              {cert.covers && (cert.names?.length ?? 0) > 0 && (
+                <small className="ba-pk__quiet">
+                  {t("workbench.packages.cert.counts-for", { names: cert.names!.join(", ") })}
+                </small>
+              )}
               <ButtonRow>
                 <Button kind="primary" busy={busy} onClick={() => void pin(cert.fingerprint)}>
                   {t("workbench.packages.cert.trust")}
@@ -1503,35 +1806,50 @@ function CertificateCheck({
 }
 
 /** Settings tab (#176): a form from the package's manifest; the draft stays while switching to Test. */
-function PackageSettingsTab({
+export function PackageSettingsTab({
   view,
   texts,
   id,
+  instance,
   draft,
   setDraft,
+  quiet = false,
 }: {
   view: PackagesView;
   texts: Texts;
   id: string;
+  /** The instance whose settings these are (ADR 0004); none: the package's own. */
+  instance?: string | undefined;
   draft: Draft | null;
   setDraft: (d: Draft | null) => void;
+  /** The page already shows why loading failed: no second notice. */
+  quiet?: boolean;
 }) {
   const t = texts.t;
   const de = inGerman(texts);
   const ids = useId();
   const [data, setData] = useState<PackageSettings | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<LoadFailure | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [checking, setChecking] = useState(false);
+  const [checked, setChecked] = useState<ConnectionCheck | null>(null);
   const { call } = view;
   useEffect(() => {
-    call<PackageSettings>(`/item/${encodeURIComponent(id)}/settings`).then(setData, () => {
-      setFailed(true);
-    });
-  }, [call, id]);
-  if (failed) return <Notice tone="bad">{t("workbench.packages.failed")}</Notice>;
+    call<PackageSettings>(settingsPath(id, instance)).then(
+      (d) => {
+        setData(d);
+        setFailed(null);
+      },
+      (e: unknown) => {
+        setFailed(loadFailure(e));
+      },
+    );
+    // A new answer of the list (e.g. after the server is back) loads the settings again.
+  }, [call, id, instance, view.answer]);
+  if (failed) return quiet || view.failed ? null : <LoadFailed texts={texts} failure={failed} />;
   if (!data) return <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>;
   if (!data.fields.length)
     return (
@@ -1543,6 +1861,7 @@ function PackageSettingsTab({
   const form: Draft = draft ?? data.values;
   const set = (key: string, value: SettingValue | undefined) => {
     setSaved(false);
+    setChecked(null);
     setDraft({ ...form, [key]: value });
   };
   const save = async () => {
@@ -1550,19 +1869,37 @@ function PackageSettingsTab({
     setProblem(null);
     setFieldErrors({});
     try {
-      const next = await call<PackageSettings>(`/item/${encodeURIComponent(id)}/settings`, {
+      const next = await call<PackageSettings>(settingsPath(id, instance), {
         method: "PUT",
         body: JSON.stringify({ values: form }),
       });
       setData(next);
       setDraft(null);
       setSaved(true);
+      setChecked(null);
     } catch (e) {
       setProblem((e as Error).message);
       const fields = e instanceof PackageRequestError ? e.details.fields : undefined;
       if (fields && typeof fields === "object") setFieldErrors(fields as Record<string, string>);
     } finally {
       setSaving(false);
+    }
+  };
+  // "Test connection" (with the saved settings): the package calls its first read tool, logged like any call.
+  const canCheck = view.answer?.canRun === true && data.saved !== null;
+  const check = async () => {
+    setChecking(true);
+    setChecked(null);
+    try {
+      setChecked(
+        await call<ConnectionCheck>(settingsPath(id, instance).replace(/\/settings$/u, "/check"), {
+          method: "POST",
+        }),
+      );
+    } catch (e) {
+      setChecked({ ok: false, ms: 0, tool: "", error: (e as Error).message });
+    } finally {
+      setChecking(false);
     }
   };
   return (
@@ -1737,6 +2074,7 @@ function PackageSettingsTab({
                   view={view}
                   texts={texts}
                   id={id}
+                  instance={instance}
                   setting={f.key}
                   saved={data.values[f.key] as string}
                   pinned={data.pins?.[f.key] ?? null}
@@ -1762,8 +2100,31 @@ function PackageSettingsTab({
               {t("workbench.packages.settings.discard")}
             </Button>
           )}
+          {canCheck && (
+            <Button
+              busy={checking}
+              disabled={!!draft}
+              onClick={() => {
+                void check();
+              }}
+            >
+              {t("workbench.packages.connection-test")}
+            </Button>
+          )}
         </ButtonRow>
         {draft && <p className="ba-pk__quiet">{t("workbench.packages.settings.unsaved")}</p>}
+        {checked &&
+          (checked.ok ? (
+            <Notice tone="good">
+              {t("workbench.packages.connection-test.ok", { ms: String(checked.ms) })}
+            </Notice>
+          ) : checked.tool === null ? (
+            <Notice tone="warn">{t("workbench.packages.connection-test.none")}</Notice>
+          ) : (
+            <Notice tone="bad">
+              {t("workbench.packages.connection-test.failed", { error: checked.error ?? "" })}
+            </Notice>
+          ))}
         {saved && <Notice tone="good">{t("workbench.packages.settings.done")}</Notice>}
         {problem && <Notice tone="bad">{problem}</Notice>}
       </form>
@@ -2239,6 +2600,75 @@ function StoredData({
 
 // ------------------------------------------------------------------------------------ preview
 
+type PlanCode = NonNullable<InstallPlan["items"][number]["code"]>;
+type MayPoint = PlanCode["rights"][number];
+
+/**
+ * What a package's code may do, in the reader's language (#261): read tools in one line, a tool that changes
+ * something marked, an address by the name of its setting. Lines the app names itself (its events and rights)
+ * come as the server wrote them.
+ */
+function MayDo({ texts, code }: { texts: Texts; code: PlanCode }) {
+  const t = texts.t;
+  const de = texts.language.split("-")[0] === "de";
+  const name = (r: MayPoint) => (de ? (r.nameDe ?? r.name) : r.name) ?? r.key;
+  const reads = code.rights.filter((r) => r.kind === "tool" && r.tool !== "write");
+  const lines: { key: string; text: string; new: boolean; changes?: boolean }[] = [];
+  for (const fresh of [false, true]) {
+    const group = reads.filter((r) => r.new === fresh);
+    if (group.length)
+      lines.push({
+        key: `read-${String(fresh)}`,
+        text: t("workbench.packages.preview.may-read", { names: group.map(name).join(", ") }),
+        new: fresh,
+      });
+  }
+  for (const r of code.rights) {
+    const key = `${r.kind}-${r.key}`;
+    const line = (text: string, changes?: boolean) => {
+      lines.push({ key, text, new: r.new, ...(changes ? { changes } : {}) });
+    };
+    if (r.kind === "tool") {
+      if (r.tool === "write")
+        line(t("workbench.packages.preview.may-write", { name: name(r) }), true);
+    } else if (r.kind === "address")
+      line(t("workbench.packages.preview.may-address", { name: name(r) }));
+    else if (r.kind === "network")
+      line(t("workbench.packages.preview.may-internet", { address: r.key }));
+    else if (r.kind === "actions") line(t("workbench.packages.preview.may-actions"));
+    else line(r.text);
+  }
+  return (
+    <>
+      <h3 className="ba-pk-item__sub">{t("workbench.packages.preview.may")}</h3>
+      <p className="ba-pk__quiet">{t(`workbench.packages.preview.may-${code.level}`)}</p>
+      <ul className="ba-pk-contents">
+        {lines.map((l) => (
+          <li key={l.key}>
+            {l.text}
+            {l.changes && (
+              <>
+                {" "}
+                <Tag small tone="warn">
+                  {t("workbench.packages.preview.may-changes")}
+                </Tag>
+              </>
+            )}
+            {l.new && (
+              <>
+                {" "}
+                <Tag small tone="warn">
+                  {t("workbench.packages.preview.new")}
+                </Tag>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; plan: Plan }) {
   const t = texts.t;
   const lang = texts.language;
@@ -2253,17 +2683,62 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
       : updating
         ? t("workbench.packages.preview.update")
         : t("workbench.packages.preview.install");
+  const action =
+    plan.kind === "remove"
+      ? t("workbench.packages.remove")
+      : updating
+        ? t("workbench.packages.update")
+        : t("workbench.packages.install");
+  // Pressing the button confirms what the preview lists; only a doubtful origin or a newly named publisher asks
+  // for a tick of its own (#261). The buttons stay at the top, so they do not move with the length of the list.
+  // A preview that cannot run offers only "Close", with the reasons above it.
+  const blocked = plan.problems.length > 0 || plan.items.length === 0;
+  const buttons = (
+    <div className="ba-pk-actions">
+      <ButtonRow>
+        {blocked ? (
+          <Button onClick={view.closePlan}>{t("workbench.packages.close")}</Button>
+        ) : (
+          <>
+            <Button
+              kind={plan.kind === "remove" ? "danger" : "primary"}
+              disabled={!ready}
+              busy={view.busy === "run"}
+              busyText={t("workbench.packages.running")}
+              onClick={() => {
+                void view.run(
+                  plan.kind === "remove"
+                    ? { keepData }
+                    : {
+                        origin: given.origin === true,
+                        rights: true,
+                        publisher: given.publisher === true,
+                      },
+                );
+              }}
+            >
+              {action}
+            </Button>
+            <Button onClick={view.closePlan}>{t("workbench.packages.cancel")}</Button>
+          </>
+        )}
+      </ButtonRow>
+    </div>
+  );
 
   return (
     <>
       <PageHead title={title} over={t("workbench.packages.title")} texts={texts}>
         <p>
-          {plan.kind === "remove"
-            ? t("workbench.packages.preview.remove-lead")
-            : t("workbench.packages.preview.lead", {
-                count: plan.items.length,
-                size: size(plan.size, lang),
-              })}
+          {blocked
+            ? t("workbench.packages.preview.blocked")
+            : plan.kind === "remove"
+              ? t("workbench.packages.preview.remove-lead")
+              : t("workbench.packages.preview.lead", {
+                  count: plan.items.length,
+                  size: size(plan.size, lang),
+                  action,
+                })}
         </p>
       </PageHead>
       {plan.problems.map((p) => (
@@ -2271,6 +2746,39 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
           {p}
         </Notice>
       ))}
+      {buttons}
+      {plan.kind === "remove" && (
+        <label className="ba-pk-check">
+          <input
+            type="checkbox"
+            checked={keepData}
+            onChange={(e) => {
+              setKeepData(e.currentTarget.checked);
+            }}
+          />{" "}
+          {t("workbench.packages.preview.keep-data")}
+        </label>
+      )}
+      {needed.length > 0 && plan.kind === "install" && (
+        <fieldset className="ba-pk-confirm">
+          <legend>{t("workbench.packages.preview.confirm")}</legend>
+          {needed.map((k) => (
+            <div key={k}>
+              <label className="ba-pk-check">
+                <input
+                  type="checkbox"
+                  checked={given[k] === true}
+                  onChange={(e) => {
+                    setGiven({ ...given, [k]: e.currentTarget.checked });
+                  }}
+                />{" "}
+                {t(`workbench.packages.confirm.${k}`, { ids: plan.confirm[k].join(", ") })}
+              </label>
+              <p className="ba-pk__quiet">{t(`workbench.packages.confirm.${k}-why`)}</p>
+            </div>
+          ))}
+        </fieldset>
+      )}
       {plan.kind === "install"
         ? plan.items.map((item) => (
             <section key={item.id} className="ba-pk-item" aria-label={item.name}>
@@ -2338,28 +2846,7 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
                   ))}
                 </ul>
               )}
-              {item.code && (
-                <>
-                  <h3 className="ba-pk-item__sub">
-                    {t("workbench.packages.rights")}{" "}
-                    <Tag small tone={item.code.level === "network" ? "warn" : "info"}>
-                      {t(`workbench.packages.code.${item.code.level}`)}
-                    </Tag>
-                  </h3>
-                  <ul className="ba-pk-contents">
-                    {item.code.rights.map((r) => (
-                      <li key={`${r.kind}-${r.key}`}>
-                        {r.text}{" "}
-                        {r.new && (
-                          <Tag small tone="warn">
-                            {t("workbench.packages.preview.new")}
-                          </Tag>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
+              {item.code && <MayDo texts={texts} code={item.code} />}
               {item.dependencies.length > 0 && (
                 <p className="ba-pk__quiet">
                   {t("workbench.packages.needs")}:{" "}
@@ -2409,61 +2896,6 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
               </ul>
             </section>
           ))}
-      {plan.kind === "remove" && (
-        <label className="ba-pk-check">
-          <input
-            type="checkbox"
-            checked={keepData}
-            onChange={(e) => {
-              setKeepData(e.currentTarget.checked);
-            }}
-          />{" "}
-          {t("workbench.packages.preview.keep-data")}
-        </label>
-      )}
-      {needed.length > 0 && plan.kind === "install" && (
-        <fieldset className="ba-pk-confirm">
-          <legend>{t("workbench.packages.preview.confirm")}</legend>
-          {needed.map((k) => (
-            <label key={k} className="ba-pk-check">
-              <input
-                type="checkbox"
-                checked={given[k] === true}
-                onChange={(e) => {
-                  setGiven({ ...given, [k]: e.currentTarget.checked });
-                }}
-              />{" "}
-              {t(`workbench.packages.confirm.${k}`, { ids: plan.confirm[k].join(", ") })}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <ButtonRow>
-        <Button
-          kind={plan.kind === "remove" ? "danger" : "primary"}
-          disabled={!ready}
-          busy={view.busy === "run"}
-          busyText={t("workbench.packages.running")}
-          onClick={() => {
-            void view.run(
-              plan.kind === "remove"
-                ? { keepData }
-                : {
-                    origin: given.origin === true,
-                    rights: given.rights === true,
-                    publisher: given.publisher === true,
-                  },
-            );
-          }}
-        >
-          {plan.kind === "remove"
-            ? t("workbench.packages.remove")
-            : updating
-              ? t("workbench.packages.update")
-              : t("workbench.packages.install")}
-        </Button>
-        <Button onClick={view.closePlan}>{t("workbench.packages.cancel")}</Button>
-      </ButtonRow>
     </>
   );
 }
@@ -2666,6 +3098,169 @@ function SourcesPage({ view, texts, head }: { view: PackagesView; texts: Texts; 
   );
 }
 
+/** Days before the end of a trusted certificate from which the list warns (#277). */
+const CERT_SOON_DAYS = 30;
+
+/**
+ * The trusted certificates (#277): one list for every connection. Each counts at every confirmed HTTPS address it
+ * names; it shows where it is used, warns before it runs out, and stops trusting one everywhere.
+ */
+function CertificatesPage({ view, texts, head }: { view: PackagesView; texts: Texts; head: Head }) {
+  const t = texts.t;
+  const [list, setList] = useState<TrustedCertificateEntry[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { call } = view;
+  useEffect(() => {
+    let live = true;
+    call<TrustedCertificateEntry[]>("/certificates").then(
+      (l) => live && setList(l),
+      (e: unknown) => live && setProblem((e as Error).message),
+    );
+    return () => {
+      live = false;
+    };
+  }, [call]);
+  const untrust = async (fingerprint: string) => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      setList(
+        await call<TrustedCertificateEntry[]>(
+          `/certificates/${encodeURIComponent(fingerprint.replace(/:/g, ""))}`,
+          { method: "DELETE" },
+        ),
+      );
+      setAsking(null);
+    } catch (e) {
+      setProblem((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const now = Date.now();
+  const nameOf = (u: TrustedCertificateEntry["usedBy"][number]) =>
+    texts.language.startsWith("de") && u.de?.name ? u.de.name : u.name;
+  return (
+    <>
+      {head(t("workbench.packages.page.certificates"), <p>{t("workbench.packages.certs.lead")}</p>)}
+      {problem && <Notice tone="bad">{problem}</Notice>}
+      {list?.length === 0 && <p className="ba-pk__quiet">{t("workbench.packages.certs.none")}</p>}
+      {list && list.length > 0 && (
+        <ul className="ba-pk-sources ba-pk-trusted">
+          {list.map((c) => {
+            const ends = c.listed ? Date.parse(c.validTo) : Number.NaN;
+            const ended = ends < now;
+            const soon = !ended && ends - now < CERT_SOON_DAYS * 86_400_000;
+            const title = c.listed
+              ? (c.names[0] ?? c.subject.replace(/^.*CN=([^,]+).*$/u, "$1"))
+              : `${c.fingerprint.slice(0, 23)}…`;
+            return (
+              <li key={c.fingerprint} aria-label={title}>
+                <div className="ba-pk-sources__head">
+                  <strong>{title}</strong>{" "}
+                  {ended ? (
+                    <Tag small tone="bad">
+                      {t("workbench.packages.certs.ended")}
+                    </Tag>
+                  ) : soon ? (
+                    <Tag small tone="warn">
+                      {t("workbench.packages.certs.soon")}
+                    </Tag>
+                  ) : null}{" "}
+                  {c.listed && c.selfSigned && (
+                    <Tag small tone="muted">
+                      {t("workbench.packages.cert.self-signed")}
+                    </Tag>
+                  )}
+                </div>
+                {c.listed ? (
+                  <Facts
+                    rows={[
+                      {
+                        label: t("workbench.packages.cert.names"),
+                        value: c.names.join(", ") || "–",
+                      },
+                      { label: t("workbench.packages.cert.issuer"), value: c.issuer },
+                      {
+                        label: t("workbench.packages.cert.valid"),
+                        value: t("workbench.packages.cert.valid-range", {
+                          from: date(c.validFrom, texts.language),
+                          to: date(c.validTo, texts.language),
+                        }),
+                      },
+                      {
+                        label: t("workbench.packages.cert.fingerprint"),
+                        value: <code className="ba-pk-cert__fp">{c.fingerprint}</code>,
+                      },
+                      {
+                        label: t("workbench.packages.certs.since"),
+                        value: t("workbench.packages.certs.since-by", {
+                          time: dateTime(c.at, texts.language),
+                          by: c.by,
+                        }),
+                      },
+                    ]}
+                  />
+                ) : (
+                  <>
+                    <code className="ba-pk-cert__fp">{c.fingerprint}</code>
+                    <p className="ba-pk__quiet">{t("workbench.packages.certs.unlisted")}</p>
+                  </>
+                )}
+                {soon && <Notice tone="warn">{t("workbench.packages.certs.soon-lead")}</Notice>}
+                <SectionTitle>{t("workbench.packages.certs.used")}</SectionTitle>
+                {c.usedBy.length ? (
+                  <ul className="ba-pk-history">
+                    {c.usedBy.map((u) => (
+                      <li key={`${u.package}/${u.instance}/${u.setting}`}>
+                        {nameOf(u)} · {u.instanceName} – <code>{u.address}</code>
+                        {u.pinned && (
+                          <span className="ba-pk__quiet">
+                            {" "}
+                            ({t("workbench.packages.certs.pinned-here")})
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="ba-pk__quiet">{t("workbench.packages.certs.unused")}</p>
+                )}
+                {asking === c.fingerprint ? (
+                  <Notice tone="warn">
+                    {t("workbench.packages.certs.ask", { count: c.usedBy.length })}
+                    <ButtonRow>
+                      <Button
+                        small
+                        kind="danger"
+                        busy={busy}
+                        onClick={() => void untrust(c.fingerprint)}
+                      >
+                        {t("workbench.packages.certs.untrust")}
+                      </Button>
+                      <Button small onClick={() => setAsking(null)}>
+                        {t("workbench.packages.certs.keep")}
+                      </Button>
+                    </ButtonRow>
+                  </Notice>
+                ) : (
+                  <ButtonRow>
+                    <Button small kind="danger" onClick={() => setAsking(c.fingerprint)}>
+                      {t("workbench.packages.certs.untrust")}
+                    </Button>
+                  </ButtonRow>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}
+
 function HistoryList({ texts, entries }: { texts: Texts; entries: readonly HistoryEntry[] }) {
   const t = texts.t;
   return (
@@ -2697,17 +3292,32 @@ function HistoryPage({
 }) {
   const t = texts.t;
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<LoadFailure | null>(null);
   const { call } = view;
   useEffect(() => {
-    call<HistoryEntry[]>("/history").then(setEntries, () => {
-      setFailed(true);
-    });
+    call<HistoryEntry[]>("/history").then(
+      (e) => {
+        setEntries(e);
+        setFailed(null);
+      },
+      (e: unknown) => {
+        setFailed(loadFailure(e));
+      },
+    );
   }, [call, view.answer]);
+  const shownFailure = view.failed ?? failed;
   return (
     <>
       {head(t("workbench.packages.page.history"), <p>{t("workbench.packages.history-lead")}</p>)}
-      {failed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>}
+      {shownFailure && (
+        <LoadFailed
+          texts={texts}
+          failure={shownFailure}
+          retry={() => {
+            void view.reload();
+          }}
+        />
+      )}
       {entries && entries.length === 0 && (
         <p className="ba-pk__quiet">{t("workbench.packages.history-none")}</p>
       )}

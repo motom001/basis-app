@@ -72,6 +72,15 @@
   font-weight: 400;
 }
 
+/* "New versions": the count stands out, so a waiting update is seen. */
+.ba-pk-tabs__count--new {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ba-warn-soft);
+  color: var(--ba-ink);
+  font-weight: 600;
+}
+
 .ba-pk-filter {
   display: grid;
   grid-template-columns: 1fr;
@@ -177,6 +186,22 @@
 .ba-pk-check {
   display: block;
   margin: 8px 0;
+}
+
+/* The buttons of a preview stay at the top while the list scrolls (#261). */
+.ba-pk-actions {
+  position: sticky;
+  top: 0;
+  z-index: var(--ba-layer-sticky);
+  margin: 0 0 8px;
+  padding: 10px 0;
+  background: var(--ba-surface);
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-pk-actions .ba-button-row,
+.ba-pk-confirm .ba-pk__quiet {
+  margin: 0;
 }
 
 .ba-pk-confirm {
@@ -388,4 +413,42 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
+}
+
+.ba-pk-doc {
+  padding: 12px 16px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+}
+
+/* Chips of the connections list: one per package, the pressed one filters (ADR 0004). */
+.ba-pk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ba-pk-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: 999px;
+  background: var(--ba-surface);
+  color: var(--ba-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.ba-pk-chip[aria-pressed="true"] {
+  border-color: var(--ba-ink);
+  color: var(--ba-ink);
+  font-weight: 600;
+}
+
+/* Search and chips above the connections; the search field brings its own look (SearchField of the UI). */
+.ba-pk-find {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
 }

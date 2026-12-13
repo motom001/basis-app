@@ -133,6 +133,8 @@ export async function handle(request: Request): Promise<Response> {
 }
 ```
 
+A counter gives the number beside its area in the navigation (a number or a list: grey). It can also answer `{ todo: n }` for things still to do (bold, hidden at 0) or `{ hint: true }` for something new without a number (a dot, e.g. `newerVersionCounter(version, latestVersion)` beside "Versions"). The overview gets a count of its own with `overviewCount: { counter, area }` in `createAreaList`; `area` is the right a person needs to see it.
+
 - **Rights** decide which areas a person sees and may open; a route without a rule is open to full admins only. In your tests, `unboundRoutes(workbench.rules, routes)` must be empty.
 - **Store** keeps settings, acceptances, designs, the region, own tours and tips. `memoryStore()` is enough for tests.
 - **Your own part** is the same shape: `Request` in, `Response` out, data through a port, each change written to the log. Showcase: [`rooms.ts`](../../examples/showcase/src/browser/rooms.ts), composition in [`server.ts`](../../examples/showcase/src/browser/server.ts).
@@ -187,6 +189,7 @@ Use the building blocks instead of your own markup, so your pages look like the 
 - `PageHead` (over-line, title, "?" into the manual, lead), `ColumnHead`, `SectionTitle`
 - `EntryList` and `ListEntry` for the middle column, `Tag` and `Count` beside entries
 - `Notice` (good, info, warn, bad), `Facts`, `Disclosure`, `Card`, `Button` with `busy`
+- `Markdown` for texts that a package or the app brings along (README, CHANGELOG, help): headings, lists, tables, code and links, never HTML; links only to http, https and mailto, images are not loaded
 - forms end with `SaveBar` and `useDraft`: it shows what changed, asks before something is lost, and Esc discards
 
 After adding or removing something, call `useWorkbench().reloadCounts()` so the count in the navigation follows. Mark places a tour may point at with `{...anchor("rooms.list")}`.

@@ -1,6 +1,7 @@
 import { backupDe } from "../backup/texts.js";
 import { healthDe } from "../health/texts.js";
 import { servicesDe } from "../services/texts.js";
+import { aiAssistantsDe } from "../ai-assistants/texts.js";
 import { versionsDe } from "../versions/texts.js";
 import { packagesDe } from "../packages/texts.js";
 import { accountDe } from "../account/texts.js";
@@ -19,7 +20,7 @@ import { timingDe } from "../timing/texts.js";
 export const de: Record<keyof typeof en, string> = {
   "workbench.name": "Werkbank",
   "workbench.group.build": "Aufbauen",
-  "workbench.group.accounts": "Konten und Sicherheit",
+  "workbench.group.accounts": "Benutzerkonten und Sicherheit",
   "workbench.group.data": "Daten sichern",
   "workbench.group.settings": "Einstellungen",
   "workbench.group.maintenance": "Wartung und Fehlersuche",
@@ -36,6 +37,9 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.count.amount": "{count} Einträge",
   "workbench.count.notice_one": "{count} Hinweis",
   "workbench.count.notice_other": "{count} Hinweise",
+  "workbench.count.todo_one": "{count} noch zu erledigen",
+  "workbench.count.todo_other": "{count} noch zu erledigen",
+  "workbench.count.hint": "Neu",
   "workbench.columns.items": "Elemente",
   "workbench.columns.editing": "Bearbeitung",
   "workbench.page.pick": "Wähle in der Liste ein Element aus.",
@@ -325,6 +329,7 @@ export const de: Record<keyof typeof en, string> = {
     "Gespeichert. Lade die Seite neu, um alles in dieser Sprache zu sehen.",
   ...healthDe,
   ...servicesDe,
+  ...aiAssistantsDe,
   ...versionsDe,
   ...packagesDe,
   ...accountDe,

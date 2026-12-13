@@ -1,18 +1,18 @@
 /** Texts of the read rules (ADR 0003), English and German. */
 export const readRulesEn = {
   "workbench.area.read-rules.name": "Read rules",
-  "workbench.area.read-rules.when": "which connected app may read which system, with a test run",
+  "workbench.area.read-rules.when": "which connected app may read which package, with a test run",
   "workbench.area.read-rules.also": "Rules|Test run|Apps",
   "workbench.read-rules.title": "Read rules",
   "workbench.read-rules.lead":
     "Which connected app may read where. Without R an app does not even see a tool.",
   "workbench.read-rules.loading": "Loading the rules …",
   "workbench.read-rules.failed": "The rules could not be loaded.",
-  "workbench.read-rules.empty": "No system has tools yet.",
+  "workbench.read-rules.empty": "No package has tools yet.",
   "workbench.read-rules.overview": "Overview",
   "workbench.read-rules.overview.lead":
-    "A click on +R or −R shows in the test run why. A click on a system opens its package.",
-  "workbench.read-rules.overview.where": "System, group, tool",
+    "A click on +R or −R shows in the test run why. A click on a package opens it.",
+  "workbench.read-rules.overview.where": "Package, group, tool",
   "workbench.read-rules.overview.granted": "read right granted",
   "workbench.read-rules.overview.denied": "read right taken away",
   "workbench.read-rules.overview.open-all": "Open all",
@@ -20,7 +20,7 @@ export const readRulesEn = {
   "workbench.read-rules.overview.why": "Why? Show in the test run",
   "workbench.read-rules.overview.package": "Open the package",
   "workbench.read-rules.overview.ungated":
-    "No rules for this system: every app may read; the levels decide",
+    "No rules for this package: every app may read; the levels decide",
   "workbench.read-rules.overview.all_one": "the one tool inside",
   "workbench.read-rules.overview.all_other": "all {count} tools inside",
   "workbench.read-rules.new-app": "New app",
@@ -29,7 +29,7 @@ export const readRulesEn = {
     "No app is connected yet; the column “New app” shows what one would get.",
   "workbench.read-rules.system": "Rules for",
   "workbench.read-rules.ungated":
-    "This system has no rules: every app may read it, the levels decide what it may change.",
+    "This package has no rules: every app may read it, the levels decide what it may change.",
   "workbench.read-rules.ungated.add": "Set up rules",
   "workbench.read-rules.remove-all": "Remove the rules",
   "workbench.read-rules.standard": "Standard",
@@ -95,18 +95,19 @@ export const readRulesEn = {
 
 export const readRulesDe: Record<keyof typeof readRulesEn, string> = {
   "workbench.area.read-rules.name": "Leseregeln",
-  "workbench.area.read-rules.when": "welche verbundene App welches System lesen darf, mit Testlauf",
+  "workbench.area.read-rules.when":
+    "welcher zugelassene KI-Assistent welches Paket lesen darf, mit Testlauf",
   "workbench.area.read-rules.also": "Regeln|Testlauf|Apps",
   "workbench.read-rules.title": "Leseregeln",
   "workbench.read-rules.lead":
-    "Welche verbundene App wo lesen darf. Ohne R sieht eine App ein Werkzeug nicht einmal.",
+    "Welcher zugelassene KI-Assistent wo lesen darf. Ohne R sieht ein KI-Assistent ein Werkzeug nicht einmal.",
   "workbench.read-rules.loading": "Die Regeln werden geladen …",
   "workbench.read-rules.failed": "Die Regeln konnten nicht geladen werden.",
-  "workbench.read-rules.empty": "Noch kein System hat Werkzeuge.",
+  "workbench.read-rules.empty": "Noch kein Paket hat Werkzeuge.",
   "workbench.read-rules.overview": "Übersicht",
   "workbench.read-rules.overview.lead":
-    "Ein Klick auf +R oder −R zeigt im Testlauf, warum. Ein Klick auf ein System öffnet sein Paket.",
-  "workbench.read-rules.overview.where": "System, Gruppe, Werkzeug",
+    "Ein Klick auf +R oder −R zeigt im Testlauf, warum. Ein Klick auf ein Paket öffnet es.",
+  "workbench.read-rules.overview.where": "Paket, Gruppe, Werkzeug",
   "workbench.read-rules.overview.granted": "Leserecht erteilt",
   "workbench.read-rules.overview.denied": "Leserecht entzogen",
   "workbench.read-rules.overview.open-all": "Alle aufklappen",
@@ -114,23 +115,24 @@ export const readRulesDe: Record<keyof typeof readRulesEn, string> = {
   "workbench.read-rules.overview.why": "Warum? Im Testlauf zeigen",
   "workbench.read-rules.overview.package": "Paket öffnen",
   "workbench.read-rules.overview.ungated":
-    "Keine Regeln für dieses System: Jede App darf lesen; die Stufen entscheiden",
+    "Keine Regeln für dieses Paket: Jeder KI-Assistent darf lesen; die Berechtigungsstufen entscheiden",
   "workbench.read-rules.overview.all_one": "das eine Werkzeug darin",
   "workbench.read-rules.overview.all_other": "alle {count} Werkzeuge darin",
-  "workbench.read-rules.new-app": "Neue App",
+  "workbench.read-rules.new-app": "Neuer KI-Assistent",
   "workbench.read-rules.new-app.note": "noch nicht verbunden",
   "workbench.read-rules.no-apps":
-    "Noch ist keine App verbunden; die Spalte „Neue App“ zeigt, was eine bekäme.",
+    "Noch ist kein KI-Assistent zugelassen; die Spalte „Neuer KI-Assistent“ zeigt, was einer bekäme.",
   "workbench.read-rules.system": "Regeln für",
   "workbench.read-rules.ungated":
-    "Dieses System hat keine Regeln: Jede App darf es lesen, die Stufen entscheiden, was sie ändern darf.",
+    "Dieses Paket hat keine Regeln: Jeder KI-Assistent darf es lesen, die Berechtigungsstufen entscheiden, was er ändern darf.",
   "workbench.read-rules.ungated.add": "Regeln anlegen",
   "workbench.read-rules.remove-all": "Regeln entfernen",
   "workbench.read-rules.standard": "Standard",
   "workbench.read-rules.standard.lead": "Gilt, solange keine Regel etwas anderes sagt.",
   "workbench.read-rules.rules": "Regeln",
   "workbench.read-rules.rules.lead": "Von oben nach unten; „Stopp“ beendet die Prüfung.",
-  "workbench.read-rules.rules.none": "Noch keine Regeln: Der Standard gilt für jede App.",
+  "workbench.read-rules.rules.none":
+    "Noch keine Regeln: Der Standard gilt für jeden KI-Assistenten.",
   "workbench.read-rules.rules.count_one": "{count} Regel",
   "workbench.read-rules.rules.count_other": "{count} Regeln",
   "workbench.read-rules.rule.add": "Regel",
@@ -166,7 +168,7 @@ export const readRulesDe: Record<keyof typeof readRulesEn, string> = {
   "workbench.read-rules.gone": "{value} (beendet)",
   "workbench.read-rules.test": "Testlauf",
   "workbench.read-rules.test.lead":
-    "Welche Regel entscheidet für eine App und ein Werkzeug? Geprüft werden die Regeln, wie sie oben stehen, gespeichert oder nicht.",
+    "Welche Regel entscheidet für einen KI-Assistenten und ein Werkzeug? Geprüft werden die Regeln, wie sie oben stehen, gespeichert oder nicht.",
   "workbench.read-rules.test.app": "App",
   "workbench.read-rules.test.tool": "Werkzeug",
   "workbench.read-rules.test.result": "{app} an „{tool}“:",
@@ -182,7 +184,7 @@ export const readRulesDe: Record<keyof typeof readRulesEn, string> = {
   "workbench.read-rules.saved": "Die Regeln sind gespeichert.",
   "workbench.read-rules.save-failed": "Die Regeln konnten nicht gespeichert werden.",
   "workbench.read-rules.not-fresh":
-    "Einer App mehr zu lesen zu erlauben, braucht eine frische Anmeldung. Bestätige, dass du es bist, und speichere dann noch einmal.",
+    "Einem KI-Assistenten mehr zu lesen zu erlauben, braucht eine frische Anmeldung. Bestätige, dass du es bist, und speichere dann noch einmal.",
   "workbench.read-rules.not-fresh.link": "Bestätigen, dass du es bist",
   "workbench.read-rules.item": "Regeln",
 };

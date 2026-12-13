@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { AreaList } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
 import type { FrameAnswer } from "../server/handler.js";
+import type { CountValue } from "../server/counts.js";
 import type { HelpInfo } from "../help.js";
 import { COUNTS_CHANGED } from "./changed.js";
 
@@ -15,7 +16,7 @@ import { COUNTS_CHANGED } from "./changed.js";
 export interface FrameState {
   /** `undefined` while loading; `null` = full admin rights. */
   readonly managed: readonly string[] | null | undefined;
-  readonly counts: Readonly<Record<string, number | null>>;
+  readonly counts: Readonly<Record<string, CountValue | null>>;
   readonly loading: boolean;
   readonly failed: boolean;
   /** Manual and support link (#53); `null` without them, `undefined` while loading. */
@@ -23,7 +24,7 @@ export interface FrameState {
   reload(): Promise<void>;
   /** After "Help online or offline" changed. */
   setHelp?(help: HelpInfo | null): void;
-  setCount(area: string, count: number | null): void;
+  setCount(area: string, count: CountValue | null): void;
 }
 
 /** Fetches `GET <api>/frame` with the session cookie. */
@@ -40,7 +41,7 @@ export const fetchFrame =
 
 export function useFrame(load: () => Promise<FrameAnswer>): FrameState {
   const [managed, setManaged] = useState<readonly string[] | null | undefined>(undefined);
-  const [counts, setCounts] = useState<Readonly<Record<string, number | null>>>({});
+  const [counts, setCounts] = useState<Readonly<Record<string, CountValue | null>>>({});
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [help, setHelp] = useState<HelpInfo | null | undefined>(undefined);
@@ -95,7 +96,7 @@ export function useFrame(load: () => Promise<FrameAnswer>): FrameState {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
-  const setCount = useCallback((area: string, count: number | null) => {
+  const setCount = useCallback((area: string, count: CountValue | null) => {
     setCounts((now) => (now[area] === count ? now : { ...now, [area]: count }));
   }, []);
   return { managed, counts, loading, failed, help, reload, setCount, setHelp };
@@ -115,7 +116,7 @@ export interface WorkbenchContextValue {
   helpHref(area: string): string | undefined;
   /** Link to a page of the admin manual ("connections/#trusted"), or `undefined` without one. */
   manualHref?(page: string): string | undefined;
-  setCount(area: string, count: number | null): void;
+  setCount(area: string, count: CountValue | null): void;
   reloadCounts(): Promise<void>;
 }
 

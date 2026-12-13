@@ -6,6 +6,7 @@
  * hochladen}.ts and mitkommt.ts (generic part; folder types, views, samples and conversions stay with Ablago and
  * come back through the `Contents` port).
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { isBundle, readBundle } from "../bundle.js";
 import type { Catalogue, CatalogueVersion } from "../catalogue.js";
@@ -38,8 +39,13 @@ import {
 import type { Anchor } from "../registry/kinds.js";
 import { defaultContentNames } from "../registry/build.js";
 import { hasNetwork, needsConfirmation, rightsPoints, type RightsPoint } from "../runner/code.js";
-import type { PackageRunner } from "../runner/manager.js";
-import { type CertificateInfo, normalFingerprint, probeCertificate } from "../runner/network.js";
+import type { PackageRunner, RunnableInstance } from "../runner/manager.js";
+import {
+  type CertificateInfo,
+  namesCover,
+  normalFingerprint,
+  probeCertificate,
+} from "../runner/network.js";
 import {
   checkSettings,
   settingDefaults,
@@ -47,7 +53,14 @@ import {
   type SettingValue,
 } from "../runner/settings.js";
 import { packageTexts } from "../texts.js";
-import { appFits, byDependencies, compareVersions, satisfies, type Origin } from "../versions.js";
+import {
+  appFits,
+  byDependencies,
+  compareVersions,
+  type NewVersion,
+  satisfies,
+  type Origin,
+} from "../versions.js";
 import { ArchiveError, checkArchive, type CheckedPackage } from "./archive.js";
 import type {
   HistoryEntry,
@@ -58,6 +71,7 @@ import type {
   RemoveItem,
   RunResult,
 } from "./types.js";
+import { updatesFor } from "./updates.js";
 
 export const INSTALLED_KEY = "packages.installed";
 export const HISTORY_KEY = "packages.history";
@@ -136,8 +150,54 @@ export interface ManagerOptions {
   now?: () => number;
 }
 
-/** Store key of a package's settings (#176). */
-export const settingsKey = (id: string) => `packages.settings.${id}`;
+/** The instance every package has from its installation on (ADR 0004); its settings keep the key of #176. */
+export const DEFAULT_INSTANCE = "default";
+/** At most this many instances per package (ADR 0004). */
+export const INSTANCES_MAX = 50;
+/** Short name of an instance: fixed once given, a segment of the rights path `<package>.@<instance>.<tool>`. */
+export const INSTANCE_ID = /^[a-z][a-z0-9_]{0,39}$/;
+
+/** Store key of the settings of a package's instance (#176, ADR 0004). */
+export const settingsKey = (id: string, instance: string = DEFAULT_INSTANCE) =>
+  instance === DEFAULT_INSTANCE ? `packages.settings.${id}` : `packages.settings.${id}/${instance}`;
+/** Store key of the instances of a package (ADR 0004); absent: only the default instance. */
+export const instancesKey = (id: string) => `packages.instances.${id}`;
+
+/** One instance of an installed package (ADR 0004): one device, one connection, its own settings. */
+export interface PackageInstance {
+  /** Short name, made from the first name, never changed. */
+  id: string;
+  name: string;
+  created: string;
+  by: string;
+}
+
+/** May the package have several instances? */
+export const allowsInstances = (p: Pick<InstalledPackage, "code" | "instances">) =>
+  p.code?.instances === "many" || p.instances === "many";
+
+/** Without `_` at the start and the end (a loop: a regular expression here could run slow on long input). */
+function trimUnderscores(s: string): string {
+  let a = 0;
+  let b = s.length;
+  while (a < b && s[a] === "_") a++;
+  while (b > a && s[b - 1] === "_") b--;
+  return s.slice(a, b);
+}
+
+/** Short name from a name: lower case, a–z, 0–9 and _, starting with a letter, at most 40 characters. */
+export function instanceIdOf(name: string): string {
+  const s = trimUnderscores(
+    name
+      .slice(0, 200)
+      .toLowerCase()
+      .replace(/ß/gu, "ss")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/gu, "")
+      .replace(/[^a-z0-9]+/gu, "_"),
+  ).slice(0, 40);
+  return /^[a-z]/u.test(s) ? s : trimUnderscores(`i_${s}`.slice(0, 40));
+}
 
 interface StoredSettings {
   values: Record<string, SettingValue>;
@@ -159,11 +219,58 @@ export interface PackageSettings {
   pins: Record<string, string>;
 }
 
+/** Store key of the list of trusted certificates (#277). */
+export const CERTIFICATES_KEY = "packages.certificates";
+
+/**
+ * A certificate the admin trusts (#277): it counts at every confirmed HTTPS address whose host one of its names
+ * covers, without a new question, and at the addresses where it is pinned.
+ */
+export interface TrustedCertificate {
+  fingerprint: string;
+  subject: string;
+  issuer: string;
+  /** Host names it covers, as the certificate names them (`*.home.example`). */
+  names: string[];
+  validFrom: string;
+  validTo: string;
+  selfSigned: boolean;
+  /** Since when, and who trusted it. */
+  at: string;
+  by: string;
+}
+
+/** Where a trusted certificate counts (#277): a saved HTTPS address of a package's instance. */
+export interface CertificateUse {
+  package: string;
+  name: string;
+  de?: { name: string };
+  instance: string;
+  instanceName: string;
+  setting: string;
+  address: string;
+  /** Pinned at this address (#193), not only named by the certificate. */
+  pinned: boolean;
+}
+
+/**
+ * One line of the list of trusted certificates (#277). A pin of an earlier version that is not in the list yet
+ * comes with its fingerprint only (`listed: false`) until its address is checked once.
+ */
+export type TrustedCertificateEntry =
+  | (TrustedCertificate & { listed: true; usedBy: CertificateUse[] })
+  | { fingerprint: string; listed: false; usedBy: CertificateUse[] };
+
 /** The certificate of a service address as the admin checks it (#193), and whether it is the confirmed one. */
 export interface AddressCertificate extends CertificateInfo {
   address: string;
   pinned: string | null;
+  /** Pinned here, or in the list of trusted certificates and naming this host (#277). */
   matches: boolean;
+  /** In the list of trusted certificates (#277), whether or not it names this host. */
+  listed: boolean;
+  /** Its names cover the host of the address (#277). */
+  covers: boolean;
 }
 
 /** What to install: a package of a catalogue (newest fitting version unless named). */
@@ -197,12 +304,24 @@ const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 
 export class PackageManager {
   private readonly t: Texts;
+  /** The texts of the request being answered (`speaking`), else the manager's own. */
+  private readonly speech = new AsyncLocalStorage<Texts>();
   private readonly plans = new Map<string, StoredPlan>();
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly o: ManagerOptions) {
-    this.t = o.texts ?? packageTexts();
-    o.runner?.useSettings((id) => this.settingValues(id));
+    const own = o.texts ?? packageTexts();
+    this.t = (key, values) => (this.speech.getStore() ?? own)(key, values);
+    o.runner?.useSettings((id, instance) => this.settingValues(id, instance));
+  }
+
+  /**
+   * Answers in the language of the person asking (#261): previews, problems and results that `fn` makes are
+   * phrased in `language`. An app that brought its own `texts` keeps them; they decide the language themselves.
+   */
+  speaking<T>(language: string, fn: () => Promise<T>): Promise<T> {
+    if (this.o.texts) return fn();
+    return this.speech.run(packageTexts(language), fn);
   }
 
   private now() {
@@ -240,6 +359,16 @@ export class PackageManager {
     ).sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  /**
+   * Newer versions of the installed packages in catalogues just fetched (#56): the same rule as the search for new
+   * versions (the catalogue a package came from, fitting this app, not pinned), so "Fetch catalogue" shows them too.
+   */
+  async newerIn(
+    catalogues: ReadonlyArray<{ url: string; catalogue: Catalogue | null }>,
+  ): Promise<NewVersion[]> {
+    return updatesFor(await this.installed(), catalogues, this.o.app.version);
+  }
+
   private async installedMap(): Promise<Record<string, InstalledPackage>> {
     return (await this.o.store.get<Record<string, InstalledPackage>>(INSTALLED_KEY)) ?? {};
   }
@@ -249,11 +378,120 @@ export class PackageManager {
     return (await this.o.store.get<Record<string, unknown>>(contentsKey(id))) ?? {};
   }
 
-  private async settingsOf(id: string) {
+  private async settingsOf(id: string, instance: string) {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
-    const stored = await this.o.store.get<StoredSettings>(settingsKey(id));
+    if (!(await this.instancesOf(p)).some((i) => i.id === instance))
+      this.fail(404, "instances.unknown", { instance });
+    const stored = await this.o.store.get<StoredSettings>(settingsKey(id, instance));
     return { p, fields: p.code?.settings ?? p.settings ?? [], stored };
+  }
+
+  private async instancesOf(p: InstalledPackage): Promise<PackageInstance[]> {
+    const stored = await this.o.store.get<PackageInstance[]>(instancesKey(p.id));
+    return stored?.length
+      ? stored
+      : [{ id: DEFAULT_INSTANCE, name: p.de?.name ?? p.name, created: p.installed, by: p.by }];
+  }
+
+  /** The instances of an installed package (ADR 0004); every package has at least one. */
+  async instances(id: string): Promise<PackageInstance[]> {
+    const p = (await this.installedMap())[id];
+    if (!p) this.fail(404, "settings.notInstalled", { id });
+    return this.instancesOf(p);
+  }
+
+  private instanceName(name: string): string {
+    const n = typeof name === "string" ? name.trim() : "";
+    if (!n || n.length > 80) this.fail(422, "instances.name");
+    return n;
+  }
+
+  /**
+   * Adds an instance to a package that allows several (ADR 0004). Its short name comes from the name and never
+   * changes; a taken one gets a number. Its settings start empty (defaults). A line in the history.
+   */
+  async addInstance(id: string, name: string, by: Actor): Promise<PackageInstance> {
+    const p = (await this.installedMap())[id];
+    if (!p) this.fail(404, "settings.notInstalled", { id });
+    if (!allowsInstances(p)) this.fail(409, "instances.one", { id });
+    const n = this.instanceName(name);
+    const list = await this.instancesOf(p);
+    if (list.length >= INSTANCES_MAX) this.fail(409, "instances.max", { max: INSTANCES_MAX });
+    const base = instanceIdOf(n) || "instance";
+    let instanceId = base;
+    for (let k = 2; list.some((i) => i.id === instanceId); k++)
+      instanceId = `${base.slice(0, 36)}_${k}`;
+    const instance: PackageInstance = { id: instanceId, name: n, created: this.iso(), by: who(by) };
+    await this.o.store.set<PackageInstance[]>(instancesKey(id), [...list, instance]);
+    await this.noteInstance(p, instanceId, "added", by);
+    return instance;
+  }
+
+  /** Gives an instance another name; its short name stays (ADR 0004). */
+  async renameInstance(
+    id: string,
+    instance: string,
+    name: string,
+    by: Actor,
+  ): Promise<PackageInstance> {
+    const p = (await this.installedMap())[id];
+    if (!p) this.fail(404, "settings.notInstalled", { id });
+    const n = this.instanceName(name);
+    const list = await this.instancesOf(p);
+    const at = list.findIndex((i) => i.id === instance);
+    if (at < 0) this.fail(404, "instances.unknown", { instance });
+    const next = { ...list[at]!, name: n };
+    await this.o.store.set<PackageInstance[]>(
+      instancesKey(id),
+      list.map((i, k) => (k === at ? next : i)),
+    );
+    await this.noteInstance(p, instance, "renamed", by);
+    return next;
+  }
+
+  /**
+   * Removes an instance with its settings and sealed secrets (ADR 0004). The last one stays: a package without
+   * instances is removed as a package. A line in the history.
+   */
+  async removeInstance(id: string, instance: string, by: Actor): Promise<PackageInstance[]> {
+    const p = (await this.installedMap())[id];
+    if (!p) this.fail(404, "settings.notInstalled", { id });
+    const list = await this.instancesOf(p);
+    if (!list.some((i) => i.id === instance)) this.fail(404, "instances.unknown", { instance });
+    if (list.length === 1) this.fail(409, "instances.last");
+    const rest = list.filter((i) => i.id !== instance);
+    await this.o.store.set<PackageInstance[]>(instancesKey(id), rest);
+    await this.o.store.set(settingsKey(id, instance), undefined);
+    await this.noteInstance(p, instance, "removed", by);
+    await this.loadRunner();
+    for (const listener of this.settingsListeners) listener(id);
+    return rest;
+  }
+
+  private async noteInstance(
+    p: InstalledPackage,
+    instance: string,
+    step: "added" | "renamed" | "removed",
+    by: Actor,
+  ) {
+    await this.note({
+      at: this.iso(),
+      id: p.id,
+      name: p.name,
+      action: "instance",
+      instance,
+      step,
+      from: null,
+      to: null,
+      by: who(by),
+    });
+    this.o.logger.info("Package instance changed", {
+      package: p.id,
+      instance,
+      step,
+      by: who(by),
+    });
   }
 
   private readonly settingsListeners = new Set<(id: string) => void>();
@@ -268,8 +506,8 @@ export class PackageManager {
   }
 
   /** The settings of an installed package (#176): fields, values (defaults until saved), which secrets are set. */
-  async settings(id: string): Promise<PackageSettings> {
-    const { fields, stored } = await this.settingsOf(id);
+  async settings(id: string, instance: string = DEFAULT_INSTANCE): Promise<PackageSettings> {
+    const { fields, stored } = await this.settingsOf(id, instance);
     const values = stored ? { ...stored.values } : settingDefaults(fields);
     const secretsSet: string[] = [];
     for (const f of fields)
@@ -295,8 +533,9 @@ export class PackageManager {
     id: string,
     input: Readonly<Record<string, unknown>>,
     by: Actor,
+    instance: string = DEFAULT_INSTANCE,
   ): Promise<PackageSettings> {
-    const { p, fields, stored } = await this.settingsOf(id);
+    const { p, fields, stored } = await this.settingsOf(id, instance);
     const checked = checkSettings(fields, input, stored?.values ?? {});
     const problems = Object.entries(checked.problems);
     if (problems.length)
@@ -319,7 +558,7 @@ export class PackageManager {
     const pins: Record<string, string> = {};
     for (const [key, fp] of Object.entries(stored?.pins ?? {}))
       if (values[key] === stored?.values[key]) pins[key] = fp;
-    await this.o.store.set<StoredSettings>(settingsKey(id), {
+    await this.o.store.set<StoredSettings>(settingsKey(id, instance), {
       values,
       saved: this.iso(),
       by: who(by),
@@ -330,6 +569,7 @@ export class PackageManager {
       id,
       name: p.name,
       action: "settings",
+      ...(instance === DEFAULT_INSTANCE ? {} : { instance }),
       from: null,
       to: null,
       by: who(by),
@@ -338,15 +578,16 @@ export class PackageManager {
     for (const listener of this.settingsListeners) listener(id);
     this.o.logger.info("Package settings saved", {
       package: id,
+      instance,
       keys: Object.keys(values).join(","),
       by: who(by),
     });
-    return this.settings(id);
+    return this.settings(id, instance);
   }
 
   /** The saved HTTPS address of an address setting, or a 404/422. */
-  private async httpsAddress(id: string, key: string) {
-    const { p, fields, stored } = await this.settingsOf(id);
+  private async httpsAddress(id: string, key: string, instance: string) {
+    const { p, fields, stored } = await this.settingsOf(id, instance);
     const field = fields.find((f) => f.key === key && f.type === "address");
     if (!field) this.fail(404, "settings.noAddress", { setting: key });
     const address = stored?.values[key];
@@ -359,8 +600,12 @@ export class PackageManager {
    * Shows the certificate a saved HTTPS service address presents (#193), for the admin to confirm on first contact
    * or after a change; only the handshake, nothing is sent.
    */
-  async certificate(id: string, key: string): Promise<AddressCertificate> {
-    const { stored, address } = await this.httpsAddress(id, key);
+  async certificate(
+    id: string,
+    key: string,
+    instance: string = DEFAULT_INSTANCE,
+  ): Promise<AddressCertificate> {
+    const { stored, address } = await this.httpsAddress(id, key, instance);
     let info: CertificateInfo;
     try {
       info = await (this.o.probe ?? probeCertificate)(address);
@@ -371,20 +616,37 @@ export class PackageManager {
       });
     }
     const pinned = stored.pins?.[key] ?? null;
-    return { ...info, address, pinned, matches: pinned === info.fingerprint };
+    const host = new URL(address).hostname;
+    let entry = (await this.certificateList()).find((c) => c.fingerprint === info.fingerprint);
+    // A pin of the time before the list (#193) joins it once its certificate is seen here (#277).
+    if (!entry && pinned === info.fingerprint)
+      entry = await this.listCertificate(info, { at: stored.saved, by: stored.by });
+    const names = info.names ?? entry?.names ?? [];
+    const covers = namesCover(names, host);
+    return {
+      ...info,
+      names,
+      address,
+      pinned,
+      matches: pinned === info.fingerprint || (!!entry && namesCover(entry.names, host)),
+      listed: !!entry,
+      covers,
+    };
   }
 
   /**
    * Trusts exactly this certificate for a service address (#193), or none again (`null`). The fingerprint must be
-   * the one the admin saw; the runner then accepts only that certificate there. A line in the history.
+   * the one the admin saw; the runner then accepts only that certificate there. It also joins the list of trusted
+   * certificates (#277), and so counts at every other confirmed address it names. A line in the history.
    */
   async pinCertificate(
     id: string,
     key: string,
     fingerprint: string | null,
     by: Actor,
+    instance: string = DEFAULT_INSTANCE,
   ): Promise<PackageSettings> {
-    const { p, stored } = await this.httpsAddress(id, key);
+    const { p, stored, address } = await this.httpsAddress(id, key, instance);
     const pins = { ...stored.pins };
     if (fingerprint === null) delete pins[key];
     else {
@@ -393,15 +655,27 @@ export class PackageManager {
       pins[key] = fp;
     }
     const { pins: _old, ...rest } = stored;
-    await this.o.store.set<StoredSettings>(settingsKey(id), {
+    await this.o.store.set<StoredSettings>(settingsKey(id, instance), {
       ...rest,
       ...(Object.keys(pins).length ? { pins } : {}),
     });
+    const fp = pins[key];
+    if (
+      fingerprint !== null &&
+      fp &&
+      !(await this.certificateList()).some((c) => c.fingerprint === fp)
+    ) {
+      // The details come from the address once more; a certificate that changed in between is pinned, not listed.
+      const info = await (this.o.probe ?? probeCertificate)(address).catch(() => null);
+      if (info?.fingerprint === fp)
+        await this.listCertificate(info, { at: this.iso(), by: who(by) });
+    }
     await this.note({
       at: this.iso(),
       id,
       name: p.name,
       action: "settings",
+      ...(instance === DEFAULT_INSTANCE ? {} : { instance }),
       from: null,
       to: null,
       by: who(by),
@@ -409,19 +683,173 @@ export class PackageManager {
     await this.loadRunner();
     this.o.logger.info(fingerprint ? "Certificate confirmed" : "Certificate no longer trusted", {
       package: id,
+      instance,
       setting: key,
       ...(fingerprint ? { fingerprint: pins[key] } : {}),
       by: who(by),
     });
-    return this.settings(id);
+    return this.settings(id, instance);
+  }
+
+  private async certificateList(): Promise<TrustedCertificate[]> {
+    return (await this.o.store.get<TrustedCertificate[]>(CERTIFICATES_KEY)) ?? [];
+  }
+
+  private async listCertificate(
+    info: CertificateInfo,
+    since: { at: string; by: string },
+  ): Promise<TrustedCertificate> {
+    const entry: TrustedCertificate = {
+      fingerprint: info.fingerprint,
+      subject: info.subject,
+      issuer: info.issuer,
+      names: info.names ?? [],
+      validFrom: info.validFrom,
+      validTo: info.validTo,
+      selfSigned: info.selfSigned,
+      ...since,
+    };
+    const list = (await this.certificateList()).filter((c) => c.fingerprint !== info.fingerprint);
+    await this.o.store.set<TrustedCertificate[]>(CERTIFICATES_KEY, [...list, entry]);
+    this.o.logger.info("Certificate trusted for every address it names", {
+      fingerprint: entry.fingerprint,
+      names: entry.names.join(","),
+      by: since.by,
+    });
+    return entry;
+  }
+
+  /** Every saved HTTPS address of every instance, with its pin (#193). */
+  private async httpsAddresses(): Promise<
+    (Omit<CertificateUse, "pinned"> & { pin: string | null })[]
+  > {
+    const all = [];
+    for (const p of await this.installed()) {
+      const fields = (p.code?.settings ?? p.settings ?? []).filter((f) => f.type === "address");
+      if (!fields.length) continue;
+      for (const i of await this.instancesOf(p)) {
+        const stored = await this.o.store.get<StoredSettings>(settingsKey(p.id, i.id));
+        for (const f of fields) {
+          const address = stored?.values[f.key];
+          if (typeof address !== "string" || !address.startsWith("https://")) continue;
+          all.push({
+            package: p.id,
+            name: p.name,
+            ...(p.de ? { de: { name: p.de.name } } : {}),
+            instance: i.id,
+            instanceName: i.name,
+            setting: f.key,
+            address,
+            pin: stored?.pins?.[f.key] ?? null,
+          });
+        }
+      }
+    }
+    return all;
+  }
+
+  /**
+   * The list of trusted certificates (#277), each with the saved addresses where it counts: those it names and
+   * those where it is pinned. Pins of the time before the list follow with their fingerprint only.
+   */
+  async trustedCertificates(): Promise<TrustedCertificateEntry[]> {
+    const list = await this.certificateList();
+    const addresses = await this.httpsAddresses();
+    const toUse = (
+      { pin: _pin, ...a }: (typeof addresses)[number],
+      pinned: boolean,
+    ): CertificateUse => ({
+      ...a,
+      pinned,
+    });
+    const hostOf = (address: string) => {
+      try {
+        return new URL(address).hostname;
+      } catch {
+        return "";
+      }
+    };
+    const entries: TrustedCertificateEntry[] = list
+      .map((c) => ({
+        ...c,
+        listed: true as const,
+        usedBy: addresses
+          .filter((a) => a.pin === c.fingerprint || namesCover(c.names, hostOf(a.address)))
+          .map((a) => toUse(a, a.pin === c.fingerprint)),
+      }))
+      .sort(
+        (a, b) => a.subject.localeCompare(b.subject) || a.fingerprint.localeCompare(b.fingerprint),
+      );
+    const known = new Set(list.map((c) => c.fingerprint));
+    const unlisted = new Map<string, CertificateUse[]>();
+    for (const a of addresses)
+      if (a.pin && !known.has(a.pin))
+        unlisted.set(a.pin, [...(unlisted.get(a.pin) ?? []), toUse(a, true)]);
+    for (const [fingerprint, usedBy] of unlisted)
+      entries.push({ fingerprint, listed: false, usedBy });
+    return entries;
+  }
+
+  /**
+   * Stops trusting a certificate (#277): it leaves the list, and its pins at addresses go with it, so no call
+   * reaches an address with it any more unless a public CA signed it. A line in the history of every package
+   * whose pin went.
+   */
+  async untrustCertificate(fingerprint: string, by: Actor): Promise<TrustedCertificateEntry[]> {
+    const fp = normalFingerprint(fingerprint);
+    if (!fp) this.fail(422, "certificates.fingerprint");
+    const list = await this.certificateList();
+    const addresses = await this.httpsAddresses();
+    const pinnedAt = addresses.filter((a) => a.pin === fp);
+    if (!list.some((c) => c.fingerprint === fp) && !pinnedAt.length)
+      this.fail(404, "certificates.unknown", { fingerprint: fp });
+    await this.o.store.set<TrustedCertificate[]>(
+      CERTIFICATES_KEY,
+      list.filter((c) => c.fingerprint !== fp),
+    );
+    for (const a of pinnedAt) {
+      const k = settingsKey(a.package, a.instance);
+      const stored = await this.o.store.get<StoredSettings>(k);
+      if (!stored?.pins) continue;
+      const { pins: old, ...rest } = stored;
+      const pins = Object.fromEntries(Object.entries(old).filter(([, v]) => v !== fp));
+      await this.o.store.set<StoredSettings>(k, {
+        ...rest,
+        ...(Object.keys(pins).length ? { pins } : {}),
+      });
+    }
+    for (const a of pinnedAt.filter(
+      (x, n) =>
+        pinnedAt.findIndex((y) => y.package === x.package && y.instance === x.instance) === n,
+    ))
+      await this.note({
+        at: this.iso(),
+        id: a.package,
+        name: a.name,
+        action: "settings",
+        ...(a.instance === DEFAULT_INSTANCE ? {} : { instance: a.instance }),
+        from: null,
+        to: null,
+        by: who(by),
+      });
+    await this.loadRunner();
+    this.o.logger.info("Certificate no longer trusted", {
+      fingerprint: fp,
+      addresses: pinnedAt.length,
+      by: who(by),
+    });
+    return this.trustedCertificates();
   }
 
   /** The values the package's code gets (#176): defaults until saved, secrets opened. */
-  async settingValues(id: string): Promise<Record<string, SettingValue>> {
+  async settingValues(
+    id: string,
+    instance: string = DEFAULT_INSTANCE,
+  ): Promise<Record<string, SettingValue>> {
     const p = (await this.installedMap())[id];
     const fields = p?.code?.settings ?? p?.settings ?? [];
     if (!fields.length) return {};
-    const stored = await this.o.store.get<StoredSettings>(settingsKey(id));
+    const stored = await this.o.store.get<StoredSettings>(settingsKey(id, instance));
     if (!stored) return settingDefaults(fields);
     const values = { ...stored.values };
     for (const f of fields) {
@@ -431,7 +859,11 @@ export class PackageManager {
         values[f.key] = this.o.secrets?.unseal(v) ?? "";
       } catch {
         delete values[f.key];
-        this.o.logger.warn("Package secret not readable", { package: id, setting: f.key });
+        this.o.logger.warn("Package secret not readable", {
+          package: id,
+          instance,
+          setting: f.key,
+        });
       }
     }
     return values;
@@ -755,6 +1187,7 @@ export class PackageManager {
       code: code && { ...code, rights: code.rights as RightsPoint[] },
       readme: pkg.readme,
       changelog: pkg.changelog,
+      ...(pkg.de ? { textsDe: pkg.de } : {}),
       notes,
       ...(missingLanguages.length ? { missingLanguages } : {}),
     };
@@ -988,6 +1421,7 @@ export class PackageManager {
         dependencies: m.dependencies,
         code: pkg.code,
         ...(m.settings ? { settings: m.settings } : {}),
+        ...(m.instances ? { instances: m.instances } : {}),
         replaces: [
           ...new Set([
             ...(before?.replaces ?? []),
@@ -1100,7 +1534,12 @@ export class PackageManager {
       delete next[id];
       await this.o.store.set(INSTALLED_KEY, next);
       await this.o.store.set(contentsKey(id), undefined);
-      if (!keepData) await this.o.store.set(settingsKey(id), undefined);
+      if (!keepData) {
+        for (const i of await this.instancesOf(p))
+          await this.o.store.set(settingsKey(id, i.id), undefined);
+        await this.o.store.set(settingsKey(id), undefined);
+        await this.o.store.set(instancesKey(id), undefined);
+      }
       await this.o.blobs.delete(moduleKey(id));
     };
     if (this.o.transaction) await this.o.transaction(step);
@@ -1149,36 +1588,52 @@ export class PackageManager {
   /** Hands every installed package with code to the runner. */
   async loadRunner(): Promise<void> {
     if (!this.o.runner) return;
+    const trusted = (await this.certificateList()).map((c) => ({
+      fingerprint: c.fingerprint,
+      names: c.names,
+    }));
     const list = [];
     for (const p of await this.installed()) {
       if (!p.code) continue;
       const module = await this.o.blobs.get(moduleKey(p.id));
       if (!module) continue;
-      // Service addresses in settings named by code.addresses count as confirmed by the admin (#176).
-      const values = p.code.addresses.length ? await this.settingValues(p.id) : {};
-      const confirmed = p.code.addresses
-        .map((a) => values[a])
-        .filter((v): v is string => typeof v === "string" && v !== "");
-      // Confirmed certificates of HTTPS addresses (#193), by origin.
-      const pins = (await this.o.store.get<StoredSettings>(settingsKey(p.id)))?.pins ?? {};
-      const pinned: Record<string, string> = {};
-      for (const [key, fp] of Object.entries(pins)) {
-        const v = values[key];
-        if (typeof v === "string" && v.startsWith("https://"))
-          try {
-            pinned[new URL(v).origin] = fp;
-          } catch {
-            /* not an address */
-          }
+      // Per instance (ADR 0004): service addresses in settings named by code.addresses count as confirmed
+      // by the admin (#176), with their confirmed certificates (#193) by origin.
+      const instances: RunnableInstance[] = [];
+      for (const i of await this.instancesOf(p)) {
+        const values = p.code.addresses.length ? await this.settingValues(p.id, i.id) : {};
+        const confirmed = p.code.addresses
+          .map((a) => values[a])
+          .filter((v): v is string => typeof v === "string" && v !== "");
+        const pins = (await this.o.store.get<StoredSettings>(settingsKey(p.id, i.id)))?.pins ?? {};
+        const pinned: Record<string, string> = {};
+        for (const [key, fp] of Object.entries(pins)) {
+          const v = values[key];
+          if (typeof v === "string" && v.startsWith("https://"))
+            try {
+              pinned[new URL(v).origin] = fp;
+            } catch {
+              /* not an address */
+            }
+        }
+        instances.push({
+          id: i.id,
+          name: i.name,
+          ...(confirmed.length ? { confirmed } : {}),
+          ...(Object.keys(pinned).length ? { pinned } : {}),
+        });
       }
+      const first = instances[0];
       list.push({
         id: p.id,
         name: p.name,
         version: p.version,
         code: p.code,
         module,
-        ...(confirmed.length ? { confirmed } : {}),
-        ...(Object.keys(pinned).length ? { pinned } : {}),
+        ...(first?.confirmed ? { confirmed: first.confirmed } : {}),
+        ...(first?.pinned ? { pinned: first.pinned } : {}),
+        ...(trusted.length ? { trusted } : {}),
+        ...(p.code.instances === "many" ? { instances } : {}),
       });
     }
     await this.o.runner.load(list);

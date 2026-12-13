@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { Actor } from "../accounts/accounts.js";
-import type { RequestInfo } from "../http/node.js";
+import type { Handler, RequestInfo } from "../http/node.js";
 import type { OAuthServer } from "../oauth/server.js";
 import type { Rescue } from "../rescue/rescue.js";
 import type { PasswordLinks } from "../signin/links.js";
@@ -19,6 +19,7 @@ import {
   PAGES_CSS,
   type Safe,
   brandCss,
+  brandLogo,
   button,
   html,
   layout,
@@ -94,7 +95,7 @@ export interface PageOptions {
    * `/account/second-factor` and `/admin/accounts`. Without it these pages are not served.
    */
   account?: AccountPageServices;
-  /** The app's colours (#28) on every page; `#hex` only, checked when the routes are made. */
+  /** The app's colours and mark (#28) on every page; `#hex` and one SVG only, checked when the routes are made. */
   brand?: Brand;
   /**
    * What the sign-in page asks for besides the password (#184): `email` (default), `username` (a name or an
@@ -150,6 +151,49 @@ async function uiStyle(name: string): Promise<string | null> {
   return css;
 }
 
+/**
+ * The style sheets of the server's pages under `/_basis` (`ui/tokens.css`, `ui/parts.css`, `pages.css`,
+ * `brand.css` with a brand's colours, and `logo.svg` with its mark), for an app that shows a page of its own in the same look before its services run, such
+ * as a setup page on the first start (#243). `pageRoutes` serves them the same way.
+ */
+export function pageAssets(
+  options: { base?: string; brand?: string; logo?: string } = {},
+): Handler {
+  const b = normalBase(options.base);
+  return async (req) => {
+    if (req.method !== "GET") return null;
+    const path = withinBase(new URL(req.url).pathname, b);
+    if (path === null || !path.startsWith(`${ASSETS}/`)) return null;
+    const name = path.slice(ASSETS.length + 1);
+    if (name === "logo.svg" && options.logo !== undefined) {
+      return new Response(options.logo, {
+        headers: {
+          "Content-Type": "image/svg+xml",
+          "Cache-Control": "public, max-age=3600",
+          "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+    const css =
+      name === "pages.css"
+        ? PAGES_CSS
+        : name === "brand.css"
+          ? (options.brand ?? null)
+          : name.startsWith("ui/")
+            ? await uiStyle(name.slice(3))
+            : null;
+    if (css === null) return null;
+    return new Response(css, {
+      headers: {
+        "Content-Type": "text/css; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  };
+}
+
 export function pageRoutes(
   options: PageOptions,
 ): (req: Request, info: RequestInfo) => Promise<Response | null> {
@@ -170,11 +214,16 @@ export function pageRoutes(
     pickLocale(account?.locale, req.headers.get("accept-language"));
   const t = (locale: Locale, key: TextKey, vars?: Record<string, string | number>) =>
     text(locale, key, vars);
-  const brand = options.brand ? brandCss(options.brand) : null;
+  const brand = options.brand?.accent !== undefined ? brandCss(options.brand) : null;
+  const logo = options.brand ? brandLogo(options.brand) : null;
   const show = (status: number, locale: Locale, title: TextKey, body: Safe, headers = {}) =>
     page(
       status,
-      layout(locale, t(locale, title), site, body, { brand: brand !== null, base: b }),
+      layout(locale, t(locale, title), site, body, {
+        brand: brand !== null,
+        logo: logo !== null,
+        base: b,
+      }),
       headers,
     );
   const account = options.account
@@ -184,6 +233,7 @@ export function pageRoutes(
         oauth,
         links,
         brand: brand !== null,
+        logo: logo !== null,
         base: b,
         ...options.account,
       })
@@ -431,7 +481,12 @@ export function pageRoutes(
                   ${scopes.map(
                     (s) =>
                       html`<label class="bas-check"
-                        ><input type="checkbox" name="scope" value="${s.name}" checked />
+                        ><input
+                          type="checkbox"
+                          name="scope"
+                          value="${s.name}"
+                          ${s.writes ? "" : "checked"}
+                        />
                         ${s.label[locale]}</label
                       >`,
                   )}
@@ -635,31 +690,16 @@ export function pageRoutes(
     );
   };
 
+  const assets = pageAssets({ base: b, ...(brand ? { brand } : {}), ...(logo ? { logo } : {}) });
+
   return async (req, info) => {
     const url = new URL(req.url);
     const path = withinBase(url.pathname, b);
     if (path === null) return null;
     const method = req.method;
 
-    if (path.startsWith(`${ASSETS}/`) && method === "GET") {
-      const name = path.slice(ASSETS.length + 1);
-      const css =
-        name === "pages.css"
-          ? PAGES_CSS
-          : name === "brand.css"
-            ? brand
-            : name.startsWith("ui/")
-              ? await uiStyle(name.slice(3))
-              : null;
-      if (css === null) return null;
-      return new Response(css, {
-        headers: {
-          "Content-Type": "text/css; charset=utf-8",
-          "Cache-Control": "public, max-age=3600",
-          "X-Content-Type-Options": "nosniff",
-        },
-      });
-    }
+    const asset = await assets(req, info);
+    if (asset) return asset;
 
     if (/^\/rescue\/[\w-]{1,100}$/u.test(path)) {
       return rescueKind ? passwordPage(req, info, path, rescueKind) : null;
@@ -795,7 +835,17 @@ export function pageRoutes(
     }
     if (path === "/oauth/consent") {
       if (method === "GET") {
-        return consentPage(locale, me.actor, me.account, url.searchParams.get("request") ?? "");
+        const request = url.searchParams.get("request") ?? "";
+        // Back from the fresh sign-in: the answer given before it completes now (#285).
+        if (oauth && url.searchParams.get("resume") === "1") {
+          try {
+            const back = await oauth.resume(me.actor, request);
+            if (back) return redirect(back);
+          } catch (error) {
+            if (!(error instanceof NotFresh)) throw error;
+          }
+        }
+        return consentPage(locale, me.actor, me.account, request);
       }
       const form = await readForm(req);
       const request = form.get("request") ?? "";
@@ -809,7 +859,10 @@ export function pageRoutes(
           : null;
       } catch (error) {
         if (error instanceof NotFresh)
-          return freshSignIn(`${b}/oauth/consent?request=${encodeURIComponent(request)}`, b);
+          return freshSignIn(
+            `${b}/oauth/consent?request=${encodeURIComponent(request)}&resume=1`,
+            b,
+          );
         throw error;
       }
       if (!back) {

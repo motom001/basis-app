@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
 import { DEMO_CERTIFICATE, DEMO_PLAN, demoPackagesFetcher } from "./demo.js";
 import { PACKAGE_PAGES } from "./packages.js";
@@ -7,13 +7,30 @@ import { PackageList, PackagePage, usePackages } from "./PackagesPage.js";
 
 afterEach(cleanup);
 
-function Area({ texts, id, fetcher }: { texts: Texts; id?: string; fetcher: typeof fetch }) {
-  const view = usePackages({ fetcher });
+function Area({
+  texts,
+  id,
+  fetcher,
+  connectionHref,
+}: {
+  texts: Texts;
+  id?: string;
+  fetcher?: typeof fetch;
+  connectionHref?: (entry: string, search?: string) => string;
+}) {
+  // No fetcher: the browser's fetch, as an app that passes none (CustosHome).
+  const view = usePackages(fetcher ? { fetcher } : {});
   const hrefOf = (x: string) => `/workbench/packages/${x}`;
   return (
     <>
       <PackageList view={view} texts={texts} hrefOf={hrefOf} {...(id ? { current: id } : {})} />
-      <PackagePage view={view} texts={texts} hrefOf={hrefOf} {...(id ? { id } : {})} />
+      <PackagePage
+        view={view}
+        texts={texts}
+        hrefOf={hrefOf}
+        {...(id ? { id } : {})}
+        {...(connectionHref ? { connectionHref } : {})}
+      />
     </>
   );
 }
@@ -25,6 +42,80 @@ const click = async (name: string | RegExp) => {
 };
 
 describe("package pages", () => {
+  it("points a package with several connections to the area Connections (ADR 0004)", async () => {
+    const demo = demoPackagesFetcher();
+    // The demo weather package, as if it allowed several connections.
+    const fetcher: typeof fetch = async (input, init) => {
+      const answer = await demo(input, init);
+      if (!String(input).endsWith("/api/workbench/packages")) return answer;
+      const body = (await answer.json()) as { installed: { id: string }[] };
+      body.installed = body.installed.map((p) =>
+        p.id === "weather" ? { ...p, instances: "many" } : p,
+      );
+      return new Response(JSON.stringify(body), { headers: answer.headers });
+    };
+    render(<Area texts={createTexts("de")} id="weather" fetcher={fetcher} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Verbindungen" }));
+    expect(screen.getByText(/Dieses Paket kann mehrere Verbindungen/u)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Einstellungen speichern" })).toBeNull();
+    history.replaceState(null, "", "/"); // the tab went into the address
+  });
+
+  it("lists the connections of such a package and offers a new one, when the app says where they are", async () => {
+    const demo = demoPackagesFetcher();
+    const fetcher: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/item/weather/instances"))
+        return new Response(
+          JSON.stringify([
+            { id: "garden", name: "Garten", created: "2026-12-01T09:00:00Z", by: "demo-anna" },
+            { id: "roof", name: "Dach", created: "2026-12-02T09:00:00Z", by: "demo-anna" },
+          ]),
+          { headers: { "content-type": "application/json" } },
+        );
+      const answer = await demo(input, init);
+      if (!url.endsWith("/api/workbench/packages")) return answer;
+      const body = (await answer.json()) as { installed: { id: string }[] };
+      body.installed = body.installed.map((p) =>
+        p.id === "weather" ? { ...p, instances: "many" } : p,
+      );
+      return new Response(JSON.stringify(body), { headers: answer.headers });
+    };
+    render(
+      <Area
+        texts={createTexts("de")}
+        id="weather"
+        fetcher={fetcher}
+        connectionHref={(e, q) => `/workbench/connections/${e}${q ?? ""}`}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Verbindungen" }));
+    const garden = await screen.findByRole("link", { name: /Garten/u });
+    expect(garden.getAttribute("href")).toBe("/workbench/connections/weather:garden");
+    expect(screen.getByRole("link", { name: /Dach/u }).getAttribute("href")).toBe(
+      "/workbench/connections/weather:roof",
+    );
+    expect(screen.getByRole("link", { name: "+ Verbindung" }).getAttribute("href")).toBe(
+      "/workbench/connections/new?package=weather",
+    );
+    history.replaceState(null, "", "/");
+  });
+
+  it("links the one connection of a package to the area Connections", async () => {
+    render(
+      <Area
+        texts={createTexts("de")}
+        id="weather"
+        fetcher={demoPackagesFetcher()}
+        connectionHref={(e) => `/workbench/connections/${e}`}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Verbindung" }));
+    const also = await screen.findByRole("link", { name: /auch links unter Verbindungen/u });
+    expect(also.getAttribute("href")).toBe("/workbench/connections/weather:default");
+    history.replaceState(null, "", "/");
+  });
+
   it("lists what is installed and fetches the catalogue only on button press", async () => {
     const calls: string[] = [];
     render(<Area texts={createTexts("en")} fetcher={demoPackagesFetcher(calls)} />);
@@ -35,6 +126,13 @@ describe("package pages", () => {
 
     await click("Fetch catalogue");
     expect(calls.at(-1)).toBe("POST /api/workbench/packages/catalogues");
+    // Newer versions of installed packages come first, in their own tab.
+    expect(
+      screen.getByRole("button", { name: "New versions 2" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByText("1.3.0 available")).toBeTruthy();
+    expect(screen.queryByText("Heating schedule")).toBeNull();
+    await click(/^Available \d+$/u);
     expect(screen.getByText("Heating schedule")).toBeTruthy();
     expect(screen.getByText("for the start")).toBeTruthy();
     expect(screen.getByText(/garden-club\.demo\.invalid.*no answer within 10 s/u)).toBeTruthy();
@@ -45,9 +143,32 @@ describe("package pages", () => {
     expect(screen.queryByText("Heating schedule")).toBeNull();
   });
 
-  it("searches new versions and opens one preview for all, locked until confirmed", async () => {
+  it("shows newer versions after fetching the catalogue and updates them, without the search (#56)", async () => {
     const calls: string[] = [];
-    render(<Area texts={createTexts("en")} fetcher={demoPackagesFetcher(calls)} />);
+    const demo = demoPackagesFetcher(calls);
+    // An app without the search for new versions (CustosHome): canUpdate is false.
+    const fetcher: typeof fetch = async (input, init) => {
+      const response = await demo(input, init);
+      if (!String(input).endsWith("/packages")) return response;
+      return new Response(JSON.stringify({ ...(await response.json()), canUpdate: false }));
+    };
+    render(<Area texts={createTexts("de")} fetcher={fetcher} />);
+    await screen.findByText("Wettervorhersage");
+    expect(screen.queryByText("Nach neuen Versionen suchen")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Neue Versionen/u })).toBeNull();
+    await click("Katalog abrufen");
+    expect(
+      screen.getByRole("button", { name: "Neue Versionen 2" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByText("1.3.0 verfügbar")).toBeTruthy();
+    await click("Alle aktualisieren (2)");
+    expect(calls.at(-1)).toBe("POST /api/workbench/packages/plan");
+  });
+
+  it("searches new versions and opens one preview for all, the button confirms what it lists", async () => {
+    const calls: string[] = [];
+    const fetcher = demoPackagesFetcher(calls);
+    const { rerender } = render(<Area texts={createTexts("en")} fetcher={fetcher} />);
     await screen.findByText("Weather forecast");
     await click("Search for new versions");
     expect(screen.getByText("1.3.0 available")).toBeTruthy();
@@ -60,17 +181,56 @@ describe("package pages", () => {
         "Its tours and tips do not bring French: people who chose it see them in English.",
       ),
     ).toBeTruthy();
+    // What the code may do, phrased on the page: read tools in one line, a tool that changes something marked.
+    expect(
+      screen.getByText("AI assistants can use it to look up: Room temperatures, Heating schedule"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/AI assistants can use it to change something.*Heat one room now/u),
+    ).toBeTruthy();
+    expect(screen.getByText("changes something")).toBeTruthy();
+    expect(
+      screen.getByText("Connects to the address you enter in the setting “Heating controller”"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Connects over the internet to https://weather.demo.invalid/api/"),
+    ).toBeTruthy();
+    // Pressing the button is the confirmation: no tick for what is listed (#261).
+    expect(screen.queryByText("Please confirm first")).toBeNull();
     const run = screen.getByRole("button", { name: "Install" });
-    expect((run as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: /Its code may do what is listed/u }));
     expect((run as HTMLButtonElement).disabled).toBe(false);
     await click("Install");
     expect(calls).toContain("POST /api/workbench/packages/run");
     expect(screen.getByText("1 done, 1 failed, 0 skipped.")).toBeTruthy();
     expect(screen.getByText(/does not match its checksum/u)).toBeTruthy();
+    // Choosing a package in the list shows that package; the summary does not wait for "Close".
+    rerender(<Area texts={createTexts("en")} id="weather" fetcher={fetcher} />);
+    expect(screen.queryByRole("heading", { name: "Done" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Weather forecast" })).toBeTruthy();
   });
 
-  it("shows one package in the tabs Overview, Settings and History, in German", async () => {
+  it("shows in German what a package may do, with the buttons above the list", async () => {
+    render(<Area texts={createTexts("de")} fetcher={demoPackagesFetcher()} />);
+    await screen.findByText("Wettervorhersage");
+    await click("Nach neuen Versionen suchen");
+    await click("Alle aktualisieren (2)");
+    expect(
+      screen.getByText("KI-Assistenten können damit nachsehen: Raumtemperaturen, Heizplan"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Verbindet sich mit der Adresse, die du in der Einstellung „Heizungssteuerung“ einträgst",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Tool for AI assistants/u)).toBeNull();
+    const bar = document.querySelector(".ba-pk-actions");
+    const list = document.querySelector(".ba-pk-item");
+    expect(
+      bar && list && bar.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("shows one package in the tabs Overview, Connection and History, in German", async () => {
     render(<Area texts={createTexts("de")} id="weather" fetcher={demoPackagesFetcher()} />);
     expect(await screen.findByRole("heading", { name: "Wettervorhersage" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Übersicht" }).getAttribute("aria-selected")).toBe(
@@ -108,7 +268,7 @@ describe("package pages", () => {
     expect(screen.getByText(/aktualisiert von 1\.1\.0 auf 1\.2\.0/u)).toBeTruthy();
     expect(screen.queryByText("Aktion refresh")).toBeNull();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Einstellungen" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Verbindung" }));
     const place = (await screen.findByLabelText("Ort *")) as HTMLInputElement;
     expect(place.value).toBe("Musterstadt");
     expect(
@@ -198,17 +358,17 @@ describe("package pages", () => {
     expect(screen.queryByText("checksum in the official catalogue")).toBeNull();
   });
 
-  it("tries a package on a sample file in the Test tab, only when it offers one", async () => {
+  it("tries a package on a sample file in the tab Try out, only when it offers one", async () => {
     const calls: string[] = [];
     render(
       <Area texts={createTexts("de")} id="scan_cleanup" fetcher={demoPackagesFetcher(calls)} />,
     );
     expect(await screen.findByRole("heading", { name: "Scans aufräumen" })).toBeTruthy();
-    fireEvent.click(await screen.findByRole("tab", { name: "Testen" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Ausprobieren" }));
     expect(
       screen.getByText("Zeigt, welche Seiten eines Scans als leer gelten und entfernt würden."),
     ).toBeTruthy();
-    const start = screen.getByRole("button", { name: "Testen" });
+    const start = screen.getByRole("button", { name: "Ausprobieren" });
     expect((start as HTMLButtonElement).disabled).toBe(true);
     const input = screen.getByLabelText("Beispieldatei");
     fireEvent.change(input, {
@@ -220,7 +380,7 @@ describe("package pages", () => {
     });
     URL.createObjectURL ??= () => "blob:demo";
     URL.revokeObjectURL ??= () => {};
-    fireEvent.click(screen.getByRole("button", { name: "Testen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ausprobieren" }));
     expect(await screen.findByText("blank, would be removed")).toBeTruthy();
     expect(screen.getByText("scan-cleaned.pdf")).toBeTruthy();
     expect(calls.some((c) => c.startsWith("POST") && c.endsWith("/item/scan_cleanup/test"))).toBe(
@@ -228,19 +388,91 @@ describe("package pages", () => {
     );
   });
 
+  it("shows the description and the changes as Markdown, in German when the package brings it", async () => {
+    render(<Area texts={createTexts("de")} id="weather" fetcher={demoPackagesFetcher()} />);
+    await screen.findByRole("heading", { name: "Wettervorhersage" });
+    await click("Katalog abrufen");
+    await click("Beschreibung und Änderungen");
+    expect(screen.getByRole("heading", { level: 4, name: "Einrichten" })).toBeTruthy();
+    expect(screen.getByRole("table")).toBeTruthy();
+    expect(screen.getByText("heute und morgen").tagName).toBe("STRONG");
+    expect(screen.getByRole("heading", { level: 3, name: "Änderungen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 4, name: "1.3.0" })).toBeTruthy();
+    expect(screen.getByText("Frostwarnung für den Garten.")).toBeTruthy();
+    expect(screen.queryByText("Setting up")).toBeNull();
+    expect(screen.queryByText(/\*\*|^# /u)).toBeNull();
+  });
+
+  it("shows the English description where the interface is English", async () => {
+    render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher()} />);
+    await screen.findByRole("heading", { name: "Weather forecast" });
+    await click("Fetch catalogue");
+    await click("Description and changes");
+    expect(screen.getByRole("heading", { level: 4, name: "Setting up" })).toBeTruthy();
+    expect(screen.queryByText("Einrichten")).toBeNull();
+  });
+
   it("shows no Test tab for a package without code.test", async () => {
     render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher()} />);
     expect(await screen.findByRole("tab", { name: "Overview" })).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "Test" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Try out" })).toBeNull();
+  });
+
+  it("lists the trusted certificates with their connections and stops trusting one (#277)", async () => {
+    const calls: string[] = [];
+    render(
+      <Area
+        texts={createTexts("en")}
+        id={PACKAGE_PAGES.certificates}
+        fetcher={demoPackagesFetcher(calls)}
+      />,
+    );
+    const card = await screen.findByRole("listitem", { name: "*.home.example" });
+    expect(within(card).getByText("*.home.example, home.example")).toBeTruthy();
+    expect(within(card).getByText("https://garage.home.example")).toBeTruthy();
+    expect(within(card).getByText("https://carport.home.example")).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Stop trusting" }));
+    expect(
+      within(card).getByText(
+        "Stop trusting it? The 2 connections that use it then reach their addresses only with a certificate of a known authority.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Keep" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Stop trusting" }));
+    await act(async () => {
+      fireEvent.click(within(card).getAllByRole("button", { name: "Stop trusting" }).at(-1)!);
+    });
+    expect(
+      await screen.findByText(
+        "No certificate trusted yet. Certificates of known authorities count without it.",
+      ),
+    ).toBeTruthy();
+    expect(calls.some((c) => c.startsWith("DELETE") && c.includes("/certificates/"))).toBe(true);
+    expect(screen.getByRole("link", { name: "Certificates" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+  });
+
+  it("says a German page for the trusted certificates (#277)", async () => {
+    render(
+      <Area
+        texts={createTexts("de")}
+        id={PACKAGE_PAGES.certificates}
+        fetcher={demoPackagesFetcher()}
+      />,
+    );
+    const card = await screen.findByRole("listitem", { name: "*.home.example" });
+    expect(within(card).getByText("Genutzt von")).toBeTruthy();
+    expect(within(card).getAllByText(/Demo-Wallbox · Garage/u)).toHaveLength(1);
   });
 
   it("checks and trusts the certificate of a service address in the settings (#193)", async () => {
     const calls: string[] = [];
     render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher(calls)} />);
-    fireEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Connection" }));
     expect(
       await screen.findByText(
-        "No certificate confirmed: only certificates of known authorities count.",
+        "No certificate confirmed here: certificates of known authorities and those in your list of trusted certificates count.",
       ),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Check certificate" }));
@@ -249,7 +481,11 @@ describe("package pages", () => {
     expect(screen.getByText("Compare the fingerprint with the one the device shows.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Trust this certificate" }));
     expect(await screen.findByText("This is the confirmed certificate.")).toBeTruthy();
-    expect(screen.getByText("Only the confirmed certificate is trusted here.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "The confirmed certificate counts here, and every trusted certificate that names this address.",
+      ),
+    ).toBeTruthy();
     expect(calls.some((c) => c.startsWith("PUT") && c.endsWith("/certificate/station"))).toBe(true);
     // A changed address must be saved before its certificate can be checked.
     fireEvent.change(screen.getByLabelText("Weather station at home"), {
@@ -261,14 +497,86 @@ describe("package pages", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop trusting it" }));
     expect(
       await screen.findByText(
-        "No certificate confirmed: only certificates of known authorities count.",
+        "No certificate confirmed here: certificates of known authorities and those in your list of trusted certificates count.",
       ),
     ).toBeTruthy();
   });
 
   it("says so when a package has no settings", async () => {
     render(<Area texts={createTexts("en")} id="scan_cleanup" fetcher={demoPackagesFetcher()} />);
-    fireEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Connection" }));
     expect(await screen.findByText("This package has no settings.")).toBeTruthy();
+  });
+
+  it("shows one notice with the reason when the server is gone, and loads again (#254)", async () => {
+    let down = false;
+    const demo = demoPackagesFetcher();
+    const fetcher = ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (down && !String(input).endsWith("/packages")) throw new TypeError("Failed to fetch");
+      return demo(input, init);
+    }) as typeof fetch;
+    down = true;
+    render(<Area texts={createTexts("en")} id="weather" fetcher={fetcher} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Connection" }));
+    const offline =
+      "The server cannot be reached right now, perhaps it is restarting. The page tries again on its own.";
+    expect(await screen.findByText(offline)).toBeTruthy();
+    expect(screen.getAllByText(offline)).toHaveLength(1);
+    expect(screen.queryByText("The packages could not be loaded.")).toBeNull();
+
+    down = false;
+    await click("Try again");
+    expect(
+      await screen.findByText(
+        "No certificate confirmed here: certificates of known authorities and those in your list of trusted certificates count.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(offline)).toBeNull();
+  });
+
+  it("names a run-out sign-in, and tries the list again when the window comes back", async () => {
+    let status = 401;
+    const demo = demoPackagesFetcher();
+    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      status === 200
+        ? demo(input, init)
+        : new Response(JSON.stringify({ error: "signed out" }), { status })) as typeof fetch;
+    render(<Area texts={createTexts("de")} fetcher={fetcher} />);
+    expect(
+      await screen.findByText("Deine Anmeldung ist abgelaufen. Bitte melde dich neu an."),
+    ).toBeTruthy();
+
+    status = 502;
+    await click("Erneut versuchen");
+    expect(await screen.findByText(/Der Server ist gerade nicht erreichbar/u)).toBeTruthy();
+    status = 200;
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(await screen.findByText("Wettervorhersage")).toBeTruthy();
+    expect(screen.queryByText(/Der Server ist gerade nicht erreichbar/u)).toBeNull();
+  });
+
+  it("loads a package page once with the browser's fetch, and not again after every render", async () => {
+    // A new default fetcher per render made every load start the next one, without end (the page flickered).
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", demoPackagesFetcher(calls));
+    try {
+      render(<Area texts={createTexts("de")} id="weather" />);
+      fireEvent.click(await screen.findByRole("tab", { name: "Verbindung" }));
+      const settle = () => act(() => new Promise((done) => setTimeout(done, 300)));
+      await settle();
+      const settled = calls.length;
+      await settle();
+      // Quiet once loaded: no request after the page has settled.
+      expect(calls.length).toBe(settled);
+      // The item loads again once the list has arrived; nothing more than that.
+      const counts = new Map<string, number>();
+      for (const c of calls) counts.set(c, (counts.get(c) ?? 0) + 1);
+      expect([...counts].filter(([, n]) => n > 2)).toEqual([]);
+      expect(counts.get("GET /api/workbench/packages")).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

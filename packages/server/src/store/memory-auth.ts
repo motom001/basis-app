@@ -100,7 +100,8 @@ export function memoryAuthRepos(exists: (accountId: string) => boolean) {
       return v === undefined ? null : (JSON.parse(v) as T);
     },
     async set(key, value) {
-      settings.set(key, JSON.stringify(value));
+      if (value === undefined || value === null) settings.delete(key);
+      else settings.set(key, JSON.stringify(value));
     },
   };
   const forget = (id: string) => {

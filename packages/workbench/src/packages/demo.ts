@@ -9,10 +9,14 @@ import type {
   InstallPlan,
   InstalledPackage,
   PackageItemAnswer,
+  InstancesAnswer,
   PackageUsage,
   TestResult,
   PackageSettings,
   AddressCertificate,
+  CertificateUse,
+  TrustedCertificate,
+  TrustedCertificateEntry,
   PackagesAnswer,
   RemovePlan,
   RunResult,
@@ -211,8 +215,60 @@ export const DEMO_CATALOGUE_PACKAGES: readonly CataloguePackage[] = [
         level: "network",
         size: 312_400,
         published: at(11),
-        readme: "Shows the forecast for today and tomorrow on the overview.",
-        changelog: "1.3.0: frost warning for the garden.\n1.2.0: wind in km/h.",
+        readme: [
+          "# Weather",
+          "",
+          "Shows the forecast for **today and tomorrow** on the overview.",
+          "",
+          "## Setting up",
+          "",
+          "1. Choose the place of the house.",
+          "2. Pick the unit for the wind:",
+          "",
+          "| Setting | What                          |",
+          "| ------- | ----------------------------- |",
+          "| Place   | town or `latitude, longitude` |",
+          "| Wind    | `km/h` or `m/s`               |",
+        ].join("\n"),
+        changelog: [
+          "# Changelog",
+          "",
+          "## 1.3.0",
+          "",
+          "- Frost warning for the garden.",
+          "",
+          "## 1.2.0",
+          "",
+          "- Wind in *km/h*.",
+        ].join("\n"),
+        de: {
+          readme: [
+            "# Wetter",
+            "",
+            "Zeigt die Vorhersage für **heute und morgen** auf der Übersicht.",
+            "",
+            "## Einrichten",
+            "",
+            "1. Den Ort des Hauses wählen.",
+            "2. Die Einheit für den Wind wählen:",
+            "",
+            "| Einstellung | Was                            |",
+            "| ----------- | ------------------------------ |",
+            "| Ort         | Stadt oder `Breite, Länge`     |",
+            "| Wind        | `km/h` oder `m/s`              |",
+          ].join("\n"),
+          changelog: [
+            "# Änderungen",
+            "",
+            "## 1.3.0",
+            "",
+            "- Frostwarnung für den Garten.",
+            "",
+            "## 1.2.0",
+            "",
+            "- Wind in *km/h*.",
+          ].join("\n"),
+        },
         contents: { tips: [{ key: "frost", name: "Frost warning" }] },
       }),
       version("1.2.0", { code: true, level: "network", size: 298_000, published: at(4) }),
@@ -498,8 +554,32 @@ export const DEMO_CERTIFICATE: AddressCertificate = {
   validTo: "2036-01-01T00:00:00.000Z",
   selfSigned: true,
   trusted: false,
+  names: ["station.example"],
   pinned: null,
   matches: false,
+  listed: false,
+  covers: true,
+};
+
+const demoFingerprint = (seed: number) =>
+  Array.from({ length: 32 }, (_, i) => ((i * seed + 29) % 256).toString(16).padStart(2, "0"))
+    .join(":")
+    .toUpperCase();
+
+/**
+ * A made-up wildcard certificate for the demo home domain (#277): trusted once, it counts for both wallboxes,
+ * since both addresses lie under `home.example`.
+ */
+export const DEMO_WILDCARD: TrustedCertificate = {
+  fingerprint: demoFingerprint(53),
+  subject: "CN=*.home.example",
+  issuer: "CN=Demo Home CA, O=Demo",
+  names: ["*.home.example", "home.example"],
+  validFrom: "2026-11-01T00:00:00.000Z",
+  validTo: "2027-05-01T00:00:00.000Z",
+  selfSigned: false,
+  at: at(4, 11),
+  by: "demo-anna",
 };
 
 export const DEMO_PLAN: InstallPlan = {
@@ -537,7 +617,7 @@ export const DEMO_PLAN: InstallPlan = {
         { kind: "tours", label: "Tours", added: ["Set up the heating"], changed: [], removed: [] },
       ],
       code: {
-        level: "local",
+        level: "network",
         confirm: true,
         rights: [
           { kind: "right", key: "rooms.read", text: "Read the rooms", new: true },
@@ -547,6 +627,29 @@ export const DEMO_PLAN: InstallPlan = {
             text: "Reacts when someone comes or goes",
             new: true,
           },
+          {
+            kind: "address",
+            key: "controller",
+            text: "Reaches the address you enter in the setting “Heating controller”",
+            name: "Heating controller",
+            nameDe: "Heizungssteuerung",
+            new: true,
+          },
+          ...(
+            [
+              ["rooms.temperatures", "Room temperatures", "Raumtemperaturen", "read"],
+              ["heating.schedule", "Heating schedule", "Heizplan", "read"],
+              ["heating.boost", "Heat one room now", "Einen Raum jetzt heizen", "write"],
+            ] as const
+          ).map(([key, name, nameDe, tool]) => ({
+            kind: "tool" as const,
+            key,
+            text: `Tool for AI assistants: ${name}`,
+            name,
+            nameDe,
+            tool,
+            new: true,
+          })),
         ],
       },
       readme: "",
@@ -581,8 +684,8 @@ export const DEMO_PLAN: InstallPlan = {
         rights: [
           {
             kind: "network",
-            key: "weather",
-            text: "https://weather.demo.invalid/api/",
+            key: "https://weather.demo.invalid/api/",
+            text: "Reaches on the internet: https://weather.demo.invalid/api/",
             new: false,
           },
         ],
@@ -638,12 +741,161 @@ export const DEMO_SOURCES: readonly Source[] = [
   },
 ];
 
+/** A made-up wallbox package with several instances (ADR 0004), for the connections pages. */
+export const DEMO_WALLBOX_FIELDS: PackageSettings["fields"] = [
+  {
+    key: "address",
+    name: "Address",
+    nameDe: "Adresse",
+    type: "address",
+    required: true,
+    example: "http://192.0.2.10",
+  },
+  { key: "user", name: "User", nameDe: "Benutzer", type: "text" },
+  { key: "password", name: "Password", nameDe: "Passwort", type: "secret" },
+];
+
+export const DEMO_CONNECTIONS: InstancesAnswer = {
+  packages: [
+    {
+      id: "wallbox",
+      name: "Demo wallbox",
+      de: { name: "Demo-Wallbox", description: "Zustand und Ladevorgänge der Wallboxen." },
+      many: true,
+      instances: [
+        { id: "garage", name: "Garage", created: at(3), by: "demo-anna" },
+        { id: "carport", name: "Carport", created: at(8), by: "demo-anna" },
+      ],
+    },
+    {
+      // One connection only: its settings are those on the package page.
+      id: "weather",
+      name: "Weather forecast",
+      de: { name: "Wettervorhersage", description: "Die Vorhersage für den Ort des Hauses." },
+      many: false,
+      instances: [{ id: "default", name: "Wettervorhersage", created: at(1), by: "demo-anna" }],
+    },
+  ],
+};
+
+const DEMO_WALLBOX_VALUES: Record<string, PackageSettings["values"]> = {
+  garage: { address: "https://garage.home.example", user: "admin" },
+  carport: { address: "https://carport.home.example", user: "admin" },
+};
+
+/** The calls of the demo wallbox, with their instance (ADR 0004). */
+export const DEMO_WALLBOX_ITEM: PackageItemAnswer = {
+  installed: null,
+  history: [],
+  state: {
+    id: "wallbox",
+    name: "Demo wallbox",
+    version: "0.3.0",
+    loaded: true,
+    error: null,
+    account: { id: "package:wallbox", name: "Demo wallbox (package)" },
+    events: [],
+    calls: 4,
+    failures: 1,
+    lastCall: at(12, 17),
+    history: [
+      {
+        at: at(12, 16),
+        kind: "call",
+        call: "action",
+        name: "tool",
+        ok: true,
+        ms: 84,
+        text: "action ok in 84 ms",
+        instance: "garage",
+      },
+      {
+        at: at(12, 16),
+        kind: "call",
+        call: "action",
+        name: "tool",
+        ok: false,
+        ms: 120,
+        text: "action failed: sign-in failed in 120 ms",
+        error: "sign-in failed",
+        instance: "carport",
+      },
+      {
+        at: at(12, 17),
+        kind: "call",
+        call: "action",
+        name: "tool",
+        ok: true,
+        ms: 77,
+        text: "action ok in 77 ms",
+        instance: "garage",
+      },
+    ],
+  },
+  data: [],
+};
+
 /**
  * A made-up server for tests and screenshots: answers the routes of `createPackagesServer` with
  * the demo data. `calls` lists what was asked.
  */
 export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
   let demoSettings = DEMO_SETTINGS;
+  let connections = DEMO_CONNECTIONS;
+  const wallboxValues = { ...DEMO_WALLBOX_VALUES };
+  const secretSet = new Set(["garage", "carport"]);
+  let wildcardTrusted = true;
+  const wallboxUses = (): CertificateUse[] =>
+    connections.packages[0]!.instances.flatMap((i) => {
+      const address = wallboxValues[i.id]?.address;
+      return typeof address === "string" && address.endsWith(".home.example")
+        ? [
+            {
+              package: "wallbox",
+              name: "Demo wallbox",
+              de: { name: "Demo-Wallbox" },
+              instance: i.id,
+              instanceName: i.name,
+              setting: "address",
+              address,
+              pinned: i.id === "garage",
+            },
+          ]
+        : [];
+    });
+  const trustedList = (): TrustedCertificateEntry[] => [
+    ...(wildcardTrusted
+      ? [{ ...DEMO_WILDCARD, listed: true as const, usedBy: wallboxUses() }]
+      : []),
+    ...(demoSettings.pins.station
+      ? [
+          {
+            fingerprint: DEMO_CERTIFICATE.fingerprint,
+            subject: DEMO_CERTIFICATE.subject,
+            issuer: DEMO_CERTIFICATE.issuer,
+            names: DEMO_CERTIFICATE.names ?? [],
+            validFrom: DEMO_CERTIFICATE.validFrom,
+            validTo: DEMO_CERTIFICATE.validTo,
+            selfSigned: true,
+            at: at(12, 9),
+            by: "demo-anna",
+            listed: true as const,
+            usedBy: [
+              {
+                package: "weather",
+                name: "Weather",
+                de: { name: "Wetter" },
+                instance: "default",
+                instanceName: "Wetter",
+                setting: "station",
+                address: DEMO_CERTIFICATE.address,
+                pinned: true,
+              },
+            ],
+          },
+        ]
+      : []),
+  ];
   const answer = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
@@ -655,11 +907,25 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
     calls.push(`${method} ${url.pathname}${url.search}`);
     const rest = url.pathname.replace(/^.*\/packages/u, "");
     if (rest === "") return answer(DEMO_PACKAGES);
-    if (rest === "/catalogues") return answer({ catalogues: DEMO_CATALOGUES, fetched: at(12, 10) });
+    if (rest === "/catalogues")
+      return answer({
+        catalogues: DEMO_CATALOGUES,
+        fetched: at(12, 10),
+        updates: DEMO_UPDATES.updates,
+      });
     if (rest === "/updates/search") return answer(DEMO_UPDATES);
     if (rest === "/updates/daily") return answer({ daily: true });
     if (rest === "/sources") return answer(DEMO_SOURCES);
     if (rest === "/history") return answer(DEMO_HISTORY);
+    if (rest === "/certificates") return answer(trustedList());
+    const untrust = /^\/certificates\/([0-9A-Fa-f]+)$/u.exec(rest);
+    if (untrust && method === "DELETE") {
+      const fp = untrust[1]!.toUpperCase();
+      if (fp === DEMO_WILDCARD.fingerprint.replace(/:/g, "")) wildcardTrusted = false;
+      if (fp === DEMO_CERTIFICATE.fingerprint.replace(/:/g, ""))
+        demoSettings = { ...demoSettings, pins: {} };
+      return answer(trustedList());
+    }
     if (rest === "/plan") {
       const body = JSON.parse(String(init?.body ?? "{}")) as { kind?: string };
       return answer(body.kind === "remove" ? DEMO_REMOVE_PLAN : DEMO_PLAN);
@@ -687,6 +953,7 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
           ...DEMO_CERTIFICATE,
           pinned,
           matches: pinned === DEMO_CERTIFICATE.fingerprint,
+          listed: pinned === DEMO_CERTIFICATE.fingerprint,
         });
       }
       const fingerprint =
@@ -721,7 +988,102 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
       }
       return answer(demoSettings);
     }
+    // "Test connection": the weather answers, the carport wallbox is switched off.
+    if (rest === "/item/weather/check" && method === "POST")
+      return answer({ ok: true, ms: 140, tool: "forecast" });
+    const check = /^\/item\/wallbox\/instances\/([a-z][a-z0-9_]*)\/check$/u.exec(rest);
+    if (check && method === "POST")
+      return answer(
+        check[1] === "carport"
+          ? {
+              ok: false,
+              ms: 3000,
+              tool: "status",
+              error: "http://192.0.2.22 did not answer within 3 s",
+            }
+          : { ok: true, ms: 95, tool: "status" },
+      );
     if (rest.startsWith("/item/weather")) return answer(DEMO_ITEM);
+    // Several instances (ADR 0004): the demo wallbox.
+    if (rest === "/instances") return answer(connections);
+    const wbCert =
+      /^\/item\/wallbox\/instances\/([a-z][a-z0-9_]*)\/settings\/certificate\/address$/u.exec(rest);
+    if (wbCert) {
+      const address = String(wallboxValues[wbCert[1]!]?.address ?? "");
+      const covers = address.endsWith(".home.example");
+      const pinned = wildcardTrusted && wbCert[1] === "garage" ? DEMO_WILDCARD.fingerprint : null;
+      return answer({
+        ...DEMO_WILDCARD,
+        trusted: false,
+        address,
+        pinned,
+        listed: wildcardTrusted,
+        covers,
+        matches: wildcardTrusted && covers,
+      });
+    }
+    const wb = /^\/item\/wallbox\/instances(?:\/([a-z][a-z0-9_]*)(\/settings)?)?$/u.exec(rest);
+    if (wb) {
+      const [box] = connections.packages;
+      const list = box!.instances;
+      const set = (instances: typeof list) => {
+        connections = {
+          packages: connections.packages.map((p) => (p.id === box!.id ? { ...p, instances } : p)),
+        };
+      };
+      const id = wb[1];
+      const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      if (!id && method === "GET") return answer(list);
+      if (!id && method === "POST") {
+        const name = String(body.name ?? "").trim();
+        if (!name)
+          return answer({ error: "Give the instance a name of at most 80 characters." }, 422);
+        let made =
+          name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/gu, "_")
+            .replace(/^_|_$/gu, "") || "instance";
+        if (!/^[a-z]/u.test(made)) made = `i_${made}`;
+        const base = made;
+        for (let k = 2; list.some((i) => i.id === made); k++) made = `${base}_${k}`;
+        const instance = { id: made, name, created: at(12, 12), by: "demo-anna" };
+        set([...list, instance]);
+        return answer(instance, 201);
+      }
+      if (id && !wb[2]) {
+        if (method === "DELETE") {
+          set(list.filter((i) => i.id !== id));
+          return answer(connections.packages[0]!.instances);
+        }
+        const name = String(body.name ?? "").trim();
+        set(list.map((i) => (i.id === id ? { ...i, name } : i)));
+        return answer(list.find((i) => i.id === id));
+      }
+      if (id && wb[2]) {
+        if (method === "PUT") {
+          const { password, ...values } = (body.values ?? {}) as Record<string, unknown>;
+          if (typeof values.address !== "string" || !values.address)
+            return answer(
+              {
+                error: "Some settings do not fit; see the fields.",
+                details: { fields: { address: "Please fill this in." } },
+              },
+              422,
+            );
+          wallboxValues[id] = values as PackageSettings["values"];
+          if (password) secretSet.add(id);
+        }
+        return answer({
+          fields: DEMO_WALLBOX_FIELDS,
+          values: wallboxValues[id] ?? {},
+          secretsSet: secretSet.has(id) ? ["password"] : [],
+          saved: wallboxValues[id] ? at(9, 10) : null,
+          by: wallboxValues[id] ? "demo-anna" : null,
+          pins: id === "garage" && wildcardTrusted ? { address: DEMO_WILDCARD.fingerprint } : {},
+        } satisfies PackageSettings);
+      }
+    }
+    if (rest === "/item/wallbox") return answer(DEMO_WALLBOX_ITEM);
     if (rest === "/item/scan_cleanup/test") return answer(DEMO_TEST_RESULT);
     if (rest === "/item/scan_cleanup/usage")
       return answer({

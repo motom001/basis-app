@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { readBundle } from "../bundle.js";
-import { readCatalogue } from "../catalogue.js";
+import { readCatalogue, versionTexts } from "../catalogue.js";
 import { readPublicKey, verifySignature } from "../signature.js";
 import { buildBundle, BundleBuildError } from "./bundle-build.js";
 import { buildCatalogue, catalogueBytes, packageArchive } from "./build.js";
@@ -132,6 +132,12 @@ describe("catalogue", () => {
       level: "templates",
       dependencies: { herbs: "^1.0.0" },
     });
+    expect(garden.versions[0]!.de).toEqual({
+      readme: expect.stringContaining("# Mein Paket") as string,
+      changelog: expect.stringContaining("Erste Version") as string,
+    });
+    expect(versionTexts(garden.versions[0]!, "de").readme).toContain("Mein Paket");
+    expect(versionTexts(garden.versions[0]!, "en").readme).toContain("# My package");
     expect(garden.versions[0]!.contents.tours).toEqual([
       { key: "first_steps", name: "First steps" },
     ]);

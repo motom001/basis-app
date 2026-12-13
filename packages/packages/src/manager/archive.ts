@@ -27,6 +27,8 @@ export interface CheckedPackage {
   module: Uint8Array | null;
   readme: string;
   changelog: string;
+  /** README.de.md and CHANGELOG.de.md, when the package brings them. */
+  de?: { readme: string; changelog: string };
 }
 
 export interface ArchiveCheckOptions {
@@ -149,8 +151,15 @@ export function checkArchive(data: Uint8Array, o: ArchiveCheckOptions): CheckedP
     module,
     readme: (text("README.md") ?? "").slice(0, 20_000),
     changelog: (text("CHANGELOG.md") ?? "").slice(0, 20_000),
+    ...germanTexts(
+      (text("README.de.md") ?? "").slice(0, 20_000),
+      (text("CHANGELOG.de.md") ?? "").slice(0, 20_000),
+    ),
   };
 }
+
+const germanTexts = (readme: string, changelog: string): Pick<CheckedPackage, "de"> =>
+  readme || changelog ? { de: { readme, changelog } } : {};
 
 const tourKeys = (tours: unknown): string[] =>
   Array.isArray(tours)

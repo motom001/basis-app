@@ -6,6 +6,7 @@ These rules hold in every repository of the family. Each app links here from its
 
 - Code, commit messages, pull requests and docs in **English**. German is the first further language: every text a person sees exists in German too, complete.
 - Talk with Thomas in **German**.
+- **One word per thing,** the same in every app: the [glossary](docs/glossary.md) (`docs/glossary.yml`) names each word with its meaning, German and English, who meets it and whether it is plain or technical. A new word on a screen comes with its entry.
 
 ## Commits and pull requests
 
@@ -61,6 +62,17 @@ All repositories of the family share the same runners. One push that starts many
 - **Code is linted.** oxlint runs in `node-ci.yml` (job "Lint") with the family's `.oxlintrc.json` from basis-app, unless a repository brings its own; an exception in code names the rule and a reason (`docs/guides/ci.md`).
 - **Licences are checked.** Every package in `package-lock.json`, runtime and build, must carry a licence that fits Apache-2.0 (job "Licenses" of `node-ci.yml`); one that does not goes into `.github/license-exceptions.json` with its licence and a reason. Releases carry an SBOM (CycloneDX and SPDX) and a licence overview, images an SBOM attestation (`docs/guides/licenses.md`).
 - Every job has a `timeout-minutes`; actions are pinned to a commit.
+
+## Operations and security
+
+These principles hold for every app of the family; Ablago brought them, CustosHome follows them.
+
+- **Never run as root.** In a container, root is used only for the first moment of the start: find the user for the data folder, hand over what belongs to root, add the groups of mounted sockets, drop root for good. The app itself runs as an unprivileged user without capabilities (`startAsDataOwner` of `@basis-app/server`, `docs/guides/server.md`, "Container start").
+- **Nothing to set by hand.** No PUID/PGID, no group ids, no `chmod 777`: the container reads owners and groups from what is mounted. When it still cannot write, the log names the folder, the ids and the fix.
+- **Own user ids for what runs on behalf of others,** where the platform allows it: package runners, document tools and other helpers run under their own user, separate from the app, with limits on memory, time and files (Ablago: `ablago-werkzeug`, 61000). Code that runs in the app's own process (WASM in worker threads) is kept apart by its sandbox instead.
+- **The compose file allows only what the start needs:** `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `no-new-privileges`, `read_only` with a tmpfs for `/tmp`, ports bound to `127.0.0.1` behind the reverse proxy.
+- **Variables carry the app's prefix** (`CUSTOSHOME_`, `ABLAGO_` …), and none is required; old names work for a while with a warning.
+- Packages for Windows or other platforms follow these principles in spirit: a service account without admin rights, data only in its own folder.
 
 ## Shared base
 

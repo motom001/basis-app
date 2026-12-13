@@ -304,6 +304,22 @@ In the browser `<ServicesPage texts={texts} />` (with `package` for a package's 
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | ![External services](../../docs/screenshots/workbench/services-de.png) | ![External services on the phone](../../docs/screenshots/workbench/services-phone-en.png) |
 
+## AI assistants (#280)
+
+An area to connect an AI assistant without a manual and to see which ones may act now. On top the one address an AI assistant needs (the MCP endpoint), to copy, with a warning when it only works inside the home network; below a guide per AI system (Claude in the browser and the apps, Claude Code, other AI assistants that speak MCP with OAuth); then every approved AI assistant of every person, with the person, when it was approved and last used, and "Disconnect". What each one may do stays in the rights matrix.
+
+```ts
+import { assistantsRoutes } from "@basis-app/server";
+
+const assistants = assistantsRoutes({ oauth, store, authenticate }); // GET /api/assistants, DELETE /api/assistants/:id, admins only
+```
+
+In the browser `<AiAssistantsPage texts={texts} app="CustosHome" rightsHref="/workbench/rights" />` and `@basis-app/workbench/ai-assistants.css`; `demoAiAssistants()` in `@basis-app/workbench/demo` answers with made-up data.
+
+| Desktop                                                                 | Phone                                                                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| ![AI assistants](../../docs/screenshots/workbench/ai-assistants-de.png) | ![AI assistants on the phone](../../docs/screenshots/workbench/ai-assistants-phone-en.png) |
+
 ## Versions, updates and components (#67)
 
 Version, build date, commit and image digests with a copyable summary for support (versions only, never passwords or keys); "Check for newer versions" only on button press (the app's releases on GitHub, Node.js and the base image on endoflife.date, libraries on npm); the components of the build (SBOM) with the changes against the previous version, licence changes first, and the list as CSV; installed packages.
@@ -312,18 +328,28 @@ Version, build date, commit and image digests with a copyable summary for suppor
 import {
   createVersionsServer,
   installedVersion,
-  componentsFromCsv,
+  componentsFromFile,
 } from "@basis-app/workbench/server";
 
 const versions = createVersionsServer({
   build: { name: "Demo House", version, commit, built, digests, repository: "demo/demo-house" },
   libraries: { "demo-router": installedVersion("demo-router") },
   packages: () => packageManager.installed(),
-  components: async () => ({
-    current: componentsFromCsv(await readFile("/app/components.csv", "utf8")),
-  }),
+  components: componentsFromFile("/app/components.csv"),
 });
 ```
+
+The list is made while the image is built, from what the image really holds. `@basis-app/workbench` brings the command `basis-components` for it; run it in the final stage of the Dockerfile, after the runtime packages are in place:
+
+```dockerfile
+RUN node node_modules/@basis-app/workbench/dist/versions/components-cli.js \
+      --app /app/server --root /app --bundled /app/license-bundled.json --apk \
+      --name "Demo House" --version "$APP_VERSION" --out /app/components.csv
+```
+
+It lists the app (level 0), every npm package the app reaches from its `dependencies` (resolved like Node, level 1 for the ones the app names, 2 and more for the ones brought along), the code other packages carry inside them (`--bundled`, the `.github/license-bundled.json` of the licence check), Node.js, and with `--apk` the system packages of an Alpine image. Without the file (an own build without the step) the page says the build brings no list. `componentsFromFile(path, { version, path })` also reads the list of the previous version, for the changes.
+
+An app that ships as an image of the shared image workflow passes `latestVersion: registryLatestVersion({ image: "ghcr.io/owner/app", version })` to `createVersionsServer` and to `app` of `createWorkbenchServer`: it reads the version annotation of the image index of the running version's channel (`next`, `beta` or `latest`) with an anonymous token, keeps the answer for 6 hours, and downloads no layer. The overview card then says whether a newer version exists instead of "updates are not checked".
 
 `checkLicences(components, policy)` checks a build against the project's policy (allowed, standalone only, blocked, exceptions with a reason) and is meant for the app's CI. In the browser `<VersionsPage texts={texts} />` with `@basis-app/workbench/versions.css`.
 
@@ -444,7 +470,7 @@ useFirstVisit(discover, location.pathname);
 
 ## Packages (#54 to #58)
 
-The pages of the package manager of `@basis-app/packages`: in the middle what is installed and, after "Fetch catalogue", what the catalogues offer, with search, categories and "for the start"; on the right one package (version, publisher checked or not, origin, contents, what its code may do, older versions, description and changes), its code at work (state, service account, calls, last lines, actions to start) and its stored data. Every step opens a preview first: contents per kind, rights of the code with the new ones marked, dependencies that come along, size; it runs only after the confirmations it asks for. "Search for new versions" and "Update all (n)" make one shared preview; one failure does not stop the others. Beside the list: upload a package or bundle file (for an app without internet), further catalogues with their keys, and the history. Nothing is fetched from a catalogue without a click; the daily search is off by default.
+The pages of the package manager of `@basis-app/packages`: in the middle what is installed and, after "Fetch catalogue", what the catalogues offer, with search, categories and "for the start"; on the right one package (version, publisher checked or not, origin, contents, what its code may do, older versions, description and changes), its code at work (state, service account, calls, last lines, actions to start) and its stored data. Every step opens a preview first: contents per kind, rights of the code with the new ones marked, dependencies that come along, size; its buttons stay on top while the list scrolls. Pressing "Install" confirms what the preview lists; only a doubtful origin or a newly named publisher asks for a tick of its own (#261). What the code may do is phrased for the person reading: tools for AI assistants that only read in one line, one that changes something marked, an address by the name of its setting. A preview that cannot run offers only "Close", with the reasons above it. "Search for new versions" and "Update all (n)" make one shared preview; one failure does not stop the others. Beside the list: upload a package or bundle file (for an app without internet), further catalogues with their keys, and the history. Nothing is fetched from a catalogue without a click; the daily search is off by default.
 
 An installed package always has the same tabs (#175, after Ablago): **Overview** (facts, links, what its code may do, the code at work with its actions, what comes with it), **Settings** (#176: a form from `code.settings` of its manifest with a check per field, secrets only as "stored", the draft also used by the Test tab; or a line that it has none; and its stored data; routes `GET|PUT /item/<id>/settings` on `PackageManager.settings` and `saveSettings`; under a saved HTTPS service address "Check certificate" shows fingerprint, issuer and validity and "Trust this certificate" pins exactly that one for devices at home with a self-signed certificate, #193, routes `GET|PUT|DELETE /item/<id>/settings/certificate/<key>`) and **History** (#177: a usage card for today, 7 or 30 days with calls, failures, duration, highest memory, limits reached and the limits of the runner, then one list of calls, log lines, installs, updates and removals with search and "Only show errors"; a call opens to its kind, the item it concerned and its result). The runner keeps duration, memory and limit per call and writes the history to the store (`packages.history.<id>`), kept 30 days (`keepDays`). A package that names `code.test` gets a fourth tab **Test** (#178, Ablago's "Ausprobieren"): choose a sample file, the runner calls the package read-only (`PackageRunner.tryOut`, route `POST /item/<id>/test`), the page shows ok or error, time and memory, notes per page, log lines and the files it made to view or download; nothing is kept. The demo package "Clean scans" shows it. The open tab is in the address as `?tab=settings`, `?tab=test` or `?tab=history`. The tabs come from `Tabs` and `TabPanel` of `@basis-app/ui`.
 
@@ -458,6 +484,8 @@ const packages = createPackagesServer({
   runner,
   store,
   actor: (r) => who(r),
+  // Previews and problems in the person's language; without it, the browser's (Accept-Language).
+  language: (r) => workbench.language(r),
 });
 // rules: [...packages.rules]; count of the area: packages.counter()
 
@@ -476,7 +504,7 @@ const view = usePackages({ visible: area === "packages" });
 
 ## My account (#75)
 
-One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes). Sections in a side bar: **Account** (name, e-mail address with the current password, language), **My rights**, **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys, the API documentation), **Display** (font size per device, tips, reset columns, and what the app adds), the app's own sections, and **About**. Security shows "1 active API key and 1 connected app may act in your name" with a link down to Interfaces. A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.
+One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes), in the three columns of the Workbench like Ablago's "Mein Konto" (#256): groups on the left, their items in the middle, the chosen item on the right. **Account** (name, language, e-mail address with the current password, my rights), **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys with the API documentation), **Display** (font size per device, the app's design, tips, reset columns), the app's own groups (a page, or `items` with a middle), and **About** (a page). Under Security's list: "1 active API key and 1 connected app may act in your name" with a link to Interfaces. On a phone one column at a time, with the way back on top. `hrefOf` makes groups and items links (they open without loading the page), `onSection(group, item)` keeps the choice in the address, `back` puts a way back above "My account", `hide` leaves out items the app does not serve (e.g. `["passkeys", "keys"]`). A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.
 
 ```tsx
 import {
@@ -499,6 +527,10 @@ applyFontSize(readFontSize()); // once at start, on every page
   }
   discover={discover}
   apiDocs="/api/docs"
+  section={group}
+  item={item}
+  hrefOf={(g, i) => `/account/${g}${i ? `/${i}` : ""}`}
+  back={{ href: "/workbench", label: t("back-to-workbench") }}
   sections={[{ id: "absence", title: t("absence"), content: <Absence /> }]}
   about={{
     name: "Demo House",
@@ -509,6 +541,8 @@ applyFontSize(readFontSize()); // once at start, on every page
 />;
 // load @basis-app/workbench/account.css
 ```
+
+![My account: Account → Name](../../docs/screenshots/workbench/account-de.png)
 
 | Security                                                              | Interfaces                                                                | Phone                                                                             |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |

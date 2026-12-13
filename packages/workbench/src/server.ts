@@ -5,7 +5,7 @@ export {
   type WorkbenchServerOptions,
   type FrameAnswer,
 } from "./server/handler.js";
-export { workbenchCounts, type Counts } from "./server/counts.js";
+export { workbenchCounts, type Counts, type CountValue } from "./server/counts.js";
 export {
   rule,
   pageRule,
@@ -28,6 +28,7 @@ export {
   type Area,
   type AreaDefinition,
   type AreaList,
+  type OverviewCount,
 } from "./areas.js";
 export { createTexts, WORKBENCH_TEXTS, type Texts } from "./texts/texts.js";
 export {
@@ -129,11 +130,34 @@ export type { Call, KeptCall, ServicesAnswer } from "./services/services.js";
 export {
   createVersionsServer,
   installedVersion,
+  newerVersionCounter,
   readRuntime,
   type VersionsServer,
   type VersionsServerOptions,
 } from "./versions/server.js";
-export { checkForUpdates, fetchJson, type FetchJson } from "./versions/check.js";
+export {
+  apkComponents,
+  apkFromList,
+  bundledComponents,
+  componentsFromFile,
+  installedComponents,
+  licenceOf,
+  runtimeComponent,
+  sourceOf,
+  type BundledEntry,
+  type InstalledOptions,
+} from "./versions/inventory.js";
+export {
+  checkForUpdates,
+  fetchJson,
+  type FetchJson,
+  type LatestVersion,
+} from "./versions/check.js";
+export {
+  channelOf,
+  registryLatestVersion,
+  type RegistryVersionOptions,
+} from "./versions/registry.js";
 export {
   checkLicences,
   componentsFromCsv,

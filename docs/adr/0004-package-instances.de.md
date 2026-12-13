@@ -2,7 +2,7 @@
 
 [English](0004-package-instances.md) · **Deutsch**
 
-- **Status:** angenommen (Mockup in der Vorführung, Werkbank → Einstellungen → Paket-Instanzen (Mockup))
+- **Status:** angenommen, gebaut: Werkbank → Aufbauen → Verbindungen (Vorführung)
 - **Datum:** 2026-12-13
 - **Issue:** #233
 - **Baut auf:** #176 (Paket-Einstellungen), #192 (MCP-Werkzeuge eines Pakets), #193 (bestätigte Adressen), ADR 0003 (Rechte aus Regeln)
@@ -53,9 +53,17 @@ Der Aufruf behält seine Form und bekommt ein Feld dazu: `{ "action": "tool", "t
 
 Ein Paket mit `"many"` nutzt die drei Spalten der Werkbank: links die Navigation, in der Mitte seine **Instanzen** (Name, Kürzel, Adresse, Zustand des letzten Aufrufs, **+ Instanz** auf der Zeile der Überschrift), rechts die gewählte Instanz: ihre Einstellungen (Name, dann das eigene Formular des Pakets), Test, Entfernen, das Werkzeug, wie der Assistent es sieht, ihre Zeilen der Rechte-Matrix und ihr Protokoll. Ohne gewählte Instanz zeigt die rechte Spalte das Paket mit allen Instanzen. Entfernen löscht nach einer Rückfrage Einstellungen und versiegelte Geheimnisse; Regeln, die sie nennen, bleiben und sind als „Instanz entfernt“ markiert.
 
+### 6a. Alle Verbindungen an einem Ort, und ein Test
+
+Nach dem ersten Bau ergänzt, auf Thomas' Wunsch:
+
+- **Verbindungen** zeigt jedes installierte Paket, das sich mit etwas verbindet: die, die mehrere erlauben, und die mit Einstellungen. Ein Paket, das nur eine erlaubt, zeigt dort seine Standard-Instanz, mit denselben Einstellungen wie auf seiner Seite; „+ Verbindung“ sagt bei ihm, dass es nur eine erlaubt, und öffnet diese. Die Liste hat eine Suche (Verbindung, Kürzel, Paket) und je Paket einen Chip, der nur dessen Verbindungen zeigt.
+- Das Register **Verbindungen** eines Pakets, das mehrere erlaubt, listet seine Verbindungen und bietet „+ Verbindung“ mit dem Paket vorausgefüllt, wenn die App sagt, wo die Verbindungen liegen (`connectionHref` von `PackagePage`).
+- **Verbindung testen** unter den gespeicherten Einstellungen, für ein Paket und für jede Verbindung: Das Paket ruft sein erstes Lesewerkzeug ohne Eingabe auf, mit den gespeicherten Einstellungen (`PackageRunner.checkConnection`, `POST …/check`). Lesewerkzeuge ändern nichts; der Aufruf wird wie jeder andere protokolliert. Ein Paket ohne solches Werkzeug sagt das.
+
 ### 7. Erkennung und Protokoll
 
-- Ein Fund der Erkennung (Thread „Plan package discovery and network tools“) nennt das Paket und Vorschlagswerte, gekeyt nach den Setting-Keys des Pakets. Funde erscheinen in der Übersicht, nicht in der Instanzliste; **Als neue Instanz anlegen** öffnet das Formular einer neuen Instanz ausgefüllt. Eine Adresse, die schon in einer Instanz steht, gilt als bekannt.
+- Ein Fund der Erkennung (Thread „Plan package discovery and network tools“) nennt das Paket und Vorschlagswerte, gekeyt nach den Setting-Keys des Pakets. Funde erscheinen in der Übersicht, nicht in der Instanzliste; **Als neue Instanz anlegen** öffnet das Formular einer neuen Instanz ausgefüllt. Eine Adresse, die schon in einer Instanz steht, gilt als bekannt. Der Link ist der Eintrag `new` der Verbindungen mit `?package=…&name=…&values=<JSON>` (`connectionPresetQuery`); die Werte stehen als ungespeicherter Entwurf im Einstellungsformular, bis der Admin speichert.
 - Pakete und Instanzen bleiben getrennt: das Paket sagt, wie eine Geräteart gefunden und behandelt wird, die Instanz, wie man sich mit einem Gerät verbindet.
 - Jeder Aufruf und jede Änderung wird mit Paket **und** Instanz protokolliert (`wallbox.@garage.status`); der Verlauf eines Pakets lässt sich nach Instanz filtern. Anlegen, Umbenennen und Entfernen einer Instanz sind Einträge im Paketverlauf.
 
@@ -71,7 +79,7 @@ Ein Paket mit `"many"` nutzt die drei Spalten der Werkbank: links die Navigation
 - Eine Paketinstallation, beliebig viele Geräte, jedes mit eigenen versiegelten Zugangsdaten; Assistent und Rechte sehen sie getrennt.
 - Die Werkzeugliste bleibt so lang wie heute.
 - Pakete müssen nichts ändern, um weiterzulaufen; wer profitieren will, sagt `"many"` und lässt seine nummerierten Einstellungen weg.
-- Ein Wort mehr in der Oberfläche („Instanz“); die Seite erklärt es in einer Zeile.
+- Ein Wort mehr in der Oberfläche: sie sagt **Verbindung**, nicht „Instanz“; „Instanz“ bleibt im Code (`instance`) und in diesem ADR ([Wörterbuch](../glossary.de.md#wort-connection), Entscheidung vom 2026-12-13).
 
 ## Nicht jetzt
 

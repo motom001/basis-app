@@ -113,13 +113,23 @@ export const TEXTS_EN: Record<string, string> = {
   "settings.notHttps": "{setting} has no https address; only https certificates can be pinned.",
   "settings.certificateUnreachable": "The certificate of {address} could not be read.",
   "settings.fingerprint": "The fingerprint is not a SHA-256 fingerprint.",
+  "certificates.fingerprint": "The fingerprint is not a SHA-256 fingerprint.",
+  "certificates.unknown": "No trusted certificate has the fingerprint {fingerprint}.",
+  "instances.kind": "{where}: one or many.",
+  "instances.noSettings": "{where}: several connections need settings.",
+  "manifest.instancesWithCode": "instances: a package with code says it under code.instances.",
+  "instances.one": "The package {id} has only one connection.",
+  "instances.unknown": "The package has no connection {instance}.",
+  "instances.name": "Give the connection a name of at most 80 characters.",
+  "instances.max": "At most {max} connections per package.",
+  "instances.last": "The last connection cannot be removed; remove the package instead.",
   "code.point.event": "Reacts to: {event}",
   "code.point.actions": "Offers actions you can start",
   "code.point.toolRead": "Tool for AI assistants, reads: {tool}",
   "code.point.toolWrite":
     "Tool for AI assistants, changes something (only as your rights allow): {tool}",
   "code.point.network": "Reaches on the internet: {address}",
-  "code.point.address": "Reaches the service address you enter in the setting {setting}",
+  "code.point.address": "Reaches the address you enter in the setting “{setting}”",
   "zip.broken": "The archive is not a valid ZIP file.",
   "zip.tooManyFiles": "The archive holds more than {max} files.",
   "zip.encrypted": "Encrypted archives are not supported.",
@@ -219,7 +229,8 @@ export const TEXTS_EN: Record<string, string> = {
   "module.ownMemory": "The code module must not bring its own memory.",
   "module.sharedMemory": "The code module must not use shared or 64-bit memory.",
   "module.twoHosts": "The code module imports from both basis and dms.",
-  "module.unknownImports": "The code module imports what the app does not offer: {imports}",
+  "module.unknownImports":
+    "This package needs a newer version of the app: its code uses {imports}, which this version does not know yet. Update the app first.",
 };
 
 export const TEXTS_DE: Record<string, string> = {
@@ -275,7 +286,7 @@ export const TEXTS_DE: Record<string, string> = {
   "code.module": "code.module: Pfad einer .wasm-Datei unter code/.",
   "code.moduleMissing": "code.module: {module} fehlt im Paket.",
   "code.unknownEvent": "code.events: Diese App kennt kein Ereignis {event}.",
-  "code.unknownRight": "code.rights: Diese App kennt kein Recht {right}.",
+  "code.unknownRight": "code.rights: Diese App kennt keine Berechtigung {right}.",
   "code.networkTooMany": "code.network: höchstens {max} Adressen.",
   "code.networkAddress":
     "code.network: {address} ist keine HTTPS-Adresse ohne Zugangsdaten, Query und Fragment.",
@@ -334,14 +345,24 @@ export const TEXTS_DE: Record<string, string> = {
     "{setting} hat keine https-Adresse; nur https-Zertifikate lassen sich festhalten.",
   "settings.certificateUnreachable": "Das Zertifikat von {address} ließ sich nicht lesen.",
   "settings.fingerprint": "Der Fingerabdruck ist kein SHA-256-Fingerabdruck.",
+  "certificates.fingerprint": "Der Fingerabdruck ist kein SHA-256-Fingerabdruck.",
+  "certificates.unknown": "Kein vertrautes Zertifikat hat den Fingerabdruck {fingerprint}.",
+  "instances.kind": "{where}: one oder many.",
+  "instances.noSettings": "{where}: mehrere Verbindungen brauchen Einstellungen.",
+  "manifest.instancesWithCode": "instances: Ein Paket mit Code sagt das unter code.instances.",
+  "instances.one": "Das Paket {id} hat nur eine Verbindung.",
+  "instances.unknown": "Das Paket hat keine Verbindung {instance}.",
+  "instances.name": "Gib der Verbindung einen Namen mit höchstens 80 Zeichen.",
+  "instances.max": "Höchstens {max} Verbindungen je Paket.",
+  "instances.last":
+    "Die letzte Verbindung lässt sich nicht entfernen; entferne stattdessen das Paket.",
   "code.point.event": "Reagiert auf: {event}",
   "code.point.actions": "Bietet Aktionen an, die du startest",
   "code.point.toolRead": "Werkzeug für KI-Assistenten, liest: {toolDe}",
   "code.point.toolWrite":
-    "Werkzeug für KI-Assistenten, ändert etwas (nur so weit deine Rechte es erlauben): {toolDe}",
+    "Werkzeug für KI-Assistenten, ändert etwas (nur so weit deine Berechtigungen es erlauben): {toolDe}",
   "code.point.network": "Erreicht im Internet: {address}",
-  "code.point.address":
-    "Erreicht die Dienst-Adresse, die du in der Einstellung {setting} einträgst",
+  "code.point.address": "Erreicht die Adresse, die du in der Einstellung „{setting}“ einträgst",
   "zip.broken": "Das Archiv ist keine gültige ZIP-Datei.",
   "zip.tooManyFiles": "Das Archiv enthält mehr als {max} Dateien.",
   "zip.encrypted": "Verschlüsselte Archive gehen nicht.",
@@ -441,7 +462,8 @@ export const TEXTS_DE: Record<string, string> = {
   "module.ownMemory": "Das Code-Modul darf keinen eigenen Speicher mitbringen.",
   "module.sharedMemory": "Das Code-Modul darf keinen geteilten oder 64-Bit-Speicher nutzen.",
   "module.twoHosts": "Das Code-Modul importiert sowohl aus basis als auch aus dms.",
-  "module.unknownImports": "Das Code-Modul importiert, was die App nicht anbietet: {imports}",
+  "module.unknownImports":
+    "Dieses Paket braucht eine neuere Version der App: Sein Code nutzt {imports}, das diese Version noch nicht kennt. Aktualisiere zuerst die App.",
 };
 
 const DICTIONARIES: Record<string, Record<string, string>> = { en: TEXTS_EN, de: TEXTS_DE };

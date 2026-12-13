@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](0004-package-instances.de.md)
 
-- **Status:** accepted (mockup in the showcase, Workbench → Settings → Package instances (mockup))
+- **Status:** accepted, built: Workbench → Build → Connections (showcase)
 - **Date:** 2026-12-13
 - **Issue:** #233
 - **Builds on:** #176 (package settings), #192 (MCP tools of a package), #193 (confirmed addresses), ADR 0003 (rights from rules)
@@ -53,9 +53,17 @@ The call keeps its shape and gains one field: `{ "action": "tool", "tool": "stat
 
 A package with `"many"` uses the three columns of the Workbench: navigation on the left, its **instances** in the middle (name, short name, address, state of the last call, **+ Instance** on the line of the heading), and on the right the chosen instance: its settings (name, then the package's own form), a test, remove, the tool as the assistant sees it, its rows of the rights matrix and its log. Without a chosen instance the right column shows the package with all instances. Removing an instance deletes its settings and sealed secrets after a confirmation; rules that name it stay and are marked "instance removed".
 
+### 6a. Every connection in one place, and a test
+
+Added after the first build, at Thomas's wish:
+
+- **Connections** lists every installed package that connects to something: those that allow several, and those with settings. A package that allows only one shows its default instance there, with the same settings as on its page; "+ Connection" for it says that it allows only one and opens that one. The list has a search (connection, short name, package) and a chip per package to show only its connections.
+- The **Connections** tab of a package that allows several lists its connections and offers "+ Connection" with the package filled in, when the app says where Connections are (`connectionHref` of `PackagePage`).
+- **Test connection** under the saved settings, of a package and of every connection: the package calls its first read tool that needs no input, with the saved settings (`PackageRunner.checkConnection`, `POST …/check`). Read tools change nothing; the call is logged like any other. A package without such a tool says so.
+
 ### 7. Discovery and log
 
-- A find from discovery (thread "Plan package discovery and network tools") names the package and suggested values keyed by the package's setting keys. Finds show in the overview, not in the list of instances; **Add as new instance** opens the form of a new instance filled in. An address already used by an instance counts as known.
+- A find from discovery (thread "Plan package discovery and network tools") names the package and suggested values keyed by the package's setting keys. Finds show in the overview, not in the list of instances; **Add as new instance** opens the form of a new instance filled in. An address already used by an instance counts as known. The link is the entry `new` of Connections with `?package=…&name=…&values=<JSON>` (`connectionPresetQuery`); the values stand in the settings form as an unsaved draft until the admin saves them.
 - Packages and instances stay apart: the package says how to find a kind of device and how to deal with it, the instance says how to connect to one device.
 - Every call and every change is logged with package **and** instance (`wallbox.@garage.status`); the history of a package can be filtered by instance. Adding, renaming and removing an instance are entries in the package history.
 
@@ -71,7 +79,7 @@ A package with `"many"` uses the three columns of the Workbench: navigation on t
 - One package installation, any number of devices, each with its own sealed credentials; the assistant and the rights see them apart.
 - The tool list stays as long as it is today.
 - Packages need no change to keep working; to profit, they declare `"many"` and drop their numbered settings.
-- One more word in the interface ("instance"). In German it is "Instanz"; the page explains it in one line.
+- One more word in the interface: it says **connection** (Verbindung), not "instance"; "instance" stays in code (`instance`) and in this ADR ([glossary](../glossary.md#word-connection), decision of 2026-12-13).
 
 ## Not now
 

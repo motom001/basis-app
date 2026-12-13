@@ -11,6 +11,7 @@ export {
   type AreaDefinition,
   type AreaList,
   type AreaListOptions,
+  type OverviewCount,
 } from "./areas.js";
 export {
   parseLocation,
@@ -48,7 +49,7 @@ export {
 } from "./web/frame.js";
 export { useNarrow } from "./web/narrow.js";
 export type { FrameAnswer } from "./server/handler.js";
-export type { Counts } from "./server/counts.js";
+export type { Counts, CountValue } from "./server/counts.js";
 export {
   arrange,
   byLevel,
@@ -197,6 +198,16 @@ export {
   type SlowQuery,
 } from "./health/health.js";
 export { ServicesPage, type ServicesPageProps } from "./services/ServicesPage.js";
+// AI assistants: connect them and see, disconnect the approved ones (#280)
+export {
+  AiAssistantsPage,
+  onlyLocal,
+  serverName as aiServerName,
+  type AiAssistantsPageProps,
+  type AiAssistantsAnswer,
+  type ApprovedAiAssistant,
+  type AiSystem,
+} from "./ai-assistants/AiAssistantsPage.js";
 export {
   figures,
   percentile,
@@ -219,12 +230,26 @@ export {
   type PackagePageProps,
 } from "./packages/PackagesPage.js";
 export {
+  CONNECTIONS_AREA,
+  NEW_CONNECTION,
+  useConnections,
+  ConnectionList,
+  ConnectionPage,
+  connectionEntry,
+  connectionOf,
+  connectionPresetOf,
+  connectionPresetQuery,
+  type ConnectionPreset,
+  type ConnectionsView,
+} from "./packages/ConnectionsPage.js";
+export {
   PACKAGE_PAGES,
   isPackagePage,
   offeredPackages,
   packageRows,
   type PackagesAnswer,
   type PackageItemAnswer,
+  type InstancesAnswer,
   type PackageRow,
   type PackagePage as PackageSidePage,
   type PackageStateLine,
@@ -259,7 +284,7 @@ export {
   type ErrorDetailProps,
 } from "./errors/ErrorsPage.js";
 export { installErrorReporter, type Reporter, type ReporterOptions } from "./errors/reporter.js";
-export { COUNTS_CHANGED, countsChanged } from "./web/changed.js";
+export { COUNTS_CHANGED, countsChanged, countsChangedOnChange } from "./web/changed.js";
 export {
   scrub,
   fingerprint,

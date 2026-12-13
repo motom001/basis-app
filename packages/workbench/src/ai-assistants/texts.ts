@@ -1,0 +1,136 @@
+/**
+ * Texts of the area "AI assistants" (#280), English and German. Words after the glossary: an AI such as Claude is
+ * an "AI assistant" (KI-Assistent), one a person let in is an "approved AI assistant" (zugelassener KI-Assistent),
+ * ending that is "Disconnect" (Trennen). `{app}` is the app's name, `{address}` the address to enter.
+ */
+export const aiAssistantsEn = {
+  "workbench.area.ai-assistants.name": "AI assistants",
+  "workbench.area.ai-assistants.when":
+    "connect Claude or another AI assistant, see which ones may act and disconnect them",
+  "workbench.ai-assistants.title": "AI assistants",
+  "workbench.ai-assistants.lead":
+    "An AI assistant such as Claude works with {app} in the name of the person who approved it. It never gets more than that person may do, and a new one starts by only reading.",
+  "workbench.ai-assistants.address": "Address for AI assistants",
+  "workbench.ai-assistants.address-lead":
+    "This is the one address an AI assistant needs. No key or password is copied: the AI assistant asks you to sign in to {app} and approve it.",
+  "workbench.ai-assistants.copy": "Copy",
+  "workbench.ai-assistants.copied": "Copied",
+  "workbench.ai-assistants.local":
+    "This address only works inside your own network. Claude in the browser, the desktop and the phone app connects from the internet: make {app} reachable from outside over https, for example through your reverse proxy, and set its public address. Claude Code on a computer in your network works without.",
+  "workbench.ai-assistants.connect": "Connect an AI assistant",
+  "workbench.ai-assistants.connect-label": "AI assistant to connect",
+  "workbench.ai-assistants.tab.claude": "Claude",
+  "workbench.ai-assistants.tab.claude-code": "Claude Code",
+  "workbench.ai-assistants.tab.other": "Others",
+  "workbench.ai-assistants.claude.lead":
+    "For Claude in the browser, the desktop app and the phone app. Added once, it is there in all three.",
+  "workbench.ai-assistants.claude.1": "Open the connectors in Claude:",
+  "workbench.ai-assistants.claude.2": "Choose “Add”, then “Add custom connector”.",
+  "workbench.ai-assistants.claude.3":
+    "Enter “{app}” as the name and the address above, then confirm with “Continue” or “Add”.",
+  "workbench.ai-assistants.claude.4":
+    "Choose “Connect”. The sign-in page of {app} opens: sign in with your account and approve Claude.",
+  "workbench.ai-assistants.claude.5":
+    "In a chat, switch {app} on in the menu of tools (+). Claude then appears below under “Approved AI assistants”.",
+  "workbench.ai-assistants.claude.refresh":
+    "After a package was installed, updated or removed, {app} tells connected AI assistants. Claude may still keep its list of tools for up to two hours: to refresh it at once, open the connector in Claude's connectors, choose “Refresh tools list” in its menu (⋯), then start a new chat.",
+  "workbench.ai-assistants.claude.plans":
+    "Custom connectors are in every Claude plan; the free plan allows one. In a Team or Enterprise plan an owner adds the connector for everyone, then each person connects with their own account.",
+  "workbench.ai-assistants.claude-code.lead": "For Claude Code in the terminal.",
+  "workbench.ai-assistants.claude-code.1": "Add {app} once:",
+  "workbench.ai-assistants.claude-code.2":
+    "Start Claude Code, type /mcp, choose {name} and sign in. The browser opens the sign-in page of {app}: sign in and approve Claude Code.",
+  "workbench.ai-assistants.other.lead":
+    "Every AI assistant that connects to an MCP server over HTTP with a sign-in (OAuth) works with {app}. It may call this a connector, an MCP server or an app; ChatGPT offers it in developer mode.",
+  "workbench.ai-assistants.other.1": "Add a new MCP server or connector in the AI assistant.",
+  "workbench.ai-assistants.other.2":
+    "Enter the address above. Choose OAuth as the sign-in if asked; leave client ID and secret empty.",
+  "workbench.ai-assistants.other.3":
+    "Sign in to {app} when the AI assistant asks you to, and approve it.",
+  "workbench.ai-assistants.approved": "Approved AI assistants",
+  "workbench.ai-assistants.approved-lead":
+    "Every AI assistant that may act in {app} now, for every person. Disconnecting ends it at once; it can be connected again later.",
+  "workbench.ai-assistants.rights":
+    "What each AI assistant may do with which package is set under Rights.",
+  "workbench.ai-assistants.rights-link": "Open Rights",
+  "workbench.ai-assistants.none": "No AI assistant is approved yet.",
+  "workbench.ai-assistants.loading": "Loading AI assistants …",
+  "workbench.ai-assistants.failed": "The AI assistants could not be loaded.",
+  "workbench.ai-assistants.of": "by {person}",
+  "workbench.ai-assistants.unknown-person": "an account that no longer exists",
+  "workbench.ai-assistants.added-used": "approved {added} · last used {used}",
+  "workbench.ai-assistants.never": "not yet",
+  "workbench.ai-assistants.reads": "reads",
+  "workbench.ai-assistants.writes": "may also change",
+  "workbench.ai-assistants.disconnect": "Disconnect",
+  "workbench.ai-assistants.disconnect-named": "Disconnect {name} of {person}",
+  "workbench.ai-assistants.disconnected": "{name} is disconnected.",
+  "workbench.ai-assistants.disconnect-failed": "{name} could not be disconnected.",
+};
+
+export const aiAssistantsDe: Record<keyof typeof aiAssistantsEn, string> = {
+  "workbench.area.ai-assistants.name": "KI-Assistenten",
+  "workbench.area.ai-assistants.when":
+    "Claude oder einen anderen KI-Assistenten anbinden, sehen, welche zugreifen dürfen, und sie trennen",
+  "workbench.ai-assistants.title": "KI-Assistenten",
+  "workbench.ai-assistants.lead":
+    "Ein KI-Assistent wie Claude arbeitet mit {app} im Namen des Menschen, der ihn zugelassen hat. Er bekommt nie mehr, als dieser Mensch darf, und ein neuer darf zuerst nur lesen.",
+  "workbench.ai-assistants.address": "Adresse für KI-Assistenten",
+  "workbench.ai-assistants.address-lead":
+    "Das ist die einzige Adresse, die ein KI-Assistent braucht. Kein Schlüssel und kein Passwort wird kopiert: Der KI-Assistent bittet dich, dich bei {app} anzumelden und ihn zuzulassen.",
+  "workbench.ai-assistants.copy": "Kopieren",
+  "workbench.ai-assistants.copied": "Kopiert",
+  "workbench.ai-assistants.local":
+    "Diese Adresse funktioniert nur in deinem eigenen Netz. Claude im Browser, in der Desktop- und der Handy-App verbindet sich aus dem Internet: Mach {app} von außen über https erreichbar, zum Beispiel über deinen Reverse Proxy, und trag die öffentliche Adresse ein. Claude Code auf einem Rechner in deinem Netz geht auch ohne.",
+  "workbench.ai-assistants.connect": "KI-Assistent anbinden",
+  "workbench.ai-assistants.connect-label": "KI-Assistent zum Anbinden",
+  "workbench.ai-assistants.tab.claude": "Claude",
+  "workbench.ai-assistants.tab.claude-code": "Claude Code",
+  "workbench.ai-assistants.tab.other": "Andere",
+  "workbench.ai-assistants.claude.lead":
+    "Für Claude im Browser, in der Desktop-App und in der Handy-App. Einmal hinzugefügt, ist er in allen dreien da.",
+  "workbench.ai-assistants.claude.1": "Öffne in Claude die Konnektoren:",
+  "workbench.ai-assistants.claude.2":
+    "Wähle „Hinzufügen“ und dann „Benutzerdefinierten Konnektor hinzufügen“ (englisch „Add custom connector“).",
+  "workbench.ai-assistants.claude.3":
+    "Trag „{app}“ als Namen und die Adresse oben ein und bestätige mit „Weiter“ oder „Hinzufügen“.",
+  "workbench.ai-assistants.claude.4":
+    "Wähle „Verbinden“. Die Anmeldeseite von {app} öffnet sich: Melde dich mit deinem Benutzerkonto an und lass Claude zu.",
+  "workbench.ai-assistants.claude.5":
+    "Schalte {app} in einem Chat im Werkzeug-Menü (+) ein. Claude steht danach unten unter „Zugelassene KI-Assistenten“.",
+  "workbench.ai-assistants.claude.refresh":
+    "Wurde ein Paket installiert, aktualisiert oder entfernt, sagt {app} den verbundenen KI-Assistenten Bescheid. Claude hält seine Werkzeugliste trotzdem bis zu zwei Stunden fest: Zum sofortigen Aktualisieren öffne den Konnektor in Claudes Konnektoren, wähle in seinem Menü (⋯) „Refresh tools list“ (Werkzeugliste aktualisieren) und starte einen neuen Chat.",
+  "workbench.ai-assistants.claude.plans":
+    "Benutzerdefinierte Konnektoren gibt es in jedem Claude-Tarif, im kostenlosen einen. In einem Team- oder Enterprise-Tarif fügt ein Inhaber den Konnektor für alle hinzu, dann verbindet sich jeder mit seinem eigenen Benutzerkonto.",
+  "workbench.ai-assistants.claude-code.lead": "Für Claude Code im Terminal.",
+  "workbench.ai-assistants.claude-code.1": "Füge {app} einmal hinzu:",
+  "workbench.ai-assistants.claude-code.2":
+    "Starte Claude Code, tippe /mcp, wähle {name} und melde dich an. Der Browser öffnet die Anmeldeseite von {app}: Melde dich an und lass Claude Code zu.",
+  "workbench.ai-assistants.other.lead":
+    "Jeder KI-Assistent, der sich über HTTP mit Anmeldung (OAuth) mit einem MCP-Server verbindet, funktioniert mit {app}. Er nennt das vielleicht Konnektor, MCP-Server oder App; ChatGPT bietet es im Entwicklermodus an.",
+  "workbench.ai-assistants.other.1":
+    "Füge im KI-Assistenten einen neuen MCP-Server oder Konnektor hinzu.",
+  "workbench.ai-assistants.other.2":
+    "Trag die Adresse oben ein. Wähl als Anmeldung OAuth, wenn gefragt; Client-ID und Secret bleiben leer.",
+  "workbench.ai-assistants.other.3":
+    "Melde dich bei {app} an, wenn der KI-Assistent dich darum bittet, und lass ihn zu.",
+  "workbench.ai-assistants.approved": "Zugelassene KI-Assistenten",
+  "workbench.ai-assistants.approved-lead":
+    "Jeder KI-Assistent, der jetzt in {app} handeln darf, für alle Menschen. Trennen beendet ihn sofort; er lässt sich später wieder verbinden.",
+  "workbench.ai-assistants.rights":
+    "Was jeder KI-Assistent mit welchem Paket darf, stellst du unter Berechtigungen ein.",
+  "workbench.ai-assistants.rights-link": "Berechtigungen öffnen",
+  "workbench.ai-assistants.none": "Noch ist kein KI-Assistent zugelassen.",
+  "workbench.ai-assistants.loading": "KI-Assistenten werden geladen …",
+  "workbench.ai-assistants.failed": "Die KI-Assistenten ließen sich nicht laden.",
+  "workbench.ai-assistants.of": "von {person}",
+  "workbench.ai-assistants.unknown-person": "einem Benutzerkonto, das es nicht mehr gibt",
+  "workbench.ai-assistants.added-used": "zugelassen {added} · zuletzt genutzt {used}",
+  "workbench.ai-assistants.never": "noch nicht",
+  "workbench.ai-assistants.reads": "liest",
+  "workbench.ai-assistants.writes": "darf auch ändern",
+  "workbench.ai-assistants.disconnect": "Trennen",
+  "workbench.ai-assistants.disconnect-named": "{name} von {person} trennen",
+  "workbench.ai-assistants.disconnected": "{name} ist getrennt.",
+  "workbench.ai-assistants.disconnect-failed": "{name} ließ sich nicht trennen.",
+};

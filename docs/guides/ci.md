@@ -73,6 +73,14 @@ licence that fits Apache-2.0. See [Licences, SBOM and licence overview](licenses
 The gate always reports. When only docs changed, the checks are skipped and the gate passes. When a check
 fails or is cancelled, the gate fails.
 
+## Image
+
+`image.yml` builds the app's container image from the repository root. It passes three build arguments that a
+Dockerfile may declare (#245): `APP_VERSION`, the next patch of the version in `version-file` (default
+`package.json`) plus `-next.<date and time>`, like the npm `next` channel; `APP_COMMIT`, the commit; and
+`APP_BUILT`, the time of the build. The app copies them into its own variables, for example
+`ARG APP_VERSION` and `ENV CUSTOSHOME_VERSION=$APP_VERSION`, so its Workbench names the build.
+
 ## Pull request title
 
 `.github/workflows/title.yml` in the app:

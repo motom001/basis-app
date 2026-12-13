@@ -22,6 +22,7 @@ import {
   type LogEntry,
 } from "./log.js";
 import type { AuditLine } from "./server.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Maintenance and troubleshooting → Log (#68). After Ablago (motom001/dms), path
@@ -70,7 +71,7 @@ export interface UseLogOptions {
 
 export function useLog({
   api = "/api/workbench",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   visible = true,
   every = LIVE_MS,
 }: UseLogOptions = {}) {

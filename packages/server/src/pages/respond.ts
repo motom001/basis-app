@@ -75,7 +75,10 @@ export async function readForm(req: Request): Promise<URLSearchParams> {
 
 /** `/auth/` → `/auth`; nothing → "". */
 export function normalBase(base: string | undefined): string {
-  const b = (base ?? "").trim().replace(/\/+$/u, "");
+  let b = (base ?? "").trim();
+  let end = b.length;
+  while (end > 0 && b[end - 1] === "/") end--;
+  b = b.slice(0, end);
   if (b && !/^\/[\w.~-]+(\/[\w.~-]+)*$/u.test(b)) throw new TypeError(`Not a path: ${base}`);
   return b;
 }

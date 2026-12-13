@@ -17,7 +17,12 @@ import type {
   PackageTest,
   TestResult,
   PackageSettings,
+  PackageInstance,
+  ConnectionCheck,
   AddressCertificate,
+  TrustedCertificateEntry,
+  TrustedCertificate,
+  CertificateUse,
   SettingField,
   SettingValue,
   HistoryLine,
@@ -30,6 +35,9 @@ import type {
 
 export type {
   AddressCertificate,
+  TrustedCertificateEntry,
+  TrustedCertificate,
+  CertificateUse,
   CallResult,
   Catalogue,
   CataloguePackage,
@@ -44,6 +52,7 @@ export type {
   PackageTest,
   TestResult,
   PackageSettings,
+  ConnectionCheck,
   SettingField,
   SettingValue,
   HistoryLine,
@@ -87,6 +96,22 @@ export interface PackageItemAnswer {
 }
 
 /**
+ * `GET <api>/packages/instances` (ADR 0004): the installed packages that connect to something (they have settings or
+ * allow several instances), with their instances. A package that allows one has exactly its default instance, the
+ * same settings as on its page.
+ */
+export interface InstancesAnswer {
+  readonly packages: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+    readonly de?: { name: string; description: string };
+    /** false: only one connection, its settings are the package's. Absent (older servers): several. */
+    readonly many?: boolean;
+    readonly instances: readonly PackageInstance[];
+  }>;
+}
+
+/**
  * Pages of the area beside the packages. Package ids start with a letter, so these never meet
  * one.
  */
@@ -94,6 +119,7 @@ export const PACKAGE_PAGES = {
   sources: "-sources",
   history: "-history",
   upload: "-upload",
+  certificates: "-certificates",
 } as const;
 export type PackagePage = (typeof PACKAGE_PAGES)[keyof typeof PACKAGE_PAGES];
 export const isPackagePage = (id: string | undefined): id is PackagePage =>
@@ -129,6 +155,19 @@ export function localName(
   return language.startsWith("de") && p.de
     ? { name: p.de.name, description: p.de.description }
     : { name: p.name, description };
+}
+
+/** README and CHANGELOG in the person's language: German when the package brings them. */
+export function versionTexts(
+  v: {
+    readonly readme: string;
+    readonly changelog: string;
+    readonly de?: { readme: string; changelog: string };
+  },
+  language: string,
+): { readme: string; changelog: string } {
+  const de = language.startsWith("de") ? v.de : undefined;
+  return { readme: de?.readme || v.readme, changelog: de?.changelog || v.changelog };
 }
 
 /** Packages of the fetched catalogues; the official one first, a package only once. */
@@ -210,11 +249,10 @@ export function size(bytes: number, language: string): string {
 }
 
 /** The plan needs these confirmations before it may run. */
-export function confirmationsOf(
-  plan: InstallPlan | RemovePlan,
-): ("origin" | "rights" | "publisher")[] {
+export function confirmationsOf(plan: InstallPlan | RemovePlan): ("origin" | "publisher")[] {
   if (plan.kind !== "install") return [];
-  return (["origin", "rights", "publisher"] as const).filter((k) => plan.confirm[k].length > 0);
+  // What the code may do is confirmed by pressing the button of the preview, which lists it (#261).
+  return (["origin", "publisher"] as const).filter((k) => plan.confirm[k].length > 0);
 }
 
 /** The run result in counts: done, failed, skipped. */

@@ -234,6 +234,7 @@ const handler = chain(
 
 - A tool at level `confirm` gets an optional input `confirmation`. The first call answers with the preview and the token, in the person's language, and asks the assistant to come back with it once the person agrees.
 - `tools.add(tool)` and `tools.remove(name)` work while the server runs (tools of installed packages); `Rights` follows.
+- Then connected AI assistants hear `notifications/tools/list_changed` (#283), one per burst of changes (`tools.onChange`): 2026 clients on their `subscriptions/listen` stream, 2025 clients in their session. A 2025 client that starts with `initialize` gets a session (`Mcp-Session-Id`) bound to its OAuth connection; it ends after 30 minutes without a request, and a request without a session is answered on its own as before.
 - A tool that throws answers "The tool failed"; the log gets `failed` with the error's name, never its message.
 - `run` may return `{ text, data }`; `data` goes out as `structuredContent`.
 - A tool with `instances` (a package with several devices, ADR 0004) takes the input `instance`. Rights, read rules and the log see each call as `<system>.@<instance>.<rest>` (`wallbox.@garage.status`); each instance is a group of the matrix, titled with its name. `tools/list` names only the instances the connection may use, and a call without `instance` takes the only usable one.
@@ -341,7 +342,7 @@ pageRoutes({
   oauth,
   links,
   account: { accounts, passwords: password, secondFactor },
-  brand: { accent: "#2f6f4f" }, // optional; #rgb or #rrggbb, accentInk defaults to white
+  brand: { accent: "#2f6f4f", logo: markSvg }, // optional; #rgb or #rrggbb, accentInk defaults to white
 });
 ```
 
@@ -349,7 +350,7 @@ pageRoutes({
 - `/account/second-factor`: set up with a QR code and the key to type by hand, then the ten recovery codes, shown once and ready to print; new codes; remove.
 - `/admin/accounts` (admins): every account with role, second factor, "no password yet" and open links; create an account with its invitation link; lock, unlock, a new password link (also as QR code), remove the second factor.
 
-Steps that need a fresh sign-in lead to `/signin/fresh` and back; the person then sends the form again. `brand` is served as `/_basis/brand.css` and linked from every page. Mounting the pages under a path prefix follows in a later version.
+Steps that need a fresh sign-in lead to `/signin/fresh` and back; the person then sends the form again. `brand` is served as `/_basis/brand.css` and linked from every page. `brand.logo`, the app's mark as one SVG document, is served as `/_basis/logo.svg`, stands beside the app's name on every page and is the tab's icon; a `prefers-color-scheme: dark` rule inside it follows dark mode. A brand with only a mark keeps the colours of `@basis-app/ui`. An app's own page (a setup page) shows it with `pageAssets({ logo })` and `layout(…, { logo: true })`. Mounting the pages under a path prefix follows in a later version.
 
 ![My account](../screenshots/server/account.png)
 ![Set up the second factor](../screenshots/server/second-factor.png)
@@ -408,3 +409,45 @@ docker exec pantry cat /data/RESCUE
 4. People see and disconnect their apps at `/account/apps`.
 
 Step by step with the demo: [`examples/demo/README.md`](../../examples/demo/README.md).
+
+## 11. Container start
+
+Run the app as the user that may write its data folder, never as root (#238). The image starts as root (no `USER`), and the start file calls `startAsDataOwner` before it imports the app:
+
+```ts
+import { startAsDataOwner } from "@basis-app/server";
+
+startAsDataOwner({
+  app: "CustosHome",
+  dir: process.env.CUSTOSHOME_DATA_DIR ?? "/data",
+  sockets: [process.env.CUSTOSHOME_DOCKER_SOCKET ?? "/var/run/docker.sock"],
+});
+await import("./main.ts");
+```
+
+- A data folder of a normal user (a NAS user, for example) is used as that user; nothing is changed.
+- A folder of root, by user or by group, or a missing one is created, and what belongs to root goes to the image's user (`node`, 1000:1000).
+- Each mounted socket in `sockets` adds its group, read from the socket; group root never.
+- Then root is dropped for good, and a write test runs. If it fails, the error names the folder, both ids and the fix (`sudo chown -R 1000:1000 …`); show it on the start page and end after a while, so the container restarts.
+
+In the compose file: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Started without root (`docker run --user`, outside a container) only the write test runs.
+
+## 12. Setup code of the first start
+
+As long as the app has no admin, its setup page asks for a setup code (#251, from Ablago). The admin opens the app's usual address, behind the reverse proxy too, and types the code; nobody copies a link from the log.
+
+```ts
+import { SetupCode } from "@basis-app/server";
+
+const setupCode = new SetupCode({ folder: dataDir });
+await setupCode.provide(); // the same code over restarts, in <data>/SETUP_CODE (0600)
+console.log(setupCode.logLines("CustosHome").join("\n"));
+
+// in the setup form: "ok" | "wrong" | "missing" | "locked" (ten wrong codes lock for ten minutes) | "done"
+if (setupCode.check(form.get("code")) === "ok") {
+  // … create the admin …
+  await setupCode.remove();
+}
+```
+
+Spaces, dashes and lower case in the typed code do not matter. The page says where the code stands: the log of the container and the file `SETUP_CODE` in the data folder.

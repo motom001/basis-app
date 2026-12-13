@@ -4,7 +4,7 @@
 
 A package is accepted when `basis-registry check` finds nothing and a person of the registry has read it.
 
-1. **Folder** `packages/<id>/` with `manifest.yaml`, `README.md`, `LICENSE`, `CHANGELOG.md` and `tests/`. The folder name is the id.
+1. **Folder** `packages/<id>/` with `manifest.yaml`, `README.md`, `LICENSE`, `CHANGELOG.md` and `tests/`. The folder name is the id. German texts go into `README.de.md` and `CHANGELOG.de.md`, with the same headings; the app shows them when its interface is German, else the English ones.
 2. **Manifest** after `schema/manifest.schema.json`: name and description in English and German (`de`), version as three numbers, author with GitHub name, needed app version, dependencies with version ranges.
 3. **Licence** one of MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, MPL-2.0, LGPL/GPL/AGPL-3.0-or-later, CC0-1.0; the `LICENSE` text fits it and names year and holder.
 4. **Made-up data only.** No real names, addresses, e-mail addresses, phone numbers, photos, floor plans, scans, device ids, tokens or keys. Addresses in contents and samples use `example.org`, `example.com`, `example.net` or `.test`.

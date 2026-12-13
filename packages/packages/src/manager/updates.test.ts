@@ -54,6 +54,20 @@ describe("updates", () => {
     ]);
   });
 
+  it("names the newer versions in catalogues just fetched, without the search (newerIn)", async () => {
+    const s = setup();
+    s.publish([{ id: "herbs", version: "1.0.0" }]);
+    await s.manager.run((await s.manager.planInstall([{ id: "herbs" }], admin)).id, {}, admin);
+    s.publish([
+      { id: "herbs", version: "1.1.0" },
+      { id: "herbs", version: "9.0.0", app: ">=999.0.0" },
+    ]);
+    const { catalogues } = await s.catalogues.fetchAll(true);
+    expect(
+      (await s.manager.newerIn(catalogues)).map((x) => `${x.id} ${x.installed}>${x.available}`),
+    ).toEqual(["herbs 1.0.0>1.1.0"]);
+  });
+
   it("never offers a version pinned without an update path", async () => {
     const s = setup();
     s.publish([{ id: "herbs", version: "1.0.0" }]);

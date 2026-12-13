@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "./Button.js";
 
 /**
@@ -197,6 +197,34 @@ export function useLeaveGuard(changed: boolean): void {
   }, [changed]);
 }
 
+/**
+ * True while the bar reaches into the room a fixed corner button keeps at the right edge of the
+ * window (`--ba-assistant-room`, set by the Workbench's assistant). Only then does the bar leave
+ * that room free; a bar in a column away from the edge keeps its buttons flush with the fields.
+ */
+export function useAtWindowEdge(ref: { readonly current: HTMLElement | null }): boolean {
+  const [atEdge, setAtEdge] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof window === "undefined") return;
+    const measure = () => {
+      const room = parseFloat(getComputedStyle(element).getPropertyValue("--ba-assistant-room"));
+      const right = element.getBoundingClientRect().right;
+      setAtEdge(room > 0 && right > document.documentElement.clientWidth - room);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : undefined;
+    observer?.observe(element);
+    observer?.observe(document.documentElement);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [ref]);
+  return atEdge;
+}
+
 const fill = (text: string, item: string) => text.replace("{item}", item);
 
 /** Labels and state of the two buttons and the status line. */
@@ -281,8 +309,10 @@ export function SaveBar({
     texts,
     item,
   );
+  const bar = useRef<HTMLDivElement>(null);
+  const atEdge = useAtWindowEdge(bar);
   return (
-    <div className="ba-savebar">
+    <div ref={bar} className={`ba-savebar${atEdge ? " ba-savebar--at-edge" : ""}`}>
       {remove && <div className="ba-savebar__remove">{remove}</div>}
       <span
         className={`ba-savebar__status${message?.tone === "bad" ? " ba-savebar__status--bad" : ""}`}

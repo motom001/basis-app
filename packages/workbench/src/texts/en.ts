@@ -1,6 +1,7 @@
 import { backupEn } from "../backup/texts.js";
 import { healthEn } from "../health/texts.js";
 import { servicesEn } from "../services/texts.js";
+import { aiAssistantsEn } from "../ai-assistants/texts.js";
 import { versionsEn } from "../versions/texts.js";
 import { packagesEn } from "../packages/texts.js";
 import { accountEn } from "../account/texts.js";
@@ -35,6 +36,9 @@ export const en = {
   "workbench.count.amount": "{count} entries",
   "workbench.count.notice_one": "{count} notice",
   "workbench.count.notice_other": "{count} notices",
+  "workbench.count.todo_one": "{count} still to do",
+  "workbench.count.todo_other": "{count} still to do",
+  "workbench.count.hint": "New",
   "workbench.columns.items": "Items",
   "workbench.columns.editing": "Editing",
   "workbench.page.pick": "Pick an item in the list.",
@@ -315,6 +319,7 @@ export const en = {
   "workbench.languages.mine.saved": "Saved. Reload the page to see everything in this language.",
   ...healthEn,
   ...servicesEn,
+  ...aiAssistantsEn,
   ...versionsEn,
   ...packagesEn,
   ...accountEn,

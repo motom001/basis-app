@@ -284,7 +284,27 @@ export {
   type NodeOptions,
   type RequestInfo,
 } from "./http/node.js";
-export { freshSignIn, pageRoutes, sessionOf, type PageOptions } from "./pages/routes.js";
+export {
+  freshSignIn,
+  pageAssets,
+  pageRoutes,
+  sessionOf,
+  type PageOptions,
+} from "./pages/routes.js";
+// The look of the server's pages for an app's own simple pages, such as a setup page (#243).
+export {
+  PAGES_CSS,
+  Safe,
+  brandLogo,
+  button,
+  escape,
+  html,
+  layout,
+  notice,
+  type Brand,
+  type LayoutOptions,
+} from "./pages/html.js";
+export { CSP as PAGE_CSP, page } from "./pages/respond.js";
 export { pickLocale, text, type Locale, type TextKey } from "./pages/texts.js";
 export {
   LEVELS,
@@ -311,6 +331,12 @@ export {
   type ReadContext,
 } from "./rights/rights.js";
 export { rightsRoutes, type RightsRoutesOptions, type MatrixColumn } from "./rights/routes.js";
+export {
+  assistantsRoutes,
+  type AssistantsRoutesOptions,
+  type ApprovedAssistant,
+  type AssistantsAnswer,
+} from "./oauth/assistants-routes.js";
 export { CONFIRM_MS, Confirmations, type GuardedResult } from "./rights/confirm.js";
 export {
   RESCUE_HEADER,
@@ -590,6 +616,26 @@ export {
   type ListenEarlyOptions,
   type NodeRequestListener,
 } from "./startup/early.js";
+export {
+  NODE_IMAGE_USER,
+  checkDataWritable,
+  chooseDataOwner,
+  dataNotWritable,
+  handOverData,
+  socketGroups,
+  startAsDataOwner,
+  type DataOwner,
+  type ProcessUser,
+  type StartAsDataOwnerOptions,
+} from "./startup/data-owner.js";
+// the setup code of the first start, from Ablago
+export {
+  SETUP_CODE_FILE,
+  SetupCode,
+  newSetupCode,
+  type SetupCodeCheck,
+  type SetupCodeOptions,
+} from "./startup/setup-code.js";
 export {
   localeOf as startupLocaleOf,
   text as startupText,

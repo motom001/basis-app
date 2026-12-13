@@ -204,7 +204,7 @@ const de: Record<TextKey, string> = {
   "requirement.admin": "Für alle vorschreiben, die verwalten dürfen",
   "requirement.person": "Für alle anderen vorschreiben",
   "requirement.hint":
-    "Wer seinen Passkey verliert und keine Code-App hat, braucht dich: Setze seine Passkeys unter Konten zurück.",
+    "Wer seinen Passkey verliert und keine Code-App hat, braucht dich: Setze seine Passkeys unter Benutzerkonten zurück.",
   "requirement.applies": "Die Pflicht gilt für Passkeys unter {address}.",
   "requirement.no-address":
     "Die Passkey-Pflicht ist an, aber {app} hat keine feste Adresse mit https:// mehr. Die Pflicht gilt trotzdem weiter: Wer betroffen ist, kommt nur noch in sein eigenes Konto.",

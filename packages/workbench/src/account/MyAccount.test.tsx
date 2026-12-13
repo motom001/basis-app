@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts } from "../texts/texts.js";
 import { deviceName, refusal, readFontSize } from "./account.js";
@@ -11,6 +11,12 @@ afterEach(() => {
   document.documentElement.style.fontSize = "";
 });
 
+const follow = async (name: string | RegExp) => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("link", { name }));
+  });
+};
+
 const click = async (name: string | RegExp) => {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name }));
@@ -18,35 +24,75 @@ const click = async (name: string | RegExp) => {
 };
 
 describe("my account", () => {
-  it("shows the sections with Security right above Interfaces, and the app's own", async () => {
+  it("stands in three columns: groups, their items, the chosen item", async () => {
+    const picked: string[] = [];
     render(
       <MyAccount
         texts={createTexts("en")}
         fetcher={demoAccountFetcher()}
+        hrefOf={(g, i) => `/account/${g}${i ? `/${i}` : ""}`}
+        onSection={(g, i) => picked.push(`${g}/${i ?? ""}`)}
+        back={{ href: "/workbench", label: "Back to the Workbench" }}
         sections={[{ id: "absence", title: "Absence", content: <p>Away from home</p> }]}
         about={{ name: "Demo House", version: "0.42.0", licence: "Apache-2.0" }}
       />,
     );
-    expect(await screen.findByText("anna@demo.invalid")).toBeTruthy();
-    const nav = screen.getAllByRole("listitem").map((li) => li.textContent);
-    expect(nav).toEqual([
-      "Account",
-      "My rights",
-      "Security",
-      "Interfaces",
-      "Display",
-      "Absence",
-      "About",
-    ]);
-    await click("Absence");
+    expect(await screen.findByText(/anna@demo\.invalid/u)).toBeTruthy();
+    const groups = within(screen.getByRole("navigation", { name: "My account" }))
+      .getAllByRole("link")
+      .map((a) => a.textContent);
+    expect(groups).toEqual(["Account", "Security", "Interfaces", "Display", "Absence", "About"]);
+    // Without a choice: Account, its items in the middle, Name on the right.
+    const items = within(screen.getByRole("list", { name: "Account" }))
+      .getAllByRole("link")
+      .map((a) => a.querySelector(".ba-entry__title")?.textContent);
+    expect(items).toEqual(["Name", "Language", "E-mail address", "My rights"]);
+    expect(screen.getByRole("heading", { name: "Name" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Back to the Workbench/u }).getAttribute("href")).toBe(
+      "/workbench",
+    );
+
+    await follow(/E-mail address/u);
+    expect(screen.getByText("Now: anna@demo.invalid")).toBeTruthy();
+    await follow("Security");
+    expect(screen.getByRole("heading", { name: "Password" })).toBeTruthy();
+    await follow("Absence");
     expect(screen.getByText("Away from home")).toBeTruthy();
-    await click("About");
+    await follow("About");
     expect(screen.getByText("0.42.0")).toBeTruthy();
+    expect(picked).toEqual(["account/email", "security/", "absence/", "about/"]);
+  });
+
+  it("leaves out what the app does not serve", async () => {
+    render(
+      <MyAccount
+        texts={createTexts("en")}
+        section="security"
+        hide={["passkeys", "apps", "keys"]}
+        fetcher={demoAccountFetcher()}
+      />,
+    );
+    expect(await screen.findByRole("heading", { name: "Password" })).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "My account" });
+    expect(within(nav).queryByText("Interfaces")).toBeNull();
+    expect(screen.queryByText("Passkeys")).toBeNull();
+  });
+
+  it("opens an earlier section as an item of its group", async () => {
+    render(<MyAccount texts={createTexts("de")} section="rights" fetcher={demoAccountFetcher()} />);
+    expect(await screen.findByRole("heading", { name: "Meine Berechtigungen" })).toBeTruthy();
   });
 
   it("changes the e-mail address only with the current password and says why not", async () => {
     const calls: string[] = [];
-    render(<MyAccount texts={createTexts("en")} fetcher={demoAccountFetcher(calls)} />);
+    render(
+      <MyAccount
+        texts={createTexts("en")}
+        section="account"
+        item="email"
+        fetcher={demoAccountFetcher(calls)}
+      />,
+    );
     await screen.findByText("Now: anna@demo.invalid");
     fireEvent.change(screen.getByLabelText("New e-mail address"), {
       target: { value: "anna.new@demo.invalid" },
@@ -66,24 +112,27 @@ describe("my account", () => {
       <MyAccount
         texts={createTexts("de")}
         section="security"
+        item="passkeys"
         fetcher={demoAccountFetcher(calls)}
       />,
     );
     expect(
-      await screen.findByText(/1 aktiver API-Schlüssel und 1 verbundene App dürfen/u),
+      await screen.findByText(/1 aktiver API-Schlüssel und 1 zugelassener KI-Assistent dürfen/u),
     ).toBeTruthy();
-    expect(screen.getByText("Laptop")).toBeTruthy();
+    expect(await screen.findByText("Laptop")).toBeTruthy();
     expect(screen.getByText("synchronisiert")).toBeTruthy();
+    await click(/Zweiter Faktor/u);
     expect(screen.getByText(/noch 9 Wiederherstellungscodes/u)).toBeTruthy();
-    expect(screen.getByText("Firefox auf Linux")).toBeTruthy();
+    await click("Neue Wiederherstellungscodes");
+    expect(screen.getByText("demo-0009")).toBeTruthy();
+    await click(/Meine Geräte/u);
+    expect(await screen.findByText("Firefox auf Linux")).toBeTruthy();
     expect(screen.getByText("Safari auf iOS")).toBeTruthy();
     expect(screen.getByText("dieses Gerät")).toBeTruthy();
     await click("Safari auf iOS abmelden");
     expect(calls).toContain("DELETE /api/account/sessions/s2");
-    await click("Neue Wiederherstellungscodes");
-    expect(screen.getByText("demo-0009")).toBeTruthy();
     await click("Zu den Schnittstellen");
-    expect(screen.getByRole("heading", { name: "Schnittstellen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Zugelassene KI-Assistenten" })).toBeTruthy();
   });
 
   it("lists connected apps and keys, and leads to a fresh sign-in before making a key", async () => {
@@ -97,6 +146,7 @@ describe("my account", () => {
       />,
     );
     expect(await screen.findByText("Demo assistant")).toBeTruthy();
+    await click(/API keys/u);
     expect(await screen.findByText("Heating controller")).toBeTruthy();
     expect(screen.getByText("1 of at most 10 keys.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("What is the key for?"), {
@@ -115,6 +165,7 @@ describe("my account", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Large" }));
     expect(readFontSize()).toBe("large");
     expect(document.documentElement.style.fontSize).toBe("112.5%");
+    await click(/Columns/u);
     await click("Reset columns");
     expect(screen.getByText(/Columns reset/u)).toBeTruthy();
   });

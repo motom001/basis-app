@@ -5,7 +5,7 @@
  * Ablago's own events, interfaces and folder types (the app names its events and rights through `RunnerApp`).
  */
 import type { RunnerApp, Texts } from "../ports.js";
-import { readSettings, type SettingField } from "./settings.js";
+import { readInstances, readSettings, type SettingField } from "./settings.js";
 import { type PackageTool, readTools } from "./tools.js";
 
 /** Largest size of all files under `code/` of a package. */
@@ -32,6 +32,8 @@ export interface PackageCode {
   settings?: SettingField[];
   /** MCP tools the package answers as the action `tool` (#192). */
   tools?: PackageTool[];
+  /** `many`: the admin may add several instances, each with its own settings (ADR 0004). Default: one. */
+  instances?: "many";
 }
 
 /** `code.test` (#178, Ablago's `code.ausprobieren`): what an admin may try on a sample file, without changes. */
@@ -171,6 +173,7 @@ export function readCode(
     for (const a of addresses)
       if (!settings.some((f) => f.key === a && f.type === "address"))
         problems.push({ key: "settings.addressMissing", values: { setting: a } });
+  const many = readInstances(x.instances, !!settings?.length, "code.instances", problems);
   return {
     code: problems.length
       ? null
@@ -184,6 +187,7 @@ export function readCode(
           ...(test ? { test } : {}),
           ...(settings?.length ? { settings } : {}),
           ...(tools.length ? { tools } : {}),
+          ...(many ? { instances: "many" as const } : {}),
         },
     problems,
   };
@@ -193,7 +197,16 @@ export function readCode(
 export interface RightsPoint {
   kind: "right" | "network" | "address" | "event" | "actions" | "tool";
   key: string;
+  /** The line in the app's language. */
   text: string;
+  /**
+   * What the line is about, in English and German, so a page can phrase the line in the reader's language:
+   * the title of a tool, the name of an address setting.
+   */
+  name?: string;
+  nameDe?: string;
+  /** A tool: does it read or change something? */
+  tool?: "read" | "write";
   /** New compared to the installed version: needs a new confirmation. */
   new: boolean;
 }
@@ -219,12 +232,19 @@ export function rightsPoints(
               ? (before.tools ?? []).some((x) => x.name === key && x.kind === toolKind(key))
               : before.actions);
   const toolKind = (name: string) => code.tools?.find((x) => x.name === name)?.kind;
-  const point = (kind: RightsPoint["kind"], key: string, text: string): RightsPoint => ({
+  const point = (
+    kind: RightsPoint["kind"],
+    key: string,
+    text: string,
+    more: Pick<RightsPoint, "name" | "nameDe" | "tool"> = {},
+  ): RightsPoint => ({
     kind,
     key,
     text,
+    ...more,
     new: !!before && !had(kind, key),
   });
+  const setting = (key: string) => code.settings?.find((s) => s.key === key);
   return [
     ...code.events.map((e) =>
       point("event", e, t("code.point.event", { event: t(app.events[e] ?? e) })),
@@ -232,7 +252,15 @@ export function rightsPoints(
     ...(code.actions ? [point("actions", "actions", t("code.point.actions"))] : []),
     ...code.rights.map((r) => point("right", r, t(app.rights[r] ?? r))),
     ...code.network.map((n) => point("network", n, t("code.point.network", { address: n }))),
-    ...code.addresses.map((a) => point("address", a, t("code.point.address", { setting: a }))),
+    ...code.addresses.map((a) => {
+      const s = setting(a);
+      return point(
+        "address",
+        a,
+        t("code.point.address", { setting: s?.name ?? a }),
+        s ? { name: s.name, nameDe: s.nameDe ?? s.name } : {},
+      );
+    }),
     ...(code.tools ?? []).map((x) =>
       point(
         "tool",
@@ -241,6 +269,7 @@ export function rightsPoints(
           tool: x.title,
           toolDe: x.titleDe,
         }),
+        { name: x.title, nameDe: x.titleDe, tool: x.kind },
       ),
     ),
   ];

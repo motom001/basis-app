@@ -3,11 +3,64 @@
  * pages under web/src/werkbank/Paket*.tsx and the manual page "Pakete".
  */
 export const packagesEn = {
+  "workbench.area.connections.name": "Connections",
+  "workbench.area.connections.short": "Connections",
+  "workbench.area.connections.also": "Instances|Devices|Wallbox|Printer|Several",
+  "workbench.connections.title": "Connections",
+  "workbench.connections.lead":
+    "Every device a package reaches, in one place: each connection has its own name, address and credentials. Pick one in the list, or add one.",
+  "workbench.connections.add": "+ Connection",
+  "workbench.connections.failed": "The connections could not be loaded.",
+  "workbench.connections.none": "No installed package connects to a device or service.",
+  "workbench.connections.search": "Search connections",
+  "workbench.connections.filter": "Show the connections of one package",
+  "workbench.connections.filter.all": "All",
+  "workbench.connections.none-found": "No connection fits the search.",
+  "workbench.connections.one":
+    "“{package}” allows only one connection, and it is there already. Open it to set it up.",
+  "workbench.connections.open": "Open connection",
+  "workbench.connections.list": "Connections of this package",
+  "workbench.connections.also":
+    "You also find this connection under Connections in the navigation.",
+  "workbench.connections.unknown": "This connection does not exist (any more).",
+  "workbench.connections.new": "New connection",
+  "workbench.connections.new.lead":
+    "Choose the package and give the connection a name; its settings follow on the next page.",
+  "workbench.connections.preset.missing":
+    "The package “{package}” is not installed, or it connects to nothing. Install it first.",
+  "workbench.connections.preset.values":
+    "What was found is filled in. After “Add connection” its settings stand in the form; check them and save.",
+  "workbench.connections.package": "Package",
+  "workbench.connections.name": "Name",
+  "workbench.connections.name.help":
+    "Free text, for example the room. The short name in rules and the log is made from it once and stays.",
+  "workbench.connections.create": "Add connection",
+  "workbench.connections.id": "Short name {id}: in rules and the log; it never changes.",
+  "workbench.connections.rename": "Rename",
+  "workbench.connections.calls": "Last calls",
+  "workbench.connections.calls.none": "No call yet.",
+  "workbench.connections.ok": "fine",
+  "workbench.connections.failed-call": "failed",
+  "workbench.connections.rights":
+    "Which connected app may read it: the group {path} in the rights matrix and the read rules.",
+  "workbench.connections.remove": "Remove connection",
+  "workbench.connections.remove.last":
+    "The last connection of a package stays; remove the package instead.",
+  "workbench.connections.remove.one":
+    "This package has exactly one connection; remove the package instead.",
+  "workbench.connections.remove.ask":
+    "Remove “{name}”? Its settings and sealed secrets are deleted. Rules that name it stay.",
+  "workbench.connections.cancel": "Cancel",
   "workbench.packages.title": "Packages",
   "workbench.packages.lead":
     "Ready-made parts for this app: install, update and remove them, each with a preview first. Nothing is fetched from a catalogue unless you press a button.",
   "workbench.packages.loading": "Loading …",
   "workbench.packages.failed": "The packages could not be loaded.",
+  "workbench.packages.failed.offline":
+    "The server cannot be reached right now, perhaps it is restarting. The page tries again on its own.",
+  "workbench.packages.failed.signed-out": "Your sign-in has run out. Please sign in again.",
+  "workbench.packages.failed.server": "The packages could not be loaded: {reason}",
+  "workbench.packages.failed.retry": "Try again",
   "workbench.packages.pick":
     "Pick a package in the list, or fetch the catalogue to see what is available.",
   "workbench.packages.unknown": "This package is neither installed nor in a fetched catalogue.",
@@ -24,6 +77,7 @@ export const packagesEn = {
   "workbench.packages.update-all_other": "Update all ({count})",
   "workbench.packages.show": "Show",
   "workbench.packages.tab.installed": "Installed",
+  "workbench.packages.tab.updates": "New versions",
   "workbench.packages.tab.available": "Available",
   "workbench.packages.search": "Search packages",
   "workbench.packages.category": "Category",
@@ -100,20 +154,30 @@ export const packagesEn = {
   "workbench.packages.kind.region": "Region",
   "workbench.packages.tabs": "Tabs of the package",
   "workbench.packages.tab.overview": "Overview",
-  "workbench.packages.tab.settings": "Settings",
+  "workbench.packages.tab.settings": "Connection",
+  "workbench.packages.tab.connections": "Connections",
+  "workbench.packages.connections.many":
+    "This package can have several connections, each with its own name, address and settings. All of them are under Connections in the navigation too.",
   "workbench.packages.tab.history": "History",
-  "workbench.packages.tab.test": "Test",
+  "workbench.packages.tab.test": "Try out",
   "workbench.packages.settings.saved-by": "Last saved {time} by {by}.",
+  "workbench.packages.connection-test": "Test connection",
+  "workbench.packages.connection-test.ok":
+    "The connection works: the package got an answer in {ms} ms.",
+  "workbench.packages.connection-test.failed": "The connection does not work: {error}",
+  "workbench.packages.connection-test.none":
+    "This package has no tool to test the connection with.",
   "workbench.packages.settings.none-chosen": "– none –",
   "workbench.packages.settings.secret-set": "stored – leave empty to keep",
   "workbench.packages.settings.save": "Save settings",
   "workbench.packages.settings.discard": "Discard changes",
-  "workbench.packages.settings.unsaved": "Unsaved changes. The Test tab already uses them.",
+  "workbench.packages.settings.unsaved": "Unsaved changes. The tab Try out already uses them.",
   "workbench.packages.settings.done": "Settings saved.",
   "workbench.packages.cert.check": "Check certificate",
-  "workbench.packages.cert.pinned": "Only the confirmed certificate is trusted here.",
+  "workbench.packages.cert.pinned":
+    "The confirmed certificate counts here, and every trusted certificate that names this address.",
   "workbench.packages.cert.none":
-    "No certificate confirmed: only certificates of known authorities count.",
+    "No certificate confirmed here: certificates of known authorities and those in your list of trusted certificates count.",
   "workbench.packages.cert.fingerprint": "SHA-256 fingerprint",
   "workbench.packages.cert.subject": "Issued to",
   "workbench.packages.cert.issuer": "Issued by",
@@ -130,7 +194,38 @@ export const packagesEn = {
   "workbench.packages.cert.trust": "Trust this certificate",
   "workbench.packages.cert.untrust": "Stop trusting it",
   "workbench.packages.cert.save-first": "Save the address first, then check its certificate.",
-  "workbench.packages.test.with-draft": "The test uses the settings in the form, not yet saved.",
+  "workbench.packages.cert.names": "Valid for",
+  "workbench.packages.cert.from-list":
+    "This certificate is in your list of trusted certificates and names this address. Nothing to confirm.",
+  "workbench.packages.cert.authority":
+    "A known authority confirms this certificate for this address. Nothing to confirm.",
+  "workbench.packages.cert.listed-elsewhere":
+    "This certificate is in your list of trusted certificates, but it does not name {host}. Compare the fingerprint before you trust it here too.",
+  "workbench.packages.cert.counts-for":
+    "Once trusted, it counts for every connection at {names}, without asking again.",
+  "workbench.packages.page.certificates": "Certificates",
+  "workbench.packages.certs.lead":
+    "The certificates you trust. Each one counts for every connection at an address it names, so a certificate for your whole domain is confirmed once. You trust one with “Check certificate” in the settings of a connection.",
+  "workbench.packages.certs.none":
+    "No certificate trusted yet. Certificates of known authorities count without it.",
+  "workbench.packages.certs.since": "Trusted since",
+  "workbench.packages.certs.since-by": "{time} by {by}",
+  "workbench.packages.certs.ended": "expired",
+  "workbench.packages.certs.soon": "expires soon",
+  "workbench.packages.certs.soon-lead":
+    "This certificate expires soon. When its successor is in place, check it once at one of its connections.",
+  "workbench.packages.certs.unlisted":
+    "Confirmed at an address before this list existed. Check the certificate there once to see its details here.",
+  "workbench.packages.certs.used": "Used by",
+  "workbench.packages.certs.unused": "No saved connection uses it at the moment.",
+  "workbench.packages.certs.pinned-here": "confirmed here",
+  "workbench.packages.certs.untrust": "Stop trusting",
+  "workbench.packages.certs.keep": "Keep",
+  "workbench.packages.certs.ask_one":
+    "Stop trusting it? The connection that uses it then reaches its address only with a certificate of a known authority.",
+  "workbench.packages.certs.ask_other":
+    "Stop trusting it? The {count} connections that use it then reach their addresses only with a certificate of a known authority.",
+  "workbench.packages.test.with-draft": "Trying out uses the settings in the form, not yet saved.",
   "workbench.packages.test.to-settings": "To the settings",
   "workbench.packages.history.settings": "Settings of {name} changed",
   "workbench.packages.log.test": "Tried on a sample file",
@@ -140,7 +235,7 @@ export const packagesEn = {
   "workbench.packages.test.file": "Sample file",
   "workbench.packages.test.types": "File types: {types}",
   "workbench.packages.test.type-wrong": "The package does not take this kind of file.",
-  "workbench.packages.test.start": "Test",
+  "workbench.packages.test.start": "Try out",
   "workbench.packages.test.thrown-away":
     "The file stays in your browser and in the server's memory and is thrown away afterwards.",
   "workbench.packages.test.result": "Result",
@@ -223,9 +318,10 @@ export const packagesEn = {
   "workbench.packages.preview.install": "Preview: install",
   "workbench.packages.preview.update": "Preview: update",
   "workbench.packages.preview.remove": "Preview: remove",
-  "workbench.packages.preview.lead_one": "One package, {size}. Nothing changes until you confirm.",
+  "workbench.packages.preview.lead_one":
+    "One package, {size}. Nothing changes until you press “{action}”.",
   "workbench.packages.preview.lead_other":
-    "{count} packages, {size} in all. Nothing changes until you confirm. One failure does not stop the others.",
+    "{count} packages, {size} in all. Nothing changes until you press “{action}”. One failure does not stop the others.",
   "workbench.packages.preview.remove-lead":
     "What goes and what stays. Data made with a package is kept unless you choose otherwise.",
   "workbench.packages.preview.from-to": "{from} → {to}",
@@ -239,10 +335,27 @@ export const packagesEn = {
   "workbench.packages.preview.keep-data": "Keep the data made with it",
   "workbench.packages.preview.language-missing":
     "Its tours and tips do not bring {languages}: people who chose it see them in English.",
-  "workbench.packages.preview.confirm": "Please confirm",
-  "workbench.packages.confirm.origin": "I trust where it comes from: {ids}",
-  "workbench.packages.confirm.rights": "Its code may do what is listed above: {ids}",
-  "workbench.packages.confirm.publisher": "The publisher named is right: {ids}",
+  "workbench.packages.preview.confirm": "Please confirm first",
+  "workbench.packages.preview.blocked": "This cannot be done right now. Here is why:",
+  "workbench.packages.confirm.origin": "I trust the source of {ids}",
+  "workbench.packages.confirm.origin-why":
+    "The project has not vouched for it (see “Origin”). Install only what you got from a source you trust.",
+  "workbench.packages.confirm.publisher": "The publisher of {ids} is right",
+  "workbench.packages.confirm.publisher-why":
+    "The installed version named no publisher; this one does. From now on, only updates from this publisher are taken.",
+  "workbench.packages.preview.may": "What the package may do",
+  "workbench.packages.preview.may-local":
+    "It runs sealed off on this server and cannot reach the network. It may do only what is listed here.",
+  "workbench.packages.preview.may-network":
+    "It runs sealed off on this server and reaches only the addresses listed here. It may do only what is listed here.",
+  "workbench.packages.preview.may-read": "AI assistants can use it to look up: {names}",
+  "workbench.packages.preview.may-write":
+    "AI assistants can use it to change something, only after asking and only as far as the person's rights reach: {name}",
+  "workbench.packages.preview.may-changes": "changes something",
+  "workbench.packages.preview.may-address":
+    "Connects to the address you enter in the setting “{name}”",
+  "workbench.packages.preview.may-internet": "Connects over the internet to {address}",
+  "workbench.packages.preview.may-actions": "Offers actions that you start yourself",
   "workbench.packages.running": "Working …",
   "workbench.packages.done": "Done",
   "workbench.packages.done-lead": "{ok} done, {failed} failed, {skipped} skipped.",
@@ -283,11 +396,65 @@ export const packagesEn = {
 } as const;
 
 export const packagesDe: Record<keyof typeof packagesEn, string> = {
+  "workbench.area.connections.name": "Verbindungen",
+  "workbench.area.connections.short": "Verbindungen",
+  "workbench.area.connections.also": "Instanzen|Geräte|Wallbox|Drucker|Mehrere",
+  "workbench.connections.title": "Verbindungen",
+  "workbench.connections.lead":
+    "Jedes Gerät, das ein Paket erreicht, an einem Ort: jede Verbindung hat eigenen Namen, Adresse und Zugangsdaten. Wähle eine in der Liste oder lege eine an.",
+  "workbench.connections.add": "+ Verbindung",
+  "workbench.connections.failed": "Die Verbindungen ließen sich nicht laden.",
+  "workbench.connections.none":
+    "Kein installiertes Paket verbindet sich mit einem Gerät oder Dienst.",
+  "workbench.connections.search": "Verbindungen durchsuchen",
+  "workbench.connections.filter": "Verbindungen eines Pakets zeigen",
+  "workbench.connections.filter.all": "Alle",
+  "workbench.connections.none-found": "Keine Verbindung passt zur Suche.",
+  "workbench.connections.one":
+    "„{package}“ erlaubt nur eine Verbindung, und die gibt es schon. Öffne sie, um sie einzurichten.",
+  "workbench.connections.open": "Verbindung öffnen",
+  "workbench.connections.list": "Verbindungen dieses Pakets",
+  "workbench.connections.also": "Diese Verbindung findest du auch links unter Verbindungen.",
+  "workbench.connections.unknown": "Diese Verbindung gibt es nicht (mehr).",
+  "workbench.connections.new": "Neue Verbindung",
+  "workbench.connections.new.lead":
+    "Wähle das Paket und gib der Verbindung einen Namen; ihre Einstellungen folgen auf der nächsten Seite.",
+  "workbench.connections.preset.missing":
+    "Das Paket „{package}“ ist nicht installiert oder verbindet sich mit nichts. Installiere es zuerst.",
+  "workbench.connections.preset.values":
+    "Was gefunden wurde, ist eingetragen. Nach „Verbindung anlegen“ stehen die Einstellungen im Formular; prüfe sie und speichere.",
+  "workbench.connections.package": "Paket",
+  "workbench.connections.name": "Name",
+  "workbench.connections.name.help":
+    "Freier Text, zum Beispiel der Raum. Das Kürzel in Regeln und Protokoll wird einmal daraus gebildet und bleibt.",
+  "workbench.connections.create": "Verbindung anlegen",
+  "workbench.connections.id": "Kürzel {id}: in Regeln und Protokoll; es ändert sich nie.",
+  "workbench.connections.rename": "Umbenennen",
+  "workbench.connections.calls": "Letzte Aufrufe",
+  "workbench.connections.calls.none": "Noch kein Aufruf.",
+  "workbench.connections.ok": "in Ordnung",
+  "workbench.connections.failed-call": "fehlgeschlagen",
+  "workbench.connections.rights":
+    "Welcher zugelassene KI-Assistent sie lesen darf: die Gruppe {path} in der Berechtigungsmatrix und den Leseregeln.",
+  "workbench.connections.remove": "Verbindung entfernen",
+  "workbench.connections.remove.last":
+    "Die letzte Verbindung eines Pakets bleibt; entferne stattdessen das Paket.",
+  "workbench.connections.remove.one":
+    "Dieses Paket hat genau eine Verbindung; entferne stattdessen das Paket.",
+  "workbench.connections.remove.ask":
+    "„{name}“ entfernen? Einstellungen und versiegelte Geheimnisse werden gelöscht. Regeln, die sie nennen, bleiben.",
+  "workbench.connections.cancel": "Abbrechen",
   "workbench.packages.title": "Pakete",
   "workbench.packages.lead":
     "Fertige Bausteine für diese App: installieren, aktualisieren und entfernen, jeweils erst mit einer Vorschau. Aus einem Katalog wird nur geladen, wenn du einen Knopf drückst.",
   "workbench.packages.loading": "Lade …",
   "workbench.packages.failed": "Die Pakete ließen sich nicht laden.",
+  "workbench.packages.failed.offline":
+    "Der Server ist gerade nicht erreichbar, vielleicht startet er neu. Die Seite versucht es von selbst wieder.",
+  "workbench.packages.failed.signed-out":
+    "Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.",
+  "workbench.packages.failed.server": "Die Pakete ließen sich nicht laden: {reason}",
+  "workbench.packages.failed.retry": "Erneut versuchen",
   "workbench.packages.pick":
     "Wähle ein Paket in der Liste, oder rufe den Katalog ab, um zu sehen, was es gibt.",
   "workbench.packages.unknown":
@@ -305,6 +472,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.update-all_other": "Alle aktualisieren ({count})",
   "workbench.packages.show": "Zeigen",
   "workbench.packages.tab.installed": "Installiert",
+  "workbench.packages.tab.updates": "Neue Versionen",
   "workbench.packages.tab.available": "Verfügbar",
   "workbench.packages.search": "Pakete durchsuchen",
   "workbench.packages.category": "Kategorie",
@@ -373,7 +541,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.versions_other": "{count} Versionen, auch ältere",
   "workbench.packages.rights": "Was sein Code darf",
   "workbench.packages.rights-none": "Nichts außer laufen.",
-  "workbench.packages.right.right": "Recht: {name}",
+  "workbench.packages.right.right": "Berechtigung: {name}",
   "workbench.packages.right.network": "Netzwerk: {name}",
   "workbench.packages.right.address": "Dienstadresse, die du bestätigst: {name}",
   "workbench.packages.right.event": "Reagiert auf: {name}",
@@ -384,21 +552,31 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.kind.region": "Region",
   "workbench.packages.tabs": "Register des Pakets",
   "workbench.packages.tab.overview": "Übersicht",
-  "workbench.packages.tab.settings": "Einstellungen",
+  "workbench.packages.tab.settings": "Verbindung",
+  "workbench.packages.tab.connections": "Verbindungen",
+  "workbench.packages.connections.many":
+    "Dieses Paket kann mehrere Verbindungen haben, jede mit eigenem Namen, eigener Adresse und eigenen Einstellungen. Alle stehen auch links unter Verbindungen.",
   "workbench.packages.tab.history": "Verlauf",
-  "workbench.packages.tab.test": "Testen",
+  "workbench.packages.tab.test": "Ausprobieren",
   "workbench.packages.settings.saved-by": "Zuletzt gespeichert {time} von {by}.",
+  "workbench.packages.connection-test": "Verbindung testen",
+  "workbench.packages.connection-test.ok":
+    "Die Verbindung steht: Das Paket bekam in {ms} ms eine Antwort.",
+  "workbench.packages.connection-test.failed": "Die Verbindung steht nicht: {error}",
+  "workbench.packages.connection-test.none":
+    "Dieses Paket hat kein Werkzeug, mit dem sich die Verbindung testen lässt.",
   "workbench.packages.settings.none-chosen": "– keine –",
   "workbench.packages.settings.secret-set": "gespeichert – leer lassen, um es zu behalten",
   "workbench.packages.settings.save": "Einstellungen speichern",
   "workbench.packages.settings.discard": "Änderungen verwerfen",
   "workbench.packages.settings.unsaved":
-    "Ungespeicherte Änderungen. Der Reiter „Testen“ nutzt sie schon.",
+    "Ungespeicherte Änderungen. Der Reiter „Ausprobieren“ nutzt sie schon.",
   "workbench.packages.settings.done": "Einstellungen gespeichert.",
   "workbench.packages.cert.check": "Zertifikat prüfen",
-  "workbench.packages.cert.pinned": "Hier gilt nur das bestätigte Zertifikat.",
+  "workbench.packages.cert.pinned":
+    "Hier gilt das bestätigte Zertifikat und jedes vertraute, das diese Adresse nennt.",
   "workbench.packages.cert.none":
-    "Kein Zertifikat bestätigt: Es gelten nur Zertifikate bekannter Stellen.",
+    "Hier ist kein Zertifikat bestätigt: Es gelten Zertifikate bekannter Stellen und die aus deiner Liste vertrauter Zertifikate.",
   "workbench.packages.cert.fingerprint": "SHA-256-Fingerabdruck",
   "workbench.packages.cert.subject": "Ausgestellt für",
   "workbench.packages.cert.issuer": "Ausgestellt von",
@@ -415,18 +593,49 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.cert.trust": "Diesem Zertifikat vertrauen",
   "workbench.packages.cert.untrust": "Nicht mehr vertrauen",
   "workbench.packages.cert.save-first": "Speichere zuerst die Adresse, dann prüfe ihr Zertifikat.",
+  "workbench.packages.cert.names": "Gilt für",
+  "workbench.packages.cert.from-list":
+    "Dieses Zertifikat steht in deiner Liste vertrauter Zertifikate und nennt diese Adresse. Nichts zu bestätigen.",
+  "workbench.packages.cert.authority":
+    "Eine bekannte Stelle bestätigt dieses Zertifikat für diese Adresse. Nichts zu bestätigen.",
+  "workbench.packages.cert.listed-elsewhere":
+    "Dieses Zertifikat steht in deiner Liste vertrauter Zertifikate, nennt aber {host} nicht. Vergleiche den Fingerabdruck, bevor du ihm auch hier vertraust.",
+  "workbench.packages.cert.counts-for":
+    "Vertraust du ihm, gilt es für jede Verbindung zu {names}, ohne neue Rückfrage.",
+  "workbench.packages.page.certificates": "Zertifikate",
+  "workbench.packages.certs.lead":
+    "Die Zertifikate, denen du vertraust. Jedes gilt für jede Verbindung zu einer Adresse, die es nennt; ein Zertifikat für deine ganze Domain bestätigst du also einmal. Vertrauen kannst du einem mit „Zertifikat prüfen“ in den Einstellungen einer Verbindung.",
+  "workbench.packages.certs.none":
+    "Noch keinem Zertifikat vertraut. Zertifikate bekannter Stellen gelten auch ohne.",
+  "workbench.packages.certs.since": "Vertraut seit",
+  "workbench.packages.certs.since-by": "{time} von {by}",
+  "workbench.packages.certs.ended": "abgelaufen",
+  "workbench.packages.certs.soon": "läuft bald ab",
+  "workbench.packages.certs.soon-lead":
+    "Dieses Zertifikat läuft bald ab. Steht sein Nachfolger bereit, prüfe ihn einmal bei einer seiner Verbindungen.",
+  "workbench.packages.certs.unlisted":
+    "Bestätigt an einer Adresse, bevor es diese Liste gab. Prüfe das Zertifikat dort einmal, dann stehen hier seine Angaben.",
+  "workbench.packages.certs.used": "Genutzt von",
+  "workbench.packages.certs.unused": "Gerade nutzt es keine gespeicherte Verbindung.",
+  "workbench.packages.certs.pinned-here": "hier bestätigt",
+  "workbench.packages.certs.untrust": "Nicht mehr vertrauen",
+  "workbench.packages.certs.keep": "Behalten",
+  "workbench.packages.certs.ask_one":
+    "Nicht mehr vertrauen? Die Verbindung, die es nutzt, erreicht ihre Adresse dann nur noch mit einem Zertifikat einer bekannten Stelle.",
+  "workbench.packages.certs.ask_other":
+    "Nicht mehr vertrauen? Die {count} Verbindungen, die es nutzen, erreichen ihre Adressen dann nur noch mit einem Zertifikat einer bekannten Stelle.",
   "workbench.packages.test.with-draft":
-    "Der Test nutzt die Einstellungen im Formular, noch nicht gespeichert.",
+    "Ausprobieren nutzt die Einstellungen im Formular, noch nicht gespeichert.",
   "workbench.packages.test.to-settings": "Zu den Einstellungen",
   "workbench.packages.history.settings": "Einstellungen von {name} geändert",
   "workbench.packages.log.test": "An einer Beispieldatei getestet",
-  "workbench.packages.test.title": "An einer Beispieldatei testen",
+  "workbench.packages.test.title": "An einer Beispieldatei ausprobieren",
   "workbench.packages.test.lead":
     "Wähle eine Datei und sieh, was das Paket damit tun würde. In der App ändert sich nichts.",
   "workbench.packages.test.file": "Beispieldatei",
   "workbench.packages.test.types": "Dateiarten: {types}",
   "workbench.packages.test.type-wrong": "Diese Art von Datei nimmt das Paket nicht.",
-  "workbench.packages.test.start": "Testen",
+  "workbench.packages.test.start": "Ausprobieren",
   "workbench.packages.test.thrown-away":
     "Die Datei bleibt in deinem Browser und im Arbeitsspeicher des Servers und wird danach verworfen.",
   "workbench.packages.test.result": "Ergebnis",
@@ -487,7 +696,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.run.state": "Zustand",
   "workbench.packages.run.loaded": "läuft",
   "workbench.packages.run.stopped": "angehalten",
-  "workbench.packages.run.account": "Dienstkonto",
+  "workbench.packages.run.account": "Systemkonto",
   "workbench.packages.run.calls": "Aufrufe",
   "workbench.packages.run.calls-value": "{calls} Aufrufe, {failures} fehlgeschlagen",
   "workbench.packages.run.last": "Letzter Aufruf",
@@ -510,9 +719,9 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.preview.update": "Vorschau: aktualisieren",
   "workbench.packages.preview.remove": "Vorschau: entfernen",
   "workbench.packages.preview.lead_one":
-    "Ein Paket, {size}. Es ändert sich nichts, bis du bestätigst.",
+    "Ein Paket, {size}. Es ändert sich nichts, bis du auf „{action}“ drückst.",
   "workbench.packages.preview.lead_other":
-    "{count} Pakete, zusammen {size}. Es ändert sich nichts, bis du bestätigst. Ein Fehler hält die anderen nicht auf.",
+    "{count} Pakete, zusammen {size}. Es ändert sich nichts, bis du auf „{action}“ drückst. Ein Fehler hält die anderen nicht auf.",
   "workbench.packages.preview.remove-lead":
     "Was geht und was bleibt. Daten, die mit einem Paket entstanden sind, bleiben, wenn du nichts anderes wählst.",
   "workbench.packages.preview.from-to": "{from} → {to}",
@@ -526,10 +735,27 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.preview.keep-data": "Damit entstandene Daten behalten",
   "workbench.packages.preview.language-missing":
     "Seine Rundgänge und Tipps bringen kein {languages} mit: Wer das gewählt hat, sieht sie auf Englisch.",
-  "workbench.packages.preview.confirm": "Bitte bestätigen",
-  "workbench.packages.confirm.origin": "Ich vertraue der Herkunft: {ids}",
-  "workbench.packages.confirm.rights": "Sein Code darf, was oben steht: {ids}",
-  "workbench.packages.confirm.publisher": "Der genannte Herausgeber stimmt: {ids}",
+  "workbench.packages.preview.confirm": "Bitte erst bestätigen",
+  "workbench.packages.preview.blocked": "Das geht gerade nicht. Woran es liegt:",
+  "workbench.packages.confirm.origin": "Ich vertraue der Quelle von {ids}",
+  "workbench.packages.confirm.origin-why":
+    "Das Projekt hat es nicht geprüft (siehe „Herkunft“). Installiere nur, was du aus einer Quelle hast, der du vertraust.",
+  "workbench.packages.confirm.publisher": "Der Herausgeber von {ids} stimmt",
+  "workbench.packages.confirm.publisher-why":
+    "Die installierte Version nannte keinen Herausgeber, diese schon. Ab jetzt kommen Updates nur noch von diesem Herausgeber.",
+  "workbench.packages.preview.may": "Was das Paket darf",
+  "workbench.packages.preview.may-local":
+    "Es läuft abgeschottet auf diesem Server und kommt nicht ins Netzwerk. Es darf nur, was hier steht.",
+  "workbench.packages.preview.may-network":
+    "Es läuft abgeschottet auf diesem Server und erreicht nur die Adressen, die hier stehen. Es darf nur, was hier steht.",
+  "workbench.packages.preview.may-read": "KI-Assistenten können damit nachsehen: {names}",
+  "workbench.packages.preview.may-write":
+    "KI-Assistenten können damit etwas ändern, nur nach Rückfrage und nur so weit, wie die Berechtigungen der Person reichen: {name}",
+  "workbench.packages.preview.may-changes": "ändert etwas",
+  "workbench.packages.preview.may-address":
+    "Verbindet sich mit der Adresse, die du in der Einstellung „{name}“ einträgst",
+  "workbench.packages.preview.may-internet": "Verbindet sich über das Internet mit {address}",
+  "workbench.packages.preview.may-actions": "Bietet Aktionen an, die du selbst startest",
   "workbench.packages.running": "Arbeite …",
   "workbench.packages.done": "Fertig",
   "workbench.packages.done-lead": "{ok} erledigt, {failed} fehlgeschlagen, {skipped} übersprungen.",

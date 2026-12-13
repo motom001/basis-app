@@ -72,6 +72,8 @@ export class McpTools {
   private readonly byName = new Map<string, McpTool>();
   private readonly byMcpName = new Map<string, McpTool>();
   private instanceGroups = new Set<string>();
+  private readonly listeners = new Set<() => void>();
+  private changeQueued = false;
 
   constructor(
     private readonly rights: Rights,
@@ -106,6 +108,31 @@ export class McpTools {
     this.byName.set(tool.name, tool as unknown as McpTool);
     this.byMcpName.set(mcpName, tool as unknown as McpTool);
     this.syncInstanceGroups();
+    this.changed();
+  }
+
+  /**
+   * Calls `listener` once after tools were added, replaced or removed (#283): many changes in one turn of the
+   * event loop, such as a package loading its tools, give one call. Returns the function that stops it.
+   */
+  onChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private changed(): void {
+    if (this.changeQueued || this.listeners.size === 0) return;
+    this.changeQueued = true;
+    setTimeout(() => {
+      this.changeQueued = false;
+      for (const listener of Array.from(this.listeners)) {
+        try {
+          listener();
+        } catch {
+          // A failing listener does not stop the others.
+        }
+      }
+    }, 0);
   }
 
   /**
@@ -132,6 +159,7 @@ export class McpTools {
     this.byMcpName.delete(mcpNameOf(tool));
     for (const n of rightsNamesOf(tool)) this.rights.unregister(n);
     this.syncInstanceGroups();
+    this.changed();
   }
 
   list(): McpTool[] {

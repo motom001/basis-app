@@ -4,6 +4,9 @@
   "description": "The Workbench of Ablago, DomusVox, laserlog and CustosHome: frame, areas, counts and search in the browser, rights per area on the server",
   "license": "Apache-2.0",
   "type": "module",
+  "bin": {
+    "basis-components": "./dist/versions/components-cli.js"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/motom001/basis-app.git",
@@ -29,6 +32,7 @@
     "./workbench.css": "./src/web/workbench.css",
     "./health.css": "./src/health/health.css",
     "./services.css": "./src/services/services.css",
+    "./ai-assistants.css": "./src/ai-assistants/ai-assistants.css",
     "./versions.css": "./src/versions/versions.css",
     "./errors.css": "./src/errors/errors.css",
     "./users.css": "./src/users/users.css",

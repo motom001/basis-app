@@ -10,11 +10,12 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { arch, platform } from "node:os";
-import type { Logger } from "../ports.js";
+import type { CountSource, Logger } from "../ports.js";
 import { SILENT } from "../ports.js";
 import { rule, type RouteRule } from "../server/routes.js";
-import { checkForUpdates, fetchJson, type FetchJson } from "./check.js";
+import { checkForUpdates, fetchJson, type FetchJson, type LatestVersion } from "./check.js";
 import {
+  compareVersions,
   componentsToCsv,
   summarise,
   type BuildInfo,
@@ -38,6 +39,8 @@ export interface VersionsServerOptions {
   } | null>;
   readonly runtime?: () => RuntimeInfo;
   readonly fetchJson?: FetchJson;
+  /** Where the app's newest version comes from instead of GitHub releases, e.g. `registryLatestVersion`. */
+  readonly latestVersion?: LatestVersion;
   readonly area?: string;
   readonly api?: string;
   readonly logger?: Logger;
@@ -100,6 +103,20 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
+/**
+ * For the navigation: a dot beside "Versions" while a newer version than `version` is out (e.g.
+ * on the image's channel). Use the same `latestVersion` as the overview, so both say the same.
+ */
+export function newerVersionCounter(
+  version: string,
+  latestVersion: () => Promise<string | null>,
+): CountSource {
+  return async () => {
+    const latest = await latestVersion();
+    return { hint: latest !== null && compareVersions(latest, version) > 0 };
+  };
+}
+
 export function createVersionsServer(options: VersionsServerOptions): VersionsServer {
   const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");
   const area = options.area ?? "versions";
@@ -148,6 +165,8 @@ export function createVersionsServer(options: VersionsServerOptions): VersionsSe
           options.build,
           runtime(),
           options.libraries ?? {},
+          new Date(),
+          options.latestVersion,
         );
         logger.info("Checked for newer versions", {
           newer: result

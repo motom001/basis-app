@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PackageError } from "../errors.js";
 import { buildBundle } from "../registry/bundle-build.js";
 import { admin, archive, enc, OFFICIAL, setup } from "./test-fixtures.js";
-import { settingsKey } from "./manager.js";
+import { instancesKey, settingsKey } from "./manager.js";
 
 describe("installing from the catalogue", () => {
   it("plans a package with the dependency that comes along, then installs both", async () => {
@@ -74,6 +74,18 @@ describe("installing from the catalogue", () => {
       from: "1.0.0",
       to: "1.1.0",
     });
+  });
+
+  it("answers in the language of the person asking (#261)", async () => {
+    const s = setup({ ownTexts: true });
+    s.publish([{ id: "herbs", version: "1.0.0" }]);
+    const plan = (language: string) =>
+      s.manager.speaking(language, () => s.manager.planInstall([{ id: "nothing" }], admin));
+    expect((await plan("de-DE")).problems).toEqual(["nothing steht nicht im Katalog."]);
+    expect((await plan("en")).problems).toEqual(["nothing is not in the catalogue."]);
+    expect((await s.manager.planInstall([{ id: "nothing" }], admin)).problems).toEqual([
+      "nothing is not in the catalogue.",
+    ]);
   });
 
   it("refuses an archive that differs from the catalogue, an app too old, and a missing package", async () => {
@@ -460,6 +472,150 @@ describe("certificate pins of service addresses (#193)", () => {
   });
 });
 
+describe("trusted certificates (#277)", () => {
+  const code = [
+    "code:",
+    "  module: code/package.wasm",
+    "  actions: true",
+    "  rights: [devices.read]",
+    "  instances: many",
+    "  addresses: [address]",
+    "  settings:",
+    "    - { key: address, name: Address, type: address }",
+  ].join("\n");
+  const WILD = Array.from({ length: 32 }, (_, i) => (i + 16).toString(16).padStart(2, "0"))
+    .join(":")
+    .toUpperCase();
+  const DEVICE = WILD.replace(/^10/, "EE");
+  const cert = (fingerprint: string, names: string[]) => ({
+    fingerprint,
+    subject: `CN=${names[0]}`,
+    issuer: "CN=Home CA",
+    names,
+    validFrom: "2026-01-01T00:00:00.000Z",
+    validTo: "2027-01-01T00:00:00.000Z",
+    selfSigned: false,
+    trusted: false,
+  });
+
+  async function installed() {
+    const loads: { id: string; trusted?: unknown }[][] = [];
+    const s = setup({
+      runner: {
+        load: async (list: { id: string; trusted?: unknown }[]) => {
+          loads.push(list);
+        },
+        useSettings: () => {},
+      } as never,
+      // Every name under home.example shows the wildcard certificate; the IP address its own one.
+      probe: async (url) =>
+        new URL(url).hostname.endsWith("home.example")
+          ? cert(WILD, ["*.home.example", "home.example"])
+          : cert(DEVICE, ["printer"]),
+    });
+    s.publish([{ id: "proxy", version: "1.0.0", code }]);
+    const plan = await s.manager.planInstall([{ id: "proxy" }], admin);
+    await s.manager.run(plan.id, { rights: true }, admin);
+    await s.manager.saveSettings("proxy", { address: "https://nas.home.example:5001" }, admin);
+    await s.manager.addInstance("proxy", "Media", admin);
+    await s.manager.saveSettings(
+      "proxy",
+      { address: "https://media.home.example" },
+      admin,
+      "media",
+    );
+    await s.manager.addInstance("proxy", "Printer", admin);
+    await s.manager.saveSettings("proxy", { address: "https://192.0.2.30" }, admin, "printer");
+    return { s, loads };
+  }
+
+  it("trusts a certificate once for every address it names", async () => {
+    const { s, loads } = await installed();
+    expect(await s.manager.certificate("proxy", "address", "media")).toMatchObject({
+      listed: false,
+      covers: true,
+      matches: false,
+    });
+    await s.manager.pinCertificate("proxy", "address", WILD, admin);
+    expect(loads.at(-1)?.[0]?.trusted).toEqual([
+      { fingerprint: WILD, names: ["*.home.example", "home.example"] },
+    ]);
+    // The second connection under the same domain asks nothing.
+    expect(await s.manager.certificate("proxy", "address", "media")).toMatchObject({
+      fingerprint: WILD,
+      pinned: null,
+      listed: true,
+      covers: true,
+      matches: true,
+    });
+    // The device at an IP address has its own certificate: still a question there.
+    expect(await s.manager.certificate("proxy", "address", "printer")).toMatchObject({
+      listed: false,
+      matches: false,
+    });
+
+    const list = await s.manager.trustedCertificates();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      fingerprint: WILD,
+      listed: true,
+      names: ["*.home.example", "home.example"],
+      issuer: "CN=Home CA",
+      by: admin.name,
+    });
+    expect(list[0]!.usedBy.map((u) => [u.instance, u.address, u.pinned])).toEqual([
+      ["default", "https://nas.home.example:5001", true],
+      ["media", "https://media.home.example", false],
+    ]);
+  });
+
+  it("stops trusting a certificate in the list and at every address", async () => {
+    const { s, loads } = await installed();
+    await s.manager.pinCertificate("proxy", "address", WILD, admin);
+    await s.manager.pinCertificate("proxy", "address", DEVICE, admin, "printer");
+    expect((await s.manager.trustedCertificates()).map((c) => c.fingerprint).sort()).toEqual(
+      [WILD, DEVICE].sort(),
+    );
+    await expect(s.manager.untrustCertificate("nope", admin)).rejects.toMatchObject({
+      status: 422,
+    });
+    await expect(s.manager.untrustCertificate("ab".repeat(32), admin)).rejects.toMatchObject({
+      status: 404,
+    });
+
+    const left = await s.manager.untrustCertificate(WILD.replace(/:/g, "").toLowerCase(), admin);
+    expect(left.map((c) => c.fingerprint)).toEqual([DEVICE]);
+    expect((await s.manager.settings("proxy")).pins).toEqual({});
+    expect((await s.manager.settings("proxy", "printer")).pins).toEqual({ address: DEVICE });
+    expect(loads.at(-1)?.[0]?.trusted).toEqual([{ fingerprint: DEVICE, names: ["printer"] }]);
+    expect(await s.manager.certificate("proxy", "address", "media")).toMatchObject({
+      listed: false,
+      matches: false,
+    });
+    expect(s.logger.lines.some((e) => e.message === "Certificate no longer trusted")).toBe(true);
+  });
+
+  it("lists a pin of the time before the list, and takes it in once its address is checked", async () => {
+    const { s } = await installed();
+    const key = settingsKey("proxy");
+    const stored = (await s.store.get<Record<string, unknown>>(key))!;
+    await s.store.set(key, { ...stored, pins: { address: WILD } });
+    expect(await s.manager.trustedCertificates()).toEqual([
+      {
+        fingerprint: WILD,
+        listed: false,
+        usedBy: [expect.objectContaining({ instance: "default", pinned: true })],
+      },
+    ]);
+    expect(await s.manager.certificate("proxy", "address")).toMatchObject({ matches: true });
+    expect(await s.manager.certificate("proxy", "address", "media")).toMatchObject({
+      listed: true,
+      matches: true,
+    });
+    expect((await s.manager.trustedCertificates())[0]).toMatchObject({ listed: true });
+  });
+});
+
 describe("removing", () => {
   it("shows what goes and stays, refuses while another package needs it, and keeps data unless told", async () => {
     const s = setup();
@@ -493,5 +649,117 @@ describe("removing", () => {
     const p = await s.manager.planRemove(["nothing"], admin);
     expect(p.problems).toEqual(["nothing is not installed."]);
     await expect(s.manager.run("no-such-plan", {}, admin)).rejects.toBeInstanceOf(PackageError);
+  });
+});
+
+describe("instances (ADR 0004)", () => {
+  const code = (many: boolean) =>
+    [
+      "code:",
+      "  module: code/package.wasm",
+      "  actions: true",
+      "  rights: [devices.read]",
+      ...(many ? ["  instances: many"] : []),
+      "  addresses: [address]",
+      "  settings:",
+      "    - { key: address, name: Address, type: address, required: true }",
+      "    - { key: password, name: Password, type: secret }",
+    ].join("\n");
+  const secrets = {
+    seal: (plain: string) => `sealed:${Buffer.from(plain).toString("base64")}`,
+    unseal: (sealed: string) => Buffer.from(sealed.slice(7), "base64").toString(),
+  };
+  async function installed(many = true) {
+    const loads: { id: string; instances?: unknown }[][] = [];
+    const s = Object.assign(
+      setup({
+        secrets,
+        runner: {
+          load: async (list: { id: string; instances?: unknown }[]) => {
+            loads.push(list);
+          },
+          useSettings: () => {},
+        } as never,
+      }),
+      { loads },
+    );
+    s.publish([{ id: "wallbox", version: "1.0.0", code: code(many) }]);
+    const plan = await s.manager.planInstall([{ id: "wallbox" }], admin);
+    await s.manager.run(plan.id, { rights: true }, admin);
+    return s;
+  }
+
+  it("starts with the default instance whose settings keep the key of before", async () => {
+    const s = await installed();
+    expect((await s.manager.instances("wallbox")).map((i) => i.id)).toEqual(["default"]);
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
+    expect(await s.store.get(settingsKey("wallbox"))).toMatchObject({
+      values: { address: "http://192.0.2.21" },
+    });
+    expect(await s.store.get(instancesKey("wallbox"))).toBeUndefined();
+  });
+
+  it("adds instances with a fixed short name and their own sealed settings", async () => {
+    const s = await installed();
+    const garage = await s.manager.addInstance("wallbox", " Garage ", admin);
+    expect(garage).toMatchObject({ id: "garage", name: "Garage" });
+    expect((await s.manager.addInstance("wallbox", "Garage", admin)).id).toBe("garage_2");
+    expect((await s.manager.addInstance("wallbox", "Einfahrt Süd", admin)).id).toBe("einfahrt_sud");
+    await s.manager.saveSettings(
+      "wallbox",
+      { address: "http://192.0.2.22", password: "demo-pass-1" },
+      admin,
+      "garage",
+    );
+    expect(await s.manager.settingValues("wallbox", "garage")).toEqual({
+      address: "http://192.0.2.22",
+      password: "demo-pass-1",
+    });
+    expect(await s.manager.settingValues("wallbox")).toEqual({});
+    expect(JSON.stringify(await s.store.get(settingsKey("wallbox", "garage")))).not.toContain(
+      "demo-pass-1",
+    );
+    const renamed = await s.manager.renameInstance("wallbox", "garage", "Garage Nord", admin);
+    expect(renamed).toMatchObject({ id: "garage", name: "Garage Nord" });
+    expect((await s.manager.history("wallbox"))[0]).toMatchObject({
+      action: "instance",
+      instance: "garage",
+      step: "renamed",
+    });
+  });
+
+  it("removes an instance with its settings, but never the last one", async () => {
+    const s = await installed();
+    await s.manager.addInstance("wallbox", "Garage", admin);
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.22" }, admin, "garage");
+    const rest = await s.manager.removeInstance("wallbox", "garage", admin);
+    expect(rest.map((i) => i.id)).toEqual(["default"]);
+    expect(await s.store.get(settingsKey("wallbox", "garage"))).toBeUndefined();
+    await expect(s.manager.settings("wallbox", "garage")).rejects.toMatchObject({ status: 404 });
+    await expect(s.manager.removeInstance("wallbox", "default", admin)).rejects.toMatchObject({
+      status: 409,
+    });
+  });
+
+  it("refuses a second instance of a package that allows one, and an empty name", async () => {
+    const one = await installed(false);
+    await expect(one.manager.addInstance("wallbox", "Garage", admin)).rejects.toMatchObject({
+      status: 409,
+    });
+    const many = await installed();
+    await expect(many.manager.addInstance("wallbox", "  ", admin)).rejects.toMatchObject({
+      status: 422,
+    });
+  });
+
+  it("hands each instance with its own confirmed address to the runner", async () => {
+    const s = await installed();
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
+    await s.manager.addInstance("wallbox", "Garage", admin);
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.22" }, admin, "garage");
+    expect(s.loads.at(-1)?.find((p) => p.id === "wallbox")?.instances).toEqual([
+      { id: "default", name: "wallbox", confirmed: ["http://192.0.2.21"] },
+      { id: "garage", name: "Garage", confirmed: ["http://192.0.2.22"] },
+    ]);
   });
 });

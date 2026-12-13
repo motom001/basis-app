@@ -18,7 +18,7 @@ Alle Namen und Daten hier sind ausgedacht.
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `@basis-app/ui`        | Gestaltungswerte, Bausteine, die dreispaltige Ansicht, die Verbindungsleiste                                      | [README](../../packages/ui/README.md)                                |
 | `@basis-app/workbench` | Der Verwaltungsbereich: Bereiche, Übersicht, Anpassen, Designs, Region, Sprachen, Protokoll, Versionen, Rundgänge | [README](../../packages/workbench/README.md)                         |
-| `@basis-app/server`    | Konten, Anmeldung, OAuth für KI-Konnektoren, Rechte, Prüfprotokoll, Sicherung, Wartung                            | [Anleitung](server.de.md), [README](../../packages/server/README.md) |
+| `@basis-app/server`    | Konten, Anmeldung, OAuth für KI-Konnektoren, Berechtigungen, Prüfprotokoll, Sicherung, Wartung                    | [Anleitung](server.de.md), [README](../../packages/server/README.md) |
 | `@basis-app/packages`  | Pakete aus signierten Katalogen, der WebAssembly-Läufer, Werkzeuge für Kataloge                                   | [README](../../packages/packages/README.md)                          |
 
 ## 1. Installieren
@@ -96,7 +96,7 @@ Schreib einen Test, dass beide Sprachen dieselben Schlüssel haben. Vorführung:
 
 ## 3. Die Serverseite
 
-Der Server der Werkbank beantwortet seine eigenen Routen und bewacht deine. Die Reihenfolge ist immer dieselbe: die Routen der Werkbank, die Prüfung der Rechte, dann deine Routen und die Standardteile.
+Der Server der Werkbank beantwortet seine eigenen Routen und bewacht deine. Die Reihenfolge ist immer dieselbe: die Routen der Werkbank, die Prüfung der Berechtigungen, dann deine Routen und die Standardteile.
 
 ```ts
 import {
@@ -133,6 +133,8 @@ export async function handle(request: Request): Promise<Response> {
 }
 ```
 
+Ein Zähler gibt die Zahl neben seinem Bereich in der Navigation (eine Zahl oder eine Liste: grau). Er kann auch `{ todo: n }` liefern für noch Offenes (fett, bei 0 ausgeblendet) oder `{ hint: true }` für etwas Neues ohne Zahl (ein Punkt, z. B. `newerVersionCounter(version, latestVersion)` neben „Versionen“). Die Übersicht bekommt einen eigenen Zähler mit `overviewCount: { counter, area }` in `createAreaList`; `area` ist das Recht, das man braucht, um ihn zu sehen.
+
 - **Rights** entscheiden, welche Bereiche jemand sieht und öffnen darf; eine Route ohne Regel ist nur für Voll-Admins offen. In deinen Tests muss `unboundRoutes(workbench.rules, routes)` leer sein.
 - **Store** hält Einstellungen, Kenntnisnahmen, Designs, die Region, eigene Rundgänge und Tipps. Für Tests reicht `memoryStore()`.
 - **Dein eigener Teil** hat dieselbe Form: `Request` rein, `Response` raus, Daten über einen Port, jede Änderung ins Protokoll. Vorführung: [`rooms.ts`](../../examples/showcase/src/browser/rooms.ts), zusammengesetzt in [`server.ts`](../../examples/showcase/src/browser/server.ts).
@@ -153,7 +155,7 @@ import {
 } from "@basis-app/workbench";
 
 function Admin() {
-  const frame = useFrame(fetchFrame()); // Rechte und Zähler in einer Anfrage
+  const frame = useFrame(fetchFrame()); // Berechtigungen und Zähler in einer Anfrage
   const overview = useOverview(overviewApi());
   const location = parseLocation(areas, window.location.pathname, window.location.search);
   return (
@@ -187,6 +189,7 @@ Nimm die Bausteine statt eigenem Markup, dann sehen deine Seiten in jedem Design
 - `PageHead` (Überzeile, Titel, „?“ ins Handbuch, Einleitung), `ColumnHead`, `SectionTitle`
 - `EntryList` und `ListEntry` für die mittlere Spalte, `Tag` und `Count` neben Einträgen
 - `Notice` (gut, Info, Warnung, schlecht), `Facts`, `Disclosure`, `Card`, `Button` mit `busy`
+- `Markdown` für Texte, die ein Paket oder die App mitbringt (README, CHANGELOG, Hilfe): Überschriften, Listen, Tabellen, Code und Links, nie HTML; Links nur zu http, https und mailto, Bilder werden nicht geladen
 - Formulare enden mit `SaveBar` und `useDraft`: Sie zeigt, was sich geändert hat, fragt, bevor etwas verloren geht, und Esc verwirft
 
 Nach dem Anlegen oder Entfernen rufst du `useWorkbench().reloadCounts()` auf, damit der Zähler in der Navigation folgt. Stellen, auf die ein Rundgang zeigen darf, markierst du mit `{...anchor("rooms.list")}`.
@@ -251,7 +254,7 @@ Startseite und Serverseite: [Startseite, Verbindungsleiste und Hinweis auf eine 
 
 ## 8. Konten und Anmeldung
 
-Wenn sich Leute anmelden, bringt `@basis-app/server` Konten, den zweiten Faktor, Passkeys, Sitzungen, OAuth 2.1 für KI-Konnektoren, Rechte je Werkzeug und die Bestätigung vor einer Änderung. Seine Kontoseiten passen in die Werkbank (`MyAccount`). Schritt für Schritt: [`@basis-app/server` in deine App einbauen](server.de.md); eine laufende App mit Docker-Image: [Demo-Vorratskammer](../../examples/demo/README.de.md).
+Wenn sich Leute anmelden, bringt `@basis-app/server` Konten, den zweiten Faktor, Passkeys, Sitzungen, OAuth 2.1 für KI-Konnektoren, Berechtigungen je Werkzeug und die Bestätigung vor einer Änderung. Seine Kontoseiten passen in die Werkbank (`MyAccount`). Schritt für Schritt: [`@basis-app/server` in deine App einbauen](server.de.md); eine laufende App mit Docker-Image: [Demo-Vorratskammer](../../examples/demo/README.de.md).
 
 Eine App, die alles im Browser hält, wie die Vorführung, braucht nichts davon: Gib einen `Rights`-Port mit, der die Person zum Voll-Admin macht.
 

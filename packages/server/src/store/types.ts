@@ -199,6 +199,7 @@ export interface PendingRepo {
 /** Small settings of the package (for example which roles must use a second factor), as JSON values. */
 export interface SettingsRepo {
   get<T>(key: string): Promise<T | null>;
+  /** `undefined` or `null` removes the setting, so `get` gives `null` again. */
   set(key: string, value: unknown): Promise<void>;
 }
 

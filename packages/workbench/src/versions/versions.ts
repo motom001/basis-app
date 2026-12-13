@@ -16,6 +16,8 @@ export interface BuildInfo {
   readonly digests?: Readonly<Record<string, string>>;
   /** "owner/name" on GitHub, for the update check and the release notes. */
   readonly repository?: string;
+  /** The image without tag, e.g. "ghcr.io/owner/name", shown as the source of the update check. */
+  readonly image?: string;
 }
 
 export interface RuntimeInfo {

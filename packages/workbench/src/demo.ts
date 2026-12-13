@@ -35,6 +35,7 @@ export {
 } from "./packages/demo.js";
 export { DEMO_DETAILS, DEMO_REPORTS, DEMO_MY_REPORTS, DEMO_NAMES } from "./report/demo.js";
 export { DEMO_SERVICES } from "./services/demo.js";
+export { demoAiAssistants } from "./ai-assistants/demo.js";
 export { DEMO_PAGE_TIMING, demoMeasurement } from "./timing/demo.js";
 export {
   DEMO_COMPONENTS_BEFORE,
