@@ -407,3 +407,25 @@ docker exec pantry cat /data/RESCUE
 4. People see and disconnect their apps at `/account/apps`.
 
 Step by step with the demo: [`examples/demo/README.md`](../../examples/demo/README.md).
+
+## 11. Container start
+
+Run the app as the user that may write its data folder, never as root (#238). The image starts as root (no `USER`), and the start file calls `startAsDataOwner` before it imports the app:
+
+```ts
+import { startAsDataOwner } from "@basis-app/server";
+
+startAsDataOwner({
+  app: "CustosHome",
+  dir: process.env.CUSTOSHOME_DATA_DIR ?? "/data",
+  sockets: [process.env.CUSTOSHOME_DOCKER_SOCKET ?? "/var/run/docker.sock"],
+});
+await import("./main.ts");
+```
+
+- A data folder of a normal user (a NAS user, for example) is used as that user; nothing is changed.
+- A folder of root, by user or by group, or a missing one is created, and what belongs to root goes to the image's user (`node`, 1000:1000).
+- Each mounted socket in `sockets` adds its group, read from the socket; group root never.
+- Then root is dropped for good, and a write test runs. If it fails, the error names the folder, both ids and the fix (`sudo chown -R 1000:1000 …`); show it on the start page and end after a while, so the container restarts.
+
+In the compose file: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Started without root (`docker run --user`, outside a container) only the write test runs.
