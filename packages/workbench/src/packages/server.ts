@@ -148,6 +148,7 @@ const strings = (v: unknown): string[] | null =>
 function storedEntry(key: string, base64: string): StoredDataEntry {
   const raw = Buffer.from(base64, "base64");
   const text = raw.toString("utf8");
+  // oxlint-disable-next-line no-control-regex -- control characters mark a file as binary
   const readable = !text.includes("�") && !/[\u0000-\u0008\u000E-\u001F]/u.test(text);
   return {
     key,

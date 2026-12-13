@@ -256,9 +256,11 @@ function Notices({
   readonly texts: Texts;
   readonly emergencySheetHref?: string;
 }) {
-  const notices = backupNotices(answer.status, answer.storage, {
-    ...(emergencySheetHref ? { emergencySheetHref } : {}),
-  });
+  const notices = backupNotices(
+    answer.status,
+    answer.storage,
+    emergencySheetHref ? { emergencySheetHref } : {},
+  );
   if (notices.length === 0) return null;
   return (
     <div className="ba-backup__notices">

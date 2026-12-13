@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Catalogues, CREATED_KEY, SOURCES_KEY } from "./catalogues.js";
-import { PackageError } from "./errors.js";
+import type { PackageError } from "./errors.js";
 import { memoryLogger, memoryStore } from "./memory.js";
 import type { AppInfo } from "./ports.js";
 import {

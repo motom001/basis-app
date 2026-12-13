@@ -9,7 +9,8 @@ import { sqliteStore } from "../store/sqlite.js";
 import type { Account, Store } from "../store/types.js";
 import { setTestParameters } from "./password-hash.js";
 import { Sessions, shortenAddress } from "./sessions.js";
-import { PasswordSignIn, WeakPassword } from "./signin.js";
+import type { WeakPassword } from "./signin.js";
+import { PasswordSignIn } from "./signin.js";
 
 const system: Actor = { account: null, via: "system", viaId: null };
 const as = (account: Account, via: "session" | "connection" = "session"): Actor => ({

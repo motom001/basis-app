@@ -413,7 +413,7 @@ export class Passkeys implements PasskeyStep {
     return {
       admin: false,
       person: false,
-      ...((await this.settings.get<Partial<Requirement>>(SETTING)) ?? {}),
+      ...(await this.settings.get<Partial<Requirement>>(SETTING)),
     };
   }
 

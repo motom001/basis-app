@@ -157,7 +157,7 @@ describe("the log on the server", () => {
       400,
     );
     const audit = await server.handle(request("GET", "/api/workbench/log/audit"));
-    expect(((await audit?.json()) as unknown[]).length).toBe(1);
+    expect(((await audit!.json()) as unknown[]).length).toBe(1);
     expect(await server.handle(request("GET", "/api/workbench/logs"))).toBeNull();
   });
 

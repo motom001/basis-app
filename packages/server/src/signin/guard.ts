@@ -121,7 +121,7 @@ export class SignInGuard {
   async settings(): Promise<GuardSettings> {
     if (this.loadedAt && this.clock() - this.loadedAt < SETTINGS_TTL_MS) return this.settingsCache;
     const stored = await this.store.settings.get<Partial<GuardSettings>>(SETTINGS);
-    this.settingsCache = { ...GUARD_DEFAULTS, ...(stored ?? {}) };
+    this.settingsCache = { ...GUARD_DEFAULTS, ...stored };
     this.exceptionList = blockList(this.settingsCache.exceptions);
     this.loadedAt = this.clock();
     return this.settingsCache;

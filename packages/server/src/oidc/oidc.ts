@@ -220,7 +220,7 @@ export class Oidc {
     if (!this.current || this.clock() - this.loadedAt > 30_000) {
       this.current = {
         ...OIDC_DEFAULTS,
-        ...((await this.options.settings.get<Partial<OidcSettings>>(SETTINGS_KEY)) ?? {}),
+        ...(await this.options.settings.get<Partial<OidcSettings>>(SETTINGS_KEY)),
       };
       this.loadedAt = this.clock();
     }

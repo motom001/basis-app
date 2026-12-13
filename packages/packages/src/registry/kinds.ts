@@ -19,6 +19,7 @@ export interface Anchor {
 }
 
 const ANCHOR_PART = /^[a-z0-9_-]{1,60}$/i;
+// oxlint-disable-next-line no-control-regex -- control characters are exactly what this rejects
 const CONTROL = /[\x00-\x1f\x7f<>]/;
 const SENTENCE_END = /[.!?](\s|$)/g;
 const KEY = /^[a-z][a-z0-9_]{0,59}$/;

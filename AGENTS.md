@@ -58,6 +58,7 @@ All repositories of the family share the same runners. One push that starts many
 - **Shared workflows, no copies.** The apps call the reusable workflows of basis-app (`node-ci.yml`, `pr-title.yml`, `registry.yml`) instead of copying them; a CI fix is made once in basis-app (`docs/guides/ci.md`).
 - **Pull request titles follow Conventional Commits**, Dependabot too (prefix `chore` or `ci`, grouped, 7 days cooldown, at most 3 open pull requests).
 - **Audit exceptions run out.** `npm audit` fails on high advisories. One that does not apply goes into `.github/audit-exceptions.json` with a reason and an end date (`until`); when it runs out, CI fails until it is looked at again.
+- **Code is linted.** oxlint runs in `node-ci.yml` (job "Lint") with the family's `.oxlintrc.json` from basis-app, unless a repository brings its own; an exception in code names the rule and a reason (`docs/guides/ci.md`).
 - **Licences are checked.** Every package in `package-lock.json`, runtime and build, must carry a licence that fits Apache-2.0 (job "Licenses" of `node-ci.yml`); one that does not goes into `.github/license-exceptions.json` with its licence and a reason. Releases carry an SBOM (CycloneDX and SPDX) and a licence overview, images an SBOM attestation (`docs/guides/licenses.md`).
 - Every job has a `timeout-minutes`; actions are pinned to a commit.
 

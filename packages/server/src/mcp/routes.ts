@@ -136,7 +136,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
     server.setRequestHandler("tools/call", async (request) => {
       const tool = tools.byMcp(request.params.name);
       if (!tool) return textResult(say.unknown, true);
-      const given = { ...(request.params.arguments ?? {}) } as Record<string, unknown>;
+      const given = { ...request.params.arguments } as Record<string, unknown>;
       let token: string | null = null;
       if (tool.kind === "write" && "confirmation" in given) {
         token = typeof given.confirmation === "string" ? given.confirmation : null;

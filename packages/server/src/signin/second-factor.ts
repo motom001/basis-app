@@ -186,7 +186,7 @@ export class SecondFactor {
     return {
       admin: false,
       person: false,
-      ...((await this.store.settings.get<Partial<Requirement>>(SETTING)) ?? {}),
+      ...(await this.store.settings.get<Partial<Requirement>>(SETTING)),
     };
   }
 

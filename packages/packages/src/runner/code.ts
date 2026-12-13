@@ -134,7 +134,7 @@ export function readCode(
     return { code: null, problems: [{ key: "code.notObject", values: {} }] };
   const x = c as Record<string, unknown>;
   const module = typeof x.module === "string" ? x.module : "";
-  if (!/^code\/[A-Za-z0-9_.\/-]+\.wasm$/.test(module) || module.includes(".."))
+  if (!/^code\/[A-Za-z0-9_./-]+\.wasm$/.test(module) || module.includes(".."))
     problems.push({ key: "code.module", values: {} });
   else if (files.length && !files.some((f) => f.name === module))
     problems.push({ key: "code.moduleMissing", values: { module } });
