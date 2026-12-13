@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
-import { DEMO_CERTIFICATE, demoPackagesFetcher } from "./demo.js";
+import { DEMO_CERTIFICATE, DEMO_PLAN, demoPackagesFetcher } from "./demo.js";
 import { PACKAGE_PAGES } from "./packages.js";
 import { PackageList, PackagePage, usePackages } from "./PackagesPage.js";
 
@@ -173,6 +173,29 @@ describe("package pages", () => {
     await click("Check and show preview");
     expect(calls.at(-1)).toBe("POST /api/workbench/packages/plan/upload");
     expect(screen.getByRole("alert").textContent).toBe("This file is not a package.");
+  });
+
+  it("never calls an uploaded file official when its checksum is in no catalogue (#218)", async () => {
+    const calls: string[] = [];
+    const demo = demoPackagesFetcher(calls);
+    const item = DEMO_PLAN.items[0]!;
+    const unlisted = {
+      ...DEMO_PLAN,
+      items: [{ ...item, check: { kind: "file", official: false, confirm: true } }],
+    };
+    const fetcher: typeof fetch = async (input, init) =>
+      String(input).endsWith("/plan/upload")
+        ? new Response(JSON.stringify(unlisted), {
+            headers: { "content-type": "application/json" },
+          })
+        : demo(input, init);
+    render(<Area texts={createTexts("en")} id={PACKAGE_PAGES.upload} fetcher={fetcher} />);
+    fireEvent.change(await screen.findByLabelText("Package or bundle file (.zip)"), {
+      target: { files: [new File([new Uint8Array([1, 2])], "plants.zip")] },
+    });
+    await click("Check and show preview");
+    expect(screen.getByText("uploaded file, in no catalogue")).toBeTruthy();
+    expect(screen.queryByText("checksum in the official catalogue")).toBeNull();
   });
 
   it("tries a package on a sample file in the Test tab, only when it offers one", async () => {
