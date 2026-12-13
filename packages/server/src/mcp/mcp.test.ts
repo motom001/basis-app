@@ -105,7 +105,7 @@ describe("mcpRoutes", () => {
       account,
       scopes,
       actor: { account, via: "connection", viaId: "g1" },
-      grant: {} as OAuthAccess["grant"],
+      grant: { id: "g1" } as OAuthAccess["grant"],
       client: {} as OAuthAccess["client"],
     };
     const client = new Client({ name: "test", version: "0.0.0" });
@@ -154,6 +154,16 @@ describe("mcpRoutes", () => {
     expect(r.isError).toBe(true);
     expect(text(r)).toContain("Not allowed");
     expect(shelf).toEqual([]);
+    await client.close();
+  });
+
+  it("follows the rights of the connected app (#197)", async () => {
+    await rights.setMany({ account: ada, via: "session", viaId: "s1" }, [
+      { column: { kind: "connection", id: "g1" }, row: "shelf", level: "none" },
+      { column: { kind: "connection", id: "g1" }, row: "shelf.list", level: "read" },
+    ]);
+    const client = await as(lea);
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["shelf_list"]);
     await client.close();
   });
 

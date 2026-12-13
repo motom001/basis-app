@@ -295,7 +295,17 @@ export {
   type RightsOptions,
   type Through,
   type ToolInfo,
+  type GroupInfo,
+  type RightsColumn,
+  type RightsMatrix,
+  type MatrixRow,
+  type MatrixCell,
+  columnKey,
+  columnOf,
+  lookUp as lookUpLevel,
+  rowPath,
 } from "./rights/rights.js";
+export { rightsRoutes, type RightsRoutesOptions, type MatrixColumn } from "./rights/routes.js";
 export { CONFIRM_MS, Confirmations, type GuardedResult } from "./rights/confirm.js";
 export {
   RESCUE_HEADER,

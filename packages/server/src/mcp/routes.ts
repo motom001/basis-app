@@ -97,7 +97,8 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
     const server = new Server(options.server, { capabilities: { tools: { listChanged: false } } });
     const lang = langOf(access);
     const say = SAY[lang];
-    const through = { scopes: access.scopes };
+    // The connection's own levels count too (#197): the rights matrix per connected app.
+    const through = { scopes: access.scopes, connection: access.grant.id };
     const context: McpToolContext = { actor: access.actor, scopes: access.scopes };
 
     server.setRequestHandler(ListToolsRequestSchema, async () => {
