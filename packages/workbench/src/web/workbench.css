@@ -194,6 +194,18 @@
   font-weight: 600;
 }
 
+.ba-wb-card__value[data-tone="good"] {
+  color: var(--ba-good);
+}
+
+.ba-wb-card__value[data-tone="warn"] {
+  color: var(--ba-warn);
+}
+
+.ba-wb-card__value[data-tone="bad"] {
+  color: var(--ba-bad);
+}
+
 .ba-wb-card__sub {
   color: var(--ba-muted);
   font-size: 0.85em;

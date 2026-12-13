@@ -31,6 +31,7 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   // Hidden at the showcase's level "household", to show "… areas hidden" in the navigation.
   { ...LANGUAGES_AREA, from: "business" },
   { ...DESIGNS_AREA, from: "business" },
+  { path: "backup", group: "data", help: "backup" },
   { path: "log", group: "maintenance", middle: true, onTheGo: 3 },
   { path: "errors", group: "maintenance", middle: true, counter: "errors" },
   { path: "versions", group: "maintenance" },
@@ -42,6 +43,6 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
 export const showcaseAreas = (base: string) =>
   createAreaList({
     base: `${base}workbench`,
-    groups: ["home", "build", "accounts", "settings", "maintenance"],
+    groups: ["home", "build", "accounts", "data", "settings", "maintenance"],
     areas: SHOWCASE_AREAS,
   });
