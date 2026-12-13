@@ -603,3 +603,36 @@ export {
   MIN_RETENTION_DAYS as LOG_MIN_RETENTION_DAYS,
 } from "./log/retention.js";
 export { SIGN_IN_HEADER, SIGN_IN_PATH, signInHeaders, signInRedirect } from "./http/sign-in.js";
+// backup-offsite (#201)
+export {
+  Offsite,
+  OFFSITE_DEFAULT,
+  OFFSITE_KEYS,
+  RETRY_MINUTES as OFFSITE_RETRY_MINUTES,
+  type FetchRun as OffsiteFetchRun,
+  type OffsiteConfig,
+  type OffsiteConfigView,
+  type OffsiteOptions,
+  type RemoteBackup as OffsiteRemoteBackup,
+} from "./backup/offsite/offsite.js";
+export {
+  OffsiteError,
+  cleanSlim as cleanOffsiteSlim,
+  type CopyState as OffsiteCopyState,
+  type CopyStatus as OffsiteCopyStatus,
+  type OffsiteMessage,
+  type OffsiteNotice,
+  type OffsiteTarget,
+  type RemoteFile as OffsiteRemoteFile,
+  type Secrets as OffsiteSecrets,
+  type SlimMetadata as OffsiteSlimMetadata,
+} from "./backup/offsite/ports.js";
+export {
+  WebdavTarget,
+  parseMultistatus,
+  webdavFolderUrl,
+  type WebdavConfig,
+  type WebdavOptions,
+} from "./backup/offsite/webdav.js";
+export { offsiteRoutes, type OffsiteRoutesOptions } from "./backup/offsite/routes.js";
+export { texts as offsiteTexts, text as offsiteText } from "./backup/offsite/texts.js";

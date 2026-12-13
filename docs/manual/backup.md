@@ -45,7 +45,7 @@ Every download, check, deletion and change is recorded in the app's log (who, wh
 - It can only be switched on once the **emergency sheet** has been downloaded – a backup can only be opened with the key on it.
 - If the app was off at the set time, it backs up as soon as it runs again – but only on the same day. There is never more than one automatic backup per day. If there was already a backup in the last 60 minutes, catching up is skipped.
 - **Retention:** of the automatic backups, the newest per day, per ISO week and per month remains, as many as set; older ones are removed after every automatic backup. Backups made by hand stay until someone deletes them.
-- **Keep only the newest locally:** only possible with an off-site copy whose last copy succeeded (a later step); otherwise the normal retention applies.
+- **Keep only the newest locally:** only possible with an off-site copy whose last copy succeeded ([Off-site backup](backup-offsite.md)); otherwise the normal retention applies.
 - **Minimum storage space** (default 1 GB): if less is free in the backup folder, no backup begins.
 - In active **maintenance mode** the schedule and the test restore pause.
 
@@ -90,4 +90,4 @@ Restoring needs **no internet access**. Keep in a safe place: the backup file (`
 
 ## Not provided for
 
-Getting single files back from a backup directly isn't possible; restore it on a second, temporary installation instead. Copying backups off site through a package (WebDAV target) comes later.
+Getting single files back from a backup directly isn't possible; restore it on a second, temporary installation instead. Copying backups off site over WebDAV: see [Off-site backup](backup-offsite.md).
