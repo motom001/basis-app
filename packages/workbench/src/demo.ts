@@ -43,3 +43,4 @@ export {
   DEMO_CHECK,
 } from "./versions/demo.js";
 export { DEMO_RIGHTS } from "./rights/demo.js";
+export { demoUsersHandler } from "./users/demo.js";

@@ -43,6 +43,8 @@ export interface LayoutOptions {
   wide?: boolean;
   /** Link the app's brand colours (`/_basis/brand.css`). */
   brand?: boolean;
+  /** The path the pages are served under (#160), e.g. `/auth`. */
+  base?: string;
 }
 
 /** An app's own colours on the server's pages (#28): the accent of buttons and links, as `#rgb` or `#rrggbb`. */
@@ -74,6 +76,7 @@ export function layout(
   body: Safe,
   options: LayoutOptions = {},
 ): string {
+  const assets = `${options.base ?? ""}${ASSETS}`;
   return `<!DOCTYPE html>${
     html`<html lang="${locale}">
       <head>
@@ -81,10 +84,10 @@ export function layout(
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="referrer" content="same-origin" />
         <title>${title} · ${site}</title>
-        <link rel="stylesheet" href="${ASSETS}/ui/tokens.css" />
-        <link rel="stylesheet" href="${ASSETS}/ui/parts.css" />
-        <link rel="stylesheet" href="${ASSETS}/pages.css" />
-        ${options.brand ? html`<link rel="stylesheet" href="${ASSETS}/brand.css" />` : ""}
+        <link rel="stylesheet" href="${assets}/ui/tokens.css" />
+        <link rel="stylesheet" href="${assets}/ui/parts.css" />
+        <link rel="stylesheet" href="${assets}/pages.css" />
+        ${options.brand ? html`<link rel="stylesheet" href="${assets}/brand.css" />` : ""}
       </head>
       <body class="bas-page">
         <main class="bas-box${options.wide ? " bas-box--wide" : ""}">

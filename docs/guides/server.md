@@ -178,6 +178,8 @@ In every variant a password manager still finds a user name (with `none` a hidde
 - For the app's own HTML pages, answer a request without a session with `signInRedirect(request)`: a 303 to `/signin?next=…`.
 - `POST /signout` ends the session (and at the provider, when set up) and shows the sign-in page.
 
+**Under a path.** When the app lives at `https://example.org/app` and not at the root, give every route set the same `base`: `pageRoutes({ …, base: "/app" })`, `oidcRoutes({ …, base: "/app" })`, `passkeyRoutes({ …, base: "/app" })`. Pages, forms, links, redirects and the stylesheet then sit under `/app` (`/app/signin`, `/app/account` …), requests outside it are left to the app, and the provider's callback becomes `https://example.org/app/oidc/callback`. Tell the other pieces too: `new OAuthServer({ …, consentPath: "/app/oauth/consent" })`, `signInFetch(fetch, { signInPath: "/app/signin" })` in the browser, and `signInRedirect(request, "/app/signin")` for the app's own pages. The session cookie stays on `/`, so one sign-in covers the whole site.
+
 ![Sign in with e-mail address](../screenshots/server/signin-email.png)
 ![Sign in with user name](../screenshots/server/signin-username.png)
 ![Sign in with the password only](../screenshots/server/signin-none.png)

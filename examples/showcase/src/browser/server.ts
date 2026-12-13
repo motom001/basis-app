@@ -32,6 +32,7 @@ import {
   DEMO_RIGHTS,
   DEMO_SERVICES,
   demoPackagesFetcher,
+  demoUsersHandler,
 } from "@basis-app/workbench/demo";
 import type { AreaList } from "@basis-app/workbench";
 import { SHOWCASE_TEXTS } from "../app/texts.js";
@@ -104,6 +105,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     logger: log.module("rooms"),
     language: globalThis.navigator?.language ?? "en",
   });
+  // Made-up people and system accounts on the routes of @basis-app/server (#174).
+  const users = demoUsersHandler({ me: "demo-lea" });
   const errors = createErrorsServer({
     store: memoryErrorStore(),
     version: build.version,
@@ -171,6 +174,11 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rooms: async () => (await rooms.list()).length,
       packages: async () => DEMO_INSTALLED.length,
       errors: () => errors.counter(),
+      users: async () => {
+        const answer = await users(new Request("http://showcase.invalid/api/accounts"));
+        const list = ((await answer?.json()) as { accounts: { locked: boolean }[] }).accounts;
+        return list.filter((a) => !a.locked).length;
+      },
       ...discover.counters(),
     },
     overview: [
@@ -252,6 +260,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       const found = await part.handle(request);
       if (found) return found;
     }
+    const account = await users(request);
+    if (account) return account;
     if (path.startsWith("/api/workbench/packages"))
       return packages(request.url, {
         method: request.method,

@@ -34,7 +34,7 @@ export interface HistoryEntry {
   at: string;
   id: string;
   name: string;
-  action: "installed" | "updated" | "reinstalled" | "removed";
+  action: "installed" | "updated" | "reinstalled" | "removed" | "settings";
   from: string | null;
   to: string | null;
   by: string;

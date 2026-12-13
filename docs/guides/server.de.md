@@ -178,6 +178,8 @@ In jeder Variante findet ein Passwortmanager weiter einen Benutzernamen (bei `no
 - Für die eigenen HTML-Seiten der App eine Anfrage ohne Sitzung mit `signInRedirect(request)` beantworten: ein 303 auf `/signin?next=…`.
 - `POST /signout` beendet die Sitzung (und beim Anmeldedienst, wenn eingerichtet) und zeigt die Anmeldeseite.
 
+**Unter einem Pfad.** Läuft die App unter `https://example.org/app` und nicht an der Wurzel, bekommt jeder Routen-Satz dasselbe `base`: `pageRoutes({ …, base: "/app" })`, `oidcRoutes({ …, base: "/app" })`, `passkeyRoutes({ …, base: "/app" })`. Seiten, Formulare, Links, Weiterleitungen und das Stylesheet liegen dann unter `/app` (`/app/signin`, `/app/account` …), Anfragen außerhalb bleiben bei der App, und der Rückruf des Anmeldedienstes wird `https://example.org/app/oidc/callback`. Auch die anderen Teile wissen es: `new OAuthServer({ …, consentPath: "/app/oauth/consent" })`, im Browser `signInFetch(fetch, { signInPath: "/app/signin" })` und für die eigenen Seiten der App `signInRedirect(request, "/app/signin")`. Das Sitzungs-Cookie bleibt auf `/`, eine Anmeldung gilt also für die ganze Seite.
+
 ![Anmelden mit E-Mail-Adresse](../screenshots/server/signin-email.de.png)
 ![Anmelden mit Benutzername](../screenshots/server/signin-username.de.png)
 ![Anmelden nur mit Passwort](../screenshots/server/signin-none.de.png)
