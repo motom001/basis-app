@@ -484,3 +484,30 @@ export {
   type PasskeyLine,
   type ApiKeyLine,
 } from "./account/account.js";
+// backup page (#200)
+export {
+  BackupPage,
+  useBackup,
+  type BackupPageProps,
+  type BackupState,
+} from "./backup/BackupPage.js";
+export { backupApi, BackupRequestError, type BackupApi } from "./backup/api.js";
+export {
+  backupNotices,
+  backupCard,
+  deleteQuestion as backupDeleteQuestion,
+  projection as backupProjection,
+  REASON_MAX as BACKUP_REASON_MAX,
+  type BackupAnswer,
+  type BackupEntry,
+  type BackupMetadata,
+  type BackupPlan,
+  type BackupRun,
+  type BackupStatus,
+  type BackupStorage,
+  type BackupNoticeOptions,
+  type Comparison as BackupComparison,
+  type RestoreRun as BackupRestoreRun,
+  type TestPlan as BackupTestPlan,
+  type ServerText as BackupServerText,
+} from "./backup/backup.js";

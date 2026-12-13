@@ -42,3 +42,12 @@ export {
   DEMO_VERSIONS,
   DEMO_CHECK,
 } from "./versions/demo.js";
+// backup page (#200)
+export {
+  DEMO_BACKUP,
+  DEMO_BACKUPS,
+  DEMO_BACKUP_PLAN,
+  DEMO_TEST_PLAN as DEMO_BACKUP_TEST_PLAN,
+  demoBackupFetcher,
+  type DemoBackupOptions,
+} from "./backup/demo.js";

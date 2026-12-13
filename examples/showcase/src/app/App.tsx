@@ -25,6 +25,7 @@ import {
   ErrorList,
   ErrorsLead,
   HealthPage,
+  BackupPage,
   HiddenNote,
   LanguagesPage,
   LogDetail,
@@ -298,6 +299,14 @@ export function App({ areas, router, discover, reachability, status, version, re
           page: (
             <Sample texts={texts} what="health">
               <HealthPage texts={texts} narrow={narrow} every={0} />
+            </Sample>
+          ),
+        };
+      case "backup":
+        return {
+          page: (
+            <Sample texts={texts} what="backup">
+              <BackupPage texts={texts} narrow={narrow} />
             </Sample>
           ),
         };

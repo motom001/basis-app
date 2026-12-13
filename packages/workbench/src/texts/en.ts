@@ -1,3 +1,4 @@
+import { backupEn } from "../backup/texts.js";
 import { healthEn } from "../health/texts.js";
 import { servicesEn } from "../services/texts.js";
 import { versionsEn } from "../versions/texts.js";
@@ -320,4 +321,5 @@ export const en = {
   ...discoverEn,
   ...assistantEn,
   ...timingEn,
+  ...backupEn,
 } as const;

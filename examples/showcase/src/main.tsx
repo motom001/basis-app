@@ -11,6 +11,7 @@ import "@basis-app/workbench/workbench.css";
 import "@basis-app/workbench/log.css";
 import "@basis-app/workbench/versions.css";
 import "@basis-app/workbench/health.css";
+import "@basis-app/workbench/backup.css";
 import "@basis-app/workbench/services.css";
 import "@basis-app/workbench/errors.css";
 import "@basis-app/workbench/discover.css";
