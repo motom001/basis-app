@@ -343,7 +343,8 @@ The list is made while the image is built, from what the image really holds. `@b
 
 ```dockerfile
 RUN node node_modules/@basis-app/workbench/dist/versions/components-cli.js \
-      --app /app/server --root /app --bundled /app/license-bundled.json --apk --out /app/components.csv
+      --app /app/server --root /app --bundled /app/license-bundled.json --apk \
+      --name "Demo House" --version "$APP_VERSION" --out /app/components.csv
 ```
 
 It lists the app (level 0), every npm package the app reaches from its `dependencies` (resolved like Node, level 1 for the ones the app names, 2 and more for the ones brought along), the code other packages carry inside them (`--bundled`, the `.github/license-bundled.json` of the licence check), Node.js, and with `--apk` the system packages of an Alpine image. Without the file (an own build without the step) the page says the build brings no list. `componentsFromFile(path, { version, path })` also reads the list of the previous version, for the changes.
