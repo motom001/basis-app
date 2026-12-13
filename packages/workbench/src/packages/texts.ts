@@ -16,6 +16,10 @@ export const packagesEn = {
   "workbench.connections.new": "New connection",
   "workbench.connections.new.lead":
     "Choose the package and give the connection a name; its settings follow on the next page.",
+  "workbench.connections.preset.missing":
+    "The package “{package}” is not installed, or it allows only one connection. Install it first.",
+  "workbench.connections.preset.values":
+    "What was found is filled in. After “Add connection” its settings stand in the form; check them and save.",
   "workbench.connections.package": "Package",
   "workbench.connections.name": "Name",
   "workbench.connections.name.help":
@@ -354,6 +358,10 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.new": "Neue Verbindung",
   "workbench.connections.new.lead":
     "Wähle das Paket und gib der Verbindung einen Namen; ihre Einstellungen folgen auf der nächsten Seite.",
+  "workbench.connections.preset.missing":
+    "Das Paket „{package}“ ist nicht installiert oder erlaubt nur eine Verbindung. Installiere es zuerst.",
+  "workbench.connections.preset.values":
+    "Was gefunden wurde, ist eingetragen. Nach „Verbindung anlegen“ stehen die Einstellungen im Formular; prüfe sie und speichere.",
   "workbench.connections.package": "Paket",
   "workbench.connections.name": "Name",
   "workbench.connections.name.help":

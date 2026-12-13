@@ -226,6 +226,9 @@ export {
   ConnectionPage,
   connectionEntry,
   connectionOf,
+  connectionPresetOf,
+  connectionPresetQuery,
+  type ConnectionPreset,
   type ConnectionsView,
 } from "./packages/ConnectionsPage.js";
 export {

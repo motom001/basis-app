@@ -2,13 +2,32 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
 import { demoPackagesFetcher } from "./demo.js";
-import { ConnectionList, ConnectionPage, useConnections } from "./ConnectionsPage.js";
+import { useState } from "react";
+import {
+  ConnectionList,
+  ConnectionPage,
+  type ConnectionPreset,
+  connectionPresetOf,
+  connectionPresetQuery,
+  useConnections,
+} from "./ConnectionsPage.js";
 import { usePackages } from "./PackagesPage.js";
 
 afterEach(cleanup);
 
 /** Connections (ADR 0004) on the demo wallbox with the instances Garage and Carport. */
-function Area({ texts, entry, fetcher }: { texts: Texts; entry?: string; fetcher: typeof fetch }) {
+function Area({
+  texts,
+  entry: first,
+  fetcher,
+  preset,
+}: {
+  texts: Texts;
+  entry?: string;
+  fetcher: typeof fetch;
+  preset?: ConnectionPreset;
+}) {
+  const [entry, setEntry] = useState(first);
   const view = usePackages({ fetcher });
   const connections = useConnections(view);
   const hrefOf = (x?: string) => `/workbench/connections${x ? `/${x}` : ""}`;
@@ -28,7 +47,8 @@ function Area({ texts, entry, fetcher }: { texts: Texts; entry?: string; fetcher
         entry={entry}
         hrefOf={hrefOf}
         packageHref={(id) => `/workbench/packages/${id}`}
-        go={() => {}}
+        go={(href) => setEntry(href.split("/").pop() || undefined)}
+        preset={preset ?? null}
       />
     </>
   );
@@ -64,6 +84,59 @@ describe("connections", () => {
       fireEvent.click(screen.getByRole("button", { name: "Verbindung anlegen" }));
     });
     expect(calls).toContain("POST /api/workbench/packages/item/wallbox/instances");
-    expect(await screen.findByText("Einfahrt")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Einfahrt" })).toBeTruthy();
+  });
+
+  it("reads a preset from the query and drops what is no setting value", () => {
+    const query = connectionPresetQuery({
+      package: "wallbox",
+      name: "Einfahrt",
+      values: { address: "http://192.0.2.30" },
+    });
+    expect(connectionPresetOf(query)).toEqual({
+      package: "wallbox",
+      name: "Einfahrt",
+      values: { address: "http://192.0.2.30" },
+    });
+    expect(
+      connectionPresetOf("?package=wallbox&values=" + encodeURIComponent('{"a":{"b":1},"c":true}')),
+    ).toEqual({ package: "wallbox", values: { c: true } });
+    expect(connectionPresetOf("?values=%7B%7D")).toBeNull();
+    expect(connectionPresetOf("?package=wallbox&values=not-json")).toEqual({ package: "wallbox" });
+  });
+
+  it("fills in a finding and keeps its values as an unsaved draft of the new connection", async () => {
+    const calls: string[] = [];
+    render(
+      <Area
+        texts={createTexts("de")}
+        entry="new"
+        fetcher={demoPackagesFetcher(calls)}
+        preset={{ package: "wallbox", name: "Einfahrt", values: { address: "http://192.0.2.30" } }}
+      />,
+    );
+    expect(await screen.findByDisplayValue("Einfahrt")).toBeTruthy();
+    expect(screen.getByText(/Was gefunden wurde, ist eingetragen/u)).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Verbindung anlegen" }));
+    });
+    expect(calls).toContain("POST /api/workbench/packages/item/wallbox/instances");
+    expect(await screen.findByDisplayValue("http://192.0.2.30")).toBeTruthy();
+    expect(calls.some((c) => c.startsWith("PUT "))).toBe(false);
+  });
+
+  it("says when the package of a preset is not there", async () => {
+    render(
+      <Area
+        texts={createTexts("en")}
+        entry="new"
+        fetcher={demoPackagesFetcher()}
+        preset={{ package: "adguard_home", name: "Router" }}
+      />,
+    );
+    expect(await screen.findByText(/The package “adguard_home” is not installed/u)).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Add connection" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 });

@@ -55,7 +55,7 @@ A package with `"many"` uses the three columns of the Workbench: navigation on t
 
 ### 7. Discovery and log
 
-- A find from discovery (thread "Plan package discovery and network tools") names the package and suggested values keyed by the package's setting keys. Finds show in the overview, not in the list of instances; **Add as new instance** opens the form of a new instance filled in. An address already used by an instance counts as known.
+- A find from discovery (thread "Plan package discovery and network tools") names the package and suggested values keyed by the package's setting keys. Finds show in the overview, not in the list of instances; **Add as new instance** opens the form of a new instance filled in. An address already used by an instance counts as known. The link is the entry `new` of Connections with `?package=…&name=…&values=<JSON>` (`connectionPresetQuery`); the values stand in the settings form as an unsaved draft until the admin saves them.
 - Packages and instances stay apart: the package says how to find a kind of device and how to deal with it, the instance says how to connect to one device.
 - Every call and every change is logged with package **and** instance (`wallbox.@garage.status`); the history of a package can be filtered by instance. Adding, renaming and removing an instance are entries in the package history.
 

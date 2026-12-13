@@ -7,6 +7,10 @@
  *
  * `useConnections` holds the list; the app calls it once, next to `usePackages`, and gives both to
  * `ConnectionList` and `ConnectionPage`. Entries are `<package>:<instance>` and `new`.
+ *
+ * A finding (ADR 0002) opens `new` with a preset, `?package=…&name=…&values=<JSON>`: package and name are filled
+ * in, and after "Add connection" the values stand in the settings form as an unsaved draft, so the admin checks
+ * the address before it is saved and confirmed.
  */
 import { useCallback, useEffect, useId, useState } from "react";
 import {
@@ -23,7 +27,7 @@ import type { AreaDefinition } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
 import { PageHead } from "../web/PageHead.js";
 import { type Draft, PackageSettingsTab, type PackagesView } from "./PackagesPage.js";
-import type { InstancesAnswer, PackageItemAnswer } from "./packages.js";
+import type { InstancesAnswer, PackageItemAnswer, SettingValue } from "./packages.js";
 
 export const CONNECTIONS_AREA: AreaDefinition = {
   path: "connections",
@@ -41,6 +45,59 @@ export function connectionOf(entry: string | undefined): { pkg: string; instance
 }
 
 export const connectionEntry = (pkg: string, instance: string) => `${pkg}:${instance}`;
+
+/** What a finding fills in for a new connection (ADR 0002): package, name and values by setting key. */
+export interface ConnectionPreset {
+  package: string;
+  name?: string;
+  values?: Record<string, SettingValue>;
+}
+
+const PRESET_VALUES_MAX = 20;
+const isValue = (v: unknown): v is SettingValue =>
+  typeof v === "string" ||
+  typeof v === "boolean" ||
+  (typeof v === "number" && Number.isFinite(v)) ||
+  (Array.isArray(v) && v.every((x) => typeof x === "string"));
+
+/** `?package=…&name=…&values=<JSON>` → a preset; null without a package. Values that are no setting value drop out. */
+export function connectionPresetOf(search: string): ConnectionPreset | null {
+  const q = new URLSearchParams(search);
+  const pkg = q.get("package")?.trim();
+  if (!pkg || pkg.length > 100) return null;
+  const preset: ConnectionPreset = { package: pkg };
+  const name = q.get("name")?.trim();
+  if (name) preset.name = name.slice(0, 80);
+  const raw = q.get("values");
+  if (raw && raw.length <= 4000) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const values = Object.fromEntries(
+          Object.entries(parsed as Record<string, unknown>)
+            .filter((e): e is [string, SettingValue] => isValue(e[1]))
+            .slice(0, PRESET_VALUES_MAX),
+        );
+        if (Object.keys(values).length) preset.values = values;
+      }
+    } catch {
+      // Not JSON: no values, the rest of the preset still helps.
+    }
+  }
+  return preset;
+}
+
+/** The query of a preset, for a link to the entry `new`: `?package=…`. */
+export function connectionPresetQuery(preset: ConnectionPreset): string {
+  const q = new URLSearchParams({ package: preset.package });
+  if (preset.name) q.set("name", preset.name);
+  if (preset.values && Object.keys(preset.values).length)
+    q.set("values", JSON.stringify(preset.values));
+  return `?${q.toString()}`;
+}
+
+/** Values of a preset waiting for the connection just made, by entry; its page takes them as its draft once. */
+const waiting = new Map<string, Record<string, SettingValue>>();
 
 /** Loads only while `visible` (the area is open). */
 export function useConnections(view: PackagesView, visible = true) {
@@ -131,6 +188,7 @@ export function ConnectionPage({
   hrefOf,
   packageHref,
   go,
+  preset,
 }: {
   readonly view: PackagesView;
   readonly connections: ConnectionsView;
@@ -141,17 +199,21 @@ export function ConnectionPage({
   /** Where a package is shown. */
   readonly packageHref: (id: string) => string;
   readonly go: (href: string) => void;
+  /** For the entry `new`: what a finding fills in (`connectionPresetOf(location.search)`). */
+  readonly preset?: ConnectionPreset | null | undefined;
 }) {
   const t = texts.t;
   if (entry === NEW_CONNECTION)
     return (
       <NewConnection
+        key={preset ? connectionPresetQuery(preset) : ""}
         view={view}
         connections={connections}
         texts={texts}
         narrow={narrow}
         hrefOf={hrefOf}
         go={go}
+        preset={preset ?? null}
       />
     );
   const at = connectionOf(entry);
@@ -191,6 +253,7 @@ function NewConnection({
   narrow,
   hrefOf,
   go,
+  preset,
 }: {
   readonly view: PackagesView;
   readonly connections: ConnectionsView;
@@ -198,14 +261,18 @@ function NewConnection({
   readonly narrow: boolean;
   readonly hrefOf: (entry?: string) => string;
   readonly go: (href: string) => void;
+  readonly preset: ConnectionPreset | null;
 }) {
   const t = texts.t;
   const ids = useId();
   const packages = connections.answer?.packages ?? [];
-  const [picked, setPkg] = useState("");
+  const [picked, setPkg] = useState(preset?.package ?? "");
   // The list may arrive after the form: the first package until one is picked.
   const pkg = picked || packages[0]?.id || "";
-  const [name, setName] = useState("");
+  // A preset may name a package that is not installed or allows only one connection.
+  const missing =
+    !!preset && !!connections.answer && !packages.some((p) => p.id === preset.package);
+  const [name, setName] = useState(preset?.name ?? "");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const create = async () => {
@@ -217,7 +284,9 @@ function NewConnection({
         body: JSON.stringify({ name }),
       });
       await connections.reload();
-      go(hrefOf(connectionEntry(pkg, made.id)));
+      const entry = connectionEntry(pkg, made.id);
+      if (preset?.values && pkg === preset.package) waiting.set(entry, preset.values);
+      go(hrefOf(entry));
     } catch (e) {
       setProblem((e as Error).message);
     } finally {
@@ -229,6 +298,14 @@ function NewConnection({
       <PageHead title={t("workbench.connections.new")} texts={texts} narrow={narrow}>
         {t("workbench.connections.new.lead")}
       </PageHead>
+      {missing && (
+        <Notice tone="warn">
+          {t("workbench.connections.preset.missing", { package: preset.package })}
+        </Notice>
+      )}
+      {preset?.values && !missing && (
+        <p className="ba-pk__quiet">{t("workbench.connections.preset.values")}</p>
+      )}
       <form
         className="ba-pk-settings"
         noValidate
@@ -238,7 +315,11 @@ function NewConnection({
         }}
       >
         <label htmlFor={`${ids}-pkg`}>{t("workbench.connections.package")}</label>
-        <select id={`${ids}-pkg`} value={pkg} onChange={(e) => setPkg(e.target.value)}>
+        <select
+          id={`${ids}-pkg`}
+          value={missing ? "" : pkg}
+          onChange={(e) => setPkg(e.target.value)}
+        >
           {packages.map((p) => (
             <option key={p.id} value={p.id}>
               {packageName(p, texts)}
@@ -259,7 +340,12 @@ function NewConnection({
         </p>
         {problem && <Notice tone="bad">{problem}</Notice>}
         <ButtonRow>
-          <Button kind="primary" type="submit" busy={busy} disabled={!pkg || !name.trim()}>
+          <Button
+            kind="primary"
+            type="submit"
+            busy={busy}
+            disabled={!pkg || missing || !name.trim()}
+          >
             {t("workbench.connections.create")}
           </Button>
         </ButtonRow>
@@ -291,7 +377,13 @@ function Connection({
 }) {
   const t = texts.t;
   const ids = useId();
-  const [draft, setDraft] = useState<Draft | null>(null);
+  // Values of a finding wait here as an unsaved draft, once (see `waiting`).
+  const [draft, setDraft] = useState<Draft | null>(() => {
+    const entry = connectionEntry(pkg.id, instance.id);
+    const values = waiting.get(entry);
+    waiting.delete(entry);
+    return values ?? null;
+  });
   const [name, setName] = useState(instance.name);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);

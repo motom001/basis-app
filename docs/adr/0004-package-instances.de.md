@@ -55,7 +55,7 @@ Ein Paket mit `"many"` nutzt die drei Spalten der Werkbank: links die Navigation
 
 ### 7. Erkennung und Protokoll
 
-- Ein Fund der Erkennung (Thread „Plan package discovery and network tools“) nennt das Paket und Vorschlagswerte, gekeyt nach den Setting-Keys des Pakets. Funde erscheinen in der Übersicht, nicht in der Instanzliste; **Als neue Instanz anlegen** öffnet das Formular einer neuen Instanz ausgefüllt. Eine Adresse, die schon in einer Instanz steht, gilt als bekannt.
+- Ein Fund der Erkennung (Thread „Plan package discovery and network tools“) nennt das Paket und Vorschlagswerte, gekeyt nach den Setting-Keys des Pakets. Funde erscheinen in der Übersicht, nicht in der Instanzliste; **Als neue Instanz anlegen** öffnet das Formular einer neuen Instanz ausgefüllt. Eine Adresse, die schon in einer Instanz steht, gilt als bekannt. Der Link ist der Eintrag `new` der Verbindungen mit `?package=…&name=…&values=<JSON>` (`connectionPresetQuery`); die Werte stehen als ungespeicherter Entwurf im Einstellungsformular, bis der Admin speichert.
 - Pakete und Instanzen bleiben getrennt: das Paket sagt, wie eine Geräteart gefunden und behandelt wird, die Instanz, wie man sich mit einem Gerät verbindet.
 - Jeder Aufruf und jede Änderung wird mit Paket **und** Instanz protokolliert (`wallbox.@garage.status`); der Verlauf eines Pakets lässt sich nach Instanz filtern. Anlegen, Umbenennen und Entfernen einer Instanz sind Einträge im Paketverlauf.
 
