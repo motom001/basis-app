@@ -107,6 +107,7 @@ export {
   PackageManager,
   settingsKey,
   type PackageSettings,
+  type AddressCertificate,
   INSTALLED_KEY,
   HISTORY_KEY,
   HISTORY_MAX,

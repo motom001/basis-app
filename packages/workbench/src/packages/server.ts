@@ -11,6 +11,8 @@
  * - `GET  /packages/item/<id>`: one package with its history, its code state and its stored data.
  * - `GET  /packages/item/<id>/usage?days=7`: how much its code ran (#177): 1, 7 or 30 days.
  * - `GET|PUT /packages/item/<id>/settings`: its settings (#176), `{values}` to save; secrets only as "set".
+ * - `GET|PUT|DELETE /packages/item/<id>/settings/certificate/<key>`: the certificate of a saved HTTPS service
+ *   address (#193), `{fingerprint}` to trust exactly that one, DELETE to trust none again.
  * - `POST /packages/item/<id>/test`: tries it on a sample file `{name, type, data (base64), settings}` (#178), read-only.
  * - `POST /packages/plan` `{ kind: "install", requests } | { kind: "remove", ids } |
  *   { kind: "updates", ids? }`, `POST /packages/plan/upload` (the file as body): the preview.
@@ -46,7 +48,7 @@ export interface PackagesServerOptions {
     PackageManager,
     "installed" | "history" | "planInstall" | "planUpload" | "planRemove" | "run"
   > &
-    Partial<Pick<PackageManager, "settings" | "saveSettings">>;
+    Partial<Pick<PackageManager, "settings" | "saveSettings" | "certificate" | "pinCertificate">>;
   readonly catalogues: Pick<
     Catalogues,
     "sources" | "addSource" | "confirmSourceKey" | "switchSource" | "removeSource" | "fetchAll"
@@ -304,6 +306,19 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       const b = await body(request);
       if (typeof b?.daily !== "boolean") return problem("daily");
       return json(await updates.setDaily(b.daily, await by()));
+    }
+    const pin = /^\/item\/([^/]+)\/settings\/certificate\/([a-z][a-z0-9_]{0,59})$/u.exec(rest);
+    if (pin) {
+      const id = decodeURIComponent(pin[1] ?? "");
+      const key = pin[2] ?? "";
+      if (!PACKAGE_ID.test(id)) return problem("id", 404);
+      if (!manager.certificate || !manager.pinCertificate) return problem("no-settings", 404);
+      if (method === "GET") return json(await manager.certificate(id, key));
+      if (method === "DELETE") return json(await manager.pinCertificate(id, key, null, await by()));
+      if (method !== "PUT") return notAllowed("GET, PUT, DELETE");
+      const b = await body(request);
+      if (typeof b?.fingerprint !== "string") return problem("fingerprint");
+      return json(await manager.pinCertificate(id, key, b.fingerprint, await by()));
     }
     const found = /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/settings)?$/u.exec(rest);
     if (found) {

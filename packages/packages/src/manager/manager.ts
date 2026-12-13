@@ -39,6 +39,7 @@ import type { Anchor } from "../registry/kinds.js";
 import { defaultContentNames } from "../registry/build.js";
 import { hasNetwork, needsConfirmation, rightsPoints, type RightsPoint } from "../runner/code.js";
 import type { PackageRunner } from "../runner/manager.js";
+import { type CertificateInfo, normalFingerprint, probeCertificate } from "../runner/network.js";
 import {
   checkSettings,
   settingDefaults,
@@ -128,6 +129,8 @@ export interface ManagerOptions {
    * setting of type secret cannot be saved.
    */
   secrets?: { seal(plain: string): string; unseal(sealed: string): string };
+  /** For tests: what the certificate check of a service address sees (#193). */
+  probe?: (url: string) => Promise<CertificateInfo>;
   /** For tests. */
   fetch?: (url: string, max: number) => Promise<Uint8Array>;
   now?: () => number;
@@ -140,6 +143,8 @@ interface StoredSettings {
   values: Record<string, SettingValue>;
   saved: string;
   by: string;
+  /** Confirmed certificates of HTTPS service addresses (#193): setting key → SHA-256 fingerprint. */
+  pins?: Record<string, string>;
 }
 
 /** The settings of a package as the Settings tab shows them (#176): secrets only as "set". */
@@ -150,6 +155,15 @@ export interface PackageSettings {
   secretsSet: string[];
   saved: string | null;
   by: string | null;
+  /** Confirmed certificates of HTTPS service addresses (#193): setting key → SHA-256 fingerprint. */
+  pins: Record<string, string>;
+}
+
+/** The certificate of a service address as the admin checks it (#193), and whether it is the confirmed one. */
+export interface AddressCertificate extends CertificateInfo {
+  address: string;
+  pinned: string | null;
+  matches: boolean;
 }
 
 /** What to install: a package of a catalogue (newest fitting version unless named). */
@@ -252,7 +266,14 @@ export class PackageManager {
         delete values[f.key];
         secretsSet.push(f.key);
       }
-    return { fields, values, secretsSet, saved: stored?.saved ?? null, by: stored?.by ?? null };
+    return {
+      fields,
+      values,
+      secretsSet,
+      saved: stored?.saved ?? null,
+      by: stored?.by ?? null,
+      pins: { ...stored?.pins },
+    };
   }
 
   /**
@@ -283,10 +304,15 @@ export class PackageManager {
       if (!this.o.secrets) this.fail(501, "settings.noSecrets");
       values[f.key] = this.o.secrets.seal(v);
     }
+    // A pin belongs to its address: a changed address needs its certificate confirmed again (#193).
+    const pins: Record<string, string> = {};
+    for (const [key, fp] of Object.entries(stored?.pins ?? {}))
+      if (values[key] === stored?.values[key]) pins[key] = fp;
     await this.o.store.set<StoredSettings>(settingsKey(id), {
       values,
       saved: this.iso(),
       by: who(by),
+      ...(Object.keys(pins).length ? { pins } : {}),
     });
     await this.note({
       at: this.iso(),
@@ -301,6 +327,78 @@ export class PackageManager {
     this.o.logger.info("Package settings saved", {
       package: id,
       keys: Object.keys(values).join(","),
+      by: who(by),
+    });
+    return this.settings(id);
+  }
+
+  /** The saved HTTPS address of an address setting, or a 404/422. */
+  private async httpsAddress(id: string, key: string) {
+    const { p, fields, stored } = await this.settingsOf(id);
+    const field = fields.find((f) => f.key === key && f.type === "address");
+    if (!field) this.fail(404, "settings.noAddress", { setting: key });
+    const address = stored?.values[key];
+    if (typeof address !== "string" || !address.startsWith("https://"))
+      this.fail(422, "settings.notHttps", { setting: key });
+    return { p, stored: stored!, address };
+  }
+
+  /**
+   * Shows the certificate a saved HTTPS service address presents (#193), for the admin to confirm on first contact
+   * or after a change; only the handshake, nothing is sent.
+   */
+  async certificate(id: string, key: string): Promise<AddressCertificate> {
+    const { stored, address } = await this.httpsAddress(id, key);
+    let info: CertificateInfo;
+    try {
+      info = await (this.o.probe ?? probeCertificate)(address);
+    } catch (e) {
+      this.fail(502, "settings.certificateUnreachable", {
+        setting: key,
+        error: (e as Error).message,
+      });
+    }
+    const pinned = stored.pins?.[key] ?? null;
+    return { ...info, address, pinned, matches: pinned === info.fingerprint };
+  }
+
+  /**
+   * Trusts exactly this certificate for a service address (#193), or none again (`null`). The fingerprint must be
+   * the one the admin saw; the runner then accepts only that certificate there. A line in the history.
+   */
+  async pinCertificate(
+    id: string,
+    key: string,
+    fingerprint: string | null,
+    by: Actor,
+  ): Promise<PackageSettings> {
+    const { p, stored } = await this.httpsAddress(id, key);
+    const pins = { ...stored.pins };
+    if (fingerprint === null) delete pins[key];
+    else {
+      const fp = normalFingerprint(fingerprint);
+      if (!fp) this.fail(422, "settings.fingerprint", { setting: key });
+      pins[key] = fp;
+    }
+    const { pins: _old, ...rest } = stored;
+    await this.o.store.set<StoredSettings>(settingsKey(id), {
+      ...rest,
+      ...(Object.keys(pins).length ? { pins } : {}),
+    });
+    await this.note({
+      at: this.iso(),
+      id,
+      name: p.name,
+      action: "settings",
+      from: null,
+      to: null,
+      by: who(by),
+    });
+    await this.loadRunner();
+    this.o.logger.info(fingerprint ? "Certificate confirmed" : "Certificate no longer trusted", {
+      package: id,
+      setting: key,
+      ...(fingerprint ? { fingerprint: pins[key] } : {}),
       by: who(by),
     });
     return this.settings(id);
@@ -1048,6 +1146,18 @@ export class PackageManager {
       const confirmed = p.code.addresses
         .map((a) => values[a])
         .filter((v): v is string => typeof v === "string" && v !== "");
+      // Confirmed certificates of HTTPS addresses (#193), by origin.
+      const pins = (await this.o.store.get<StoredSettings>(settingsKey(p.id)))?.pins ?? {};
+      const pinned: Record<string, string> = {};
+      for (const [key, fp] of Object.entries(pins)) {
+        const v = values[key];
+        if (typeof v === "string" && v.startsWith("https://"))
+          try {
+            pinned[new URL(v).origin] = fp;
+          } catch {
+            /* not an address */
+          }
+      }
       list.push({
         id: p.id,
         name: p.name,
@@ -1055,6 +1165,7 @@ export class PackageManager {
         code: p.code,
         module,
         ...(confirmed.length ? { confirmed } : {}),
+        ...(Object.keys(pinned).length ? { pinned } : {}),
       });
     }
     await this.o.runner.load(list);
