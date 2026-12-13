@@ -16,6 +16,7 @@ Direkt auf `main`, bevor das Ruleset aktiv ist:
 
 - [ ] `README.md` und `README.de.md`: was es ist, warum, Stand, Regeln, Lizenz; jede verweist auf die andere.
 - [ ] `LICENSE`: Apache-2.0, unveränderter Text.
+- [ ] `SECURITY.md` und `SECURITY.de.md`: vertrauliche Meldung über GitHub und der Abschnitt **Keine Belohnungen** im selben Wortlaut wie [bei basis-app](../SECURITY.de.md) (kein Bug-Bounty, keine Belohnungen); ein Repository, das zu einer App gehört, darf stattdessen auf deren Richtlinie verweisen.
 - [ ] `AGENTS.md` und `AGENTS.de.md`: verweisen auf [basis-app/AGENTS.de.md](../AGENTS.de.md) und ergänzen nur, was dem Repository eigen ist.
 - [ ] `CLAUDE.md` als Verweis auf `AGENTS.md` (`ln -s AGENTS.md CLAUDE.md`).
 - [ ] `.gitignore` (mindestens `node_modules/`, `dist/`, `coverage/`, `.env`).
