@@ -23,22 +23,23 @@ Every call runs in a fresh worker thread with limits on memory (default 256 MB) 
 
 All pointers and lengths are `i32` into the imported memory. Requests that return data keep it as "the answer"; read it with `answer_length` and `answer_read`.
 
-| Function                                              | Ablago               | Returns                                                                     |
-| ----------------------------------------------------- | -------------------- | --------------------------------------------------------------------------- |
-| `api(json_ptr, json_len)`                             | `api`                | HTTP status; a call of the app's API, done by the package's service account |
-| `api_binary(json_ptr, json_len, body_ptr, body_len)`  | `api_binaer`         | as `api`, with a binary body                                                |
-| `net(json_ptr, json_len, body_ptr, body_len)`         | `netz`               | HTTP status; only to hosts named in the manifest and confirmed              |
-| `net_stream(json_ptr, json_len, body_ptr, body_len)`  | `netz_strom`         | HTTP status; the body is then read piece by piece                           |
-| `net_next()`                                          | `netz_weiter`        | length of the next piece, 0 at the end, < 0 on an error                     |
-| `net_ws(json_ptr, json_len, body_ptr, body_len)`      |                      | 101 when open; a WebSocket snapshot, the messages as JSON in the answer     |
-| `part(ptr, len)`                                      | `teil`               | 0; hands a part of the answer to the app while it is being written          |
-| `file(name_ptr, name_len)`                            | `datei`              | length of a file the event hands over, or -1                                |
-| `answer_length()`                                     | `antwort_laenge`     | length of the answer                                                        |
-| `answer_read(ptr, max)`                               | `antwort_lesen`      | bytes copied                                                                |
-| `result(ptr, len)`                                    | `ergebnis`           | 0; sets the result of the call (at most 64,000 characters)                  |
-| `log(level, ptr, len)`                                | `log`                | 0; a line in the package's log                                              |
-| `store_read(key_ptr, key_len)`                        | `speicher_lesen`     | length of the stored value, or -1                                           |
-| `store_write(key_ptr, key_len, value_ptr, value_len)` | `speicher_schreiben` | 0, or -1                                                                    |
+| Function                                              | Ablago               | Returns                                                                                           |
+| ----------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------- |
+| `api(json_ptr, json_len)`                             | `api`                | HTTP status; a call of the app's API, done by the package's service account                       |
+| `api_binary(json_ptr, json_len, body_ptr, body_len)`  | `api_binaer`         | as `api`, with a binary body                                                                      |
+| `net(json_ptr, json_len, body_ptr, body_len)`         | `netz`               | HTTP status; only to hosts named in the manifest and confirmed                                    |
+| `net_stream(json_ptr, json_len, body_ptr, body_len)`  | `netz_strom`         | HTTP status; the body is then read piece by piece                                                 |
+| `net_next()`                                          | `netz_weiter`        | length of the next piece, 0 at the end, < 0 on an error                                           |
+| `net_header(name_ptr, name_len)`                      | `netz_kopf`          | length of that header of the last `net` answer (not `Set-Cookie`), or -1; the value is the answer |
+| `net_ws(json_ptr, json_len, body_ptr, body_len)`      |                      | 101 when open; a WebSocket snapshot, the messages as JSON in the answer                           |
+| `part(ptr, len)`                                      | `teil`               | 0; hands a part of the answer to the app while it is being written                                |
+| `file(name_ptr, name_len)`                            | `datei`              | length of a file the event hands over, or -1                                                      |
+| `answer_length()`                                     | `antwort_laenge`     | length of the answer                                                                              |
+| `answer_read(ptr, max)`                               | `antwort_lesen`      | bytes copied                                                                                      |
+| `result(ptr, len)`                                    | `ergebnis`           | 0; sets the result of the call (at most 64,000 characters)                                        |
+| `log(level, ptr, len)`                                | `log`                | 0; a line in the package's log                                                                    |
+| `store_read(key_ptr, key_len)`                        | `speicher_lesen`     | length of the stored value, or -1                                                                 |
+| `store_write(key_ptr, key_len, value_ptr, value_len)` | `speicher_schreiben` | 0, or -1                                                                                          |
 
 The JSON of `net` is `{"url": "...", "method": "GET", "headers": {...}}` (Ablago: `methode`, `kopf`). Headers `Host`, `Cookie`, `Content-Length`, `Transfer-Encoding` and `Connection` are dropped. Cookies a service sets with `Set-Cookie` are kept by the runner for the rest of the same call and sent back to the same origin, as a browser keeps a session (a login, then the request it unlocks); the module never sees them, and they end with the call. The JSON of `api` is `{"method": "GET", "path": "/...", "body": ..., "type": "..."}` (Ablago: `methode`, `pfad`, `typ`); the app decides which paths exist. A confirmed HTTPS service address in the home network often shows a self-signed certificate: the app pins its SHA-256 fingerprint (`RunnablePackage.pinned`, origin → fingerprint, shown first with `probeCertificate(url)`; in the Workbench the admin checks and trusts it in the package's Settings tab, `PackageManager.certificate` and `pinCertificate`; a changed address must be confirmed again), and then only exactly that certificate is accepted there; a different one refuses the call with status -2 and names the new fingerprint. `store_*` keep at most 1,000 keys of up to 200 characters, each value up to 1 MB.
 

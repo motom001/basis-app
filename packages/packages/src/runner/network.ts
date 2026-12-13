@@ -20,6 +20,8 @@ const MB = 1048576;
 export const NET_MAX = 10 * MB;
 /** From this body size on, an upload may take as long as the whole call. */
 export const NET_LONG_FROM = MB;
+/** Longest value of one header that `net_header` hands to the module. */
+export const NET_HEADER_MAX = 8192;
 /** Time for one network call, or for each piece of a streamed answer. */
 export const NET_MS = 30_000;
 /** WebSocket snapshot (`net_ws`): default and longest time to listen, and the quiet time that ends it. */
@@ -443,7 +445,8 @@ export interface NetworkOptions {
 }
 
 /**
- * The network of one package call: `net` (whole answer or opened as a stream) and `next` (next piece).
+ * The network of one package call: `net` (whole answer or opened as a stream), `next` (next piece) and `header`
+ * (one header of the last answer, #225).
  * Error statuses for the module: -1 bad request, -2 refused, -3 too large, -4 network error.
  */
 export function packageNetwork(o: NetworkOptions) {
@@ -451,6 +454,8 @@ export function packageNetwork(o: NetworkOptions) {
   const doFetch = o.fetch ?? globalThis.fetch;
   const cookies = cookieJar();
   let stream: Stream | null = null;
+  /** Headers of the last answer; a new call or a failed one forgets them. */
+  let lastHeaders: Headers | null = null;
 
   const refused = (method: string, url: string, why: string) => {
     log.add({ method, url, status: null, sent: 0, received: 0, refused: true });
@@ -474,6 +479,7 @@ export function packageNetwork(o: NetworkOptions) {
     } catch {
       return fail(-1, "request is not JSON");
     }
+    lastHeaders = null;
     const url = String(a.url ?? "");
     // Ablago's packages write methode and kopf.
     const method = netMethod(a.method ?? a.methode);
@@ -538,6 +544,7 @@ export function packageNetwork(o: NetworkOptions) {
       return fail(-4, `network error: ${(e as Error).message}`);
     }
     const entry = log.add({ method, url, status: r.status, sent, received: 0 });
+    lastHeaders = r.headers;
     cookies.take(url, r);
     if (streamed && r.body) {
       stream = { reader: r.body.getReader(), read: 0, end, entry };
@@ -588,6 +595,18 @@ export function packageNetwork(o: NetworkOptions) {
     } finally {
       clearTimeout(clock);
     }
+  }
+
+  /** One header of the last answer, by name (any case); 404 when there is none. Cookies stay with the jar. */
+  function header(name: string): HostAnswer {
+    const v =
+      lastHeaders &&
+      /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$/.test(name) &&
+      !/^set-cookie2?$/i.test(name)
+        ? lastHeaders.get(name)
+        : null;
+    if (v === null) return { status: 404, body: new Uint8Array(0) };
+    return { status: 200, body: new TextEncoder().encode(v).subarray(0, NET_HEADER_MAX) };
   }
 
   /**
@@ -722,6 +741,7 @@ export function packageNetwork(o: NetworkOptions) {
   return {
     net,
     next,
+    header,
     log,
     ws,
     /** Ends an open stream at the end of the call. */

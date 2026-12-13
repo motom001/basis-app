@@ -38,6 +38,8 @@ export type HostRequest =
   | { kind: "net"; json: string; body?: Uint8Array; stream?: boolean }
   /** Next piece of an answer opened with net_stream. */
   | { kind: "net_next" }
+  /** One header of the last net answer (#225). */
+  | { kind: "net_header"; name: string }
   /** A WebSocket snapshot: open, send the body once, collect messages until quiet, close. */
   | { kind: "net_ws"; json: string; body?: Uint8Array }
   | { kind: "file"; name: string }
@@ -239,6 +241,12 @@ export function runCall(d: WorkerData): void {
       const r = ask({ kind: "net_next" });
       answer = r.body;
       return r.status === 200 ? r.body.length : r.status === 0 ? 0 : r.status < 0 ? r.status : -1;
+    },
+    // One header of the last net answer (#225): its length, -1 if there is none; readable with answer_read.
+    net_header: (p, l) => {
+      const r = ask({ kind: "net_header", name: text(p!, Math.min(l!, 200)) });
+      answer = r.body;
+      return r.status === 200 ? r.body.length : -1;
     },
     // A WebSocket snapshot: status 101 when it was open, the collected messages as JSON in the answer.
     net_ws: (p, l, bp, bl) =>
