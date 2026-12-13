@@ -25,6 +25,7 @@ import {
   type EventLog,
   type Message,
   type OffsiteHook,
+  type RestoreKeys,
   type Settings,
 } from "./ports.js";
 import {
@@ -84,6 +85,8 @@ export interface BackupsOptions {
   offsite?: OffsiteHook;
   /** After a restore was put in place (e.g. restart the app). */
   afterRestore?(summary: RestoreSummary): void | Promise<void>;
+  /** The encryption part (#202): check word in each manifest, key handling after a restore with another key. */
+  keys?: RestoreKeys;
 }
 
 const NAME = /^[\w.-]+$/;
@@ -630,6 +633,7 @@ export class Backups {
       }));
       const sources = this.sources;
       const created = iso(start);
+      const checkWord = await this.options.keys?.sealedCheckWord().catch(() => null);
       async function* entries(): AsyncGenerator<Entry> {
         yield {
           kind: "M",
@@ -640,6 +644,7 @@ export class Backups {
             versions,
             sources: summaries.map((s) => ({ name: s.name, info: s.info, counts: s.counts })),
             ...(extra.reason ? { reason: extra.reason } : {}),
+            ...(checkWord ? { checkWord } : {}),
           },
         };
         const items: Record<string, number> = {};

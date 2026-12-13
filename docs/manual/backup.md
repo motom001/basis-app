@@ -80,12 +80,24 @@ The result is shown per backup and as a traffic light: **green** = last test suc
 3. The app switches **maintenance mode** on, backs up the **current state** first (kind "before a restore") and then restores. You can deselect the backup beforehand; if it fails, nothing is replaced and you are asked whether to restore without it. Without a backup beforehand, each source keeps its previous state next to it (`….before-restore-…`).
 4. Afterwards maintenance mode is off again, and the app may restart.
 
+### With another key than the one in place
+
+A backup records the fingerprint of the key it was made with, and (from #202 on) the **check word** sealed with it. When that fingerprint differs from this installation's key – after a key change, on another machine, or on a new machine without a key file – the restore asks for the key from the **emergency sheet** of that backup.
+
+1. Enter the key as printed on the sheet (43 characters in groups of four; spaces don't count). **Check key** compares it with the backup's fingerprint and reads the check word with it – before anything is touched. A key of the wrong form, with another fingerprint, or one that can't read the check word is refused, and nothing changes.
+2. Choose what happens with the key afterwards:
+   - **Re-encrypt to the current key** (default when a key is in place and its emergency sheet was downloaded): the key file stays as it is; after the data is in place, every encrypted value (mail password, second factors, package secrets …) is sealed anew with the current key, the same way as a key change. The emergency sheet in your drawer stays valid, and newer backups made with the current key stay readable. If it is interrupted, the next start finishes it.
+   - **Use the key from the emergency sheet** (default on a new machine without a key file, or when no emergency sheet was downloaded for the current key): that key becomes this installation's key. A key file in place is moved aside as `server.key.before-restore-<time>`, never deleted.
+3. The restore runs as above. Its last step, **Key and encrypted values**, shows which key is in place now and whether every encrypted value can be read; if not, it names the kinds that can't, and the Workbench page "Encryption" lists them with where to enter them again.
+
+Afterwards download a new emergency sheet: the restore brought back the record of the sheet from the time of the backup, so the overview asks for one, and the new sheet carries a new emergency code.
+
 ### On a new machine, without internet
 
 Restoring needs **no internet access**. Keep in a safe place: the backup file (`.backup`), the key (key file or emergency sheet), the app's image or installation in the same or a newer version, and your configuration.
 
 1. Install the app anew and copy the backup file into the backup folder (the `.json` next to it, if you have it; it is not needed).
-2. In the app's setup choose restoring from a backup and enter the key from the emergency sheet (spaces don't count). Without a `.json`, the app reads versions and counts from the backup itself once the key fits.
+2. In the app's setup choose restoring from a backup and enter the key from the emergency sheet (spaces don't count); it is checked as described above and put in place as this installation's key. Without a `.json`, the app reads versions and counts from the backup itself once the key fits.
 3. Restore. Then sign in with the credentials from the time of the backup.
 
 ## Not provided for

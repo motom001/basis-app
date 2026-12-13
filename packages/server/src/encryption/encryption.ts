@@ -20,7 +20,7 @@ import {
   SecretKinds,
   isSealed,
 } from "./kinds.js";
-import { type Clock, ENCRYPTION_KEYS, type EventLog, type Settings } from "./ports.js";
+import { type Clock, ENCRYPTION_KEYS, type EventLog, type Label, type Settings } from "./ports.js";
 import { normalizeEmergencyCode, newEmergencyCode, sheetPdf } from "./sheet.js";
 import { type Locale, type TextKey, text } from "./texts.js";
 
@@ -586,6 +586,153 @@ export class Encryption {
       // the log must not stop the key
     }
   }
+
+  /* ---------- Restore with the key from the emergency sheet (#202) ---------- */
+
+  /** For `Backups` (`keys`): the check word as stored, written into the manifest of every backup. */
+  async sealedCheckWord(): Promise<string | null> {
+    const sealed = await this.options.settings.get<string>(ENCRYPTION_KEYS.checkWord);
+    return typeof sealed === "string" && isSealed(sealed) ? sealed : null;
+  }
+
+  /** Does a sealed check word open with `key` (not necessarily the one in place) and name a known word? */
+  checkWordFitsWith(key: Buffer, sealed: string): boolean {
+    if (!isSealed(sealed)) return false;
+    const word = attempt(key, CHECK_PURPOSE, sealed)?.toString("utf8");
+    if (word === undefined) return false;
+    return word === this.checkWord || (this.options.earlierCheckWords ?? []).includes(word);
+  }
+
+  /**
+   * After a backup made with `key` was put in place (#202):
+   *
+   * - `keep`: the backup had the key in place; only the stored fingerprint is read again;
+   * - `adopt`: `key` becomes the server key; a key file in place is moved aside to
+   *   `server.key.before-restore-<time>`, never deleted;
+   * - `reencrypt`: the key in place stays; every registered value is sealed anew from `key` to it through the
+   *   key change (`server.key` holds `key` for the moment and `server.key.new` the key in place), so an
+   *   interruption is finished by the next `load` like any key change.
+   *
+   * Then the check word is set for the key in place, and the result names every kind that is not readable.
+   */
+  async afterRestore(
+    key: Buffer,
+    choice: "keep" | "adopt" | "reencrypt",
+    actor: string | null,
+  ): Promise<RestoredKey> {
+    if (this.changing) throw new EncryptionError(409, "changeRunning");
+    const { settings } = this.options;
+    const restored = fingerprint(key);
+    const before = this.fingerprint;
+    let previousKeyFile: string | null = null;
+    let resealed = 0;
+    let done: RestoredKey["choice"];
+    if (choice === "keep" || before === restored) {
+      done = "kept";
+      await this.reload();
+      if (this.current && this.state === "wrong") await this.adopt(this.current);
+    } else if (choice === "adopt" || !this.current) {
+      done = "adopted";
+      this.changing = true;
+      try {
+        const stamp = new Date(this.clock()).toISOString().replace(/\D/gu, "").slice(0, 14);
+        const aside = `${this.file}.before-restore-${stamp}`;
+        try {
+          await rename(this.file, aside);
+          previousKeyFile = aside;
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        }
+        await rm(this.newFile, { force: true });
+        await writeKeyFile(this.file, key, true);
+        this.badFile = false;
+        this.next = null;
+        this.use(key);
+        await this.adopt(key);
+        await settings.set(ENCRYPTION_KEYS.change, null);
+        for (const kind of this.kinds.list()) await kind.afterChange?.().catch(() => undefined);
+      } catch (error) {
+        if (error instanceof EncryptionError) throw error;
+        throw new EncryptionError(500, "keyWriteFailed", {
+          file: this.file,
+          message: (error as Error).message,
+        });
+      } finally {
+        this.changing = false;
+      }
+    } else {
+      done = "reencrypted";
+      const target = Buffer.from(this.current);
+      this.changing = true;
+      try {
+        await writeKeyFile(this.newFile, target, false);
+        await settings.set(ENCRYPTION_KEYS.change, {
+          fingerprint: fingerprint(target),
+          startedAt: this.clock(),
+        } satisfies PendingChange);
+        const temporary = `${this.file}.restore`;
+        await writeKeyFile(temporary, key, false);
+        await rename(temporary, this.file);
+        this.use(key);
+        this.next = target;
+        resealed = (await this.finishChange(actor)).resealed;
+      } catch (error) {
+        if (error instanceof EncryptionError) throw error;
+        await this.record("encryption.key.change", actor, { result: "interrupted" });
+        throw new EncryptionError(500, "changeFailed", { message: (error as Error).message });
+      } finally {
+        this.changing = false;
+      }
+    }
+    if (this.ready && (await this.checkWordFits()) !== true)
+      await settings.set(ENCRYPTION_KEYS.checkWord, this.seal(CHECK_PURPOSE, this.checkWord));
+    const readable = (p: string, v: string) => this.readable(p, v);
+    const en = await this.kinds.overview("en", readable);
+    const de = await this.kinds.overview("de", readable);
+    const kinds = en.kinds.map((k, i) => ({
+      id: k.id,
+      label: { en: k.label, de: de.kinds[i]?.label ?? k.label },
+      count: k.count,
+      unreadable: k.unreadable,
+      unencrypted: k.unencrypted,
+      failed: k.failed,
+    }));
+    const result: RestoredKey = {
+      choice: done,
+      fingerprint: this.fingerprint,
+      checkWord: await this.checkWordFits(),
+      resealed,
+      previousKeyFile,
+      readable: this.ready && kinds.every((k) => k.unreadable === 0 && !k.failed),
+      kinds,
+    };
+    await this.record("encryption.key.restored", actor, {
+      choice: done,
+      backup: restored,
+      ...(before ? { before } : {}),
+      after: result.fingerprint,
+      readable: result.readable,
+    });
+    return result;
+  }
+}
+
+/** What `afterRestore` did (#202); the same shape as the backup's `RestoreKeyOutcome`. */
+export interface RestoredKey {
+  choice: "kept" | "adopted" | "reencrypted";
+  fingerprint: string | null;
+  checkWord: boolean | null;
+  resealed: number;
+  previousKeyFile: string | null;
+  readable: boolean;
+  kinds: Array<{
+    id: string;
+    label: Label;
+    count: number;
+    unreadable: number;
+    unencrypted: number;
+    failed: boolean;
+  }>;
 }
 
 const STATE_TEXT: Record<KeyState, TextKey> = {
