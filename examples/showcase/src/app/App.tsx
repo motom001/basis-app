@@ -365,7 +365,7 @@ export function App({
         return {
           page: (
             <Sample texts={texts} what="backup">
-              <BackupPage texts={texts} narrow={narrow} />
+              <BackupPage texts={texts} narrow={narrow} offsiteApi="/api/backup/offsite" />
             </Sample>
           ),
         };

@@ -15,6 +15,8 @@ import {
   type BackupEntry,
 } from "./backup.js";
 import type { Ask, BackupState } from "./BackupPage.js";
+import type { CopyState } from "./offsite.js";
+import { CopyTag } from "./Offsite.js";
 
 /**
  * The list of backups. From Ablago (motom001/dms), paths web/src/werkbank/SicherungListe.tsx and
@@ -23,6 +25,8 @@ import type { Ask, BackupState } from "./BackupPage.js";
  * local backup is left). Exactly the chosen ones are deleted (by name); what fails stays chosen and
  * stands with its reason above the list. Above it what the retention clears away by itself.
  * Download, check and delete per backup; "What for?" can be changed for backups made by hand.
+ * With an off-site target (#201) a column says per backup whether its copy is there, on its way
+ * or failed (then "Copy again").
  */
 export function BackupList({
   answer,
@@ -30,16 +34,23 @@ export function BackupList({
   api,
   state,
   ask,
+  copies,
+  copyAgain,
 }: {
   readonly answer: BackupAnswer;
   readonly texts: Texts;
   readonly api: BackupApi;
   readonly state: BackupState;
   readonly ask: Ask;
+  /** The off-site copy per backup (#201); without it no column. */
+  readonly copies?: Readonly<Record<string, CopyState>> | undefined;
+  /** Copies a backup off site again. */
+  readonly copyAgain?: ((name: string) => Promise<void>) | undefined;
 }) {
   const t = texts.t;
   const lang = texts.language;
   const { list, plan, status } = answer;
+  const [copying, setCopying] = useState<string | null>(null);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState<{ done: number; total: number } | null>(null);
   const [message, setMessage] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
@@ -192,6 +203,7 @@ export function BackupList({
                   <th scope="col">{t("workbench.backup.list.content")}</th>
                   <th scope="col">{t("workbench.backup.list.checksum")}</th>
                   <th scope="col">{t("workbench.backup.list.test")}</th>
+                  {copies && <th scope="col">{t("workbench.backup.list.offsite")}</th>}
                   <th scope="col">
                     <span className="ba-sr">{t("workbench.backup.list.actions")}</span>
                   </th>
@@ -209,6 +221,29 @@ export function BackupList({
                       choose(x.name, on);
                     }}
                     failed={failures.some((f) => f.name === x.name)}
+                    offsite={
+                      copies ? (
+                        <CopyTag
+                          copy={copies[x.name]}
+                          texts={texts}
+                          busy={copying !== null}
+                          {...(copyAgain
+                            ? {
+                                copyAgain: () => {
+                                  setCopying(x.name);
+                                  copyAgain(x.name)
+                                    .catch((error: unknown) => {
+                                      setMessage({ tone: "bad", text: (error as Error).message });
+                                    })
+                                    .finally(() => {
+                                      setCopying(null);
+                                    });
+                                },
+                              }
+                            : {})}
+                        />
+                      ) : undefined
+                    }
                     kind={
                       x.metadata ? (
                         <KindWithReason
@@ -309,6 +344,7 @@ function Row({
   choose,
   failed,
   kind,
+  offsite,
   actions,
 }: {
   readonly entry: BackupEntry;
@@ -318,6 +354,8 @@ function Row({
   readonly choose: (on: boolean) => void;
   readonly failed: boolean;
   readonly kind: ReactNode;
+  /** The off-site copy's state; undefined: no column. */
+  readonly offsite?: ReactNode;
   readonly actions: ReactNode;
 }) {
   const t = texts.t;
@@ -411,6 +449,7 @@ function Row({
           <span className="ba-backup__quiet">–</span>
         )}
       </td>
+      {offsite !== undefined && <td>{offsite}</td>}
       <td>
         <span className="ba-backup__actions">{actions}</span>
       </td>

@@ -27,7 +27,7 @@ const en = {
   "showcase.sample.packages":
     "Installed packages, catalogues and plans are made-up answers; nothing is downloaded or installed. On a real server the package manager fetches signed catalogues and runs packages in its WebAssembly runner.",
   "showcase.sample.backup":
-    "The backups here are made-up answers; nothing is written and every run finishes at once. On a real server the backup part of @basis-app/server makes encrypted backups of the app's data.",
+    "The backups and the off-site storage here are made-up answers; nothing is written and every run finishes at once. The key on the emergency sheet of the oldest backup is “X80z zYh2 45eP zE_y ZP8q 27eF G58_ Ifwm eWHb wBzp TqC”. On a real server the backup part of @basis-app/server makes encrypted backups of the app's data.",
 
   "workbench.group.home": "Your home",
   "workbench.area.rooms.name": "Rooms",
@@ -157,7 +157,7 @@ const de: Record<keyof typeof en, string> = {
   "showcase.sample.packages":
     "Installierte Pakete, Kataloge und Pläne sind ausgedachte Antworten; nichts wird heruntergeladen oder installiert. Auf einem echten Server holt die Paketverwaltung signierte Kataloge und führt Pakete in ihrem WebAssembly-Läufer aus.",
   "showcase.sample.backup":
-    "Die Sicherungen hier sind ausgedachte Antworten; nichts wird geschrieben und jeder Lauf ist sofort fertig. Auf einem echten Server legt der Sicherungsteil von @basis-app/server verschlüsselte Sicherungen der App-Daten an.",
+    "Die Sicherungen und der Speicher außer Haus hier sind ausgedachte Antworten; nichts wird geschrieben und jeder Lauf ist sofort fertig. Der Schlüssel auf dem Notfallblatt der ältesten Sicherung ist „X80z zYh2 45eP zE_y ZP8q 27eF G58_ Ifwm eWHb wBzp TqC“. Auf einem echten Server legt der Sicherungsteil von @basis-app/server verschlüsselte Sicherungen der App-Daten an.",
 
   "workbench.group.home": "Dein Zuhause",
   "workbench.area.rooms.name": "Räume",

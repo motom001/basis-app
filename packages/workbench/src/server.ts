@@ -249,3 +249,5 @@ export {
   type BackupOverviewOptions,
 } from "./backup/server.js";
 export type { BackupStatus, BackupStorage } from "./backup/backup.js";
+// backup page: off-site copy (#201)
+export type { OffsiteStatus as BackupOffsiteStatus } from "./backup/offsite.js";

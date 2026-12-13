@@ -100,7 +100,8 @@ export interface BackupRun {
 export type RestoreStepStatus = "open" | "running" | "ok" | "failed" | "note" | "skipped";
 
 export interface RestoreStep {
-  readonly name: "before" | "checksum" | "decrypt" | "verify" | "switch" | "cleanUp";
+  /** `key`: the key and the encrypted values after the switch (#202). */
+  readonly name: "before" | "checksum" | "decrypt" | "verify" | "switch" | "cleanUp" | "key";
   readonly status: RestoreStepStatus;
   readonly info?: ServerText;
 }
@@ -119,7 +120,66 @@ export interface RestoreRun {
   /** The backup of the current state before failed: "restore anyway without a backup?". */
   readonly beforeFailed?: boolean;
   readonly withoutBefore?: boolean;
+  /** What the finished restore did, with the key step (#202). */
+  readonly result?: RestoreSummary;
 }
+
+/**
+ * After a restore with the key from the emergency sheet (#202): `adopt` puts that key in place,
+ * `reencrypt` seals every value anew with the key in place now.
+ */
+export type RestoreKeyChoice = "adopt" | "reencrypt";
+
+/** What `POST /api/backup/<name>/check-key` answers when the key fits. */
+export interface KeyCheck {
+  readonly fingerprint: string;
+  /** true: the check word was readable with the key; null: an older backup without one. */
+  readonly checkWord: boolean | null;
+  readonly note: ServerText;
+}
+
+/** What the key step of a restore did, and whether every encrypted value is readable (#202). */
+export interface RestoreKeyOutcome {
+  readonly choice: "kept" | "adopted" | "reencrypted";
+  readonly fingerprint: string | null;
+  readonly checkWord: boolean | null;
+  readonly resealed: number;
+  readonly previousKeyFile: string | null;
+  readonly readable: boolean;
+  readonly kinds: ReadonlyArray<{
+    readonly id: string;
+    /** The kind in English and German. */
+    readonly label: Readonly<Record<string, string>>;
+    readonly count: number;
+    readonly unreadable: number;
+    readonly unencrypted: number;
+    readonly failed: boolean;
+  }>;
+}
+
+export interface RestoreSummary {
+  readonly backup: string;
+  readonly at: string;
+  readonly by: string;
+  readonly keyFingerprint: string;
+  readonly kept: Readonly<Record<string, string>>;
+  readonly notes: readonly ServerText[];
+  readonly encryption?: RestoreKeyOutcome;
+  readonly encryptionError?: ServerText;
+}
+
+/**
+ * The server's default for the key after a restore with another key, as `keyChoiceFor` of the
+ * server decides it: re-encrypt when a key is in place and its emergency sheet was downloaded
+ * (the sheet in the drawer stays valid), else put the sheet's key in place.
+ */
+export const defaultKeyChoice = (
+  status: Pick<BackupStatus, "key" | "emergencySheet">,
+): RestoreKeyChoice => (status.key && status.emergencySheet ? "reencrypt" : "adopt");
+
+/** The name of a kind of encrypted value in the person's language (fallback English). */
+export const kindLabel = (label: Readonly<Record<string, string>>, language: string): string =>
+  label[language.slice(0, 2)] ?? label.en ?? Object.values(label)[0] ?? "";
 
 export interface BackupStorage {
   readonly sources: Readonly<Record<string, number>>;

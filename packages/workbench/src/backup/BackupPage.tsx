@@ -19,14 +19,17 @@ import { Schedule } from "./Schedule.js";
 import { TestRestore } from "./TestRestore.js";
 import { Location, Offsite, Storage } from "./Storage.js";
 import { Restore } from "./Restore.js";
+import { offsiteApi } from "./offsite.js";
+import { OffsiteSection, useOffsite } from "./Offsite.js";
 
 /**
  * Workbench → Keep data safe → Backup (#200). From Ablago (motom001/dms), paths
  * web/src/werkbank/Sicherung.tsx, sicherung/SicherungPanel.tsx, sicherung/zustand.ts and
  * Wiederherstellung.tsx: the state in one line and the notices, back up now with progress and
  * "What for?", the list with download, check and delete, the test restore with its traffic light,
- * schedule and retention, storage space and location, the off-site copy (a slot, #201) and the
- * restore on the running system. Talks to the routes of `@basis-app/server`'s backup part.
+ * schedule and retention, storage space and location, the off-site copy (#201: built in with
+ * `offsiteApi`, or any part in the `offsite` slot) and the restore on the running system, with the
+ * key from the emergency sheet when the backup needs another one (#202). Talks to the routes of `@basis-app/server`'s backup part.
  *
  * While a backup, check or test runs the page asks every second for its progress, then reloads.
  */
@@ -41,8 +44,18 @@ export interface BackupPageProps {
   readonly fetcher?: typeof fetch;
   /** Where the emergency sheet is downloaded (#71); without it no link. */
   readonly emergencySheetHref?: string;
-  /** The off-site copy (#201) plugs in here; without it a short note. */
+  /** Another off-site part plugs in here; without it and without `offsiteApi` a short note. */
   readonly offsite?: ReactNode;
+  /**
+   * Start of the off-site routes (`offsiteRoutes` of `@basis-app/server`, usually
+   * "/api/backup/offsite", #201): with it the page shows the target, the state of every copy and
+   * the backups found off site.
+   */
+  readonly offsiteApi?: string;
+  /** The page to confirm a fresh sign-in; `?next=` is added. Default "/signin/fresh". */
+  readonly freshHref?: string;
+  /** Where the fresh sign-in leads back to; default the current address. */
+  readonly here?: () => string;
   /** Asks before deleting and restoring; default `window.confirm`. */
   readonly ask?: (question: string) => boolean | Promise<boolean>;
   /** Progress is asked for every … ms while something runs. Default 1000. */
@@ -123,6 +136,9 @@ export function BackupPage({
   fetcher = (...a) => fetch(...a),
   emergencySheetHref,
   offsite,
+  offsiteApi: offsitePrefix,
+  freshHref = "/signin/fresh",
+  here = () => `${location.pathname}${location.search}${location.hash}`,
   ask = (question) => window.confirm(question),
   every = 1000,
 }: BackupPageProps) {
@@ -134,8 +150,21 @@ export function BackupPage({
     [api, texts.language],
   );
   const state = useBackup(routes, every);
+  const offsiteRoutes = useMemo(
+    () =>
+      offsitePrefix
+        ? offsiteApi(offsitePrefix, (input, init) => latest.current(input, init), texts.language)
+        : null,
+    [offsitePrefix, texts.language],
+  );
+  const away = useOffsite(offsiteRoutes, every, state);
+  const fresh = () => `${freshHref}?next=${encodeURIComponent(here())}`;
   const t = texts.t;
   const { answer, failed } = state;
+  const copies =
+    away.answer && (away.answer.status.configured || Object.keys(away.answer.copies).length > 0)
+      ? away.answer.copies
+      : undefined;
 
   return (
     <div className="ba-wb-page ba-backup">
@@ -157,7 +186,22 @@ export function BackupPage({
             {...(emergencySheetHref ? { emergencySheetHref } : {})}
           />
           <BackupNow answer={answer} texts={texts} api={routes} state={state} />
-          <BackupList answer={answer} texts={texts} api={routes} state={state} ask={ask} />
+          <BackupList
+            answer={answer}
+            texts={texts}
+            api={routes}
+            state={state}
+            ask={ask}
+            copies={copies}
+            copyAgain={
+              offsiteRoutes
+                ? async (name) => {
+                    await offsiteRoutes.copy(name);
+                    await away.reload();
+                  }
+                : undefined
+            }
+          />
           <TestRestore answer={answer} texts={texts} api={routes} state={state} />
           <Schedule
             key={JSON.stringify(answer.plan)}
@@ -169,8 +213,28 @@ export function BackupPage({
           />
           <Storage answer={answer} texts={texts} />
           <Location answer={answer} texts={texts} />
-          <Offsite texts={texts}>{offsite}</Offsite>
-          <Restore answer={answer} texts={texts} api={routes} state={state} ask={ask} />
+          <Offsite texts={texts}>
+            {offsite ??
+              (offsiteRoutes && (
+                <OffsiteSection
+                  texts={texts}
+                  api={offsiteRoutes}
+                  state={away}
+                  backup={state}
+                  ask={ask}
+                  fresh={fresh}
+                  locked={answer.run?.status === "running" || answer.restore?.status === "running"}
+                />
+              ))}
+          </Offsite>
+          <Restore
+            answer={answer}
+            texts={texts}
+            api={routes}
+            state={state}
+            ask={ask}
+            fresh={fresh}
+          />
         </>
       )}
     </div>

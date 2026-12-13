@@ -18,12 +18,15 @@ import {
   type BackupStatus,
   type BackupStorage,
 } from "./backup.js";
+import { offsiteNotices, type OffsiteStatus } from "./offsite.js";
 
 export interface BackupOverviewOptions extends BackupNoticeOptions {
   /** The backup's state: `status()` and, for the space notice, `storage()` of the backup part. */
   state(): Promise<{ readonly status: BackupStatus; readonly storage: BackupStorage | null }>;
   /** Start of the backup routes; default "/api/backup". */
   readonly api?: string;
+  /** The off-site copy's state (`offsite.status()` of the server, #201); its notices join. */
+  offsite?(): Promise<OffsiteStatus | null>;
 }
 
 export interface BackupServer {
@@ -43,7 +46,11 @@ export function createBackupServer(options: BackupOverviewOptions): BackupServer
       area,
       async notices() {
         const { status, storage } = await options.state();
-        return backupNotices(status, storage, notices);
+        const away = await options.offsite?.().catch(() => null);
+        return [
+          ...backupNotices(status, storage, notices),
+          ...(away ? offsiteNotices(away, notices) : []),
+        ];
       },
       async cards() {
         const { status } = await options.state();

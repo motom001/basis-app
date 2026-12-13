@@ -255,6 +255,116 @@ export const backupEn = {
   "workbench.backup.offsite.title": "Off-site copy",
   "workbench.backup.offsite.none":
     "No off-site copy is set up. A package can copy every new backup to another place, e.g. a WebDAV storage.",
+  // Off-site copy (#201) and the key from the emergency sheet (#202)
+  "workbench.backup.fresh": "Please confirm it is you, then do the step again.",
+  "workbench.backup.fresh-link": "Confirm it’s you",
+  "workbench.backup.list.offsite": "Off site",
+  "workbench.backup.step.key": "Key and encrypted values",
+  "workbench.backup.offsite.failed": "The off-site copy could not be loaded.",
+  "workbench.backup.offsite.lead":
+    "After every backup a copy goes to another place – a storage outside the house survives a fire, a theft or a broken disk. The copy stays encrypted with the app’s key.",
+  "workbench.backup.offsite.target": "Target",
+  "workbench.backup.offsite.after-each": "Copy after every backup",
+  "workbench.backup.offsite.off": "no – switched off",
+  "workbench.backup.offsite.last": "Last copy",
+  "workbench.backup.offsite.last-value": "backup from {backup}, copied {time} ({how})",
+  "workbench.backup.offsite.last-none": "none yet",
+  "workbench.backup.offsite.last-test": "Last connection test",
+  "workbench.backup.offsite.test-ok": "works",
+  "workbench.backup.offsite.test-failed": "failed",
+  "workbench.backup.offsite.test-never": "not tested yet",
+  "workbench.backup.offsite.notice.off":
+    "The off-site copy is switched off: new backups stay only in this house.",
+  "workbench.backup.offsite.notice.failed":
+    "The off-site copy of the backup {name} failed: {reason}",
+  "workbench.backup.offsite.notice.failed-plain": "The off-site copy of the backup {name} failed.",
+  "workbench.backup.offsite.notice.old": "No new backup has arrived off site for more than 2 days.",
+  "workbench.backup.offsite.copy.copied": "copied",
+  "workbench.backup.offsite.copy.copied-help": "Copied {time}, {how}",
+  "workbench.backup.offsite.copy.in-transit": "in transit",
+  "workbench.backup.offsite.copy.next-try": "Next attempt {time}.",
+  "workbench.backup.offsite.copy.failed": "failed",
+  "workbench.backup.offsite.copy.again": "Copy again",
+  "workbench.backup.offsite.verify.size": "The target confirms the size",
+  "workbench.backup.offsite.verify.checksum": "Read the copy back and compare the checksum",
+  "workbench.backup.offsite.verify.size-done": "size confirmed",
+  "workbench.backup.offsite.verify.checksum-done": "checksum confirmed",
+  "workbench.backup.offsite.form.title": "Target (WebDAV)",
+  "workbench.backup.offsite.form.url": "Address",
+  "workbench.backup.offsite.form.url-help":
+    "The WebDAV address of your storage, beginning with https://",
+  "workbench.backup.offsite.form.folder": "Folder",
+  "workbench.backup.offsite.form.folder-help": "Inside the address; created when missing",
+  "workbench.backup.offsite.form.user": "User",
+  "workbench.backup.offsite.form.password": "Password",
+  "workbench.backup.offsite.form.password-kept": "Stored – leave empty to keep it",
+  "workbench.backup.offsite.form.password-help": "Best an app password of the storage",
+  "workbench.backup.offsite.form.verify": "Checking",
+  "workbench.backup.offsite.form.enabled": "Copy after every backup",
+  "workbench.backup.offsite.form.delete-old": "Delete old copies at the target",
+  "workbench.backup.offsite.form.delete-old-help":
+    "Off by default: then nobody who gets hold of the storage password can delete your copies through the app. When on, the target keeps:",
+  "workbench.backup.offsite.form.keep-daily": "Daily",
+  "workbench.backup.offsite.form.keep-weekly": "Weekly",
+  "workbench.backup.offsite.form.keep-monthly": "Monthly",
+  "workbench.backup.offsite.form.fresh-help":
+    "Saving or removing the target needs a fresh sign-in.",
+  "workbench.backup.offsite.form.save": "Save target",
+  "workbench.backup.offsite.form.test": "Test connection",
+  "workbench.backup.offsite.form.testing": "Testing …",
+  "workbench.backup.offsite.form.test-saved":
+    "The test uses the saved settings – save your changes first.",
+  "workbench.backup.offsite.form.remove": "Remove target",
+  "workbench.backup.offsite.form.remove-ask":
+    "Remove the off-site target? The copies already there stay where they are.",
+  "workbench.backup.offsite.remote.title": "Found off site",
+  "workbench.backup.offsite.remote.lead":
+    "Backups at the target. “Fetch back” puts one into the backup folder, with size and checksum checked; then it can be checked, downloaded and restored like any other.",
+  "workbench.backup.offsite.remote.empty": "No backups found at the target.",
+  "workbench.backup.offsite.remote.where": "Where",
+  "workbench.backup.offsite.remote.both": "here and off site",
+  "workbench.backup.offsite.remote.only": "only off site",
+  "workbench.backup.offsite.remote.fetch": "Fetch back",
+  "workbench.backup.offsite.remote.no-metadata":
+    "No checksum at the target – download {file} from there by hand",
+  "workbench.backup.offsite.remote.again": "Look again",
+  "workbench.backup.offsite.fetch.running": "Fetching back: {name}",
+  "workbench.backup.offsite.fetch.progress": "{size} of {total}",
+  "workbench.backup.offsite.fetch.done":
+    "The backup {name} is back in the backup folder; size and checksum match.",
+  "workbench.backup.offsite.fetch.failed": "Fetching {name} back failed: {error}",
+  "workbench.backup.offsite.fetch.busy": "Fetching …",
+  "workbench.backup.restore.key-title": "This backup needs its key",
+  "workbench.backup.restore.key-other":
+    "This backup was made with another key than the one in place now (fingerprint {fingerprint}). Enter the key from the emergency sheet of that time.",
+  "workbench.backup.restore.key-none":
+    "There is no key in place. Enter the key from the emergency sheet of this backup.",
+  "workbench.backup.restore.key-checking": "Checking …",
+  "workbench.backup.restore.key-fits": "The key fits.",
+  "workbench.backup.restore.key-fits-old": "The key fits – an older backup without a check word.",
+  "workbench.backup.restore.key-no-fit": "The key does not fit.",
+  "workbench.backup.restore.key-choice.title": "After the restore",
+  "workbench.backup.restore.key-choice.reencrypt": "Keep the current key and re-encrypt",
+  "workbench.backup.restore.key-choice.adopt": "Put the key from the emergency sheet in place",
+  "workbench.backup.restore.key-choice.preset": "recommended",
+  "workbench.backup.restore.key-choice.reencrypt-help":
+    "Every encrypted value is sealed anew with the key in place now (fingerprint {fingerprint}). Your current emergency sheet stays valid, and newer backups stay readable.",
+  "workbench.backup.restore.key-choice.reencrypt-none":
+    "Not possible: there is no key in place to re-encrypt to.",
+  "workbench.backup.restore.key-choice.adopt-help":
+    "The key of this backup (fingerprint {fingerprint}) becomes this installation’s key; the sheet you hold is the valid one then. The previous key file is kept next to it.",
+  "workbench.backup.restore.result.title": "Key and encrypted values",
+  "workbench.backup.restore.result.kept": "The backup was made with the current key.",
+  "workbench.backup.restore.result.adopted":
+    "The key from the emergency sheet (fingerprint {fingerprint}) is now this installation’s key.",
+  "workbench.backup.restore.result.reencrypted":
+    "{count} encrypted values were sealed anew with the current key (fingerprint {fingerprint}).",
+  "workbench.backup.restore.result.previous": "The previous key file lies next to it as {where}.",
+  "workbench.backup.restore.result.readable": "Every encrypted value can be read.",
+  "workbench.backup.restore.result.unreadable": "Not every encrypted value can be read:",
+  "workbench.backup.restore.result.kind": "{kind}: {count} of {of} can’t be read",
+  "workbench.backup.restore.result.kind-failed": "{kind}: could not be checked",
+  "workbench.backup.restore.result.again": "Enter them again in the Workbench.",
 } as const;
 
 export const backupDe: Record<keyof typeof backupEn, string> = {
@@ -514,4 +624,121 @@ export const backupDe: Record<keyof typeof backupEn, string> = {
   "workbench.backup.offsite.title": "Kopie außer Haus",
   "workbench.backup.offsite.none":
     "Keine Kopie außer Haus eingerichtet. Ein Paket kann jede neue Sicherung an einen anderen Ort kopieren, z. B. auf einen WebDAV-Speicher.",
+  // Off-site copy (#201) and the key from the emergency sheet (#202)
+  "workbench.backup.fresh":
+    "Bitte bestätige, dass du es bist, und mach den Schritt dann noch einmal.",
+  "workbench.backup.fresh-link": "Bestätigen, dass du es bist",
+  "workbench.backup.list.offsite": "Außer Haus",
+  "workbench.backup.step.key": "Schlüssel und verschlüsselte Werte",
+  "workbench.backup.offsite.failed": "Die Kopie außer Haus ließ sich nicht laden.",
+  "workbench.backup.offsite.lead":
+    "Nach jeder Sicherung geht eine Kopie an einen anderen Ort – ein Speicher außer Haus übersteht Brand, Diebstahl oder eine kaputte Platte. Die Kopie bleibt mit dem Schlüssel der App verschlüsselt.",
+  "workbench.backup.offsite.target": "Ziel",
+  "workbench.backup.offsite.after-each": "Nach jeder Sicherung kopieren",
+  "workbench.backup.offsite.off": "nein – ausgeschaltet",
+  "workbench.backup.offsite.last": "Letzte Kopie",
+  "workbench.backup.offsite.last-value": "Sicherung vom {backup}, kopiert {time} ({how})",
+  "workbench.backup.offsite.last-none": "noch keine",
+  "workbench.backup.offsite.last-test": "Letzter Verbindungstest",
+  "workbench.backup.offsite.test-ok": "klappt",
+  "workbench.backup.offsite.test-failed": "fehlgeschlagen",
+  "workbench.backup.offsite.test-never": "noch nicht getestet",
+  "workbench.backup.offsite.notice.off":
+    "Die Kopie außer Haus ist ausgeschaltet: Neue Sicherungen bleiben nur in diesem Haus.",
+  "workbench.backup.offsite.notice.failed":
+    "Die Kopie außer Haus der Sicherung {name} ist fehlgeschlagen: {reason}",
+  "workbench.backup.offsite.notice.failed-plain":
+    "Die Kopie außer Haus der Sicherung {name} ist fehlgeschlagen.",
+  "workbench.backup.offsite.notice.old":
+    "Seit mehr als 2 Tagen ist keine neue Sicherung außer Haus angekommen.",
+  "workbench.backup.offsite.copy.copied": "kopiert",
+  "workbench.backup.offsite.copy.copied-help": "Kopiert {time}, {how}",
+  "workbench.backup.offsite.copy.in-transit": "unterwegs",
+  "workbench.backup.offsite.copy.next-try": "Nächster Versuch {time}.",
+  "workbench.backup.offsite.copy.failed": "fehlgeschlagen",
+  "workbench.backup.offsite.copy.again": "Erneut kopieren",
+  "workbench.backup.offsite.verify.size": "Das Ziel bestätigt die Größe",
+  "workbench.backup.offsite.verify.checksum": "Kopie zurücklesen und Prüfsumme vergleichen",
+  "workbench.backup.offsite.verify.size-done": "Größe bestätigt",
+  "workbench.backup.offsite.verify.checksum-done": "Prüfsumme bestätigt",
+  "workbench.backup.offsite.form.title": "Ziel (WebDAV)",
+  "workbench.backup.offsite.form.url": "Adresse",
+  "workbench.backup.offsite.form.url-help":
+    "Die WebDAV-Adresse deines Speichers, beginnend mit https://",
+  "workbench.backup.offsite.form.folder": "Ordner",
+  "workbench.backup.offsite.form.folder-help":
+    "Innerhalb der Adresse; wird angelegt, wenn er fehlt",
+  "workbench.backup.offsite.form.user": "Benutzer",
+  "workbench.backup.offsite.form.password": "Passwort",
+  "workbench.backup.offsite.form.password-kept": "Gespeichert – leer lassen, um es zu behalten",
+  "workbench.backup.offsite.form.password-help": "Am besten ein App-Passwort des Speichers",
+  "workbench.backup.offsite.form.verify": "Prüfen",
+  "workbench.backup.offsite.form.enabled": "Nach jeder Sicherung kopieren",
+  "workbench.backup.offsite.form.delete-old": "Alte Kopien am Ziel löschen",
+  "workbench.backup.offsite.form.delete-old-help":
+    "Standardmäßig aus: Dann kann niemand, der an das Passwort des Speichers kommt, deine Kopien über die App löschen. Wenn an, behält das Ziel:",
+  "workbench.backup.offsite.form.keep-daily": "Tägliche",
+  "workbench.backup.offsite.form.keep-weekly": "Wöchentliche",
+  "workbench.backup.offsite.form.keep-monthly": "Monatliche",
+  "workbench.backup.offsite.form.fresh-help":
+    "Ziel speichern oder entfernen braucht eine frische Anmeldung.",
+  "workbench.backup.offsite.form.save": "Ziel speichern",
+  "workbench.backup.offsite.form.test": "Verbindung testen",
+  "workbench.backup.offsite.form.testing": "Teste …",
+  "workbench.backup.offsite.form.test-saved":
+    "Der Test nimmt die gespeicherten Einstellungen – speichere deine Änderungen zuerst.",
+  "workbench.backup.offsite.form.remove": "Ziel entfernen",
+  "workbench.backup.offsite.form.remove-ask":
+    "Ziel außer Haus entfernen? Die Kopien dort bleiben, wo sie sind.",
+  "workbench.backup.offsite.remote.title": "Außer Haus gefunden",
+  "workbench.backup.offsite.remote.lead":
+    "Sicherungen am Ziel. „Zurückholen“ legt eine in den Sicherungsordner, Größe und Prüfsumme geprüft; danach lässt sie sich prüfen, herunterladen und wiederherstellen wie jede andere.",
+  "workbench.backup.offsite.remote.empty": "Am Ziel keine Sicherungen gefunden.",
+  "workbench.backup.offsite.remote.where": "Wo",
+  "workbench.backup.offsite.remote.both": "hier und außer Haus",
+  "workbench.backup.offsite.remote.only": "nur außer Haus",
+  "workbench.backup.offsite.remote.fetch": "Zurückholen",
+  "workbench.backup.offsite.remote.no-metadata":
+    "Keine Prüfsumme am Ziel – lade {file} dort von Hand herunter",
+  "workbench.backup.offsite.remote.again": "Neu nachsehen",
+  "workbench.backup.offsite.fetch.running": "Hole zurück: {name}",
+  "workbench.backup.offsite.fetch.progress": "{size} von {total}",
+  "workbench.backup.offsite.fetch.done":
+    "Die Sicherung {name} liegt wieder im Sicherungsordner; Größe und Prüfsumme stimmen.",
+  "workbench.backup.offsite.fetch.failed": "Zurückholen von {name} fehlgeschlagen: {error}",
+  "workbench.backup.offsite.fetch.busy": "Hole zurück …",
+  "workbench.backup.restore.key-title": "Diese Sicherung braucht ihren Schlüssel",
+  "workbench.backup.restore.key-other":
+    "Diese Sicherung wurde mit einem anderen Schlüssel gemacht als dem, der jetzt gilt (Fingerabdruck {fingerprint}). Trag den Schlüssel vom Notfallblatt aus der Zeit ein.",
+  "workbench.backup.restore.key-none":
+    "Es ist kein Schlüssel eingerichtet. Trag den Schlüssel vom Notfallblatt dieser Sicherung ein.",
+  "workbench.backup.restore.key-checking": "Prüfe …",
+  "workbench.backup.restore.key-fits": "Der Schlüssel passt.",
+  "workbench.backup.restore.key-fits-old":
+    "Der Schlüssel passt – eine ältere Sicherung ohne Prüfwort.",
+  "workbench.backup.restore.key-no-fit": "Der Schlüssel passt nicht.",
+  "workbench.backup.restore.key-choice.title": "Nach dem Wiederherstellen",
+  "workbench.backup.restore.key-choice.reencrypt":
+    "Jetzigen Schlüssel behalten und neu verschlüsseln",
+  "workbench.backup.restore.key-choice.adopt": "Schlüssel vom Notfallblatt übernehmen",
+  "workbench.backup.restore.key-choice.preset": "empfohlen",
+  "workbench.backup.restore.key-choice.reencrypt-help":
+    "Jeder verschlüsselte Wert wird mit dem jetzigen Schlüssel neu versiegelt (Fingerabdruck {fingerprint}). Dein aktuelles Notfallblatt bleibt gültig, neuere Sicherungen bleiben lesbar.",
+  "workbench.backup.restore.key-choice.reencrypt-none":
+    "Nicht möglich: Es gibt keinen Schlüssel, auf den neu verschlüsselt werden kann.",
+  "workbench.backup.restore.key-choice.adopt-help":
+    "Der Schlüssel dieser Sicherung (Fingerabdruck {fingerprint}) wird der Schlüssel dieser Installation; dann gilt das Blatt, das du in der Hand hast. Die bisherige Schlüsseldatei bleibt daneben liegen.",
+  "workbench.backup.restore.result.title": "Schlüssel und verschlüsselte Werte",
+  "workbench.backup.restore.result.kept": "Die Sicherung wurde mit dem jetzigen Schlüssel gemacht.",
+  "workbench.backup.restore.result.adopted":
+    "Der Schlüssel vom Notfallblatt (Fingerabdruck {fingerprint}) ist jetzt der Schlüssel dieser Installation.",
+  "workbench.backup.restore.result.reencrypted":
+    "{count} verschlüsselte Werte wurden mit dem jetzigen Schlüssel neu versiegelt (Fingerabdruck {fingerprint}).",
+  "workbench.backup.restore.result.previous":
+    "Die bisherige Schlüsseldatei liegt als {where} daneben.",
+  "workbench.backup.restore.result.readable": "Alle verschlüsselten Werte sind lesbar.",
+  "workbench.backup.restore.result.unreadable": "Nicht alle verschlüsselten Werte sind lesbar:",
+  "workbench.backup.restore.result.kind": "{kind}: {count} von {of} nicht lesbar",
+  "workbench.backup.restore.result.kind-failed": "{kind}: ließ sich nicht prüfen",
+  "workbench.backup.restore.result.again": "Trag sie in der Werkbank neu ein.",
 };
