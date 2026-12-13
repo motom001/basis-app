@@ -107,15 +107,8 @@ export const DEFAULT_ACCOUNT_API: AccountApi = {
   fresh: "/signin/fresh",
 };
 
-/** Built-in sections, in this order (Security and Interfaces one below the other, #75). */
-export const ACCOUNT_SECTIONS = [
-  "account",
-  "rights",
-  "security",
-  "interfaces",
-  "display",
-  "about",
-] as const;
+/** Built-in groups, in this order (Security and Interfaces one below the other, #75). */
+export const ACCOUNT_SECTIONS = ["account", "security", "interfaces", "display", "about"] as const;
 export type AccountSection = (typeof ACCOUNT_SECTIONS)[number];
 
 /** A refusal of the server: its sentence, and `not-fresh` when a fresh sign-in is needed first. */

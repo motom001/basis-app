@@ -476,7 +476,7 @@ const view = usePackages({ visible: area === "packages" });
 
 ## My account (#75)
 
-One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes). Sections in a side bar: **Account** (name, e-mail address with the current password, language), **My rights**, **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys, the API documentation), **Display** (font size per device, tips, reset columns, and what the app adds), the app's own sections, and **About**. Security shows "1 active API key and 1 connected app may act in your name" with a link down to Interfaces. A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.
+One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes), in the three columns of the Workbench like Ablago's "Mein Konto" (#256): groups on the left, their items in the middle, the chosen item on the right. **Account** (name, language, e-mail address with the current password, my rights), **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys with the API documentation), **Display** (font size per device, the app's design, tips, reset columns), the app's own groups (a page, or `items` with a middle), and **About** (a page). Under Security's list: "1 active API key and 1 connected app may act in your name" with a link to Interfaces. On a phone one column at a time, with the way back on top. `hrefOf` makes groups and items links (they open without loading the page), `onSection(group, item)` keeps the choice in the address, `back` puts a way back above "My account". A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.
 
 ```tsx
 import {
@@ -499,6 +499,10 @@ applyFontSize(readFontSize()); // once at start, on every page
   }
   discover={discover}
   apiDocs="/api/docs"
+  section={group}
+  item={item}
+  hrefOf={(g, i) => `/account/${g}${i ? `/${i}` : ""}`}
+  back={{ href: "/workbench", label: t("back-to-workbench") }}
   sections={[{ id: "absence", title: t("absence"), content: <Absence /> }]}
   about={{
     name: "Demo House",
@@ -509,6 +513,8 @@ applyFontSize(readFontSize()); // once at start, on every page
 />;
 // load @basis-app/workbench/account.css
 ```
+
+![My account: Account → Name](../../docs/screenshots/workbench/account-de.png)
 
 | Security                                                              | Interfaces                                                                | Phone                                                                             |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
