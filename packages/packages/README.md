@@ -116,6 +116,18 @@ if (isBundle(upload)) {
 
 All or nothing: foreign files are refused; every archive is checked for size and SHA-256 against the index, against the signed catalogue inside and against the official catalogue if it was fetched. Nothing is installed here; the install step takes each package with the same checks as a single upload. Ablago's `sammeldatei.json` is read too.
 
+## MCP tools of packages
+
+A package can bring tools for AI assistants (`code.tools`, see [ABI.md](ABI.md#mcp-tools-192)). The runner offers the tools of every loaded package as `runner.tools()`, each in the shape `McpTools.add` of `@basis-app/server` takes, with the full name `<package>.<tool>`, `run` and, for write tools, `preview` on a read-only host. After every load and unload `onTools` hands over the whole list; `toolSync` keeps an `McpTools` in step and never removes the app's own tools:
+
+```ts
+import { toolSync } from "@basis-app/packages";
+
+runner.onTools(toolSync(mcpTools)); // mcpTools = new McpTools(rights) of @basis-app/server
+```
+
+Rights, confirmation and the log then work for package tools exactly as for the app's own (#191, #197). The install preview lists every tool with whether it reads or changes something.
+
 ## Registry tools
 
 A package registry (a repository with one folder per package) uses the same code as the app, from `@basis-app/packages/registry` and the command `basis-registry`:

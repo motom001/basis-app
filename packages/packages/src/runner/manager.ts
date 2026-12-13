@@ -11,6 +11,7 @@ import { fileTypeFits, type PackageCode } from "./code.js";
 import { packageHost } from "./host.js";
 import { loadModule, ModuleError, type ModuleCheck } from "./module.js";
 import { DEFAULT_LIMITS, runInWorker, type CallResult, type Limits } from "./run.js";
+import { type PackageTool, type ToolAnswer, ToolFailed, toolAnswer } from "./tools.js";
 
 /** A package with code, as the install step hands it to the runner. */
 export interface RunnablePackage {
@@ -144,6 +145,25 @@ export interface CallInput {
   files?: ReadonlyMap<string, Uint8Array>;
   /** A test on a sample file (#178): read-only host, log lines go to `lines`, one "test" line in the history. */
   test?: { lines: string[] };
+  /** Read-only host without a test (the preview of a write tool, #192). */
+  readOnly?: boolean;
+}
+
+/**
+ * A tool of a loaded package as the app offers it (#192), in the shape `McpTools.add` of `@basis-app/server`
+ * takes: full name `<package>.<tool>`, titles, description, kind, input schema, `run` and, for write tools,
+ * `preview`. A failing call throws `ToolFailed`.
+ */
+export interface PackageToolHandle {
+  name: string;
+  package: string;
+  title: { en: string; de: string };
+  description: string;
+  kind: "read" | "write";
+  level?: PackageTool["level"];
+  inputSchema?: PackageTool["input"];
+  run(input: Record<string, unknown>): Promise<ToolAnswer>;
+  preview?(input: Record<string, unknown>): Promise<string>;
 }
 
 export class PackageRunner {
@@ -154,6 +174,7 @@ export class PackageRunner {
   private readonly parallel: number;
   private saving: Promise<void> = Promise.resolve();
   private settingsOf: ((id: string) => Promise<Record<string, unknown>>) | null = null;
+  private readonly toolListeners = new Set<(tools: PackageToolHandle[]) => void>();
 
   constructor(private readonly o: RunnerOptions) {
     this.limits = { ...DEFAULT_LIMITS, ...o.limits };
@@ -266,12 +287,14 @@ export class PackageRunner {
       this.trim(loaded);
       this.packages.set(pkg.id, loaded);
     }
+    this.toolsChanged();
     return this.states();
   }
 
   /** Unloads a package (it was removed); its service account and its history go with it. */
   async unload(id: string): Promise<void> {
     this.packages.delete(id);
+    this.toolsChanged();
     await this.o.accounts.remove(id);
     await this.saving;
     await this.o.store.set(historyKey(id), []);
@@ -340,6 +363,73 @@ export class PackageRunner {
         ...(await this.call(id, { kind: "event", json, ...(files ? { files } : {}) })),
       })),
     );
+  }
+
+  /** The tools of every loaded package whose module answers actions (#192). */
+  tools(): PackageToolHandle[] {
+    const out: PackageToolHandle[] = [];
+    for (const [id, l] of this.packages) {
+      if (!l.module || !l.check?.exports.action) continue;
+      for (const tool of l.pkg.code.tools ?? []) {
+        const name = `${id}.${tool.name}`;
+        out.push({
+          name,
+          package: id,
+          title: { en: tool.title, de: tool.titleDe },
+          description: tool.description,
+          kind: tool.kind,
+          ...(tool.level ? { level: tool.level } : {}),
+          ...(tool.input ? { inputSchema: tool.input } : {}),
+          run: (input) => this.callTool(id, tool.name, input, false).then(toolAnswer),
+          ...(tool.kind === "write"
+            ? {
+                preview: (input: Record<string, unknown>) =>
+                  this.callTool(id, tool.name, input, true).then((r) => toolAnswer(r).text),
+              }
+            : {}),
+        });
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Called with the whole list of tools after every load and unload, so the app can add and remove them, e.g.
+   * `syncTools(mcpTools, list)`. Returns a function that ends the subscription.
+   */
+  onTools(listener: (tools: PackageToolHandle[]) => void): () => void {
+    this.toolListeners.add(listener);
+    return () => this.toolListeners.delete(listener);
+  }
+
+  private toolsChanged(): void {
+    const list = this.tools();
+    for (const f of this.toolListeners) {
+      try {
+        f(list);
+      } catch (e) {
+        this.o.logger.warn("Tool listener failed", { error: String(e) });
+      }
+    }
+  }
+
+  /** Calls a tool of a package: the action `tool`; a preview runs on a read-only host. */
+  private async callTool(
+    id: string,
+    tool: string,
+    input: Record<string, unknown>,
+    preview: boolean,
+  ): Promise<string> {
+    const l = this.packages.get(id);
+    if (!l?.module || !l.check?.exports.action || !l.pkg.code.tools?.some((t) => t.name === tool))
+      throw new ToolFailed(`${id}.${tool}`, "not loaded");
+    const r = await this.call(id, {
+      kind: "action",
+      json: JSON.stringify({ action: "tool", tool, input, preview }),
+      ...(preview ? { readOnly: true } : {}),
+    });
+    if (!r.ok) throw new ToolFailed(`${id}.${tool}`, r.error ?? `rc ${r.rc}`);
+    return r.result;
   }
 
   /** Starts an action of a package. */
@@ -431,7 +521,7 @@ export class PackageRunner {
       },
       ...(input.files ? { files: input.files } : {}),
       callMs: this.limits.seconds * 1000,
-      ...(input.test ? { readOnly: true } : {}),
+      ...(input.test || input.readOnly ? { readOnly: true } : {}),
       ...(this.o.fetch ? { fetch: this.o.fetch } : {}),
     });
     try {
