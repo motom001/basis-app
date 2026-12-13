@@ -620,6 +620,14 @@ export {
   type ProcessUser,
   type StartAsDataOwnerOptions,
 } from "./startup/data-owner.js";
+// the setup code of the first start, from Ablago
+export {
+  SETUP_CODE_FILE,
+  SetupCode,
+  newSetupCode,
+  type SetupCodeCheck,
+  type SetupCodeOptions,
+} from "./startup/setup-code.js";
 export {
   localeOf as startupLocaleOf,
   text as startupText,

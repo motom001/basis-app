@@ -430,3 +430,23 @@ await import("./main.ts");
 - Then root is dropped for good, and a write test runs. If it fails, the error names the folder, both ids and the fix (`sudo chown -R 1000:1000 …`); show it on the start page and end after a while, so the container restarts.
 
 In the compose file: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Started without root (`docker run --user`, outside a container) only the write test runs.
+
+## 12. Setup code of the first start
+
+As long as the app has no admin, its setup page asks for a setup code (#251, from Ablago). The admin opens the app's usual address, behind the reverse proxy too, and types the code; nobody copies a link from the log.
+
+```ts
+import { SetupCode } from "@basis-app/server";
+
+const setupCode = new SetupCode({ folder: dataDir });
+await setupCode.provide(); // the same code over restarts, in <data>/SETUP_CODE (0600)
+console.log(setupCode.logLines("CustosHome").join("\n"));
+
+// in the setup form: "ok" | "wrong" | "missing" | "locked" (ten wrong codes lock for ten minutes) | "done"
+if (setupCode.check(form.get("code")) === "ok") {
+  // … create the admin …
+  await setupCode.remove();
+}
+```
+
+Spaces, dashes and lower case in the typed code do not matter. The page says where the code stands: the log of the container and the file `SETUP_CODE` in the data folder.
