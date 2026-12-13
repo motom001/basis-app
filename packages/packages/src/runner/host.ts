@@ -93,6 +93,8 @@ export async function packageHost(
         return net.net(q.json, q.body, q.stream === true);
       case "net_next":
         return net.next();
+      case "net_header":
+        return net.header(q.name);
       case "net_ws":
         return net.ws(q.json, q.body);
       case "net_tls":
