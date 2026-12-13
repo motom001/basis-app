@@ -27,6 +27,43 @@ Views on the left, a list in the middle, the chosen item on the right. Two grips
 
 The component uses the React API. Preact apps alias `react` to `preact/compat`.
 
+## AppBar
+
+The bar on top of every app (#181, from Ablago): logo and name, the app's work area next to the Workbench, a large search in the middle, an optional primary action and an optional account menu.
+
+```tsx
+import "@basis-app/ui/app-bar.css";
+import { AppBar, AdminModeBar, APP_BAR_TEXTS_DE } from "@basis-app/ui";
+
+<AppBar
+  brand={<BrandMark brand={look.brand} name="Ablago" />}
+  home="/"
+  appName="Ablago"
+  areas={[
+    { id: "files", label: "Ablage", href: "/ablage" },
+    ...(mayAdminister
+      ? [{ id: "workbench", label: APP_BAR_TEXTS_DE.workbench, href: "/werkbank" }]
+      : []),
+  ]}
+  current={area}
+  search={{
+    value,
+    onChange: setValue,
+    onEnter: openSearch,
+    label: "In deiner Ablage suchen",
+    placeholder: "Suchen in deiner Ablage …",
+  }}
+  action={<NewButton />}
+  account={{ name: me.name, detail: me.email, accountHref: "/account", adminMode, signOut }}
+  texts={APP_BAR_TEXTS_DE}
+/>;
+```
+
+- The app names its work area and brings its own search; leave `search` out where an area has none (e.g. the Workbench). "/" jumps into the field, Esc clears it, Enter calls `onEnter`. Up to 600 px only the magnifier shows.
+- `account` is optional: an app without sign-in leaves it out and there is no menu. With `adminMode` the menu offers "Administer {app}" or "End administration" (the admin mode of `@basis-app/server`); `items` adds the app's own entries.
+- `AdminModeBar` goes above the bar while the admin mode runs: red with the reason in the work area, a quiet line with the minutes left (`quiet`) in the Workbench and My account.
+- The bar renders plain links; the app's router decides how they open.
+
 ## Tokens
 
 `tokens.css` sets `--ba-*` variables for light and dark (system setting, or `data-ba-scheme="light|dark"` on `<html>`). Colours, font, radius and the z-index layers live only there.

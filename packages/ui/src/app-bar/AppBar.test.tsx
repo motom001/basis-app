@@ -1,0 +1,180 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  APP_BAR_TEXTS_DE,
+  APP_BAR_TEXTS_EN,
+  AdminModeBar,
+  AppBar,
+  minutesLeft,
+  type AppBarAccount,
+  type AppBarProps,
+} from "./AppBar.js";
+
+afterEach(cleanup);
+
+const AREAS = [
+  { id: "rooms", label: "Rooms", href: "/rooms" },
+  { id: "workbench", label: APP_BAR_TEXTS_EN.workbench, href: "/workbench" },
+];
+
+function Bar(props: Partial<AppBarProps> & { onEnter?: (v: string) => void }) {
+  const [value, setValue] = useState("");
+  return (
+    <>
+      <input aria-label="Elsewhere" />
+      <AppBar
+        brand={<span>Demo house</span>}
+        home="/"
+        appName="Demo house"
+        areas={AREAS}
+        current="rooms"
+        search={{
+          value,
+          onChange: setValue,
+          ...(props.onEnter ? { onEnter: props.onEnter } : {}),
+          label: "Search your rooms",
+          placeholder: "Search in your rooms …",
+        }}
+        texts={APP_BAR_TEXTS_EN}
+        {...props}
+      />
+    </>
+  );
+}
+
+describe("AppBar", () => {
+  it("shows logo, the work area and the Workbench, and marks where the person is", () => {
+    render(<Bar />);
+    expect(screen.getByRole("link", { name: "Demo house" }).getAttribute("href")).toBe("/");
+    const nav = screen.getByRole("navigation", { name: "Areas" });
+    const rooms = screen.getByRole("link", { name: "Rooms" });
+    expect(nav.contains(rooms)).toBe(true);
+    expect(rooms.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Workbench" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("has no account menu without an account", () => {
+    render(<Bar />);
+    expect(document.querySelector(".ba-appbar__account")).toBeNull();
+  });
+
+  it("jumps into the search with / but not while typing elsewhere", () => {
+    render(<Bar />);
+    const field = screen.getByRole("searchbox", { name: "Search your rooms" });
+    const elsewhere = screen.getByRole("textbox", { name: "Elsewhere" });
+    elsewhere.focus();
+    fireEvent.keyDown(elsewhere, { key: "/" });
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.blur();
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("hands the text to the app on Enter and clears it with Esc", () => {
+    const enter = vi.fn();
+    render(<Bar onEnter={enter} />);
+    const field = screen.getByRole<HTMLInputElement>("searchbox");
+    fireEvent.change(field, { target: { value: "kitchen" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(enter).toHaveBeenCalledWith("kitchen");
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(field.value).toBe("");
+  });
+
+  it("has a menu with My account, administer and sign out", () => {
+    const start = vi.fn();
+    const signOut = vi.fn();
+    const account: AppBarAccount = {
+      name: "Lea Example",
+      detail: "lea@example.org",
+      accountHref: "/account",
+      adminMode: { allowed: true, on: false, start, end: vi.fn() },
+      items: [{ id: "about", label: "About Demo house", onSelect: vi.fn() }],
+      signOut,
+    };
+    render(<Bar account={account} />);
+    const who = screen.getByRole("button", { name: "Lea Example" });
+    expect(who.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(who);
+    expect(screen.getByRole("link", { name: "My account" }).getAttribute("href")).toBe("/account");
+    expect(screen.getByRole("button", { name: "About Demo house" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Administer Demo house" }));
+    expect(start).toHaveBeenCalled();
+    // the menu closes after a choice
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+    fireEvent.click(who);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(signOut).toHaveBeenCalled();
+  });
+
+  it("offers to end the admin mode while it runs, and nothing without the right", () => {
+    const end = vi.fn();
+    const { rerender } = render(
+      <Bar
+        account={{ name: "Lea", adminMode: { allowed: true, on: true, start: vi.fn(), end } }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Lea" }));
+    expect(screen.getByText("in administration mode")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "End administration" }));
+    expect(end).toHaveBeenCalled();
+    rerender(
+      <Bar
+        account={{ name: "Lea", adminMode: { allowed: false, on: false, start: vi.fn(), end } }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Lea" }));
+    expect(screen.queryByRole("button", { name: /Administer|End administration/ })).toBeNull();
+  });
+
+  it("closes the menu with Esc and gives the focus back", () => {
+    render(<Bar account={{ name: "Lea", signOut: vi.fn() }} />);
+    const who = screen.getByRole("button", { name: "Lea" });
+    fireEvent.click(who);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+    expect(document.activeElement).toBe(who);
+  });
+
+  it("has every text in German too", () => {
+    for (const key of Object.keys(APP_BAR_TEXTS_EN))
+      expect(APP_BAR_TEXTS_DE[key as keyof typeof APP_BAR_TEXTS_DE]).toBeTruthy();
+    expect(APP_BAR_TEXTS_DE.workbench).toBe("Werkbank");
+  });
+});
+
+describe("AdminModeBar", () => {
+  it("is red with the reason in the work area", () => {
+    render(
+      <AdminModeBar
+        quiet={false}
+        appName="Demo house"
+        reason="You also see locked rooms."
+        end={vi.fn()}
+        texts={APP_BAR_TEXTS_EN}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toBe(
+      "You are administering Demo house. You also see locked rooms.",
+    );
+  });
+
+  it("is a quiet line with the minutes left in the Workbench", () => {
+    const end = vi.fn();
+    const until = new Date(Date.now() + 14 * 60_000 - 1000).toISOString();
+    render(
+      <AdminModeBar quiet appName="Demo house" until={until} end={end} texts={APP_BAR_TEXTS_DE} />,
+    );
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(screen.getByText("noch 14 Min.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Verwaltung beenden" }));
+    expect(end).toHaveBeenCalled();
+  });
+
+  it("counts minutes up and never below 0", () => {
+    expect(minutesLeft(null, 0)).toBeNull();
+    expect(minutesLeft(new Date(90_000).toISOString(), 0)).toBe(2);
+    expect(minutesLeft(new Date(0).toISOString(), 60_000)).toBe(0);
+  });
+});
