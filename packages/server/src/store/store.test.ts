@@ -122,3 +122,25 @@ describe("sqlite store: file", () => {
     }
   });
 });
+
+describe.each(stores)("%s store: settings", (_name, open) => {
+  let store: Store;
+  let done: () => void;
+  beforeEach(() => ({ store, done } = open()));
+  afterEach(async () => {
+    await store.close();
+    done();
+  });
+
+  it("keeps a value and removes it with undefined or null", async () => {
+    await store.settings.set("demo.key", { on: true });
+    expect(await store.settings.get("demo.key")).toEqual({ on: true });
+    await store.settings.set("demo.key", undefined);
+    expect(await store.settings.get("demo.key")).toBeNull();
+    await store.settings.set("demo.key", 3);
+    await store.settings.set("demo.key", null);
+    expect(await store.settings.get("demo.key")).toBeNull();
+    // Removing what is not there is no error.
+    await store.settings.set("demo.missing", undefined);
+  });
+});

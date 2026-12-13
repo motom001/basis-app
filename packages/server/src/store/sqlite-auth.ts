@@ -129,6 +129,10 @@ export function sqliteAuthRepos(db: DatabaseSync) {
       return r ? (JSON.parse(String(r.value)) as T) : null;
     },
     async set(key, value) {
+      if (value === undefined || value === null) {
+        db.prepare("DELETE FROM settings WHERE key = ?").run(key);
+        return;
+      }
       db.prepare(
         "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
       ).run(key, JSON.stringify(value));
