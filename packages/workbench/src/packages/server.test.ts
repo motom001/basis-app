@@ -9,6 +9,7 @@ import {
   DEMO_RESULT,
   DEMO_SOURCES,
   DEMO_UPDATES,
+  DEMO_USAGE,
 } from "./demo.js";
 import { areasOfRoute } from "../server/routes.js";
 
@@ -105,6 +106,7 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
           history: [{ at: "2026-12-12T06:00:00Z", kind: "call", text: "event", ok: true }],
         },
       ],
+      usage: (_id, days = 7) => ({ ...DEMO_USAGE, days }),
       action: async (id, action, d) => {
         log("action", id, action, d);
         return { ok: true, rc: 0, result: "done", ms: 3, memoryMB: 1, error: null };
@@ -149,7 +151,7 @@ describe("packages server", () => {
   it("answers the overview without the code history lines", async () => {
     const { server } = setup();
     const { body } = await read(await server.handle(at("")));
-    expect((body.installed as unknown[]).length).toBe(4);
+    expect((body.installed as unknown[]).length).toBe(5);
     expect(body.canUpdate).toBe(true);
     expect((body.states as Record<string, unknown>[])[0]).not.toHaveProperty("history");
   });
@@ -235,6 +237,8 @@ describe("packages server", () => {
     expect(calls).toEqual(['action ["weather","refresh",{"a":1}]']);
     const cleared = await read(await server.handle(at("/item/weather/data", { method: "DELETE" })));
     expect(cleared.body.data).toEqual([]);
+    expect((await read(await server.handle(at("/item/weather/usage?days=30")))).body.days).toBe(30);
+    expect((await read(await server.handle(at("/item/weather/usage?days=9")))).body.days).toBe(7);
   });
 
   it("leaves out updates and the runner when the app gives none", async () => {
@@ -243,6 +247,7 @@ describe("packages server", () => {
     expect(body).toMatchObject({ canUpdate: false, canRun: false, settings: null, updates: null });
     expect((await server.handle(post("/updates/search", {})))?.status).toBe(404);
     expect((await server.handle(post("/item/weather/action", { action: "x" })))?.status).toBe(404);
+    expect((await server.handle(at("/item/weather/usage")))?.status).toBe(404);
     expect(await server.counter()).toBe(0);
   });
 });

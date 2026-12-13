@@ -9,6 +9,8 @@ import type {
   InstallPlan,
   InstalledPackage,
   PackageItemAnswer,
+  PackageUsage,
+  TestResult,
   PackagesAnswer,
   RemovePlan,
   RunResult,
@@ -73,6 +75,31 @@ export const DEMO_INSTALLED: readonly InstalledPackage[] = [
     installed: at(3),
     updated: at(3),
     dependencies: { rooms_basic: ">=2.0.0" },
+  }),
+  installed({
+    id: "scan_cleanup",
+    name: "Clean scans",
+    de: {
+      name: "Scans aufräumen",
+      description: "Entfernt leere Seiten aus eingescannten Briefen.",
+    },
+    version: "0.3.0",
+    installed: at(6),
+    updated: at(6),
+    code: {
+      module: "code/scan_cleanup.wasm",
+      events: ["letter.scanned"],
+      actions: false,
+      rights: ["letters.read"],
+      network: [],
+      addresses: [],
+      test: {
+        event: "letter.scanned",
+        fileTypes: ["application/pdf", "image/*"],
+        help: "Shows which pages of a scan count as blank and would be removed.",
+        helpDe: "Zeigt, welche Seiten eines Scans als leer gelten und entfernt würden.",
+      },
+    },
   }),
   installed({
     id: "plants",
@@ -303,15 +330,81 @@ export const DEMO_ITEM: PackageItemAnswer = {
   state: {
     ...(DEMO_PACKAGES.states[0] as PackagesAnswer["states"][number]),
     history: [
-      { at: at(12, 6), kind: "call", text: "event day.started", ok: true },
-      { at: at(12, 6), kind: "log", text: "forecast for today stored", level: 30 },
-      { at: at(12, 7), kind: "call", text: "action refresh", ok: false },
-      { at: at(12, 7), kind: "log", text: "weather service did not answer in time", level: 50 },
+      {
+        at: at(11, 6),
+        kind: "call",
+        call: "event",
+        name: "day.started",
+        text: "event ok in 820 ms",
+        ok: true,
+        ms: 820,
+        memoryMB: 12.4,
+      },
+      {
+        at: at(12, 6),
+        kind: "call",
+        call: "event",
+        name: "day.started",
+        text: "event ok in 760 ms",
+        ok: true,
+        ms: 760,
+        memoryMB: 12.1,
+      },
+      { at: at(12, 6), kind: "log", text: "forecast for today stored", level: 1 },
+      { at: at(12, 7), kind: "log", text: "weather service did not answer in time", level: 2 },
+      {
+        at: at(12, 7),
+        kind: "call",
+        call: "action",
+        name: "refresh",
+        text: "action failed: time limit of 120 s reached in 120000 ms",
+        ok: false,
+        ms: 120_000,
+        memoryMB: 14.8,
+        limit: "time",
+        error: "time limit of 120 s reached",
+        item: "room-kitchen",
+      },
     ],
   },
   data: [
     { key: "today", size: 64, preview: '{"high":4,"low":-2,"sky":"cloudy"}' },
     { key: "icon-cache", size: 18_340, preview: null },
+  ],
+};
+
+export const DEMO_USAGE: PackageUsage = {
+  days: 7,
+  calls: 41,
+  perDay: 5.9,
+  failures: 1,
+  msMean: 910,
+  msMax: 120_000,
+  memoryMaxMB: 14.8,
+  limitTime: 1,
+  limitMemory: 0,
+  limits: { memoryMB: 256, seconds: 120, parallel: 2 },
+  events: { delivered: 40, open: 0 },
+};
+
+/** What a test of "Clean scans" on a made-up three-page scan gives (#178). */
+export const DEMO_TEST_RESULT: TestResult = {
+  ok: true,
+  ms: 1_340,
+  memoryMB: 38.2,
+  error: null,
+  lines: ["3 pages read", "page 2: 99.6 % white, below the threshold"],
+  notes: [
+    { page: 1, text: "kept, text found" },
+    { page: 2, text: "blank, would be removed" },
+    { page: 3, text: "kept, text found" },
+  ],
+  files: [
+    {
+      name: "scan-cleaned.pdf",
+      type: "application/pdf",
+      data: "JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgNTk1IDg0Ml0+PmVuZG9iagp0cmFpbGVyPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==",
+    },
   ],
 };
 
@@ -478,7 +571,53 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
     }
     if (rest === "/plan/upload") return answer({ error: "This file is not a package." }, 422);
     if (rest === "/run") return answer(DEMO_RESULT);
+    if (rest === "/item/weather/usage") {
+      const days = Number(url.searchParams.get("days") ?? 7);
+      return answer(
+        days === 7
+          ? DEMO_USAGE
+          : {
+              ...DEMO_USAGE,
+              days,
+              calls: days === 1 ? 6 : 171,
+              perDay: days === 1 ? 6 : 5.7,
+              failures: days === 1 ? 1 : 3,
+            },
+      );
+    }
     if (rest.startsWith("/item/weather")) return answer(DEMO_ITEM);
+    if (rest === "/item/scan_cleanup/test") return answer(DEMO_TEST_RESULT);
+    if (rest === "/item/scan_cleanup/usage")
+      return answer({
+        ...DEMO_USAGE,
+        calls: 0,
+        perDay: 0,
+        failures: 0,
+        msMean: null,
+        msMax: null,
+        memoryMaxMB: null,
+        limitTime: 0,
+        events: { delivered: 0, open: 0 },
+      });
+    if (rest === "/item/scan_cleanup")
+      return answer({
+        installed: DEMO_INSTALLED.find((p) => p.id === "scan_cleanup") ?? null,
+        history: [],
+        state: {
+          id: "scan_cleanup",
+          name: "Clean scans",
+          version: "0.3.0",
+          loaded: true,
+          error: null,
+          account: { id: "package:scan_cleanup", name: "Clean scans (package)" },
+          events: ["letter.scanned"],
+          calls: 0,
+          failures: 0,
+          lastCall: null,
+          history: [],
+        },
+        data: [],
+      });
     if (rest.startsWith("/item/"))
       return answer({ installed: null, history: [], state: null, data: [] });
     return answer({ error: "not-found" }, 404);

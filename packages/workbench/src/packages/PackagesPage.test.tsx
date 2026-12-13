@@ -89,6 +89,24 @@ describe("package pages", () => {
     ).toBeTruthy();
     expect(screen.getByText(/aktualisiert von 1\.1\.0 auf 1\.2\.0/u)).toBeTruthy();
     expect(window.location.search).toBe("?tab=history");
+    expect(await screen.findByText("41 (im Mittel 5,9 je Tag)")).toBeTruthy();
+    expect(screen.getByText("Zeit 1-mal, Speicher 0-mal")).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "Zeitraum" }), {
+      target: { value: "30" },
+    });
+    expect(await screen.findByText("171 (im Mittel 5,7 je Tag)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Nur Fehler zeigen" }));
+    expect(screen.queryByText("Ereignis day.started")).toBeNull();
+    expect(screen.queryByText(/aktualisiert von/u)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Aktion refresh/u }));
+    expect(screen.getByText("room-kitchen")).toBeTruthy();
+    expect(screen.getByText("time limit of 120 s reached")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Nur Fehler zeigen" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Verlauf durchsuchen …" }), {
+      target: { value: "1.2.0" },
+    });
+    expect(screen.getByText(/aktualisiert von 1\.1\.0 auf 1\.2\.0/u)).toBeTruthy();
+    expect(screen.queryByText("Aktion refresh")).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "Einstellungen" }));
     expect(screen.getByText("Dieses Paket hat keine Einstellungen.")).toBeTruthy();
@@ -141,5 +159,41 @@ describe("package pages", () => {
     await click("Check and show preview");
     expect(calls.at(-1)).toBe("POST /api/workbench/packages/plan/upload");
     expect(screen.getByRole("alert").textContent).toBe("This file is not a package.");
+  });
+
+  it("tries a package on a sample file in the Test tab, only when it offers one", async () => {
+    const calls: string[] = [];
+    render(
+      <Area texts={createTexts("de")} id="scan_cleanup" fetcher={demoPackagesFetcher(calls)} />,
+    );
+    expect(await screen.findByRole("heading", { name: "Scans aufräumen" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("tab", { name: "Testen" }));
+    expect(
+      screen.getByText("Zeigt, welche Seiten eines Scans als leer gelten und entfernt würden."),
+    ).toBeTruthy();
+    const start = screen.getByRole("button", { name: "Testen" });
+    expect((start as HTMLButtonElement).disabled).toBe(true);
+    const input = screen.getByLabelText("Beispieldatei");
+    fireEvent.change(input, {
+      target: { files: [new File(["x"], "notes.txt", { type: "text/plain" })] },
+    });
+    expect(screen.getByText("Diese Art von Datei nimmt das Paket nicht.")).toBeTruthy();
+    fireEvent.change(input, {
+      target: { files: [new File(["%PDF"], "scan.pdf", { type: "application/pdf" })] },
+    });
+    URL.createObjectURL ??= () => "blob:demo";
+    URL.revokeObjectURL ??= () => {};
+    fireEvent.click(screen.getByRole("button", { name: "Testen" }));
+    expect(await screen.findByText("blank, would be removed")).toBeTruthy();
+    expect(screen.getByText("scan-cleaned.pdf")).toBeTruthy();
+    expect(calls.some((c) => c.startsWith("POST") && c.endsWith("/item/scan_cleanup/test"))).toBe(
+      true,
+    );
+  });
+
+  it("shows no Test tab for a package without code.test", async () => {
+    render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher()} />);
+    expect(await screen.findByRole("tab", { name: "Overview" })).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Test" })).toBeNull();
   });
 });

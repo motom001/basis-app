@@ -52,3 +52,30 @@ sdk=$(packages/packages/scripts/wasi-sdk.sh)
 packages/packages/test-modules/build.sh "$sdk" /tmp/modules
 WASI_TEST_MODULES=/tmp/modules npx vitest run --project packages packages/packages/src/runner/wasi-sdk.test.ts
 ```
+
+## Test on a sample file
+
+A package may name in its manifest what an admin may try on a sample file (`code.test`, Ablago's `code.ausprobieren`):
+
+```yaml
+code:
+  module: code/main.wasm
+  events: [document.added]
+  test:
+    event: document.added # or `action: clean` with `actions: true`
+    fileTypes: [application/pdf, image/*]
+    help: Shows which pages count as blank.
+    de:
+      help: Zeigt, welche Seiten als leer gelten.
+```
+
+The runner calls the event or action as usual, with `"test": true`, `"file": "<name>"` and `"settings"` (the values in the form, even unsaved) in the JSON; `file(name)` gives the sample. The call is read-only: `api` answers only GET (other methods 403), `store_write` keeps its values for this call only. The result may be JSON that the Workbench shows:
+
+```json
+{
+  "notes": [{ "page": 2, "text": "blank, removed" }],
+  "files": [{ "name": "clean.pdf", "type": "application/pdf", "data": "<base64>" }]
+}
+```
+
+`notes` are lines (with an optional page), `files` are files the package made, to view or download; both are thrown away afterwards. `basis-registry check` refuses an event that is not in `code.events`, an action without `code.actions: true`, both or neither, and file types that are not like `application/pdf` or `image/*` (1 to 20).

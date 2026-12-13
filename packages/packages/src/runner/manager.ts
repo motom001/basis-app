@@ -7,7 +7,7 @@
  * answers, OCR, translation), which come back through the app's events and actions.
  */
 import type { Actor, Logger, RunnerApp, ServiceAccounts, Store } from "../ports.js";
-import type { PackageCode } from "./code.js";
+import { fileTypeFits, type PackageCode } from "./code.js";
 import { packageHost } from "./host.js";
 import { loadModule, ModuleError, type ModuleCheck } from "./module.js";
 import { DEFAULT_LIMITS, runInWorker, type CallResult, type Limits } from "./run.js";
@@ -27,10 +27,62 @@ export interface RunnablePackage {
 /** One line of a package's history: a call or a log line of its code. */
 export interface HistoryLine {
   at: string;
-  kind: "call" | "log";
+  kind: "call" | "log" | "test";
   text: string;
   level?: number;
   ok?: boolean;
+  /** A call: event or action, and its name. */
+  call?: "event" | "action";
+  name?: string;
+  ms?: number;
+  memoryMB?: number;
+  /** A call that ended because it reached a limit of the runner. */
+  limit?: "time" | "memory";
+  /** A failed call: why. */
+  error?: string;
+  /** What the call was about, from `item` of the event's or action's data (an id, never content). */
+  item?: string;
+}
+
+/** A sample file for a test (#178). */
+export interface TestFile {
+  name: string;
+  type: string;
+  bytes: Uint8Array;
+}
+
+/** What a test on a sample file gave (#178). Nothing of it is kept. */
+export interface TestResult {
+  ok: boolean;
+  ms: number;
+  memoryMB: number;
+  error: string | null;
+  /** Log lines of the package during the test. */
+  lines: string[];
+  /** Notes of its result, with an optional page. */
+  notes: Array<{ page?: number; text: string }>;
+  /** Files it made, as base64. */
+  files: Array<{ name: string; type: string; data: string }>;
+}
+
+/** Largest sample file for a test. */
+export const TEST_FILE_MAX = 32 * 1048576;
+
+/** How much a package ran in a period (#177). */
+export interface PackageUsage {
+  days: number;
+  calls: number;
+  perDay: number;
+  failures: number;
+  /** Mean and longest duration of a call in ms, null without calls. */
+  msMean: number | null;
+  msMax: number | null;
+  memoryMaxMB: number | null;
+  limitTime: number;
+  limitMemory: number;
+  /** The same for all packages, not changeable per package. */
+  limits: Limits & { parallel: number };
+  events: { delivered: number; open: number };
 }
 
 export interface PackageState {
@@ -53,6 +105,8 @@ export interface RunnerOptions {
   store: Store;
   logger: Logger;
   limits?: Partial<Limits>;
+  /** Days a line of history is kept (#177), default 30. */
+  keepDays?: number;
   /** Calls at once over all packages. */
   parallel?: number;
   /** For tests. */
@@ -60,8 +114,12 @@ export interface RunnerOptions {
   now?: () => string;
 }
 
-/** Lines of history kept per package. */
-export const HISTORY_LINES = 200;
+/** Lines of history kept per package at most, besides `keepDays`. */
+export const HISTORY_LINES = 2000;
+/** Days a line of history is kept unless the app says otherwise. */
+export const HISTORY_DAYS = 30;
+/** Store key of a package's history, so it survives a restart. */
+export const historyKey = (packageId: string) => `packages.history.${packageId}`;
 
 interface Loaded {
   pkg: RunnablePackage;
@@ -73,6 +131,8 @@ interface Loaded {
   failures: number;
   lastCall: string | null;
   history: HistoryLine[];
+  /** Calls waiting for a free slot. */
+  open: number;
 }
 
 export interface CallInput {
@@ -80,6 +140,8 @@ export interface CallInput {
   /** The JSON the module gets: `{ "event": name, ... }` or `{ "action": name, ... }`. */
   json: string;
   files?: ReadonlyMap<string, Uint8Array>;
+  /** A test on a sample file (#178): read-only host, log lines go to `lines`, one "test" line in the history. */
+  test?: { lines: string[] };
 }
 
 export class PackageRunner {
@@ -88,6 +150,7 @@ export class PackageRunner {
   private readonly waiting: Array<() => void> = [];
   readonly limits: Limits;
   private readonly parallel: number;
+  private saving: Promise<void> = Promise.resolve();
 
   constructor(private readonly o: RunnerOptions) {
     this.limits = { ...DEFAULT_LIMITS, ...o.limits };
@@ -100,7 +163,33 @@ export class PackageRunner {
 
   private note(l: Loaded, line: Omit<HistoryLine, "at">) {
     l.history.push({ at: this.now(), ...line });
+    this.trim(l);
+    this.save(l);
+  }
+
+  /** Drops lines older than `keepDays` and beyond `HISTORY_LINES`. */
+  private trim(l: Loaded) {
+    const days = this.o.keepDays ?? HISTORY_DAYS;
+    const oldest = new Date(Date.parse(this.now()) - days * 86_400_000).toISOString();
+    const first = l.history.findIndex((h) => h.at >= oldest);
+    if (first !== 0) l.history.splice(0, first < 0 ? l.history.length : first);
     if (l.history.length > HISTORY_LINES) l.history.splice(0, l.history.length - HISTORY_LINES);
+  }
+
+  /** Writes the history in order; a failing store is logged, never thrown into a call. */
+  private save(l: Loaded) {
+    const id = l.pkg.id;
+    const lines = [...l.history];
+    this.saving = this.saving
+      .then(() => this.o.store.set(historyKey(id), lines))
+      .catch((e: unknown) => {
+        this.o.logger.warn("Package history not saved", { package: id, error: String(e) });
+      });
+  }
+
+  /** Waits until the history is written (for tests and a clean stop). */
+  flush(): Promise<void> {
+    return this.saving;
   }
 
   /**
@@ -135,7 +224,9 @@ export class PackageRunner {
           module = null;
         }
       }
-      this.packages.set(pkg.id, {
+      const history =
+        before?.history ?? (await this.o.store.get<HistoryLine[]>(historyKey(pkg.id))) ?? [];
+      const loaded: Loaded = {
         pkg,
         module,
         check,
@@ -144,16 +235,47 @@ export class PackageRunner {
         calls: before?.calls ?? 0,
         failures: before?.failures ?? 0,
         lastCall: before?.lastCall ?? null,
-        history: before?.history ?? [],
-      });
+        history: Array.isArray(history) ? history : [],
+        open: before?.open ?? 0,
+      };
+      this.trim(loaded);
+      this.packages.set(pkg.id, loaded);
     }
     return this.states();
   }
 
-  /** Unloads a package (it was removed); its service account goes with it. */
+  /** Unloads a package (it was removed); its service account and its history go with it. */
   async unload(id: string): Promise<void> {
     this.packages.delete(id);
     await this.o.accounts.remove(id);
+    await this.saving;
+    await this.o.store.set(historyKey(id), []);
+  }
+
+  /** How much a package ran in the last `days` days (#177), from its history. */
+  usage(id: string, days = 7): PackageUsage | null {
+    const l = this.packages.get(id);
+    if (!l) return null;
+    const from = new Date(Date.parse(this.now()) - days * 86_400_000).toISOString();
+    const calls = l.history.filter((h) => h.kind === "call" && h.at >= from);
+    const ms = calls.map((c) => c.ms ?? 0);
+    const memory = calls.map((c) => c.memoryMB ?? 0);
+    return {
+      days,
+      calls: calls.length,
+      perDay: Math.round((calls.length / days) * 10) / 10,
+      failures: calls.filter((c) => c.ok === false).length,
+      msMean: ms.length ? Math.round(ms.reduce((a, b) => a + b, 0) / ms.length) : null,
+      msMax: ms.length ? Math.max(...ms) : null,
+      memoryMaxMB: memory.length ? Math.max(...memory) : null,
+      limitTime: calls.filter((c) => c.limit === "time").length,
+      limitMemory: calls.filter((c) => c.limit === "memory").length,
+      limits: { ...this.limits, parallel: this.parallel },
+      events: {
+        delivered: calls.filter((c) => c.call === "event" && c.ok !== false).length,
+        open: l.open,
+      },
+    };
   }
 
   states(): PackageState[] {
@@ -203,6 +325,51 @@ export class PackageRunner {
     return this.call(id, { kind: "action", json: JSON.stringify({ ...data, action }) });
   }
 
+  /**
+   * Tries the package on a sample file (#178) with the settings as they stand in the form: the event or action
+   * named in `code.test`, read-only, nothing kept. One line "tried out" goes into the history, without the file.
+   */
+  async tryOut(
+    id: string,
+    file: TestFile,
+    settings: Record<string, unknown> = {},
+  ): Promise<TestResult> {
+    const l = this.packages.get(id);
+    const test = l?.pkg.code.test;
+    const empty = { lines: [], notes: [], files: [] };
+    const refuse = (error: string): TestResult => ({
+      ok: false,
+      ms: 0,
+      memoryMB: 0,
+      error,
+      ...empty,
+    });
+    if (!l?.module || !test) return refuse(`package ${id} offers no test`);
+    if (test.action && !l.check?.exports.action) return refuse(`package ${id} offers no actions`);
+    if (!fileTypeFits(test.fileTypes, file.type))
+      return refuse(`the file type ${file.type || "?"} does not fit ${test.fileTypes.join(", ")}`);
+    if (file.bytes.length > TEST_FILE_MAX) return refuse("the file is too large");
+    const name = file.name.replace(/[^\w.-]+/g, "_").slice(0, 100) || "sample";
+    const base = { test: true, file: name, settings };
+    const lines: string[] = [];
+    const r = await this.call(id, {
+      kind: test.event ? "event" : "action",
+      json: JSON.stringify(
+        test.event ? { ...base, event: test.event } : { ...base, action: test.action },
+      ),
+      files: new Map([[name, file.bytes]]),
+      test: { lines },
+    });
+    return {
+      ok: r.ok,
+      ms: r.ms,
+      memoryMB: r.memoryMB,
+      error: r.error,
+      lines,
+      ...readTestResult(r.result),
+    };
+  }
+
   private failed(error: string): CallResult {
     return { ok: false, rc: null, result: "", ms: 0, memoryMB: 0, error };
   }
@@ -223,7 +390,9 @@ export class PackageRunner {
       return this.failed(l?.error ?? `package ${id} is not loaded`);
     if (await this.o.accounts.paused(id))
       return this.failed(`the service account of ${id} is paused`);
+    l.open++;
     const free = await this.slot();
+    l.open--;
     const host = await packageHost({
       pkg: { id, name: l.pkg.name },
       account: l.account,
@@ -233,6 +402,7 @@ export class PackageRunner {
       network: { manifest: l.pkg.code.network, confirmed: l.pkg.confirmed ?? [] },
       ...(input.files ? { files: input.files } : {}),
       callMs: this.limits.seconds * 1000,
+      ...(input.test ? { readOnly: true } : {}),
       ...(this.o.fetch ? { fetch: this.o.fetch } : {}),
     });
     try {
@@ -242,14 +412,44 @@ export class PackageRunner {
         input: { kind: input.kind, json: input.json },
         limits: this.limits,
         host,
-        log: (level, text) => this.note(l, { kind: "log", level, text }),
+        log: (level, text) => {
+          if (input.test) input.test.lines.push(text);
+          else this.note(l, { kind: "log", level, text });
+        },
       });
+      if (input.test) {
+        this.note(l, {
+          kind: "test",
+          ok: r.ok,
+          call: input.kind,
+          ms: r.ms,
+          memoryMB: r.memoryMB,
+          ...(r.ok ? {} : { error: r.error ?? `rc ${r.rc}` }),
+          text: `test ${r.ok ? "ok" : "failed"} in ${r.ms} ms`,
+        });
+        return r;
+      }
       l.calls++;
       l.lastCall = this.now();
       if (!r.ok) l.failures++;
+      const about = aboutOf(input.json);
+      const limit = r.ok
+        ? undefined
+        : r.error?.startsWith("time limit")
+          ? ("time" as const)
+          : r.error?.startsWith("memory limit")
+            ? ("memory" as const)
+            : undefined;
       this.note(l, {
         kind: "call",
         ok: r.ok,
+        call: input.kind,
+        ...(about.name ? { name: about.name } : {}),
+        ms: r.ms,
+        memoryMB: r.memoryMB,
+        ...(limit ? { limit } : {}),
+        ...(r.ok ? {} : { error: r.error ?? `rc ${r.rc}` }),
+        ...(about.item ? { item: about.item } : {}),
         text: `${input.kind} ${r.ok ? "ok" : `failed: ${r.error ?? `rc ${r.rc}`}`} in ${r.ms} ms`,
       });
       this.o.logger[r.ok ? "debug" : "warn"]("Package call", {
@@ -266,4 +466,54 @@ export class PackageRunner {
       free();
     }
   }
+}
+
+/** Name and item of a call from its JSON; only short ids, never content. */
+function aboutOf(json: string): { name?: string; item?: string } {
+  try {
+    const x = JSON.parse(json) as Record<string, unknown>;
+    const name =
+      typeof x.event === "string" ? x.event : typeof x.action === "string" ? x.action : "";
+    const item = typeof x.item === "string" && x.item.length <= 100 ? x.item : "";
+    return { ...(name ? { name } : {}), ...(item ? { item } : {}) };
+  } catch {
+    return {};
+  }
+}
+
+/** Notes and files of a test's result, if it is JSON in that shape; anything else is one note. */
+function readTestResult(result: string): Pick<TestResult, "notes" | "files"> {
+  if (!result.trim()) return { notes: [], files: [] };
+  let x: unknown;
+  try {
+    x = JSON.parse(result);
+  } catch {
+    return { notes: [{ text: result.slice(0, 2000) }], files: [] };
+  }
+  const o = x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
+  const notes = (Array.isArray(o.notes) ? o.notes : [])
+    .filter((n): n is Record<string, unknown> => !!n && typeof n === "object")
+    .filter((n) => typeof n.text === "string")
+    .slice(0, 200)
+    .map((n) => ({
+      ...(typeof n.page === "number" && n.page > 0 ? { page: Math.floor(n.page) } : {}),
+      text: String(n.text).slice(0, 500),
+    }));
+  const files = (Array.isArray(o.files) ? o.files : [])
+    .filter((f): f is Record<string, unknown> => !!f && typeof f === "object")
+    .filter((f) => typeof f.name === "string" && typeof f.data === "string")
+    .slice(0, 10)
+    .map((f) => ({
+      name: String(f.name)
+        .replace(/[^\w.-]+/g, "_")
+        .slice(0, 100),
+      type:
+        typeof f.type === "string" && /^[a-z]+\/[\w.+-]+$/.test(f.type)
+          ? f.type
+          : "application/octet-stream",
+      data: String(f.data),
+    }));
+  if (!notes.length && !files.length && !Object.keys(o).length)
+    return { notes: [{ text: result.slice(0, 2000) }], files: [] };
+  return { notes, files };
 }

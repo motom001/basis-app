@@ -62,6 +62,13 @@ export const TEXTS_EN: Record<string, string> = {
     "code.network: {address} is not an HTTPS address without credentials, query or fragment.",
   "code.addressSetting": "code.addresses: {setting} is not a valid setting name.",
   "code.nothingToDo": "code: neither events nor actions.",
+  "code.test": "code.test: an object with event or action and fileTypes is expected.",
+  "code.testTarget": "code.test: name exactly one of event and action.",
+  "code.testEvent": "code.test: the event {event} must be in code.events.",
+  "code.testAction":
+    "code.test: the action {action} needs code.actions: true and a name like refresh.",
+  "code.testTypes":
+    "code.test: fileTypes is a list of 1 to {max} file types like application/pdf or image/*.",
   "code.point.event": "Reacts to: {event}",
   "code.point.actions": "Offers actions you can start",
   "code.point.network": "Reaches on the internet: {address}",
@@ -225,6 +232,13 @@ export const TEXTS_DE: Record<string, string> = {
     "code.network: {address} ist keine HTTPS-Adresse ohne Zugangsdaten, Query und Fragment.",
   "code.addressSetting": "code.addresses: {setting} ist kein gültiger Name einer Einstellung.",
   "code.nothingToDo": "code: weder Ereignisse noch Aktionen.",
+  "code.test": "code.test: Erwartet wird ein Objekt mit event oder action und fileTypes.",
+  "code.testTarget": "code.test: Nenne genau eines von event und action.",
+  "code.testEvent": "code.test: Das Ereignis {event} muss in code.events stehen.",
+  "code.testAction":
+    "code.test: Die Aktion {action} braucht code.actions: true und einen Namen wie refresh.",
+  "code.testTypes":
+    "code.test: fileTypes ist eine Liste mit 1 bis {max} Dateiarten wie application/pdf oder image/*.",
   "code.point.event": "Reagiert auf: {event}",
   "code.point.actions": "Bietet Aktionen an, die du startest",
   "code.point.network": "Erreicht im Internet: {address}",
