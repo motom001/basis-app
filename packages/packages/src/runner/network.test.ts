@@ -98,6 +98,48 @@ describe("package network", () => {
     expect(JSON.stringify(n.log.list())).not.toContain("secret");
   });
 
+  it("keeps the cookies a service sets for the rest of the call, per origin, never for the module", async () => {
+    const sent: Array<{ url: string; cookie: string | undefined }> = [];
+    const login = (async (url: string | URL | Request, init?: RequestInit) => {
+      const h = (init?.headers ?? {}) as Record<string, string>;
+      sent.push({ url: String(url), cookie: h.Cookie });
+      if (String(url).endsWith("/login")) {
+        const headers = new Headers();
+        headers.append("Set-Cookie", "session=abc123; Path=/; HttpOnly");
+        headers.append("Set-Cookie", "lang=de");
+        return new Response("ok", { status: 302, headers });
+      }
+      if (String(url).endsWith("/logout")) {
+        const headers = new Headers();
+        headers.append("Set-Cookie", "session=; Max-Age=0");
+        return new Response("bye", { status: 200, headers });
+      }
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+    const n = net({ fetch: login });
+    const get = (url: string, headers: Record<string, string> = {}) =>
+      n.net(JSON.stringify({ url, headers }), undefined, false);
+    await get("http://192.168.1.20/status", { Cookie: "forged=1" });
+    const r = await get("http://192.168.1.20/login");
+    expect(dec(r.body)).toBe("ok");
+    await get("http://192.168.1.20/status", { Cookie: "forged=1" });
+    await get("https://api.example.org/other");
+    await get("http://192.168.1.20/logout");
+    await get("http://192.168.1.20/status");
+    expect(sent.map((s) => s.cookie)).toEqual([
+      undefined,
+      undefined,
+      "session=abc123; lang=de",
+      undefined,
+      "session=abc123; lang=de",
+      "lang=de",
+    ]);
+    // A new call starts without cookies.
+    const fresh = net({ fetch: login });
+    await fresh.net(JSON.stringify({ url: "http://192.168.1.20/status" }), undefined, false);
+    expect(sent.at(-1)?.cookie).toBeUndefined();
+  });
+
   it("refuses addresses that are not granted, and paused packages", async () => {
     const before = seen.length;
     expect(
@@ -156,6 +198,7 @@ describe("package network", () => {
     expect(h.status).toBe(200);
     expect(dec(h.body)).toBe("made-up-key");
     expect(n.header("x-other").status).toBe(404);
+    expect(n.header("Set-Cookie").status).toBe(404);
     expect(n.header("bad name\r\n").status).toBe(404);
     await n.net(JSON.stringify({ url: "https://other.example.org/" }), undefined, false);
     expect(n.header("x-rsa-token").status).toBe(404);

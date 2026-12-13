@@ -381,6 +381,49 @@ export async function readLimited(
 
 /* ---------- Network calls of one package call ---------- */
 
+/**
+ * Cookies of one package call, by origin: what a service sets with `Set-Cookie` goes back to the same origin on
+ * the following requests of the same call, as a browser would keep a session. Only name and value are kept;
+ * `Max-Age=0` or an `Expires` in the past removes a cookie. The module never sees them: a package can neither read
+ * a cookie nor set the `Cookie` header itself, and the jar ends with the call.
+ */
+export function cookieJar() {
+  const jar = new Map<string, Map<string, string>>();
+  return {
+    take(url: string, r: Response) {
+      const lines =
+        typeof r.headers.getSetCookie === "function"
+          ? r.headers.getSetCookie()
+          : (r.headers.get("set-cookie") ?? "").split(/,(?=\s*[^;=\s]+=)/).filter(Boolean);
+      if (!lines.length) return;
+      const origin = new URL(url).origin;
+      const cookies = jar.get(origin) ?? new Map<string, string>();
+      for (const line of lines) {
+        const [pair = "", ...attributes] = line.split(";");
+        const eq = pair.indexOf("=");
+        if (eq < 1) continue;
+        const name = pair.slice(0, eq).trim();
+        const value = pair.slice(eq + 1).trim();
+        if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) || /[\s",;\\]/.test(value)) continue;
+        const gone = attributes.some((a) => {
+          const [k = "", v = ""] = a.split("=").map((x) => x.trim());
+          if (/^max-age$/i.test(k)) return Number(v) <= 0;
+          if (/^expires$/i.test(k)) return Date.parse(v) < Date.now();
+          return false;
+        });
+        if (gone) cookies.delete(name);
+        else cookies.set(name, value);
+      }
+      jar.set(origin, cookies);
+    },
+    header(url: string): string | undefined {
+      const cookies = jar.get(new URL(url).origin);
+      if (!cookies?.size) return undefined;
+      return [...cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+    },
+  };
+}
+
 interface Stream {
   reader: ReadableStreamDefaultReader<Uint8Array>;
   read: number;
@@ -409,6 +452,7 @@ export interface NetworkOptions {
 export function packageNetwork(o: NetworkOptions) {
   const log = o.log ?? netLog();
   const doFetch = o.fetch ?? globalThis.fetch;
+  const cookies = cookieJar();
   let stream: Stream | null = null;
   /** Headers of the last answer; a new call or a failed one forgets them. */
   let lastHeaders: Headers | null = null;
@@ -463,6 +507,8 @@ export function packageNetwork(o: NetworkOptions) {
       for (const [k, v] of Object.entries(given as Record<string, unknown>))
         if (!/^(host|cookie|content-length|transfer-encoding|connection)$/i.test(k))
           headers[k] = String(v);
+    const cookie = cookies.header(url);
+    if (cookie) headers.Cookie = cookie;
     const end = new AbortController();
     const clock = setTimeout(
       () => end.abort(new Error("time limit reached")),
@@ -499,6 +545,7 @@ export function packageNetwork(o: NetworkOptions) {
     }
     const entry = log.add({ method, url, status: r.status, sent, received: 0 });
     lastHeaders = r.headers;
+    cookies.take(url, r);
     if (streamed && r.body) {
       stream = { reader: r.body.getReader(), read: 0, end, entry };
       return { status: r.status, body: new Uint8Array(0) };
@@ -550,10 +597,12 @@ export function packageNetwork(o: NetworkOptions) {
     }
   }
 
-  /** One header of the last answer, by name (any case); 404 when there is none. */
+  /** One header of the last answer, by name (any case); 404 when there is none. Cookies stay with the jar. */
   function header(name: string): HostAnswer {
     const v =
-      lastHeaders && /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$/.test(name)
+      lastHeaders &&
+      /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$/.test(name) &&
+      !/^set-cookie2?$/i.test(name)
         ? lastHeaders.get(name)
         : null;
     if (v === null) return { status: 404, body: new Uint8Array(0) };
