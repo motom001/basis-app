@@ -503,7 +503,7 @@ function accountGroups({
         ),
         item("devices", <SessionsPart {...shared} />),
       ],
-      note: <ProgramsNote {...shared} pick={pick} />,
+      note: <ProgramsNote {...shared} pick={pick} keys={!hide.has("keys")} />,
     },
     {
       id: "interfaces",
@@ -771,16 +771,19 @@ function ProgramsNote({
   call,
   api,
   pick,
-}: Shared & { pick: (group: string, item?: string) => void }) {
+  keys,
+}: Shared & { pick: (group: string, item?: string) => void; keys: boolean }) {
   const t = texts.t;
   const [counts, setCounts] = useState<{ keys: number; apps: number } | null>(null);
   useEffect(() => {
     let live = true;
     void Promise.all([
-      call<{ keys: ApiKeyLine[] }>(api.keys).then(
-        (r) => r.keys.filter((k) => !k.expiresAt || k.expiresAt > Date.now()).length,
-        () => 0,
-      ),
+      keys
+        ? call<{ keys: ApiKeyLine[] }>(api.keys).then(
+            (r) => r.keys.filter((k) => !k.expiresAt || k.expiresAt > Date.now()).length,
+            () => 0,
+          )
+        : 0,
       call<{ apps: ConnectedApp[] }>(`${api.account}/apps`).then(
         (r) => r.apps.length,
         () => 0,
@@ -791,7 +794,7 @@ function ProgramsNote({
     return () => {
       live = false;
     };
-  }, [api.account, api.keys, call]);
+  }, [api.account, api.keys, call, keys]);
 
   if (!counts || (counts.keys === 0 && counts.apps === 0)) return null;
   return (
@@ -1339,10 +1342,12 @@ function InterfacesPart({
   const [said, setSaid] = useState<Said>(null);
 
   const load = useCallback(async () => {
+    const none = Promise.reject(new Error("not shown"));
+    none.catch(() => undefined);
     const [k, o, a] = await Promise.allSettled([
-      call<{ max: number; keys: ApiKeyLine[] }>(api.keys),
-      call<ApiKeyOptions>(`${api.keys}/options`),
-      call<{ apps: ConnectedApp[] }>(`${api.account}/apps`),
+      show === "keys" ? call<{ max: number; keys: ApiKeyLine[] }>(api.keys) : none,
+      show === "keys" ? call<ApiKeyOptions>(`${api.keys}/options`) : none,
+      show === "apps" ? call<{ apps: ConnectedApp[] }>(`${api.account}/apps`) : none,
     ]);
     if (k.status === "fulfilled") setKeys(k.value);
     if (o.status === "fulfilled") {
@@ -1350,7 +1355,7 @@ function InterfacesPart({
       setLevel((l) => l || (o.value.levels[0]?.level ?? ""));
     }
     if (a.status === "fulfilled") setApps(a.value.apps);
-  }, [api.account, api.keys, call]);
+  }, [api.account, api.keys, call, show]);
   useEffect(() => {
     void load();
   }, [load]);
