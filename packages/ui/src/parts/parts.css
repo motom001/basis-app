@@ -986,6 +986,7 @@ a.ba-sidenav__part[aria-current] {
 
 .ba-section__body > :first-child {
   margin-top: 0;
+}
 
 /* Tabs (after Ablago's Reiter): the open tab looks like the content, with an accent line on top. */
 .ba-tabrow {
