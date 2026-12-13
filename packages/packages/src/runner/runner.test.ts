@@ -203,6 +203,48 @@ describe("running a call", () => {
     expect(r.result).toBe('{"rooms":2}');
   });
 
+  it("reads one header of the last network answer (#225)", async () => {
+    // event(p, l): net_header(p, l); n = answer_read(2048, 100); result(2048, n); return 0
+    const m = buildModule({
+      imports: [
+        memoryImport(),
+        { module: "basis", name: "net_header", kind: "func", type: I(2) },
+        { module: "basis", name: "answer_read", kind: "func", type: I(2) },
+        result,
+      ],
+      funcs: [
+        buffer,
+        {
+          type: I(2),
+          body: [
+            ...op.get(0),
+            ...op.get(1),
+            ...op.call(0),
+            ...op.drop,
+            ...op.i32(2048),
+            ...op.i32(2048),
+            ...op.i32(100),
+            ...op.call(1),
+            ...op.call(2),
+            ...op.drop,
+            ...op.i32(0),
+          ],
+          export: "event",
+        },
+      ],
+    });
+    const asked: HostRequest[] = [];
+    const r = await run(m, {
+      input: { kind: "event", json: "x-rsa-token" },
+      host: async (q) => {
+        asked.push(q);
+        return { status: 200, body: new TextEncoder().encode("made-up-key") };
+      },
+    });
+    expect(asked).toEqual([{ kind: "net_header", name: "x-rsa-token" }]);
+    expect(r.result).toBe("made-up-key");
+  });
+
   it("says when a package has no actions", async () => {
     const { module, check } = loadModule(echo());
     const r = await runInWorker({

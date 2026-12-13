@@ -143,6 +143,24 @@ describe("package network", () => {
     expect((await n.next()).status).toBe(-1);
   });
 
+  it("hands one header of the last answer, and forgets it with the next call (#225)", async () => {
+    const withKey = (async () =>
+      new Response("{}", {
+        status: 200,
+        headers: { "X-Rsa-Token": "made-up-key" },
+      })) as typeof fetch;
+    const n = net({ fetch: withKey });
+    expect(n.header("x-rsa-token").status).toBe(404);
+    await n.net(JSON.stringify({ url: "https://api.example.org/check" }), undefined, false);
+    const h = n.header("x-rsa-token");
+    expect(h.status).toBe(200);
+    expect(dec(h.body)).toBe("made-up-key");
+    expect(n.header("x-other").status).toBe(404);
+    expect(n.header("bad name\r\n").status).toBe(404);
+    await n.net(JSON.stringify({ url: "https://other.example.org/" }), undefined, false);
+    expect(n.header("x-rsa-token").status).toBe(404);
+  });
+
   it("stops too large answers", async () => {
     const big = (async () =>
       new Response("x", { headers: { "content-length": String(11 * 1048576) } })) as typeof fetch;

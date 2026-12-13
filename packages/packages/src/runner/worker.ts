@@ -38,6 +38,8 @@ export type HostRequest =
   | { kind: "net"; json: string; body?: Uint8Array; stream?: boolean }
   /** Next piece of an answer opened with net_stream. */
   | { kind: "net_next" }
+  /** One header of the last net answer (#225). */
+  | { kind: "net_header"; name: string }
   | { kind: "file"; name: string }
   | { kind: "store_read"; key: string }
   | { kind: "store_write"; key: string; value: Uint8Array };
@@ -237,6 +239,12 @@ export function runCall(d: WorkerData): void {
       const r = ask({ kind: "net_next" });
       answer = r.body;
       return r.status === 200 ? r.body.length : r.status === 0 ? 0 : r.status < 0 ? r.status : -1;
+    },
+    // One header of the last net answer (#225): its length, -1 if there is none; readable with answer_read.
+    net_header: (p, l) => {
+      const r = ask({ kind: "net_header", name: text(p!, Math.min(l!, 200)) });
+      answer = r.body;
+      return r.status === 200 ? r.body.length : -1;
     },
     // A part of the answer for the app (e.g. to show while writing); the result stays what counts.
     part: (p, l) => {
