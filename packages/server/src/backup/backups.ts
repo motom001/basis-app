@@ -992,7 +992,10 @@ export class Backups {
       return;
     }
     for (const n of names)
-      if (n.startsWith(".") && (n.endsWith(".part") || n.startsWith(".restore-") || n === ".tmp"))
+      if (
+        n.startsWith(".") &&
+        (n.endsWith(".part") || n.endsWith(".upload") || n.startsWith(".restore-") || n === ".tmp")
+      )
         await rm(join(this.folder, n), { recursive: true, force: true });
     await this.restorer.removeLeftovers();
   }
