@@ -16,6 +16,7 @@ Straight to `main`, before the ruleset is active:
 
 - [ ] `README.md` and `README.de.md`: what it is, why, status, rules, licence; each links to the other.
 - [ ] `LICENSE`: Apache-2.0, unchanged text.
+- [ ] `SECURITY.md` and `SECURITY.de.md`: private reporting through GitHub, and the section **No rewards** in the same words as [basis-app's](../SECURITY.md#report-a-vulnerability) (no bug bounty, no rewards); a repository that belongs to an app may link to its app's policy instead.
 - [ ] `AGENTS.md` and `AGENTS.de.md`: link to [basis-app/AGENTS.md](../AGENTS.md) and add only what is special to the repository.
 - [ ] `CLAUDE.md` as a link to `AGENTS.md` (`ln -s AGENTS.md CLAUDE.md`).
 - [ ] `.gitignore` (at least `node_modules/`, `dist/`, `coverage/`, `.env`).
