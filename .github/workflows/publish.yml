@@ -137,10 +137,19 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           stamp=$(date -u +%Y%m%d%H%M)
+          # 1.2.3 becomes 1.2.4-next.202701310223, so that it sorts above the stable release it builds on.
+          # Written straight into package.json: "npm version" installs the workspace again, and a sibling's
+          # range like ^0.0.0 no longer matches the prerelease, so npm looks for a package that may not be on
+          # npm yet (a new package's first release).
           for dir in $DIRS; do
-            # 1.2.3 becomes 1.2.4-next.202701310223, so that it sorts above the stable release it builds on.
-            version=$(node -p "const [a,b,c]=require('./$dir/package.json').version.split('-')[0].split('.').map(Number); [a,b,c+1].join('.')")
-            npm version "$version-next.$stamp" --workspace "$dir" --no-git-tag-version
+            STAMP="$stamp" node -e '
+              const fs = require("node:fs");
+              const file = `${process.argv[1]}/package.json`;
+              const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+              const [a, b, c] = pkg.version.split("-")[0].split(".").map(Number);
+              pkg.version = `${a}.${b}.${c + 1}-next.${process.env.STAMP}`;
+              fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + "\n");
+              console.log(`${pkg.name} ${pkg.version}`);' "$dir"
           done
           # A package of this release that needs another package of this repository gets exactly its
           # newest next version (from this release, else the one on npm): a range like ^0.6.0 never
