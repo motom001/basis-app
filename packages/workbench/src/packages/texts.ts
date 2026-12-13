@@ -51,6 +51,16 @@ export const packagesEn = {
   "workbench.connections.remove.ask":
     "Remove “{name}”? Its settings and sealed secrets are deleted. Rules that name it stay.",
   "workbench.connections.cancel": "Cancel",
+  "workbench.connections.state.ok": "works",
+  "workbench.connections.state.todo": "to do",
+  "workbench.connections.state.failed": "failed",
+  "workbench.connections.state.ok-at": "The last call worked ({time}).",
+  "workbench.connections.state.missing": "Settings still missing: {fields}.",
+  "workbench.connections.state.untested":
+    "Not tested yet: “Test connection” shows whether it works.",
+  "workbench.connections.state.changed":
+    "The settings changed after the last call ({time}): test it again.",
+  "workbench.connections.state.failed-at": "The last call failed ({time}): {error}",
   "workbench.packages.title": "Packages",
   "workbench.packages.lead":
     "Ready-made parts for this app: install, update and remove them, each with a preview first. Nothing is fetched from a catalogue unless you press a button.",
@@ -444,6 +454,16 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.remove.ask":
     "„{name}“ entfernen? Einstellungen und versiegelte Geheimnisse werden gelöscht. Regeln, die sie nennen, bleiben.",
   "workbench.connections.cancel": "Abbrechen",
+  "workbench.connections.state.ok": "läuft",
+  "workbench.connections.state.todo": "offen",
+  "workbench.connections.state.failed": "Fehler",
+  "workbench.connections.state.ok-at": "Der letzte Aufruf hat geklappt ({time}).",
+  "workbench.connections.state.missing": "Es fehlen noch Angaben: {fields}.",
+  "workbench.connections.state.untested":
+    "Noch nicht getestet: „Verbindung testen“ zeigt, ob sie steht.",
+  "workbench.connections.state.changed":
+    "Die Einstellungen wurden nach dem letzten Aufruf geändert ({time}): bitte neu testen.",
+  "workbench.connections.state.failed-at": "Der letzte Aufruf ist fehlgeschlagen ({time}): {error}",
   "workbench.packages.title": "Pakete",
   "workbench.packages.lead":
     "Fertige Bausteine für diese App: installieren, aktualisieren und entfernen, jeweils erst mit einer Vorschau. Aus einem Katalog wird nur geladen, wenn du einen Knopf drückst.",

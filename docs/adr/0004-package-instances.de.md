@@ -61,6 +61,8 @@ Nach dem ersten Bau ergänzt, auf Thomas' Wunsch:
 - Das Register **Verbindungen** eines Pakets, das mehrere erlaubt, listet seine Verbindungen und bietet „+ Verbindung“ mit dem Paket vorausgefüllt, wenn die App sagt, wo die Verbindungen liegen (`connectionHref` von `PackagePage`).
 - **Verbindung testen** unter den gespeicherten Einstellungen, für ein Paket und für jede Verbindung: Das Paket ruft sein erstes Lesewerkzeug ohne Eingabe auf, mit den gespeicherten Einstellungen (`PackageRunner.checkConnection`, `POST …/check`). Lesewerkzeuge ändern nichts; der Aufruf wird wie jeder andere protokolliert. Ein Paket ohne solches Werkzeug sagt das.
 
+- Jede Verbindung in den Listen trägt ein **Zeichen**: ✓ _läuft_ (der letzte Aufruf hat geklappt), ✎ _offen_ (Pflichtangaben fehlen, noch nie aufgerufen oder seit dem letzten Aufruf geändert) und ✕ _Fehler_ (der letzte Aufruf ist fehlgeschlagen). Der Grund steht im Tooltip und wird mit vorgelesen. Der Server ermittelt es je Verbindung aus den Einstellungen und den Aufrufzeilen des Pakets (`connectionState`); Speichern oder Testen auf der Verbindungsseite lädt die Liste neu.
+
 ### 7. Erkennung und Protokoll
 
 - Ein Fund der Erkennung (Thread „Plan package discovery and network tools“) nennt das Paket und Vorschlagswerte, gekeyt nach den Setting-Keys des Pakets. Funde erscheinen in der Übersicht, nicht in der Instanzliste; **Als neue Instanz anlegen** öffnet das Formular einer neuen Instanz ausgefüllt. Eine Adresse, die schon in einer Instanz steht, gilt als bekannt. Der Link ist der Eintrag `new` der Verbindungen mit `?package=…&name=…&values=<JSON>` (`connectionPresetQuery`); die Werte stehen als ungespeicherter Entwurf im Einstellungsformular, bis der Admin speichert.

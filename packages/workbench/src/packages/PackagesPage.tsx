@@ -57,6 +57,7 @@ import {
 } from "./packages.js";
 import { browserFetch } from "../web/fetch.js";
 import { NEW_CONNECTION, connectionEntry, connectionPresetQuery } from "./connections.js";
+import { ConnectionMark } from "./ConnectionMark.js";
 
 /**
  * Workbench → Build → Packages (#54 to #58). After Ablago (motom001/dms), paths
@@ -1279,6 +1280,7 @@ function PackageConnections({
               key={i.id}
               title={i.name}
               id={`@${i.id}`}
+              tag={<ConnectionMark state={i.state} texts={texts} />}
               href={connectionHref(connectionEntry(id, i.id))}
             />
           ))}
@@ -1814,6 +1816,7 @@ export function PackageSettingsTab({
   draft,
   setDraft,
   quiet = false,
+  onChange,
 }: {
   view: PackagesView;
   texts: Texts;
@@ -1824,6 +1827,8 @@ export function PackageSettingsTab({
   setDraft: (d: Draft | null) => void;
   /** The page already shows why loading failed: no second notice. */
   quiet?: boolean;
+  /** After a save or a connection test, e.g. to update the marks in the connections list. */
+  onChange?: () => void;
 }) {
   const t = texts.t;
   const de = inGerman(texts);
@@ -1877,6 +1882,7 @@ export function PackageSettingsTab({
       setDraft(null);
       setSaved(true);
       setChecked(null);
+      onChange?.();
     } catch (e) {
       setProblem((e as Error).message);
       const fields = e instanceof PackageRequestError ? e.details.fields : undefined;
@@ -1900,6 +1906,7 @@ export function PackageSettingsTab({
       setChecked({ ok: false, ms: 0, tool: "", error: (e as Error).message });
     } finally {
       setChecking(false);
+      onChange?.();
     }
   };
   return (
