@@ -94,6 +94,9 @@ basis-app releases its packages in three npm channels (`AGENTS.md`, "Releases"):
 | `beta`   | weekly, Monday morning            | `release.yml` opens the release pull request, auto-merge; `publish.yml` publishes     |
 | `latest` | daily check, after 7 days in beta | `publish.yml`, job "Promote to latest", held back by any open `severity:critical` bug |
 
+A `next` package that needs another package of basis-app gets exactly that package's newest `next` version, because
+a range like `^0.6.0` never matches a prerelease.
+
 release-please reads the Conventional Commits since the last release and writes the versions and the
 `CHANGELOG.md` of each package (`.github/release-please-config.json`, `.github/release-please-manifest.json`). So feature
 pull requests do not bump versions.

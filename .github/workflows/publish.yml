@@ -141,6 +141,35 @@ jobs:
             # 1.2.3 becomes 1.2.4-next.202701310223, so that it sorts above the stable release it builds on.
             version=$(node -p "const [a,b,c]=require('./$dir/package.json').version.split('-')[0].split('.').map(Number); [a,b,c+1].join('.')")
             npm version "$version-next.$stamp" --workspace "$dir" --no-git-tag-version
+          done
+          # A package of this release that needs another package of this repository gets exactly its
+          # newest next version (from this release, else the one on npm): a range like ^0.6.0 never
+          # matches a prerelease, so npm would install the older stable one.
+          unchanged=""
+          for dir in packages/*/; do
+            dir=${dir%/}
+            case " $DIRS " in *" $dir "*) continue ;; esac
+            [ "$(node -p "require('./$dir/package.json').private === true")" = "true" ] && continue
+            name=$(node -p "require('./$dir/package.json').name")
+            onNpm=$(npm view "$name@next" version 2>/dev/null || true)
+            [ -n "$onNpm" ] && unchanged="$unchanged $name=$onNpm"
+          done
+          UNCHANGED="${unchanged# }" node -e '
+            const fs = require("node:fs");
+            const dirs = process.env.DIRS.split(" ");
+            const read = (d) => JSON.parse(fs.readFileSync(`${d}/package.json`, "utf8"));
+            const next = Object.fromEntries([
+              ...(process.env.UNCHANGED || "").split(" ").filter(Boolean).map((p) => p.split("=")),
+              ...dirs.map((d) => [read(d).name, read(d).version]),
+            ]);
+            for (const d of dirs) {
+              const pkg = read(d);
+              for (const field of ["dependencies", "optionalDependencies"])
+                for (const name of Object.keys(pkg[field] ?? {}))
+                  if (next[name]) pkg[field][name] = next[name];
+              fs.writeFileSync(`${d}/package.json`, JSON.stringify(pkg, null, 2) + "\n");
+            }'
+          for dir in $DIRS; do
             npm publish --workspace "$dir" --access public --provenance --tag next
           done
 

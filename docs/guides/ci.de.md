@@ -95,6 +95,9 @@ Die basis-app veröffentlicht ihre Pakete in drei npm-Kanälen (`AGENTS.de.md`, 
 | `beta`   | wöchentlich, Montagmorgen                | `release.yml` öffnet den Release-PR mit Auto-Merge; `publish.yml` veröffentlicht               |
 | `latest` | tägliche Prüfung, nach 7 Tagen in beta   | `publish.yml`, Job „Promote to latest“, angehalten durch jeden offenen `severity:critical`-Bug |
 
+Braucht ein `next`-Paket ein anderes Paket von basis-app, bekommt es genau dessen neueste `next`-Version, denn ein
+Bereich wie `^0.6.0` passt nie auf eine Vorabversion.
+
 release-please liest die Conventional Commits seit dem letzten Release und schreibt die Versionen und das
 `CHANGELOG.md` jedes Pakets (`.github/release-please-config.json`, `.github/release-please-manifest.json`). Deshalb
 erhöhen Feature-PRs keine Versionen.
