@@ -284,7 +284,25 @@ export {
   type NodeOptions,
   type RequestInfo,
 } from "./http/node.js";
-export { freshSignIn, pageRoutes, sessionOf, type PageOptions } from "./pages/routes.js";
+export {
+  freshSignIn,
+  pageAssets,
+  pageRoutes,
+  sessionOf,
+  type PageOptions,
+} from "./pages/routes.js";
+// The look of the server's pages for an app's own simple pages, such as a setup page (#243).
+export {
+  PAGES_CSS,
+  Safe,
+  button,
+  escape,
+  html,
+  layout,
+  notice,
+  type LayoutOptions,
+} from "./pages/html.js";
+export { CSP as PAGE_CSP, page } from "./pages/respond.js";
 export { pickLocale, text, type Locale, type TextKey } from "./pages/texts.js";
 export {
   LEVELS,
