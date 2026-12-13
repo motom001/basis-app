@@ -10,16 +10,24 @@ import {
 import {
   Button,
   ButtonRow,
+  Card,
+  EntryList,
   Facts,
+  ListEntry,
+  ListHead,
   Notice,
   SectionTitle,
+  THREE_COLUMNS_TEXTS_DE,
+  THREE_COLUMNS_TEXTS_EN,
   Tag,
+  ThreeColumns,
   resetThreeColumns,
 } from "@basis-app/ui";
+import { PHONE_UP_TO } from "../location.js";
+import { useNarrow } from "../web/narrow.js";
 import type { Texts } from "../texts/texts.js";
 import type { Discover } from "../discover/state.js";
 import {
-  ACCOUNT_SECTIONS,
   AccountRequestError,
   DEFAULT_ACCOUNT_API,
   FONT_SIZES,
@@ -43,25 +51,52 @@ import {
  * KontoTeil.tsx, SicherheitTeil.tsx, Passkeys.tsx, Zweifaktor.tsx, DarstellungTeil.tsx,
  * ApiSchluessel.tsx, ApiDoku.tsx), on the JSON routes of `@basis-app/server`.
  *
- * One page that looks the same in every app: sections in a side bar (Account, My rights, Security,
- * Interfaces, Display, About) and the app's own between Display and About. "Security" is how I sign
- * in myself; "Interfaces", right below it, is what programs may do in my name (decided in #75).
- * A step that needs a fresh sign-in sends the person to confirm it and back.
+ * One page that looks the same in every app, in the three columns of the Workbench like Ablago's
+ * "Mein Konto" (dms #1826):
+ *
+ *   groups (left)  →  their items (middle)  →  the chosen item (right)
+ *
+ * Groups: Account (name, language, e-mail address, my rights), Security (password, passkeys,
+ * second factor, devices), Interfaces (connected apps, API keys), Display, the app's own, About.
+ * "Security" is how I sign in myself; "Interfaces", right below it, is what programs may do in my
+ * name (decided in #75). A group without items (About) has no middle. On a phone one column at a
+ * time, with the way back on top. A step that needs a fresh sign-in sends the person to confirm it
+ * and back.
  */
 export interface AccountExtraSection {
   readonly id: string;
   readonly title: string;
-  readonly content: ReactNode;
+  /** A sentence above the list of items. */
+  readonly lead?: string;
+  /** Items in the middle column; without them `content` is the whole page on the right. */
+  readonly items?: readonly {
+    readonly id: string;
+    readonly title: string;
+    readonly sub?: string;
+    readonly content: ReactNode;
+  }[];
+  readonly content?: ReactNode;
 }
 
 export interface MyAccountProps {
   readonly texts: Texts;
   readonly api?: Partial<AccountApi>;
   readonly fetcher?: typeof fetch;
-  /** The section shown first; default "account". */
+  /** The group shown first ("account", "security" …); without it the groups (phone) or Account → Name. */
   readonly section?: string;
-  /** Called when the person picks a section, e.g. to keep it in the address. */
-  readonly onSection?: (id: string) => void;
+  /** The item of the group shown first ("name", "passkeys" …); default the first. */
+  readonly item?: string;
+  /** Called when the person picks a group or item, e.g. to keep it in the address. */
+  readonly onSection?: (group: string, item?: string) => void;
+  /** Addresses of groups and items: they become links (opened here, without loading the page). */
+  readonly hrefOf?: (group: string, item?: string) => string;
+  /**
+   * Items the app does not serve, e.g. `["passkeys", "keys"]` without the passkey or API key routes. A group
+   * whose items are all hidden is left out.
+   */
+  readonly hide?: readonly string[];
+  /** A way back above "My account", e.g. to the Workbench. */
+  readonly back?: { readonly href: string; readonly label: string };
   /** Language choice in "Account", e.g. `<MyLanguage …/>`; without it a plain choice of `languages`. */
   readonly language?: ReactNode;
   /** Languages of the plain choice; default German and English. */
@@ -72,7 +107,7 @@ export interface MyAccountProps {
   readonly display?: ReactNode;
   /** Tips of #61: tip of the day on or off, hidden tips back. */
   readonly discover?: Discover;
-  /** Places of `ThreeColumns` whose widths "Reset columns" forgets; default the Workbench. */
+  /** Places of `ThreeColumns` whose widths "Reset columns" forgets; default the Workbench and this page. */
   readonly columns?: readonly string[];
   readonly person?: string;
   readonly storagePrefix?: string;
@@ -134,13 +169,46 @@ function Said({ said }: { said: Said }) {
   return said ? <Notice tone={said.tone}>{said.text}</Notice> : null;
 }
 
+/** One line in the middle column and the sheet it opens on the right. */
+interface AccountItem {
+  readonly id: string;
+  readonly title: string;
+  readonly sub?: string;
+  readonly content: ReactNode;
+}
+
+/** A group in the left column: its items in the middle, or one page without a middle. */
+interface AccountGroup {
+  readonly id: string;
+  readonly title: string;
+  readonly lead?: string;
+  readonly items: readonly AccountItem[];
+  /** Without items: the whole page on the right. */
+  readonly page?: ReactNode;
+  /** Under the list, e.g. the hint to Interfaces under Security. */
+  readonly note?: ReactNode;
+}
+
+/** Earlier sections that are items of a group now. */
+const EARLIER: Readonly<Record<string, readonly [string, string]>> = {
+  rights: ["account", "rights"],
+};
+
+/** Phone: which column stands alone. */
+type Step = "groups" | "list" | "page";
+
 export function MyAccount(props: MyAccountProps) {
   const { texts } = props;
   const t = texts.t;
   const api = useMemo(() => ({ ...DEFAULT_ACCOUNT_API, ...props.api }), [props.api]);
   const fetcher = useMemo(() => props.fetcher ?? ((...a) => fetch(...a)), [props.fetcher]);
   const call = useCall(fetcher);
-  const [section, setSection] = useState(props.section ?? "account");
+  const narrow = useNarrow(PHONE_UP_TO);
+  const start = props.section ? (EARLIER[props.section] ?? [props.section, props.item]) : null;
+  const [at, setAt] = useState<{ group: string | null; item: string | undefined }>({
+    group: start?.[0] ?? null,
+    item: start?.[1],
+  });
   const [answer, setAnswer] = useState<AccountAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [fresh, setFresh] = useState(false);
@@ -164,90 +232,322 @@ export function MyAccount(props: MyAccountProps) {
   }, []);
   const shared: Shared = { texts, call, api, fail };
 
-  const list = [
-    ...ACCOUNT_SECTIONS.filter((s) => s !== "about").map((id) => ({
-      id,
-      title: t(`workbench.account.section.${id}`),
-    })),
-    ...(props.sections ?? []).map((s) => ({ id: s.id, title: s.title })),
-    ...(props.about ? [{ id: "about", title: t("workbench.account.section.about") }] : []),
-  ];
-  const pick = (id: string) => {
-    setSection(id);
-    props.onSection?.(id);
+  const pick = (group: string | null, item?: string) => {
+    setAt({ group, item });
+    if (group !== null) props.onSection?.(group, item);
   };
-  const extra = props.sections?.find((s) => s.id === section);
+  const href = (group: string, item?: string) => props.hrefOf?.(group, item);
+
+  const groups = accountGroups({
+    props,
+    shared,
+    answer,
+    reload,
+    pick,
+  });
+  const group = groups.find((g) => g.id === at.group) ?? groups[0];
+  const chosen = group?.items.find((i) => i.id === at.item);
+  const item = chosen ?? group?.items[0];
+  const middle = (group?.items.length ?? 0) > 0;
+  const step: Step =
+    at.group === null || group?.id !== at.group ? "groups" : middle && !chosen ? "list" : "page";
+  const columnTexts = texts.language.startsWith("de")
+    ? THREE_COLUMNS_TEXTS_DE
+    : THREE_COLUMNS_TEXTS_EN;
+  const title = t("workbench.account.title");
+  const role = answer?.account.role ?? "";
+
+  const back = (to: string | null, label: string) =>
+    narrow ? (
+      <p className="ba-acc__back">
+        <Button
+          small
+          kind="link"
+          onClick={() => {
+            pick(to);
+          }}
+        >
+          ‹ {label}
+        </Button>
+      </p>
+    ) : null;
+
+  const link = (
+    g: string,
+    i: string | undefined,
+    className: string,
+    current: boolean,
+    children: ReactNode,
+  ) => {
+    const to = href(g, i);
+    const go = (event: { preventDefault: () => void }) => {
+      event.preventDefault();
+      pick(g, i);
+    };
+    return to ? (
+      <a className={className} href={to} aria-current={current ? "page" : undefined} onClick={go}>
+        {children}
+      </a>
+    ) : (
+      <button
+        type="button"
+        className={className}
+        aria-current={current ? "page" : undefined}
+        onClick={go}
+      >
+        {children}
+      </button>
+    );
+  };
+
+  const notices = (
+    <>
+      {fresh && (
+        <Notice tone="warn">
+          {t("workbench.account.fresh")}{" "}
+          <a href={`${api.fresh}?next=${encodeURIComponent(here())}`}>
+            {t("workbench.account.fresh-link")}
+          </a>
+        </Notice>
+      )}
+      {failed && <Notice tone="bad">{t("workbench.account.failed")}</Notice>}
+      {!answer && !failed && <p className="ba-acc__quiet">{t("workbench.account.loading")}</p>}
+    </>
+  );
 
   return (
-    <div className="ba-acc">
-      <nav className="ba-acc__nav" aria-label={t("workbench.account.title")}>
-        <h1 className="ba-acc__title">{t("workbench.account.title")}</h1>
-        {answer && <p className="ba-acc__quiet">{answer.account.email}</p>}
-        <ul>
-          {list.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                aria-current={s.id === section ? "page" : undefined}
-                onClick={() => {
-                  pick(s.id);
-                }}
-              >
-                {s.title}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <main className="ba-acc__main">
-        {fresh && (
-          <Notice tone="warn">
-            {t("workbench.account.fresh")}{" "}
-            <a href={`${api.fresh}?next=${encodeURIComponent(here())}`}>
-              {t("workbench.account.fresh-link")}
-            </a>
-          </Notice>
-        )}
-        {failed && <Notice tone="bad">{t("workbench.account.failed")}</Notice>}
-        {!answer && !failed && <p className="ba-acc__quiet">{t("workbench.account.loading")}</p>}
-        {answer && section === "account" && (
-          <AccountPart
-            {...shared}
-            answer={answer}
-            reload={reload}
-            language={props.language}
-            languages={props.languages ?? ["de", "en"]}
-          />
-        )}
-        {answer && section === "rights" && (
-          <RightsPart texts={texts} answer={answer} rights={props.rights} />
-        )}
-        {answer && section === "security" && (
-          <SecurityPart {...shared} answer={answer} reload={reload} pick={pick} />
-        )}
-        {answer && section === "interfaces" && (
-          <InterfacesPart {...shared} {...(props.apiDocs ? { apiDocs: props.apiDocs } : {})} />
-        )}
-        {section === "display" && (
-          <DisplayPart
-            texts={texts}
-            display={props.display}
-            {...(props.discover ? { discover: props.discover } : {})}
-            columns={props.columns ?? ["workbench"]}
-            person={props.person ?? ""}
-            prefix={props.storagePrefix ?? "basis-app"}
-          />
-        )}
-        {section === "about" && props.about && <AboutPart texts={texts} about={props.about} />}
-        {extra && (
-          <section aria-labelledby="acc-extra">
-            <h2 id="acc-extra">{extra.title}</h2>
-            {extra.content}
-          </section>
-        )}
-      </main>
+    <div className="ba-acc" data-step={narrow ? step : undefined}>
+      <ThreeColumns
+        place="account"
+        {...(props.person === undefined ? {} : { person: props.person })}
+        {...(props.storagePrefix === undefined ? {} : { storagePrefix: props.storagePrefix })}
+        open={`${group?.id ?? ""}/${item?.id ?? ""}`}
+        middle={middle}
+        narrowUpTo={PHONE_UP_TO}
+        texts={{ ...columnTexts, left: title, right: item?.title ?? group?.title ?? title }}
+      >
+        <aside className="ba-acc__left" aria-label={title}>
+          {props.back && (
+            <p className="ba-acc__home">
+              <a href={props.back.href}>‹ {props.back.label}</a>
+            </p>
+          )}
+          <div className="ba-acc__who">
+            <h1 className="ba-acc__title">{title}</h1>
+            {answer && (
+              <p className="ba-acc__quiet">
+                <strong>{answer.account.name || answer.account.email}</strong>
+                {answer.account.name && (
+                  <>
+                    <br />
+                    {answer.account.email}
+                  </>
+                )}
+                {role && (
+                  <>
+                    <br />
+                    {t("workbench.account.role")}:{" "}
+                    {texts.has(`workbench.account.role.${role}`)
+                      ? t(`workbench.account.role.${role}`)
+                      : role}
+                  </>
+                )}
+              </p>
+            )}
+          </div>
+          <nav className="ba-acc__nav" aria-label={title}>
+            <ul>
+              {groups.map((g) => (
+                <li key={g.id}>
+                  {link(
+                    g.id,
+                    undefined,
+                    "ba-acc__group",
+                    g.id === group?.id && !(narrow && step === "groups"),
+                    g.title,
+                  )}
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+        <section className="ba-acc__middle" aria-label={group?.title ?? title}>
+          {back(null, title)}
+          {group && middle && (
+            <>
+              <ListHead title={group.title} lead={group.lead} />
+              <EntryList label={group.title}>
+                {group.items.map((i) => {
+                  const current = i.id === item?.id && !(narrow && !chosen);
+                  const to = href(group.id, i.id);
+                  return (
+                    <ListEntry
+                      key={i.id}
+                      title={i.title}
+                      {...(i.sub ? { sub: i.sub } : {})}
+                      current={current}
+                      {...(to ? { href: to } : {})}
+                      onSelect={() => {
+                        pick(group.id, i.id);
+                      }}
+                    />
+                  );
+                })}
+              </EntryList>
+              {group.note}
+            </>
+          )}
+        </section>
+        <section className="ba-acc__right" aria-label={item?.title ?? group?.title ?? title}>
+          {middle ? back(group?.id ?? null, group?.title ?? title) : back(null, title)}
+          <div className="ba-acc__sheet">
+            {notices}
+            {group && (
+              <Card label={middle ? (item?.title ?? group.title) : group.title}>
+                <h2 className="ba-acc__sheet-title">{middle ? item?.title : group.title}</h2>
+                {middle ? item?.content : group.page}
+              </Card>
+            )}
+          </div>
+        </section>
+      </ThreeColumns>
     </div>
   );
+}
+
+/** The groups and their items, in this order; the app's own between Display and About. */
+function accountGroups({
+  props,
+  shared,
+  answer,
+  reload,
+  pick,
+}: {
+  props: MyAccountProps;
+  shared: Shared;
+  answer: AccountAnswer | null;
+  reload: () => Promise<void>;
+  pick: (group: string, item?: string) => void;
+}): AccountGroup[] {
+  const { texts } = shared;
+  const t = texts.t;
+  const item = (id: string, content: ReactNode, title?: string): AccountItem => ({
+    id,
+    title: title ?? t(`workbench.account.item.${id}`),
+    sub: t(`workbench.account.item.${id}.sub`),
+    content,
+  });
+  const when = (content: (a: AccountAnswer) => ReactNode) => (answer ? content(answer) : null);
+  const account = (show: "name" | "language" | "email") =>
+    when((a) => (
+      <AccountPart
+        {...shared}
+        key={show}
+        show={show}
+        answer={a}
+        reload={reload}
+        language={props.language}
+        languages={props.languages ?? ["de", "en"]}
+      />
+    ));
+  const display = (show: "font-size" | "design" | "tips" | "columns") => (
+    <DisplayPart
+      key={show}
+      show={show}
+      texts={texts}
+      display={props.display}
+      {...(props.discover ? { discover: props.discover } : {})}
+      columns={props.columns ?? ["workbench", "account"]}
+      person={props.person ?? ""}
+      prefix={props.storagePrefix ?? "basis-app"}
+    />
+  );
+  const interfaces = (show: "apps" | "keys") => (
+    <InterfacesPart
+      {...shared}
+      key={show}
+      show={show}
+      {...(props.apiDocs ? { apiDocs: props.apiDocs } : {})}
+    />
+  );
+  const hide = new Set(props.hide ?? []);
+  const groups: AccountGroup[] = [
+    {
+      id: "account",
+      title: t("workbench.account.section.account"),
+      lead: t("workbench.account.account-lead"),
+      items: [
+        item("name", account("name")),
+        item("language", account("language")),
+        item("email", account("email")),
+        item(
+          "rights",
+          when((a) => <RightsPart texts={texts} answer={a} rights={props.rights} />),
+        ),
+      ],
+    },
+    {
+      id: "security",
+      title: t("workbench.account.section.security"),
+      lead: t("workbench.account.security-lead"),
+      items: [
+        item(
+          "password",
+          when((a) => <PasswordPart {...shared} hasPassword={a.hasPassword} reload={reload} />),
+          answer && !answer.hasPassword ? t("workbench.account.password-set") : undefined,
+        ),
+        item("passkeys", <PasskeysPart {...shared} />),
+        item(
+          "second-factor",
+          when((a) => <SecondFactorPart {...shared} answer={a} reload={reload} />),
+        ),
+        item("devices", <SessionsPart {...shared} />),
+      ],
+      note: <ProgramsNote {...shared} pick={pick} keys={!hide.has("keys")} />,
+    },
+    {
+      id: "interfaces",
+      title: t("workbench.account.section.interfaces"),
+      lead: t("workbench.account.interfaces-lead"),
+      items: [item("apps", interfaces("apps")), item("keys", interfaces("keys"))],
+    },
+    {
+      id: "display",
+      title: t("workbench.account.section.display"),
+      lead: t("workbench.account.display-lead"),
+      items: [
+        item("font-size", display("font-size")),
+        ...(props.display ? [item("design", display("design"))] : []),
+        ...(props.discover ? [item("tips", display("tips"))] : []),
+        item("columns", display("columns")),
+      ],
+    },
+    ...(props.sections ?? []).map((s): AccountGroup => ({
+      id: s.id,
+      title: s.title,
+      ...(s.lead ? { lead: s.lead } : {}),
+      items: (s.items ?? []).map((i) => ({
+        id: i.id,
+        title: i.title,
+        ...(i.sub ? { sub: i.sub } : {}),
+        content: i.content,
+      })),
+      page: s.content,
+    })),
+    ...(props.about
+      ? [
+          {
+            id: "about",
+            title: t("workbench.account.section.about"),
+            items: [],
+            page: <AboutPart texts={texts} about={props.about} />,
+          },
+        ]
+      : []),
+  ];
+  return groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => !hide.has(i.id)) }))
+    .filter((g) => g.items.length > 0 || g.page !== undefined);
 }
 
 // ------------------------------------------------------------------------------------ account
@@ -261,7 +561,9 @@ function AccountPart({
   reload,
   language,
   languages,
+  show,
 }: Shared & {
+  show: "name" | "language" | "email";
   answer: AccountAnswer;
   reload: () => Promise<void>;
   language: ReactNode;
@@ -316,9 +618,8 @@ function AccountPart({
   };
 
   return (
-    <section aria-labelledby="acc-account">
-      <h2 id="acc-account">{t("workbench.account.section.account")}</h2>
-      {answer.notices.length > 0 && (
+    <>
+      {show === "name" && answer.notices.length > 0 && (
         <Notice tone="warn">
           {t("workbench.account.link-notice", {
             by: answer.notices[0]?.by ?? "",
@@ -335,85 +636,92 @@ function AccountPart({
           </Button>
         </Notice>
       )}
-      <form className="ba-acc-form" onSubmit={(e) => void saveName(e)}>
-        <label htmlFor={`${ids}-name`}>{t("workbench.account.name")}</label>
-        <input
-          id={`${ids}-name`}
-          value={name}
-          required
-          autoComplete="name"
-          onChange={(e) => {
-            setName(e.currentTarget.value);
-          }}
-        />
-        <div>
-          <Button type="submit" small disabled={name.trim() === answer.account.name}>
-            {t("workbench.account.save")}
-          </Button>
-        </div>
-        <Said said={saidName} />
-      </form>
-
-      <SectionTitle id={`${ids}-email-title`}>{t("workbench.account.email")}</SectionTitle>
-      <p className="ba-acc__quiet">
-        {t("workbench.account.email-now", { email: answer.account.email })}
-      </p>
-      <form className="ba-acc-form" onSubmit={(e) => void saveEmail(e)}>
-        <label htmlFor={`${ids}-email`}>{t("workbench.account.email-new")}</label>
-        <input
-          id={`${ids}-email`}
-          type="email"
-          required
-          autoComplete="email"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.currentTarget.value);
-          }}
-        />
-        <label htmlFor={`${ids}-email-password`}>{t("workbench.account.password-current")}</label>
-        <input
-          id={`${ids}-email-password`}
-          type="password"
-          required
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => {
-            setPassword(e.currentTarget.value);
-          }}
-        />
-        <p className="ba-acc__quiet">{t("workbench.account.email-lead")}</p>
-        <div>
-          <Button type="submit" small>
-            {t("workbench.account.email-change")}
-          </Button>
-        </div>
-        <Said said={saidEmail} />
-      </form>
-
-      <SectionTitle id={`${ids}-language`}>{t("workbench.account.language")}</SectionTitle>
-      {language ?? (
-        <div className="ba-acc-form">
-          <label htmlFor={`${ids}-locale`} className="ba-acc__hidden">
-            {t("workbench.account.language")}
-          </label>
-          <select
-            id={`${ids}-locale`}
-            value={answer.account.locale ?? ""}
+      {show === "name" && (
+        <form className="ba-acc-form" onSubmit={(e) => void saveName(e)}>
+          <label htmlFor={`${ids}-name`}>{t("workbench.account.name")}</label>
+          <input
+            id={`${ids}-name`}
+            value={name}
+            required
+            autoComplete="name"
             onChange={(e) => {
-              void saveLanguage(e.currentTarget.value || null);
+              setName(e.currentTarget.value);
             }}
-          >
-            <option value="">{t("workbench.account.language-installation")}</option>
-            {languages.map((l) => (
-              <option key={l} value={l}>
-                {names(l)}
-              </option>
-            ))}
-          </select>
-          <Said said={saidLanguage} />
-        </div>
+          />
+          <div>
+            <Button type="submit" small disabled={name.trim() === answer.account.name}>
+              {t("workbench.account.save")}
+            </Button>
+          </div>
+          <Said said={saidName} />
+        </form>
       )}
-    </section>
+
+      {show === "email" && (
+        <>
+          <p className="ba-acc__quiet">
+            {t("workbench.account.email-now", { email: answer.account.email })}
+          </p>
+          <form className="ba-acc-form" onSubmit={(e) => void saveEmail(e)}>
+            <label htmlFor={`${ids}-email`}>{t("workbench.account.email-new")}</label>
+            <input
+              id={`${ids}-email`}
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.currentTarget.value);
+              }}
+            />
+            <label htmlFor={`${ids}-email-password`}>
+              {t("workbench.account.password-current")}
+            </label>
+            <input
+              id={`${ids}-email-password`}
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.currentTarget.value);
+              }}
+            />
+            <p className="ba-acc__quiet">{t("workbench.account.email-lead")}</p>
+            <div>
+              <Button type="submit" small>
+                {t("workbench.account.email-change")}
+              </Button>
+            </div>
+            <Said said={saidEmail} />
+          </form>
+        </>
+      )}
+
+      {show === "language" &&
+        (language ?? (
+          <div className="ba-acc-form">
+            <label htmlFor={`${ids}-locale`} className="ba-acc__hidden">
+              {t("workbench.account.language")}
+            </label>
+            <select
+              id={`${ids}-locale`}
+              value={answer.account.locale ?? ""}
+              onChange={(e) => {
+                void saveLanguage(e.currentTarget.value || null);
+              }}
+            >
+              <option value="">{t("workbench.account.language-installation")}</option>
+              {languages.map((l) => (
+                <option key={l} value={l}>
+                  {names(l)}
+                </option>
+              ))}
+            </select>
+            <Said said={saidLanguage} />
+          </div>
+        ))}
+    </>
   );
 }
 
@@ -431,8 +739,7 @@ function RightsPart({
   const t = texts.t;
   const role = answer.account.role;
   return (
-    <section aria-labelledby="acc-rights">
-      <h2 id="acc-rights">{t("workbench.account.section.rights")}</h2>
+    <>
       <Facts
         rows={[
           {
@@ -452,28 +759,31 @@ function RightsPart({
         ]}
       />
       {rights ?? <p className="ba-acc__quiet">{t("workbench.account.rights-lead")}</p>}
-    </section>
+    </>
   );
 }
 
 // ------------------------------------------------------------------------------------ security
 
-function SecurityPart({
-  answer,
-  reload,
+/** Under the list of Security: programs that may act in my name live under Interfaces. */
+function ProgramsNote({
+  texts,
+  call,
+  api,
   pick,
-  ...shared
-}: Shared & { answer: AccountAnswer; reload: () => Promise<void>; pick: (id: string) => void }) {
-  const { texts, call, api } = shared;
+  keys,
+}: Shared & { pick: (group: string, item?: string) => void; keys: boolean }) {
   const t = texts.t;
   const [counts, setCounts] = useState<{ keys: number; apps: number } | null>(null);
   useEffect(() => {
     let live = true;
     void Promise.all([
-      call<{ keys: ApiKeyLine[] }>(api.keys).then(
-        (r) => r.keys.filter((k) => !k.expiresAt || k.expiresAt > Date.now()).length,
-        () => 0,
-      ),
+      keys
+        ? call<{ keys: ApiKeyLine[] }>(api.keys).then(
+            (r) => r.keys.filter((k) => !k.expiresAt || k.expiresAt > Date.now()).length,
+            () => 0,
+          )
+        : 0,
       call<{ apps: ConnectedApp[] }>(`${api.account}/apps`).then(
         (r) => r.apps.length,
         () => 0,
@@ -484,34 +794,27 @@ function SecurityPart({
     return () => {
       live = false;
     };
-  }, [api.account, api.keys, call]);
+  }, [api.account, api.keys, call, keys]);
 
+  if (!counts || (counts.keys === 0 && counts.apps === 0)) return null;
   return (
-    <section aria-labelledby="acc-security">
-      <h2 id="acc-security">{t("workbench.account.section.security")}</h2>
-      <p className="ba-acc__quiet">{t("workbench.account.security-lead")}</p>
-      {counts && (counts.keys > 0 || counts.apps > 0) && (
-        <Notice tone="info">
-          {t("workbench.account.programs", {
-            keys: t("workbench.account.keys-count", { count: counts.keys }),
-            apps: t("workbench.account.apps-count", { count: counts.apps }),
-          })}{" "}
-          <Button
-            small
-            kind="link"
-            onClick={() => {
-              pick("interfaces");
-            }}
-          >
-            {t("workbench.account.to-interfaces")}
-          </Button>
-        </Notice>
-      )}
-      <PasswordPart {...shared} hasPassword={answer.hasPassword} reload={reload} />
-      <PasskeysPart {...shared} />
-      <SecondFactorPart {...shared} answer={answer} reload={reload} />
-      <SessionsPart {...shared} />
-    </section>
+    <div className="ba-acc-note">
+      <Notice tone="info">
+        {t("workbench.account.programs", {
+          keys: t("workbench.account.keys-count", { count: counts.keys }),
+          apps: t("workbench.account.apps-count", { count: counts.apps }),
+        })}{" "}
+        <Button
+          small
+          kind="link"
+          onClick={() => {
+            pick("interfaces");
+          }}
+        >
+          {t("workbench.account.to-interfaces")}
+        </Button>
+      </Notice>
+    </div>
   );
 }
 
@@ -554,9 +857,6 @@ function PasswordPart({
   };
   return (
     <>
-      <SectionTitle id={`${ids}-title`}>
-        {t(hasPassword ? "workbench.account.password" : "workbench.account.password-set")}
-      </SectionTitle>
       <form className="ba-acc-form" onSubmit={(e) => void save(e)}>
         {hasPassword && (
           <>
@@ -711,7 +1011,6 @@ function PasskeysPart({ texts, call, api, fail }: Shared) {
   if (!state) return null;
   return (
     <>
-      <SectionTitle id={`${ids}-title`}>{t("workbench.account.passkeys")}</SectionTitle>
       <p className="ba-acc__quiet">{t("workbench.account.passkeys-lead")}</p>
       {state.passkeys.length === 0 ? (
         <p className="ba-acc__quiet">{t("workbench.account.passkeys-none")}</p>
@@ -834,7 +1133,6 @@ function SecondFactorPart({
 
   return (
     <>
-      <SectionTitle id={`${ids}-title`}>{t("workbench.account.second-factor")}</SectionTitle>
       <p>
         {status.enabled ? (
           <>
@@ -940,7 +1238,6 @@ function SecondFactorPart({
 
 function SessionsPart({ texts, call, api, fail }: Shared) {
   const t = texts.t;
-  const ids = useId();
   const [list, setList] = useState<SessionLine[] | null>(null);
   const [said, setSaid] = useState<Said>(null);
   const load = useCallback(async () => {
@@ -964,7 +1261,6 @@ function SessionsPart({ texts, call, api, fail }: Shared) {
   const others = (list ?? []).filter((s) => !s.current).length;
   return (
     <>
-      <SectionTitle id={`${ids}-title`}>{t("workbench.account.devices")}</SectionTitle>
       {list && (
         <ul className="ba-acc-list">
           {[...list]
@@ -1025,7 +1321,14 @@ function SessionsPart({ texts, call, api, fail }: Shared) {
 
 // ------------------------------------------------------------------------------------ interfaces
 
-function InterfacesPart({ texts, call, api, fail, apiDocs }: Shared & { apiDocs?: string }) {
+function InterfacesPart({
+  texts,
+  call,
+  api,
+  fail,
+  apiDocs,
+  show,
+}: Shared & { apiDocs?: string; show: "apps" | "keys" }) {
   const t = texts.t;
   const ids = useId();
   const [keys, setKeys] = useState<{ max: number; keys: ApiKeyLine[] } | null>(null);
@@ -1039,10 +1342,12 @@ function InterfacesPart({ texts, call, api, fail, apiDocs }: Shared & { apiDocs?
   const [said, setSaid] = useState<Said>(null);
 
   const load = useCallback(async () => {
+    const none = Promise.reject(new Error("not shown"));
+    none.catch(() => undefined);
     const [k, o, a] = await Promise.allSettled([
-      call<{ max: number; keys: ApiKeyLine[] }>(api.keys),
-      call<ApiKeyOptions>(`${api.keys}/options`),
-      call<{ apps: ConnectedApp[] }>(`${api.account}/apps`),
+      show === "keys" ? call<{ max: number; keys: ApiKeyLine[] }>(api.keys) : none,
+      show === "keys" ? call<ApiKeyOptions>(`${api.keys}/options`) : none,
+      show === "apps" ? call<{ apps: ConnectedApp[] }>(`${api.account}/apps`) : none,
     ]);
     if (k.status === "fulfilled") setKeys(k.value);
     if (o.status === "fulfilled") {
@@ -1050,7 +1355,7 @@ function InterfacesPart({ texts, call, api, fail, apiDocs }: Shared & { apiDocs?
       setLevel((l) => l || (o.value.levels[0]?.level ?? ""));
     }
     if (a.status === "fulfilled") setApps(a.value.apps);
-  }, [api.account, api.keys, call]);
+  }, [api.account, api.keys, call, show]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -1091,15 +1396,11 @@ function InterfacesPart({ texts, call, api, fail, apiDocs }: Shared & { apiDocs?
   };
 
   return (
-    <section aria-labelledby="acc-interfaces">
-      <h2 id="acc-interfaces">{t("workbench.account.section.interfaces")}</h2>
-      <p className="ba-acc__quiet">{t("workbench.account.interfaces-lead")}</p>
-
-      <SectionTitle id={`${ids}-apps`}>{t("workbench.account.apps")}</SectionTitle>
-      {apps && apps.length === 0 && (
+    <>
+      {show === "apps" && apps && apps.length === 0 && (
         <p className="ba-acc__quiet">{t("workbench.account.apps-none")}</p>
       )}
-      {apps && apps.length > 0 && (
+      {show === "apps" && apps && apps.length > 0 && (
         <ul className="ba-acc-list">
           {apps.map((a) => (
             <li key={a.id}>
@@ -1126,144 +1427,150 @@ function InterfacesPart({ texts, call, api, fail, apiDocs }: Shared & { apiDocs?
         </ul>
       )}
 
-      <SectionTitle id={`${ids}-keys`}>{t("workbench.account.keys")}</SectionTitle>
-      {keys && (
-        <p className="ba-acc__quiet">
-          {t("workbench.account.keys-lead", { n: keys.keys.length, count: keys.max })}
-        </p>
-      )}
-      {keys && keys.keys.length > 0 && (
-        <ul className="ba-acc-list">
-          {keys.keys.map((k) => (
-            <li key={k.id}>
-              <div>
-                <strong>{k.name}</strong> <code>{k.prefix}…</code>{" "}
-                <Tag small tone={k.level === "read" ? "info" : "warn"}>
-                  {levelTitle(k)}
-                </Tag>
-                <div className="ba-acc__quiet">
-                  {t("workbench.account.added-used", {
-                    added: day(k.createdAt, texts.language),
-                    used: when(k.lastUsedAt, texts.language),
-                  })}
-                  {" · "}
-                  {k.expiresAt
-                    ? t("workbench.account.key-until", { date: day(k.expiresAt, texts.language) })
-                    : t("workbench.account.key-no-end")}
-                </div>
-              </div>
-              <Button
-                small
-                kind="danger"
-                aria-label={t("workbench.account.revoke-named", { name: k.name })}
-                onClick={() => void revoke(`${api.keys}/${encodeURIComponent(k.id)}`)}
-              >
-                {t("workbench.account.revoke")}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {token && (
-        <div className="ba-acc-token">
-          <Notice tone="warn">{t("workbench.account.token-once")}</Notice>
-          <code>{token}</code>
-          <ButtonRow>
-            <Button
-              small
-              onClick={() => {
-                void navigator.clipboard?.writeText(token);
-              }}
-            >
-              {t("workbench.account.copy")}
-            </Button>
-            <Button
-              small
-              onClick={() => {
-                setToken(null);
-              }}
-            >
-              {t("workbench.account.done")}
-            </Button>
-          </ButtonRow>
-        </div>
-      )}
-      {options && (
-        <form className="ba-acc-form" onSubmit={(e) => void create(e)}>
-          <label htmlFor={`${ids}-key-name`}>{t("workbench.account.key-name")}</label>
-          <input
-            id={`${ids}-key-name`}
-            required
-            value={name}
-            placeholder={t("workbench.account.key-name-example")}
-            onChange={(e) => {
-              setName(e.currentTarget.value);
-            }}
-          />
-          <label htmlFor={`${ids}-level`}>{t("workbench.account.key-level")}</label>
-          <select
-            id={`${ids}-level`}
-            value={level}
-            onChange={(e) => {
-              setLevel(e.currentTarget.value);
-            }}
-          >
-            {options.levels.map((l) => (
-              <option key={l.level} value={l.level}>
-                {l.title}
-              </option>
-            ))}
-          </select>
-          <p className="ba-acc__quiet">{options.levels.find((l) => l.level === level)?.help}</p>
-          {level === "tool" && options.tools.length > 0 && (
-            <>
-              <label htmlFor={`${ids}-tool`}>{t("workbench.account.key-tool")}</label>
-              <select
-                id={`${ids}-tool`}
-                value={tool}
+      {show === "keys" && (
+        <>
+          {keys && (
+            <p className="ba-acc__quiet">
+              {t("workbench.account.keys-lead", { n: keys.keys.length, count: keys.max })}
+            </p>
+          )}
+          {keys && keys.keys.length > 0 && (
+            <ul className="ba-acc-list">
+              {keys.keys.map((k) => (
+                <li key={k.id}>
+                  <div>
+                    <strong>{k.name}</strong> <code>{k.prefix}…</code>{" "}
+                    <Tag small tone={k.level === "read" ? "info" : "warn"}>
+                      {levelTitle(k)}
+                    </Tag>
+                    <div className="ba-acc__quiet">
+                      {t("workbench.account.added-used", {
+                        added: day(k.createdAt, texts.language),
+                        used: when(k.lastUsedAt, texts.language),
+                      })}
+                      {" · "}
+                      {k.expiresAt
+                        ? t("workbench.account.key-until", {
+                            date: day(k.expiresAt, texts.language),
+                          })
+                        : t("workbench.account.key-no-end")}
+                    </div>
+                  </div>
+                  <Button
+                    small
+                    kind="danger"
+                    aria-label={t("workbench.account.revoke-named", { name: k.name })}
+                    onClick={() => void revoke(`${api.keys}/${encodeURIComponent(k.id)}`)}
+                  >
+                    {t("workbench.account.revoke")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {token && (
+            <div className="ba-acc-token">
+              <Notice tone="warn">{t("workbench.account.token-once")}</Notice>
+              <code>{token}</code>
+              <ButtonRow>
+                <Button
+                  small
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(token);
+                  }}
+                >
+                  {t("workbench.account.copy")}
+                </Button>
+                <Button
+                  small
+                  onClick={() => {
+                    setToken(null);
+                  }}
+                >
+                  {t("workbench.account.done")}
+                </Button>
+              </ButtonRow>
+            </div>
+          )}
+          {options && (
+            <form className="ba-acc-form" onSubmit={(e) => void create(e)}>
+              <label htmlFor={`${ids}-key-name`}>{t("workbench.account.key-name")}</label>
+              <input
+                id={`${ids}-key-name`}
                 required
+                value={name}
+                placeholder={t("workbench.account.key-name-example")}
                 onChange={(e) => {
-                  setTool(e.currentTarget.value);
+                  setName(e.currentTarget.value);
+                }}
+              />
+              <label htmlFor={`${ids}-level`}>{t("workbench.account.key-level")}</label>
+              <select
+                id={`${ids}-level`}
+                value={level}
+                onChange={(e) => {
+                  setLevel(e.currentTarget.value);
                 }}
               >
-                <option value="" />
-                {options.tools.map((x) => (
-                  <option key={x.name} value={x.name}>
-                    {x.title}
+                {options.levels.map((l) => (
+                  <option key={l.level} value={l.level}>
+                    {l.title}
                   </option>
                 ))}
               </select>
+              <p className="ba-acc__quiet">{options.levels.find((l) => l.level === level)?.help}</p>
+              {level === "tool" && options.tools.length > 0 && (
+                <>
+                  <label htmlFor={`${ids}-tool`}>{t("workbench.account.key-tool")}</label>
+                  <select
+                    id={`${ids}-tool`}
+                    value={tool}
+                    required
+                    onChange={(e) => {
+                      setTool(e.currentTarget.value);
+                    }}
+                  >
+                    <option value="" />
+                    {options.tools.map((x) => (
+                      <option key={x.name} value={x.name}>
+                        {x.title}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+              <label htmlFor={`${ids}-until`}>{t("workbench.account.key-until-label")}</label>
+              <input
+                id={`${ids}-until`}
+                type="date"
+                value={until}
+                onChange={(e) => {
+                  setUntil(e.currentTarget.value);
+                }}
+              />
+              <p className="ba-acc__quiet">{t("workbench.account.key-fresh")}</p>
+              <div>
+                <Button type="submit" small kind="primary">
+                  {t("workbench.account.key-create")}
+                </Button>
+              </div>
+            </form>
+          )}
+          <Said said={said} />
+          {apiDocs && (
+            <>
+              <SectionTitle id={`${ids}-docs`}>{t("workbench.account.api-docs")}</SectionTitle>
+              <p>
+                <a href={apiDocs} target="_blank" rel="noreferrer">
+                  {t("workbench.account.api-docs-link")}
+                </a>
+              </p>
             </>
           )}
-          <label htmlFor={`${ids}-until`}>{t("workbench.account.key-until-label")}</label>
-          <input
-            id={`${ids}-until`}
-            type="date"
-            value={until}
-            onChange={(e) => {
-              setUntil(e.currentTarget.value);
-            }}
-          />
-          <p className="ba-acc__quiet">{t("workbench.account.key-fresh")}</p>
-          <div>
-            <Button type="submit" small kind="primary">
-              {t("workbench.account.key-create")}
-            </Button>
-          </div>
-        </form>
-      )}
-      <Said said={said} />
-      {apiDocs && (
-        <>
-          <SectionTitle id={`${ids}-docs`}>{t("workbench.account.api-docs")}</SectionTitle>
-          <p>
-            <a href={apiDocs} target="_blank" rel="noreferrer">
-              {t("workbench.account.api-docs-link")}
-            </a>
-          </p>
         </>
       )}
-    </section>
+      {show === "apps" && <Said said={said} />}
+    </>
   );
 }
 
@@ -1276,7 +1583,9 @@ function DisplayPart({
   columns,
   person,
   prefix,
+  show,
 }: {
+  show: "font-size" | "design" | "tips" | "columns";
   texts: Texts;
   display: ReactNode;
   discover?: Discover;
@@ -1294,30 +1603,30 @@ function DisplayPart({
   const hidden = tips?.tips.filter((x) => x.hidden) ?? [];
 
   return (
-    <section aria-labelledby="acc-display">
-      <h2 id="acc-display">{t("workbench.account.section.display")}</h2>
-      <fieldset className="ba-acc-sizes">
-        <legend>{t("workbench.account.font-size")}</legend>
-        {FONT_SIZES.map((s) => (
-          <label key={s}>
-            <input
-              type="radio"
-              name={`${ids}-size`}
-              checked={size === s}
-              onChange={() => {
-                setSize(s);
-                saveFontSize(s, prefix);
-              }}
-            />{" "}
-            {t(`workbench.account.font-size.${s}`)}
-          </label>
-        ))}
-        <p className="ba-acc__quiet">{t("workbench.account.font-size-lead")}</p>
-      </fieldset>
-      {display}
-      {tips && discover && (
+    <>
+      {show === "font-size" && (
+        <fieldset className="ba-acc-sizes">
+          <legend>{t("workbench.account.font-size")}</legend>
+          {FONT_SIZES.map((s) => (
+            <label key={s}>
+              <input
+                type="radio"
+                name={`${ids}-size`}
+                checked={size === s}
+                onChange={() => {
+                  setSize(s);
+                  saveFontSize(s, prefix);
+                }}
+              />{" "}
+              {t(`workbench.account.font-size.${s}`)}
+            </label>
+          ))}
+          <p className="ba-acc__quiet">{t("workbench.account.font-size-lead")}</p>
+        </fieldset>
+      )}
+      {show === "design" && display}
+      {show === "tips" && tips && discover && (
         <>
-          <SectionTitle id={`${ids}-tips`}>{t("workbench.account.tips")}</SectionTitle>
           <label className="ba-acc-check">
             <input
               type="checkbox"
@@ -1340,19 +1649,22 @@ function DisplayPart({
           )}
         </>
       )}
-      <SectionTitle id={`${ids}-columns`}>{t("workbench.account.columns")}</SectionTitle>
-      <p className="ba-acc__quiet">{t("workbench.account.columns-lead")}</p>
-      <Button
-        small
-        onClick={() => {
-          resetThreeColumns(columns, person, prefix);
-          setReset(true);
-        }}
-      >
-        {t("workbench.account.columns-reset")}
-      </Button>
-      {reset && <Notice tone="good">{t("workbench.account.columns-done")}</Notice>}
-    </section>
+      {show === "columns" && (
+        <>
+          <p className="ba-acc__quiet">{t("workbench.account.columns-lead")}</p>
+          <Button
+            small
+            onClick={() => {
+              resetThreeColumns(columns, person, prefix);
+              setReset(true);
+            }}
+          >
+            {t("workbench.account.columns-reset")}
+          </Button>
+          {reset && <Notice tone="good">{t("workbench.account.columns-done")}</Notice>}
+        </>
+      )}
+    </>
   );
 }
 
@@ -1367,29 +1679,24 @@ function AboutPart({
 }) {
   const t = texts.t;
   return (
-    <section aria-labelledby="acc-about">
-      <h2 id="acc-about">{t("workbench.account.section.about")}</h2>
-      <Facts
-        rows={[
-          { label: t("workbench.account.app"), value: about.name },
-          { label: t("workbench.account.version"), value: about.version },
-          ...(about.licence
-            ? [{ label: t("workbench.account.licence"), value: about.licence }]
-            : []),
-          ...(about.source
-            ? [
-                {
-                  label: t("workbench.account.source"),
-                  value: (
-                    <a href={about.source} target="_blank" rel="noreferrer">
-                      {about.source.replace(/^https?:\/\//u, "")}
-                    </a>
-                  ),
-                },
-              ]
-            : []),
-        ]}
-      />
-    </section>
+    <Facts
+      rows={[
+        { label: t("workbench.account.app"), value: about.name },
+        { label: t("workbench.account.version"), value: about.version },
+        ...(about.licence ? [{ label: t("workbench.account.licence"), value: about.licence }] : []),
+        ...(about.source
+          ? [
+              {
+                label: t("workbench.account.source"),
+                value: (
+                  <a href={about.source} target="_blank" rel="noreferrer">
+                    {about.source.replace(/^https?:\/\//u, "")}
+                  </a>
+                ),
+              },
+            ]
+          : []),
+      ]}
+    />
   );
 }
