@@ -61,7 +61,10 @@ const SYSTEMS: readonly (DemoNode & {
       rules: [
         {
           id: "r1",
-          name: { en: "Assistants may see containers", de: "Assistenten dürfen Container sehen" },
+          name: {
+            en: "Assistants may see containers",
+            de: "KI-Assistenten dürfen Container sehen",
+          },
           when: [{ kind: "tool", value: "docker.containers" }],
           does: { R: "grant" },
         },

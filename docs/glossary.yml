@@ -145,10 +145,10 @@ terms:
       avoid: [Store, Marketplace]
       others: [registry, app store]
     de:
-      term: Katalog
-      meaning: Die Liste der Pakete, die die App installieren kann, gelesen aus einer Registry über HTTPS. Der offizielle Katalog steht vorn; ein Admin kann weitere Quellen hinzufügen.
+      term: Paketkatalog
+      meaning: Die Liste der Pakete, die die App installieren kann, gelesen aus einer Registry über HTTPS. Der offizielle steht vorn; ein Admin kann weitere Quellen hinzufügen. Auf der Seite Pakete reicht kurz „Katalog“ („Katalog abrufen“). Wie bei Ablago.
       avoid: [Store, Marktplatz]
-      others: [Registry, App-Store]
+      others: [Katalog, Registry, App-Store]
     plain: everyday
     meets: [sam, dana, mo]
     code: [catalogue, registry.yaml]
@@ -188,13 +188,13 @@ terms:
   - id: test
     area: packages
     en:
-      term: Test
-      meaning: A button on a package or connection that tries the settings in the form, before they are saved, and says what came back. A test only reads.
-      avoid: [Dry run, Trial run (for this)]
+      term: Try out
+      meaning: The tab of a package that offers it, where you hand it a sample file, with the settings in the form even before they are saved, and see what it would do. Nothing in the app changes; the file is thrown away afterwards.
+      avoid: [Test (for this), Dry run]
     de:
-      term: Testen
-      meaning: Ein Knopf an einem Paket oder einer Verbindung, der die Einstellungen im Formular ausprobiert, noch bevor sie gespeichert sind, und sagt, was zurückkam. Ein Test liest nur.
-      avoid: [Trockenlauf, Probelauf (dafür)]
+      term: Ausprobieren
+      meaning: Der Reiter eines Pakets, das es anbietet. Man gibt ihm eine Beispieldatei, mit den Einstellungen im Formular, auch ungespeichert, und sieht, was es tun würde. In der App ändert sich nichts; die Datei wird danach verworfen. Wie bei Ablago.
+      avoid: [Testen (am Paket), Trockenlauf]
     plain: everyday
     meets: [sam, dana]
     code: [code.test]
@@ -255,15 +255,30 @@ terms:
     area: rights
     en:
       term: Assistant
-      meaning: An AI such as Claude that works with the app on someone's behalf, through a connected app.
+      meaning: The round button at the bottom right of every page with the panel "Questions · Tips · Manual". It never opens by itself. An AI such as Claude is an AI assistant.
+      avoid: [Chatbot, Helper]
     de:
       term: Assistent
-      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, als zugelassener Assistent.
-      avoid: [Bot, Agent (in der Oberfläche)]
-      others: [KI, Agent, Claude]
+      meaning: Der runde Knopf unten rechts auf jeder Seite mit dem Fenster „Fragen · Tipps · Handbuch“. Öffnet sich nie von selbst. Eine KI wie Claude ist ein KI-Assistent. Wie bei Ablago.
+      avoid: [Chatbot, Helferlein, Assistent (für Claude)]
+    plain: everyday
+    meets: [sam, lea]
+    code: ["@basis-app/workbench assistant"]
+    related: [ai-assistant, tour, tip]
+
+  - id: ai-assistant
+    area: rights
+    en:
+      term: AI assistant
+      meaning: An AI such as Claude that works with the app on someone's behalf, once that person has let it in as a connected app.
+    de:
+      term: KI-Assistent
+      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, sobald dieser sie zugelassen hat.
+      avoid: [Assistent (allein: der Hilfe-Knopf), Bot, Agent (in der Oberfläche)]
+      others: [KI, Agent, Claude, ChatGPT]
     plain: everyday
     meets: [sam, lea, assistant]
-    related: [connected-app, tool]
+    related: [connected-app, tool, assistant]
 
   - id: connected-app
     area: rights
@@ -273,18 +288,19 @@ terms:
       avoid: [Client, OAuth client (on screens), Connection (this is not a package connection)]
       others: [connector, integration]
     de:
-      term: Zugelassener Assistent
-      meaning: Ein Assistent wie Claude, dem ein Mensch erlaubt hat, über MCP in seinem Namen zu handeln. Er bekommt höchstens, was der Mensch darf und beim Zulassen zugestimmt hat. „Trennen“ nimmt die Zulassung zurück.
+      term: Zugelassener KI-Assistent
+      meaning: Ein KI-Assistent wie Claude, dem ein Mensch erlaubt hat, über MCP in seinem Namen zu handeln. Er bekommt höchstens, was der Mensch darf und beim Zulassen zugestimmt hat. „Trennen“ nimmt die Zulassung zurück.
       avoid:
         - "Verbundene App (unklar, was eine App ist)"
         - "Verbundener Assistent (klingt wie die Verbindung eines Pakets)"
+        - "Zugelassener Assistent (Assistent ist der Hilfe-Knopf)"
         - Client
         - OAuth-Client
       others: [Connector, Konnektor, verbundene App]
     plain: everyday
     meets: [sam, lea, assistant, dana]
     code: [OAuth client, connection (rights column)]
-    related: [assistant, rights, connection]
+    related: [ai-assistant, rights, connection]
 
   - id: tool
     area: rights
@@ -325,8 +341,9 @@ terms:
       term: Level
       meaning: How far a right goes, from None over Read and Write after confirmation to Write.
     de:
-      term: Stufe
-      meaning: Wie weit ein Recht reicht, von Keins über Lesen und Schreiben nach Bestätigung bis Schreiben.
+      term: Berechtigungsstufe
+      meaning: Wie weit eine Berechtigung reicht, von Keins über Lesen und Schreiben nach Bestätigung bis Schreiben. Auch die Stufe eines API-Schlüssels.
+      avoid: [Stufe (allein: die Werkbank-Leiste)]
     plain: explain
     meets: [sam, dana]
     code: [level]
@@ -433,6 +450,433 @@ terms:
     meets: [sam, mo]
     code: [health]
 
+  # ---------- Shared with Ablago (same words in every app) ----------
+  - id: tour
+    area: basics
+    en:
+      {
+        term: Tour,
+        meaning: "A short guided walk over the real screen in a few steps, each step highlighting one place.",
+      }
+    de:
+      {
+        term: Rundgang,
+        meaning: "Eine kurze Führung an der echten Oberfläche in wenigen Schritten; jeder Schritt hebt eine Stelle hervor.",
+        avoid: [Tour, Onboarding, Tutorial],
+      }
+    plain: everyday
+    meets: [sam, lea]
+    related: [tip, assistant]
+
+  - id: tip
+    area: basics
+    en:
+      {
+        term: Tip,
+        meaning: 'One sentence that shows what else you can do, at most one new a day in the assistant; "Show me" leads to the place.',
+      }
+    de:
+      {
+        term: Tipp,
+        meaning: "Ein Satz, der zeigt, was man noch tun kann, höchstens ein neuer am Tag im Assistenten; „Zeig es mir“ führt an die Stelle.",
+        avoid: [Hinweis (für Tipps), Hilfe-Tipp],
+      }
+    plain: everyday
+    meets: [sam, lea]
+    related: [tour, assistant]
+
+  - id: design
+    area: basics
+    en:
+      {
+        term: Design,
+        meaning: "How the screens look: logo, colours (light, dark, high contrast or by device) and own CSS. Admins create designs; everyone picks theirs under Display.",
+        avoid: [Theme],
+      }
+    de:
+      {
+        term: Design,
+        meaning: "Wie die Oberfläche aussieht: Logo, Farben (hell, dunkel, hoher Kontrast oder nach Gerät) und eigenes CSS. Admins legen Designs an; jeder wählt seines unter Darstellung.",
+        avoid: [Theme],
+      }
+    plain: everyday
+    meets: [sam, lea]
+    related: [display]
+
+  - id: display
+    area: basics
+    en:
+      {
+        term: Display,
+        meaning: "The part of My account where everyone sets how the app looks for them: design, font size and the width of the columns (per device).",
+        avoid: [Theme, View (for the look)],
+      }
+    de:
+      {
+        term: Darstellung,
+        meaning: "Der Bereich unter Mein Konto, in dem jeder einstellt, wie die App für ihn aussieht: Design, Schriftgröße und Breite der Spalten (je Gerät).",
+        avoid: [Theme, Ansicht (für das Aussehen)],
+      }
+    plain: everyday
+    meets: [sam, lea]
+    related: [design]
+
+  - id: region
+    area: basics
+    en:
+      {
+        term: Region,
+        meaning: 'Where the app is at home: country, state and time zone. Holidays, "today" and every time of day follow it.',
+        avoid: [Locale, Location],
+      }
+    de:
+      {
+        term: Region,
+        meaning: "Wo die App zu Hause ist: Land, Bundesland und Zeitzone. Danach richten sich Feiertage, „heute“ und alle Uhrzeiten.",
+        avoid: [Standort, Gebietsschema, Locale],
+      }
+    plain: explain
+    meets: [sam]
+
+  - id: identifier
+    area: basics
+    en:
+      {
+        term: Identifier,
+        meaning: "The fixed technical name of something, such as a package id or the short name of a connection (garage). It never changes after saving, so rules and links keep pointing at it.",
+        avoid: [Key (for this)],
+      }
+    de:
+      {
+        term: Kennung,
+        meaning: "Der feste, technische Name einer Sache, etwa die Id eines Pakets oder das Kürzel einer Verbindung (garage). Er ändert sich nach dem Speichern nie, damit Regeln und Links weiter passen.",
+        avoid: [Schlüssel (dafür), Key],
+      }
+    plain: technical
+    meets: [sam, dana]
+    related: [key]
+
+  - id: link
+    area: basics
+    en:
+      {
+        term: Link,
+        meaning: 'An address of a page, for example from "Copy link". "Link" only stands for addresses.',
+      }
+    de:
+      {
+        term: Link,
+        meaning: "Eine Adresse auf eine Seite, etwa über „Link kopieren“. „Link“ steht nur für Adressen.",
+        avoid: [Direktlink, sprechender Link],
+      }
+    plain: everyday
+    meets: [sam, lea]
+
+  - id: customise-workbench
+    area: basics
+    en:
+      {
+        term: Customise Workbench,
+        meaning: "Sets which areas stand in the Workbench navigation, by a level and with exceptions; for everyone who administers.",
+      }
+    de:
+      {
+        term: Werkbank anpassen,
+        meaning: "Legt fest, welche Bereiche links in der Werkbank stehen, nach einer Stufe und mit Abweichungen; für alle, die verwalten.",
+      }
+    plain: explain
+    meets: [sam]
+    related: [workbench-level, workbench]
+
+  - id: workbench-level
+    area: basics
+    en:
+      {
+        term: Level (of the Workbench),
+        meaning: "How much the Workbench navigation shows; each level holds the one before. Only order in the navigation, never a right.",
+        avoid: [Expert mode (for the navigation)],
+      }
+    de:
+      {
+        term: Stufe,
+        meaning: "Wie viel die Werkbank-Leiste zeigt; jede Stufe enthält die vorige. Nur Ordnung in der Leiste, kein Recht. Wie weit eine Berechtigung reicht, heißt Berechtigungsstufe.",
+        avoid: [Expertenmodus (für die Leiste)],
+      }
+    plain: everyday
+    meets: [sam]
+    related: [customise-workbench, level]
+
+  - id: test-run
+    area: rights
+    en:
+      {
+        term: Test run,
+        meaning: "Shows step by step which rule decides for an assistant and a tool, and what it ends up with.",
+      }
+    de:
+      {
+        term: Testlauf,
+        meaning: "Zeigt Schritt für Schritt, welche Regel für einen KI-Assistenten und ein Werkzeug entscheidet und was er am Ende darf.",
+      }
+    plain: explain
+    meets: [sam]
+    related: [rule, read-rule]
+
+  - id: expert-mode
+    area: packages
+    en:
+      {
+        term: Expert mode,
+        meaning: "A folding section under Workbench → Packages with further sources and package upload, for package developers and apps without internet.",
+      }
+    de:
+      {
+        term: Expertenmodus,
+        meaning: "Ein aufklappbarer Abschnitt unter Werkbank → Pakete mit weiteren Quellen und Paket hochladen, für Paketentwickler und Apps ohne Internet.",
+        avoid: [Erweiterte Ansicht],
+      }
+    plain: technical
+    meets: [dana, sam]
+    related: [catalogue]
+
+  - id: package-runner
+    area: packages
+    en:
+      {
+        term: Package runner,
+        meaning: "The part of the app that runs the code of packages, sealed off with limits on memory and time and only with the rights confirmed at installation.",
+        avoid: [Plugin host],
+      }
+    de:
+      {
+        term: Paket-Läufer,
+        meaning: "Der Teil der App, der den Code von Paketen ausführt, abgeschottet, mit Grenzen für Speicher und Zeit und nur mit den bei der Installation bestätigten Berechtigungen.",
+        avoid: [Plugin-Host],
+      }
+    plain: technical
+    meets: [dana, mo]
+    related: [package, service-account]
+
+  - id: sign-in-protection
+    area: accounts
+    en:
+      {
+        term: Sign-in protection,
+        meaning: "Lock after failed tries, blocked addresses, rules for two-factor sign-in and passkeys, and sign-in through a provider.",
+      }
+    de:
+      {
+        term: Anmeldeschutz,
+        meaning: "Sperre nach Fehlversuchen, gesperrte Adressen, Vorgaben zu Zwei-Faktor-Anmeldung und Passkeys und die Anmeldung über einen Anbieter.",
+      }
+    plain: explain
+    meets: [sam]
+    related: [two-factor, passkey, sign-in-provider]
+
+  - id: two-factor
+    area: accounts
+    en:
+      {
+        term: Two-factor sign-in,
+        meaning: "An extra code from an app at sign-in.",
+        avoid: [2FA, MFA (on screens)],
+      }
+    de:
+      {
+        term: Zwei-Faktor-Anmeldung,
+        meaning: "Ein zusätzlicher Code aus einer App bei der Anmeldung.",
+        avoid: [2FA, MFA (in der Oberfläche)],
+      }
+    plain: explain
+    meets: [sam, lea]
+    related: [passkey, account]
+
+  - id: passkey
+    area: accounts
+    en:
+      {
+        term: Passkey,
+        meaning: "Signing in without a password, with fingerprint, face or the PIN of phone or computer. Only for the address it was made on, only over HTTPS.",
+        avoid: [WebAuthn, FIDO2 key (on screens)],
+      }
+    de:
+      {
+        term: Passkey,
+        meaning: "Anmelden ohne Passwort, mit Fingerabdruck, Gesicht oder der PIN von Handy oder Rechner. Gilt nur für die Adresse, unter der er angelegt wurde, und nur über HTTPS.",
+        avoid: [Passschlüssel, Zugangsschlüssel, WebAuthn (in der Oberfläche)],
+      }
+    plain: explain
+    meets: [sam, lea]
+    related: [two-factor, account]
+
+  - id: sign-in-provider
+    area: accounts
+    en:
+      {
+        term: Sign-in through a provider,
+        meaning: "Signing in with an account elsewhere, for example Microsoft 365 (OpenID Connect).",
+        avoid: [SSO, OIDC (on screens)],
+      }
+    de:
+      {
+        term: Anmeldung über einen Anbieter,
+        meaning: "Anmelden mit einem fremden Konto, etwa Microsoft 365 (OpenID Connect).",
+        avoid: [SSO, OIDC (in der Oberfläche)],
+      }
+    plain: explain
+    meets: [sam, lea]
+    related: [account]
+
+  - id: reproduce-problem
+    area: accounts
+    en:
+      {
+        term: Reproduce a problem,
+        meaning: 'An admin works for a while under someone else''s user account to see a fault. "Back to my own account" ends it.',
+        avoid: [Impersonation],
+      }
+    de:
+      {
+        term: Fehler nachstellen,
+        meaning: "Ein Admin arbeitet vorübergehend unter dem Benutzerkonto eines anderen, um einen Fehler zu sehen. „Zurück zum eigenen Konto“ beendet es.",
+        avoid: [Impersonation, Vertretung beenden],
+      }
+    plain: explain
+    meets: [sam]
+    related: [account]
+
+  - id: setup-code
+    area: operations
+    en:
+      {
+        term: Setup code,
+        meaning: "The code from the container log (and the file SETUP_CODE) that unlocks the first start.",
+      }
+    de:
+      {
+        term: Einrichtungscode,
+        meaning: "Der Code aus dem Protokoll des Containers (und der Datei SETUP_CODE), der den ersten Start freischaltet.",
+      }
+    plain: explain
+    meets: [sam, mo]
+
+  - id: key
+    area: operations
+    en:
+      {
+        term: Key,
+        meaning: "The secret key that secrets and backups are encrypted with. It never lies in the database. The fixed name of a thing is its identifier.",
+        avoid: [Key (for an identifier)],
+      }
+    de:
+      {
+        term: Schlüssel,
+        meaning: "Der geheime Schlüssel, mit dem Geheimnisse und Sicherungen verschlüsselt sind. Er liegt nie in der Datenbank. Der feste Name einer Sache heißt Kennung.",
+      }
+    plain: explain
+    meets: [sam]
+    related: [emergency-sheet, backup, identifier]
+
+  - id: emergency-sheet
+    area: operations
+    en: { term: Emergency sheet, meaning: "A PDF with the key and instructions for restoring." }
+    de:
+      {
+        term: Notfallblatt,
+        meaning: "Ein PDF mit dem Schlüssel und einer Anleitung zum Wiederherstellen.",
+      }
+    plain: everyday
+    meets: [sam]
+    related: [key, restore]
+
+  - id: restore
+    area: operations
+    en: { term: Restore, meaning: "Bringing a backup back into the app." }
+    de: { term: Wiederherstellen, meaning: "Eine Sicherung in die App zurückspielen." }
+    plain: everyday
+    meets: [sam]
+    related: [backup, trial-restore]
+
+  - id: trial-restore
+    area: operations
+    en: { term: Trial restore, meaning: "Checks a backup without touching the real data." }
+    de:
+      {
+        term: Probe-Wiederherstellung,
+        meaning: "Prüft eine Sicherung, ohne die echten Daten anzutasten.",
+      }
+    plain: explain
+    meets: [sam]
+    related: [backup, restore]
+
+  - id: maintenance-mode
+    area: operations
+    en:
+      {
+        term: Maintenance mode,
+        meaning: "A short, announced lock for users, for example during a restore.",
+      }
+    de:
+      {
+        term: Wartungsmodus,
+        meaning: "Eine angekündigte, vorübergehende Sperre für Benutzer, etwa während einer Wiederherstellung.",
+      }
+    plain: explain
+    meets: [sam, lea]
+    related: [restore]
+
+  - id: storage
+    area: operations
+    en:
+      {
+        term: Storage,
+        meaning: "How full the data folders are, with thresholds for warnings (under System health).",
+      }
+    de:
+      {
+        term: Speicherplatz,
+        meaning: "Wie voll die Datenordner sind, mit Schwellen für Warnungen (unter Systemzustand).",
+      }
+    plain: everyday
+    meets: [sam, mo]
+    related: [system-health]
+
+  - id: reported-errors
+    area: operations
+    en:
+      {
+        term: Reported errors,
+        meaning: 'Errors that people sent in with "Report an error".',
+        avoid: [Error messages (for these)],
+      }
+    de:
+      {
+        term: Gemeldete Fehler,
+        meaning: "Fehler, die Menschen über „Fehler melden“ eingereicht haben.",
+        avoid: [Fehlermeldungen (dafür)],
+      }
+    plain: everyday
+    meets: [sam, mo]
+    related: [log]
+
+  - id: saved-version
+    area: operations
+    en:
+      {
+        term: Saved version,
+        meaning: "A saved state of a Workbench entry, such as the settings of a connection, with time and who saved it; an earlier one can be brought back.",
+        avoid: [Revision],
+      }
+    de:
+      {
+        term: Fassung,
+        meaning: "Ein gespeicherter Stand eines Eintrags der Werkbank, etwa der Einstellungen einer Verbindung, mit Zeitpunkt und wer gespeichert hat; eine frühere lässt sich zurückholen.",
+        avoid: [Version (für Einstellungen), Revision, Änderungsverlauf],
+      }
+    plain: explain
+    meets: [sam]
+    related: [history, settings]
+
 # Decisions on words. A word that was in question stays here with the answer, so it is not asked again.
 decisions:
   - date: "2026-12-13"
@@ -459,3 +903,11 @@ decisions:
       An assistant a person lets in is a "zugelassener Assistent" (letting it in is "zulassen", taking it back
       "trennen"); "Verbindung" stays for devices. Headings, columns and buttons say "Benutzerkonto"; "Mein Konto"
       and "dein Konto" in sentences stay short. English is unchanged.
+  - date: "2026-12-13"
+    question: Compared with Ablago's glossary, "Assistent" and "Stufe" had two meanings each, and the package tab said "Testen" where Ablago says "Ausprobieren".
+    answer: >-
+      "Assistent" stays the help button; Claude and the like are "KI-Assistenten" ("zugelassener KI-Assistent").
+      "Stufe" stays the level of the Workbench navigation; how far a right goes is the "Berechtigungsstufe".
+      The package tab is "Ausprobieren", the catalogue "Paketkatalog". Shared words of the base (backup,
+      passkey, tour …) are written as in Ablago. Ablago keeps "Benutzer", "Verwaltungsrecht" and, until it
+      follows, "Dienstkonto".

@@ -119,6 +119,9 @@ export function check(glossary) {
       if (words[lang].has(key))
         problems.push(`${at}: ${lang} "${w.term}" is also ${words[lang].get(key)}`);
       words[lang].set(key, t.id);
+      for (const word of [...(w.avoid ?? []), ...(w.others ?? [])])
+        if ((String(word).match(/\(/g) ?? []).length !== (String(word).match(/\)/g) ?? []).length)
+          problems.push(`${at}: ${lang} "${word}" was split at a comma; quote it`);
       for (const list of ["avoid", "others"])
         if (w[list] !== undefined && !Array.isArray(w[list]))
           problems.push(`${at}: ${lang}.${list} must be a list`);

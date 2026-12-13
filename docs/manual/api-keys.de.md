@@ -5,7 +5,7 @@
 Andere Programme – ein Scanner, ein Skript, eine Hausautomatisierung – greifen mit einem **API-Schlüssel** auf die App zu. Jede Person erzeugt ihre Schlüssel selbst unter **Mein Konto**, höchstens 50 je Person. Über einen Schlüssel arbeitet jede Person mit ihren **Alltagsrechten**, nie mit Verwaltungsrechten – auch wer die App verwaltet. Lege für ein Programm am besten eine eigene Person an (z. B. „Scanner“), melde dich als diese an und erzeuge den Schlüssel dort.
 
 - **Name** – wofür der Schlüssel ist, z. B. „Scanner Arbeitszimmer“.
-- **Berechtigung** (Stufe) – eine von dreien:
+- **Berechtigung** (Berechtigungsstufe) – eine von dreien:
   - _nur lesen_ – liest alles, was die Person lesen darf, ändert nichts.
   - _lesen und schreiben_ – liest und ändert alles, was die Person darf.
   - _nur ein Werkzeug_ – nutzt **nur** ein Werkzeug, das die App dafür anbietet (etwa die Zähler für eine Anzeige an der Wand). Alles andere bekommt `403`. Gedacht für Hausautomatisierung, Wand-Tablets und Anzeigen: Geht der Schlüssel verloren, erfährt jemand höchstens, was dieses Werkzeug zeigt. Welche Werkzeuge es hier gibt, legt die App fest.
@@ -19,9 +19,9 @@ Einen Schlüssel anzulegen, der liest oder schreibt – und einem solchen Schlü
 
 ## Berechtigungen und Ende
 
-Ein Schlüssel hat höchstens die Berechtigungen seiner Person, beschnitten auf seine Stufe. Wird die Person gesperrt, gelten ihre Schlüssel sofort nicht mehr und werden gelöscht; wird das Konto gelöscht, gehen seine Schlüssel mit. Schlüssel haben nie Verwaltungsrechte, und ein Schlüssel kann keine Schlüssel anlegen, ändern oder löschen.
+Ein Schlüssel hat höchstens die Berechtigungen seiner Person, beschnitten auf seine Berechtigungsstufe. Wird die Person gesperrt, gelten ihre Schlüssel sofort nicht mehr und werden gelöscht; wird das Konto gelöscht, gehen seine Schlüssel mit. Schlüssel haben nie Verwaltungsrechte, und ein Schlüssel kann keine Schlüssel anlegen, ändern oder löschen.
 
-Die Liste zeigt zu jedem Schlüssel seine Stufe, sein Ablaufdatum und wann er **zuletzt benutzt** wurde (höchstens einmal je Minute aktualisiert). Administratoren sehen die Schlüssel aller und können jeden davon löschen.
+Die Liste zeigt zu jedem Schlüssel seine Berechtigungsstufe, sein Ablaufdatum und wann er **zuletzt benutzt** wurde (höchstens einmal je Minute aktualisiert). Administratoren sehen die Schlüssel aller und können jeden davon löschen.
 
 ## Erster Aufruf
 
