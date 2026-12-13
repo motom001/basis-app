@@ -5,6 +5,7 @@
  * From Ablago (motom001/dms), path server/src/laeufer/prozess.ts (netz, netzWeiter, netzZiel, netzSammler).
  */
 import { isIP } from "node:net";
+import { type PeerCertificate, type TLSSocket, connect as tlsConnect } from "node:tls";
 import {
   AddressBlocked,
   addressAllowed,
@@ -26,6 +27,12 @@ export const NET_MS = 30_000;
 export interface NetworkGrant {
   manifest: readonly string[];
   confirmed?: readonly string[];
+  /**
+   * Pinned certificates of confirmed HTTPS service addresses (#193): origin (`https://nas.home.example:5001`) →
+   * SHA-256 fingerprint the admin confirmed. Only that certificate is accepted there, self-signed or expired or
+   * not; any other one refuses the call. Origins without a pin need a certificate a public CA signed.
+   */
+  pinned?: Readonly<Record<string, string>>;
 }
 
 /** One line of the network log of a call: method, host, status, counts and bytes; nothing else. */
@@ -184,10 +191,150 @@ export async function checkedDispatcher(
   return d;
 }
 
+/** The pinned fingerprint for an HTTPS address, by its origin. */
+function pinOf(url: string, grant: NetworkGrant): string | undefined {
+  const u = new URL(url);
+  return u.protocol === "https:" ? grant.pinned?.[u.origin] : undefined;
+}
+
 /** An IP right in the host has nothing to resolve; it is checked here. */
 export function hostIpBlocked(url: string, home: boolean): boolean {
   const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
   return isIP(host) !== 0 && !addressAllowed(host, home);
+}
+
+/* ---------- Pinned certificates (#193) ---------- */
+
+/** A fingerprint as `AB:CD:…` (64 hex digits, upper case); null if it is none. */
+export function normalFingerprint(f: unknown): string | null {
+  if (typeof f !== "string") return null;
+  const hex = f.replace(/[:\s]/g, "").toUpperCase();
+  return /^[0-9A-F]{64}$/.test(hex) ? hex.match(/../g)!.join(":") : null;
+}
+
+/** The certificate of a pinned address is not the confirmed one. */
+export class CertificateChanged extends Error {
+  constructor(
+    readonly host: string,
+    readonly seen: string,
+  ) {
+    super(`the certificate of ${host} is not the confirmed one (now ${seen})`);
+  }
+}
+
+interface ConnectOptions {
+  hostname: string;
+  port: string | number;
+  servername?: string;
+}
+
+/**
+ * A dispatcher for one pinned address: TLS without the usual chain and host name check, but the certificate must
+ * be exactly the confirmed one. The checking lookup still decides which addresses are reachable.
+ */
+export async function pinnedDispatcher(
+  fingerprint: string,
+  home: boolean,
+  resolve: Resolve = dnsAll,
+): Promise<unknown> {
+  const pin = normalFingerprint(fingerprint);
+  if (!pin) return null;
+  const key = `pin|${pin}|${home}`;
+  if (resolve === dnsAll && dispatchers.has(key)) return dispatchers.get(key);
+  if (!agentClass()) await fetch("data:,").catch(() => undefined);
+  const Agent = agentClass();
+  if (!Agent) return null;
+  const lookup = checkingLookup(home, resolve);
+  const connect = (o: ConnectOptions, done: (e: Error | null, s?: TLSSocket) => void) => {
+    const host = o.hostname.replace(/^\[|\]$/g, "");
+    const socket = tlsConnect({
+      host,
+      port: Number(o.port) || 443,
+      ...(isIP(host) ? {} : { servername: o.servername || host }),
+      rejectUnauthorized: false,
+      ALPNProtocols: ["http/1.1"],
+      lookup: lookup as never,
+    });
+    let answered = false;
+    const answer = (e: Error | null, s?: TLSSocket) => {
+      if (answered) return;
+      answered = true;
+      done(e, s);
+    };
+    socket.once("secureConnect", () => {
+      const seen = normalFingerprint(socket.getPeerCertificate().fingerprint256) ?? "?";
+      if (seen !== pin) {
+        socket.destroy();
+        answer(new CertificateChanged(host, seen));
+        return;
+      }
+      answer(null, socket);
+    });
+    socket.once("error", (e) => answer(e));
+  };
+  const d = new Agent({ connect });
+  if (resolve === dnsAll) dispatchers.set(key, d);
+  return d;
+}
+
+/** What the admin sees before confirming a certificate. */
+export interface CertificateInfo {
+  fingerprint: string;
+  subject: string;
+  issuer: string;
+  validFrom: string;
+  validTo: string;
+  selfSigned: boolean;
+  /** Would a public CA's chain and the host name be accepted without a pin? */
+  trusted: boolean;
+}
+
+const nameOf = (n: PeerCertificate["subject"] | undefined) =>
+  n
+    ? Object.entries(n)
+        .map(([k, v]) => `${k}=${String(v)}`)
+        .join(", ")
+    : "";
+
+/**
+ * Fetches the certificate a confirmed HTTPS service address shows, for the admin to confirm on first contact (or
+ * after a change). Sends nothing but the TLS handshake. Home network addresses allowed, never-addresses not.
+ */
+export function probeCertificate(
+  url: string,
+  options: { resolve?: Resolve; ms?: number } = {},
+): Promise<CertificateInfo> {
+  const u = new URL(url);
+  if (u.protocol !== "https:")
+    return Promise.reject(new Error("only https addresses have a certificate"));
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  if (isIP(host) && !addressAllowed(host, true)) return Promise.reject(new AddressBlocked(host));
+  return new Promise((ok, no) => {
+    const socket = tlsConnect({
+      host,
+      port: Number(u.port) || 443,
+      ...(isIP(host) ? {} : { servername: host }),
+      rejectUnauthorized: false,
+      lookup: checkingLookup(true, options.resolve ?? dnsAll) as never,
+    });
+    socket.setTimeout(options.ms ?? NET_MS, () => socket.destroy(new Error("time limit reached")));
+    socket.once("secureConnect", () => {
+      const c = socket.getPeerCertificate();
+      const subject = nameOf(c.subject);
+      const issuer = nameOf(c.issuer);
+      ok({
+        fingerprint: normalFingerprint(c.fingerprint256) ?? "?",
+        subject,
+        issuer,
+        validFrom: new Date(c.valid_from).toISOString(),
+        validTo: new Date(c.valid_to).toISOString(),
+        selfSigned: subject === issuer,
+        trusted: socket.authorized,
+      });
+      socket.end();
+    });
+    socket.once("error", no);
+  });
 }
 
 /** Reads an answer up to `max` bytes, piece by piece; too large: null, and the connection is aborted. */
@@ -291,7 +438,12 @@ export function packageNetwork(o: NetworkOptions) {
         `network refused: ${netHost(url)} is neither in the manifest nor confirmed`,
       );
     const home = target === "confirmed";
-    const dispatcher = hostIpBlocked(url, home) ? null : await checkedDispatcher(home, o.resolve);
+    const pin = home ? pinOf(url, o.grant) : undefined;
+    const dispatcher = hostIpBlocked(url, home)
+      ? null
+      : pin
+        ? await pinnedDispatcher(pin, home, o.resolve)
+        : await checkedDispatcher(home, o.resolve);
     if (!dispatcher)
       return refused(method, url, `network refused: ${netHost(url)} is not a public address`);
     const headers: Record<string, string> = {};
@@ -324,6 +476,13 @@ export function packageNetwork(o: NetworkOptions) {
       clearTimeout(clock);
       if ((e as { cause?: unknown }).cause instanceof AddressBlocked)
         return refused(method, url, `network refused: ${netHost(url)} is not a public address`);
+      const cause = (e as { cause?: unknown }).cause;
+      if (cause instanceof CertificateChanged)
+        return refused(
+          method,
+          url,
+          `network refused: the certificate of ${netHost(url)} changed (now ${cause.seen}); an admin must confirm it`,
+        );
       log.add({ method, url, status: null, sent, received: 0 });
       return fail(-4, `network error: ${(e as Error).message}`);
     }

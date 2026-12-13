@@ -39,6 +39,12 @@ import type { Anchor } from "../registry/kinds.js";
 import { defaultContentNames } from "../registry/build.js";
 import { hasNetwork, needsConfirmation, rightsPoints, type RightsPoint } from "../runner/code.js";
 import type { PackageRunner } from "../runner/manager.js";
+import {
+  checkSettings,
+  settingDefaults,
+  type SettingField,
+  type SettingValue,
+} from "../runner/settings.js";
 import { packageTexts } from "../texts.js";
 import { appFits, byDependencies, compareVersions, satisfies, type Origin } from "../versions.js";
 import { ArchiveError, checkArchive, type CheckedPackage } from "./archive.js";
@@ -117,9 +123,33 @@ export interface ManagerOptions {
   transaction?: <T>(f: () => Promise<T>) => Promise<T>;
   /** Install, update and remove one after another, also over several instances of the app. */
   lock?: <T>(f: () => Promise<T>) => Promise<T>;
+  /**
+   * Seals secrets of package settings before they are stored (#176), e.g. with the server key. Without it, a
+   * setting of type secret cannot be saved.
+   */
+  secrets?: { seal(plain: string): string; unseal(sealed: string): string };
   /** For tests. */
   fetch?: (url: string, max: number) => Promise<Uint8Array>;
   now?: () => number;
+}
+
+/** Store key of a package's settings (#176). */
+export const settingsKey = (id: string) => `packages.settings.${id}`;
+
+interface StoredSettings {
+  values: Record<string, SettingValue>;
+  saved: string;
+  by: string;
+}
+
+/** The settings of a package as the Settings tab shows them (#176): secrets only as "set". */
+export interface PackageSettings {
+  fields: SettingField[];
+  values: Record<string, SettingValue>;
+  /** Keys of secrets that have a stored value; their values never leave the server. */
+  secretsSet: string[];
+  saved: string | null;
+  by: string | null;
 }
 
 /** What to install: a package of a catalogue (newest fitting version unless named). */
@@ -158,6 +188,7 @@ export class PackageManager {
 
   constructor(private readonly o: ManagerOptions) {
     this.t = o.texts ?? packageTexts();
+    o.runner?.useSettings((id) => this.settingValues(id));
   }
 
   private now() {
@@ -202,6 +233,98 @@ export class PackageManager {
   /** The installed contents of one package, by kind (the app reads tours, tips and its own kinds here). */
   async contents(id: string): Promise<Record<string, unknown>> {
     return (await this.o.store.get<Record<string, unknown>>(contentsKey(id))) ?? {};
+  }
+
+  private async settingsOf(id: string) {
+    const p = (await this.installedMap())[id];
+    if (!p) this.fail(404, "settings.notInstalled", { id });
+    const stored = await this.o.store.get<StoredSettings>(settingsKey(id));
+    return { p, fields: p.code?.settings ?? [], stored };
+  }
+
+  /** The settings of an installed package (#176): fields, values (defaults until saved), which secrets are set. */
+  async settings(id: string): Promise<PackageSettings> {
+    const { fields, stored } = await this.settingsOf(id);
+    const values = stored ? { ...stored.values } : settingDefaults(fields);
+    const secretsSet: string[] = [];
+    for (const f of fields)
+      if (f.type === "secret" && f.key in values) {
+        delete values[f.key];
+        secretsSet.push(f.key);
+      }
+    return { fields, values, secretsSet, saved: stored?.saved ?? null, by: stored?.by ?? null };
+  }
+
+  /**
+   * Checks and stores the settings of a package (#176). An empty secret keeps the stored one. Problems come back
+   * as a 422 with `details.fields` (key → message); a change is a line in the history, never with values.
+   */
+  async saveSettings(
+    id: string,
+    input: Readonly<Record<string, unknown>>,
+    by: Actor,
+  ): Promise<PackageSettings> {
+    const { p, fields, stored } = await this.settingsOf(id);
+    const checked = checkSettings(fields, input, stored?.values ?? {});
+    const problems = Object.entries(checked.problems);
+    if (problems.length)
+      this.fail(
+        422,
+        "settings.invalid",
+        {},
+        {
+          fields: Object.fromEntries(problems.map(([k, x]) => [k, this.t(x.key, x.values)])),
+        },
+      );
+    const values = { ...checked.values };
+    for (const f of fields) {
+      const v = values[f.key];
+      if (f.type !== "secret" || typeof v !== "string" || v === stored?.values[f.key]) continue;
+      if (!this.o.secrets) this.fail(501, "settings.noSecrets");
+      values[f.key] = this.o.secrets.seal(v);
+    }
+    await this.o.store.set<StoredSettings>(settingsKey(id), {
+      values,
+      saved: this.iso(),
+      by: who(by),
+    });
+    await this.note({
+      at: this.iso(),
+      id,
+      name: p.name,
+      action: "settings",
+      from: null,
+      to: null,
+      by: who(by),
+    });
+    await this.loadRunner();
+    this.o.logger.info("Package settings saved", {
+      package: id,
+      keys: Object.keys(values).join(","),
+      by: who(by),
+    });
+    return this.settings(id);
+  }
+
+  /** The values the package's code gets (#176): defaults until saved, secrets opened. */
+  async settingValues(id: string): Promise<Record<string, SettingValue>> {
+    const p = (await this.installedMap())[id];
+    const fields = p?.code?.settings ?? [];
+    if (!fields.length) return {};
+    const stored = await this.o.store.get<StoredSettings>(settingsKey(id));
+    if (!stored) return settingDefaults(fields);
+    const values = { ...stored.values };
+    for (const f of fields) {
+      const v = values[f.key];
+      if (f.type !== "secret" || typeof v !== "string") continue;
+      try {
+        values[f.key] = this.o.secrets?.unseal(v) ?? "";
+      } catch {
+        delete values[f.key];
+        this.o.logger.warn("Package secret not readable", { package: id, setting: f.key });
+      }
+    }
+    return values;
   }
 
   /** History: installed, updated, removed, by whom. Newest first; optionally of one package. */
@@ -866,6 +989,7 @@ export class PackageManager {
       delete next[id];
       await this.o.store.set(INSTALLED_KEY, next);
       await this.o.store.set(contentsKey(id), undefined);
+      if (!keepData) await this.o.store.set(settingsKey(id), undefined);
       await this.o.blobs.delete(moduleKey(id));
     };
     if (this.o.transaction) await this.o.transaction(step);
@@ -918,7 +1042,20 @@ export class PackageManager {
     for (const p of await this.installed()) {
       if (!p.code) continue;
       const module = await this.o.blobs.get(moduleKey(p.id));
-      if (module) list.push({ id: p.id, name: p.name, version: p.version, code: p.code, module });
+      if (!module) continue;
+      // Service addresses in settings named by code.addresses count as confirmed by the admin (#176).
+      const values = p.code.addresses.length ? await this.settingValues(p.id) : {};
+      const confirmed = p.code.addresses
+        .map((a) => values[a])
+        .filter((v): v is string => typeof v === "string" && v !== "");
+      list.push({
+        id: p.id,
+        name: p.name,
+        version: p.version,
+        code: p.code,
+        module,
+        ...(confirmed.length ? { confirmed } : {}),
+      });
     }
     await this.o.runner.load(list);
   }

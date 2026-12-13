@@ -79,7 +79,13 @@ export function archive(p: Made): Uint8Array {
   return writeZip(files);
 }
 
-export function setup(o: { appVersion?: string; failKind?: string } = {}) {
+export function setup(
+  o: {
+    appVersion?: string;
+    failKind?: string;
+    secrets?: { seal(plain: string): string; unseal(sealed: string): string };
+  } = {},
+) {
   const key = testKey();
   const web = fakeWeb();
   const store = memoryStore();
@@ -124,6 +130,7 @@ export function setup(o: { appVersion?: string; failKind?: string } = {}) {
     runnerApp: { events: {}, rights: { "devices.read": "Read devices" } },
     fetch: web.fetch,
     now: () => Date.parse("2026-12-12T10:00:00Z"),
+    ...(o.secrets ? { secrets: o.secrets } : {}),
   });
   const packages: Made[] = [];
   const publish = (list: Made[]) => {

@@ -62,6 +62,10 @@ export { packageHost, dataKey, type HostOptions } from "./runner/host.js";
 export {
   netTarget,
   packageNetwork,
+  probeCertificate,
+  normalFingerprint,
+  CertificateChanged,
+  type CertificateInfo,
   NET_MAX,
   type NetworkGrant,
   type NetLogEntry,
@@ -101,6 +105,8 @@ export {
 } from "./manifest.js";
 export {
   PackageManager,
+  settingsKey,
+  type PackageSettings,
   INSTALLED_KEY,
   HISTORY_KEY,
   HISTORY_MAX,
@@ -126,3 +132,16 @@ export {
   type UpdateSearch,
   type UpdatesOptions,
 } from "./manager/updates.js";
+export {
+  SETTING_TYPES,
+  SETTINGS_MAX,
+  readSettings,
+  checkSettings,
+  checkValue,
+  settingDefaults,
+  type SettingType,
+  type SettingField,
+  type SettingOption,
+  type SettingValue,
+  type SettingProblem,
+} from "./runner/settings.js";
