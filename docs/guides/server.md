@@ -156,7 +156,62 @@ try {
 }
 ```
 
-## 5. Protect an MCP endpoint
+## 5. Serve MCP tools
+
+Describe each tool once; `mcpRoutes` does the rest: sign-in through the OAuth server, a tool list that shows only what the person and the connection may use, the input checked against its JSON Schema, write tools through the confirmation (section 7), and every call in the log.
+
+```ts
+import { Confirmations, McpTools, Rights, mcpRoutes } from "@basis-app/server";
+
+const rights = new Rights(store, log, clock);
+const confirmations = new Confirmations(store, log, clock, rights);
+const tools = new McpTools(rights, [
+  {
+    name: "pantry.list", // for rights and the log; in MCP "pantry_list" (or set mcpName)
+    title: { en: "See the pantry", de: "Vorrat ansehen" },
+    description: "Lists what is in the pantry.",
+    kind: "read",
+    run: async () => (await pantry()).join("\n"),
+  },
+  {
+    name: "pantry.add",
+    title: { en: "Add to the pantry", de: "Vorrat ergänzen" },
+    description: "Adds an item. The first call returns a preview.",
+    kind: "write",
+    level: "confirm",
+    inputSchema: {
+      type: "object",
+      properties: { item: { type: "string", minLength: 1 } },
+      required: ["item"],
+    },
+    summary: ({ item }) => ({ item }), // into the log; never secrets
+    preview: async ({ item }) => `Would add ${item}.`,
+    run: async ({ item }) => addToPantry(item),
+  },
+]);
+
+const handler = chain(
+  oauthRoutes(oauth),
+  mcpRoutes({
+    oauth,
+    rights,
+    confirmations,
+    log,
+    tools,
+    server: { name: "pantry", version: "1.0.0" },
+  }),
+  pageRoutes({ site: "Demo pantry", flow, sessions, oauth }),
+);
+```
+
+- A tool at level `confirm` gets an optional input `confirmation`. The first call answers with the preview and the token, in the person's language, and asks the assistant to come back with it once the person agrees.
+- `tools.add(tool)` and `tools.remove(name)` work while the server runs (tools of installed packages); `Rights` follows.
+- A tool that throws answers "The tool failed"; the log gets `failed` with the error's name, never its message.
+- `run` may return `{ text, data }`; `data` goes out as `structuredContent`.
+
+The parts below (sections 5a, 6 and 7) are what `mcpRoutes` uses; you need them only for your own endpoint.
+
+## 5a. Protect an MCP endpoint by hand
 
 ```ts
 import { bearerOf, insufficientScope, unauthorized } from "@basis-app/server";
@@ -171,7 +226,7 @@ const mcp = async (req: Request) => {
 };
 ```
 
-The demo uses the official MCP TypeScript SDK with `WebStandardStreamableHTTPServerTransport`, one server per request.
+`mcpRoutes` uses the official MCP TypeScript SDK with `WebStandardStreamableHTTPServerTransport`, one server per request.
 
 Admins can also set up an app with a fixed client ID and secret (`oauth.createFixedClient`), limit the return addresses (`oauth.setAllowedRedirects`), and turn on client ID metadata documents (`metadataDocuments: true`).
 

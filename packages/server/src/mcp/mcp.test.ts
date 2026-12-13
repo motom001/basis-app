@@ -1,0 +1,254 @@
+import { type Server as HttpServer, createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Accounts, type Actor } from "../accounts/accounts.js";
+import { nodeListener } from "../http/node.js";
+import { AuditLog } from "../log/audit.js";
+import { OAuthServer, type OAuthAccess } from "../oauth/server.js";
+import { Confirmations } from "../rights/confirm.js";
+import { Rights } from "../rights/rights.js";
+import { memoryStore } from "../store/memory.js";
+import type { Account, Store } from "../store/types.js";
+import { mcpRoutes } from "./routes.js";
+import { type McpTool, McpTools } from "./tools.js";
+
+/** Tools over MCP with rights, confirmation and log (#191). Made-up shelf data only. */
+const system: Actor = { account: null, via: "system", viaId: null };
+
+const LIST: McpTool = {
+  name: "shelf.list",
+  title: { en: "See the shelf", de: "Regal ansehen" },
+  description: "Lists the shelf.",
+  kind: "read",
+  run: async () => "2 × Rice",
+};
+
+describe("mcpRoutes", () => {
+  let http: HttpServer;
+  let base: string;
+  let store: Store;
+  let log: AuditLog;
+  let rights: Rights;
+  let tools: McpTools;
+  let ada: Account;
+  let lea: Account;
+  let shelf: string[];
+  /** Who the next request is: the made-up access of a connection. */
+  let access: OAuthAccess | null;
+  let scopes: string[];
+
+  beforeEach(async () => {
+    const clock = Date.now;
+    store = memoryStore();
+    log = new AuditLog(store, clock);
+    const accounts = new Accounts(store, log, clock);
+    rights = new Rights(store, log, clock);
+    const confirmations = new Confirmations(store, log, clock, rights);
+    const oauth = new OAuthServer(store, log, { issuer: "http://127.0.0.1" });
+    ada = await accounts.create(system, {
+      email: "ada@example.org",
+      name: "Ada Demo",
+      role: "admin",
+    });
+    lea = await accounts.create(system, { email: "lea@example.org", name: "Lea Demo" });
+    shelf = [];
+    scopes = ["mcp:read", "mcp:write"];
+    tools = new McpTools(rights, [
+      LIST,
+      {
+        name: "shelf.add",
+        title: { en: "Put on the shelf", de: "Ins Regal legen" },
+        description: "Puts an item on the shelf.",
+        kind: "write",
+        inputSchema: {
+          type: "object",
+          properties: { item: { type: "string", minLength: 1 } },
+          required: ["item"],
+          additionalProperties: false,
+        },
+        summary: (input) => ({ item: input.item }),
+        preview: async ({ item }) => `Would put ${String(item)} on the shelf.`,
+        run: async ({ item }) => {
+          shelf.push(String(item));
+          return { text: `Put ${String(item)} on the shelf.`, data: { count: shelf.length } };
+        },
+      },
+      {
+        name: "shelf.break",
+        title: { en: "Break", de: "Kaputt" },
+        description: "Always fails.",
+        kind: "read",
+        run: async () => {
+          throw new TypeError("made-up failure");
+        },
+      },
+    ]);
+    access = null;
+    const handler = mcpRoutes({
+      oauth,
+      rights,
+      confirmations,
+      log,
+      tools,
+      server: { name: "shelf", version: "0.0.0" },
+      authenticate: async () => access,
+    });
+    http = createServer(nodeListener(handler));
+    await new Promise<void>((done) => http.listen(0, "127.0.0.1", done));
+    base = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+  });
+  afterEach(() => new Promise<void>((done) => http.close(() => done())));
+
+  async function as(account: Account): Promise<Client> {
+    access = {
+      account,
+      scopes,
+      actor: { account, via: "connection", viaId: "g1" },
+      grant: {} as OAuthAccess["grant"],
+      client: {} as OAuthAccess["client"],
+    };
+    const client = new Client({ name: "test", version: "0.0.0" });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
+    return client;
+  }
+  const text = (r: unknown) => (r as { content: { text: string }[] }).content[0]!.text;
+  const toolCalls = async () =>
+    (await log.read(ada, { action: "tool.call" })).map((e) => `${e.target} ${e.result}`).reverse();
+
+  it("answers 401 without a token and leaves other paths alone", async () => {
+    expect((await fetch(`${base}/mcp`, { method: "POST" })).status).toBe(401);
+    expect((await fetch(`${base}/other`)).status).toBe(404);
+  });
+
+  it("lists tools with title, read-only hint and the confirmation input only where it is needed", async () => {
+    const client = await as(lea);
+    const listed = (await client.listTools()).tools;
+    expect(listed.map((t) => t.name)).toEqual(["shelf_list", "shelf_add", "shelf_break"]);
+    const [list, add] = listed;
+    expect(list!.annotations?.readOnlyHint).toBe(true);
+    expect(list!.title).toBe("See the shelf");
+    expect(Object.keys(add!.inputSchema.properties!)).toEqual(["item", "confirmation"]);
+
+    await rights.setForPerson(
+      { account: ada, via: "session", viaId: "s1" },
+      lea.id,
+      "shelf.add",
+      "write",
+    );
+    const again = (await client.listTools()).tools.find((t) => t.name === "shelf_add")!;
+    expect(Object.keys(again.inputSchema.properties!)).toEqual(["item"]);
+    await client.close();
+  });
+
+  it("hides a tool the person may not use, and refuses it when called anyway", async () => {
+    await rights.setForPerson(
+      { account: ada, via: "session", viaId: "s1" },
+      lea.id,
+      "shelf.add",
+      "none",
+    );
+    const client = await as(lea);
+    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain("shelf_add");
+    const r = await client.callTool({ name: "shelf_add", arguments: { item: "Salt" } });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toContain("Not allowed");
+    expect(shelf).toEqual([]);
+    await client.close();
+  });
+
+  it("caps a read-only connection: write tools are hidden", async () => {
+    scopes = ["mcp:read"];
+    const client = await as(lea);
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual([
+      "shelf_list",
+      "shelf_break",
+    ]);
+    await client.close();
+  });
+
+  it("previews first, changes only with the token, and refuses a token used twice; all logged", async () => {
+    const client = await as(lea);
+    const preview = text(await client.callTool({ name: "shelf_add", arguments: { item: "Salt" } }));
+    expect(preview).toContain("Would put Salt on the shelf.");
+    expect(preview).toContain("Nothing has changed yet");
+    expect(shelf).toEqual([]);
+    const token = /confirmation "([^"]+)"/u.exec(preview)![1]!;
+    const done = await client.callTool({
+      name: "shelf_add",
+      arguments: { item: "Salt", confirmation: token },
+    });
+    expect(text(done)).toBe("Put Salt on the shelf.");
+    expect(done.structuredContent).toEqual({ count: 1 });
+    const twice = await client.callTool({
+      name: "shelf_add",
+      arguments: { item: "Salt", confirmation: token },
+    });
+    expect(twice.isError).toBe(true);
+    expect(text(twice)).toContain("does not fit or was used");
+    expect(shelf).toEqual(["Salt"]);
+    expect(await toolCalls()).toEqual([
+      "shelf.add previewed",
+      "shelf.add confirmed",
+      "shelf.add refused",
+    ]);
+    await client.close();
+  });
+
+  it("checks the input against the schema before anything runs", async () => {
+    const client = await as(lea);
+    const r = await client.callTool({ name: "shelf_add", arguments: { item: "" } });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toContain("The input does not fit");
+    const extra = await client.callTool({ name: "shelf_list", arguments: { secret: "x" } });
+    expect(text(extra)).toBe("2 × Rice");
+    expect(await toolCalls()).toEqual(["shelf.list ok"]);
+    await client.close();
+  });
+
+  it("logs a failing tool without its message and answers in the person's language", async () => {
+    const client = await as({ ...lea, locale: "de" });
+    const r = await client.callTool({ name: "shelf_break", arguments: {} });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toBe("Das Werkzeug ist fehlgeschlagen. Der Fehler steht im Protokoll der App.");
+    const [entry] = await log.read(ada, { action: "tool.call" });
+    expect(entry!.result).toBe("failed");
+    expect(JSON.stringify(entry!.details)).not.toContain("made-up failure");
+    expect((await client.listTools()).tools[0]!.title).toBe("Regal ansehen");
+    await client.close();
+  });
+
+  it("adds and removes tools while running", async () => {
+    const client = await as(lea);
+    tools.remove("shelf.break");
+    expect(rights.list().map((t) => t.name)).not.toContain("shelf.break");
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual([
+      "shelf_list",
+      "shelf_add",
+    ]);
+    const r = await client.callTool({ name: "shelf_break", arguments: {} });
+    expect(text(r)).toBe("There is no such tool.");
+    await client.close();
+  });
+
+  it("refuses tools that cannot work", () => {
+    expect(() => tools.add({ ...LIST, name: "other.list", mcpName: "shelf_list" })).toThrow(
+      /taken/u,
+    );
+    expect(() => tools.add({ ...LIST, name: "x.y", mcpName: "has space" })).toThrow(
+      /Bad MCP tool name/u,
+    );
+    expect(() => tools.add({ ...LIST, name: "shelf.write", kind: "write" })).toThrow(
+      /needs a preview/u,
+    );
+    expect(() =>
+      tools.add({
+        ...LIST,
+        name: "shelf.write",
+        kind: "write",
+        preview: async () => "",
+        inputSchema: { type: "object", properties: { confirmation: { type: "string" } } },
+      }),
+    ).toThrow(/confirmation/u);
+  });
+});

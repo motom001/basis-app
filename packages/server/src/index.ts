@@ -602,3 +602,12 @@ export {
   MAX_RETENTION_DAYS as LOG_MAX_RETENTION_DAYS,
   MIN_RETENTION_DAYS as LOG_MIN_RETENTION_DAYS,
 } from "./log/retention.js";
+export {
+  McpTools,
+  mcpNameOf,
+  type McpTool,
+  type McpToolContext,
+  type McpToolResult,
+  type ObjectSchema,
+} from "./mcp/tools.js";
+export { mcpRoutes, type McpRoutesOptions } from "./mcp/routes.js";

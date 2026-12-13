@@ -77,6 +77,11 @@ export class Rights {
     this.tools.set(tool.name, tool);
   }
 
+  /** Removes a tool (a package that brought it was removed). Stored levels stay, in case it comes back. */
+  unregister(name: string): void {
+    this.tools.delete(name);
+  }
+
   list(): ToolInfo[] {
     return [...this.tools.values()];
   }
