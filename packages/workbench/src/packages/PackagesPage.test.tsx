@@ -228,6 +228,20 @@ describe("package pages", () => {
     );
   });
 
+  it("shows the description and the changes as Markdown, not as raw text (#250)", async () => {
+    render(<Area texts={createTexts("de")} id="weather" fetcher={demoPackagesFetcher()} />);
+    await screen.findByRole("heading", { name: "Wettervorhersage" });
+    await click("Katalog abrufen");
+    await click("Beschreibung und Änderungen");
+    expect(screen.getByRole("heading", { level: 4, name: "Setting up" })).toBeTruthy();
+    expect(screen.getByRole("table")).toBeTruthy();
+    expect(screen.getByText("today and tomorrow").tagName).toBe("STRONG");
+    expect(screen.getByRole("heading", { level: 3, name: "Änderungen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 4, name: "1.3.0" })).toBeTruthy();
+    expect(screen.queryByText("Changelog")).toBeNull();
+    expect(screen.queryByText(/\*\*|^# /u)).toBeNull();
+  });
+
   it("shows no Test tab for a package without code.test", async () => {
     render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher()} />);
     expect(await screen.findByRole("tab", { name: "Overview" })).toBeTruthy();

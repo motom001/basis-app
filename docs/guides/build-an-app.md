@@ -187,6 +187,7 @@ Use the building blocks instead of your own markup, so your pages look like the 
 - `PageHead` (over-line, title, "?" into the manual, lead), `ColumnHead`, `SectionTitle`
 - `EntryList` and `ListEntry` for the middle column, `Tag` and `Count` beside entries
 - `Notice` (good, info, warn, bad), `Facts`, `Disclosure`, `Card`, `Button` with `busy`
+- `Markdown` for texts that a package or the app brings along (README, CHANGELOG, help): headings, lists, tables, code and links, never HTML; links only to http, https and mailto, images are not loaded
 - forms end with `SaveBar` and `useDraft`: it shows what changed, asks before something is lost, and Esc discards
 
 After adding or removing something, call `useWorkbench().reloadCounts()` so the count in the navigation follows. Mark places a tour may point at with `{...anchor("rooms.list")}`.
