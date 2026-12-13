@@ -95,3 +95,7 @@ Zum Wiederherstellen braucht es **keinen Internetzugang**. Lege an einen sichere
 ## Nicht vorgesehen
 
 Einzelne Dateien direkt aus einer Sicherung zurückzuholen geht nicht; stelle sie dafür auf einer zweiten, vorläufigen Installation wieder her. Kopien außer Haus über ein Paket (WebDAV-Ziel) kommen später.
+
+## Für App-Entwickler
+
+`@basis-app/server/backup` enthält die Sicherung allein (`Backups`, `backupRoutes`, `folderSource`, `sqliteSource`, `fromNode`, `toNode` …) und braucht nur Node.js, sodass eine App sie ohne Konten und Passkeys mitliefern kann. Die Seite dazu ist `BackupPage` in `@basis-app/workbench`.

@@ -95,3 +95,7 @@ Restoring needs **no internet access**. Keep in a safe place: the backup file (`
 ## Not provided for
 
 Getting single files back from a backup directly isn't possible; restore it on a second, temporary installation instead. Copying backups off site through a package (WebDAV target) comes later.
+
+## For app developers
+
+`@basis-app/server/backup` holds the backup alone (`Backups`, `backupRoutes`, `folderSource`, `sqliteSource`, `fromNode`, `toNode` …) and needs nothing but Node.js, so an app can ship it without accounts and passkeys. The page for it is `BackupPage` in `@basis-app/workbench`.
