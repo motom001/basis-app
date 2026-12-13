@@ -258,17 +258,17 @@ describe("package pages", () => {
     expect(screen.queryByText("checksum in the official catalogue")).toBeNull();
   });
 
-  it("tries a package on a sample file in the Test tab, only when it offers one", async () => {
+  it("tries a package on a sample file in the tab Try out, only when it offers one", async () => {
     const calls: string[] = [];
     render(
       <Area texts={createTexts("de")} id="scan_cleanup" fetcher={demoPackagesFetcher(calls)} />,
     );
     expect(await screen.findByRole("heading", { name: "Scans aufräumen" })).toBeTruthy();
-    fireEvent.click(await screen.findByRole("tab", { name: "Testen" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Ausprobieren" }));
     expect(
       screen.getByText("Zeigt, welche Seiten eines Scans als leer gelten und entfernt würden."),
     ).toBeTruthy();
-    const start = screen.getByRole("button", { name: "Testen" });
+    const start = screen.getByRole("button", { name: "Ausprobieren" });
     expect((start as HTMLButtonElement).disabled).toBe(true);
     const input = screen.getByLabelText("Beispieldatei");
     fireEvent.change(input, {
@@ -280,7 +280,7 @@ describe("package pages", () => {
     });
     URL.createObjectURL ??= () => "blob:demo";
     URL.revokeObjectURL ??= () => {};
-    fireEvent.click(screen.getByRole("button", { name: "Testen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ausprobieren" }));
     expect(await screen.findByText("blank, would be removed")).toBeTruthy();
     expect(screen.getByText("scan-cleaned.pdf")).toBeTruthy();
     expect(calls.some((c) => c.startsWith("POST") && c.endsWith("/item/scan_cleanup/test"))).toBe(
@@ -315,7 +315,7 @@ describe("package pages", () => {
   it("shows no Test tab for a package without code.test", async () => {
     render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher()} />);
     expect(await screen.findByRole("tab", { name: "Overview" })).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "Test" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Try out" })).toBeNull();
   });
 
   it("checks and trusts the certificate of a service address in the settings (#193)", async () => {

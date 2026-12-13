@@ -123,7 +123,7 @@ export function demoReadRules(de = false): DemoRules {
       rules: [
         {
           id: "r1",
-          name: name("Assistants may see containers", "Assistenten dürfen Container sehen"),
+          name: name("Assistants may see containers", "KI-Assistenten dürfen Container sehen"),
           when: [{ kind: "tool", value: "docker.containers" }],
           does: { R: "grant" },
         },

@@ -146,7 +146,7 @@ export const packagesEn = {
   "workbench.packages.connections.many":
     "This package has several connections, each with its own name, address and settings. You find them under Connections in the navigation.",
   "workbench.packages.tab.history": "History",
-  "workbench.packages.tab.test": "Test",
+  "workbench.packages.tab.test": "Try out",
   "workbench.packages.settings.saved-by": "Last saved {time} by {by}.",
   "workbench.packages.settings.none-chosen": "– none –",
   "workbench.packages.settings.secret-set": "stored – leave empty to keep",
@@ -174,7 +174,7 @@ export const packagesEn = {
   "workbench.packages.cert.trust": "Trust this certificate",
   "workbench.packages.cert.untrust": "Stop trusting it",
   "workbench.packages.cert.save-first": "Save the address first, then check its certificate.",
-  "workbench.packages.test.with-draft": "The test uses the settings in the form, not yet saved.",
+  "workbench.packages.test.with-draft": "Trying out uses the settings in the form, not yet saved.",
   "workbench.packages.test.to-settings": "To the settings",
   "workbench.packages.history.settings": "Settings of {name} changed",
   "workbench.packages.log.test": "Tried on a sample file",
@@ -184,7 +184,7 @@ export const packagesEn = {
   "workbench.packages.test.file": "Sample file",
   "workbench.packages.test.types": "File types: {types}",
   "workbench.packages.test.type-wrong": "The package does not take this kind of file.",
-  "workbench.packages.test.start": "Test",
+  "workbench.packages.test.start": "Try out",
   "workbench.packages.test.thrown-away":
     "The file stays in your browser and in the server's memory and is thrown away afterwards.",
   "workbench.packages.test.result": "Result",
@@ -374,7 +374,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.ok": "in Ordnung",
   "workbench.connections.failed-call": "fehlgeschlagen",
   "workbench.connections.rights":
-    "Welcher zugelassene Assistent sie lesen darf: die Gruppe {path} in der Berechtigungsmatrix und den Leseregeln.",
+    "Welcher zugelassene KI-Assistent sie lesen darf: die Gruppe {path} in der Berechtigungsmatrix und den Leseregeln.",
   "workbench.connections.remove": "Verbindung entfernen",
   "workbench.connections.remove.last":
     "Die letzte Verbindung eines Pakets bleibt; entferne stattdessen das Paket.",
@@ -493,7 +493,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.connections.many":
     "Dieses Paket hat mehrere Verbindungen, jede mit eigenem Namen, eigener Adresse und eigenen Einstellungen. Du findest sie links unter Verbindungen.",
   "workbench.packages.tab.history": "Verlauf",
-  "workbench.packages.tab.test": "Testen",
+  "workbench.packages.tab.test": "Ausprobieren",
   "workbench.packages.settings.saved-by": "Zuletzt gespeichert {time} von {by}.",
   "workbench.packages.settings.none-chosen": "– keine –",
   "workbench.packages.settings.secret-set": "gespeichert – leer lassen, um es zu behalten",
@@ -523,17 +523,17 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.cert.untrust": "Nicht mehr vertrauen",
   "workbench.packages.cert.save-first": "Speichere zuerst die Adresse, dann prüfe ihr Zertifikat.",
   "workbench.packages.test.with-draft":
-    "Der Test nutzt die Einstellungen im Formular, noch nicht gespeichert.",
+    "Ausprobieren nutzt die Einstellungen im Formular, noch nicht gespeichert.",
   "workbench.packages.test.to-settings": "Zu den Einstellungen",
   "workbench.packages.history.settings": "Einstellungen von {name} geändert",
   "workbench.packages.log.test": "An einer Beispieldatei getestet",
-  "workbench.packages.test.title": "An einer Beispieldatei testen",
+  "workbench.packages.test.title": "An einer Beispieldatei ausprobieren",
   "workbench.packages.test.lead":
     "Wähle eine Datei und sieh, was das Paket damit tun würde. In der App ändert sich nichts.",
   "workbench.packages.test.file": "Beispieldatei",
   "workbench.packages.test.types": "Dateiarten: {types}",
   "workbench.packages.test.type-wrong": "Diese Art von Datei nimmt das Paket nicht.",
-  "workbench.packages.test.start": "Testen",
+  "workbench.packages.test.start": "Ausprobieren",
   "workbench.packages.test.thrown-away":
     "Die Datei bleibt in deinem Browser und im Arbeitsspeicher des Servers und wird danach verworfen.",
   "workbench.packages.test.result": "Ergebnis",
