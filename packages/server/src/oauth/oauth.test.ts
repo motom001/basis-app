@@ -476,6 +476,21 @@ describe.each(stores)("%s store: OAuth for MCP", (_name, open) => {
     expect(((await (await call(as(ada)))!.json()) as AssistantsAnswer).assistants).toEqual([]);
   });
 
+  it("replaces the connection of the same AI assistant that registered anew, keeping its id (#285)", async () => {
+    const first = await connect(bo);
+    const [old] = await oauth.connections(as(bo));
+    const second = await connect(bo);
+    const now = await oauth.connections(as(bo));
+    expect(now).toHaveLength(1);
+    expect(now[0]!.id).toBe(old!.id);
+    expect(second.clientId).not.toBe(first.clientId);
+    expect(await oauth.authenticate(first.tokens.access_token)).toBeNull();
+    expect(await oauth.authenticate(second.tokens.access_token)).not.toBeNull();
+    // Another person's Claude stays apart.
+    await connect(ada);
+    expect(await oauth.connections(as(ada), { all: true })).toHaveLength(2);
+  });
+
   it("ends every connection when the account is locked", async () => {
     const { tokens } = await connect(bo);
     await accounts.lock(as(ada), bo.id);

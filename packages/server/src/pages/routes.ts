@@ -481,7 +481,12 @@ export function pageRoutes(
                   ${scopes.map(
                     (s) =>
                       html`<label class="bas-check"
-                        ><input type="checkbox" name="scope" value="${s.name}" checked />
+                        ><input
+                          type="checkbox"
+                          name="scope"
+                          value="${s.name}"
+                          ${s.writes ? "" : "checked"}
+                        />
                         ${s.label[locale]}</label
                       >`,
                   )}
@@ -830,7 +835,17 @@ export function pageRoutes(
     }
     if (path === "/oauth/consent") {
       if (method === "GET") {
-        return consentPage(locale, me.actor, me.account, url.searchParams.get("request") ?? "");
+        const request = url.searchParams.get("request") ?? "";
+        // Back from the fresh sign-in: the answer given before it completes now (#285).
+        if (oauth && url.searchParams.get("resume") === "1") {
+          try {
+            const back = await oauth.resume(me.actor, request);
+            if (back) return redirect(back);
+          } catch (error) {
+            if (!(error instanceof NotFresh)) throw error;
+          }
+        }
+        return consentPage(locale, me.actor, me.account, request);
       }
       const form = await readForm(req);
       const request = form.get("request") ?? "";
@@ -844,7 +859,10 @@ export function pageRoutes(
           : null;
       } catch (error) {
         if (error instanceof NotFresh)
-          return freshSignIn(`${b}/oauth/consent?request=${encodeURIComponent(request)}`, b);
+          return freshSignIn(
+            `${b}/oauth/consent?request=${encodeURIComponent(request)}&resume=1`,
+            b,
+          );
         throw error;
       }
       if (!back) {
