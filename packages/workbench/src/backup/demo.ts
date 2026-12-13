@@ -14,7 +14,7 @@ import type {
 
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
-const FINGERPRINT = "3f9a c21e 7b04 d58f";
+const FINGERPRINT = "3F9A-C21E-7B04-D58F";
 
 function metadata(
   name: string,
@@ -74,7 +74,7 @@ const LIST: BackupEntry[] = [
     name: "2026-11-02_0915-manual",
     metadata: null,
     bytes: 377 * MB,
-    fingerprint: "71be 04ac 9d2f 3e18",
+    fingerprint: "71BE-04AC-9D2F-3E18",
   },
 ];
 
