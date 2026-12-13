@@ -38,7 +38,8 @@
     "./discover.css": "./src/discover/discover.css",
     "./assistant.css": "./src/assistant/assistant.css",
     "./packages.css": "./src/packages/packages.css",
-    "./account.css": "./src/account/account.css"
+    "./account.css": "./src/account/account.css",
+    "./backup.css": "./src/backup/backup.css"
   },
   "sideEffects": [
     "*.css"

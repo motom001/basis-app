@@ -287,10 +287,12 @@ export function Overview({
                 const inner = (
                   <>
                     <span className="ba-wb-card__title">{say(texts, card.title)}</span>
-                    <span className="ba-wb-card__value">
-                      {typeof card.value === "number"
-                        ? card.value.toLocaleString(texts.language)
-                        : card.value}
+                    <span className="ba-wb-card__value" data-tone={card.tone}>
+                      {card.valueText
+                        ? say(texts, card.valueText)
+                        : typeof card.value === "number"
+                          ? card.value.toLocaleString(texts.language)
+                          : card.value}
                     </span>
                     {card.sub && <span className="ba-wb-card__sub">{say(texts, card.sub)}</span>}
                   </>
