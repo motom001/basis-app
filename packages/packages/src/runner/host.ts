@@ -38,6 +38,7 @@ export interface HostOptions {
   readOnly?: boolean;
   /** For tests. */
   fetch?: typeof globalThis.fetch;
+  webSocket?: typeof globalThis.WebSocket;
   resolve?: Parameters<typeof packageNetwork>[0]["resolve"];
 }
 
@@ -71,6 +72,7 @@ export async function packageHost(
     paused,
     callMs: o.callMs,
     ...(o.fetch ? { fetch: o.fetch } : {}),
+    ...(o.webSocket ? { webSocket: o.webSocket } : {}),
     ...(o.resolve ? { resolve: o.resolve } : {}),
   });
 
@@ -93,6 +95,8 @@ export async function packageHost(
         return net.next();
       case "net_header":
         return net.header(q.name);
+      case "net_ws":
+        return net.ws(q.json, q.body);
       case "file": {
         const f = o.files?.get(q.name);
         return f ? { status: 200, body: f } : answer(404, "no such file in this event");
