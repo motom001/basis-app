@@ -15,7 +15,6 @@ export const DATA_KEY_MAX = 200;
 export const DATA_VALUE_MAX = 1048576;
 export const DATA_KEYS_MAX = 1000;
 
-const API_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const enc = new TextEncoder();
 const answer = (status: number, text: string): HostAnswer => ({ status, body: enc.encode(text) });
 

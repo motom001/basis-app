@@ -7,7 +7,7 @@ import { texts } from "./texts.js";
 const at = (path: string, init: RequestInit & { lang?: string } = {}) =>
   new Request(`http://app.test${path}`, {
     ...init,
-    headers: { "accept-language": init.lang ?? "en", ...(init.headers ?? {}) },
+    headers: { "accept-language": init.lang ?? "en", ...init.headers },
   });
 
 function clock(start = Date.parse("2026-12-12T10:00:00Z")) {

@@ -71,7 +71,7 @@ describe("help online or offline", () => {
     );
     const response = await call(server, "PUT", "/api/workbench/help", "all", { mode: "online" });
     expect(response?.status).toBe(200);
-    expect(((await response?.json()) as { mode: string }).mode).toBe("online");
+    expect(((await response!.json()) as { mode: string }).mode).toBe("online");
     expect(await store.get("workbench.help")).toEqual({ mode: "online" });
   });
 });

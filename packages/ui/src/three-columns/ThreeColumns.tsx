@@ -182,6 +182,7 @@ export function ThreeColumns({
       keep({ ...state, rightFolded: false });
     before.current = open;
     // Only when what is open changes, not on every change of the widths.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- on purpose, see above
   }, [open]);
 
   // Opening the same item again from the list also opens a folded right column: the address does

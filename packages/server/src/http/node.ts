@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Readable } from "node:stream";
-import { Gateways, type ProxyTrust, clientAddress, ownGateways, requestOrigin } from "./address.js";
+import type { Gateways } from "./address.js";
+import { type ProxyTrust, clientAddress, ownGateways, requestOrigin } from "./address.js";
 
 /** What the package's handlers need to know about a request beyond the Web `Request`. */
 export interface RequestInfo {

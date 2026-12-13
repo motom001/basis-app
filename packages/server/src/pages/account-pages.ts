@@ -10,7 +10,8 @@ import type { Sessions } from "../signin/sessions.js";
 import { type PasswordSignIn, WeakPassword } from "../signin/signin.js";
 import type { Account, Session } from "../store/types.js";
 import { type AccountTextKey, accountText } from "./account-texts.js";
-import { Safe, button, html, layout, notice } from "./html.js";
+import type { Safe } from "./html.js";
+import { button, html, layout, notice } from "./html.js";
 import { page, readForm, redirect } from "./respond.js";
 import { type Locale, type TextKey, text } from "./texts.js";
 

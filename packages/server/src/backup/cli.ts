@@ -26,9 +26,11 @@ export async function startBackup(
   backups: Backups,
   options: { reason?: string; actor?: Actor | null; wait?: boolean } = {},
 ): Promise<{ ok: boolean; metadata: Metadata | null; error: Message | null }> {
-  const { finished } = await backups.create("manual", options.actor ?? null, {
-    ...(options.reason ? { reason: options.reason } : {}),
-  });
+  const { finished } = await backups.create(
+    "manual",
+    options.actor ?? null,
+    options.reason ? { reason: options.reason } : {},
+  );
   if (options.wait === false) return { ok: true, metadata: null, error: null };
   const metadata = await finished;
   return {

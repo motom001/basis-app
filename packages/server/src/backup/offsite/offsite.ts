@@ -13,6 +13,7 @@ import { mkdir, readFile, rename, rm, stat, statfs } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable, Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { EXTENSION, readHeader, sha256Of } from "../format.js";
 import { keep, kindFromName, TOO_OLD_DAYS, type Metadata } from "../plan.js";
 import type { Actor, Clock, EventLog, OffsiteHook, Settings } from "../ports.js";
@@ -483,7 +484,7 @@ export class Offsite implements OffsiteHook {
         const { body: back } = await target.download(slim.file);
         const hash = createHash("sha256");
         await pipeline(
-          Readable.fromWeb(back as import("node:stream/web").ReadableStream),
+          Readable.fromWeb(back as WebReadableStream),
           new Writable({
             write(chunk: Buffer, _enc, done) {
               hash.update(chunk);
@@ -652,7 +653,7 @@ export class Offsite implements OffsiteHook {
         const { body } = await target.download(slim.file);
         const hash = createHash("sha256");
         await pipeline(
-          Readable.fromWeb(body as import("node:stream/web").ReadableStream),
+          Readable.fromWeb(body as WebReadableStream),
           async function* (source: AsyncIterable<Buffer>) {
             for await (const chunk of source) {
               run.bytes += chunk.length;

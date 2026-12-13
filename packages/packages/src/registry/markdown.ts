@@ -58,11 +58,11 @@ export function markdown(md: string, shift = 1): string {
   };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    const fence = /^```/.test(line);
+    const fence = line.startsWith("```");
     if (fence) {
       flush();
       const code: string[] = [];
-      while (++i < lines.length && !/^```/.test(lines[i]!)) code.push(lines[i]!);
+      while (++i < lines.length && !lines[i]!.startsWith("```")) code.push(lines[i]!);
       out.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
       continue;
     }

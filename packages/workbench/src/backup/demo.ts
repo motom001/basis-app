@@ -739,6 +739,7 @@ export function demoBackupFetcher(options: DemoBackupOptions = {}): typeof fetch
           metadata: found.metadata,
           versions: Object.keys(today).map((what) => ({
             what,
+            // oxlint-disable-next-line unicorn/no-thenable -- a plain field "then" (version then and now), not a promise
             then: then[what] ?? "–",
             now: today[what] ?? "–",
             same: then[what] === today[what],

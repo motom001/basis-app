@@ -160,7 +160,7 @@ describe("reports on the server", () => {
       account: "demo-anna",
       images: [{ nr: 1, name: "empty.png", type: "image/png" }],
     });
-    expect((seen[0]?.details as Record<string, unknown>).note).toBe("mail <email>");
+    expect((seen[0]!.details as Record<string, unknown>).note).toBe("mail <email>");
     expect((await server.handle(request("GET", "/api/reports")))?.status).toBe(405);
     const mine = (await (
       await server.handle(request("GET", "/api/reports/mine"))

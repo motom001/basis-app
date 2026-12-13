@@ -188,13 +188,16 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
     async query(q) {
       const where: string[] = [];
       const args: (string | number)[] = [];
-      if (q.actor !== undefined) (where.push("actor = ?"), args.push(q.actor));
-      if (q.target !== undefined) (where.push("target = ?"), args.push(q.target));
-      if (q.action !== undefined)
-        (where.push("substr(action, 1, ?) = ?"), args.push(q.action.length, q.action));
-      if (q.before !== undefined) (where.push("seq < ?"), args.push(q.before));
-      if (q.via !== undefined) (where.push("via = ?"), args.push(q.via));
-      if (q.viaId !== undefined) (where.push("via_id = ?"), args.push(q.viaId));
+      const add = (clause: string, ...values: (string | number)[]) => {
+        where.push(clause);
+        args.push(...values);
+      };
+      if (q.actor !== undefined) add("actor = ?", q.actor);
+      if (q.target !== undefined) add("target = ?", q.target);
+      if (q.action !== undefined) add("substr(action, 1, ?) = ?", q.action.length, q.action);
+      if (q.before !== undefined) add("seq < ?", q.before);
+      if (q.via !== undefined) add("via = ?", q.via);
+      if (q.viaId !== undefined) add("via_id = ?", q.viaId);
       const sql = `SELECT * FROM log ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY seq DESC LIMIT ?`;
       return db
         .prepare(sql)

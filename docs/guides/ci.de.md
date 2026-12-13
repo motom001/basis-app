@@ -57,6 +57,15 @@ das Audit fehl, bis jemand wieder hinschaut:
 ]
 ```
 
+`lint` (Standard `true`) und `oxlint-version` steuern den Lint-Job: [oxlint](https://oxc.rs) mit der
+`.oxlintrc.json` des Repositorys, sonst der der Familie aus der basis-app (`.oxlintrc.json` in deren Wurzel). Befunde
+erscheinen an den Zeilen des Pull Requests; auch Warnungen schlagen fehl. Die Regeln der Familie: die Kategorie
+`correctness` (ESLint und typescript-eslint „recommended“ und React Hooks), dazu `prefer-const`, `eqeqeq`, `no-var`,
+`no-explicit-any` (nicht in Tests) und `consistent-type-imports`. Bewusst aus: die Regeln für den React Compiler (wir
+nutzen ihn nicht), `no-useless-spread` (Kopien vor dem Ändern einer Sammlung sind gewollt) und die vitest-Stilregeln,
+die `expect` in Setup-Hooks oder Test-Servern und eine Meldung als zweites Argument ablehnen. Eine Ausnahme im Code
+nennt Regel und Grund: `// oxlint-disable-next-line regel -- warum`. Lokal in der basis-app: `npm run lint`.
+
 `license-check` (Standard `true`), `license-allow` und `license-exceptions` (Standard
 `.github/license-exceptions.json`) steuern die Lizenzprüfung: Jedes Paket in `package-lock.json` muss eine Lizenz
 tragen, die zu Apache-2.0 passt. Siehe [Lizenzen, SBOM und Lizenzübersicht](licenses.de.md).

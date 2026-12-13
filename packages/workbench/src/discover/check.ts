@@ -112,7 +112,7 @@ export function readTours(
     if (!isObj(t)) return t;
     const key = String(t.key);
     starts.set(key, startOf(t, o.origin, `tour "${key}"`, extra));
-    const { start, page, ...rest } = t;
+    const { start, page: _page, ...rest } = t;
     return start === "afterInstall" ? { ...rest, start } : rest;
   });
   const errors = [...checkTours(forRegistry, o.anchors), ...extra];

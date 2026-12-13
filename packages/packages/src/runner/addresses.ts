@@ -63,7 +63,8 @@ export function addressKind(ip: string): AddressKind {
   if (NEVER.check(a, fam)) return "never";
   if (HOME.check(a, fam)) return "home";
   // Other IPv4-in-IPv6 forms (::a.b.c.d, 6to4, Teredo) are not guessed: home network only.
-  if (fam === "ipv6" && (/^::/.test(a) || /^2002:/.test(a) || /^2001:0?:/.test(a))) return "home";
+  if (fam === "ipv6" && (a.startsWith("::") || a.startsWith("2002:") || /^2001:0?:/.test(a)))
+    return "home";
   return "public";
 }
 

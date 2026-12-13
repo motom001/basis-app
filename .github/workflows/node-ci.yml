@@ -28,6 +28,8 @@ name: Node CI
 #            and the pull request is ready, carries the label "preview", or on main. Drafts skip it.
 #   Audit    runs npm audit when code changed. Advisories in "audit-exceptions" are excepted until their end
 #            date, each with a reason; an exception that ran out fails, so it is looked at again.
+#   Lint     runs oxlint with the repository's .oxlintrc.json, or else the family's (basis-app/.oxlintrc.json):
+#            ESLint and typescript-eslint "recommended" plus React hooks. Findings appear at the lines of the pull request.
 #   Licenses checks the licence of every package in package-lock.json (runtime and build) against the
 #            licences that fit Apache-2.0 (scripts/licenses.mjs, docs/guides/licenses.md) and writes the licence
 #            overview into the job summary. Exceptions in "license-exceptions", each with licence and reason.
@@ -57,6 +59,14 @@ on:
         description: JSON list of excepted advisories, each with advisory, reason and until (YYYY-MM-DD).
         type: string
         default: .github/audit-exceptions.json
+      lint:
+        description: Run oxlint (docs/guides/ci.md, "Lint").
+        type: boolean
+        default: true
+      oxlint-version:
+        description: oxlint version for npx.
+        type: string
+        default: "1.97.0"
       license-check:
         description: Check the licences of all dependencies (docs/guides/licenses.md).
         type: boolean
@@ -226,6 +236,37 @@ jobs:
           process.exit(failed ? 1 : 0);
           JS
 
+  lint:
+    name: Lint
+    needs: changes
+    if: inputs.lint && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Without its own .oxlintrc.json a repository gets the family's rules from basis-app.
+      - if: github.repository != 'motom001/basis-app' && hashFiles('.oxlintrc.json') == ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: motom001/basis-app
+          ref: main
+          path: .basis-app
+          persist-credentials: false
+          sparse-checkout: .oxlintrc.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+      - name: oxlint
+        env:
+          VERSION: ${{ inputs.oxlint-version }}
+        run: |
+          config=.oxlintrc.json
+          [ -f "$config" ] || config=.basis-app/.oxlintrc.json
+          npx --yes "oxlint@$VERSION" --config "$config" --ignore-pattern ".basis-app/**" --format github --deny-warnings .
+
   licenses:
     name: Licenses
     needs: changes
@@ -260,7 +301,7 @@ jobs:
 
   gate:
     name: Gate
-    needs: [changes, check, slow, audit, licenses]
+    needs: [changes, check, slow, audit, lint, licenses]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2

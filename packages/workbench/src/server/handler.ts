@@ -154,7 +154,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const languages = createLanguages({
     store: options.store ?? fallbackStore,
     logger,
-    source: { ...WORKBENCH_TEXTS.de, ...(options.languages?.texts ?? {}) },
+    source: { ...WORKBENCH_TEXTS.de, ...options.languages?.texts },
     ...(options.languages?.packs ? { packs: options.languages.packs } : {}),
   });
   /** The person's language for names: "?lang=", else the first of Accept-Language, else German. */

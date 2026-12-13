@@ -214,7 +214,9 @@
       var app = null;
       try {
         app = localStorage.getItem("app-version");
-      } catch (e) {}
+      } catch (e) {
+        // Storage not available (private mode, blocked): go on without it.
+      }
       var url = new URL(form.getAttribute("data-catalogue"), location.href).href;
       var data = await make(url, chosen(), app, fetch, root.basisFits, Date.now());
       var a = document.createElement("a");
