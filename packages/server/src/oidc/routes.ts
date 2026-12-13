@@ -7,6 +7,7 @@ import { type FailureCode, OidcError } from "./id-token.js";
 import { type Oidc, failureCode } from "./oidc.js";
 import { PRESETS } from "./presets.js";
 import { type Locale, type TextKey, localeOf, text } from "./texts.js";
+import { signInHeaders } from "../http/sign-in.js";
 
 export interface OidcRoutesOptions {
   /** Who is asking, for the admin routes; null when not signed in. */
@@ -56,7 +57,11 @@ function localPath(value: string | null | undefined): string {
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...signInHeaders(status),
+    },
   });
 }
 

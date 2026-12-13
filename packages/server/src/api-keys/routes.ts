@@ -15,6 +15,7 @@ import type { Actor } from "../accounts/accounts.js";
 import { NotFresh } from "../errors.js";
 import { type ApiKeys, ApiKeyError, levelTitle } from "./api-keys.js";
 import { text } from "./texts.js";
+import { signInHeaders } from "../http/sign-in.js";
 
 export interface ApiKeyRoutesOptions {
   keys: ApiKeys;
@@ -26,7 +27,7 @@ export interface ApiKeyRoutesOptions {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8" },
+    headers: { "content-type": "application/json; charset=utf-8", ...signInHeaders(status) },
   });
 
 const localeOf = (request: Request) =>

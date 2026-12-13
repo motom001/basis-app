@@ -85,7 +85,10 @@ describe("account and log routes (#28, #27)", () => {
   const send = (method: string, body: unknown = {}) => ({ method, body: JSON.stringify(body) });
 
   it("needs a session and JSON for changes", async () => {
-    expect((await handle("/api/account")).status).toBe(401);
+    const out = await handle("/api/account");
+    expect(out.status).toBe(401);
+    // The marker the browser follows to the sign-in page (#183).
+    expect(out.headers.get("x-sign-in")).toBe("/signin");
     const bo1 = await signIn(bo);
     const form = await handle("/api/account", {
       method: "PATCH",

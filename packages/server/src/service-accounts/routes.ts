@@ -14,6 +14,7 @@ import { NotFresh, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
 import { type ServiceAccounts, serviceAccountsSummary } from "./service-accounts.js";
 import { type Locale, type TextKey, text } from "./texts.js";
+import { signInHeaders } from "../http/sign-in.js";
 
 export interface ServiceAccountRoutesOptions {
   accounts: ServiceAccounts;
@@ -30,7 +31,11 @@ export interface ServiceAccountRoutesOptions {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...signInHeaders(status),
+    },
   });
 
 export const localeOf = (request: Request): Locale =>
