@@ -646,10 +646,15 @@ function StartPage({ view, texts, head }: { view: PackagesView; texts: Texts; he
 
 // ------------------------------------------------------------------------------------ one package
 
+/** An uploaded file counts as official only when its checksum stands in the official catalogue (#218). */
+const originKey = (check: { kind: string; official?: boolean }) =>
+  check.kind === "file" && !check.official ? "file-unlisted" : check.kind;
+
 const ORIGIN_TONE: Record<string, Tone> = {
   project: "good",
   provider: "info",
   file: "good",
+  "file-unlisted": "warn",
   unsigned: "warn",
   unchecked: "warn",
   invalid: "bad",
@@ -2289,8 +2294,8 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
                   {
                     label: t("workbench.packages.fact.origin"),
                     value: (
-                      <Tag small tone={ORIGIN_TONE[item.check.kind] ?? "muted"}>
-                        {t(`workbench.packages.check.${item.check.kind}`)}
+                      <Tag small tone={ORIGIN_TONE[originKey(item.check)] ?? "muted"}>
+                        {t(`workbench.packages.check.${originKey(item.check)}`)}
                       </Tag>
                     ),
                   },
