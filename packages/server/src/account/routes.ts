@@ -17,23 +17,32 @@
  * - `POST   {prefix}/second-factor/recovery-codes`  new codes (fresh sign-in)
  * - `DELETE {prefix}/second-factor`             remove (fresh sign-in)
  * - `GET    {prefix}/apps`, `DELETE {prefix}/apps/:id`   connected apps (#24)
+ * - `GET    {prefix}/absence`, `PUT {prefix}/absence`   `{ on, from, to, deputyId }` (with `absences`)
  * - `POST   {prefix}/notices/seen`              password-link notices (#41) confirmed
  *
  * Accounts (`{adminPrefix}`, default `/api/accounts`, admins only):
  *
- * - `GET    {adminPrefix}`                      every account with password, second factor and open link
+ * - `GET    {adminPrefix}`                      every account with password, second factor, open link,
+ *                                               `lastActiveAt`, `activeNow`, `adminAreas` and `absence`
  * - `POST   {adminPrefix}`                      `{ email, name, role?, locale? }` → `{ account, link }` (invitation)
- * - `GET    {adminPrefix}/:id`, `PATCH {adminPrefix}/:id` `{ name?, email?, role?, locale? }`
+ * - `GET    {adminPrefix}/:id`, `PATCH {adminPrefix}/:id` `{ name?, email?, role?, locale?, adminAreas?, absence? }`
  * - `POST   {adminPrefix}/:id/lock`, `POST {adminPrefix}/:id/unlock`, `DELETE {adminPrefix}/:id[?force=1]`
  * - `POST   {adminPrefix}/:id/link`             `{ show?, qr? }` invitation or password link (#41)
  * - `DELETE {adminPrefix}/:id/second-factor`    reset (fresh sign-in)
- * - `GET    {adminPrefix}/:id/sessions`, `DELETE {adminPrefix}/:id/sessions`
+ * - `GET    {adminPrefix}/:id/sessions`, `DELETE {adminPrefix}/:id/sessions` (everywhere),
+ *   `DELETE {adminPrefix}/:id/sessions/:sessionId` (one device)
+ *
+ * Admin rights per area (#174): every admin reads; giving admin rights (`role: "admin"`, `adminAreas`) and
+ * changing another admin's account needs full administration (`adminAreas: null`), else 403 `full-admin`.
  *
  * Every change is a JSON request (`Content-Type: application/json`), which a form on another site cannot send.
  * Refusals answer `{ error, code }` with a fixed sentence; `code: "not-fresh"` means: send the person to
  * `/signin/fresh?next=…` and try again.
  */
 import { type Accounts, type Actor, isAdmin } from "../accounts/accounts.js";
+import type { Absences } from "../accounts/absence.js";
+import type { AdminAreas } from "../accounts/admin-areas.js";
+import { type Clock, systemClock } from "../clock.js";
 import { Forbidden, NotFresh, Refused } from "../errors.js";
 import type { OAuthServer } from "../oauth/server.js";
 import type { PasswordLinks } from "../signin/links.js";
@@ -54,6 +63,12 @@ export interface AccountRoutesOptions {
   links?: PasswordLinks;
   /** Who is asking: `sessionOf(...)?.actor`, for example. Only sessions reach these routes. */
   authenticate(request: Request): Promise<Actor | null>;
+  /** Admin rights per Workbench area (#174); without it every admin manages everything. */
+  adminAreas?: AdminAreas;
+  /** Absence with a deputy (#174); without it `absence` is not served. */
+  absences?: Absences;
+  /** For "active now"; default `Date.now`. */
+  clock?: Clock;
   /** Default `/api/account`. */
   prefix?: string;
   /** Default `/api/accounts`. */
@@ -69,7 +84,12 @@ export interface SessionView {
   userAgent: string;
   address: string;
   current: boolean;
+  /** Used within the last `ACTIVE_MINUTES`. */
+  activeNow: boolean;
 }
+
+/** Someone counts as "active now" who did something within this many minutes (as in Ablago). */
+export const ACTIVE_MINUTES = 15;
 
 class Problem extends Error {
   constructor(
@@ -102,7 +122,7 @@ async function body(request: Request): Promise<Record<string, unknown>> {
 
 const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 
-function sessionView(s: Session, currentId: string | null): SessionView {
+function sessionView(s: Session, currentId: string | null, now: number): SessionView {
   return {
     id: s.id,
     createdAt: s.createdAt,
@@ -111,6 +131,7 @@ function sessionView(s: Session, currentId: string | null): SessionView {
     userAgent: s.userAgent,
     address: s.address,
     current: s.id === currentId,
+    activeNow: now - s.lastUsedAt < ACTIVE_MINUTES * 60_000,
   };
 }
 
@@ -120,7 +141,18 @@ export function accountRoutes(
 ): (request: Request) => Promise<Response | undefined> {
   const prefix = (options.prefix ?? "/api/account").replace(/\/+$/u, "");
   const adminPrefix = (options.adminPrefix ?? "/api/accounts").replace(/\/+$/u, "");
-  const { store, accounts, passwords, sessions, secondFactor, oauth, links } = options;
+  const { store, accounts, passwords, sessions, secondFactor, oauth, links, adminAreas, absences } =
+    options;
+  const clock = options.clock ?? systemClock;
+  const areasOf = async (a: Account) =>
+    adminAreas ? adminAreas.of(a) : a.role === "admin" && !a.locked ? null : [];
+  /** Giving admin rights and changing another admin's account needs full administration (#174). */
+  const requireFull = async (actor: Actor, target?: Account | null, role?: string) => {
+    if (!adminAreas) return;
+    const touchesAdmin =
+      (target && target.role === "admin" && target.id !== actor.account?.id) || role === "admin";
+    if (touchesAdmin) await adminAreas.requireFull(actor);
+  };
 
   /** A change of one's own that needs the body to be JSON first; GET needs nothing. */
   const own = async (request: Request, rest: string, actor: Actor & { account: Account }) => {
@@ -136,6 +168,7 @@ export function accountRoutes(
           secondFactor: await secondFactor.status(me.id),
           notices: links ? await links.unseen(me.id) : [],
           fresh: actor.fresh === true,
+          adminAreas: await areasOf(me),
         });
       }
       if (m === "PATCH") {
@@ -161,7 +194,14 @@ export function accountRoutes(
     }
     if (rest === "/sessions" && m === "GET") {
       const list = await sessions.list(actor, me.id);
-      return json({ sessions: list.map((s) => sessionView(s, sessionId)) });
+      return json({ sessions: list.map((s) => sessionView(s, sessionId, clock())) });
+    }
+    if (rest === "/absence" && absences) {
+      if (m === "GET") return json({ absence: await absences.get(me.id) });
+      if (m === "PUT") {
+        const b = await body(request);
+        return json({ absence: await absences.set(actor, me.id, b) });
+      }
     }
     if (rest === "/sessions/end-others" && m === "POST") {
       await body(request);
@@ -213,12 +253,23 @@ export function accountRoutes(
     if (!isAdmin(actor)) throw new Forbidden();
     const m = request.method;
     const url = new URL(request.url);
-    const row = async (a: Account) => ({
-      ...a,
-      hasPassword: await passwords.hasPassword(a.id),
-      secondFactor: (await secondFactor.status(a.id)).enabled,
-      openLink: links ? await links.open(a.id) : null,
-    });
+    const now = clock();
+    const row = async (a: Account) => {
+      const lastActiveAt = (await store.sessions.listByAccount(a.id)).reduce<number | null>(
+        (last, s) => (last === null || s.lastUsedAt > last ? s.lastUsedAt : last),
+        null,
+      );
+      return {
+        ...a,
+        hasPassword: await passwords.hasPassword(a.id),
+        secondFactor: (await secondFactor.status(a.id)).enabled,
+        openLink: links ? await links.open(a.id) : null,
+        lastActiveAt,
+        activeNow: lastActiveAt !== null && now - lastActiveAt < ACTIVE_MINUTES * 60_000,
+        adminAreas: await areasOf(a),
+        ...(absences ? { absence: await absences.get(a.id) } : {}),
+      };
+    };
     if (rest === "") {
       if (m === "GET") {
         const list = await accounts.list(actor);
@@ -228,6 +279,7 @@ export function accountRoutes(
         const b = await body(request);
         const role = str(b.role);
         const locale = str(b.locale);
+        await requireFull(actor, null, role);
         const account = await accounts.create(actor, {
           email: str(b.email) ?? "",
           name: str(b.name) ?? "",
@@ -238,10 +290,22 @@ export function accountRoutes(
         return json({ account: await row(account), link }, 201);
       }
     }
+    const oneSession = /^\/([^/]+)\/sessions\/([^/]+)$/u.exec(rest);
+    if (oneSession && m === "DELETE") {
+      const id = decodeURIComponent(oneSession[1]!);
+      const sid = decodeURIComponent(oneSession[2]!);
+      await requireFull(actor, await store.accounts.get(id));
+      const found = await store.sessions.get(sid);
+      if (!found || found.accountId !== id) throw new Refused("not-found");
+      await sessions.end(actor, sid);
+      return new Response(null, { status: 204 });
+    }
     const match = /^\/([^/]+)(\/[a-z-]+)?$/u.exec(rest);
     if (!match) throw new Problem(404, "not-found", "api.not-found");
     const id = decodeURIComponent(match[1]!);
     const sub = match[2] ?? "";
+    // Reading is open to every admin; every change to another admin's account needs full administration.
+    if (m !== "GET") await requireFull(actor, await store.accounts.get(id));
     if (sub === "") {
       if (m === "GET") return json({ account: await row(await accounts.get(actor, id)) });
       if (m === "PATCH") {
@@ -253,7 +317,18 @@ export function accountRoutes(
         }
         if (b.locale !== undefined)
           change.locale = b.locale === null ? null : (str(b.locale) ?? "");
-        return json({ account: await row(await accounts.update(actor, id, change)) });
+        if (change.role !== undefined) await requireFull(actor, null, change.role);
+        if (b.adminAreas !== undefined && !adminAreas)
+          throw new Problem(400, "invalid", "api.invalid");
+        let account = await accounts.get(actor, id);
+        if (Object.keys(change).length) account = await accounts.update(actor, id, change);
+        if (b.adminAreas !== undefined && adminAreas)
+          await adminAreas.set(actor, id, b.adminAreas as string[] | null);
+        if (b.absence !== undefined) {
+          if (!absences) throw new Problem(400, "invalid", "api.invalid");
+          await absences.set(actor, id, b.absence);
+        }
+        return json({ account: await row(account) });
       }
       if (m === "DELETE") {
         const force = url.searchParams.get("force") === "1";
@@ -278,7 +353,7 @@ export function accountRoutes(
     if (sub === "/sessions") {
       if (m === "GET") {
         const list = await sessions.list(actor, id);
-        return json({ sessions: list.map((s) => sessionView(s, actor.viaId)) });
+        return json({ sessions: list.map((s) => sessionView(s, actor.viaId, now)) });
       }
       if (m === "DELETE") return json({ ended: await sessions.endAll(actor, id) });
     }
@@ -330,6 +405,9 @@ export function refusal(error: Refused): [number, TextKey] {
     "setup-expired": [400, "api.setup-expired"],
     "provider-only": [400, "api.provider-only"],
     locked: [400, "api.locked"],
+    "full-admin": [403, "api.full-admin"],
+    "not-admin": [400, "api.not-admin"],
+    absence: [400, "api.absence"],
   };
   const reason = byReason[error.message];
   if (reason) return reason;

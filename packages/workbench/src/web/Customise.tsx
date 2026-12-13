@@ -9,6 +9,7 @@ import {
   SAVE_BAR_TEXTS_EN,
 } from "@basis-app/ui";
 import { CUSTOMISE, OVERVIEW, type AreaList } from "../areas.js";
+import type { Shown } from "./Navigation.js";
 import {
   forEveryone,
   viewFrom,
@@ -68,8 +69,11 @@ export function useView(api: ViewApi, areas: AreaList) {
   }, [reload]);
   /** Does an area show in the navigation? Without an answer (yet, or failed) everything shows. */
   const shown = useCallback(
-    (path: string) =>
-      showHidden || !answer || visibleFor(areas, answer.installation, answer.own, path),
+    (path: string): Shown => {
+      if (!answer || visibleFor(areas, answer.installation, answer.own, path)) return true;
+      // "Show hidden" brings them back for a while, muted and italic as in Ablago.
+      return showHidden ? "muted" : false;
+    },
     [answer, areas, showHidden],
   );
   const save = useCallback(async (change: Parameters<ViewApi["save"]>[0]) => {

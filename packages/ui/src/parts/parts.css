@@ -276,6 +276,7 @@
   line-height: inherit;
   gap: 2px 8px;
   width: 100%;
+  box-sizing: border-box;
   padding: 6px 10px;
   color: var(--ba-ink);
   font: inherit;
@@ -433,6 +434,7 @@
   min-height: 0;
   line-height: inherit;
   width: 100%;
+  box-sizing: border-box;
   padding: 9px 10px;
   color: inherit;
   font: inherit;
@@ -563,6 +565,7 @@
 
 .ba-search input {
   width: 100%;
+  box-sizing: border-box;
   min-height: 40px;
   padding: 8px 12px 8px 36px;
   color: var(--ba-ink);

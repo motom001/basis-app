@@ -35,6 +35,7 @@ export {
   navigationGroups,
   type NavigationProps,
   type Notice,
+  type Shown,
 } from "./web/Navigation.js";
 export { PageHead, PhoneHead } from "./web/PageHead.js";
 export {
