@@ -4,7 +4,7 @@
  * standard and rules from top to bottom; the matrix on top is their result; the test run shows step by
  * step why a cell stands as it does. Nothing is saved: it is a mockup to get a feeling for it.
  */
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, Notice, Section, Tag, useSections } from "@basis-app/ui";
 import { PageHead, type Texts } from "@basis-app/workbench";
 import {
@@ -46,6 +46,7 @@ export function RulesMockup({
   const title = (n: { en: string; de: string }) => (de ? n.de : n.en);
   const [systems, setSystems] = useState<DemoSystem[]>(() => demoSystems(de));
   const [current, setCurrent] = useState(systems[0]!.name);
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const [openRules, setOpenRules] = useState<ReadonlySet<string>>(() => new Set());
   const [testApp, setTestApp] = useState(DEMO_APPS[0]!.id);
   const [testTool, setTestTool] = useState<string | null>(null);
@@ -121,12 +122,15 @@ export function RulesMockup({
     sections.open(["test"]);
   };
 
+  /** +R granted, −R taken away, R = left as it is. */
+  const sign = (granted: boolean | undefined) =>
+    granted === undefined ? "R =" : granted ? "+R" : "\u2212R";
   const mark = (granted: boolean | undefined, small = false) =>
     granted === undefined ? (
-      <span className="showcase-rules__keep">R –</span>
+      <span className="showcase-rules__keep">{sign(undefined)}</span>
     ) : (
       <Tag tone={granted ? "good" : "bad"} small={small}>
-        R {granted ? "✓" : "✗"}
+        {sign(granted)}
       </Tag>
     );
   const marks = (g: Granted<HomeRight>) => mark(g.R, true);
@@ -141,14 +145,17 @@ export function RulesMockup({
       r.when.length === 0
         ? t("showcase.rules.always")
         : r.when.map(conditionText).join(` ${t("showcase.rules.and")} `);
-    const then = r.then.R ? `R ${r.then.R === "grant" ? "✓" : "✗"}` : "R –";
+    const then = sign(r.then.R ? r.then.R === "grant" : undefined);
     return `${t("showcase.rules.if")} ${when} → ${then}${r.stop ? ` · ${t("showcase.rules.stop")}` : ""}`;
   };
 
   // --- Overview: the matrix as the result of the rules ---
+  // A tool shows its own +R / −R. An open group shows nothing (its rows below say it); a folded one
+  // sums up what is inside it: one mark if all agree, else how many of each.
   const cell = (s: DemoSystem, node: DemoNode, app: string) => {
     const leaves = toolsOf(node);
     const yes = leaves.filter((l) => result.get(`${app}|${l.name}`)).length;
+    const no = leaves.length - yes;
     if (!node.children) {
       const granted = yes === 1;
       return (
@@ -158,59 +165,124 @@ export function RulesMockup({
           title={t("showcase.rules.overview.why")}
           onClick={() => showTest(s.name, app, node.name)}
         >
-          R {granted ? "✓" : "✗"}
+          {sign(granted)}
         </button>
       );
     }
-    if (yes === leaves.length) return <span className="showcase-rules__sum">✓</span>;
-    if (yes === 0) return <span className="showcase-rules__sum showcase-rules__sum--no">✗</span>;
+    if (!folded.has(node.name)) return null;
+    if (no === 0 || yes === 0)
+      return (
+        <span
+          className={`showcase-rules__sum showcase-rules__sum--${no === 0 ? "yes" : "no"}`}
+          title={t("showcase.rules.overview.all", { count: leaves.length })}
+        >
+          {sign(no === 0)} <small>× {leaves.length}</small>
+        </span>
+      );
     return (
-      <span className="showcase-rules__sum showcase-rules__sum--part">
-        {t("showcase.rules.overview.part", { yes, all: leaves.length })}
+      <span className="showcase-rules__sums">
+        <span className="showcase-rules__sum showcase-rules__sum--yes">
+          {sign(true)} <small>× {yes}</small>
+        </span>
+        <span className="showcase-rules__sum showcase-rules__sum--no">
+          {sign(false)} <small>× {no}</small>
+        </span>
       </span>
     );
   };
 
+  const fold = (name: string) =>
+    setFolded((now) => {
+      const next = new Set(now);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+
+  const rows = (s: DemoSystem, node: DemoNode, depth: number): ReactNode[] => {
+    const open = !folded.has(node.name);
+    const row = (
+      <tr
+        key={node.name}
+        className={
+          depth === 0 ? "showcase-rules__system" : node.children ? "showcase-rules__group" : ""
+        }
+      >
+        <th scope="row" style={{ paddingLeft: `${0.5 + depth * 1.25}rem` }}>
+          {node.children ? (
+            <button
+              type="button"
+              className="showcase-rules__fold"
+              aria-expanded={open}
+              onClick={() => fold(node.name)}
+            >
+              <span aria-hidden="true">{open ? "▾" : "▸"}</span> {title(node.title)}
+            </button>
+          ) : (
+            <span className="showcase-rules__leaf">{title(node.title)}</span>
+          )}
+        </th>
+        {DEMO_APPS.map((app) => (
+          <td key={app.id}>{cell(s, node, app.id)}</td>
+        ))}
+      </tr>
+    );
+    if (!node.children || !open) return [row];
+    return [row, ...node.children.flatMap((c) => rows(s, c, depth + 1))];
+  };
+
   const overview = (
-    <div className="showcase-rules__scroll">
-      <table className="showcase-rules__matrix">
-        <thead>
-          <tr>
-            <th scope="col">{t("showcase.rules.overview.where")}</th>
+    <>
+      <div className="showcase-rules__row">
+        <span className="showcase-rules__hint">
+          <Tag tone="good" small>
+            {sign(true)}
+          </Tag>{" "}
+          {t("showcase.rules.overview.granted")} ·{" "}
+          <Tag tone="bad" small>
+            {sign(false)}
+          </Tag>{" "}
+          {t("showcase.rules.overview.denied")}
+        </span>
+        <Button small onClick={() => setFolded(new Set())}>
+          {t("showcase.rules.overview.open-all")}
+        </Button>
+        <Button
+          small
+          onClick={() =>
+            setFolded(
+              new Set(systems.flatMap((x) => [x.name, ...nodesOf(x).map((n) => n.node.name)])),
+            )
+          }
+        >
+          {t("showcase.rules.overview.fold-all")}
+        </Button>
+      </div>
+      <div className="showcase-rules__scroll">
+        <table className="showcase-rules__matrix">
+          <colgroup>
+            <col className="showcase-rules__col-where" />
             {DEMO_APPS.map((app) => (
-              <th scope="col" key={app.id}>
-                <span className="showcase-rules__app">{title(app.title)}</span>
-                <span className="showcase-rules__host">
-                  {app.host ?? t("showcase.rules.overview.new-note")}
-                </span>
-              </th>
+              <col key={app.id} className="showcase-rules__col-app" />
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {systems.map((s) => (
-            <Fragment key={s.name}>
-              <tr className="showcase-rules__system">
-                <th scope="row">{title(s.title)}</th>
-                {DEMO_APPS.map((app) => (
-                  <td key={app.id}>{cell(s, s, app.id)}</td>
-                ))}
-              </tr>
-              {nodesOf(s).map(({ node, depth }) => (
-                <tr key={node.name}>
-                  <th scope="row" style={{ paddingLeft: `${1 + depth * 1.25}rem` }}>
-                    {node.children ? <strong>{title(node.title)}</strong> : title(node.title)}
-                  </th>
-                  {DEMO_APPS.map((app) => (
-                    <td key={app.id}>{cell(s, node, app.id)}</td>
-                  ))}
-                </tr>
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">{t("showcase.rules.overview.where")}</th>
+              {DEMO_APPS.map((app) => (
+                <th scope="col" key={app.id}>
+                  <span className="showcase-rules__app">{title(app.title)}</span>
+                  <span className="showcase-rules__host">
+                    {app.host ?? t("showcase.rules.overview.new-note")}
+                  </span>
+                </th>
               ))}
-            </Fragment>
-          ))}
-        </tbody>
-      </table>
-    </div>
+            </tr>
+          </thead>
+          <tbody>{systems.flatMap((s) => rows(s, s, 0))}</tbody>
+        </table>
+      </div>
+    </>
   );
 
   // --- Rules of the chosen system ---
@@ -360,7 +432,7 @@ export function RulesMockup({
               })
             }
           >
-            R {rule.then.R === "grant" ? "✓" : rule.then.R === "deny" ? "✗" : "–"}
+            {sign(rule.then.R ? rule.then.R === "grant" : undefined)}
           </button>
           <label className="showcase-rules__stop">
             <input
@@ -512,7 +584,7 @@ export function RulesMockup({
               }))
             }
           >
-            R {system.rules.standard.R ? "✓" : "✗"}
+            {sign(system.rules.standard.R)}
           </button>
           <span className="showcase-rules__hint">{t("showcase.rules.standard.later")}</span>
         </div>

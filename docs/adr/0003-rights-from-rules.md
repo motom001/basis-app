@@ -52,7 +52,7 @@ Kinds of condition in step 1: `app` (app is …) and `tool` (tool is or lies in 
 
 ### 4. The matrix stays, as the result
 
-The matrix page (#198) becomes the overview of the result: each cell shows R ✓/✗, a group "2 of 3". A click on a cell opens the test run for that app and tool. Below it, per system: standard, rules, test run, laid out like Ablago's.
+The matrix page (#198) becomes the overview of the result: each tool shows +R (granted) or −R (taken away); open groups show nothing, a folded group sums up what is inside it ("+R × 2", or "+R × 1 −R × 1"). A click on a cell opens the test run for that app and tool. Below it, per system: standard, rules, test run, laid out like Ablago's.
 
 ### 5. Where the code lives
 

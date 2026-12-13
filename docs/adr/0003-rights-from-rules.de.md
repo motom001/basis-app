@@ -52,7 +52,7 @@ Arten von Bedingungen in Schritt 1: `app` (App ist …) und `tool` (Werkzeug ist
 
 ### 4. Die Matrix bleibt, als Ergebnis
 
-Die Matrix-Seite (#198) wird zur Übersicht über das Ergebnis: Jede Zelle zeigt R ✓/✗, eine Gruppe „2 von 3“. Ein Klick auf eine Zelle öffnet den Testlauf für diese App und dieses Werkzeug. Darunter je System: Standard, Regeln, Testlauf, aufgebaut wie in Ablago.
+Die Matrix-Seite (#198) wird zur Übersicht über das Ergebnis: Jedes Werkzeug zeigt +R (erteilt) oder −R (entzogen); offene Gruppen zeigen nichts, eine zugeklappte Gruppe fasst zusammen, was darin steckt („+R × 2“ oder „+R × 1 −R × 1“). Ein Klick auf eine Zelle öffnet den Testlauf für diese App und dieses Werkzeug. Darunter je System: Standard, Regeln, Testlauf, aufgebaut wie in Ablago.
 
 ### 5. Wo der Code liegt
 

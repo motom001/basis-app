@@ -333,18 +333,81 @@ body {
   border-color: currentColor;
 }
 
-.showcase-rules__sum {
-  color: var(--ba-good);
+.showcase-rules__matrix {
+  table-layout: fixed;
+}
+
+.showcase-rules__col-where {
+  width: 18rem;
+}
+
+.showcase-rules__col-app {
+  width: 10rem;
+}
+
+.showcase-rules__matrix td,
+.showcase-rules__matrix thead th:not(:first-child) {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.showcase-rules__matrix tbody th {
+  vertical-align: middle;
+}
+
+.showcase-rules__cell {
+  min-width: 3.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.showcase-rules__group th {
   font-weight: 600;
+}
+
+.showcase-rules__fold {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.showcase-rules__fold > span {
+  display: inline-block;
+  width: 1rem;
+  color: var(--ba-muted);
+}
+
+.showcase-rules__leaf {
+  padding-left: 1rem;
+}
+
+.showcase-rules__sums {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.showcase-rules__sum {
+  display: inline-block;
+  font-weight: 600;
+  border-radius: var(--ba-radius);
+  padding: 2px 8px;
+  border: 1px dashed currentColor;
+}
+
+.showcase-rules__sum small {
+  font-weight: normal;
+}
+
+.showcase-rules__sum--yes {
+  color: var(--ba-good);
 }
 
 .showcase-rules__sum--no {
   color: var(--ba-bad);
-}
-
-.showcase-rules__sum--part {
-  color: var(--ba-muted);
-  font-weight: normal;
 }
 
 .showcase-rules__keep {
