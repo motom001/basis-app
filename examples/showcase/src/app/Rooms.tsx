@@ -36,7 +36,7 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
   return answer;
 }
 
-function useRooms() {
+export function useRooms() {
   const [rooms, setRooms] = useState<readonly Room[] | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {

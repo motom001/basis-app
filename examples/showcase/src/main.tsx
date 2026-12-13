@@ -6,6 +6,7 @@
 import "@basis-app/ui/tokens.css";
 import "@basis-app/ui/parts.css";
 import "@basis-app/ui/three-columns.css";
+import "@basis-app/ui/app-bar.css";
 import "@basis-app/workbench/workbench.css";
 import "@basis-app/workbench/log.css";
 import "@basis-app/workbench/versions.css";
@@ -14,6 +15,7 @@ import "@basis-app/workbench/services.css";
 import "@basis-app/workbench/errors.css";
 import "@basis-app/workbench/discover.css";
 import "@basis-app/workbench/packages.css";
+import "@basis-app/workbench/assistant.css";
 import "./showcase.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

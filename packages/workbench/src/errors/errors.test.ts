@@ -191,6 +191,19 @@ describe("reported errors on the server", () => {
     const source: OverviewSource = server.overview;
     const cards = await source.cards?.(request("GET", "/"));
     expect(cards?.[0]).toMatchObject({ value: 1, sub: { values: { count: 1 } } });
+    // A yellow notice while errors are open, so the area gets a badge (#172).
+    const notices = await source.notices?.(request("GET", "/"));
+    expect(notices).toEqual([
+      expect.objectContaining({
+        key: "errors.open",
+        level: "warn",
+        area: "errors",
+        text: { key: "workbench.errors.notice.open", values: { count: 1 } },
+      }),
+    ]);
+    const [group] = await server.store.list(false);
+    await server.handle(request("PUT", `/api/workbench/errors/${group!.id}/done`, { done: true }));
+    expect(await source.notices?.(request("GET", "/"))).toEqual([]);
   });
 });
 

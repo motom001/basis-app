@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@basis-app/ui";
+import { Button, SearchField } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
 import type { Anchor, LineError } from "./discover.js";
 
@@ -37,15 +37,11 @@ export function AnchorHelp({
         {t("workbench.discover.anchors.title")}
       </h3>
       <p className="ba-discover__quiet">{t("workbench.discover.anchors.lead")}</p>
-      <input
-        type="search"
+      <SearchField
         className="ba-anchor-help__search"
+        label={t("workbench.discover.anchors.search")}
         value={search}
-        aria-label={t("workbench.discover.anchors.search")}
-        placeholder={t("workbench.discover.anchors.search")}
-        onChange={(e) => {
-          setSearch(e.currentTarget.value);
-        }}
+        onChange={setSearch}
       />
       <ul className="ba-anchor-help__list">
         {list.map((a) => (

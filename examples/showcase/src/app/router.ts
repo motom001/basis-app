@@ -67,7 +67,9 @@ export function createRouter(base: string, win: Window = window): Router {
       };
       win.document.addEventListener("click", click);
       win.addEventListener("popstate", tell);
-      if (!where.pathname.startsWith(`${base}workbench`)) go(`${base}workbench`, true);
+      // The work area (`rooms`, #181) and the Workbench; everything else leads into the Workbench.
+      if (!where.pathname.startsWith(`${base}workbench`) && where.pathname !== `${base}rooms`)
+        go(`${base}workbench`, true);
       return () => {
         win.document.removeEventListener("click", click);
         win.removeEventListener("popstate", tell);

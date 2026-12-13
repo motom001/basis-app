@@ -234,3 +234,94 @@
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
+
+/* Cards of the History tab (#177): usage and the history, after Ablago. */
+.ba-pk-card {
+  margin: 0 0 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+}
+
+.ba-pk-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ba-pk-card__head select {
+  font: inherit;
+}
+
+.ba-pk-log-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin: 10px 0;
+}
+
+.ba-pk-log-tools input[type="search"] {
+  flex: 1 1 220px;
+  max-width: 360px;
+  padding: 6px 10px;
+  font: inherit;
+  border: 1px solid var(--ba-input-border);
+  border-radius: 6px;
+}
+
+/* No bullets: each entry is a row, calls open with the arrow of the Disclosure. */
+.ba-pk-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-pk-log > li {
+  padding: 6px 0;
+  border-top: 1px solid var(--ba-line);
+}
+
+.ba-pk-log > li:first-child {
+  border-top: 0;
+}
+
+.ba-pk-log time {
+  color: var(--ba-muted);
+  font-family: var(--ba-mono);
+  font-size: 0.82rem;
+}
+
+.ba-pk-log__plain {
+  padding-left: 20px;
+}
+
+.ba-pk-log__title {
+  font-weight: 600;
+}
+
+.ba-pk-log > li[data-failed="yes"] .ba-pk-log__title {
+  color: var(--ba-bad);
+}
+
+.ba-pk-log__details {
+  margin: 4px 0 2px 20px;
+}
+
+.ba-pk-bad {
+  color: var(--ba-bad);
+}
+
+/* Test tab (#178). */
+.ba-pk-test-file {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+}
+
+.ba-pk-test-file label {
+  font-weight: 600;
+}

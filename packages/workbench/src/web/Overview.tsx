@@ -12,6 +12,7 @@ import {
 import type { OverviewAnswer } from "../server/overview.js";
 import type { Texts } from "../texts/texts.js";
 import { PageHead } from "./PageHead.js";
+import { COUNTS_CHANGED } from "./changed.js";
 
 /**
  * The Workbench overview. From Ablago (motom001/dms), paths web/src/werkbank/uebersicht/
@@ -121,6 +122,15 @@ export function useOverview(
   }, [reload]);
   // Back after an outage: check again by itself.
   useEffect(() => reachability?.whenBack(() => void reload()), [reachability, reload]);
+  // A new error or another change the counts know of (#172).
+  useEffect(() => {
+    if (!open || typeof addEventListener !== "function") return;
+    const changed = () => void reload();
+    addEventListener(COUNTS_CHANGED, changed);
+    return () => {
+      removeEventListener(COUNTS_CHANGED, changed);
+    };
+  }, [open, reload]);
   useReloadOnReturn(open, reload, reachability);
   const arranged = useMemo(
     () => (answer ? arrange(answer.notices, accepted) : null),

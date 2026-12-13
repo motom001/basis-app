@@ -31,6 +31,11 @@ export interface HostOptions {
   files?: ReadonlyMap<string, Uint8Array>;
   /** Time of the whole call (ms). */
   callMs: number;
+  /**
+   * A test on a sample file (#178): the API answers only GET, and writes to the package's store stay in this
+   * call and are thrown away afterwards.
+   */
+  readOnly?: boolean;
   /** For tests. */
   fetch?: typeof globalThis.fetch;
   resolve?: Parameters<typeof packageNetwork>[0]["resolve"];
@@ -69,7 +74,9 @@ export async function packageHost(
     ...(o.resolve ? { resolve: o.resolve } : {}),
   });
 
-  const readData = async () => (await o.store.get<Record<string, string>>(dataKey(o.pkg.id))) ?? {};
+  let overlay: Record<string, string> | null = null;
+  const readData = async () =>
+    overlay ?? (await o.store.get<Record<string, string>>(dataKey(o.pkg.id))) ?? {};
 
   const host = async (q: HostRequest): Promise<HostAnswer> => {
     switch (q.kind) {
@@ -77,6 +84,7 @@ export async function packageHost(
         if (paused) return answer(423, "the service account of this package is paused");
         const r = parseApi(q.json, q.body);
         if (!r) return answer(400, "request is not valid");
+        if (o.readOnly && r.method !== "GET") return answer(403, "a test changes nothing");
         return o.accounts.call(o.account, r);
       }
       case "net":
@@ -97,10 +105,9 @@ export async function packageHost(
         const data = await readData();
         if (!(q.key in data) && Object.keys(data).length >= DATA_KEYS_MAX)
           return answer(507, "too many keys");
-        await o.store.set(dataKey(o.pkg.id), {
-          ...data,
-          [q.key]: Buffer.from(q.value).toString("base64"),
-        });
+        const next = { ...data, [q.key]: Buffer.from(q.value).toString("base64") };
+        if (o.readOnly) overlay = next;
+        else await o.store.set(dataKey(o.pkg.id), next);
         return answer(200, "");
       }
     }

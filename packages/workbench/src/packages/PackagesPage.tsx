@@ -12,6 +12,7 @@ import {
   Tabs,
   Tag,
   type Tone,
+  ListHead,
 } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
@@ -29,10 +30,15 @@ import {
   type CatalogueVersion,
   type FetchedCatalogue,
   type HistoryEntry,
+  type HistoryLine,
   type InstallPlan,
   type InstalledPackage,
   type PackageItemAnswer,
   type PackageRow,
+  type PackageUsage,
+  type PackageTest,
+  type TestResult,
+  fileTypeFits,
   type PackagesAnswer,
   type RemovePlan,
   type RunResult,
@@ -336,7 +342,7 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
 
   return (
     <div className="ba-pk-list">
-      <h2 className="ba-pk-list__title">{t("workbench.packages.title")}</h2>
+      <ListHead title={t("workbench.packages.title")} />
       <ButtonRow>
         <Button
           small
@@ -988,16 +994,23 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
             )}
           </>
         )}
-        {open === "history" && item && <PackageHistory texts={texts} item={item} />}
+        {open === "test" && installed.code?.test && (
+          <PackageTestTab view={view} texts={texts} id={id} test={installed.code.test} />
+        )}
+        {open === "history" && item && (
+          <PackageHistory view={view} texts={texts} id={id} item={item} />
+        )}
       </TabPanel>
     </>
   );
 }
 
 /** The tabs of an installed package (#175): the same for every package. */
-export type PackageTab = "overview" | "settings" | "history";
-const PACKAGE_TABS: readonly PackageTab[] = ["overview", "settings", "history"];
-export const packageTabs = (_installed: InstalledPackage): PackageTab[] => [...PACKAGE_TABS];
+export type PackageTab = "overview" | "settings" | "test" | "history";
+const PACKAGE_TABS: readonly PackageTab[] = ["overview", "settings", "test", "history"];
+/** Overview, Settings and History always; Test when the package names `code.test` (#178). */
+export const packageTabs = (installed: InstalledPackage): PackageTab[] =>
+  PACKAGE_TABS.filter((tab) => tab !== "test" || !!installed.code?.test);
 
 /** The open tab, from `?tab=` in the address when the page opens, and back into it. */
 function usePackageTab(): [PackageTab, (tab: PackageTab) => void] {
@@ -1017,49 +1030,481 @@ function usePackageTab(): [PackageTab, (tab: PackageTab) => void] {
   return [tab, change];
 }
 
-/** History tab (#175): the lines of the package's code and its installs, updates and removals. */
-function PackageHistory({ texts, item }: { texts: Texts; item: PackageItemAnswer }) {
+/** One entry of the History tab: a call or log line of the code, or an install, update or removal. */
+type TimelineEntry =
+  | { readonly kind: "line"; readonly at: string; readonly line: HistoryLine }
+  | { readonly kind: "change"; readonly at: string; readonly change: HistoryEntry };
+
+/** A log line at level 2 (stderr, warning) or above counts as an error, as a failed call does. */
+const lineFailed = (l: HistoryLine) => l.ok === false || (l.kind === "log" && (l.level ?? 1) >= 2);
+
+const seconds = (ms: number, language: string) =>
+  new Intl.NumberFormat(language, { maximumFractionDigits: ms < 10_000 ? 1 : 0 }).format(ms / 1000);
+const number = (n: number, language: string) =>
+  new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(n);
+
+/** History tab (#175, #177): usage over a period, then every entry with search and "Only show errors". */
+function PackageHistory({
+  view,
+  texts,
+  id,
+  item,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  item: PackageItemAnswer;
+}) {
   const t = texts.t;
-  const lines = item.state?.history ?? [];
+  const lang = texts.language;
+  const ids = useId();
+  const [search, setSearch] = useState("");
+  const [onlyErrors, setOnlyErrors] = useState(false);
+  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
+  const entries = useMemo<TimelineEntry[]>(
+    () =>
+      [
+        ...(item.state?.history ?? []).map((line) => ({
+          kind: "line" as const,
+          at: line.at,
+          line,
+        })),
+        ...item.history.map((change) => ({ kind: "change" as const, at: change.at, change })),
+      ].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0)),
+    [item],
+  );
+  const titleOf = (e: TimelineEntry) =>
+    e.kind === "change"
+      ? t(`workbench.packages.history.${e.change.action}`, {
+          name: e.change.name,
+          from: e.change.from ?? "",
+          to: e.change.to ?? "",
+        })
+      : e.line.kind === "call"
+        ? t(`workbench.packages.log.${e.line.call ?? "event"}`, { name: e.line.name ?? "" })
+        : e.line.kind === "test"
+          ? t("workbench.packages.log.test")
+          : e.line.text;
+  const needle = search.trim().toLowerCase();
+  const shown = entries
+    .map((e, i) => ({ e, i }))
+    .filter(({ e }) => !onlyErrors || (e.kind === "line" && lineFailed(e.line)))
+    .filter(
+      ({ e }) =>
+        !needle ||
+        [titleOf(e), e.kind === "line" ? `${e.line.error ?? ""} ${e.line.item ?? ""}` : e.change.by]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle),
+    );
+  const toggle = (i: number) => {
+    const next = new Set(open);
+    if (next.has(i)) next.delete(i);
+    else next.add(i);
+    setOpen(next);
+  };
+
   return (
     <>
-      {item.state && (
-        <section aria-labelledby="pk-lines">
-          <SectionTitle id="pk-lines">{t("workbench.packages.run.lines")}</SectionTitle>
-          {lines.length > 0 ? (
-            <ol className="ba-pk-lines" aria-label={t("workbench.packages.run.lines")}>
-              {[...lines].reverse().map((line, i) => (
-                <li
-                  key={`${line.at}-${i}`}
-                  data-kind={line.kind}
-                  data-ok={line.ok === false ? "no" : undefined}
-                >
-                  <time dateTime={line.at}>{dateTime(line.at, texts.language)}</time>{" "}
-                  {line.ok === false && (
-                    <>
-                      <Tag tone="bad" small>
-                        {t("workbench.packages.run.error")}
-                      </Tag>{" "}
-                    </>
-                  )}
-                  {line.text}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="ba-pk__quiet">{t("workbench.packages.run.no-lines")}</p>
-          )}
-        </section>
-      )}
-      <section aria-labelledby="pk-history">
-        <SectionTitle id="pk-history">{t("workbench.packages.tab.changes")}</SectionTitle>
-        {item.history.length > 0 ? (
-          <HistoryList texts={texts} entries={item.history} />
+      {item.state && <UsageCard view={view} texts={texts} id={id} />}
+      <section aria-labelledby="pk-history" className="ba-pk-card">
+        <SectionTitle id="pk-history">{t("workbench.packages.tab.history")}</SectionTitle>
+        <p className="ba-pk__quiet">{t("workbench.packages.log.lead")}</p>
+        <div className="ba-pk-log-tools">
+          <input
+            type="search"
+            aria-label={t("workbench.packages.log.search")}
+            placeholder={t("workbench.packages.log.search")}
+            value={search}
+            onChange={(e) => {
+              setSearch(e.currentTarget.value);
+            }}
+          />
+          <label className="ba-pk-check">
+            <input
+              type="checkbox"
+              checked={onlyErrors}
+              onChange={(e) => {
+                setOnlyErrors(e.currentTarget.checked);
+              }}
+            />{" "}
+            {t("workbench.packages.log.only-errors")}
+          </label>
+        </div>
+        {shown.length === 0 ? (
+          <p className="ba-pk__quiet">
+            {t(
+              entries.length ? "workbench.packages.log.none-found" : "workbench.packages.log.none",
+            )}
+          </p>
         ) : (
-          <p className="ba-pk__quiet">{t("workbench.packages.history-none")}</p>
+          <ul className="ba-pk-log">
+            {shown.map(({ e, i }) => {
+              const line = e.kind === "line" ? e.line : null;
+              const failed = line ? lineFailed(line) : false;
+              const details = line?.kind === "call";
+              const isOpen = open.has(i);
+              const head = (
+                <>
+                  <time dateTime={e.at}>{dateTime(e.at, lang)}</time>{" "}
+                  <span className="ba-pk-log__title">{titleOf(e)}</span>{" "}
+                  {failed && (
+                    <Tag tone={line?.kind === "log" ? "warn" : "bad"} small>
+                      {t(
+                        line?.kind === "log"
+                          ? "workbench.packages.log.warning"
+                          : line?.limit
+                            ? `workbench.packages.log.limit.${line.limit}`
+                            : "workbench.packages.run.error",
+                      )}
+                    </Tag>
+                  )}
+                  {(line?.kind === "call" || line?.kind === "test") && line.ms !== undefined && (
+                    <span className="ba-pk__quiet">
+                      {" "}
+                      ·{" "}
+                      {t("workbench.packages.log.measure", {
+                        seconds: seconds(line.ms, lang),
+                        mb: number(line.memoryMB ?? 0, lang),
+                      })}
+                    </span>
+                  )}
+                  {e.kind === "change" && <span className="ba-pk__quiet"> · {e.change.by}</span>}
+                </>
+              );
+              return (
+                <li key={`${e.at}-${i}`} data-failed={failed ? "yes" : undefined}>
+                  {details ? (
+                    <Disclosure
+                      open={isOpen}
+                      onToggle={() => {
+                        toggle(i);
+                      }}
+                      controls={`${ids}-entry-${i}`}
+                    >
+                      {head}
+                    </Disclosure>
+                  ) : (
+                    <div className="ba-pk-log__plain">{head}</div>
+                  )}
+                  {details && isOpen && line && (
+                    <div id={`${ids}-entry-${i}`} className="ba-pk-log__details">
+                      <Facts
+                        rows={[
+                          {
+                            label: t("workbench.packages.log.kind"),
+                            value: t(`workbench.packages.log.kind.${line.call ?? "event"}`),
+                          },
+                          ...(line.item
+                            ? [
+                                {
+                                  label: t("workbench.packages.log.item"),
+                                  value: <code>{line.item}</code>,
+                                },
+                              ]
+                            : []),
+                          {
+                            label: t("workbench.packages.log.result"),
+                            value: line.ok ? (
+                              t("workbench.packages.log.ok")
+                            ) : (
+                              <span className="ba-pk-bad">{line.error ?? line.text}</span>
+                            ),
+                          },
+                        ]}
+                      />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
     </>
+  );
+}
+
+/** "Usage" (#177): how much the code ran in a period, and the limits that hold for every package. */
+function UsageCard({ view, texts, id }: { view: PackagesView; texts: Texts; id: string }) {
+  const t = texts.t;
+  const lang = texts.language;
+  const [days, setDays] = useState(7);
+  const [usage, setUsage] = useState<PackageUsage | null>(null);
+  const [failed, setFailed] = useState(false);
+  const { call } = view;
+  useEffect(() => {
+    let on = true;
+    call<PackageUsage>(`/item/${encodeURIComponent(id)}/usage?days=${days}`).then(
+      (u) => {
+        if (on) setUsage(u);
+      },
+      () => {
+        if (on) setFailed(true);
+      },
+    );
+    return () => {
+      on = false;
+    };
+  }, [call, id, days]);
+  return (
+    <section aria-labelledby="pk-usage" className="ba-pk-card">
+      <div className="ba-pk-card__head">
+        <SectionTitle id="pk-usage">{t("workbench.packages.usage")}</SectionTitle>
+        <select
+          aria-label={t("workbench.packages.usage.period")}
+          value={days}
+          onChange={(e) => {
+            setDays(Number(e.currentTarget.value));
+          }}
+        >
+          {[1, 7, 30].map((d) => (
+            <option key={d} value={d}>
+              {t(`workbench.packages.usage.days-${d}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+      {failed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>}
+      {usage && (
+        <>
+          {usage.calls === 0 && (
+            <p className="ba-pk__quiet">{t("workbench.packages.usage.no-calls")}</p>
+          )}
+          <Facts
+            rows={[
+              {
+                label: t("workbench.packages.usage.calls"),
+                value: t("workbench.packages.usage.calls-value", {
+                  count: usage.calls,
+                  perDay: number(usage.perDay, lang),
+                }),
+              },
+              { label: t("workbench.packages.usage.failures"), value: String(usage.failures) },
+              {
+                label: t("workbench.packages.usage.duration"),
+                value:
+                  usage.msMean === null || usage.msMax === null
+                    ? "–"
+                    : t("workbench.packages.usage.duration-value", {
+                        mean: seconds(usage.msMean, lang),
+                        max: seconds(usage.msMax, lang),
+                      }),
+              },
+              {
+                label: t("workbench.packages.usage.memory"),
+                value:
+                  usage.memoryMaxMB === null
+                    ? "–"
+                    : t("workbench.packages.usage.mb", { mb: number(usage.memoryMaxMB, lang) }),
+              },
+              {
+                label: t("workbench.packages.usage.limit-hit"),
+                value: t("workbench.packages.usage.limit-hit-value", {
+                  time: usage.limitTime,
+                  memory: usage.limitMemory,
+                }),
+              },
+              {
+                label: t("workbench.packages.usage.limits"),
+                value: (
+                  <>
+                    {t("workbench.packages.usage.limits-value", {
+                      mb: usage.limits.memoryMB,
+                      seconds: usage.limits.seconds,
+                      parallel: usage.limits.parallel,
+                    })}
+                    <br />
+                    <small className="ba-pk__quiet">
+                      {t("workbench.packages.usage.limits-hint")}
+                    </small>
+                  </>
+                ),
+              },
+              {
+                label: t("workbench.packages.usage.events"),
+                value: t("workbench.packages.usage.events-value", {
+                  delivered: usage.events.delivered,
+                  open: usage.events.open,
+                }),
+              },
+            ]}
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
+/** File as base64, without "data:…," in front. */
+const asBase64 = (file: File) =>
+  new Promise<string>((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      done(String(reader.result).replace(/^data:[^,]*,/u, ""));
+    };
+    reader.onerror = () => {
+      fail(reader.error ?? new Error("file"));
+    };
+    reader.readAsDataURL(file);
+  });
+
+/** A file the package made, as an address in the browser to view and download. */
+const asAddress = (f: { type: string; data: string }) =>
+  URL.createObjectURL(
+    new Blob([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], { type: f.type }),
+  );
+
+/** Test tab (#178, Ablago's "Ausprobieren"): a sample file through the package, nothing changes. */
+function PackageTestTab({
+  view,
+  texts,
+  id,
+  test,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  test: PackageTest;
+}) {
+  const t = texts.t;
+  const ids = useId();
+  const [file, setFile] = useState<File | null>(null);
+  const [running, setRunning] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [result, setResult] = useState<TestResult | null>(null);
+  const fits = !file || fileTypeFits(test.fileTypes, file.type);
+  const help = texts.language.startsWith("de") && test.helpDe ? test.helpDe : test.help;
+  const start = async () => {
+    if (!file) return;
+    setRunning(true);
+    setProblem(null);
+    setResult(null);
+    try {
+      setResult(
+        await view.call<TestResult>(`/item/${encodeURIComponent(id)}/test`, {
+          method: "POST",
+          body: JSON.stringify({
+            name: file.name,
+            type: file.type,
+            data: await asBase64(file),
+            settings: {},
+          }),
+        }),
+      );
+    } catch (e) {
+      setProblem((e as Error).message);
+    } finally {
+      setRunning(false);
+    }
+  };
+  return (
+    <>
+      <section aria-labelledby="pk-test" className="ba-pk-card">
+        <SectionTitle id="pk-test">{t("workbench.packages.test.title")}</SectionTitle>
+        <p className="ba-pk__quiet">{help ?? t("workbench.packages.test.lead")}</p>
+        <div className="ba-pk-test-file">
+          <label htmlFor={`${ids}-file`}>{t("workbench.packages.test.file")}</label>
+          <input
+            id={`${ids}-file`}
+            type="file"
+            accept={test.fileTypes.join(",")}
+            aria-describedby={`${ids}-types`}
+            onChange={(e) => {
+              setFile(e.currentTarget.files?.[0] ?? null);
+              setResult(null);
+              setProblem(null);
+            }}
+          />
+          <small id={`${ids}-types`} className="ba-pk__quiet">
+            {t("workbench.packages.test.types", { types: test.fileTypes.join(", ") })}
+          </small>
+        </div>
+        {!fits && <Notice tone="bad">{t("workbench.packages.test.type-wrong")}</Notice>}
+        <ButtonRow>
+          <Button
+            kind="primary"
+            busy={running}
+            disabled={!file || !fits}
+            onClick={() => {
+              void start();
+            }}
+          >
+            {t("workbench.packages.test.start")}
+          </Button>
+        </ButtonRow>
+        <p className="ba-pk__quiet">{t("workbench.packages.test.thrown-away")}</p>
+        {problem && <Notice tone="bad">{problem}</Notice>}
+      </section>
+      {result && <TestOutcome texts={texts} result={result} />}
+    </>
+  );
+}
+
+/** What a test gave: ok or not, time and memory, lines, notes per page and the files it made. */
+function TestOutcome({ texts, result }: { texts: Texts; result: TestResult }) {
+  const t = texts.t;
+  const lang = texts.language;
+  const addresses = useMemo(() => result.files.map(asAddress), [result]);
+  useEffect(
+    () => () => {
+      for (const a of addresses) URL.revokeObjectURL(a);
+    },
+    [addresses],
+  );
+  const nothing = result.ok && !result.lines.length && !result.notes.length && !result.files.length;
+  return (
+    <section aria-labelledby="pk-test-result" className="ba-pk-card">
+      <SectionTitle id="pk-test-result">{t("workbench.packages.test.result")}</SectionTitle>
+      <p>
+        <Tag tone={result.ok ? "good" : "bad"} small>
+          {t(result.ok ? "workbench.packages.test.ok" : "workbench.packages.run.error")}
+        </Tag>{" "}
+        <span className="ba-pk__quiet">
+          {t("workbench.packages.log.measure", {
+            seconds: seconds(result.ms, lang),
+            mb: number(result.memoryMB, lang),
+          })}
+        </span>
+      </p>
+      {result.error && <Notice tone="bad">{result.error}</Notice>}
+      {result.notes.length > 0 && (
+        <ul className="ba-pk-contents" aria-label={t("workbench.packages.test.notes")}>
+          {result.notes.map((n, i) => (
+            <li key={i}>
+              {n.page !== undefined && (
+                <strong>{t("workbench.packages.test.page", { page: n.page })} </strong>
+              )}
+              {n.text}
+            </li>
+          ))}
+        </ul>
+      )}
+      {result.lines.length > 0 && (
+        <ol className="ba-pk-lines" aria-label={t("workbench.packages.run.lines")}>
+          {result.lines.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ol>
+      )}
+      {result.files.length > 0 && (
+        <ul className="ba-pk-contents" aria-label={t("workbench.packages.test.files")}>
+          {result.files.map((f, i) => (
+            <li key={`${f.name}-${i}`}>
+              <code>{f.name}</code> ·{" "}
+              <a href={addresses[i]} target="_blank" rel="noreferrer">
+                {t("workbench.packages.test.view")}
+              </a>{" "}
+              ·{" "}
+              <a href={addresses[i]} download={f.name}>
+                {t("workbench.packages.test.download")}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {nothing && <p className="ba-pk__quiet">{t("workbench.packages.test.nothing")}</p>}
+    </section>
   );
 }
 

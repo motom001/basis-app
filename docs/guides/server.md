@@ -156,6 +156,32 @@ try {
 }
 ```
 
+## 4a. The sign-in page and signing out mid-work
+
+**Look.** One narrow column on the app's background: the app's name, the heading "Sign in", a short lead, the fields, one primary button, then the passkey link and the provider's button when they are on. Server-rendered, no script, strict headers, in English and German after the account or the browser, colours from `brand`.
+
+**Variants** (`pageRoutes({ …, signIn: { identifier } })`):
+
+| `identifier`      | Asks for                                            | For                                                                                                                      |
+| ----------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `email` (default) | e-mail address and password                         | apps with several people                                                                                                 |
+| `username`        | a user name or the e-mail address, and the password | people who know each other by name; a name counts only when exactly one active account has it                            |
+| `none`            | the password only                                   | an app with one person or one admin; `account` names that account's e-mail address, else the one active account signs in |
+
+In every variant a password manager still finds a user name (with `none` a hidden one), and the steps after the password are the same: the second factor or a recovery code, passkeys, the sign-in provider, sign-in protection with its waiting times. A refusal never says which part was wrong.
+
+**Behaviour.**
+
+- `GET /signin?next=/path` shows the page; signed in already, it goes straight to `next`. After signing in the person lands on `next` (a path on this site only), else on `home`.
+- Every JSON route of the package answers "not signed in" with 401 and the header `X-Sign-In: /signin` (`SIGN_IN_HEADER`). A wrong password, a refused API key or a missing MCP token carry no such header.
+- In the browser, wrap the page's `fetch` once: `const api = signInFetch(watchedFetch(reachability))` (`@basis-app/ui`). On the marker it goes to `/signin?next=<current address>`, once, and never from the sign-in page itself. No connection and 502/503/504 stay with the connection bar (`docs/guides/status.md`): being offline never sends anyone to sign in.
+- For the app's own HTML pages, answer a request without a session with `signInRedirect(request)`: a 303 to `/signin?next=…`.
+- `POST /signout` ends the session (and at the provider, when set up) and shows the sign-in page.
+
+![Sign in with e-mail address](../screenshots/server/signin-email.png)
+![Sign in with user name](../screenshots/server/signin-username.png)
+![Sign in with the password only](../screenshots/server/signin-none.png)
+
 ## 5. Serve MCP tools
 
 Describe each tool once; `mcpRoutes` does the rest: sign-in through the OAuth server, a tool list that shows only what the person and the connection may use, the input checked against its JSON Schema, write tools through the confirmation (section 7), and every call in the log.

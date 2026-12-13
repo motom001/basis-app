@@ -79,4 +79,26 @@ describe("code section", () => {
     ).toBe(true);
     expect(hasNetwork(before)).toBe(true);
   });
+
+  it("reads code.test and refuses wrong ones (#178)", () => {
+    const ok = readCode(
+      {
+        ...base,
+        test: { event: base.events[0], fileTypes: ["image/*", "image/*"], de: { help: "Hilfe" } },
+      },
+      app,
+    );
+    expect(ok.code?.test).toEqual({
+      event: base.events[0],
+      fileTypes: ["image/*"],
+      helpDe: "Hilfe",
+    });
+    const keys = (test: unknown) => readCode({ ...base, test }, app).problems.map((p) => p.key);
+    expect(keys("yes")).toEqual(["code.test"]);
+    expect(keys({ fileTypes: ["image/png"] })).toEqual(["code.testTarget"]);
+    expect(keys({ event: "made.up", fileTypes: ["image/png"] })).toEqual(["code.testEvent"]);
+    expect(keys({ action: "clean", fileTypes: ["image/png"] })).toEqual(["code.testAction"]);
+    expect(keys({ event: base.events[0], fileTypes: ["pdf"] })).toEqual(["code.testTypes"]);
+    expect(keys({ event: base.events[0], fileTypes: [] })).toEqual(["code.testTypes"]);
+  });
 });

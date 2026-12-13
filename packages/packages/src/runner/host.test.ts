@@ -23,7 +23,7 @@ function fakeAccounts(paused = false) {
   return { accounts, calls };
 }
 
-const setup = async (paused = false) => {
+const setup = async (paused = false, readOnly = false) => {
   const { accounts, calls } = fakeAccounts(paused);
   const store = memoryStore();
   const account = await accounts.ensure({ id: "garden", name: "Garden" }, ["devices.read"]);
@@ -36,6 +36,7 @@ const setup = async (paused = false) => {
     network: { manifest: [] },
     files: new Map([["photo.jpg", enc.encode("jpeg")]]),
     callMs: 5000,
+    ...(readOnly ? { readOnly: true } : {}),
   });
   return { host, calls, store };
 };
@@ -121,5 +122,20 @@ describe("package host", () => {
     });
     expect(r.result).toBe('{"devices":["hall light"]}');
     expect(s.calls[0]?.by.id).toBe("svc-garden");
+  });
+
+  it("changes nothing in a test (#178): only GET, store writes stay in the call", async () => {
+    const s = await setup(false, true);
+    await s.store.set(dataKey("garden"), { kept: Buffer.from("old").toString("base64") });
+    expect((await s.host({ kind: "api", json: '{"method":"POST","path":"/api/x"}' })).status).toBe(
+      403,
+    );
+    expect((await s.host({ kind: "api", json: '{"path":"/api/devices"}' })).status).toBe(200);
+    await s.host({ kind: "store_write", key: "new", value: enc.encode("v") });
+    expect(dec((await s.host({ kind: "store_read", key: "new" })).body)).toBe("v");
+    expect(dec((await s.host({ kind: "store_read", key: "kept" })).body)).toBe("old");
+    expect(await s.store.get(dataKey("garden"))).toEqual({
+      kept: Buffer.from("old").toString("base64"),
+    });
   });
 });
