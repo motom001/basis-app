@@ -206,7 +206,7 @@ const T = {
     intro:
       "Ready-made packages for your {app} – open source, checked and signed. Install them under <strong>Workbench → Packages</strong> or straight from here.",
     start: "For the start",
-    startText: "Most homes start with these packages – the rest is below.",
+    startText: "Most start with these packages – the rest is below.",
     all: "All packages",
     more: "More packages",
     moreText: "Search, category and author narrow the list.",
@@ -344,8 +344,9 @@ export function icons(): Map<string, string> {
   return iconCache;
 }
 
+/** Fills `{name}`; an unknown name stays for the browser (`{version}` of the fit marks). */
 const fill = (s: string, v: Record<string, string>) =>
-  s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
+  s.replace(/\{(\w+)\}/g, (all, k: string) => v[k] ?? all);
 const plural = (n: number, words: readonly [string, string] | readonly string[]) =>
   `${n} ${n === 1 ? words[0] : words[1]}`;
 const date = (iso: string, lang: Lang) => {
