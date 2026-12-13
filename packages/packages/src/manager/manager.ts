@@ -162,17 +162,27 @@ export interface PackageInstance {
 export const allowsInstances = (p: Pick<InstalledPackage, "code" | "instances">) =>
   p.code?.instances === "many" || p.instances === "many";
 
+/** Without `_` at the start and the end (a loop: a regular expression here could run slow on long input). */
+function trimUnderscores(s: string): string {
+  let a = 0;
+  let b = s.length;
+  while (a < b && s[a] === "_") a++;
+  while (b > a && s[b - 1] === "_") b--;
+  return s.slice(a, b);
+}
+
 /** Short name from a name: lower case, a–z, 0–9 and _, starting with a letter, at most 40 characters. */
 export function instanceIdOf(name: string): string {
-  const s = name
-    .toLowerCase()
-    .replace(/ß/gu, "ss")
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/gu, "")
-    .replace(/[^a-z0-9]+/gu, "_")
-    .replace(/^_+|_+$/gu, "")
-    .slice(0, 40);
-  return /^[a-z]/u.test(s) ? s : `i_${s}`.slice(0, 40).replace(/_+$/u, "");
+  const s = trimUnderscores(
+    name
+      .slice(0, 200)
+      .toLowerCase()
+      .replace(/ß/gu, "ss")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/gu, "")
+      .replace(/[^a-z0-9]+/gu, "_"),
+  ).slice(0, 40);
+  return /^[a-z]/u.test(s) ? s : trimUnderscores(`i_${s}`.slice(0, 40));
 }
 
 interface StoredSettings {
