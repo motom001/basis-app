@@ -1,10 +1,14 @@
 /**
- * The showcase app (#166): what an app on basis-app puts together. Its own bar on top, the
- * connection bar, and the Workbench with the app's own areas next to the standard ones. Everything
+ * The showcase app (#166): what an app on basis-app puts together. Its own strip on top, the
+ * connection bar, the app bar (#181) with the work area "Rooms" next to the Workbench, and the
+ * Workbench with the app's own areas next to the standard ones. Everything
  * here would look the same against a real server; only `main.tsx` puts the server in the browser.
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  APP_BAR_TEXTS_DE,
+  APP_BAR_TEXTS_EN,
+  AppBar,
   CONNECTION_BAR_TEXTS_DE,
   CONNECTION_BAR_TEXTS_EN,
   ConnectionBar,
@@ -69,6 +73,7 @@ import {
 import { SHOWCASE_TEXTS } from "./texts.js";
 import { showcaseAsk, showcaseManual } from "./assistant.js";
 import { RoomList, RoomPage } from "./Rooms.js";
+import { Home } from "./Home.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
 import type { Router } from "./router.js";
@@ -109,20 +114,25 @@ export function App({ areas, router, discover, reachability, status, version, re
   const view = useView(viewApi(), areas);
   const location = parseLocation(areas, where.pathname, where.search);
   const { area, id } = location;
+  // The work area (#181): the rooms of the demo house, searched from the app bar.
+  const workArea = `${router.base}rooms`;
+  const inWorkArea = where.pathname === workArea;
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     if (location.redirect) router.go(location.redirect, true);
   }, [location.redirect, router]);
   useEffect(() => {
     document.documentElement.lang = language;
-    const name =
-      area === "overview"
+    const name = inWorkArea
+      ? t("showcase.rooms.title")
+      : area === "overview"
         ? t("workbench.area.overview.name")
         : areas.get(area)
           ? t(`workbench.area.${area}.name`)
           : t("workbench.name");
     document.title = brandTitle(look.look?.brand, t("showcase.name"), name);
-  }, [area, areas, language, look.look?.brand, t]);
+  }, [area, areas, inWorkArea, language, look.look?.brand, t]);
   useEffect(() => {
     void discover.load();
   }, [discover, language]);
@@ -358,19 +368,53 @@ export function App({ areas, router, discover, reachability, status, version, re
         texts={language === "de" ? CONNECTION_BAR_TEXTS_DE : CONNECTION_BAR_TEXTS_EN}
         reload={() => status.reload()}
       />
-      <main className="showcase-main">
-        <Workbench
-          areas={areas}
-          texts={texts}
-          location={location}
-          frame={frame}
-          notices={overview.notices}
-          shown={view.shown}
-          navNote={<HiddenNote view={view} areas={areas} texts={texts} managed={frame.managed} />}
-          content={content}
-          person="you"
-          storagePrefix="basis-app-showcase:"
-        />
+      {/* No sign-in in the showcase, so no account menu (#181). */}
+      <AppBar
+        brand={<BrandMark brand={look.look?.brand} name={t("showcase.name")} />}
+        home={start}
+        appName={t("showcase.name")}
+        areas={[
+          { id: "rooms", label: t("showcase.rooms.title"), href: workArea },
+          { id: "workbench", label: t("workbench.name"), href: start },
+        ]}
+        current={inWorkArea ? "rooms" : "workbench"}
+        {...(inWorkArea
+          ? {
+              search: {
+                value: query,
+                onChange: setQuery,
+                label: t("showcase.search.label"),
+                placeholder: t("showcase.search.placeholder"),
+              },
+              action: (
+                <a
+                  className="ba-button ba-button--create ba-button--small"
+                  href={href("rooms", "new")}
+                >
+                  {t("showcase.action.new")}
+                </a>
+              ),
+            }
+          : {})}
+        texts={language === "de" ? APP_BAR_TEXTS_DE : APP_BAR_TEXTS_EN}
+      />
+      <main className={inWorkArea ? "showcase-main showcase-main--work" : "showcase-main"}>
+        {inWorkArea ? (
+          <Home texts={texts} query={query} hrefOf={(r) => href("rooms", r)} />
+        ) : (
+          <Workbench
+            areas={areas}
+            texts={texts}
+            location={location}
+            frame={frame}
+            notices={overview.notices}
+            shown={view.shown}
+            navNote={<HiddenNote view={view} areas={areas} texts={texts} managed={frame.managed} />}
+            content={content}
+            person="you"
+            storagePrefix="basis-app-showcase:"
+          />
+        )}
       </main>
       <TourPlayer discover={discover} texts={texts} />
       <Assistant

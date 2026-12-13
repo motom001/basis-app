@@ -85,3 +85,17 @@ export {
   useReachability,
   type ConnectionBarTexts,
 } from "./status/ConnectionBar.js";
+// app bar: logo, work area and Workbench, search, action, account (#181)
+export {
+  APP_BAR_TEXTS_DE,
+  APP_BAR_TEXTS_EN,
+  AdminModeBar,
+  AppBar,
+  minutesLeft as adminMinutesLeft,
+  type AccountMenuItem,
+  type AppBarAccount,
+  type AppBarArea,
+  type AppBarProps,
+  type AppBarSearch,
+  type AppBarTexts,
+} from "./app-bar/AppBar.js";

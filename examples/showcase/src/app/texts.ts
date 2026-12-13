@@ -74,6 +74,13 @@ const en = {
   "showcase.rooms.error.floor": "Please choose a floor.",
   "showcase.rooms.error.temperature": "Please choose a temperature between 5 and 30 °C.",
   "showcase.rooms.pick": "Choose a room on the left.",
+  "showcase.home.lead":
+    "The app's work area. The search on top filters the rooms; you set them up in the Workbench.",
+  "showcase.home.none": "No room fits “{text}”.",
+  "showcase.home.no-sensor": "no sensor",
+  "showcase.search.label": "Search your rooms",
+  "showcase.search.placeholder": "Search in your rooms …",
+  "showcase.action.new": "+ New",
 
   "showcase.blocks.title": "Building blocks",
   "showcase.blocks.lead":
@@ -191,6 +198,13 @@ const de: Record<keyof typeof en, string> = {
   "showcase.rooms.error.floor": "Bitte wähle ein Stockwerk.",
   "showcase.rooms.error.temperature": "Bitte wähle eine Temperatur zwischen 5 und 30 °C.",
   "showcase.rooms.pick": "Wähle links einen Raum.",
+  "showcase.home.lead":
+    "Der Arbeitsbereich der App. Die Suche oben filtert die Räume; eingerichtet werden sie in der Werkbank.",
+  "showcase.home.none": "Kein Raum passt zu „{text}“.",
+  "showcase.home.no-sensor": "kein Fühler",
+  "showcase.search.label": "In deinen Räumen suchen",
+  "showcase.search.placeholder": "Suchen in deinen Räumen …",
+  "showcase.action.new": "+ Neu",
 
   "showcase.blocks.title": "Bausteine",
   "showcase.blocks.lead":

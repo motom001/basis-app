@@ -1,0 +1,409 @@
+/*
+ * The app bar (#181): from Ablago's web/src/stile/rahmen.css (.kopf, .bereiche, .konto, menus,
+ * .verwaltungsbalken) and web/src/bausteine/suche/KopfSuche.module.css. Values only from tokens.css.
+ */
+
+.ba-appbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--ba-layer-header);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+  color: var(--ba-ink);
+  font-family: var(--ba-font);
+  background: var(--ba-surface);
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-appbar__brand {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ba-ink);
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+
+/* Work area and Workbench: the same tab form with a border, the chosen one in soft accent (#1302). */
+.ba-appbar__areas {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.ba-appbar__area {
+  padding: 5px 11px;
+  color: var(--ba-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 6px;
+}
+
+.ba-appbar__area:hover {
+  background: var(--ba-sunken);
+}
+
+.ba-appbar__area[aria-current="page"] {
+  color: var(--ba-accent);
+  background: var(--ba-accent-soft);
+  border-color: var(--ba-accent-soft);
+}
+
+.ba-appbar__gap {
+  flex: 1 1 auto;
+}
+
+/* The search in the middle. */
+.ba-appbar__search {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.ba-appbar__field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 620px;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 0 4px 0 10px;
+  color: var(--ba-muted);
+  background: var(--ba-sunken);
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+}
+
+.ba-appbar__field:focus-within {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 1px;
+}
+
+.ba-appbar__field input {
+  flex: 1 1 auto;
+  min-width: 6ch;
+  height: 34px;
+  margin: 0;
+  padding: 0 4px;
+  color: var(--ba-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  background: transparent;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.ba-appbar__field input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.ba-appbar__field input::placeholder {
+  color: var(--ba-muted);
+  opacity: 1;
+}
+
+.ba-appbar__key {
+  flex: none;
+  padding: 0 6px;
+  color: var(--ba-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 4px;
+}
+
+.ba-appbar__glyph {
+  flex: none;
+  display: block;
+}
+
+.ba-appbar__magnifier,
+.ba-appbar__clear,
+.ba-appbar__close,
+.ba-appbar__who,
+.ba-appbar__entry {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ba-appbar__clear,
+.ba-appbar__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  color: var(--ba-muted);
+  border-radius: 4px;
+}
+
+.ba-appbar__clear:hover,
+.ba-appbar__close:hover {
+  color: var(--ba-ink);
+}
+
+/* Magnifier and "Close search" only on a phone. */
+.ba-appbar__magnifier,
+.ba-appbar__close {
+  display: none;
+}
+
+/* Right: the action and the account. */
+.ba-appbar__end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  font-size: 0.8125rem;
+}
+
+.ba-appbar__account {
+  position: relative;
+}
+
+.ba-appbar__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 24ch;
+  min-height: 32px;
+  padding: 4px 8px;
+  color: var(--ba-ink);
+  border-radius: 6px;
+}
+
+.ba-appbar__who:hover,
+.ba-appbar__who[aria-expanded="true"] {
+  background: var(--ba-sunken);
+}
+
+.ba-appbar__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ba-appbar__menu {
+  position: absolute;
+  z-index: var(--ba-layer-menu);
+  top: calc(100% + 6px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  box-sizing: border-box;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line-strong);
+  border-radius: var(--ba-radius);
+  box-shadow: 0 10px 30px var(--ba-shadow);
+}
+
+.ba-appbar__menuhead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-appbar__menuhead span {
+  color: var(--ba-muted);
+  font-size: 0.78rem;
+}
+
+.ba-appbar__entry {
+  display: block;
+  padding: 8px 10px;
+  color: var(--ba-ink);
+  font-size: 0.875rem;
+  text-align: left;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.ba-appbar__entry:hover,
+.ba-appbar__entry:focus-visible {
+  background: var(--ba-sunken);
+}
+
+/* The admin mode (#819, #1252): red in the work area, a quiet line in the Workbench. */
+.ba-adminbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px max(16px, env(safe-area-inset-left));
+  color: var(--ba-ground);
+  font-family: var(--ba-font);
+  font-size: 0.84rem;
+  background: var(--ba-bad);
+}
+
+.ba-adminbar p {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.ba-adminbar:not(.ba-adminbar--quiet) .ba-button {
+  color: var(--ba-bad);
+  background: var(--ba-ground);
+  border-color: var(--ba-ground);
+}
+
+.ba-adminbar--quiet {
+  gap: 4px 12px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  color: var(--ba-muted);
+  font-size: 0.78rem;
+  background: var(--ba-surface);
+  border-bottom: 1px solid var(--ba-line);
+}
+
+/* The empty status stays in the tree (it is read out when the red bar appears), without room. */
+.ba-adminbar .ba-adminbar__sentence:empty {
+  position: absolute;
+  flex: none;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.ba-adminbar--quiet .ba-adminbar__line {
+  flex: 1 1 auto;
+}
+
+.ba-adminbar__rest {
+  display: inline-block;
+  min-width: 12ch;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 820px) {
+  .ba-appbar {
+    gap: 12px;
+  }
+
+  .ba-appbar__who {
+    max-width: 12ch;
+  }
+}
+
+@media (max-width: 600px) {
+  /* On a phone two rows: logo, magnifier, action and account on top, the areas below. */
+  .ba-appbar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .ba-appbar__brand {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .ba-appbar__areas {
+    order: 10;
+    flex: 1 0 100%;
+  }
+
+  /* On a phone only the magnifier; unfolded, the field lies over the whole bar. */
+  .ba-appbar__search {
+    position: static;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+
+  .ba-appbar__magnifier {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .ba-appbar__field {
+    display: none;
+  }
+
+  .ba-appbar__search--open .ba-appbar__magnifier {
+    display: none;
+  }
+
+  .ba-appbar__search--open .ba-appbar__field {
+    position: absolute;
+    z-index: var(--ba-layer-dropdown);
+    inset: 6px max(8px, env(safe-area-inset-right)) auto max(8px, env(safe-area-inset-left));
+    display: flex;
+    width: auto;
+    max-width: none;
+    background: var(--ba-surface);
+    box-shadow: 0 8px 20px var(--ba-shadow);
+  }
+
+  .ba-appbar__search--open .ba-appbar__close {
+    display: inline-flex;
+  }
+
+  .ba-appbar__search--open .ba-appbar__clear,
+  .ba-appbar__key {
+    display: none;
+  }
+
+  .ba-appbar__field input {
+    flex: 1 1 0;
+    min-width: 8ch;
+    font-size: 16px;
+  }
+
+  .ba-appbar__end {
+    gap: 8px;
+  }
+}
+
+/* Touch targets on a phone (#1027): 44 × 44 px. */
+@media (pointer: coarse) {
+  .ba-appbar__field {
+    min-height: 44px;
+  }
+
+  .ba-appbar__field input {
+    height: 44px;
+  }
+
+  .ba-appbar__clear,
+  .ba-appbar__close,
+  .ba-appbar__who,
+  .ba-appbar__entry {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
