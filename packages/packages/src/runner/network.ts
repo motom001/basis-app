@@ -22,6 +22,10 @@ export const NET_MAX = 10 * MB;
 export const NET_LONG_FROM = MB;
 /** Time for one network call, or for each piece of a streamed answer. */
 export const NET_MS = 30_000;
+/** WebSocket snapshot (`net_ws`): default and longest time to listen, and the quiet time that ends it. */
+export const WS_MS = 10_000;
+export const WS_MAX_MS = 30_000;
+export const WS_QUIET_MS = 500;
 
 /** What a package may reach: from its manifest, and the service addresses the admin confirmed. */
 export interface NetworkGrant {
@@ -389,8 +393,9 @@ export interface NetworkOptions {
   /** Time of the whole call, for streamed answers and large uploads. */
   callMs: number;
   log?: NetLog;
-  /** For tests: fetch and name resolution. */
+  /** For tests: fetch, WebSocket and name resolution. */
   fetch?: typeof globalThis.fetch;
+  webSocket?: typeof globalThis.WebSocket;
   resolve?: Resolve;
 }
 
@@ -538,10 +543,140 @@ export function packageNetwork(o: NetworkOptions) {
     }
   }
 
+  /**
+   * A WebSocket snapshot: opens `ws://` or `wss://` (checked like `http://` and `https://`), sends the body once as
+   * a text message if there is one, collects the text messages the server sends until it is quiet for `quiet_ms`,
+   * `max_ms` have passed or it closes, then closes. Status 101 when it was open; the answer is JSON
+   * `{"messages": ["…"], "close": code | null, "reason": "…"}`. Binary messages are counted, not kept.
+   */
+  async function ws(json: string, body: Uint8Array | undefined): Promise<HostAnswer> {
+    let a: { url?: unknown; headers?: unknown; quiet_ms?: unknown; max_ms?: unknown };
+    try {
+      a = JSON.parse(json) as typeof a;
+    } catch {
+      return fail(-1, "request is not JSON");
+    }
+    const url = String(a.url ?? "");
+    // The grant names http and https addresses; ws and wss are the same services.
+    const asHttp = url.replace(/^ws(s?):\/\//i, "http$1://");
+    if (asHttp === url || !/^https?:\/\//i.test(asHttp))
+      return refused("WS", url, "not a ws or wss address");
+    const target = o.paused ? null : netTarget(asHttp, o.grant);
+    if (!target)
+      return refused(
+        "WS",
+        url,
+        `network refused: ${netHost(url)} is neither in the manifest nor confirmed`,
+      );
+    const home = target === "confirmed";
+    const pin = home ? pinOf(asHttp, o.grant) : undefined;
+    const dispatcher = hostIpBlocked(asHttp, home)
+      ? null
+      : pin
+        ? await pinnedDispatcher(pin, home, o.resolve)
+        : await checkedDispatcher(home, o.resolve);
+    if (!dispatcher)
+      return refused("WS", url, `network refused: ${netHost(url)} is not a public address`);
+    const headers: Record<string, string> = {};
+    if (a.headers && typeof a.headers === "object")
+      for (const [k, v] of Object.entries(a.headers as Record<string, unknown>))
+        if (
+          !/^(host|cookie|content-length|transfer-encoding|connection|upgrade|sec-websocket-.*)$/i.test(
+            k,
+          )
+        )
+          headers[k] = String(v);
+    const ms = (v: unknown, d: number, lo: number, hi: number) =>
+      typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+    const maxMs = ms(a.max_ms, WS_MS, 100, Math.min(WS_MAX_MS, o.callMs));
+    const quietMs = ms(a.quiet_ms, WS_QUIET_MS, 50, maxMs);
+    const Socket = o.webSocket ?? globalThis.WebSocket;
+    return new Promise<HostAnswer>((done) => {
+      const messages: string[] = [];
+      let received = 0;
+      let opened = false;
+      let finished = false;
+      let quiet: ReturnType<typeof setTimeout> | undefined;
+      let socket: WebSocket;
+      const finish = (r: HostAnswer) => {
+        if (finished) return;
+        finished = true;
+        log.add({
+          method: "WS",
+          url,
+          status: r.status === 101 ? 101 : null,
+          sent: opened ? (body?.length ?? 0) : 0,
+          received,
+        });
+        clearTimeout(quiet);
+        clearTimeout(whole);
+        try {
+          socket?.close(1000);
+        } catch {
+          /* already closed */
+        }
+        done(r);
+      };
+      const snapshot = (close: number | null, reason: string) => {
+        finish({
+          status: 101,
+          body: new TextEncoder().encode(JSON.stringify({ messages, close, reason })),
+        });
+      };
+      const wait = () => {
+        clearTimeout(quiet);
+        quiet = setTimeout(() => snapshot(null, ""), quietMs);
+      };
+      // The whole snapshot, the handshake included, ends after max_ms.
+      const whole = setTimeout(
+        () => (opened ? snapshot(null, "") : finish(fail(-4, "network error: time limit reached"))),
+        maxMs,
+      );
+      try {
+        socket = new Socket(url, { dispatcher, headers } as unknown as string[]);
+      } catch (e) {
+        finish(fail(-1, `not a valid WebSocket address: ${(e as Error).message}`));
+        return;
+      }
+      socket.binaryType = "arraybuffer";
+      socket.onopen = () => {
+        opened = true;
+        if (body?.length) socket.send(new TextDecoder().decode(body));
+        wait();
+      };
+      socket.onmessage = (e: MessageEvent) => {
+        const size =
+          typeof e.data === "string"
+            ? Buffer.byteLength(e.data)
+            : (e.data as ArrayBuffer).byteLength;
+        received += size;
+        if (received > NET_MAX) return finish(fail(-3, "answer too large"));
+        if (typeof e.data === "string") messages.push(e.data);
+        wait();
+      };
+      socket.onclose = (e: CloseEvent) => {
+        if (opened) snapshot(e.code, e.reason);
+        else finish(fail(-4, "network error: the WebSocket did not open"));
+      };
+      socket.onerror = () => {
+        if (!opened)
+          finish(
+            fail(
+              -4,
+              pin
+                ? "network error: the WebSocket did not open (a changed certificate must be confirmed by an admin)"
+                : "network error: the WebSocket did not open",
+            ),
+          );
+      };
+    });
+  }
+
   return {
     net,
     next,
     log,
+    ws,
     /** Ends an open stream at the end of the call. */
     close() {
       stream?.end.abort();

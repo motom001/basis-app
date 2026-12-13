@@ -30,6 +30,7 @@ All pointers and lengths are `i32` into the imported memory. Requests that retur
 | `net(json_ptr, json_len, body_ptr, body_len)`         | `netz`               | HTTP status; only to hosts named in the manifest and confirmed              |
 | `net_stream(json_ptr, json_len, body_ptr, body_len)`  | `netz_strom`         | HTTP status; the body is then read piece by piece                           |
 | `net_next()`                                          | `netz_weiter`        | length of the next piece, 0 at the end, < 0 on an error                     |
+| `net_ws(json_ptr, json_len, body_ptr, body_len)`      |                      | 101 when open; a WebSocket snapshot, the messages as JSON in the answer     |
 | `part(ptr, len)`                                      | `teil`               | 0; hands a part of the answer to the app while it is being written          |
 | `file(name_ptr, name_len)`                            | `datei`              | length of a file the event hands over, or -1                                |
 | `answer_length()`                                     | `antwort_laenge`     | length of the answer                                                        |
@@ -42,6 +43,21 @@ All pointers and lengths are `i32` into the imported memory. Requests that retur
 The JSON of `net` is `{"url": "...", "method": "GET", "headers": {...}}` (Ablago: `methode`, `kopf`). The JSON of `api` is `{"method": "GET", "path": "/...", "body": ..., "type": "..."}` (Ablago: `methode`, `pfad`, `typ`); the app decides which paths exist. A confirmed HTTPS service address in the home network often shows a self-signed certificate: the app pins its SHA-256 fingerprint (`RunnablePackage.pinned`, origin → fingerprint, shown first with `probeCertificate(url)`; in the Workbench the admin checks and trusts it in the package's Settings tab, `PackageManager.certificate` and `pinCertificate`; a changed address must be confirmed again), and then only exactly that certificate is accepted there; a different one refuses the call with status -2 and names the new fingerprint. `store_*` keep at most 1,000 keys of up to 200 characters, each value up to 1 MB.
 
 Which events and actions there are is up to the app; the runner knows none of them.
+
+### WebSocket snapshot
+
+Some home services speak no plain HTTP but push what they know over a WebSocket (Zigbee2MQTT, for example). `net_ws` reads such a service once: it opens `ws://` or `wss://` (checked exactly like `http://` and `https://`: only confirmed addresses or HTTPS addresses of the manifest, pinned certificates included), sends the body once as a text message if there is one, collects the text messages the service sends until it is quiet, and closes:
+
+```json
+{
+  "url": "ws://192.0.2.20:8080/api",
+  "headers": { "Authorization": "…" },
+  "quiet_ms": 500,
+  "max_ms": 10000
+}
+```
+
+`quiet_ms` (default 500) ends the snapshot after so long without a message, `max_ms` (default 10,000, at most 30,000) ends it in any case. The status is 101 when it was open; the answer is `{"messages": ["…"], "close": 4401 | null, "reason": "…"}`, with the close code and reason if the service closed it. Binary messages are not kept; together the messages may hold 10 MB like an answer of `net`. Errors as for `net`: -1 bad request, -2 refused, -3 too large, -4 not opened. The log names the method `WS` and the host only. A package that sends something with the body may change the service: such a tool is kind `write`.
 
 ## Test modules
 
