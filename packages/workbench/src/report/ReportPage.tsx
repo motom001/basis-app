@@ -8,6 +8,7 @@ import {
   ListEntry,
   Notice,
   Tag,
+  ListHead,
 } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
@@ -422,7 +423,7 @@ export function ReportList({
   }, [load]);
   return (
     <div className="ba-report-list">
-      <h2 className="ba-report-list__title">{t("workbench.reports.title")}</h2>
+      <ListHead title={t("workbench.reports.title")} />
       <label className="ba-report-list__done">
         <input
           type="checkbox"

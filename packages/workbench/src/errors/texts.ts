@@ -35,6 +35,8 @@ export const errorsEn = {
   "workbench.errors.not-found": "This error is no longer there.",
   "workbench.errors.card.title": "Reported errors",
   "workbench.errors.card.sub": "{count} in the last 24 hours",
+  "workbench.errors.notice.open": "Open reported errors: {count}. Look at them and mark them done.",
+  "workbench.errors.notice.action": "To the errors",
 } as const;
 
 export const errorsDe: Record<keyof typeof errorsEn, string> = {
@@ -70,4 +72,7 @@ export const errorsDe: Record<keyof typeof errorsEn, string> = {
   "workbench.errors.not-found": "Diesen Fehler gibt es nicht mehr.",
   "workbench.errors.card.title": "Gemeldete Fehler",
   "workbench.errors.card.sub": "{count} in den letzten 24 Stunden",
+  "workbench.errors.notice.open":
+    "Offene gemeldete Fehler: {count}. Sieh sie dir an und markiere sie als erledigt.",
+  "workbench.errors.notice.action": "Zu den Fehlern",
 };

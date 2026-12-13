@@ -210,6 +210,32 @@ Each is a server part plus a page; add what your app needs. The README section e
 | System health       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health-65) |
 | Packages            | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [Packages README](../../packages/packages/README.md)                 |
 
+### The assistant at the bottom right
+
+A round button at the bottom right of every page opens a small panel with the tabs **Ask**, **Tips** and **Manual** (#180). It never opens by itself and never covers content: scrollable columns get room to scroll past it, and the save bar leaves room for it. Your app chooses the tabs; a tab without content is left out.
+
+```tsx
+import { Assistant, mkdocsManual } from "@basis-app/workbench";
+import "@basis-app/workbench/assistant.css";
+
+const manual = mkdocsManual({ base: "/help/user/", name: "user manual" });
+
+<Assistant
+  texts={texts}
+  discover={discover} // Tips: the tip of the day
+  allTipsHref="/workbench/tours"
+  manual={manual} // Manual: search as you type, link to the whole manual
+  ask={myAsk} // Ask: only when your app or a package brings a provider
+  tabs={["ask", "tips", "manual"]}
+/>;
+```
+
+- **Manual** searches the manual's search index offline: `mkdocsManual` reads the `search/search_index.json` that mkdocs builds; without mkdocs, `manualFromMarkdown` splits Markdown pages at their headings.
+- **Ask** is only a hook: basis-app brings no AI service. `ask.ask(question, before, signal)` returns `{ text, sources, example }`; DomusVox can plug in its AI connector, laserlog a search for values. Without `ask` the tab is hidden.
+- Tours and tips can point into the panel with the anchors `assistant`, `assistant.tips`, `assistant.manual` and `assistant.ask`.
+
+The showcase shows all three tabs; its Ask tab answers from the manual search and marks every answer as an example.
+
 ## 7. Status banners
 
 Every app answers `GET /api/status` and shows the connection bar: red while the server cannot be reached, green when it is back, blue when a new version runs.

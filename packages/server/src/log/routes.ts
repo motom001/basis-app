@@ -13,6 +13,7 @@ import { type Locale, pickLocale, text } from "../pages/texts.js";
 import type { LogQuery } from "../store/types.js";
 import type { AuditLog } from "./audit.js";
 import { type LogRetention, MAX_RETENTION_DAYS, MIN_RETENTION_DAYS } from "./retention.js";
+import { signInHeaders } from "../http/sign-in.js";
 
 export interface LogRoutesOptions {
   log: AuditLog;
@@ -25,7 +26,11 @@ export interface LogRoutesOptions {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...signInHeaders(status),
+    },
   });
 
 export function logRoutes(

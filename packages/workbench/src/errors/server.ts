@@ -50,7 +50,21 @@ export interface ErrorsServer {
   capture(error: unknown, area?: string): Promise<void>;
   /** Count of open errors for the navigation (`counters`). */
   counter(): Promise<number>;
-  readonly overview: { readonly area: string; cards(): Promise<readonly ErrorsCard[]> };
+  readonly overview: {
+    readonly area: string;
+    cards(): Promise<readonly ErrorsCard[]>;
+    /** A yellow notice while errors are open, so the area and the overview get a badge (#172). */
+    notices(): Promise<readonly ErrorsNotice[]>;
+  };
+}
+
+export interface ErrorsNotice {
+  readonly key: string;
+  readonly level: "warn";
+  readonly area: string;
+  readonly text: { readonly key: string; readonly values: Readonly<Record<string, number>> };
+  readonly action: { readonly label: { readonly key: string }; readonly href: string };
+  readonly date: string;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -155,6 +169,24 @@ export function createErrorsServer(options: ErrorsServerOptions): ErrorsServer {
     counter: () => store.countOpen(),
     overview: {
       area,
+      async notices() {
+        const open = await store.list(false);
+        if (open.length === 0) return [];
+        return [
+          {
+            key: "errors.open",
+            level: "warn" as const,
+            area,
+            text: { key: "workbench.errors.notice.open", values: { count: open.length } },
+            action: {
+              label: { key: "workbench.errors.notice.action" },
+              href: `/workbench/${area}`,
+            },
+            // When the newest open error came last.
+            date: open.map((g: ErrorGroup) => g.last).reduce((a, b) => (a > b ? a : b)),
+          },
+        ];
+      },
       async cards() {
         const open = await store.list(false);
         const lastDay = clock().getTime() - 86_400_000;

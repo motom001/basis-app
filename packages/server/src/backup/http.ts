@@ -8,6 +8,7 @@ import { Readable } from "node:stream";
 import type { Backups } from "./backups.js";
 import { BackupError, messageOf, type Actor, type Message } from "./ports.js";
 import { localeOf, text, type Locale } from "./texts.js";
+import { signInHeaders } from "../http/sign-in.js";
 
 export interface BackupRoutesOptions {
   backups: Backups;
@@ -20,7 +21,11 @@ export interface BackupRoutesOptions {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...signInHeaders(status),
+    },
   });
 
 /** Adds `text` (in the language of the request) to every message in a value. */

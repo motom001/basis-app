@@ -52,6 +52,7 @@ import { type PasswordSignIn, WeakPassword } from "../signin/signin.js";
 import { MIN_LENGTH } from "../signin/password-policy.js";
 import type { Account, Session, Store } from "../store/types.js";
 import { type Locale, type TextKey, pickLocale, text } from "../pages/texts.js";
+import { signInHeaders } from "../http/sign-in.js";
 
 export interface AccountRoutesOptions {
   store: Store;
@@ -105,7 +106,11 @@ class Problem extends Error {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...signInHeaders(status),
+    },
   });
 
 async function body(request: Request): Promise<Record<string, unknown>> {

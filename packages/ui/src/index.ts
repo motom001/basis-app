@@ -22,6 +22,7 @@ export {
 } from "./parts/Tabs.js";
 export { Facts, type Fact } from "./parts/Facts.js";
 export { Notice } from "./parts/Notice.js";
+export { SearchField } from "./parts/SearchField.js";
 export { ListEntry, EntryList } from "./parts/ListEntry.js";
 export {
   SideNav,
@@ -29,7 +30,7 @@ export {
   type SideNavItem,
   type SideNavTexts,
 } from "./parts/SideNav.js";
-export { ColumnHead, SectionTitle, ButtonRow, Card } from "./parts/Heading.js";
+export { ColumnHead, ListHead, SectionTitle, ButtonRow, Card } from "./parts/Heading.js";
 export {
   SaveBar,
   useDraft,
@@ -62,6 +63,13 @@ export {
   type Stage as ReachabilityStage,
 } from "./status/reachability.js";
 export {
+  SIGN_IN_HEADER,
+  signInFetch,
+  signInTarget,
+  signInUrl,
+  type SignInFetchOptions,
+} from "./status/sign-in.js";
+export {
   RELOAD_GAP_MS,
   isPageFile,
   lastReload,
@@ -77,3 +85,17 @@ export {
   useReachability,
   type ConnectionBarTexts,
 } from "./status/ConnectionBar.js";
+// app bar: logo, work area and Workbench, search, action, account (#181)
+export {
+  APP_BAR_TEXTS_DE,
+  APP_BAR_TEXTS_EN,
+  AdminModeBar,
+  AppBar,
+  minutesLeft as adminMinutesLeft,
+  type AccountMenuItem,
+  type AppBarAccount,
+  type AppBarArea,
+  type AppBarProps,
+  type AppBarSearch,
+  type AppBarTexts,
+} from "./app-bar/AppBar.js";

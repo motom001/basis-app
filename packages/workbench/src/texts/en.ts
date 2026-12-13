@@ -6,6 +6,7 @@ import { accountEn } from "../account/texts.js";
 import { errorsEn } from "../errors/texts.js";
 import { reportEn } from "../report/texts.js";
 import { logEn } from "../log/texts.js";
+import { assistantEn } from "../assistant/texts.js";
 import { discoverEn } from "../discover/texts.js";
 import { timingEn } from "../timing/texts.js";
 
@@ -317,5 +318,6 @@ export const en = {
   ...reportEn,
   ...logEn,
   ...discoverEn,
+  ...assistantEn,
   ...timingEn,
 } as const;

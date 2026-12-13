@@ -27,6 +27,7 @@ Accounts, sign-in with a second factor and connecting an AI assistant over OAuth
 | Overview                   | Cards and notices of every area; acknowledge the yellow one, then undo it                             |
 | Rooms                      | The app's own area: add, change and remove a room; the save bar, the count in the navigation, the log |
 | Building blocks            | Buttons, notices, tags, facts, the save bar; play the server for the connection bar; throw an error   |
+| Assistant (bottom right)   | Tips, a search in the manual, and Ask with a canned answer marked as an example                       |
 | Tours, Tips                | Start the tour "First look"; write your own tour or tip                                               |
 | Designs, Region, Languages | Your own colours and logo, time zone and formats, the language                                        |
 | Log                        | What the app did, with debug mode; every request in the tab goes through it                           |

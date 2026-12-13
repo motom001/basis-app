@@ -602,3 +602,4 @@ export {
   MAX_RETENTION_DAYS as LOG_MAX_RETENTION_DAYS,
   MIN_RETENTION_DAYS as LOG_MIN_RETENTION_DAYS,
 } from "./log/retention.js";
+export { SIGN_IN_HEADER, SIGN_IN_PATH, signInHeaders, signInRedirect } from "./http/sign-in.js";

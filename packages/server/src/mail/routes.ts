@@ -4,6 +4,7 @@ import type { MailService } from "./mail.js";
 import type { Actor } from "./ports.js";
 import { MAIL_PROVIDERS } from "./providers.js";
 import { localeOf, text, type Locale } from "./texts.js";
+import { signInHeaders } from "../http/sign-in.js";
 
 export interface MailRoutesOptions {
   service: MailService;
@@ -16,7 +17,11 @@ export interface MailRoutesOptions {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...signInHeaders(status),
+    },
   });
 
 /** The language of the answer: the account's, then the browser's. */

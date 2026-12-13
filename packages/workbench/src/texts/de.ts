@@ -7,6 +7,7 @@ import type { en } from "./en.js";
 import { errorsDe } from "../errors/texts.js";
 import { reportDe } from "../report/texts.js";
 import { logDe } from "../log/texts.js";
+import { assistantDe } from "../assistant/texts.js";
 import { discoverDe } from "../discover/texts.js";
 import { timingDe } from "../timing/texts.js";
 
@@ -327,5 +328,6 @@ export const de: Record<keyof typeof en, string> = {
   ...reportDe,
   ...logDe,
   ...discoverDe,
+  ...assistantDe,
   ...timingDe,
 };

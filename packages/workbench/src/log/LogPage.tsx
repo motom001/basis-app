@@ -8,6 +8,7 @@ import {
   Notice,
   Tag,
   type Tone,
+  ListHead,
 } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
@@ -205,7 +206,7 @@ export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogL
   const perModule = log.answer?.perModule ?? {};
   return (
     <div className="ba-log-list">
-      <h2 className="ba-log-list__title">{t("workbench.log.title")}</h2>
+      <ListHead title={t("workbench.log.title")} />
       <p className="ba-log__quiet">
         {t("workbench.log.kept", {
           count: log.answer?.kept ?? 0,

@@ -156,6 +156,32 @@ try {
 }
 ```
 
+## 4a. Die Anmeldeseite und Abmelden mitten in der Arbeit
+
+**Aussehen.** Eine schmale Spalte auf dem Hintergrund der App: der Name der App, die Überschrift „Anmelden“, ein kurzer Satz, die Felder, ein Hauptknopf, darunter der Passkey-Link und der Knopf des Anmeldedienstes, wenn sie an sind. Auf dem Server gerendert, ohne Skript, mit strengen Headern, auf Deutsch und Englisch nach Konto oder Browser, Farben aus `brand`.
+
+**Varianten** (`pageRoutes({ …, signIn: { identifier } })`):
+
+| `identifier`      | Fragt nach                                    | Für                                                                                                                                      |
+| ----------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `email` (Vorgabe) | E-Mail-Adresse und Passwort                   | Apps mit mehreren Personen                                                                                                               |
+| `username`        | Benutzername oder E-Mail-Adresse und Passwort | Personen, die sich beim Namen kennen; ein Name zählt nur, wenn genau ein aktives Konto ihn hat                                           |
+| `none`            | nur das Passwort                              | eine App mit einer Person oder einem Admin; `account` nennt die E-Mail-Adresse dieses Kontos, sonst meldet sich das eine aktive Konto an |
+
+In jeder Variante findet ein Passwortmanager weiter einen Benutzernamen (bei `none` einen verborgenen), und die Schritte nach dem Passwort sind gleich: zweiter Faktor oder Wiederherstellungscode, Passkeys, Anmeldedienst, Anmeldeschutz mit seinen Wartezeiten. Eine Ablehnung sagt nie, welcher Teil falsch war.
+
+**Verhalten.**
+
+- `GET /signin?next=/pfad` zeigt die Seite; wer schon angemeldet ist, kommt gleich zu `next`. Nach der Anmeldung landet die Person auf `next` (nur ein Pfad dieser Seite), sonst auf `home`.
+- Jede JSON-Route des Pakets antwortet auf „nicht angemeldet“ mit 401 und dem Header `X-Sign-In: /signin` (`SIGN_IN_HEADER`). Ein falsches Passwort, ein abgelehnter API-Schlüssel oder ein fehlendes MCP-Token tragen keinen solchen Header.
+- Im Browser einmal das `fetch` der Seite umhüllen: `const api = signInFetch(watchedFetch(reachability))` (`@basis-app/ui`). Beim Kennzeichen geht es zu `/signin?next=<aktuelle Adresse>`, einmal, und nie von der Anmeldeseite selbst. Keine Verbindung und 502/503/504 bleiben bei der Verbindungsleiste (`docs/guides/status.de.md`): Wer offline ist, wird nie zur Anmeldung geschickt.
+- Für die eigenen HTML-Seiten der App eine Anfrage ohne Sitzung mit `signInRedirect(request)` beantworten: ein 303 auf `/signin?next=…`.
+- `POST /signout` beendet die Sitzung (und beim Anmeldedienst, wenn eingerichtet) und zeigt die Anmeldeseite.
+
+![Anmelden mit E-Mail-Adresse](../screenshots/server/signin-email.de.png)
+![Anmelden mit Benutzername](../screenshots/server/signin-username.de.png)
+![Anmelden nur mit Passwort](../screenshots/server/signin-none.de.png)
+
 ## 5. Einen MCP-Endpunkt schützen
 
 ```ts

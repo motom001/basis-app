@@ -3,6 +3,7 @@
  * and sends them, scrubbed, to the server. The same error is sent once a minute at most, and no
  * more than `perMinute` a minute in all, so a loop cannot flood the server.
  */
+import { countsChanged } from "../web/changed.js";
 import { cleanInput, fingerprint, type ErrorInput } from "./errors.js";
 
 export interface ReporterOptions {
@@ -42,9 +43,14 @@ export function installErrorReporter(options: ReporterOptions): Reporter {
         keepalive: true,
         headers: { "content-type": "application/json" },
         body: JSON.stringify(input),
-      }).catch(() => {
-        // Reporting an error must never cause one.
-      });
+      })
+        // The navigation and the overview count it right away, not only after a reload (#172).
+        .then((response) => {
+          if (response.ok) countsChanged();
+        })
+        .catch(() => {
+          // Reporting an error must never cause one.
+        });
     });
   const seen = new Map<string, number>();
   let recent: ErrorInput[] = [];
