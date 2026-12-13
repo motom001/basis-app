@@ -10,11 +10,12 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { arch, platform } from "node:os";
-import type { Logger } from "../ports.js";
+import type { CountSource, Logger } from "../ports.js";
 import { SILENT } from "../ports.js";
 import { rule, type RouteRule } from "../server/routes.js";
 import { checkForUpdates, fetchJson, type FetchJson, type LatestVersion } from "./check.js";
 import {
+  compareVersions,
   componentsToCsv,
   summarise,
   type BuildInfo,
@@ -101,6 +102,20 @@ const json = (body: unknown, status = 200) =>
     status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
+
+/**
+ * For the navigation: a dot beside "Versions" while a newer version than `version` is out (e.g.
+ * on the image's channel). Use the same `latestVersion` as the overview, so both say the same.
+ */
+export function newerVersionCounter(
+  version: string,
+  latestVersion: () => Promise<string | null>,
+): CountSource {
+  return async () => {
+    const latest = await latestVersion();
+    return { hint: latest !== null && compareVersions(latest, version) > 0 };
+  };
+}
 
 export function createVersionsServer(options: VersionsServerOptions): VersionsServer {
   const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");

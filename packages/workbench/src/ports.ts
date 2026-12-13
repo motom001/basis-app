@@ -63,8 +63,14 @@ export interface AppInfo {
   latestVersion?(): Promise<string | null>;
 }
 
-/** What a counter returns: a number, or a list whose length is the number. */
-export type CountSource = () => Promise<number | readonly unknown[]>;
+/**
+ * What a counter returns: a number, or a list whose length is the number (an amount, grey);
+ * `{ todo }` for things still to do (bold, hidden at 0); `{ hint }` for something new without a
+ * number, e.g. a newer version (a dot, hidden when false).
+ */
+export type CountSource = () => Promise<
+  number | readonly unknown[] | { readonly todo: number } | { readonly hint: boolean }
+>;
 
 /** The app's own Workbench areas, groups and counts. */
 export interface Areas {

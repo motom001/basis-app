@@ -132,6 +132,31 @@ describe("Workbench frame", () => {
     expect(within(log).getByText("2 – Errors in the last hour")).toBeTruthy();
   });
 
+  it("shows things to do in bold and something new as a dot, also beside the overview", () => {
+    phone(false);
+    const areas = demoAreaList();
+    render(
+      <Workbench
+        areas={areas}
+        texts={en}
+        location={parseLocation(areas, "/workbench/rooms")}
+        frame={frame({
+          counts: { overview: { todo: 3 }, packages: { hint: true }, rooms: { todo: 0 } },
+        })}
+        content={content}
+      />,
+    );
+    const nav = screen.getByRole("navigation", { name: "Areas of the Workbench" });
+    const overview = within(nav).getByRole("link", { name: /Overview/ });
+    expect(overview.querySelector("[data-count]")?.getAttribute("data-count")).toBe("waiting");
+    expect(within(overview).getByText("3 still to do")).toBeTruthy();
+    const packages = within(nav).getByRole("link", { name: /Packages/ });
+    expect(packages.querySelector("[data-count]")?.getAttribute("data-count")).toBe("dot");
+    expect(within(packages).getByText("New")).toBeTruthy();
+    const rooms = within(nav).getByRole("link", { name: /Rooms/ });
+    expect(rooms.querySelector("[data-count]")).toBeNull();
+  });
+
   it("follows areas that a package adds at run time", () => {
     phone(false);
     const areas = demoAreaList();

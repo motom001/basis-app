@@ -133,6 +133,8 @@ export async function handle(request: Request): Promise<Response> {
 }
 ```
 
+Ein Zähler gibt die Zahl neben seinem Bereich in der Navigation (eine Zahl oder eine Liste: grau). Er kann auch `{ todo: n }` liefern für noch Offenes (fett, bei 0 ausgeblendet) oder `{ hint: true }` für etwas Neues ohne Zahl (ein Punkt, z. B. `newerVersionCounter(version, latestVersion)` neben „Versionen“). Die Übersicht bekommt einen eigenen Zähler mit `overviewCount: { counter, area }` in `createAreaList`; `area` ist das Recht, das man braucht, um ihn zu sehen.
+
 - **Rights** entscheiden, welche Bereiche jemand sieht und öffnen darf; eine Route ohne Regel ist nur für Voll-Admins offen. In deinen Tests muss `unboundRoutes(workbench.rules, routes)` leer sein.
 - **Store** hält Einstellungen, Kenntnisnahmen, Designs, die Region, eigene Rundgänge und Tipps. Für Tests reicht `memoryStore()`.
 - **Dein eigener Teil** hat dieselbe Form: `Request` rein, `Response` raus, Daten über einen Port, jede Änderung ins Protokoll. Vorführung: [`rooms.ts`](../../examples/showcase/src/browser/rooms.ts), zusammengesetzt in [`server.ts`](../../examples/showcase/src/browser/server.ts).
