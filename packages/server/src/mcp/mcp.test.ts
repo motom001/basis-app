@@ -312,6 +312,61 @@ describe("mcpRoutes", () => {
     await client.close();
   });
 
+  it("tells a 2026 client when the tool list changes (#283)", async () => {
+    signIn(lea);
+    const seen: string[][] = [];
+    const client = new Client(
+      { name: "test", version: "0.0.0" },
+      {
+        listChanged: {
+          tools: { onChanged: (_error, list) => seen.push((list ?? []).map((t) => t.name)) },
+        },
+      },
+    );
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
+    await client.listTools();
+    await new Promise((r) => setTimeout(r, 100));
+    tools.remove("shelf.break");
+    await vi.waitFor(() => expect(seen.at(-1)).toEqual(["shelf_list", "shelf_add"]), {
+      timeout: 3000,
+    });
+    await client.close();
+  });
+
+  it("gives a 2025 client a session of its connection and tells it when the tool list changes (#283)", async () => {
+    signIn(lea);
+    let changed = 0;
+    const client = new Client1({ name: "legacy", version: "0.0.0" }, { capabilities: {} });
+    client.fallbackNotificationHandler = async (n) => {
+      if (n.method === "notifications/tools/list_changed") changed += 1;
+    };
+    const transport = new Transport1(new URL(`${base}/mcp`));
+    await client.connect(transport);
+    expect(transport.sessionId).toMatch(/^[0-9a-f-]{36}$/u);
+    expect(client.getServerCapabilities()?.tools?.listChanged).toBe(true);
+    await client.listTools();
+    await new Promise((r) => setTimeout(r, 100));
+    tools.remove("shelf.break");
+    tools.remove("shelf.add");
+    await vi.waitFor(() => expect(changed).toBe(1), { timeout: 3000 });
+
+    // Another connection cannot use this session.
+    access = { ...access!, grant: { id: "g2" } as OAuthAccess["grant"] };
+    const other = await fetch(`${base}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-session-id": transport.sessionId!,
+        "mcp-protocol-version": "2025-11-25",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/list" }),
+    });
+    expect(other.status).toBe(404);
+    signIn(lea);
+    await client.close();
+  });
+
   it.each(["2025-03-26", "2025-06-18", "2025-11-25"])(
     "answers an initialize of revision %s with the newest revision both know",
     async (version) => {

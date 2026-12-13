@@ -32,6 +32,8 @@ export const aiAssistantsEn = {
     "Choose “Connect”. The sign-in page of {app} opens: sign in with your account and approve Claude.",
   "workbench.ai-assistants.claude.5":
     "In a chat, switch {app} on in the menu of tools (+). Claude then appears below under “Approved AI assistants”.",
+  "workbench.ai-assistants.claude.refresh":
+    "After a package was installed, updated or removed, {app} tells connected AI assistants. Claude may still keep its list of tools for up to two hours: to refresh it at once, open the connector in Claude's connectors, choose “Refresh tools list” in its menu (⋯), then start a new chat.",
   "workbench.ai-assistants.claude.plans":
     "Custom connectors are in every Claude plan; the free plan allows one. In a Team or Enterprise plan an owner adds the connector for everyone, then each person connects with their own account.",
   "workbench.ai-assistants.claude-code.lead": "For Claude Code in the terminal.",
@@ -96,6 +98,8 @@ export const aiAssistantsDe: Record<keyof typeof aiAssistantsEn, string> = {
     "Wähle „Verbinden“. Die Anmeldeseite von {app} öffnet sich: Melde dich mit deinem Benutzerkonto an und lass Claude zu.",
   "workbench.ai-assistants.claude.5":
     "Schalte {app} in einem Chat im Werkzeug-Menü (+) ein. Claude steht danach unten unter „Zugelassene KI-Assistenten“.",
+  "workbench.ai-assistants.claude.refresh":
+    "Wurde ein Paket installiert, aktualisiert oder entfernt, sagt {app} den verbundenen KI-Assistenten Bescheid. Claude hält seine Werkzeugliste trotzdem bis zu zwei Stunden fest: Zum sofortigen Aktualisieren öffne den Konnektor in Claudes Konnektoren, wähle in seinem Menü (⋯) „Refresh tools list“ (Werkzeugliste aktualisieren) und starte einen neuen Chat.",
   "workbench.ai-assistants.claude.plans":
     "Benutzerdefinierte Konnektoren gibt es in jedem Claude-Tarif, im kostenlosen einen. In einem Team- oder Enterprise-Tarif fügt ein Inhaber den Konnektor für alle hinzu, dann verbindet sich jeder mit seinem eigenen Benutzerkonto.",
   "workbench.ai-assistants.claude-code.lead": "Für Claude Code im Terminal.",

@@ -196,6 +196,7 @@ export function AiAssistantsPage({
           <li>{t("workbench.ai-assistants.claude.4", { app })}</li>
           <li>{t("workbench.ai-assistants.claude.5", { app })}</li>
         </ol>
+        <Notice tone="info">{t("workbench.ai-assistants.claude.refresh", { app })}</Notice>
         <p className="ba-ai__quiet">{t("workbench.ai-assistants.claude.plans")}</p>
       </>
     ),
