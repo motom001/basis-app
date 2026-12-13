@@ -41,6 +41,9 @@ import {
   Overview,
   PackageList,
   PackagePage,
+  ConnectionList,
+  ConnectionPage,
+  useConnections,
   RegionPage,
   RightsPage,
   ReadRulesPage,
@@ -164,7 +167,8 @@ export function App({
   const region = useRegion(regionApi("/api/workbench", language));
   const languages = useLanguages(languagesApi("/api/workbench", language));
   const log = useLog({ visible: area === "log" });
-  const packages = usePackages({ visible: area === "packages" });
+  const packages = usePackages({ visible: area === "packages" || area === "connections" });
+  const connections = useConnections(packages, area === "connections");
   const usersClient = useMemo(() => usersApi(), []);
   const users = useUsers(usersClient);
   const narrow = useNarrow(PHONE_UP_TO);
@@ -235,6 +239,31 @@ export function App({
                 {...at}
                 narrow={narrow}
                 hrefOf={(p) => href("packages", p)}
+              />
+            </Sample>
+          ),
+        };
+      case "connections":
+        return {
+          list: (
+            <ConnectionList
+              connections={connections}
+              texts={texts}
+              {...cur}
+              hrefOf={(e) => href("connections", e)}
+            />
+          ),
+          page: (
+            <Sample texts={texts} what="packages">
+              <ConnectionPage
+                view={packages}
+                connections={connections}
+                texts={texts}
+                entry={entry}
+                narrow={narrow}
+                hrefOf={(e) => href("connections", e)}
+                packageHref={(p) => href("packages", p)}
+                go={(to) => router.go(to)}
               />
             </Sample>
           ),

@@ -17,6 +17,7 @@ import type {
   PackageTest,
   TestResult,
   PackageSettings,
+  PackageInstance,
   AddressCertificate,
   SettingField,
   SettingValue,
@@ -84,6 +85,16 @@ export interface PackageItemAnswer {
   readonly history: readonly HistoryEntry[];
   readonly state: PackageState | null;
   readonly data: readonly StoredDataEntry[];
+}
+
+/** `GET <api>/packages/instances` (ADR 0004): packages that allow several instances, with them. */
+export interface InstancesAnswer {
+  readonly packages: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+    readonly de?: { name: string; description: string };
+    readonly instances: readonly PackageInstance[];
+  }>;
 }
 
 /**

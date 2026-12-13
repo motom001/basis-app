@@ -3,6 +3,38 @@
  * pages under web/src/werkbank/Paket*.tsx and the manual page "Pakete".
  */
 export const packagesEn = {
+  "workbench.area.connections.name": "Connections",
+  "workbench.area.connections.short": "Connections",
+  "workbench.area.connections.also": "Instances|Devices|Wallbox|Printer|Several",
+  "workbench.connections.title": "Connections",
+  "workbench.connections.lead":
+    "One package, several devices: each connection has its own name, address and credentials. Pick one in the list, or add one.",
+  "workbench.connections.add": "+ Connection",
+  "workbench.connections.failed": "The connections could not be loaded.",
+  "workbench.connections.none": "No installed package allows several connections.",
+  "workbench.connections.unknown": "This connection does not exist (any more).",
+  "workbench.connections.new": "New connection",
+  "workbench.connections.new.lead":
+    "Choose the package and give the connection a name; its settings follow on the next page.",
+  "workbench.connections.package": "Package",
+  "workbench.connections.name": "Name",
+  "workbench.connections.name.help":
+    "Free text, for example the room. The short name in rules and the log is made from it once and stays.",
+  "workbench.connections.create": "Add connection",
+  "workbench.connections.id": "Short name {id}: in rules and the log; it never changes.",
+  "workbench.connections.rename": "Rename",
+  "workbench.connections.calls": "Last calls",
+  "workbench.connections.calls.none": "No call yet.",
+  "workbench.connections.ok": "fine",
+  "workbench.connections.failed-call": "failed",
+  "workbench.connections.rights":
+    "Which connected app may read it: the group {path} in the rights matrix and the read rules.",
+  "workbench.connections.remove": "Remove connection",
+  "workbench.connections.remove.last":
+    "The last connection of a package stays; remove the package instead.",
+  "workbench.connections.remove.ask":
+    "Remove “{name}”? Its settings and sealed secrets are deleted. Rules that name it stay.",
+  "workbench.connections.cancel": "Cancel",
   "workbench.packages.title": "Packages",
   "workbench.packages.lead":
     "Ready-made parts for this app: install, update and remove them, each with a preview first. Nothing is fetched from a catalogue unless you press a button.",
@@ -283,6 +315,38 @@ export const packagesEn = {
 } as const;
 
 export const packagesDe: Record<keyof typeof packagesEn, string> = {
+  "workbench.area.connections.name": "Verbindungen",
+  "workbench.area.connections.short": "Verbindungen",
+  "workbench.area.connections.also": "Instanzen|Geräte|Wallbox|Drucker|Mehrere",
+  "workbench.connections.title": "Verbindungen",
+  "workbench.connections.lead":
+    "Ein Paket, mehrere Geräte: jede Verbindung hat eigenen Namen, Adresse und Zugangsdaten. Wähle eine in der Liste oder lege eine an.",
+  "workbench.connections.add": "+ Verbindung",
+  "workbench.connections.failed": "Die Verbindungen ließen sich nicht laden.",
+  "workbench.connections.none": "Kein installiertes Paket erlaubt mehrere Verbindungen.",
+  "workbench.connections.unknown": "Diese Verbindung gibt es nicht (mehr).",
+  "workbench.connections.new": "Neue Verbindung",
+  "workbench.connections.new.lead":
+    "Wähle das Paket und gib der Verbindung einen Namen; ihre Einstellungen folgen auf der nächsten Seite.",
+  "workbench.connections.package": "Paket",
+  "workbench.connections.name": "Name",
+  "workbench.connections.name.help":
+    "Freier Text, zum Beispiel der Raum. Das Kürzel in Regeln und Protokoll wird einmal daraus gebildet und bleibt.",
+  "workbench.connections.create": "Verbindung anlegen",
+  "workbench.connections.id": "Kürzel {id}: in Regeln und Protokoll; es ändert sich nie.",
+  "workbench.connections.rename": "Umbenennen",
+  "workbench.connections.calls": "Letzte Aufrufe",
+  "workbench.connections.calls.none": "Noch kein Aufruf.",
+  "workbench.connections.ok": "in Ordnung",
+  "workbench.connections.failed-call": "fehlgeschlagen",
+  "workbench.connections.rights":
+    "Welche verbundene App sie lesen darf: die Gruppe {path} in der Rechte-Matrix und den Leseregeln.",
+  "workbench.connections.remove": "Verbindung entfernen",
+  "workbench.connections.remove.last":
+    "Die letzte Verbindung eines Pakets bleibt; entferne stattdessen das Paket.",
+  "workbench.connections.remove.ask":
+    "„{name}“ entfernen? Einstellungen und versiegelte Geheimnisse werden gelöscht. Regeln, die sie nennen, bleiben.",
+  "workbench.connections.cancel": "Abbrechen",
   "workbench.packages.title": "Pakete",
   "workbench.packages.lead":
     "Fertige Bausteine für diese App: installieren, aktualisieren und entfernen, jeweils erst mit einer Vorschau. Aus einem Katalog wird nur geladen, wenn du einen Knopf drückst.",

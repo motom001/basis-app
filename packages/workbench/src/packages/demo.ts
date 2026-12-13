@@ -9,6 +9,7 @@ import type {
   InstallPlan,
   InstalledPackage,
   PackageItemAnswer,
+  InstancesAnswer,
   PackageUsage,
   TestResult,
   PackageSettings,
@@ -638,12 +639,100 @@ export const DEMO_SOURCES: readonly Source[] = [
   },
 ];
 
+/** A made-up wallbox package with several instances (ADR 0004), for the connections pages. */
+export const DEMO_WALLBOX_FIELDS: PackageSettings["fields"] = [
+  {
+    key: "address",
+    name: "Address",
+    nameDe: "Adresse",
+    type: "address",
+    required: true,
+    example: "http://192.0.2.10",
+  },
+  { key: "user", name: "User", nameDe: "Benutzer", type: "text" },
+  { key: "password", name: "Password", nameDe: "Passwort", type: "secret" },
+];
+
+export const DEMO_CONNECTIONS: InstancesAnswer = {
+  packages: [
+    {
+      id: "wallbox",
+      name: "Demo wallbox",
+      de: { name: "Demo-Wallbox", description: "Zustand und Ladevorgänge der Wallboxen." },
+      instances: [
+        { id: "garage", name: "Garage", created: at(3), by: "demo-anna" },
+        { id: "carport", name: "Carport", created: at(8), by: "demo-anna" },
+      ],
+    },
+  ],
+};
+
+const DEMO_WALLBOX_VALUES: Record<string, PackageSettings["values"]> = {
+  garage: { address: "http://192.0.2.21", user: "admin" },
+  carport: { address: "http://192.0.2.22", user: "admin" },
+};
+
+/** The calls of the demo wallbox, with their instance (ADR 0004). */
+export const DEMO_WALLBOX_ITEM: PackageItemAnswer = {
+  installed: null,
+  history: [],
+  state: {
+    id: "wallbox",
+    name: "Demo wallbox",
+    version: "0.3.0",
+    loaded: true,
+    error: null,
+    account: { id: "package:wallbox", name: "Demo wallbox (package)" },
+    events: [],
+    calls: 4,
+    failures: 1,
+    lastCall: at(12, 17),
+    history: [
+      {
+        at: at(12, 16),
+        kind: "call",
+        call: "action",
+        name: "tool",
+        ok: true,
+        ms: 84,
+        text: "action ok in 84 ms",
+        instance: "garage",
+      },
+      {
+        at: at(12, 16),
+        kind: "call",
+        call: "action",
+        name: "tool",
+        ok: false,
+        ms: 120,
+        text: "action failed: sign-in failed in 120 ms",
+        error: "sign-in failed",
+        instance: "carport",
+      },
+      {
+        at: at(12, 17),
+        kind: "call",
+        call: "action",
+        name: "tool",
+        ok: true,
+        ms: 77,
+        text: "action ok in 77 ms",
+        instance: "garage",
+      },
+    ],
+  },
+  data: [],
+};
+
 /**
  * A made-up server for tests and screenshots: answers the routes of `createPackagesServer` with
  * the demo data. `calls` lists what was asked.
  */
 export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
   let demoSettings = DEMO_SETTINGS;
+  let connections = DEMO_CONNECTIONS;
+  const wallboxValues = { ...DEMO_WALLBOX_VALUES };
+  const secretSet = new Set(["garage", "carport"]);
   const answer = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
@@ -722,6 +811,67 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
       return answer(demoSettings);
     }
     if (rest.startsWith("/item/weather")) return answer(DEMO_ITEM);
+    // Several instances (ADR 0004): the demo wallbox.
+    if (rest === "/instances") return answer(connections);
+    const wb = /^\/item\/wallbox\/instances(?:\/([a-z][a-z0-9_]*)(\/settings)?)?$/u.exec(rest);
+    if (wb) {
+      const [box] = connections.packages;
+      const list = box!.instances;
+      const set = (instances: typeof list) => {
+        connections = { packages: [{ ...box!, instances }] };
+      };
+      const id = wb[1];
+      const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      if (!id && method === "POST") {
+        const name = String(body.name ?? "").trim();
+        if (!name)
+          return answer({ error: "Give the instance a name of at most 80 characters." }, 422);
+        let made =
+          name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/gu, "_")
+            .replace(/^_|_$/gu, "") || "instance";
+        if (!/^[a-z]/u.test(made)) made = `i_${made}`;
+        const base = made;
+        for (let k = 2; list.some((i) => i.id === made); k++) made = `${base}_${k}`;
+        const instance = { id: made, name, created: at(12, 12), by: "demo-anna" };
+        set([...list, instance]);
+        return answer(instance, 201);
+      }
+      if (id && !wb[2]) {
+        if (method === "DELETE") {
+          set(list.filter((i) => i.id !== id));
+          return answer(connections.packages[0]!.instances);
+        }
+        const name = String(body.name ?? "").trim();
+        set(list.map((i) => (i.id === id ? { ...i, name } : i)));
+        return answer(list.find((i) => i.id === id));
+      }
+      if (id && wb[2]) {
+        if (method === "PUT") {
+          const { password, ...values } = (body.values ?? {}) as Record<string, unknown>;
+          if (typeof values.address !== "string" || !values.address)
+            return answer(
+              {
+                error: "Some settings do not fit; see the fields.",
+                details: { fields: { address: "Please fill this in." } },
+              },
+              422,
+            );
+          wallboxValues[id] = values as PackageSettings["values"];
+          if (password) secretSet.add(id);
+        }
+        return answer({
+          fields: DEMO_WALLBOX_FIELDS,
+          values: wallboxValues[id] ?? {},
+          secretsSet: secretSet.has(id) ? ["password"] : [],
+          saved: wallboxValues[id] ? at(9, 10) : null,
+          by: wallboxValues[id] ? "demo-anna" : null,
+          pins: {},
+        } satisfies PackageSettings);
+      }
+    }
+    if (rest === "/item/wallbox") return answer(DEMO_WALLBOX_ITEM);
     if (rest === "/item/scan_cleanup/test") return answer(DEMO_TEST_RESULT);
     if (rest === "/item/scan_cleanup/usage")
       return answer({

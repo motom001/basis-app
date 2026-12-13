@@ -19,6 +19,10 @@
  * - `POST /packages/run` `{ plan, origin?, rights?, publisher?, keepData? }`: runs a preview.
  * - `POST /packages/updates/search`, `PUT /packages/updates/daily` `{ daily }` (#56).
  * - `POST /packages/item/<id>/action` `{ action, data? }`, `DELETE /packages/item/<id>/data` (#58).
+ * - `GET  /packages/instances`: the packages that allow several instances, with their instances (ADR 0004).
+ * - `POST /packages/item/<id>/instances` `{ name }`: adds one; `PATCH|DELETE /packages/item/<id>/instances/<i>`
+ *   `{ name }` renames or removes it; `GET|PUT /packages/item/<id>/instances/<i>/settings` and its
+ *   `/certificate/<key>` work as those of the package.
  *
  * The bundle file of #57 comes through the same upload as a single package: the manager tells
  * them apart.
@@ -34,7 +38,12 @@ import type {
 import type { Logger } from "../ports.js";
 import { SILENT } from "../ports.js";
 import { rule, type RouteRule } from "../server/routes.js";
-import type { PackageItemAnswer, PackagesAnswer, StoredDataEntry } from "./packages.js";
+import type {
+  InstancesAnswer,
+  PackageItemAnswer,
+  PackagesAnswer,
+  StoredDataEntry,
+} from "./packages.js";
 
 /** Store key of a package's key-value data (same as `dataKey` of `@basis-app/packages`). */
 const dataKey = (id: string) => `packages.data.${id}`;
@@ -48,7 +57,19 @@ export interface PackagesServerOptions {
     PackageManager,
     "installed" | "history" | "planInstall" | "planUpload" | "planRemove" | "run"
   > &
-    Partial<Pick<PackageManager, "settings" | "saveSettings" | "certificate" | "pinCertificate">>;
+    Partial<
+      Pick<
+        PackageManager,
+        | "settings"
+        | "saveSettings"
+        | "certificate"
+        | "pinCertificate"
+        | "instances"
+        | "addInstance"
+        | "renameInstance"
+        | "removeInstance"
+      >
+    >;
   readonly catalogues: Pick<
     Catalogues,
     "sources" | "addSource" | "confirmSourceKey" | "switchSource" | "removeSource" | "fetchAll"
@@ -307,6 +328,68 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       const b = await body(request);
       if (typeof b?.daily !== "boolean") return problem("daily");
       return json(await updates.setDaily(b.daily, await by()));
+    }
+    if (rest === "/instances") {
+      if (method !== "GET") return notAllowed("GET");
+      if (!manager.instances) return problem("no-instances", 404);
+      const out: InstancesAnswer["packages"][number][] = [];
+      for (const p of await manager.installed())
+        if (p.code?.instances === "many" || p.instances === "many")
+          out.push({
+            id: p.id,
+            name: p.name,
+            ...(p.de ? { de: p.de } : {}),
+            instances: await manager.instances(p.id),
+          });
+      return json({ packages: out } satisfies InstancesAnswer);
+    }
+    const inst =
+      /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(
+        rest,
+      );
+    if (inst) {
+      const id = decodeURIComponent(inst[1] ?? "");
+      const instance = inst[2];
+      const tail = inst[3];
+      const key = inst[4];
+      if (!PACKAGE_ID.test(id)) return problem("id", 404);
+      const m = manager;
+      if (!m.instances || !m.addInstance || !m.renameInstance || !m.removeInstance)
+        return problem("no-instances", 404);
+      if (!instance) {
+        if (method === "GET") return json(await m.instances(id));
+        if (method !== "POST") return notAllowed("GET, POST");
+        const b = await body(request);
+        if (typeof b?.name !== "string") return problem("name");
+        return json(await m.addInstance(id, b.name, await by()), 201);
+      }
+      if (!tail) {
+        if (method === "DELETE") return json(await m.removeInstance(id, instance, await by()));
+        if (method !== "PATCH") return notAllowed("PATCH, DELETE");
+        const b = await body(request);
+        if (typeof b?.name !== "string") return problem("name");
+        return json(await m.renameInstance(id, instance, b.name, await by()));
+      }
+      if (!m.settings || !m.saveSettings || !m.certificate || !m.pinCertificate)
+        return problem("no-settings", 404);
+      if (key) {
+        if (method === "GET") return json(await m.certificate(id, key, instance));
+        if (method === "DELETE")
+          return json(await m.pinCertificate(id, key, null, await by(), instance));
+        if (method !== "PUT") return notAllowed("GET, PUT, DELETE");
+        const b = await body(request);
+        if (typeof b?.fingerprint !== "string") return problem("fingerprint");
+        return json(await m.pinCertificate(id, key, b.fingerprint, await by(), instance));
+      }
+      if (method === "GET") return json(await m.settings(id, instance));
+      if (method !== "PUT") return notAllowed("GET, PUT");
+      const b = await body(request);
+      const values =
+        b?.values && typeof b.values === "object" && !Array.isArray(b.values)
+          ? (b.values as Record<string, unknown>)
+          : null;
+      if (!values) return problem("values");
+      return json(await m.saveSettings(id, values, await by(), instance));
     }
     const pin = /^\/item\/([^/]+)\/settings\/certificate\/([a-z][a-z0-9_]{0,59})$/u.exec(rest);
     if (pin) {

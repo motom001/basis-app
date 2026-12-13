@@ -11,6 +11,7 @@ import {
   RIGHTS_AREA,
   TIPS_AREA,
   TOURS_AREA,
+  CONNECTIONS_AREA,
   USERS_AREA,
   type AreaDefinition,
 } from "@basis-app/workbench";
@@ -26,6 +27,8 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
     onTheGo: 4,
     sensitive: true,
   },
+  // Several instances of a package (ADR 0004): one connection per device.
+  { ...CONNECTIONS_AREA, sensitive: true },
   TOURS_AREA,
   TIPS_AREA,
   USERS_AREA,
