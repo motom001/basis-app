@@ -68,6 +68,11 @@ export function jsonCall(fetcher: typeof fetch, language: string) {
 export interface BackupApi {
   /** Path of a backup file for the browser to download. */
   fileUrl(name: string): string;
+  /**
+   * Asks with `HEAD` whether the file may be downloaded now. Throws `BackupRequestError` with `notFresh` when the
+   * server wants a fresh sign-in first (as in Ablago); any other answer lets the browser follow the link.
+   */
+  mayDownload(name: string): Promise<void>;
   load(): Promise<BackupAnswer>;
   run(): Promise<BackupRun | null>;
   now(reason?: string): Promise<BackupRun>;
@@ -108,6 +113,15 @@ export function backupApi(
   const call = jsonCall(fetcher, language);
   return {
     fileUrl: (name) => at(name, "file"),
+    mayDownload: async (name) => {
+      const response = await fetcher(at(name, "file"), {
+        method: "HEAD",
+        credentials: "same-origin",
+        headers: { "accept-language": language },
+      }).catch(() => null);
+      if (response?.status === 403)
+        throw new BackupRequestError(403, "error.freshSignIn", {}, "error.freshSignIn");
+    },
     load: () => call<BackupAnswer>(base),
     run: () => call<BackupRun | null>(`${base}/run`),
     now: (reason) => call<BackupRun>(`${base}/now`, "POST", reason ? { reason } : {}),

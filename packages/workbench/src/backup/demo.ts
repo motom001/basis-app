@@ -465,6 +465,9 @@ export function demoBackupFetcher(options: DemoBackupOptions = {}): typeof fetch
         ]),
       ),
     });
+    // Downloading asks first whether it may (fresh sign-in, as on the server).
+    if (method === "HEAD" && /^\/api\/backup\/[^/]+\/file$/u.test(url.pathname))
+      return options.notFresh ? notFresh() : new Response(null, { status: 200 });
     if (url.pathname === "/api/backup/offsite" || url.pathname.startsWith("/api/backup/offsite/")) {
       const what = `${method} ${url.pathname.slice("/api/backup/offsite".length)}`;
       switch (what) {

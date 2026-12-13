@@ -29,6 +29,8 @@ Without a key, no backup can be created.
 
 The list shows all backups in the folder. Each one can be **downloaded** (the encrypted file, unchanged, as a stream; an interrupted download resumes), **checked** and **deleted**. **Check** recalculates the checksum and compares it with the metadata, then decrypts the whole file once with the current key – "unchanged" means the file is as it was written and readable. Several backups can be selected and deleted with one confirmation; exactly the selected ones are deleted, and what could not be deleted is listed with the reason.
 
+Downloading needs a **fresh sign-in**, as in Ablago: a backup holds all data, so whoever downloads it confirms first that it is them; the page then leads to the sign-in and back.
+
 Every download, check, deletion and change is recorded in the app's log (who, when, which backup – never contents).
 
 ### Uploading a downloaded backup

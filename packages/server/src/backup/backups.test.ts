@@ -517,6 +517,40 @@ describe("HTTP routes", () => {
     expect(t.events).toContain("backup.downloaded");
   });
 
+  it("downloads only after a fresh sign-in when the app asks for it, as in Ablago", async () => {
+    const t = await setup();
+    let fresh = false;
+    const routes = backupRoutes({
+      backups: t.backups,
+      authenticate: async () => ADMIN,
+      fresh: () => fresh,
+    });
+    const req = (path: string, init: RequestInit = {}) =>
+      routes.handle(new Request(`http://example.org${path}`, init));
+    const m = (await (await t.backups.create("manual", ADMIN)).finished)!;
+    const path = `/api/backup/${encodeURIComponent(m.file.replace(/\.backup$/, ""))}/file`;
+
+    const link = await req(path);
+    expect(link!.status).toBe(303);
+    expect(link!.headers.get("location")).toBe(`/signin/fresh?next=${encodeURIComponent(path)}`);
+    const head = await req(path, { method: "HEAD" });
+    expect(head!.status).toBe(403);
+    const asked = await req(path, { headers: { accept: "application/json" } });
+    expect(asked!.status).toBe(403);
+    expect(await asked!.json()).toMatchObject({ error: { key: "error.freshSignIn" } });
+    expect(t.events).not.toContain("backup.downloaded");
+
+    fresh = true;
+    const ok = await req(path, { method: "HEAD" });
+    expect(ok!.status).toBe(200);
+    expect(Number(ok!.headers.get("content-length"))).toBeGreaterThan(0);
+    expect(t.events).not.toContain("backup.downloaded");
+    const file = await req(path);
+    expect(file!.status).toBe(200);
+    await file!.arrayBuffer();
+    expect(t.events).toContain("backup.downloaded");
+  });
+
   it("uploads a downloaded backup back into the folder; it restores on a new machine (#204)", async () => {
     const t = await setup();
     const routes = backupRoutes({ backups: t.backups, authenticate: async () => ADMIN });

@@ -58,6 +58,8 @@ export interface BackupPageProps {
   readonly here?: () => string;
   /** Asks before deleting and restoring; default `window.confirm`. */
   readonly ask?: (question: string) => boolean | Promise<boolean>;
+  /** Follows a download link once it may be followed; default a plain click on it. */
+  readonly follow?: (link: HTMLAnchorElement) => void;
   /** Progress is asked for every … ms while something runs. Default 1000. */
   readonly every?: number;
 }
@@ -140,6 +142,7 @@ export function BackupPage({
   freshHref = "/signin/fresh",
   here = () => `${location.pathname}${location.search}${location.hash}`,
   ask = (question) => window.confirm(question),
+  follow,
   every = 1000,
 }: BackupPageProps) {
   // The fetcher of a caller may change on every render; the routes stay the same.
@@ -192,6 +195,8 @@ export function BackupPage({
             api={routes}
             state={state}
             ask={ask}
+            fresh={fresh}
+            follow={follow}
             copies={copies}
             copyAgain={
               offsiteRoutes
