@@ -570,3 +570,17 @@ body {
 .showcase-rules__result {
   margin: 16px 0 8px;
 }
+
+.showcase-rules__system th a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--ba-line-strong);
+  text-underline-offset: 3px;
+}
+
+.showcase-rules__system th a:hover,
+.showcase-rules__system th a:focus-visible {
+  color: var(--ba-accent);
+  text-decoration-color: currentColor;
+}

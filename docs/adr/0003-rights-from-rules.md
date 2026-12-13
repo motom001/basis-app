@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](0003-rights-from-rules.de.md)
 
-- **Status:** proposed (mockup in the showcase, Workbench → Settings → Rules (mockup))
+- **Status:** accepted (mockup in the showcase, Workbench → Settings → Rules (mockup))
 - **Date:** 2026-12-13
 - **Builds on:** #197 (rights per connected app), #198 (rights matrix page)
 

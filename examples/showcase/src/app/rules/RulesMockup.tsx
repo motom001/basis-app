@@ -37,9 +37,12 @@ const LATER_KINDS = ["role", "time", "date", "away"] as const;
 export function RulesMockup({
   texts,
   narrow,
+  packageHref,
 }: {
   readonly texts: Texts;
   readonly narrow: boolean;
+  /** Where a system's package is shown. */
+  readonly packageHref: (id: string) => string;
 }) {
   const t = texts.t;
   const de = texts.language.startsWith("de");
@@ -214,11 +217,21 @@ export function RulesMockup({
               type="button"
               className="showcase-rules__fold"
               aria-expanded={open}
+              aria-label={depth === 0 ? title(node.title) : undefined}
               onClick={() => fold(node.name)}
             >
-              <span aria-hidden="true">{open ? "▾" : "▸"}</span> {title(node.title)}
+              <span aria-hidden="true">{open ? "▾" : "▸"}</span>
+              {depth > 0 && ` ${title(node.title)}`}
             </button>
-          ) : (
+          ) : null}
+          {depth === 0 ? (
+            <>
+              {" "}
+              <a href={packageHref(node.name)} title={t("showcase.rules.overview.package")}>
+                {title(node.title)}
+              </a>
+            </>
+          ) : node.children ? null : (
             <span className="showcase-rules__leaf">{title(node.title)}</span>
           )}
         </th>

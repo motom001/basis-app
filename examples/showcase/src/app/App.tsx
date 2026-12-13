@@ -372,7 +372,11 @@ export function App({
           ),
         };
       case "rules":
-        return { page: <RulesMockup texts={texts} narrow={narrow} /> };
+        return {
+          page: (
+            <RulesMockup texts={texts} narrow={narrow} packageHref={(id) => href("packages", id)} />
+          ),
+        };
       case "backup":
         return {
           page: (

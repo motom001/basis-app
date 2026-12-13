@@ -2,7 +2,7 @@
 
 [English](0003-rights-from-rules.md) · **Deutsch**
 
-- **Status:** vorgeschlagen (Mockup in der Vorführung, Werkbank → Einstellungen → Regeln (Mockup))
+- **Status:** angenommen (Mockup in der Vorführung, Werkbank → Einstellungen → Regeln (Mockup))
 - **Datum:** 13.12.2026
 - **Baut auf:** #197 (Rechte je verbundener App), #198 (Seite Rechte-Matrix)
 
