@@ -1,4 +1,4 @@
-import { type Actor, isAdmin } from "../accounts/accounts.js";
+import { type Actor, isAdmin, requireFresh } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
@@ -13,6 +13,11 @@ import type { Account, Store } from "../store/types.js";
  * level is the lowest of the person's level and the cap of the connection (its scopes). Connections and API keys
  * never carry admin rights (Ablago): an admin acting through them works with their everyday rights, which are
  * the rights of the role `person` plus their own overrides.
+ *
+ * Groups (#197): a tool name is a path (`docker.containers.list`); a level set on `docker.containers` or `docker`
+ * holds for every tool below it unless a deeper row has its own. Levels can also be set per connection (an OAuth
+ * grant): own row, else the connection default (a column of its own), else `connectionDefault`. A connection
+ * never gets more than its person.
  */
 export type Level = "none" | "read" | "confirm" | "write";
 export const LEVELS: readonly Level[] = ["none", "read", "confirm", "write"];
@@ -35,12 +40,26 @@ export interface Through {
   scopes: readonly string[];
   /** The highest level, instead of the one from the scopes (API keys, #45). */
   cap?: Level;
+  /** The connection (OAuth grant id) whose own levels apply as well (#197). */
+  connection?: string;
   /** Only these tools; every other is denied (API keys of the level `tool`, #45). */
   tools?: readonly string[];
 }
 
+/** Title of a group of tools (`docker`, `docker.containers`) for the rights matrix. */
+export interface GroupInfo {
+  name: string;
+  title: { en: string; de: string };
+}
+
 export interface RightsOptions {
   tools?: readonly ToolInfo[];
+  groups?: readonly GroupInfo[];
+  /**
+   * Level of a connection for rows that neither the connection nor the connection default sets. Default `write`:
+   * no cap beyond person and scopes. CustosHome starts new connections read-only with `read`.
+   */
+  connectionDefault?: Level;
   /** The highest level a connection with these scopes may use. Default: `mcp:write` → write, `mcp:read` → read. */
   scopeCap?: (scopes: readonly string[]) => Level;
 }
@@ -49,6 +68,64 @@ const rank = (level: Level) => LEVELS.indexOf(level);
 const lower = (a: Level, b: Level) => (rank(a) <= rank(b) ? a : b);
 const ROLE_KEY = (role: string) => `rights.role.${role}`;
 const PERSON_KEY = (id: string) => `rights.person.${id}`;
+const CONNECTION_KEY = (id: string) => `rights.connection.${id}`;
+const CONNECTION_DEFAULT_KEY = "rights.connection-default";
+const NAME = /^[a-z][a-z0-9_.-]{0,63}$/u;
+
+/** A column of the rights matrix: a role, a person, a connection, or the default of new connections. */
+export type RightsColumn =
+  | { kind: "role"; id: string }
+  | { kind: "person"; id: string }
+  | { kind: "connection"; id: string }
+  | { kind: "connection-default" };
+
+/** One row of the rights matrix: a group or a tool. */
+export interface MatrixRow {
+  name: string;
+  parent: string | null;
+  depth: number;
+  kind: "group" | "tool";
+  title: { en: string; de: string };
+  toolKind?: "read" | "write";
+  /** The tool's own default level. */
+  default?: Level;
+}
+
+export interface MatrixCell {
+  set: Level | null;
+  effective: Level | null;
+}
+
+export interface RightsMatrix {
+  rows: MatrixRow[];
+  /** By `columnKey(column)`, then by row name. */
+  cells: Record<string, Record<string, MatrixCell>>;
+}
+
+/** `role:person`, `person:<id>`, `connection:<id>`, `connection-default`. */
+export function columnKey(column: RightsColumn): string {
+  return column.kind === "connection-default" ? column.kind : `${column.kind}:${column.id}`;
+}
+
+/** The column of a key; null if it is none. */
+export function columnOf(key: unknown): RightsColumn | null {
+  if (key === "connection-default") return { kind: "connection-default" };
+  if (typeof key !== "string") return null;
+  const m = /^(role|person|connection):([A-Za-z0-9_.-]{1,100})$/u.exec(key);
+  return m ? ({ kind: m[1], id: m[2] } as RightsColumn) : null;
+}
+
+/** The row itself, then each group above it, deepest first: `a.b.c`, `a.b`, `a`. */
+export function rowPath(name: string): string[] {
+  const parts = name.split(".");
+  return parts.map((_, i) => parts.slice(0, parts.length - i).join("."));
+}
+
+/** The level a table gives a row: its own, else the nearest group's. */
+export function lookUp(table: Record<string, Level>, name: string): Level | undefined {
+  for (const row of rowPath(name)) if (table[row]) return table[row];
+  return undefined;
+}
 
 export function defaultScopeCap(scopes: readonly string[]): Level {
   if (scopes.includes("mcp:write")) return "write";
@@ -58,7 +135,9 @@ export function defaultScopeCap(scopes: readonly string[]): Level {
 
 export class Rights {
   private readonly tools = new Map<string, ToolInfo>();
+  private readonly groupInfo = new Map<string, GroupInfo>();
   private readonly scopeCap: (scopes: readonly string[]) => Level;
+  readonly connectionDefault: Level;
 
   constructor(
     private readonly store: Store,
@@ -67,7 +146,9 @@ export class Rights {
     options: RightsOptions = {},
   ) {
     for (const tool of options.tools ?? []) this.register(tool);
+    for (const group of options.groups ?? []) this.registerGroup(group);
     this.scopeCap = options.scopeCap ?? defaultScopeCap;
+    this.connectionDefault = options.connectionDefault ?? "write";
   }
 
   /** Adds a tool; registering the same name again replaces it. */
@@ -75,6 +156,23 @@ export class Rights {
     if (!/^[a-z][a-z0-9_.-]{0,63}$/u.test(tool.name))
       throw new Error(`Bad tool name: ${tool.name}`);
     this.tools.set(tool.name, tool);
+  }
+
+  /** Gives a group of tools a title for the rights matrix; without one the matrix shows its name. */
+  registerGroup(group: GroupInfo): void {
+    if (!NAME.test(group.name)) throw new Error(`Bad group name: ${group.name}`);
+    this.groupInfo.set(group.name, group);
+  }
+
+  groups(): GroupInfo[] {
+    return [...this.groupInfo.values()];
+  }
+
+  /** A row is a tool, a registered group, or a group some tool lies in. */
+  isRow(name: string): boolean {
+    if (this.tools.has(name) || this.groupInfo.has(name)) return true;
+    for (const t of this.tools.keys()) if (t.startsWith(`${name}.`)) return true;
+    return false;
   }
 
   list(): ToolInfo[] {
@@ -98,10 +196,10 @@ export class Rights {
   async levelOf(account: Account, toolName: string, everyday = false): Promise<Level> {
     const tool = this.tool(toolName);
     if (account.locked) return "none";
-    const own = (await this.table(PERSON_KEY(account.id)))[tool.name];
+    const own = lookUp(await this.table(PERSON_KEY(account.id)), tool.name);
     if (own) return own;
     const role = everyday && account.role === "admin" ? "person" : account.role;
-    const byRole = (await this.table(ROLE_KEY(role)))[tool.name];
+    const byRole = lookUp(await this.table(ROLE_KEY(role)), tool.name);
     return byRole ?? tool.level ?? (tool.kind === "read" ? "read" : "confirm");
   }
 
@@ -115,11 +213,138 @@ export class Rights {
     let level = await this.levelOf(input.account, tool.name, input.through !== null);
     if (input.through)
       level = lower(level, input.through.cap ?? this.scopeCap(input.through.scopes));
+    if (input.through?.connection)
+      level = lower(level, await this.connectionLevel(input.through.connection, tool.name));
     if (input.through?.tools && !input.through.tools.includes(tool.name)) return "deny";
     if (tool.kind === "read") return rank(level) >= rank("read") ? "allow" : "deny";
     if (level === "write") return "allow";
     if (level === "confirm") return "confirm";
     return "deny";
+  }
+
+  /** The level of a connection for a row: its own, else the connection default, else `connectionDefault`. */
+  async connectionLevel(connection: string, name: string): Promise<Level> {
+    return (
+      lookUp(await this.table(CONNECTION_KEY(connection)), name) ??
+      lookUp(await this.table(CONNECTION_DEFAULT_KEY), name) ??
+      this.connectionDefault
+    );
+  }
+
+  /** The stored levels of a column (row → level), for the matrix. Admins only. */
+  async column(actor: Actor, column: RightsColumn): Promise<Record<string, Level>> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    return this.table(this.keyOf(column));
+  }
+
+  private keyOf(column: RightsColumn): string {
+    switch (column.kind) {
+      case "role":
+        return ROLE_KEY(column.id);
+      case "person":
+        return PERSON_KEY(column.id);
+      case "connection":
+        return CONNECTION_KEY(column.id);
+      case "connection-default":
+        return CONNECTION_DEFAULT_KEY;
+    }
+  }
+
+  /**
+   * Sets cells of the matrix at once: all are checked first, then written, each change logged. Giving a
+   * connection (or new connections) a writing level needs a fresh sign-in. Admins only, never their own person.
+   */
+  async setMany(
+    actor: Actor,
+    changes: readonly { column: RightsColumn; row: string; level: Level | null }[],
+  ): Promise<void> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    for (const c of changes) {
+      if (!this.isRow(c.row)) throw new Refused("not-found", `No such tool or group: ${c.row}`);
+      if (c.level !== null && !LEVELS.includes(c.level)) throw new Refused("invalid");
+      if (c.column.kind === "person") {
+        if (actor.account?.id === c.column.id) throw new Refused("self");
+        if (!(await this.store.accounts.get(c.column.id))) throw new Refused("not-found");
+      }
+      if (
+        (c.column.kind === "connection" || c.column.kind === "connection-default") &&
+        (c.level === "write" || c.level === "confirm")
+      )
+        requireFresh(actor);
+    }
+    for (const c of changes) {
+      const about: Record<string, string> =
+        c.column.kind === "connection-default"
+          ? { column: c.column.kind }
+          : { [c.column.kind]: c.column.id };
+      await this.write(actor, this.keyOf(c.column), c.row, c.level, about);
+    }
+  }
+
+  /**
+   * The rights matrix (#197): rows are the groups and tools as a tree (parents first), columns the given ones.
+   * Each cell has the level set right there (`set`) and the one that holds in that column (`effective`):
+   * inherited from a group, the connection default, the person's role, or the tool's default; null on a group row
+   * where only the tools' own defaults apply. Admins only.
+   */
+  async matrix(actor: Actor, columns: readonly RightsColumn[]): Promise<RightsMatrix> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    const names = new Set<string>();
+    for (const t of this.tools.keys()) for (const r of rowPath(t)) names.add(r);
+    for (const g of this.groupInfo.keys()) names.add(g);
+    const rows: MatrixRow[] = [...names].sort().map((name) => {
+      const tool = this.tools.get(name);
+      const path = rowPath(name);
+      const title = tool?.title ??
+        this.groupInfo.get(name)?.title ?? {
+          en: path[0]!.split(".").pop()!,
+          de: path[0]!.split(".").pop()!,
+        };
+      return {
+        name,
+        parent: path[1] ?? null,
+        depth: path.length - 1,
+        kind: tool ? "tool" : "group",
+        title,
+        ...(tool
+          ? {
+              toolKind: tool.kind,
+              default: tool.level ?? (tool.kind === "read" ? "read" : "confirm"),
+            }
+          : {}),
+      };
+    });
+    const defaults = await this.table(CONNECTION_DEFAULT_KEY);
+    const cells: Record<string, Record<string, MatrixCell>> = {};
+    for (const column of columns) {
+      const own = await this.table(this.keyOf(column));
+      let fallback: (row: MatrixRow) => Level | null;
+      if (column.kind === "connection")
+        fallback = (row) => lookUp(defaults, row.name) ?? this.connectionDefault;
+      else if (column.kind === "connection-default") fallback = () => this.connectionDefault;
+      else {
+        let roleTable: Record<string, Level> = {};
+        if (column.kind === "person") {
+          const account = await this.store.accounts.get(column.id);
+          if (!account) throw new Refused("not-found");
+          roleTable = await this.table(ROLE_KEY(account.role));
+        }
+        fallback = (row) => lookUp(roleTable, row.name) ?? row.default ?? null;
+      }
+      const out: Record<string, MatrixCell> = {};
+      for (const row of rows)
+        out[row.name] = {
+          set: own[row.name] ?? null,
+          effective: lookUp(own, row.name) ?? fallback(row),
+        };
+      cells[columnKey(column)] = out;
+    }
+    return { rows, cells };
+  }
+
+  /** Forgets the levels of an ended connection. */
+  async endConnection(connection: string): Promise<void> {
+    await this.store.settings.set(CONNECTION_KEY(connection), {});
   }
 
   /** Sets the level of a role for a tool; null removes it (the tool's default applies). Admins only. */
@@ -152,18 +377,28 @@ export class Rights {
     about: Record<string, string>,
   ): Promise<void> {
     if (!isAdmin(actor)) throw new Forbidden();
-    const tool = this.tool(toolName);
+    if (!this.isRow(toolName)) throw new Refused("not-found", `No such tool or group: ${toolName}`);
     if (level !== null && !LEVELS.includes(level)) throw new Refused("invalid");
+    await this.write(actor, key, toolName, level, about);
+  }
+
+  private async write(
+    actor: Actor,
+    key: string,
+    row: string,
+    level: Level | null,
+    about: Record<string, string>,
+  ): Promise<void> {
     const table = await this.table(key);
-    if (level === null) delete table[tool.name];
-    else table[tool.name] = level;
+    if (level === null) delete table[row];
+    else table[row] = level;
     await this.store.settings.set(key, table);
     await this.log.record({
       actor: actor.account?.id ?? null,
       via: actor.via,
       viaId: actor.viaId,
       action: "rights.set",
-      target: tool.name,
+      target: row,
       result: "ok",
       details: { ...about, level, at: this.clock() },
     });

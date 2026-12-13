@@ -1,0 +1,156 @@
+/**
+ * JSON routes of the rights matrix (#197), on the Web Fetch types (ADR 0001). `undefined` = not mine. Admins only.
+ *
+ * - `GET {prefix}`  `{ levels, connectionDefault, rows, columns, cells }`: columns are the default for new
+ *   connections, every open connection (app, host, person, last use) and the roles; `?people=1` adds the people
+ * - `PUT {prefix}`  `{ changes: [{ column, row, level }] }` with `column` a key such as `connection:<id>`,
+ *   `connection-default`, `role:person` or `person:<id>`, `level` one of the levels or null (inherit) → 204.
+ *   Giving a connection a writing level needs a fresh sign-in (403 `not-fresh`).
+ */
+import { type Actor, isAdmin } from "../accounts/accounts.js";
+import { NotFresh, Refused } from "../errors.js";
+import { signInHeaders } from "../http/sign-in.js";
+import type { OAuthServer } from "../oauth/server.js";
+import { type Locale, pickLocale, text } from "../pages/texts.js";
+import type { Store } from "../store/types.js";
+import {
+  LEVELS,
+  type Level,
+  type Rights,
+  type RightsColumn,
+  columnKey,
+  columnOf,
+} from "./rights.js";
+
+export interface RightsRoutesOptions {
+  rights: Rights;
+  oauth: OAuthServer;
+  store: Store;
+  authenticate(request: Request): Promise<Actor | null>;
+  /** Roles shown as columns. Default `person` and `admin`. */
+  roles?: readonly string[];
+  /** Default `/api/rights`. */
+  prefix?: string;
+}
+
+/** A column as the page shows it. */
+export interface MatrixColumn {
+  key: string;
+  kind: RightsColumn["kind"];
+  /** Connections: the app's name and the host it returns to; people: the name; roles: the role. */
+  title: string;
+  host?: string;
+  account?: { id: string; name: string };
+  scopes?: string[];
+  createdAt?: number;
+  lastUsedAt?: number | null;
+}
+
+const MAX_CHANGES = 2000;
+
+const json = (body: unknown, status = 200) =>
+  new Response(body === null ? null : JSON.stringify(body), {
+    status,
+    headers: {
+      ...(body === null ? {} : { "content-type": "application/json; charset=utf-8" }),
+      "cache-control": "no-store",
+      ...signInHeaders(status),
+    },
+  });
+
+export function rightsRoutes(
+  options: RightsRoutesOptions,
+): (request: Request) => Promise<Response | undefined> {
+  const prefix = (options.prefix ?? "/api/rights").replace(/\/+$/u, "");
+  const { rights, oauth, store } = options;
+  const roles = options.roles ?? ["person", "admin"];
+
+  async function columns(actor: Actor, people: boolean): Promise<MatrixColumn[]> {
+    const out: MatrixColumn[] = [
+      { key: "connection-default", kind: "connection-default", title: "connection-default" },
+    ];
+    const accounts = new Map((await store.accounts.list()).map((a) => [a.id, a]));
+    for (const c of await oauth.connections(actor, { all: true })) {
+      const a = accounts.get(c.accountId);
+      out.push({
+        key: columnKey({ kind: "connection", id: c.id }),
+        kind: "connection",
+        title: c.app,
+        host: c.host,
+        ...(a ? { account: { id: a.id, name: a.name } } : {}),
+        scopes: c.scopes,
+        createdAt: c.createdAt,
+        lastUsedAt: c.lastUsedAt,
+      });
+    }
+    for (const role of roles) out.push({ key: `role:${role}`, kind: "role", title: role });
+    if (people)
+      for (const a of accounts.values())
+        out.push({
+          key: columnKey({ kind: "person", id: a.id }),
+          kind: "person",
+          title: a.name,
+          account: { id: a.id, name: a.name },
+        });
+    return out;
+  }
+
+  return async (request) => {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/(.)\/+$/u, "$1");
+    if (path !== prefix) return undefined;
+    const actor = await options.authenticate(request);
+    const locale: Locale = pickLocale(
+      actor?.account?.locale,
+      request.headers.get("accept-language"),
+    );
+    const fail = (status: number, code: string, key: Parameters<typeof text>[1]) =>
+      json({ error: text(locale, key), code }, status);
+    if (!actor?.account || actor.via !== "session") return fail(401, "sign-in", "api.sign-in");
+    if (!isAdmin(actor)) return fail(403, "forbidden", "api.forbidden");
+    try {
+      if (request.method === "GET") {
+        const people = url.searchParams.get("people") === "1";
+        const cols = await columns(actor, people);
+        const matrix = await rights.matrix(
+          actor,
+          cols.map((c) => columnOf(c.key)!),
+        );
+        return json({
+          levels: LEVELS,
+          connectionDefault: rights.connectionDefault,
+          rows: matrix.rows,
+          columns: cols,
+          cells: matrix.cells,
+        });
+      }
+      if (request.method === "PUT") {
+        if (!(request.headers.get("content-type") ?? "").startsWith("application/json"))
+          return fail(415, "json-only", "api.json-only");
+        const b = (await request.json().catch(() => null)) as { changes?: unknown } | null;
+        if (!Array.isArray(b?.changes) || b.changes.length > MAX_CHANGES)
+          return fail(400, "invalid", "api.invalid");
+        const changes: { column: RightsColumn; row: string; level: Level | null }[] = [];
+        for (const c of b.changes as { column?: unknown; row?: unknown; level?: unknown }[]) {
+          const column = columnOf(c?.column);
+          const level = c?.level === null ? null : (c?.level as Level);
+          if (!column || typeof c.row !== "string" || (level !== null && !LEVELS.includes(level)))
+            return fail(400, "invalid", "api.invalid");
+          changes.push({ column, row: c.row, level });
+        }
+        await rights.setMany(actor, changes);
+        return json(null, 204);
+      }
+      return fail(404, "not-found", "api.not-found");
+    } catch (error) {
+      if (error instanceof NotFresh) return fail(403, "not-fresh", "api.not-fresh");
+      if (error instanceof Refused) {
+        if (error.code === "forbidden") return fail(403, "forbidden", "api.forbidden");
+        if (error.code === "not-found") return fail(404, "not-found", "api.not-found");
+        if (error.code === "self") return fail(409, "self", "api.self");
+        return fail(400, "invalid", "api.invalid");
+      }
+      throw error;
+    }
+  };
+}
