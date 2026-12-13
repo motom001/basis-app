@@ -14,7 +14,16 @@ const en = {
     "Remove everything the showcase kept in this browser and start with the demo house again?",
   "showcase.bar.source": "Source code",
   "showcase.bar.manual": "Manual",
-  "showcase.bar.note": "Runs entirely in your browser. Made-up data, nothing is sent anywhere.",
+  "showcase.banner.title": "Showcase with sample data.",
+  "showcase.bar.note":
+    "Runs entirely in your browser and keeps everything there; nothing is sent anywhere. System health, connected services and packages show made-up values.",
+  "showcase.sample.title": "Sample values, not measured.",
+  "showcase.sample.health":
+    "A browser cannot measure CPU, memory, network or storage; these figures are made up. On a real server the Workbench reads them from the container's cgroup and /proc, one sample a minute, and shows what it cannot measure as such.",
+  "showcase.sample.services":
+    "There are no outside services behind the showcase; these calls are made up. On a real server every call to an outside service is counted here as it happens.",
+  "showcase.sample.packages":
+    "Installed packages, catalogues and plans are made-up answers; nothing is downloaded or installed. On a real server the package manager fetches signed catalogues and runs packages in its WebAssembly runner.",
 
   "workbench.group.home": "Your home",
   "workbench.area.rooms.name": "Rooms",
@@ -121,8 +130,16 @@ const de: Record<keyof typeof en, string> = {
     "Alles entfernen, was die Vorführung in diesem Browser gespeichert hat, und wieder mit dem Demo-Haus beginnen?",
   "showcase.bar.source": "Quellcode",
   "showcase.bar.manual": "Handbuch",
+  "showcase.banner.title": "Vorführung mit Beispieldaten.",
   "showcase.bar.note":
-    "Läuft ganz in deinem Browser. Ausgedachte Daten, nichts wird irgendwohin geschickt.",
+    "Läuft ganz in deinem Browser und speichert alles dort; nichts wird irgendwohin geschickt. Systemzustand, verbundene Dienste und Pakete zeigen ausgedachte Werte.",
+  "showcase.sample.title": "Beispielwerte, nicht gemessen.",
+  "showcase.sample.health":
+    "Ein Browser kann CPU, Arbeitsspeicher, Netzwerk und Speicherplatz nicht messen; diese Werte sind ausgedacht. Auf einem echten Server liest die Werkbank sie aus cgroup und /proc des Containers, einmal pro Minute, und zeigt, was sich nicht messen lässt, auch so an.",
+  "showcase.sample.services":
+    "Hinter der Vorführung stehen keine Dienste draußen; diese Aufrufe sind ausgedacht. Auf einem echten Server wird hier jeder Aufruf an einen Dienst draußen gezählt, wenn er passiert.",
+  "showcase.sample.packages":
+    "Installierte Pakete, Kataloge und Pläne sind ausgedachte Antworten; nichts wird heruntergeladen oder installiert. Auf einem echten Server holt die Paketverwaltung signierte Kataloge und führt Pakete in ihrem WebAssembly-Läufer aus.",
 
   "workbench.group.home": "Dein Zuhause",
   "workbench.area.rooms.name": "Räume",

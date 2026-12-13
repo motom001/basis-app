@@ -225,6 +225,8 @@ Every service writes to the log: sign-ins, account changes, rights, OAuth connec
 
 `authenticate` is usually `async (req) => (await sessionOf(sessions, req, info))?.actor ?? null`. Changes are accepted only as JSON; a refusal answers `{ error, code }` with a fixed sentence in the person's language, and `code: "not-fresh"` means: send the person to `/signin/fresh?next=…` and try again.
 
+**Status, admin areas and absence (#174).** With `adminAreas: new AdminAreas(store, log, clock)` and `absences: new Absences(store, log, clock)` the rows of `/api/accounts` also carry `lastActiveAt`, `activeNow` (activity within `ACTIVE_MINUTES`, 15), `adminAreas` and `absence`. `adminAreas` is `null` for full administration (the default for admins), a list of Workbench area paths, or `[]` for people who manage nothing; `adminAreas.managedAreas(actor)` fits the Workbench's `Rights` port. Every admin may read; giving admin rights and changing another admin's account needs full administration and a fresh sign-in (403 `full-admin` otherwise). `DELETE /api/accounts/:id/sessions/:sessionId` signs out one device. An absence is `{ on, from, to, deputyId }` with days as `YYYY-MM-DD`; people set their own with `PUT /api/account/absence`, admins with `PATCH /api/accounts/:id`, and `absences.deputyFor(accountId, day)` tells the app who stands in (at most three steps along a chain).
+
 **Retention.** `new LogRetention(store, log, clock)` keeps everything until an admin sets the days (30 to 3650, fresh sign-in). `retention.start()` trims older entries every six hours; the change and every trim are logged.
 
 ## 8b. Account pages without the Workbench

@@ -11,9 +11,11 @@
   height: 100%;
 }
 
+/* Padding inside the full height, so a column without much content does not scroll (#170). */
 .ba-wb-left,
 .ba-wb-middle,
 .ba-wb-right {
+  box-sizing: border-box;
   min-height: 100%;
 }
 
