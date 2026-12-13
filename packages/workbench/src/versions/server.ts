@@ -13,7 +13,7 @@ import { arch, platform } from "node:os";
 import type { Logger } from "../ports.js";
 import { SILENT } from "../ports.js";
 import { rule, type RouteRule } from "../server/routes.js";
-import { checkForUpdates, fetchJson, type FetchJson } from "./check.js";
+import { checkForUpdates, fetchJson, type FetchJson, type LatestVersion } from "./check.js";
 import {
   componentsToCsv,
   summarise,
@@ -38,6 +38,8 @@ export interface VersionsServerOptions {
   } | null>;
   readonly runtime?: () => RuntimeInfo;
   readonly fetchJson?: FetchJson;
+  /** Where the app's newest version comes from instead of GitHub releases, e.g. `registryLatestVersion`. */
+  readonly latestVersion?: LatestVersion;
   readonly area?: string;
   readonly api?: string;
   readonly logger?: Logger;
@@ -148,6 +150,8 @@ export function createVersionsServer(options: VersionsServerOptions): VersionsSe
           options.build,
           runtime(),
           options.libraries ?? {},
+          new Date(),
+          options.latestVersion,
         );
         logger.info("Checked for newer versions", {
           newer: result

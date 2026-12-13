@@ -6,6 +6,9 @@
  */
 import { compareVersions, type BuildInfo, type Comparison, type RuntimeInfo } from "./versions.js";
 
+/** The newest version of the app on its channel, or null when none is known. */
+export type LatestVersion = () => Promise<string | null>;
+
 /** Reads JSON from a URL; tests pass a fake. */
 export type FetchJson = (url: string) => Promise<unknown>;
 
@@ -99,13 +102,40 @@ export async function checkNpm(
  * The app against its latest release on GitHub (the stable one, "Latest"). Releases in between
  * are counted; a build above the latest release (`:main`, `:next`) is "current".
  */
-export async function checkApp(get: FetchJson, build: BuildInfo): Promise<Comparison> {
+export async function checkApp(
+  get: FetchJson,
+  build: BuildInfo,
+  latestVersion?: LatestVersion,
+): Promise<Comparison> {
   const repo = build.repository;
   const installed =
     build.commit && !build.version.includes("+")
       ? `${build.version} (${build.commit.slice(0, 7)})`
       : build.version;
   const base = { component: "app", label: build.name, installed, group: "self" as const };
+  // The app knows where its versions are (e.g. its image on its channel, `registryLatestVersion`).
+  if (latestVersion) {
+    const source = build.image ?? (repo ? `https://github.com/${repo}` : "");
+    try {
+      const latest = await latestVersion();
+      if (!latest)
+        return {
+          ...base,
+          latest: null,
+          status: "unknown",
+          source,
+          note: { key: "workbench.versions.note.no-release" },
+        };
+      return {
+        ...base,
+        latest,
+        status: compareVersions(latest, build.version) > 0 ? "newer" : "current",
+        source,
+      };
+    } catch (error) {
+      return { ...base, latest: null, status: "unknown", source, note: failed(error) };
+    }
+  }
   if (!repo)
     return {
       ...base,
@@ -187,10 +217,11 @@ export async function checkForUpdates(
   runtime: RuntimeInfo,
   libraries: Readonly<Record<string, string | null>>,
   now = new Date(),
+  latestVersion?: LatestVersion,
 ): Promise<Comparison[]> {
   const base = baseImageCycle(runtime.baseImage);
   return Promise.all([
-    checkApp(get, build),
+    checkApp(get, build, latestVersion),
     checkCycle(get, "nodejs", "Node.js", runtime.node.replace(/^v/u, ""), "app", now),
     ...(base
       ? [checkCycle(get, base.product, runtime.baseImage ?? base.product, base.version, "app", now)]
