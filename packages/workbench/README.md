@@ -325,6 +325,8 @@ const versions = createVersionsServer({
 });
 ```
 
+An app that ships as an image of the shared image workflow passes `latestVersion: registryLatestVersion({ image: "ghcr.io/owner/app", version })` to `createVersionsServer` and to `app` of `createWorkbenchServer`: it reads the version annotation of the image index of the running version's channel (`next`, `beta` or `latest`) with an anonymous token, keeps the answer for 6 hours, and downloads no layer. The overview card then says whether a newer version exists instead of "updates are not checked".
+
 `checkLicences(components, policy)` checks a build against the project's policy (allowed, standalone only, blocked, exceptions with a reason) and is meant for the app's CI. In the browser `<VersionsPage texts={texts} />` with `@basis-app/workbench/versions.css`.
 
 | Desktop                                                                      | Phone                                                                            |

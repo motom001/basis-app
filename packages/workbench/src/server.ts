@@ -133,7 +133,17 @@ export {
   type VersionsServer,
   type VersionsServerOptions,
 } from "./versions/server.js";
-export { checkForUpdates, fetchJson, type FetchJson } from "./versions/check.js";
+export {
+  checkForUpdates,
+  fetchJson,
+  type FetchJson,
+  type LatestVersion,
+} from "./versions/check.js";
+export {
+  channelOf,
+  registryLatestVersion,
+  type RegistryVersionOptions,
+} from "./versions/registry.js";
 export {
   checkLicences,
   componentsFromCsv,

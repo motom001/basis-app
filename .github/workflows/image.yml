@@ -17,7 +17,8 @@ name: Image
 # "sha-<commit>". Free: public repository, GITHUB_TOKEN, no extra secrets.
 # Build arguments for the app (#245): APP_VERSION (the next patch of the version in `version-file` plus
 # "-next.<date and time>", like the npm next channel), APP_COMMIT and APP_BUILT. A Dockerfile that does not declare
-# them ignores them.
+# them ignores them. The image index carries the OCI annotations version, revision, created and source, which
+# `registryLatestVersion` of @basis-app/workbench reads for the update check of the overview.
 # Pushed images carry their software bill of materials (SBOM, SPDX, every npm and OS package in the image) and
 # build provenance as attestations: docker buildx imagetools inspect ghcr.io/<owner>/<image>:next --format "{{ json .SBOM }}"
 
@@ -75,6 +76,23 @@ jobs:
           now=$(date -u +%Y%m%d%H%M)
           echo "version=${major}.${minor}.$((patch + 1))-next.${now}" >> "$GITHUB_OUTPUT"
           echo "built=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - name: Annotations
+        id: annotations
+        if: github.event_name != 'pull_request'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILT: ${{ steps.version.outputs.built }}
+        # On the image index, so an app finds the newest version of its channel from the registry's manifests
+        # alone, without downloading a layer (#266).
+        run: |
+          {
+            echo "list<<EOF"
+            echo "index:org.opencontainers.image.version=$VERSION"
+            echo "index:org.opencontainers.image.revision=$GITHUB_SHA"
+            echo "index:org.opencontainers.image.created=$BUILT"
+            echo "index:org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -85,6 +103,7 @@ jobs:
             APP_BUILT=${{ steps.version.outputs.built }}
           platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
           push: ${{ github.event_name != 'pull_request' }}
+          annotations: ${{ steps.annotations.outputs.list }}
           tags: |
             ghcr.io/${{ github.repository_owner }}/${{ inputs.image }}:next
             ghcr.io/${{ github.repository_owner }}/${{ inputs.image }}:sha-${{ github.sha }}
