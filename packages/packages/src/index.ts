@@ -59,6 +59,10 @@ export { packageHost, dataKey, type HostOptions } from "./runner/host.js";
 export {
   netTarget,
   packageNetwork,
+  probeCertificate,
+  normalFingerprint,
+  CertificateChanged,
+  type CertificateInfo,
   NET_MAX,
   type NetworkGrant,
   type NetLogEntry,

@@ -22,6 +22,8 @@ export interface RunnablePackage {
   module: Uint8Array;
   /** Service addresses the admin confirmed, from the settings named in `code.addresses`. */
   confirmed?: string[];
+  /** Pinned certificates of confirmed HTTPS addresses: origin → SHA-256 fingerprint (#193). */
+  pinned?: Record<string, string>;
 }
 
 /** One line of a package's history: a call or a log line of its code. */
@@ -230,7 +232,11 @@ export class PackageRunner {
       accounts: this.o.accounts,
       store: this.o.store,
       logger: this.o.logger,
-      network: { manifest: l.pkg.code.network, confirmed: l.pkg.confirmed ?? [] },
+      network: {
+        manifest: l.pkg.code.network,
+        confirmed: l.pkg.confirmed ?? [],
+        ...(l.pkg.pinned ? { pinned: l.pkg.pinned } : {}),
+      },
       ...(input.files ? { files: input.files } : {}),
       callMs: this.limits.seconds * 1000,
       ...(this.o.fetch ? { fetch: this.o.fetch } : {}),
