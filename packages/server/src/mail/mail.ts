@@ -247,7 +247,7 @@ export class MailService {
 
   async load(): Promise<void> {
     const stored = await this.o.settings.get<Partial<MailSettings>>(MAIL_SETTINGS_KEYS.sending);
-    this.mail = { ...EMPTY, ...(stored ?? {}) };
+    this.mail = { ...EMPTY, ...stored };
     this.address = String((await this.o.settings.get<string>(MAIL_SETTINGS_KEYS.publicUrl)) ?? "");
   }
 

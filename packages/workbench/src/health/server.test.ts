@@ -72,7 +72,7 @@ describe("system health on the server", () => {
     const withQueries = await health(async () => []).handle(
       request("GET", "/api/workbench/health", "health"),
     );
-    expect(((await withQueries?.json()) as HealthAnswer).queries).toEqual([]);
+    expect(((await withQueries!.json()) as HealthAnswer).queries).toEqual([]);
   });
 
   it("keeps thresholds and refuses wrong ones with a text key", async () => {
@@ -91,7 +91,7 @@ describe("system health on the server", () => {
       }),
     );
     expect(right?.status).toBe(200);
-    expect(((await right?.json()) as HealthAnswer["storage"]).level).toBe("ok");
+    expect(((await right!.json()) as HealthAnswer["storage"]).level).toBe("ok");
     expect((await server.handle(request("POST", "/api/workbench/health", "health")))?.status).toBe(
       405,
     );

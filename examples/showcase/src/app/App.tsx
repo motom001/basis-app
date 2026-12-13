@@ -136,7 +136,7 @@ export function App({
   const overview = useOverview(overviewApi());
   const view = useView(viewApi(), areas);
   const location = parseLocation(areas, where.pathname, where.search);
-  const { area, id } = location;
+  const { area } = location;
   // The work area (#181): the rooms of the demo house, searched from the app bar.
   const workArea = `${router.base}rooms`;
   const inWorkArea = where.pathname === workArea;

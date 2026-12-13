@@ -210,7 +210,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
         const answer = options.accounts
           ? await options.accounts(`${options.base}api/accounts`, { credentials: "same-origin" })
           : await users(new Request("http://showcase.invalid/api/accounts"));
-        const list = ((await answer?.json()) as { accounts: { locked: boolean }[] }).accounts;
+        const list = ((await answer!.json()) as { accounts: { locked: boolean }[] }).accounts;
         return list.filter((a) => !a.locked).length;
       },
       ...discover.counters(),

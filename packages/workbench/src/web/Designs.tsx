@@ -81,7 +81,7 @@ const send = async <T,>(url: string, init: RequestInit = {}): Promise<T> => {
   const response = await fetch(url, {
     credentials: "same-origin",
     ...init,
-    headers: { accept: "application/json", ...(init.headers ?? {}) },
+    headers: { accept: "application/json", ...init.headers },
   });
   if (!response.ok) {
     const answer = (await response.json().catch(() => ({}))) as {

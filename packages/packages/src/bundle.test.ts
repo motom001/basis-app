@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { BundleError, isBundle, readBundle } from "./bundle.js";
+import type { BundleError } from "./bundle.js";
+import { isBundle, readBundle } from "./bundle.js";
 import { readCatalogue } from "./catalogue.js";
 import { bytes, demoCatalogue, signatureFile, testKey } from "./test-support.js";
 import { writeZip, readZip, ZipError } from "./zip.js";

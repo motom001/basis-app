@@ -7,20 +7,26 @@
   var texts = {};
   try {
     texts = JSON.parse(body.getAttribute("data-texts") || "{}");
-  } catch (e) {}
+  } catch (e) {
+    // Storage not available (private mode, blocked): go on without it.
+  }
 
   // App version from the fragment, kept for the next visit; the fragment is removed from the address.
   var m = /(?:^#|&)app=(\d+\.\d+\.\d+)/.exec(location.hash);
   if (m) {
     try {
       localStorage.setItem("app-version", m[1]);
-    } catch (e) {}
+    } catch (e) {
+      // Storage not available (private mode, blocked): go on without it.
+    }
     history.replaceState(null, "", location.pathname + location.search);
   }
   var appVersion = null;
   try {
     appVersion = localStorage.getItem("app-version");
-  } catch (e) {}
+  } catch (e) {
+    // Storage not available (private mode, blocked): go on without it.
+  }
 
   function parts(v) {
     return v.split(".").map(Number);
@@ -132,7 +138,9 @@
     }
     try {
       localStorage.setItem("app-address", v);
-    } catch (e) {}
+    } catch (e) {
+      // Storage not available (private mode, blocked): go on without it.
+    }
     if (pending) pending(v);
   });
   document.querySelectorAll("[data-app-address]").forEach(function (b) {

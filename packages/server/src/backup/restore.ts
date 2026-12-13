@@ -235,6 +235,7 @@ export class Restorer {
     const then = m?.versions ?? {};
     const versions = [...new Set([...Object.keys(then), ...Object.keys(now)])].map((what) => ({
       what,
+      // oxlint-disable-next-line unicorn/no-thenable -- a plain field "then" (version then and now), not a promise
       then: then[what] ?? "–",
       now: now[what] ?? "–",
       same: then[what] === now[what],

@@ -143,7 +143,7 @@ export function ReadRulesPage({
     },
   });
 
-  const rows = answer?.rows ?? [];
+  const rows = useMemo(() => answer?.rows ?? [], [answer]);
   const systems = rows.filter((r) => r.depth === 0);
   const children = useMemo(() => {
     const out = new Map<string, MatrixRow[]>();

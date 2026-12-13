@@ -27,7 +27,6 @@ import { SILENT } from "../ports.js";
 import { rule, type RouteRule } from "../server/routes.js";
 import { WORKBENCH_TEXTS } from "../texts/texts.js";
 import {
-  asOwnYaml,
   checkTipData,
   checkTourFile,
   cleanTipData,
@@ -141,7 +140,6 @@ export const personKey = (id: string) => `workbench.discover.person.${id}`;
 const offKey = (kind: "tour" | "tip", key: string) => `${kind}:${key}`;
 const OFFER = "offer:";
 const DAY_MS = 24 * 3600 * 1000;
-const LOCAL_KEY = /^[a-z][a-z0-9_]{0,59}$/u;
 
 const json = (body: unknown, status = 200) =>
   new Response(body === null ? null : JSON.stringify(body), {

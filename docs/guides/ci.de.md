@@ -6,12 +6,13 @@ Die basis-app stellt wiederverwendbare Workflows bereit. Eine App ruft sie auf, 
 wird ein CI-Fix einmal in der basis-app gemacht und erreicht jede App. Die Regeln dahinter stehen in
 `AGENTS.de.md`, Abschnitt „CI“.
 
-| Workflow                                            | Was er tut                                                                                 | Pflichtprüfung                 |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------ |
-| `motom001/basis-app/.github/workflows/node-ci.yml`  | Erkennt, was sich geändert hat, führt schnelle und langsame Prüfungen aus, meldet ein Gate | `CI / Gate`                    |
-| `motom001/basis-app/.github/workflows/pr-title.yml` | Prüft den PR-Titel nach Conventional Commits                                               | `Title / Conventional Commits` |
-| `motom001/basis-app/.github/workflows/registry.yml` | Prüft, baut, signiert und veröffentlicht eine Paket-Registry (siehe Kommentare darin)      | keine                          |
-| `motom001/basis-app/.github/workflows/image.yml`    | Baut das Container-Image der App; auf main nach ghcr.io als `next`                         | keine                          |
+| Workflow                                               | Was er tut                                                                                                 | Pflichtprüfung                 |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `motom001/basis-app/.github/workflows/node-ci.yml`     | Erkennt, was sich geändert hat, führt schnelle und langsame Prüfungen aus, meldet ein Gate                 | `CI / Gate`                    |
+| `motom001/basis-app/.github/workflows/pr-title.yml`    | Prüft den PR-Titel nach Conventional Commits                                                               | `Title / Conventional Commits` |
+| `motom001/basis-app/.github/workflows/registry.yml`    | Prüft, baut, signiert und veröffentlicht eine Paket-Registry (siehe Kommentare darin)                      | keine                          |
+| `motom001/basis-app/.github/workflows/image.yml`       | Baut das Container-Image der App; auf main nach ghcr.io als `next`                                         | keine                          |
+| `motom001/basis-app/.github/workflows/codeql-scan.yml` | Code Scanning mit CodeQL (JavaScript/TypeScript und Workflows); Vorlage zum Aufrufen in seinen Kommentaren | keine                          |
 
 ## CI mit Gate
 
@@ -56,6 +57,15 @@ das Audit fehl, bis jemand wieder hinschaut:
   }
 ]
 ```
+
+`lint` (Standard `true`) und `oxlint-version` steuern den Lint-Job: [oxlint](https://oxc.rs) mit der
+`.oxlintrc.json` des Repositorys, sonst der der Familie aus der basis-app (`.oxlintrc.json` in deren Wurzel). Befunde
+erscheinen an den Zeilen des Pull Requests; auch Warnungen schlagen fehl. Die Regeln der Familie: die Kategorie
+`correctness` (ESLint und typescript-eslint „recommended“ und React Hooks), dazu `prefer-const`, `eqeqeq`, `no-var`,
+`no-explicit-any` (nicht in Tests) und `consistent-type-imports`. Bewusst aus: die Regeln für den React Compiler (wir
+nutzen ihn nicht), `no-useless-spread` (Kopien vor dem Ändern einer Sammlung sind gewollt) und die vitest-Stilregeln,
+die `expect` in Setup-Hooks oder Test-Servern und eine Meldung als zweites Argument ablehnen. Eine Ausnahme im Code
+nennt Regel und Grund: `// oxlint-disable-next-line regel -- warum`. Lokal in der basis-app: `npm run lint`.
 
 `license-check` (Standard `true`), `license-allow` und `license-exceptions` (Standard
 `.github/license-exceptions.json`) steuern die Lizenzprüfung: Jedes Paket in `package-lock.json` muss eine Lizenz

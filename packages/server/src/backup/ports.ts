@@ -3,6 +3,7 @@
  * Ports of the backup module: everything it needs from the app comes through these small interfaces (ADR 0002,
  * section 3). Nothing here reaches into accounts, a database or a framework.
  */
+import type { Metadata } from "./plan.js";
 import { text, type Locale, type TextKey, type TextValues } from "./texts.js";
 
 /** Settings of the app; keys of this module start with `backup.`. Same shape as the store's `SettingsRepo`. */
@@ -96,7 +97,7 @@ export function messageOf(e: unknown): Message {
  */
 export interface OffsiteHook {
   /** A backup is complete in the folder (archive and metadata). Errors here never fail the backup. */
-  backupCreated(name: string, metadata: import("./plan.js").Metadata): Promise<void>;
+  backupCreated(name: string, metadata: Metadata): Promise<void>;
   /** Is a copy of this backup still being made? Then retention keeps it (at most 2 days). */
   inTransit?(name: string): Promise<boolean>;
   /** Did the last copy succeed recently enough that only the newest backup may stay locally? */

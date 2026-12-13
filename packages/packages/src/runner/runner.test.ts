@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  checkModule,
-  loadModule,
-  memoryImport as readMemoryImport,
-  ModuleError,
-} from "./module.js";
+import type { ModuleError } from "./module.js";
+import { checkModule, loadModule, memoryImport as readMemoryImport } from "./module.js";
 import { runInWorker, type HostRequest } from "./run.js";
 import { buildModule, I, memoryImport, op } from "./wasm-builder.js";
 import { wasiImports } from "./worker.js";

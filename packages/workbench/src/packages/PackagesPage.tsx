@@ -303,6 +303,7 @@ export function useRows(view: PackagesView, language: string): PackageRow[] {
         newerOf(view),
         language,
       ),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- newerOf reads only view.search and view.answer, both listed
     [view.answer, view.catalogues, view.search, language],
   );
 }

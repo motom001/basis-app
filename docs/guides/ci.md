@@ -5,12 +5,13 @@
 basis-app provides reusable workflows. An app calls them instead of copying them, so a CI fix is made once
 in basis-app and reaches every app. The rules behind them are in `AGENTS.md`, section "CI".
 
-| Workflow                                            | What it does                                                              | Required check                 |
-| --------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------ |
-| `motom001/basis-app/.github/workflows/node-ci.yml`  | Finds out what changed, runs fast and slow checks, reports one gate       | `CI / Gate`                    |
-| `motom001/basis-app/.github/workflows/pr-title.yml` | Checks the pull request title against Conventional Commits                | `Title / Conventional Commits` |
-| `motom001/basis-app/.github/workflows/registry.yml` | Checks, builds, signs and publishes a package registry (see its comments) | none                           |
-| `motom001/basis-app/.github/workflows/image.yml`    | Builds the app's container image; on main pushes it to ghcr.io as `next`  | none                           |
+| Workflow                                               | What it does                                                                                   | Required check                 |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------ |
+| `motom001/basis-app/.github/workflows/node-ci.yml`     | Finds out what changed, runs fast and slow checks, reports one gate                            | `CI / Gate`                    |
+| `motom001/basis-app/.github/workflows/pr-title.yml`    | Checks the pull request title against Conventional Commits                                     | `Title / Conventional Commits` |
+| `motom001/basis-app/.github/workflows/registry.yml`    | Checks, builds, signs and publishes a package registry (see its comments)                      | none                           |
+| `motom001/basis-app/.github/workflows/image.yml`       | Builds the app's container image; on main pushes it to ghcr.io as `next`                       | none                           |
+| `motom001/basis-app/.github/workflows/codeql-scan.yml` | Code scanning with CodeQL (JavaScript/TypeScript and workflows); call template in its comments | none                           |
 
 ## CI with a gate
 
@@ -55,6 +56,15 @@ the audit fails until someone looks again:
   }
 ]
 ```
+
+`lint` (default `true`) and `oxlint-version` control the lint job: [oxlint](https://oxc.rs) with the repository's
+`.oxlintrc.json`, or else the family's from basis-app (`.oxlintrc.json` at its root). Findings appear at the lines of
+the pull request; warnings fail too. The family's rules: the `correctness` category (ESLint and typescript-eslint
+"recommended" and React hooks), plus `prefer-const`, `eqeqeq`, `no-var`, `no-explicit-any` (not in tests) and
+`consistent-type-imports`. Turned off on purpose: the React Compiler rules (we do not use it), `no-useless-spread`
+(copies before changing a collection are intended), and the vitest style rules that reject `expect` in setup hooks or
+fake servers and messages as second argument. An exception in code names the rule and a reason:
+`// oxlint-disable-next-line rule -- why`. Locally in basis-app: `npm run lint`.
 
 `license-check` (default `true`), `license-allow` and `license-exceptions` (default
 `.github/license-exceptions.json`) control the licence check: every package in `package-lock.json` must carry a

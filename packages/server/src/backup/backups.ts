@@ -694,7 +694,7 @@ export class Backups {
       const summaries: SourceSummary[] = this.sources.map((s, i) => ({
         name: s.name,
         info: dumps[i]!.info ?? {},
-        counts: { ...(dumps[i]!.counts ?? {}) },
+        counts: { ...dumps[i]!.counts },
         bytes: 0,
       }));
       const sources = this.sources;
