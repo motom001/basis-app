@@ -33,6 +33,14 @@ describe("markdown", () => {
     expect(h).toContain("&lt;b&gt;x&lt;/b&gt; <code>&lt;i&gt;</code> <em>it</em>");
     expect(h).toContain("<ol><li>a</li><li>b</li></ol>");
     expect(h).toContain("<pre><code>&lt;code&gt;</code></pre>");
+    const table = markdown(
+      "# Name\n\n| Tool | What |\n| --- | --- |\n| `a|b` | **x** |\n",
+      1,
+      true,
+    );
+    expect(table).not.toContain("Name");
+    expect(table).toContain("<th>Tool</th><th>What</th>");
+    expect(table).toContain("<td><code>a|b</code></td><td><strong>x</strong></td>");
     expect(safeHref("javascript:alert(1)")).toBeNull();
     expect(safeHref("//evil.example")).toBeNull();
     expect(safeHref("../garden/")).toBe("../garden/");
@@ -57,6 +65,7 @@ describe("catalogue website", () => {
       "en/index.html",
       "en/package/garden.herbs/index.html",
       "en/package/garden/index.html",
+      "icons-LICENSE.txt",
       "index.html",
       "package/garden.herbs/index.html",
       "package/garden/index.html",
@@ -64,11 +73,11 @@ describe("catalogue website", () => {
       "style.css",
     ]);
     expect(page("index.html")).toContain('<html lang="de">');
-    expect(page("index.html")).toContain("Für den Start");
+    expect(page("index.html")).toContain("Für den Anfang");
     expect(page("en/index.html")).toContain("For the start");
     expect(page("index.html")).toContain(">Garten<");
     expect(page("en/index.html")).toContain(">Garden<");
-    expect(page("index.html")).toContain('data-category="outdoor" aria-pressed="false">Draußen<');
+    expect(page("index.html")).toContain('<option value="outdoor">Draußen (');
   });
 
   it("escapes every text from the catalogue", () => {
@@ -79,7 +88,8 @@ describe("catalogue website", () => {
 
   it("shows a package with install button, readme, versions and relative archive links", () => {
     const g = page("package/garden/index.html");
-    expect(g).toContain('data-install="garden@1.1.0" data-app="&gt;=0.2.0"');
+    expect(g).toContain('data-install="garden@1.1.0"');
+    expect(g).toContain('data-versions="[[&quot;1.1.0&quot;,&quot;&gt;=0.2.0&quot;]');
     expect(g).toContain("<strong>daily</strong>");
     expect(g).toContain('<a href="https://example.org/help" rel="nofollow noopener">help</a>');
     expect(g).not.toContain("javascript:");
@@ -87,11 +97,67 @@ describe("catalogue website", () => {
     expect(page("en/package/garden/index.html")).toContain(
       'href="../../../archive/garden-1.0.0.zip"',
     );
-    expect(g).toContain('href="../../style.css"');
-    expect(page("en/package/garden/index.html")).toContain('href="../../../style.css"');
+    expect(g).toMatch(/href="..\/..\/style.css\?v=[0-9a-f]{10}"/);
+    expect(page("en/package/garden/index.html")).toMatch(/href="..\/..\/..\/style.css\?v=/);
     expect(page("package/garden.herbs/index.html")).toContain(
-      '<a href="../garden/index.html">Garten</a>',
+      '<a href="../garden/index.html">garden</a>',
     );
+    expect(page("package/garden.herbs/index.html")).toMatch(
+      /<h3>Braucht<\/h3><div class="minis"><a class="mini" href="..\/..\/package\/garden\/index.html">/,
+    );
+  });
+
+  it("shows the tools and settings of the manifest, and an icon", () => {
+    const withTools = buildWebsite({
+      catalogue: catalogue(),
+      title: "Demo packages",
+      app: "Demo",
+      logo: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+      manualUrl: "https://example.org/{lang}/manual/",
+      manifests: {
+        garden: {
+          tools: [
+            {
+              name: "beds.list",
+              title: "List beds",
+              kind: "read",
+              de: { title: "Beete auflisten" },
+            },
+            { name: "water.start", title: "Water", kind: "write" },
+          ],
+          settings: [{ key: "url", name: "Address", type: "address", required: true }],
+          addresses: ["url"],
+          instances: "many",
+        },
+      },
+    });
+    const g = String(withTools.get("package/garden/index.html"));
+    expect(g).toContain("2 Werkzeuge");
+    expect(g).toContain("<strong>Beete auflisten</strong> <code>garden.beds.list</code>");
+    expect(g).toContain('<span class="kind write">ändert – fragt vorher</span>');
+    expect(g).toContain('<span class="required">Pflicht</span>');
+    expect(g).toContain('<a href="https://example.org/de/manual/">Handbuch</a>');
+    expect(String(withTools.get("en/package/garden/index.html"))).toContain(
+      '<a href="https://example.org/en/manual/">',
+    );
+    expect(g).toContain('<img src="../../logo.svg"');
+    expect(String(withTools.get("index.html"))).toContain("2 Werkzeuge");
+    expect(withTools.get("logo.svg")).toContain("<svg");
+    // An icon from site/icons, else the first letter.
+    const k = catalogue();
+    (k.packages[0] as { icon?: string }).icon = "house";
+    const tile = String(buildWebsite({ catalogue: k, title: "D", app: "D" }).get("index.html"));
+    expect(tile).toContain('<span class="icon svg" aria-hidden="true"><svg');
+    // The website's own list wins, so a registry can change icons without new package versions.
+    const listed = String(
+      buildWebsite({
+        catalogue: catalogue(),
+        title: "D",
+        app: "D",
+        icons: { garden: "tree-pine" },
+      }).get("package/garden/index.html"),
+    );
+    expect(listed).toContain('<span class="icon large svg" aria-hidden="true"><svg');
   });
 
   it("ships the browser files next to the package", () => {

@@ -1,6 +1,6 @@
 /**
  * A small, safe Markdown subset for README and CHANGELOG on the catalogue website: headings, paragraphs, lists,
- * code blocks, inline code, bold, italics and links. Everything else is shown as text; no HTML passes through.
+ * tables, code blocks, inline code, bold, italics and links. Everything else is shown as text; no HTML passes through.
  */
 export const escapeHtml = (s: string): string =>
   s
@@ -41,10 +41,34 @@ function inline(text: string): string {
   return parts.join("");
 }
 
-/** Markdown to HTML. `shift` lowers headings (a README's `#` becomes `<h2>` with shift 1). */
-export function markdown(md: string, shift = 1): string {
+/** Cells of a table row `| a | b |`; a `|` inside inline code stays in its cell. */
+function cells(line: string): string[] {
+  const row = line.trim().replace(/^\|/, "").replace(/\|$/, "");
   const out: string[] = [];
-  const lines = md.replace(/\r\n?/g, "\n").split("\n");
+  let cell = "";
+  let code = false;
+  for (const ch of row) {
+    if (ch === "`") code = !code;
+    if (ch === "|" && !code) {
+      out.push(cell.trim());
+      cell = "";
+    } else cell += ch;
+  }
+  out.push(cell.trim());
+  return out;
+}
+const isTableLine = (line: string) => /^\s*\|.*\|\s*$/.test(line);
+const isDivider = (line: string) =>
+  /^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*(:?-{3,}:?\s*)?\|?\s*$/.test(line);
+
+/**
+ * Markdown to HTML. `shift` lowers headings (a README's `#` becomes `<h2>` with shift 1). With `dropTitle` a first
+ * `# Title` line is left out, since the page shows the name already.
+ */
+export function markdown(md: string, shift = 1, dropTitle = false): string {
+  const out: string[] = [];
+  const text = md.replace(/\r\n?/g, "\n");
+  const lines = (dropTitle ? text.replace(/^\s*# [^\n]*\n/, "") : text).split("\n");
   let para: string[] = [];
   let list: { tag: "ul" | "ol"; items: string[] } | null = null;
   const flush = () => {
@@ -64,6 +88,19 @@ export function markdown(md: string, shift = 1): string {
       const code: string[] = [];
       while (++i < lines.length && !lines[i]!.startsWith("```")) code.push(lines[i]!);
       out.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+      continue;
+    }
+    if (isTableLine(line) && i + 1 < lines.length && isDivider(lines[i + 1]!)) {
+      flush();
+      const head = cells(line);
+      const rows: string[][] = [];
+      i++;
+      while (i + 1 < lines.length && isTableLine(lines[i + 1]!)) rows.push(cells(lines[++i]!));
+      out.push(
+        `<div class="table"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${head.map((_, n) => `<td>${inline(r[n] ?? "")}</td>`).join("")}</tr>`)
+          .join("")}</tbody></table></div>`,
+      );
       continue;
     }
     const h = /^(#{1,6})\s+(.*)$/.exec(line);
