@@ -19,7 +19,10 @@
  * - `POST /packages/run` `{ plan, origin?, rights?, publisher?, keepData? }`: runs a preview.
  * - `POST /packages/updates/search`, `PUT /packages/updates/daily` `{ daily }` (#56).
  * - `POST /packages/item/<id>/action` `{ action, data? }`, `DELETE /packages/item/<id>/data` (#58).
- * - `GET  /packages/instances`: the packages that allow several instances, with their instances (ADR 0004).
+ * - `POST /packages/item/<id>/check`, `POST /packages/item/<id>/instances/<i>/check`: tests the connection with
+ *   the saved settings (its first read tool without input), answers `ConnectionCheck`.
+ * - `GET  /packages/instances`: the packages that connect to something (several instances or settings), with their
+ *   instances and `many` (ADR 0004).
  * - `POST /packages/item/<id>/instances` `{ name }`: adds one; `PATCH|DELETE /packages/item/<id>/instances/<i>`
  *   `{ name }` renames or removes it; `GET|PUT /packages/item/<id>/instances/<i>/settings` and its
  *   `/certificate/<key>` work as those of the package.
@@ -82,7 +85,7 @@ export interface PackagesServerOptions {
   >;
   /** The runner of package code (#58); without it no code states and no actions. */
   readonly runner?: Pick<PackageRunner, "states" | "action"> &
-    Partial<Pick<PackageRunner, "usage" | "tryOut">>;
+    Partial<Pick<PackageRunner, "usage" | "tryOut" | "checkConnection">>;
   /** The store the runner keeps the packages' data in (#58), to show and clear it. */
   readonly store?: Store;
   /** Who acts, for the history and the log. */
@@ -279,6 +282,20 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
 
   async function route(request: Request, at: string, method: string): Promise<Response | null> {
     const by = () => options.actor(request);
+    // "Test connection": the first read tool of the package, with the saved settings; logged.
+    const check = async (id: string, instance?: string) => {
+      if (method !== "POST") return notAllowed("POST");
+      if (!runner?.checkConnection) return problem("no-runner", 404);
+      const actor = await by();
+      const result = await runner.checkConnection(id, instance);
+      logger.info("Package connection tested", {
+        package: id,
+        ...(instance ? { instance } : {}),
+        by: actor.name ?? actor.id,
+        ok: result.ok,
+      });
+      return json(result);
+    };
     if (at === path) {
       if (method !== "GET") return notAllowed("GET");
       return json(await overview());
@@ -342,18 +359,22 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (method !== "GET") return notAllowed("GET");
       if (!manager.instances) return problem("no-instances", 404);
       const out: InstancesAnswer["packages"][number][] = [];
-      for (const p of await manager.installed())
-        if (p.code?.instances === "many" || p.instances === "many")
+      for (const p of await manager.installed()) {
+        const many = p.code?.instances === "many" || p.instances === "many";
+        // One connection too: the package's settings say how to reach something.
+        if (many || (p.code?.settings ?? p.settings ?? []).length > 0)
           out.push({
             id: p.id,
             name: p.name,
             ...(p.de ? { de: p.de } : {}),
+            many,
             instances: await manager.instances(p.id),
           });
+      }
       return json({ packages: out } satisfies InstancesAnswer);
     }
     const inst =
-      /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(
+      /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/check|\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(
         rest,
       );
     if (inst) {
@@ -379,6 +400,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
         if (typeof b?.name !== "string") return problem("name");
         return json(await m.renameInstance(id, instance, b.name, await by()));
       }
+      if (tail === "/check") return check(id, instance);
       if (!m.settings || !m.saveSettings || !m.certificate || !m.pinCertificate)
         return problem("no-settings", 404);
       if (key) {
@@ -413,7 +435,9 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (typeof b?.fingerprint !== "string") return problem("fingerprint");
       return json(await manager.pinCertificate(id, key, b.fingerprint, await by()));
     }
-    const found = /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/settings)?$/u.exec(rest);
+    const found = /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/check|\/settings)?$/u.exec(
+      rest,
+    );
     if (found) {
       const id = decodeURIComponent(found[1] ?? "");
       if (!PACKAGE_ID.test(id)) return problem("id", 404);
@@ -422,6 +446,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
         if (method !== "GET") return notAllowed("GET");
         return json(await item(id));
       }
+      if (tail === "/check") return check(id);
       if (tail === "/usage") {
         if (method !== "GET") return notAllowed("GET");
         const asked = Number(new URL(request.url).searchParams.get("days") ?? 7);

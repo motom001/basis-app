@@ -1,6 +1,8 @@
 /**
- * Connections (ADR 0004): the instances of every package that allows several, in the three columns of the
- * Workbench. The middle column lists them by package with "+ Connection"; the right column shows one: its name,
+ * Connections (ADR 0004): the instances of every package that connects to something, in the three columns of the
+ * Workbench. A package that allows only one has its default instance here, the same settings as on its page, so
+ * every connection is in one place. The middle column lists them by package with "+ Connection", a search and a
+ * chip per package; the right column shows one: its name,
  * its settings (the package's form, the values of this instance, secrets sealed per instance), remove, and its
  * last calls. Packages stay where they are: they say how to find and treat a kind of device, a connection says
  * how to reach one device.
@@ -12,7 +14,7 @@
  * in, and after "Add connection" the values stand in the settings form as an unsaved draft, so the admin checks
  * the address before it is saved and confirmed.
  */
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import {
   Button,
   ButtonRow,
@@ -20,6 +22,7 @@ import {
   ListEntry,
   ListHead,
   Notice,
+  SearchField,
   SectionTitle,
   Tag,
 } from "@basis-app/ui";
@@ -28,6 +31,13 @@ import type { Texts } from "../texts/texts.js";
 import { PageHead } from "../web/PageHead.js";
 import { type Draft, PackageSettingsTab, type PackagesView } from "./PackagesPage.js";
 import type { InstancesAnswer, PackageItemAnswer, SettingValue } from "./packages.js";
+import {
+  NEW_CONNECTION,
+  connectionOf,
+  connectionEntry,
+  type ConnectionPreset,
+  connectionPresetQuery,
+} from "./connections.js";
 
 export const CONNECTIONS_AREA: AreaDefinition = {
   path: "connections",
@@ -35,66 +45,14 @@ export const CONNECTIONS_AREA: AreaDefinition = {
   middle: true,
 };
 
-/** The entry of a new connection in the middle column. */
-export const NEW_CONNECTION = "new";
-
-/** `<package>:<instance>` → its parts; null for anything else. */
-export function connectionOf(entry: string | undefined): { pkg: string; instance: string } | null {
-  const m = entry ? /^([^:]+):([a-z][a-z0-9_]{0,39})$/u.exec(entry) : null;
-  return m ? { pkg: m[1]!, instance: m[2]! } : null;
-}
-
-export const connectionEntry = (pkg: string, instance: string) => `${pkg}:${instance}`;
-
-/** What a finding fills in for a new connection (ADR 0002): package, name and values by setting key. */
-export interface ConnectionPreset {
-  package: string;
-  name?: string;
-  values?: Record<string, SettingValue>;
-}
-
-const PRESET_VALUES_MAX = 20;
-const isValue = (v: unknown): v is SettingValue =>
-  typeof v === "string" ||
-  typeof v === "boolean" ||
-  (typeof v === "number" && Number.isFinite(v)) ||
-  (Array.isArray(v) && v.every((x) => typeof x === "string"));
-
-/** `?package=…&name=…&values=<JSON>` → a preset; null without a package. Values that are no setting value drop out. */
-export function connectionPresetOf(search: string): ConnectionPreset | null {
-  const q = new URLSearchParams(search);
-  const pkg = q.get("package")?.trim();
-  if (!pkg || pkg.length > 100) return null;
-  const preset: ConnectionPreset = { package: pkg };
-  const name = q.get("name")?.trim();
-  if (name) preset.name = name.slice(0, 80);
-  const raw = q.get("values");
-  if (raw && raw.length <= 4000) {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        const values = Object.fromEntries(
-          Object.entries(parsed as Record<string, unknown>)
-            .filter((e): e is [string, SettingValue] => isValue(e[1]))
-            .slice(0, PRESET_VALUES_MAX),
-        );
-        if (Object.keys(values).length) preset.values = values;
-      }
-    } catch {
-      // Not JSON: no values, the rest of the preset still helps.
-    }
-  }
-  return preset;
-}
-
-/** The query of a preset, for a link to the entry `new`: `?package=…`. */
-export function connectionPresetQuery(preset: ConnectionPreset): string {
-  const q = new URLSearchParams({ package: preset.package });
-  if (preset.name) q.set("name", preset.name);
-  if (preset.values && Object.keys(preset.values).length)
-    q.set("values", JSON.stringify(preset.values));
-  return `?${q.toString()}`;
-}
+export {
+  NEW_CONNECTION,
+  connectionOf,
+  connectionEntry,
+  type ConnectionPreset,
+  connectionPresetOf,
+  connectionPresetQuery,
+} from "./connections.js";
 
 /** Values of a preset waiting for the connection just made, by entry; its page takes them as its draft once. */
 const waiting = new Map<string, Record<string, SettingValue>>();
@@ -120,8 +78,17 @@ export function useConnections(view: PackagesView, visible = true) {
 
 export type ConnectionsView = ReturnType<typeof useConnections>;
 
-const packageName = (p: InstancesAnswer["packages"][number], texts: Texts) =>
+type ConnectionsPackage = InstancesAnswer["packages"][number];
+
+const packageName = (p: ConnectionsPackage, texts: Texts) =>
   texts.language.startsWith("de") && p.de?.name ? p.de.name : p.name;
+
+/** Several connections allowed? Older servers list only packages that allow several and say nothing. */
+export const allowsMany = (p: ConnectionsPackage) => p.many !== false;
+
+/** The rights path of a connection: the package's own for a package with one, else `<package>.@<instance>`. */
+const pathOf = (p: ConnectionsPackage, instance: string) =>
+  allowsMany(p) ? `${p.id}.@${instance}` : p.id;
 
 export function ConnectionList({
   connections,
@@ -136,12 +103,37 @@ export function ConnectionList({
 }) {
   const t = texts.t;
   const { answer, failed } = connections;
+  const [query, setQuery] = useState("");
+  const [only, setOnly] = useState<string | null>(null);
+  const packages = answer?.packages ?? [];
+  const words = query.trim().toLowerCase();
+  // The search finds connection names, short names and package names; a chip keeps one package.
+  const shown = useMemo(
+    () =>
+      (answer?.packages ?? [])
+        .filter((p) => !only || p.id === only)
+        .map((p) => {
+          const own = [p.id, p.name, p.de?.name ?? ""].some((x) => x.toLowerCase().includes(words));
+          return {
+            p,
+            instances: p.instances.filter(
+              (i) =>
+                !words ||
+                own ||
+                i.name.toLowerCase().includes(words) ||
+                i.id.toLowerCase().includes(words),
+            ),
+          };
+        })
+        .filter((x) => x.instances.length > 0),
+    [answer, only, words],
+  );
   return (
     <div className="ba-pk-list">
       <ListHead
         title={t("workbench.connections.title")}
         action={
-          answer?.packages.length ? (
+          packages.some(allowsMany) ? (
             <a
               className="ba-button ba-button--create ba-button--small"
               href={hrefOf(NEW_CONNECTION)}
@@ -156,17 +148,57 @@ export function ConnectionList({
       {answer?.packages.length === 0 && (
         <p className="ba-pk__quiet">{t("workbench.connections.none")}</p>
       )}
-      {answer?.packages.map((p) => (
+      {packages.length > 0 && (
+        <div className="ba-pk-find">
+          <SearchField
+            label={t("workbench.connections.search")}
+            value={query}
+            onChange={setQuery}
+          />
+          {packages.length > 1 && (
+            <div
+              className="ba-pk-chips"
+              role="group"
+              aria-label={t("workbench.connections.filter")}
+            >
+              <button
+                type="button"
+                className="ba-pk-chip"
+                aria-pressed={only === null}
+                onClick={() => setOnly(null)}
+              >
+                {t("workbench.connections.filter.all")}
+              </button>
+              {packages.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="ba-pk-chip"
+                  aria-pressed={only === p.id}
+                  onClick={() => setOnly(only === p.id ? null : p.id)}
+                >
+                  {packageName(p, texts)}{" "}
+                  <span className="ba-pk-tabs__count">{p.instances.length}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {packages.length > 0 && shown.length === 0 && (
+        <p className="ba-pk__quiet">{t("workbench.connections.none-found")}</p>
+      )}
+      {shown.map(({ p, instances }) => (
         <section key={p.id} aria-label={packageName(p, texts)}>
           <SectionTitle>{packageName(p, texts)}</SectionTitle>
           <EntryList label={packageName(p, texts)}>
-            {p.instances.map((i) => {
+            {instances.map((i) => {
               const entry = connectionEntry(p.id, i.id);
               return (
                 <ListEntry
                   key={entry}
                   title={i.name}
-                  id={`@${i.id}`}
+                  {...(allowsMany(p) ? { id: `@${i.id}` } : {})}
                   current={entry === current}
                   href={hrefOf(entry)}
                 />
@@ -267,11 +299,19 @@ function NewConnection({
   const ids = useId();
   const packages = connections.answer?.packages ?? [];
   const [picked, setPkg] = useState(preset?.package ?? "");
-  // The list may arrive after the form: the first package until one is picked.
-  const pkg = picked || packages[0]?.id || "";
-  // A preset may name a package that is not installed or allows only one connection.
+  // The list may arrive after the form: the first package that allows several until one is picked.
+  const pkg = picked || (packages.find(allowsMany) ?? packages[0])?.id || "";
+  // A preset may name a package that is not installed.
   const missing =
     !!preset && !!connections.answer && !packages.some((p) => p.id === preset.package);
+  // A package with one connection has it already: open that one instead (with the preset's values).
+  const one = packages.find((p) => p.id === pkg && !allowsMany(p));
+  const openOne = () => {
+    if (!one?.instances[0]) return;
+    const entry = connectionEntry(one.id, one.instances[0].id);
+    if (preset?.values && one.id === preset.package) waiting.set(entry, preset.values);
+    go(hrefOf(entry));
+  };
   const [name, setName] = useState(preset?.name ?? "");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -303,7 +343,7 @@ function NewConnection({
           {t("workbench.connections.preset.missing", { package: preset.package })}
         </Notice>
       )}
-      {preset?.values && !missing && (
+      {preset?.values && !missing && !one && (
         <p className="ba-pk__quiet">{t("workbench.connections.preset.values")}</p>
       )}
       <form
@@ -326,29 +366,40 @@ function NewConnection({
             </option>
           ))}
         </select>
-        <label htmlFor={`${ids}-name`}>{t("workbench.connections.name")}</label>
-        <input
-          id={`${ids}-name`}
-          value={name}
-          maxLength={80}
-          required
-          aria-describedby={`${ids}-name-help`}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <p id={`${ids}-name-help`} className="ba-pk__quiet">
-          {t("workbench.connections.name.help")}
-        </p>
-        {problem && <Notice tone="bad">{problem}</Notice>}
-        <ButtonRow>
-          <Button
-            kind="primary"
-            type="submit"
-            busy={busy}
-            disabled={!pkg || missing || !name.trim()}
-          >
-            {t("workbench.connections.create")}
-          </Button>
-        </ButtonRow>
+        {one ? (
+          <Notice tone="info">
+            {t("workbench.connections.one", { package: packageName(one, texts) })}{" "}
+            <Button small onClick={openOne}>
+              {t("workbench.connections.open")}
+            </Button>
+          </Notice>
+        ) : (
+          <>
+            <label htmlFor={`${ids}-name`}>{t("workbench.connections.name")}</label>
+            <input
+              id={`${ids}-name`}
+              value={name}
+              maxLength={80}
+              required
+              aria-describedby={`${ids}-name-help`}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <p id={`${ids}-name-help`} className="ba-pk__quiet">
+              {t("workbench.connections.name.help")}
+            </p>
+            {problem && <Notice tone="bad">{problem}</Notice>}
+            <ButtonRow>
+              <Button
+                kind="primary"
+                type="submit"
+                busy={busy}
+                disabled={!pkg || missing || !name.trim()}
+              >
+                {t("workbench.connections.create")}
+              </Button>
+            </ButtonRow>
+          </>
+        )}
       </form>
     </div>
   );
@@ -411,14 +462,13 @@ function Connection({
     .filter((h) => h.kind === "call" && h.instance === instance.id)
     .slice(-20)
     .reverse();
+  const many = allowsMany(pkg);
   const single = pkg.instances.length === 1;
   return (
     <div className="ba-pk-page">
       <PageHead title={instance.name} texts={texts} narrow={narrow}>
-        <code>
-          {pkg.id}.@{instance.id}
-        </code>{" "}
-        · <a href={packageHref(pkg.id)}>{packageName(pkg, texts)}</a>
+        <code>{pathOf(pkg, instance.id)}</code> ·{" "}
+        <a href={packageHref(pkg.id)}>{packageName(pkg, texts)}</a>
       </PageHead>
       {problem && <Notice tone="bad">{problem}</Notice>}
 
@@ -441,7 +491,11 @@ function Connection({
             maxLength={80}
             onChange={(e) => setName(e.target.value)}
           />
-          <p className="ba-pk__quiet">{t("workbench.connections.id", { id: `@${instance.id}` })}</p>
+          {many && (
+            <p className="ba-pk__quiet">
+              {t("workbench.connections.id", { id: `@${instance.id}` })}
+            </p>
+          )}
           <ButtonRow>
             <Button
               type="submit"
@@ -458,7 +512,8 @@ function Connection({
         view={view}
         texts={texts}
         id={pkg.id}
-        instance={instance.id}
+        // One connection: the package's own settings, the same as on its page.
+        {...(many ? { instance: instance.id } : {})}
         draft={draft}
         setDraft={setDraft}
       />
@@ -484,13 +539,15 @@ function Connection({
           </EntryList>
         )}
         <p className="ba-pk__quiet">
-          {t("workbench.connections.rights", { path: `${pkg.id}.@${instance.id}` })}
+          {t("workbench.connections.rights", { path: pathOf(pkg, instance.id) })}
         </p>
       </section>
 
       <section className="ba-pk-card" aria-labelledby={`${ids}-remove`}>
         <SectionTitle id={`${ids}-remove`}>{t("workbench.connections.remove")}</SectionTitle>
-        {single ? (
+        {!many ? (
+          <p className="ba-pk__quiet">{t("workbench.connections.remove.one")}</p>
+        ) : single ? (
           <p className="ba-pk__quiet">{t("workbench.connections.remove.last")}</p>
         ) : asking ? (
           <Notice tone="warn">

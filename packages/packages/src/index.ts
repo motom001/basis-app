@@ -73,6 +73,7 @@ export {
 export { addressKind, addressAllowed, type AddressKind } from "./runner/addresses.js";
 export {
   PackageRunner,
+  type ConnectionCheck,
   HISTORY_LINES,
   HISTORY_DAYS,
   historyKey,

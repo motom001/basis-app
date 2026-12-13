@@ -53,6 +53,14 @@ Der Aufruf behält seine Form und bekommt ein Feld dazu: `{ "action": "tool", "t
 
 Ein Paket mit `"many"` nutzt die drei Spalten der Werkbank: links die Navigation, in der Mitte seine **Instanzen** (Name, Kürzel, Adresse, Zustand des letzten Aufrufs, **+ Instanz** auf der Zeile der Überschrift), rechts die gewählte Instanz: ihre Einstellungen (Name, dann das eigene Formular des Pakets), Test, Entfernen, das Werkzeug, wie der Assistent es sieht, ihre Zeilen der Rechte-Matrix und ihr Protokoll. Ohne gewählte Instanz zeigt die rechte Spalte das Paket mit allen Instanzen. Entfernen löscht nach einer Rückfrage Einstellungen und versiegelte Geheimnisse; Regeln, die sie nennen, bleiben und sind als „Instanz entfernt“ markiert.
 
+### 6a. Alle Verbindungen an einem Ort, und ein Test
+
+Nach dem ersten Bau ergänzt, auf Thomas' Wunsch:
+
+- **Verbindungen** zeigt jedes installierte Paket, das sich mit etwas verbindet: die, die mehrere erlauben, und die mit Einstellungen. Ein Paket, das nur eine erlaubt, zeigt dort seine Standard-Instanz, mit denselben Einstellungen wie auf seiner Seite; „+ Verbindung“ sagt bei ihm, dass es nur eine erlaubt, und öffnet diese. Die Liste hat eine Suche (Verbindung, Kürzel, Paket) und je Paket einen Chip, der nur dessen Verbindungen zeigt.
+- Das Register **Verbindungen** eines Pakets, das mehrere erlaubt, listet seine Verbindungen und bietet „+ Verbindung“ mit dem Paket vorausgefüllt, wenn die App sagt, wo die Verbindungen liegen (`connectionHref` von `PackagePage`).
+- **Verbindung testen** unter den gespeicherten Einstellungen, für ein Paket und für jede Verbindung: Das Paket ruft sein erstes Lesewerkzeug ohne Eingabe auf, mit den gespeicherten Einstellungen (`PackageRunner.checkConnection`, `POST …/check`). Lesewerkzeuge ändern nichts; der Aufruf wird wie jeder andere protokolliert. Ein Paket ohne solches Werkzeug sagt das.
+
 ### 7. Erkennung und Protokoll
 
 - Ein Fund der Erkennung (Thread „Plan package discovery and network tools“) nennt das Paket und Vorschlagswerte, gekeyt nach den Setting-Keys des Pakets. Funde erscheinen in der Übersicht, nicht in der Instanzliste; **Als neue Instanz anlegen** öffnet das Formular einer neuen Instanz ausgefüllt. Eine Adresse, die schon in einer Instanz steht, gilt als bekannt. Der Link ist der Eintrag `new` der Verbindungen mit `?package=…&name=…&values=<JSON>` (`connectionPresetQuery`); die Werte stehen als ungespeicherter Entwurf im Einstellungsformular, bis der Admin speichert.

@@ -734,10 +734,19 @@ export const DEMO_CONNECTIONS: InstancesAnswer = {
       id: "wallbox",
       name: "Demo wallbox",
       de: { name: "Demo-Wallbox", description: "Zustand und Ladevorgänge der Wallboxen." },
+      many: true,
       instances: [
         { id: "garage", name: "Garage", created: at(3), by: "demo-anna" },
         { id: "carport", name: "Carport", created: at(8), by: "demo-anna" },
       ],
+    },
+    {
+      // One connection only: its settings are those on the package page.
+      id: "weather",
+      name: "Weather forecast",
+      de: { name: "Wettervorhersage", description: "Die Vorhersage für den Ort des Hauses." },
+      many: false,
+      instances: [{ id: "default", name: "Wettervorhersage", created: at(1), by: "demo-anna" }],
     },
   ],
 };
@@ -885,6 +894,21 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
       }
       return answer(demoSettings);
     }
+    // "Test connection": the weather answers, the carport wallbox is switched off.
+    if (rest === "/item/weather/check" && method === "POST")
+      return answer({ ok: true, ms: 140, tool: "forecast" });
+    const check = /^\/item\/wallbox\/instances\/([a-z][a-z0-9_]*)\/check$/u.exec(rest);
+    if (check && method === "POST")
+      return answer(
+        check[1] === "carport"
+          ? {
+              ok: false,
+              ms: 3000,
+              tool: "status",
+              error: "http://192.0.2.22 did not answer within 3 s",
+            }
+          : { ok: true, ms: 95, tool: "status" },
+      );
     if (rest.startsWith("/item/weather")) return answer(DEMO_ITEM);
     // Several instances (ADR 0004): the demo wallbox.
     if (rest === "/instances") return answer(connections);
@@ -893,10 +917,13 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
       const [box] = connections.packages;
       const list = box!.instances;
       const set = (instances: typeof list) => {
-        connections = { packages: [{ ...box!, instances }] };
+        connections = {
+          packages: connections.packages.map((p) => (p.id === box!.id ? { ...p, instances } : p)),
+        };
       };
       const id = wb[1];
       const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      if (!id && method === "GET") return answer(list);
       if (!id && method === "POST") {
         const name = String(body.name ?? "").trim();
         if (!name)

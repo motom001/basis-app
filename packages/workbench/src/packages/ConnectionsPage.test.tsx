@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
 import { demoPackagesFetcher } from "./demo.js";
@@ -139,6 +139,106 @@ describe("connections", () => {
     expect(
       (screen.getByRole("button", { name: "Add connection" }) as HTMLButtonElement).disabled,
     ).toBe(true);
+  });
+
+  it("shows a package with one connection too, with the settings of its page", async () => {
+    const calls: string[] = [];
+    render(
+      <Area
+        texts={createTexts("de")}
+        entry="weather:default"
+        fetcher={demoPackagesFetcher(calls)}
+      />,
+    );
+    expect(await screen.findByRole("heading", { name: "Wettervorhersage", level: 1 })).toBeTruthy();
+    await screen.findByRole("button", { name: "Einstellungen speichern" });
+    expect(calls).toContain("GET /api/workbench/packages/item/weather/settings");
+    expect(calls.some((c) => c.includes("/item/weather/instances"))).toBe(false);
+    expect(screen.queryByText(/Kürzel @default/u)).toBeNull();
+    expect(screen.getByText(/genau eine Verbindung/u)).toBeTruthy();
+  });
+
+  it("tests a connection with its saved settings and names the error when it does not work", async () => {
+    const calls: string[] = [];
+    render(
+      <Area
+        texts={createTexts("de")}
+        entry="wallbox:carport"
+        fetcher={demoPackagesFetcher(calls)}
+      />,
+    );
+    const test = await screen.findByRole("button", { name: "Verbindung testen" });
+    await act(async () => {
+      fireEvent.click(test);
+    });
+    expect(calls).toContain("POST /api/workbench/packages/item/wallbox/instances/carport/check");
+    expect(
+      await screen.findByText(/Die Verbindung steht nicht: http:\/\/192\.0\.2\.22 did not answer/u),
+    ).toBeTruthy();
+    // A change in the form waits to be saved before it can be tested.
+    fireEvent.change(screen.getByDisplayValue("http://192.0.2.22"), {
+      target: { value: "http://192.0.2.23" },
+    });
+    expect(
+      (screen.getByRole("button", { name: "Verbindung testen" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it("tests the one connection of a package with the package's own settings", async () => {
+    const calls: string[] = [];
+    render(
+      <Area
+        texts={createTexts("en")}
+        entry="weather:default"
+        fetcher={demoPackagesFetcher(calls)}
+      />,
+    );
+    const test = await screen.findByRole("button", { name: "Test connection" });
+    await act(async () => {
+      fireEvent.click(test);
+    });
+    expect(calls).toContain("POST /api/workbench/packages/item/weather/check");
+    expect(await screen.findByText(/The connection works: .* 140 ms/u)).toBeTruthy();
+  });
+
+  it("finds connections by search and by the chip of a package", async () => {
+    render(<Area texts={createTexts("de")} fetcher={demoPackagesFetcher()} />);
+    expect(await screen.findByRole("link", { name: /Carport/u })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Wettervorhersage/u })).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Verbindungen durchsuchen" }), {
+      target: { value: "garage" },
+    });
+    expect(screen.getByRole("link", { name: /Garage/u })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Carport/u })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Wettervorhersage/u })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Verbindungen durchsuchen" }), {
+      target: { value: "" },
+    });
+    const chips = screen.getByRole("group", { name: "Verbindungen eines Pakets zeigen" });
+    fireEvent.click(within(chips).getByRole("button", { name: /Wettervorhersage/u }));
+    expect(screen.queryByRole("link", { name: /Carport/u })).toBeNull();
+    expect(screen.getByRole("link", { name: /Wettervorhersage/u })).toBeTruthy();
+    fireEvent.click(within(chips).getByRole("button", { name: "Alle" }));
+    expect(screen.getByRole("link", { name: /Carport/u })).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Verbindungen durchsuchen" }), {
+      target: { value: "nichts davon" },
+    });
+    expect(screen.getByText("Keine Verbindung passt zur Suche.")).toBeTruthy();
+  });
+
+  it("says that a package allows only one connection and opens that one", async () => {
+    render(
+      <Area
+        texts={createTexts("de")}
+        entry="new"
+        fetcher={demoPackagesFetcher()}
+        preset={{ package: "weather", name: "Wetter" }}
+      />,
+    );
+    expect(await screen.findByText(/„Wettervorhersage“ erlaubt nur eine Verbindung/u)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Verbindung anlegen" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Verbindung öffnen" }));
+    expect(await screen.findByRole("heading", { name: "Wettervorhersage", level: 1 })).toBeTruthy();
   });
 
   it("loads once with the browser's fetch, and does not load again after every render", async () => {

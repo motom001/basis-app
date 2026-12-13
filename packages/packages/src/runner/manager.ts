@@ -190,6 +190,14 @@ export interface PackageToolHandle {
   preview?(input: Record<string, unknown>): Promise<string>;
 }
 
+/** What `checkConnection` found: did the package reach its device, how long it took, with which tool. */
+export interface ConnectionCheck {
+  ok: boolean;
+  ms: number;
+  tool: string | null;
+  error?: string;
+}
+
 export class PackageRunner {
   private readonly packages = new Map<string, Loaded>();
   private running = 0;
@@ -498,6 +506,25 @@ export class PackageRunner {
     });
     if (!r.ok) throw new ToolFailed(`${id}.${tool}`, r.error ?? `rc ${r.rc}`);
     return r.result;
+  }
+
+  /**
+   * Tests the connection of a package, or of one of its instances (ADR 0004), with the settings as saved: calls
+   * its first read tool that needs no input. Read tools change nothing; the call goes into the history like any
+   * other, so it is logged. `tool` is null when the package has no such tool.
+   */
+  async checkConnection(id: string, instance?: string): Promise<ConnectionCheck> {
+    const l = this.packages.get(id);
+    const tool = l?.pkg.code.tools?.find((t) => t.kind === "read" && !t.input?.required?.length);
+    if (!l?.module || !tool) return { ok: false, ms: 0, tool: null, error: "no tool to test with" };
+    const started = Date.now();
+    try {
+      await this.callTool(id, tool.name, instance ? { instance } : {}, false);
+      return { ok: true, ms: Date.now() - started, tool: tool.name };
+    } catch (e) {
+      const error = e instanceof ToolFailed ? e.reason : String(e);
+      return { ok: false, ms: Date.now() - started, tool: tool.name, error };
+    }
   }
 
   /** Starts an action of a package. */

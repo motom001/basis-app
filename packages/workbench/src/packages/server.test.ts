@@ -14,6 +14,7 @@ import {
   DEMO_USAGE,
 } from "./demo.js";
 import { areasOfRoute } from "../server/routes.js";
+import type { InstancesAnswer } from "./packages.js";
 
 class PackageError extends Error {
   constructor(
@@ -125,6 +126,10 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
       action: async (id, action, d) => {
         log("action", id, action, d);
         return { ok: true, rc: 0, result: "done", ms: 3, memoryMB: 1, error: null };
+      },
+      checkConnection: async (id, instance) => {
+        log("checkConnection", id, instance ?? "");
+        return { ok: true, ms: 12, tool: "forecast" };
       },
     },
     store: {
@@ -336,8 +341,19 @@ describe("packages server", () => {
       },
     });
     const list = await read(await server.handle(at("/instances")));
-    expect(list.body).toEqual({
-      packages: [{ id: "wallbox", name: "Wallbox", de: wallbox.de, instances: [garage] }],
+    // Packages with settings have one connection, the same as on their page; packages without none.
+    const packages = (list.body as unknown as InstancesAnswer).packages;
+    expect(packages.map((p) => [p.id, p.many])).toEqual(
+      DEMO_INSTALLED.filter((p) => (p.code?.settings ?? p.settings ?? []).length)
+        .map((p) => [p.id, false])
+        .concat([["wallbox", true]]),
+    );
+    expect(packages.at(-1)).toEqual({
+      id: "wallbox",
+      name: "Wallbox",
+      de: wallbox.de,
+      many: true,
+      instances: [garage],
     });
     const added = await server.handle(
       at("/item/wallbox/instances", { method: "POST", body: JSON.stringify({ name: "Carport" }) }),
@@ -356,12 +372,14 @@ describe("packages server", () => {
         body: JSON.stringify({ values: { address: "http://192.0.2.21" } }),
       }),
     );
+    await server.handle(at("/item/wallbox/instances/garage/check", { method: "POST" }));
     await server.handle(at("/item/wallbox/instances/garage", { method: "DELETE" }));
     expect(calls.filter((c) => !c.startsWith("GET"))).toEqual([
       "addInstance wallbox Carport demo-anna",
       "renameInstance wallbox garage Nord",
       "settings wallbox garage",
       'saveSettings wallbox {"address":"http://192.0.2.21"} garage',
+      'checkConnection ["wallbox","garage"]',
       "removeInstance wallbox garage",
     ]);
     expect((await server.handle(at("/item/wallbox/instances/Bad")))?.status).not.toBe(200);
@@ -393,6 +411,14 @@ describe("packages server", () => {
     expect(
       (await server.handle(at("/item/weather/settings/certificate/Bad-Key")))?.status,
     ).toBeUndefined();
+  });
+
+  it("tests the connection of a package and of an instance with POST only", async () => {
+    const { server, calls } = setup();
+    const own = await read(await server.handle(at("/item/weather/check", { method: "POST" })));
+    expect(own.body).toEqual({ ok: true, ms: 12, tool: "forecast" });
+    expect(calls).toContain('checkConnection ["weather",""]');
+    expect((await server.handle(at("/item/weather/check")))?.status).toBe(405);
   });
 
   it("leaves out updates and the runner when the app gives none", async () => {
