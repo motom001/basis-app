@@ -1,7 +1,7 @@
 /**
  * Clickable mockup of ADR 0004: several instances of one package, in the three columns of the Workbench.
- * The middle column lists the instances of a made-up wallbox package with "+ Instance" and a find from
- * discovery; the right column shows one instance: its settings (fields of the package, values per instance),
+ * The middle column lists the instances of a made-up wallbox package with "+ Instance"; a find from
+ * discovery shows in the overview and opens the form of a new instance filled in (`found`). The right column shows one instance: its settings (fields of the package, values per instance),
  * the tool as the assistant sees it with the parameter `instance`, its rows in the rights matrix and its log.
  * Without a chosen instance the right column shows the package as a whole. Nothing is saved; addresses are
  * from the documentation range 192.0.2.0/24.
@@ -9,9 +9,9 @@
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   Button,
-  ColumnHead,
   EntryList,
   ListEntry,
+  ListHead,
   Notice,
   Section,
   Tag,
@@ -79,9 +79,8 @@ const TOOLS = [
 
 interface State {
   readonly instances: readonly Instance[];
-  readonly found: boolean;
 }
-let state: State = { instances: EXAMPLE, found: true };
+let state: State = { instances: EXAMPLE };
 const listeners = new Set<() => void>();
 const setState = (next: State) => {
   state = next;
@@ -132,19 +131,18 @@ export function InstanceList({
 }) {
   const german = texts.language.startsWith("de");
   const t = instanceTexts(german);
-  const { instances, found } = useInstances();
+  const { instances } = useInstances();
   return (
     <div className="showcase-list">
-      <ColumnHead
-        over={german ? "Demo-Wallbox" : "Demo wallbox"}
+      <ListHead
         title={t("instances")}
-        aside={String(instances.length)}
+        lead={german ? "Demo-Wallbox" : "Demo wallbox"}
+        action={
+          <a className="ba-button ba-button--create ba-button--small" href={hrefOf(NEW_INSTANCE)}>
+            {t("add")}
+          </a>
+        }
       />
-      <p className="showcase-actions">
-        <a className="ba-button ba-button--create ba-button--small" href={hrefOf(NEW_INSTANCE)}>
-          {t("add")}
-        </a>
-      </p>
       <EntryList label={t("instances")}>
         {instances.map((i) => (
           <ListEntry
@@ -162,18 +160,6 @@ export function InstanceList({
           />
         ))}
       </EntryList>
-      {found && (
-        <div className="showcase-instances__found">
-          <span>{t("found")}</span>
-          <strong>{FOUND.name}</strong>
-          <a
-            className="ba-button ba-button--secondary ba-button--small"
-            href={hrefOf(FOUND_INSTANCE)}
-          >
-            {t("found.add")}
-          </a>
-        </div>
-      )}
     </div>
   );
 }
@@ -206,7 +192,7 @@ export function InstancePage({
 }) {
   const german = texts.language.startsWith("de");
   const t = instanceTexts(german);
-  const { instances, found } = useInstances();
+  const { instances } = useInstances();
   const isNew = entry === NEW_INSTANCE || entry === FOUND_INSTANCE;
   const current = instances.find((x) => x.id === entry);
   const shown = current ? [current] : instances;
@@ -255,7 +241,7 @@ export function InstancePage({
           small
           kind="link"
           onClick={() => {
-            setState({ instances: EXAMPLE, found: true });
+            setState({ instances: EXAMPLE });
             go(hrefOf());
           }}
         >
@@ -270,8 +256,7 @@ export function InstancePage({
           entry={entry}
           isNew={isNew}
           current={current}
-          onSaved={(id, wasFound) => {
-            if (wasFound) setState({ ...state, found: false });
+          onSaved={(id) => {
             go(hrefOf(id));
           }}
           onRemoved={() => go(hrefOf())}
@@ -281,7 +266,6 @@ export function InstancePage({
           {t("package")} <strong>{german ? "Demo-Wallbox" : "Demo wallbox"}</strong>{" "}
           <span className="showcase-instances__muted">
             0.3.0 · {t("package.many")} · {t("instances.count", { count: instances.length })}
-            {found ? ` · ${t("found")} ${FOUND.name}` : ""}
           </span>{" "}
           <a href={packageHref}>{t("package.open")}</a>
         </p>
@@ -428,7 +412,7 @@ function Settings({
   readonly entry: string | undefined;
   readonly isNew: boolean;
   readonly current: Instance | undefined;
-  readonly onSaved: (id: string, wasFound: boolean) => void;
+  readonly onSaved: (id: string) => void;
   readonly onRemoved: () => void;
 }) {
   const german = texts.language.startsWith("de");
@@ -462,7 +446,7 @@ function Settings({
         ? [...state.instances, next]
         : state.instances.map((x) => (x.id === id ? next : x)),
     });
-    onSaved(id, entry === FOUND_INSTANCE);
+    onSaved(id);
   };
 
   const kw = draft.phases === "3" ? 11 : 3.7;

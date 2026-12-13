@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](0004-package-instances.de.md)
 
-- **Status:** proposed (mockup in the showcase, Workbench → Settings → Package instances (mockup))
+- **Status:** accepted (mockup in the showcase, Workbench → Settings → Package instances (mockup))
 - **Date:** 2026-12-13
 - **Issue:** #233
 - **Builds on:** #176 (package settings), #192 (MCP tools of a package), #193 (confirmed addresses), ADR 0003 (rights from rules)
@@ -51,11 +51,12 @@ The call keeps its shape and gains one field: `{ "action": "tool", "tool": "stat
 
 ### 6. Package page
 
-A package with `"many"` uses the three columns of the Workbench: navigation on the left, its **instances** in the middle (name, short name, address, state of the last call, **+ Instance**, finds from discovery), and on the right the chosen instance: its settings (name, then the package's own form), a test, remove, the tool as the assistant sees it, its rows of the rights matrix and its log. Without a chosen instance the right column shows the package with all instances. Removing an instance deletes its settings and sealed secrets after a confirmation; rules that name it stay and are marked "instance removed".
+A package with `"many"` uses the three columns of the Workbench: navigation on the left, its **instances** in the middle (name, short name, address, state of the last call, **+ Instance** on the line of the heading), and on the right the chosen instance: its settings (name, then the package's own form), a test, remove, the tool as the assistant sees it, its rows of the rights matrix and its log. Without a chosen instance the right column shows the package with all instances. Removing an instance deletes its settings and sealed secrets after a confirmation; rules that name it stay and are marked "instance removed".
 
 ### 7. Discovery and log
 
-- A find from discovery (thread "Plan package discovery and network tools") names the package and suggested values keyed by the package's setting keys. The package page turns it into **Add as new instance** with the form filled in. An address already used by an instance counts as known.
+- A find from discovery (thread "Plan package discovery and network tools") names the package and suggested values keyed by the package's setting keys. Finds show in the overview, not in the list of instances; **Add as new instance** opens the form of a new instance filled in. An address already used by an instance counts as known.
+- Packages and instances stay apart: the package says how to find a kind of device and how to deal with it, the instance says how to connect to one device.
 - Every call and every change is logged with package **and** instance (`wallbox.@garage.status`); the history of a package can be filtered by instance. Adding, renaming and removing an instance are entries in the package history.
 
 ### 8. Where the code lives

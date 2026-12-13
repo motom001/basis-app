@@ -2,7 +2,7 @@
 
 [English](0004-package-instances.md) · **Deutsch**
 
-- **Status:** vorgeschlagen (Mockup in der Vorführung, Werkbank → Einstellungen → Paket-Instanzen (Mockup))
+- **Status:** angenommen (Mockup in der Vorführung, Werkbank → Einstellungen → Paket-Instanzen (Mockup))
 - **Datum:** 2026-12-13
 - **Issue:** #233
 - **Baut auf:** #176 (Paket-Einstellungen), #192 (MCP-Werkzeuge eines Pakets), #193 (bestätigte Adressen), ADR 0003 (Rechte aus Regeln)
@@ -51,11 +51,12 @@ Der Aufruf behält seine Form und bekommt ein Feld dazu: `{ "action": "tool", "t
 
 ### 6. Paketseite
 
-Ein Paket mit `"many"` nutzt die drei Spalten der Werkbank: links die Navigation, in der Mitte seine **Instanzen** (Name, Kürzel, Adresse, Zustand des letzten Aufrufs, **+ Instanz**, Funde der Erkennung), rechts die gewählte Instanz: ihre Einstellungen (Name, dann das eigene Formular des Pakets), Test, Entfernen, das Werkzeug, wie der Assistent es sieht, ihre Zeilen der Rechte-Matrix und ihr Protokoll. Ohne gewählte Instanz zeigt die rechte Spalte das Paket mit allen Instanzen. Entfernen löscht nach einer Rückfrage Einstellungen und versiegelte Geheimnisse; Regeln, die sie nennen, bleiben und sind als „Instanz entfernt“ markiert.
+Ein Paket mit `"many"` nutzt die drei Spalten der Werkbank: links die Navigation, in der Mitte seine **Instanzen** (Name, Kürzel, Adresse, Zustand des letzten Aufrufs, **+ Instanz** auf der Zeile der Überschrift), rechts die gewählte Instanz: ihre Einstellungen (Name, dann das eigene Formular des Pakets), Test, Entfernen, das Werkzeug, wie der Assistent es sieht, ihre Zeilen der Rechte-Matrix und ihr Protokoll. Ohne gewählte Instanz zeigt die rechte Spalte das Paket mit allen Instanzen. Entfernen löscht nach einer Rückfrage Einstellungen und versiegelte Geheimnisse; Regeln, die sie nennen, bleiben und sind als „Instanz entfernt“ markiert.
 
 ### 7. Erkennung und Protokoll
 
-- Ein Fund der Erkennung (Thread „Plan package discovery and network tools“) nennt das Paket und Vorschlagswerte, gekeyt nach den Setting-Keys des Pakets. Die Paketseite macht daraus **Als neue Instanz anlegen** mit ausgefülltem Formular. Eine Adresse, die schon in einer Instanz steht, gilt als bekannt.
+- Ein Fund der Erkennung (Thread „Plan package discovery and network tools“) nennt das Paket und Vorschlagswerte, gekeyt nach den Setting-Keys des Pakets. Funde erscheinen in der Übersicht, nicht in der Instanzliste; **Als neue Instanz anlegen** öffnet das Formular einer neuen Instanz ausgefüllt. Eine Adresse, die schon in einer Instanz steht, gilt als bekannt.
+- Pakete und Instanzen bleiben getrennt: das Paket sagt, wie eine Geräteart gefunden und behandelt wird, die Instanz, wie man sich mit einem Gerät verbindet.
 - Jeder Aufruf und jede Änderung wird mit Paket **und** Instanz protokolliert (`wallbox.@garage.status`); der Verlauf eines Pakets lässt sich nach Instanz filtern. Anlegen, Umbenennen und Entfernen einer Instanz sind Einträge im Paketverlauf.
 
 ### 8. Wo der Code liegt
