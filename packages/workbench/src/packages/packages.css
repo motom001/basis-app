@@ -325,3 +325,56 @@
 .ba-pk-test-file label {
   font-weight: 600;
 }
+
+/* Settings tab (#176): one field under the other, label above. */
+.ba-pk-settings {
+  display: grid;
+  gap: 14px;
+  max-width: 34rem;
+}
+
+.ba-pk-settings__field {
+  display: grid;
+  gap: 4px;
+}
+
+.ba-pk-settings__field[data-type="yesno"] {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.ba-pk-settings__field[data-type="yesno"] input {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.ba-pk-settings__field[data-type="yesno"] small {
+  grid-column: 1 / -1;
+}
+
+.ba-pk-settings__label {
+  font-weight: 600;
+}
+
+.ba-pk-settings input:not([type="checkbox"]),
+.ba-pk-settings select,
+.ba-pk-settings textarea {
+  min-width: 0;
+  padding: 6px 9px;
+  font: inherit;
+  color: var(--ba-ink);
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-input-border);
+  border-radius: 6px;
+}
+
+.ba-pk-settings [aria-invalid="true"] {
+  border-color: var(--ba-bad);
+}
+
+.ba-pk-settings__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}

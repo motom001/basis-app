@@ -37,6 +37,8 @@ export interface AccountPagesOptions extends AccountPageServices {
   links?: PasswordLinks | undefined;
   /** Link `/_basis/brand.css`. */
   brand: boolean;
+  /** The path the pages are served under (#160), e.g. `/auth`; default none. */
+  base?: string;
 }
 
 export const ACCOUNT_PAGES = ["/account", "/account/second-factor", "/admin/accounts"];
@@ -82,12 +84,14 @@ export function accountPages(
   const t = (locale: Locale, key: TextKey, vars?: Record<string, string | number>) =>
     text(locale, key, vars);
   const show = (status: number, locale: Locale, title: string, body: Safe, wide = false) =>
-    page(status, layout(locale, title, site, body, { wide, brand: options.brand }));
+    page(status, layout(locale, title, site, body, { wide, brand: options.brand, base: b }));
   const day = (locale: Locale, at: number) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(at);
   const moment = (locale: Locale, at: number) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(at);
-  const fresh = (path: string) => redirect(`/signin/fresh?next=${encodeURIComponent(path)}`);
+  const b = options.base ?? "";
+  const fresh = (path: string) =>
+    redirect(`${b}/signin/fresh?next=${encodeURIComponent(b + path)}`);
 
   /** The fixed sentence for an error a page shows; null for errors that are not a person's to fix. */
   const problem = (locale: Locale, error: unknown): Safe | null => {
@@ -125,7 +129,7 @@ export function accountPages(
         ${message}
         <section aria-labelledby="profile" class="ba-card">
           <h2 id="profile">${a(locale, "account.profile")}</h2>
-          <form method="post" action="/account">
+          <form method="post" action="${b}/account">
             <input type="hidden" name="action" value="profile" />
             <label class="bas-field"
               >${a(locale, "account.name")}<input
@@ -149,7 +153,7 @@ export function accountPages(
           ${
             hasPassword
               ? html`<p class="bas-muted">${a(locale, "account.email.lead")}</p>
-                  <form method="post" action="/account">
+                  <form method="post" action="${b}/account">
                     <input type="hidden" name="action" value="email" />
                     <label class="bas-field"
                       >${a(locale, "account.email.new")}<input
@@ -176,7 +180,7 @@ export function accountPages(
           <h2 id="password">${a(locale, "account.password")}</h2>
           ${
             hasPassword
-              ? html`<form method="post" action="/account">
+              ? html`<form method="post" action="${b}/account">
                   <input type="hidden" name="action" value="password" />
                   <input
                     type="hidden"
@@ -224,7 +228,7 @@ export function accountPages(
             }
           </p>
           <p>
-            <a class="ba-button" href="/account/second-factor"
+            <a class="ba-button" href="${b}/account/second-factor"
               ><span class="ba-button__label"
                 >${a(locale, second.enabled ? "account.second.manage" : "account.second.setup")}</span
               ></a
@@ -253,7 +257,7 @@ export function accountPages(
                       ? html`<ul class="bas-tags">
                           <li class="bas-tag">${a(locale, "account.device.this")}</li>
                         </ul>`
-                      : html`<form method="post" action="/account">
+                      : html`<form method="post" action="${b}/account">
                           <input type="hidden" name="action" value="end-session" />
                           <input type="hidden" name="id" value="${d.id}" />
                           ${button(a(locale, "account.device.end"))}
@@ -264,7 +268,7 @@ export function accountPages(
           </ul>
           ${
             others > 0
-              ? html`<form method="post" action="/account">
+              ? html`<form method="post" action="${b}/account">
                   <input type="hidden" name="action" value="end-others" />
                   ${button(a(locale, "account.devices.end-others"), "danger")}
                 </form>`
@@ -277,7 +281,7 @@ export function accountPages(
                 <h2 id="apps">${a(locale, "account.apps")}</h2>
                 <p class="bas-muted">${a(locale, "account.apps.lead", { site })}</p>
                 <p>
-                  <a class="ba-button" href="/account/apps"
+                  <a class="ba-button" href="${b}/account/apps"
                     ><span class="ba-button__label">${a(locale, "account.apps.open")}</span></a
                   >
                 </p>
@@ -287,12 +291,12 @@ export function accountPages(
         <div class="ba-button-row">
           ${
             isAdmin(me.actor)
-              ? html`<a class="ba-button" href="/admin/accounts"
+              ? html`<a class="ba-button" href="${b}/admin/accounts"
                   ><span class="ba-button__label">${a(locale, "account.admin")}</span></a
                 >`
               : ""
           }
-          <form method="post" action="/signout">${button(t(locale, "signout.submit"))}</form>
+          <form method="post" action="${b}/signout">${button(t(locale, "signout.submit"))}</form>
         </div>`,
     );
   };
@@ -360,7 +364,7 @@ export function accountPages(
 
   const back = (locale: Locale) =>
     html`<p class="bas-noprint">
-      <a href="/account">${a(locale, "second.back")}</a>
+      <a href="${b}/account">${a(locale, "second.back")}</a>
     </p>`;
 
   const secondPage = async (locale: Locale, me: Me, message?: Safe, status = 200) => {
@@ -380,17 +384,17 @@ export function accountPages(
                     left: state.recoveryCodesLeft,
                   })}
                 </p>
-                <form method="post" action="/account/second-factor">
+                <form method="post" action="${b}/account/second-factor">
                   <input type="hidden" name="action" value="renew" />
                   <p class="bas-muted">${a(locale, "second.renew.lead")}</p>
                   ${button(a(locale, "second.renew"))}
                 </form>
-                <form method="post" action="/account/second-factor">
+                <form method="post" action="${b}/account/second-factor">
                   <input type="hidden" name="action" value="remove" />
                   ${button(a(locale, "second.remove"), "danger")}
                 </form>`
             : html`<p>${a(locale, "second.off")}</p>
-                <form method="post" action="/account/second-factor">
+                <form method="post" action="${b}/account/second-factor">
                   <input type="hidden" name="action" value="begin" />
                   ${button(a(locale, "second.begin"), "primary")}
                 </form>`
@@ -400,7 +404,7 @@ export function accountPages(
   };
 
   const codeForm = (locale: Locale) =>
-    html`<form method="post" action="/account/second-factor">
+    html`<form method="post" action="${b}/account/second-factor">
       <input type="hidden" name="action" value="confirm" />
       <label class="bas-field"
         >${a(locale, "second.code")}<input
@@ -427,7 +431,7 @@ export function accountPages(
         </ol>
         <p class="bas-muted bas-noprint">${a(locale, "second.codes.print")}</p>
         <p class="bas-noprint">
-          <a class="ba-button ba-button--primary" href="/account"
+          <a class="ba-button ba-button--primary" href="${b}/account"
             ><span class="ba-button__label">${a(locale, "second.codes.done")}</span></a
           >
         </p>`,
@@ -477,7 +481,7 @@ export function accountPages(
           title,
           html`<h1>${title}</h1>
             ${notice("bad", t(locale, "api.code"))} ${codeForm(locale)}
-            <form method="post" action="/account/second-factor">
+            <form method="post" action="${b}/account/second-factor">
               <input type="hidden" name="action" value="begin" />
               ${button(a(locale, "second.again"))}
             </form>`,
@@ -519,7 +523,7 @@ export function accountPages(
       })),
     );
     const act = (id: string, action: string, label: string, kind?: "danger", qr = false) =>
-      html`<form method="post" action="/admin/accounts">
+      html`<form method="post" action="${b}/admin/accounts">
         <input type="hidden" name="action" value="${action}" />
         <input type="hidden" name="id" value="${id}" />
         ${qr ? html`<input type="hidden" name="qr" value="1" />` : ""} ${button(label, kind)}
@@ -585,7 +589,7 @@ export function accountPages(
         </ul>
         <section aria-labelledby="create" class="ba-card">
           <h2 id="create">${a(locale, "admin.create")}</h2>
-          <form method="post" action="/admin/accounts">
+          <form method="post" action="${b}/admin/accounts">
             <input type="hidden" name="action" value="create" />
             <label class="bas-field"
               >${a(locale, "admin.name")}<input

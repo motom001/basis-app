@@ -107,8 +107,14 @@ Set up once by the maintainer:
 2. **Auto-merge.** basis-app → Settings → General → Pull Requests → "Allow auto-merge". Apply the ruleset
    first (`.github/rulesets/README.md`), otherwise auto-merge does not wait for the checks.
 3. **npm dist-tags.** On npmjs.com, in the trusted publisher of each package (`@basis-app/ui`,
-   `@basis-app/workbench`, `@basis-app/packages`), allow dist-tags, so that "Promote to latest" may move the
-   tag `latest`.
+   `@basis-app/workbench`, `@basis-app/packages`, `@basis-app/server`), allow dist-tags, so that "Promote to
+   latest" may move the tag `latest`.
+4. **A new package.** npm offers the trusted publisher only for a package that exists. The first release of a
+   new package (the nightly `next`, or Actions → Publish → Run workflow with channel `next`) therefore uses the
+   secret `NPM_TOKEN`. Then add the trusted publisher on npmjs.com (package → Settings → Trusted publishing:
+   GitHub Actions, owner `motom001`, repository `basis-app`, workflow `publish.yml`, dist-tags allowed) and
+   delete `NPM_TOKEN` again. A package at version `0.0.0` waits for its first release pull request before it
+   goes to `beta`.
 
 ## Dependabot
 

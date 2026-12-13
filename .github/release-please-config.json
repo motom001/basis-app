@@ -11,6 +11,9 @@
     "packages/packages": {
       "component": "packages"
     },
+    "packages/server": {
+      "component": "server"
+    },
     "packages/ui": {
       "component": "ui"
     },
