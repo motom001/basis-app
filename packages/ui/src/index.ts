@@ -11,6 +11,15 @@ export { Button, type ButtonKind, type ButtonProps } from "./parts/Button.js";
 export { Tag, type Tone } from "./parts/Tag.js";
 export { Count, type CountKind } from "./parts/Count.js";
 export { Disclosure } from "./parts/Disclosure.js";
+export {
+  Tabs,
+  TabPanel,
+  tabId,
+  tabPanelId,
+  tabForKey,
+  type TabChoice,
+  type TabsProps,
+} from "./parts/Tabs.js";
 export { Facts, type Fact } from "./parts/Facts.js";
 export { Notice } from "./parts/Notice.js";
 export { ListEntry, EntryList } from "./parts/ListEntry.js";

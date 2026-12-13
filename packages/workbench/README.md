@@ -446,6 +446,8 @@ useFirstVisit(discover, location.pathname);
 
 The pages of the package manager of `@basis-app/packages`: in the middle what is installed and, after "Fetch catalogue", what the catalogues offer, with search, categories and "for the start"; on the right one package (version, publisher checked or not, origin, contents, what its code may do, older versions, description and changes), its code at work (state, service account, calls, last lines, actions to start) and its stored data. Every step opens a preview first: contents per kind, rights of the code with the new ones marked, dependencies that come along, size; it runs only after the confirmations it asks for. "Search for new versions" and "Update all (n)" make one shared preview; one failure does not stop the others. Beside the list: upload a package or bundle file (for an app without internet), further catalogues with their keys, and the history. Nothing is fetched from a catalogue without a click; the daily search is off by default.
 
+An installed package always has the same tabs (#175, after Ablago): **Overview** (facts, links, what its code may do, the code at work with its actions, what comes with it), **Settings** (its settings, or a line that it has none, and its stored data) and **History** (the lines of its code with errors marked, and its installs, updates and removals). The open tab is in the address as `?tab=settings` or `?tab=history`. The tabs come from `Tabs` and `TabPanel` of `@basis-app/ui`.
+
 ```ts
 // server: every check stays in the package manager, this only routes
 import { createPackagesServer } from "@basis-app/workbench/server";
