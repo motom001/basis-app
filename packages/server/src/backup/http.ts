@@ -119,6 +119,17 @@ export function backupRoutes(options: BackupRoutesOptions) {
       }
       if (p === "restore" && method === "GET") return json(b.restorer.currentRun());
     }
+    if (parts.length === 2 && parts[0] === "upload" && method === "PUT") {
+      const length = Number(request.headers.get("content-length"));
+      if (!request.body) throw new BackupError(422, "error.uploadEmpty");
+      const entry = await b.receive(
+        parts[1] as string,
+        request.body as unknown as AsyncIterable<Uint8Array>,
+        Number.isFinite(length) && length > 0 ? length : null,
+        actor,
+      );
+      return json(entry, 201);
+    }
     if (parts.length === 2) {
       const [name, what] = parts as [string, string];
       if (what === "reason" && method === "PUT")

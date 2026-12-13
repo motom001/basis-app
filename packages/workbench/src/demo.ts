@@ -16,6 +16,7 @@ export {
 export { DEMO_ANCHORS, DEMO_APP_TOURS, DEMO_APP_TIPS, DEMO_PACKAGE } from "./discover/demo.js";
 export { DEMO_ERRORS } from "./errors/demo.js";
 export { DEMO_HEALTH } from "./health/demo.js";
+export { DEMO_BACKUP, DEMO_COMPARISON, demoBackupFetcher } from "./backup/demo.js";
 export { DEMO_LOG, DEMO_LOG_ANSWER, DEMO_LOG_NAMES } from "./log/demo.js";
 export {
   DEMO_CATALOGUE_URL,

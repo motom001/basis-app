@@ -196,6 +196,32 @@ export {
   type WorkerState,
   type SlowQuery,
 } from "./health/health.js";
+// backup page (#200, #204)
+export { BackupPage, type BackupPageProps } from "./backup/BackupPage.js";
+export {
+  backupNotices,
+  busy as backupBusy,
+  otherKey as backupOtherKey,
+  startOf as backupStart,
+  REASON_MAX as BACKUP_REASON_MAX,
+  type BackupAnswer,
+  type BackupCheck,
+  type BackupComparison,
+  type BackupEntry,
+  type BackupErrorAnswer,
+  type BackupKind,
+  type BackupMetadata,
+  type BackupPlan,
+  type BackupRun,
+  type BackupSourceSummary,
+  type BackupStatus,
+  type BackupStorage,
+  type BackupTest,
+  type RestoreRun as BackupRestoreRun,
+  type ServerMessage as BackupMessage,
+  type TestLight as BackupTestLight,
+  type TestPlan as BackupTestPlan,
+} from "./backup/backup.js";
 export { ServicesPage, type ServicesPageProps } from "./services/ServicesPage.js";
 export {
   figures,

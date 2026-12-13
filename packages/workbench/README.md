@@ -272,6 +272,22 @@ In the browser `<HealthPage texts={texts} />` with `@basis-app/workbench/health.
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | ![System health](../../docs/screenshots/workbench/health-de.png) | ![System health on the phone](../../docs/screenshots/workbench/health-phone-en.png) |
 
+## Backup (#200, #204)
+
+The page "Keep data safe → Backup" on the routes of `@basis-app/server`'s backup (`backupRoutes`, default `/api/backup`): back up now with "What for?", upload a downloaded backup, the list with download, check, restore and delete (several at once with one confirmation), the test restore with its traffic light, schedule and retention, storage and location. Restoring shows the versions then and now, asks for the key of the emergency sheet when the backup has another one, backs up the current state first and needs a confirmation.
+
+```tsx
+import { BackupPage, backupNotices } from "@basis-app/workbench";
+import "@basis-app/workbench/backup.css";
+
+<BackupPage texts={texts} emergencySheetHref="/workbench/encryption" />;
+// overview: backupNotices(status, storage) gives the notices (no key, failed, too old, test, space …)
+```
+
+| Desktop                                                   | Restore                                                            | Phone                                                                        |
+| --------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| ![Backup](../../docs/screenshots/workbench/backup-de.png) | ![Restore](../../docs/screenshots/workbench/backup-restore-de.png) | ![Backup on the phone](../../docs/screenshots/workbench/backup-phone-en.png) |
+
 ## External services (#66)
 
 Every outgoing call of the app and of packages is measured: service, package, purpose, account, time, duration until the first answer and in total, bytes out and in, result. Never contents, URLs or secrets. Single calls are kept 35 days, then monthly sums for 24 months, in memory or in SQLite (`sqliteCallStore(new DatabaseSync(path))`, own tables); Ablago passes its PostgreSQL store behind the same `CallStore`.

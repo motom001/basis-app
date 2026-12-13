@@ -28,6 +28,7 @@
     },
     "./workbench.css": "./src/web/workbench.css",
     "./health.css": "./src/health/health.css",
+    "./backup.css": "./src/backup/backup.css",
     "./services.css": "./src/services/services.css",
     "./versions.css": "./src/versions/versions.css",
     "./errors.css": "./src/errors/errors.css",

@@ -22,6 +22,8 @@ const en = {
     "A browser cannot measure CPU, memory, network or storage; these figures are made up. On a real server the Workbench reads them from the container's cgroup and /proc, one sample a minute, and shows what it cannot measure as such.",
   "showcase.sample.services":
     "There are no outside services behind the showcase; these calls are made up. On a real server every call to an outside service is counted here as it happens.",
+  "showcase.sample.backup":
+    "The backups are made-up answers; nothing is backed up, uploaded or restored. On a real server @basis-app/server writes encrypted backups into the backup folder, tests them every week and restores them on request.",
   "showcase.sample.packages":
     "Installed packages, catalogues and plans are made-up answers; nothing is downloaded or installed. On a real server the package manager fetches signed catalogues and runs packages in its WebAssembly runner.",
 
@@ -38,6 +40,8 @@ const en = {
   "workbench.area.versions.name": "Versions",
   "workbench.area.versions.when": "version, components and the check for newer versions",
   "workbench.area.versions.also": "Update|Components|Licences",
+  "workbench.area.backup.name": "Backup",
+  "workbench.area.backup.when": "back up now, download, upload and restore",
   "workbench.area.health.name": "System health",
   "workbench.area.health.when": "storage, load and the queues in the background",
   "workbench.area.services.name": "Connected services",
@@ -145,6 +149,8 @@ const de: Record<keyof typeof en, string> = {
     "Ein Browser kann CPU, Arbeitsspeicher, Netzwerk und Speicherplatz nicht messen; diese Werte sind ausgedacht. Auf einem echten Server liest die Werkbank sie aus cgroup und /proc des Containers, einmal pro Minute, und zeigt, was sich nicht messen lässt, auch so an.",
   "showcase.sample.services":
     "Hinter der Vorführung stehen keine Dienste draußen; diese Aufrufe sind ausgedacht. Auf einem echten Server wird hier jeder Aufruf an einen Dienst draußen gezählt, wenn er passiert.",
+  "showcase.sample.backup":
+    "Die Sicherungen sind ausgedachte Antworten; nichts wird gesichert, hochgeladen oder zurückgespielt. Auf einem echten Server schreibt @basis-app/server verschlüsselte Sicherungen in den Sicherungsordner, prüft sie jede Woche zur Probe und spielt sie auf Wunsch zurück.",
   "showcase.sample.packages":
     "Installierte Pakete, Kataloge und Pläne sind ausgedachte Antworten; nichts wird heruntergeladen oder installiert. Auf einem echten Server holt die Paketverwaltung signierte Kataloge und führt Pakete in ihrem WebAssembly-Läufer aus.",
 
@@ -162,6 +168,8 @@ const de: Record<keyof typeof en, string> = {
   "workbench.area.versions.name": "Versionen",
   "workbench.area.versions.when": "Version, Bestandteile und die Suche nach neueren Versionen",
   "workbench.area.versions.also": "Update|Bestandteile|Lizenzen",
+  "workbench.area.backup.name": "Sicherung",
+  "workbench.area.backup.when": "jetzt sichern, herunterladen, hochladen und zurückspielen",
   "workbench.area.health.name": "Systemzustand",
   "workbench.area.health.when": "Speicherplatz, Auslastung und die Warteschlangen im Hintergrund",
   "workbench.area.services.name": "Verbundene Dienste",

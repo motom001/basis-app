@@ -1,0 +1,195 @@
+/*
+ * Backup (BackupPage.tsx, #200), after Ablago's Sicherung. Load after @basis-app/ui/tokens.css,
+ * parts.css and @basis-app/workbench/workbench.css.
+ */
+.ba-backup {
+  padding-bottom: 32px;
+}
+
+.ba-backup section {
+  margin-top: 24px;
+}
+
+.ba-backup__quiet {
+  margin: 4px 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-backup__link {
+  color: var(--ba-accent);
+}
+
+.ba-backup__line {
+  display: block;
+}
+
+.ba-backup__progress progress {
+  width: 100%;
+  max-width: 480px;
+}
+
+.ba-backup__field {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.ba-backup__field input,
+.ba-backup__field select {
+  max-width: 420px;
+  padding: 6px 8px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.ba-backup__number input {
+  width: 6em;
+}
+
+.ba-backup__check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.ba-backup__file {
+  display: none;
+}
+
+.ba-backup__form {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin-top: 12px;
+}
+
+.ba-backup__inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ba-backup__inline legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.ba-backup__list {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  list-style: none;
+}
+
+.ba-backup__list > li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-top: 1px solid var(--ba-line);
+}
+
+.ba-backup__list > li:first-child {
+  border-top: 0;
+}
+
+.ba-backup__list > li.is-chosen {
+  background: var(--ba-sunken);
+}
+
+.ba-backup__entry .ba-backup__quiet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.ba-backup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.ba-backup__restore {
+  padding: 12px 16px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+}
+
+.ba-backup__versions {
+  margin: 8px 0;
+  border-collapse: collapse;
+}
+
+.ba-backup__versions caption {
+  padding-bottom: 4px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.ba-backup__versions th,
+.ba-backup__versions td {
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid var(--ba-line);
+  text-align: left;
+}
+
+.ba-backup__versions tr.is-different td {
+  color: var(--ba-warn-text, inherit);
+  font-weight: 600;
+}
+
+.ba-backup__steps {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.ba-backup__steps > li {
+  margin: 4px 0;
+}
+
+.ba-backup__key {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.ba-backup code {
+  font-family: var(--ba-mono);
+  font-size: 0.85rem;
+}
+
+@media (width <= 640px) {
+  .ba-backup__list > li {
+    grid-template-columns: auto 1fr;
+  }
+
+  .ba-backup__actions {
+    grid-column: 2;
+  }
+}
+
+.ba-backup__actions .ba-backup__link {
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ba-backup__actions .ba-backup__link:hover,
+.ba-backup__actions .ba-backup__link:focus-visible {
+  text-decoration: underline;
+}

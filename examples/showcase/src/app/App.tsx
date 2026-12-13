@@ -16,6 +16,7 @@ import {
 } from "@basis-app/ui";
 import {
   Assistant,
+  BackupPage,
   BrandMark,
   CustomisePage,
   DesignEditor,
@@ -70,6 +71,7 @@ import {
   type AreaList,
   type Discover,
 } from "@basis-app/workbench";
+import { demoBackupFetcher } from "@basis-app/workbench/demo";
 import { SHOWCASE_TEXTS } from "./texts.js";
 import { showcaseAsk, showcaseManual } from "./assistant.js";
 import { RoomList, RoomPage } from "./Rooms.js";
@@ -108,6 +110,7 @@ export function App({ areas, router, discover, reachability, status, version, re
   );
   const t = texts.t;
   const manual = useMemo(() => showcaseManual(language), [language]);
+  const backupFetcher = useMemo(() => demoBackupFetcher(), []);
   const ask = useMemo(() => showcaseAsk(language, manual), [language, manual]);
   const frame = useFrame(fetchFrame());
   const overview = useOverview(overviewApi());
@@ -298,6 +301,14 @@ export function App({ areas, router, discover, reachability, status, version, re
           page: (
             <Sample texts={texts} what="health">
               <HealthPage texts={texts} narrow={narrow} every={0} />
+            </Sample>
+          ),
+        };
+      case "backup":
+        return {
+          page: (
+            <Sample texts={texts} what="backup">
+              <BackupPage texts={texts} narrow={narrow} fetcher={backupFetcher} />
             </Sample>
           ),
         };

@@ -9,6 +9,7 @@ import { logEn } from "../log/texts.js";
 import { assistantEn } from "../assistant/texts.js";
 import { discoverEn } from "../discover/texts.js";
 import { timingEn } from "../timing/texts.js";
+import { backupEn } from "../backup/texts.js";
 
 /** The Workbench's texts in English. Every key exists in German too (`de.ts`); a test checks it. */
 export const en = {
@@ -320,4 +321,5 @@ export const en = {
   ...discoverEn,
   ...assistantEn,
   ...timingEn,
+  ...backupEn,
 } as const;
