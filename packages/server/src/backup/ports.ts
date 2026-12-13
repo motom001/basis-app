@@ -102,3 +102,49 @@ export interface OffsiteHook {
   /** Did the last copy succeed recently enough that only the newest backup may stay locally? */
   keepOnlyNewestPossible?(): Promise<boolean>;
 }
+
+/** How the key is handled after a restore with another key (#202). */
+export type RestoreKeyChoice = "adopt" | "reencrypt";
+
+/** What the key step of a restore did, and whether every encrypted value is readable afterwards (#202). */
+export interface RestoreKeyOutcome {
+  /** `kept`: the backup had the current key; `adopted`: its key is now the server key; `reencrypted`: every value was sealed anew with the current key. */
+  choice: "kept" | "adopted" | "reencrypted";
+  /** Fingerprint of the server key after the restore. */
+  fingerprint: string | null;
+  /** Does the check word fit the key in place? null = no word. */
+  checkWord: boolean | null;
+  /** Values sealed anew (re-encrypt). */
+  resealed: number;
+  /** Where the previous key file was moved (adopt with a key in place), or null. */
+  previousKeyFile: string | null;
+  /** Every registered value is readable with the key in place. */
+  readable: boolean;
+  /** Per kind of encrypted value: counts in both languages, unreadable ones named. */
+  kinds: Array<{
+    id: string;
+    label: LocalizedText;
+    count: number;
+    unreadable: number;
+    unencrypted: number;
+    failed: boolean;
+  }>;
+}
+
+/**
+ * The encryption part, as the restore needs it (#202): the `Encryption` class fits this port. The sealed check word
+ * goes into the manifest of every backup, so a key typed in from the emergency sheet is checked against it before
+ * anything is touched.
+ */
+export interface RestoreKeys {
+  /** The check word as stored (sealed with the current key); null = none yet. */
+  sealedCheckWord(): Promise<string | null>;
+  /** Does this sealed check word open with `key` and name a known word? */
+  checkWordFitsWith(key: Buffer, sealed: string): boolean;
+  /** After the sources are in place: keep, adopt or re-encrypt, then report what is readable. */
+  afterRestore(
+    key: Buffer,
+    choice: RestoreKeyChoice | "keep",
+    actor: string | null,
+  ): Promise<RestoreKeyOutcome>;
+}
