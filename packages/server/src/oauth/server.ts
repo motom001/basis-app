@@ -818,6 +818,13 @@ export class OAuthServer {
     return out;
   }
 
+  /** How many AI assistants are connected, of every person: for the count in the navigation. */
+  async connectionCount(): Promise<number> {
+    const now = this.clock();
+    return (await this.store.oauth.listGrants(undefined)).filter((g) => g.refreshUntil > now)
+      .length;
+  }
+
   /** Ends a connection; its tokens stop working at once. Own connections, or any for an admin. */
   async disconnect(actor: Actor, id: string): Promise<void> {
     const grant = await this.store.oauth.getGrant(id);

@@ -438,6 +438,7 @@ describe.each(stores)("%s store: OAuth for MCP", (_name, open) => {
     expect(mine[0]).toMatchObject({ app: "Claude", host: "claude.ai", accountId: bo.id });
     expect(await oauth.connections(as(ada))).toHaveLength(0);
     expect(await oauth.connections(as(ada), { all: true })).toHaveLength(1);
+    expect(await oauth.connectionCount()).toBe(1);
     await expect(oauth.connections(as(bo), { all: true })).rejects.toThrow();
     await expect(oauth.disconnect(as(bo), "unknown")).rejects.toThrow();
     await oauth.disconnect(as(bo), mine[0]!.id);
