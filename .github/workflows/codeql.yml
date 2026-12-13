@@ -1,0 +1,29 @@
+name: CodeQL
+
+# basis-app's own code scanning, through the same reusable workflow the apps call (codeql-scan.yml).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths-ignore: ["**/*.md", "docs/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md", "docs/**"]
+  schedule:
+    - cron: "37 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  codeql:
+    name: CodeQL
+    uses: ./.github/workflows/codeql-scan.yml
+    permissions:
+      actions: read
+      contents: read
+      security-events: write

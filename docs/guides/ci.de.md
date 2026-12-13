@@ -6,12 +6,13 @@ Die basis-app stellt wiederverwendbare Workflows bereit. Eine App ruft sie auf, 
 wird ein CI-Fix einmal in der basis-app gemacht und erreicht jede App. Die Regeln dahinter stehen in
 `AGENTS.de.md`, Abschnitt „CI“.
 
-| Workflow                                            | Was er tut                                                                                 | Pflichtprüfung                 |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------ |
-| `motom001/basis-app/.github/workflows/node-ci.yml`  | Erkennt, was sich geändert hat, führt schnelle und langsame Prüfungen aus, meldet ein Gate | `CI / Gate`                    |
-| `motom001/basis-app/.github/workflows/pr-title.yml` | Prüft den PR-Titel nach Conventional Commits                                               | `Title / Conventional Commits` |
-| `motom001/basis-app/.github/workflows/registry.yml` | Prüft, baut, signiert und veröffentlicht eine Paket-Registry (siehe Kommentare darin)      | keine                          |
-| `motom001/basis-app/.github/workflows/image.yml`    | Baut das Container-Image der App; auf main nach ghcr.io als `next`                         | keine                          |
+| Workflow                                               | Was er tut                                                                                                 | Pflichtprüfung                 |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `motom001/basis-app/.github/workflows/node-ci.yml`     | Erkennt, was sich geändert hat, führt schnelle und langsame Prüfungen aus, meldet ein Gate                 | `CI / Gate`                    |
+| `motom001/basis-app/.github/workflows/pr-title.yml`    | Prüft den PR-Titel nach Conventional Commits                                                               | `Title / Conventional Commits` |
+| `motom001/basis-app/.github/workflows/registry.yml`    | Prüft, baut, signiert und veröffentlicht eine Paket-Registry (siehe Kommentare darin)                      | keine                          |
+| `motom001/basis-app/.github/workflows/image.yml`       | Baut das Container-Image der App; auf main nach ghcr.io als `next`                                         | keine                          |
+| `motom001/basis-app/.github/workflows/codeql-scan.yml` | Code Scanning mit CodeQL (JavaScript/TypeScript und Workflows); Vorlage zum Aufrufen in seinen Kommentaren | keine                          |
 
 ## CI mit Gate
 
