@@ -3,6 +3,7 @@ import { Button, Notice, SectionTitle, TabPanel, Tabs, Tag } from "@basis-app/ui
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import { browserFetch } from "../web/fetch.js";
+import { countsChangedOnChange } from "../web/changed.js";
 
 /**
  * Workbench → AI assistants (#280): connect Claude or another AI assistant without a manual, and see and
@@ -114,6 +115,8 @@ export function AiAssistantsPage({
   const [said, setSaid] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
+  // Disconnecting one changes the count beside "AI assistants".
+  const [countChanged] = useState(countsChangedOnChange);
   const load = useCallback(async () => {
     try {
       const response = await fetcher(api, {
@@ -121,12 +124,14 @@ export function AiAssistantsPage({
         headers: { accept: "application/json" },
       });
       if (!response.ok) throw new Error(String(response.status));
-      setState((await response.json()) as AiAssistantsAnswer);
+      const next = (await response.json()) as AiAssistantsAnswer;
+      setState(next);
+      countChanged(next.assistants.length);
       setFailed(false);
     } catch {
       setFailed(true);
     }
-  }, [api, fetcher]);
+  }, [api, fetcher, countChanged]);
   useEffect(() => {
     void load();
   }, [load]);
