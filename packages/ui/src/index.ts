@@ -23,6 +23,7 @@ export {
 export { Facts, type Fact } from "./parts/Facts.js";
 export { Notice } from "./parts/Notice.js";
 export { SearchField } from "./parts/SearchField.js";
+export { Section, SectionJumps, useSections, type SectionsState } from "./parts/Sections.js";
 export { ListEntry, EntryList } from "./parts/ListEntry.js";
 export {
   SideNav,

@@ -10,6 +10,7 @@
  * - `GET  /packages/history`: installed, updated, removed, by whom (#55).
  * - `GET  /packages/item/<id>`: one package with its history, its code state and its stored data.
  * - `GET  /packages/item/<id>/usage?days=7`: how much its code ran (#177): 1, 7 or 30 days.
+ * - `GET|PUT /packages/item/<id>/settings`: its settings (#176), `{values}` to save; secrets only as "set".
  * - `POST /packages/item/<id>/test`: tries it on a sample file `{name, type, data (base64), settings}` (#178), read-only.
  * - `POST /packages/plan` `{ kind: "install", requests } | { kind: "remove", ids } |
  *   { kind: "updates", ids? }`, `POST /packages/plan/upload` (the file as body): the preview.
@@ -44,7 +45,8 @@ export interface PackagesServerOptions {
   readonly manager: Pick<
     PackageManager,
     "installed" | "history" | "planInstall" | "planUpload" | "planRemove" | "run"
-  >;
+  > &
+    Partial<Pick<PackageManager, "settings" | "saveSettings">>;
   readonly catalogues: Pick<
     Catalogues,
     "sources" | "addSource" | "confirmSourceKey" | "switchSource" | "removeSource" | "fetchAll"
@@ -303,7 +305,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (typeof b?.daily !== "boolean") return problem("daily");
       return json(await updates.setDaily(b.daily, await by()));
     }
-    const found = /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test)?$/u.exec(rest);
+    const found = /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/settings)?$/u.exec(rest);
     if (found) {
       const id = decodeURIComponent(found[1] ?? "");
       if (!PACKAGE_ID.test(id)) return problem("id", 404);
@@ -318,6 +320,18 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
         const days = USAGE_DAYS.includes(asked) ? asked : 7;
         const usage = runner?.usage?.(id, days) ?? null;
         return usage ? json(usage) : problem("no-runner", 404);
+      }
+      if (tail === "/settings") {
+        if (!manager.settings || !manager.saveSettings) return problem("no-settings", 404);
+        if (method === "GET") return json(await manager.settings(id));
+        if (method !== "PUT") return notAllowed("GET, PUT");
+        const b = await body(request);
+        const values =
+          b?.values && typeof b.values === "object" && !Array.isArray(b.values)
+            ? (b.values as Record<string, unknown>)
+            : null;
+        if (!values) return problem("values");
+        return json(await manager.saveSettings(id, values, await by()));
       }
       if (tail === "/test") {
         if (method !== "POST") return notAllowed("POST");

@@ -14,6 +14,8 @@
 export const SIGN_IN_HEADER = "X-Sign-In";
 
 export interface SignInFetchOptions {
+  /** The sign-in page when the server's pages are mounted under a path (#160), e.g. `/auth/signin`. */
+  signInPath?: string;
   /** The current address (path, query and hash); default `location`. */
   here?: () => string;
   /** Leaves the page; default `location.assign`. */
@@ -52,7 +54,8 @@ export function signInFetch(
   let leaving = false;
   return async (input, init) => {
     const response = await base(input, init);
-    const path = signInTarget(response);
+    const marked = signInTarget(response);
+    const path = marked && (options.signInPath ?? marked);
     if (path && !leaving) {
       const url = signInUrl(path, here());
       if (url) {

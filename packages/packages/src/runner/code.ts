@@ -5,6 +5,7 @@
  * Ablago's own events, interfaces and folder types (the app names its events and rights through `RunnerApp`).
  */
 import type { RunnerApp, Texts } from "../ports.js";
+import { readSettings, type SettingField } from "./settings.js";
 
 /** Largest size of all files under `code/` of a package. */
 export const CODE_MAX = 64 * 1048576;
@@ -26,6 +27,8 @@ export interface PackageCode {
   addresses: string[];
   /** The package may be tried on a sample file (#178): which event or action, which file types. */
   test?: PackageTest;
+  /** Its settings (#176), shown as a form in the Settings tab and given to every call as `settings`. */
+  settings?: SettingField[];
 }
 
 /** `code.test` (#178, Ablago's `code.ausprobieren`): what an admin may try on a sample file, without changes. */
@@ -158,10 +161,24 @@ export function readCode(
   const actions = x.actions === true;
   if (!events.length && !actions) problems.push({ key: "code.nothingToDo", values: {} });
   const test = x.test === undefined ? null : readTest(x.test, events, actions, problems);
+  const settings = x.settings === undefined ? null : readSettings(x.settings, problems);
+  if (settings)
+    for (const a of addresses)
+      if (!settings.some((f) => f.key === a && f.type === "address"))
+        problems.push({ key: "settings.addressMissing", values: { setting: a } });
   return {
     code: problems.length
       ? null
-      : { module, events, actions, rights, network, addresses, ...(test ? { test } : {}) },
+      : {
+          module,
+          events,
+          actions,
+          rights,
+          network,
+          addresses,
+          ...(test ? { test } : {}),
+          ...(settings?.length ? { settings } : {}),
+        },
     problems,
   };
 }

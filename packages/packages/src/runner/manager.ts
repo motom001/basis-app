@@ -22,6 +22,8 @@ export interface RunnablePackage {
   module: Uint8Array;
   /** Service addresses the admin confirmed, from the settings named in `code.addresses`. */
   confirmed?: string[];
+  /** Pinned certificates of confirmed HTTPS addresses: origin → SHA-256 fingerprint (#193). */
+  pinned?: Record<string, string>;
 }
 
 /** One line of a package's history: a call or a log line of its code. */
@@ -151,6 +153,7 @@ export class PackageRunner {
   readonly limits: Limits;
   private readonly parallel: number;
   private saving: Promise<void> = Promise.resolve();
+  private settingsOf: ((id: string) => Promise<Record<string, unknown>>) | null = null;
 
   constructor(private readonly o: RunnerOptions) {
     this.limits = { ...DEFAULT_LIMITS, ...o.limits };
@@ -185,6 +188,28 @@ export class PackageRunner {
       .catch((e: unknown) => {
         this.o.logger.warn("Package history not saved", { package: id, error: String(e) });
       });
+  }
+
+  /** Where the settings of a package come from (#176); the package manager sets it. */
+  useSettings(f: (id: string) => Promise<Record<string, unknown>>): void {
+    this.settingsOf = f;
+  }
+
+  /** Adds the package's settings to the JSON of a call; settings already there (a test) win over stored ones. */
+  private async withSettings(id: string, json: string): Promise<string> {
+    if (!this.settingsOf) return json;
+    try {
+      const x = JSON.parse(json) as Record<string, unknown>;
+      const given =
+        x.settings && typeof x.settings === "object" && !Array.isArray(x.settings)
+          ? (x.settings as Record<string, unknown>)
+          : {};
+      const saved = await this.settingsOf(id);
+      return JSON.stringify({ ...x, settings: { ...saved, ...given } });
+    } catch (e) {
+      this.o.logger.warn("Package settings not added", { package: id, error: String(e) });
+      return json;
+    }
   }
 
   /** Waits until the history is written (for tests and a clean stop). */
@@ -399,7 +424,11 @@ export class PackageRunner {
       accounts: this.o.accounts,
       store: this.o.store,
       logger: this.o.logger,
-      network: { manifest: l.pkg.code.network, confirmed: l.pkg.confirmed ?? [] },
+      network: {
+        manifest: l.pkg.code.network,
+        confirmed: l.pkg.confirmed ?? [],
+        ...(l.pkg.pinned ? { pinned: l.pkg.pinned } : {}),
+      },
       ...(input.files ? { files: input.files } : {}),
       callMs: this.limits.seconds * 1000,
       ...(input.test ? { readOnly: true } : {}),
@@ -409,7 +438,7 @@ export class PackageRunner {
       const r = await runInWorker({
         module: l.module,
         check: l.check,
-        input: { kind: input.kind, json: input.json },
+        input: { kind: input.kind, json: await this.withSettings(id, input.json) },
         limits: this.limits,
         host,
         log: (level, text) => {

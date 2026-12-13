@@ -1,0 +1,170 @@
+/* Users and system accounts (#174), after Ablago's users page. */
+.ba-users__quiet {
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+}
+
+.ba-users__block {
+  display: block;
+}
+
+.ba-users__line {
+  display: block;
+}
+
+.ba-users__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.ba-users__former {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.ba-users__check {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  margin: 4px 0;
+}
+
+.ba-users__check .ba-tag {
+  margin-left: 6px;
+}
+
+.ba-users__system {
+  margin: 0 0 12px;
+}
+
+.ba-users__system .ba-disclosure {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ba-users__system-body {
+  margin-top: 8px;
+}
+
+.ba-users__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+}
+
+.ba-users__facts > div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.ba-users__facts dt {
+  font-weight: 600;
+}
+
+.ba-users__facts dd {
+  margin: 0;
+  color: var(--ba-muted);
+}
+
+.ba-users__h {
+  margin: 16px 0 4px;
+  font-size: 0.95rem;
+}
+
+.ba-users__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 12px 16px;
+}
+
+.ba-users__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.ba-users__field small {
+  color: var(--ba-muted);
+  font-weight: 400;
+}
+
+.ba-users__field input,
+.ba-users__field select {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 6px 10px;
+  color: var(--ba-ink);
+  font: inherit;
+  font-weight: 400;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-input-border);
+  border-radius: 6px;
+}
+
+.ba-users__field input[readonly] {
+  border-style: dashed;
+}
+
+.ba-users__fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ba-users__tree {
+  margin: 4px 0 0 20px;
+}
+
+.ba-users__group {
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.ba-users__group legend {
+  padding: 0;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.ba-users__areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0 16px;
+  margin-left: 20px;
+}
+
+.ba-users__switch {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0 12px;
+}
+
+.ba-users__sessions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-users__sessions li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-users__link {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}

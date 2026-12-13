@@ -39,7 +39,7 @@ All pointers and lengths are `i32` into the imported memory. Requests that retur
 | `store_read(key_ptr, key_len)`                        | `speicher_lesen`     | length of the stored value, or -1                                           |
 | `store_write(key_ptr, key_len, value_ptr, value_len)` | `speicher_schreiben` | 0, or -1                                                                    |
 
-The JSON of `net` is `{"url": "...", "method": "GET", "headers": {...}}` (Ablago: `methode`, `kopf`). The JSON of `api` is `{"method": "GET", "path": "/...", "body": ..., "type": "..."}` (Ablago: `methode`, `pfad`, `typ`); the app decides which paths exist. `store_*` keep at most 1,000 keys of up to 200 characters, each value up to 1 MB.
+The JSON of `net` is `{"url": "...", "method": "GET", "headers": {...}}` (Ablago: `methode`, `kopf`). The JSON of `api` is `{"method": "GET", "path": "/...", "body": ..., "type": "..."}` (Ablago: `methode`, `pfad`, `typ`); the app decides which paths exist. A confirmed HTTPS service address in the home network often shows a self-signed certificate: the app pins its SHA-256 fingerprint (`RunnablePackage.pinned`, origin → fingerprint, shown first with `probeCertificate(url)`), and then only exactly that certificate is accepted there; a different one refuses the call with status -2 and names the new fingerprint. `store_*` keep at most 1,000 keys of up to 200 characters, each value up to 1 MB.
 
 Which events and actions there are is up to the app; the runner knows none of them.
 
@@ -79,3 +79,48 @@ The runner calls the event or action as usual, with `"test": true`, `"file": "<n
 ```
 
 `notes` are lines (with an optional page), `files` are files the package made, to view or download; both are thrown away afterwards. `basis-registry check` refuses an event that is not in `code.events`, an action without `code.actions: true`, both or neither, and file types that are not like `application/pdf` or `image/*` (1 to 20).
+
+## Settings
+
+A package describes its settings under `code.settings`; the app shows them as a form in the Settings tab, checks and stores them (secrets sealed with the app's key) and adds the values to every call as `"settings"` in the JSON:
+
+```yaml
+code:
+  module: code/main.wasm
+  events: [day.started]
+  addresses: [server]
+  settings:
+    - {
+        key: place,
+        name: Place,
+        de: { name: Ort },
+        type: text,
+        required: true,
+        example: Musterstadt,
+      }
+    - {
+        key: days,
+        name: Days ahead,
+        de: { name: Tage voraus },
+        type: number,
+        min: 1,
+        max: 7,
+        step: 1,
+        default: 3,
+      }
+    - {
+        key: unit,
+        name: Unit,
+        type: choice,
+        options: [{ value: c, label: "°C" }, { value: f, label: "°F" }],
+      }
+    - { key: api_key, name: Key of the service, type: secret }
+    - {
+        key: server,
+        name: Server in the home network,
+        type: address,
+        example: "http://192.0.2.10:8080",
+      }
+```
+
+Types: `text`, `multiline`, `number`, `yesno`, `date`, `choice`, `multichoice`, `secret`, `address`. Rules: `required`, `default` (not for secrets), `options`, `min`/`max`/`step`, `minLength`/`maxLength`, `pattern` with `message`, `example`, and `de.name`, `de.help`, `de.message`. At most 40 fields. A setting named in `code.addresses` must be of type `address`; its value counts as confirmed by the admin, so `net` may reach it, also in the home network. A secret is never shown again and never written to a log or the history.
