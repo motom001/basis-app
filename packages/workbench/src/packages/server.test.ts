@@ -7,6 +7,7 @@ import {
   DEMO_PLAN,
   DEMO_REMOVE_PLAN,
   DEMO_RESULT,
+  DEMO_SETTINGS,
   DEMO_SOURCES,
   DEMO_UPDATES,
   DEMO_USAGE,
@@ -39,6 +40,11 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
     manager: {
       installed: async () => [...DEMO_INSTALLED],
       history: async (id?: string) => DEMO_HISTORY.filter((h) => !id || h.id === id),
+      settings: async () => DEMO_SETTINGS,
+      saveSettings: async (id, values, by) => {
+        log("saveSettings", id, values, by.id);
+        return { ...DEMO_SETTINGS, values: values as typeof DEMO_SETTINGS.values };
+      },
       planInstall: async (requests, by) => {
         log("planInstall", requests, by.id);
         return DEMO_PLAN;
@@ -238,6 +244,17 @@ describe("packages server", () => {
     const cleared = await read(await server.handle(at("/item/weather/data", { method: "DELETE" })));
     expect(cleared.body.data).toEqual([]);
     expect((await read(await server.handle(at("/item/weather/usage?days=30")))).body.days).toBe(30);
+    expect((await read(await server.handle(at("/item/weather/settings")))).body.secretsSet).toEqual(
+      ["api_key"],
+    );
+    const put = await server.handle(
+      at("/item/weather/settings", {
+        method: "PUT",
+        body: JSON.stringify({ values: { days: 2 } }),
+      }),
+    );
+    expect(put?.status).toBe(200);
+    expect(calls.at(-1)).toBe('saveSettings ["weather",{"days":2},"demo-anna"]');
     expect((await read(await server.handle(at("/item/weather/usage?days=9")))).body.days).toBe(7);
   });
 
