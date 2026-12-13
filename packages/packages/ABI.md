@@ -39,7 +39,7 @@ All pointers and lengths are `i32` into the imported memory. Requests that retur
 | `store_read(key_ptr, key_len)`                        | `speicher_lesen`     | length of the stored value, or -1                                           |
 | `store_write(key_ptr, key_len, value_ptr, value_len)` | `speicher_schreiben` | 0, or -1                                                                    |
 
-The JSON of `net` is `{"url": "...", "method": "GET", "headers": {...}}` (Ablago: `methode`, `kopf`). The JSON of `api` is `{"method": "GET", "path": "/...", "body": ..., "type": "..."}` (Ablago: `methode`, `pfad`, `typ`); the app decides which paths exist. A confirmed HTTPS service address in the home network often shows a self-signed certificate: the app pins its SHA-256 fingerprint (`RunnablePackage.pinned`, origin → fingerprint, shown first with `probeCertificate(url)`), and then only exactly that certificate is accepted there; a different one refuses the call with status -2 and names the new fingerprint. `store_*` keep at most 1,000 keys of up to 200 characters, each value up to 1 MB.
+The JSON of `net` is `{"url": "...", "method": "GET", "headers": {...}}` (Ablago: `methode`, `kopf`). The JSON of `api` is `{"method": "GET", "path": "/...", "body": ..., "type": "..."}` (Ablago: `methode`, `pfad`, `typ`); the app decides which paths exist. A confirmed HTTPS service address in the home network often shows a self-signed certificate: the app pins its SHA-256 fingerprint (`RunnablePackage.pinned`, origin → fingerprint, shown first with `probeCertificate(url)`; in the Workbench the admin checks and trusts it in the package's Settings tab, `PackageManager.certificate` and `pinCertificate`; a changed address must be confirmed again), and then only exactly that certificate is accepted there; a different one refuses the call with status -2 and names the new fingerprint. `store_*` keep at most 1,000 keys of up to 200 characters, each value up to 1 MB.
 
 Which events and actions there are is up to the app; the runner knows none of them.
 
@@ -124,3 +124,37 @@ code:
 ```
 
 Types: `text`, `multiline`, `number`, `yesno`, `date`, `choice`, `multichoice`, `secret`, `address`. Rules: `required`, `default` (not for secrets), `options`, `min`/`max`/`step`, `minLength`/`maxLength`, `pattern` with `message`, `example`, and `de.name`, `de.help`, `de.message`. At most 40 fields. A setting named in `code.addresses` must be of type `address`; its value counts as confirmed by the admin, so `net` may reach it, also in the home network. A secret is never shown again and never written to a log or the history.
+
+## MCP tools (#192)
+
+A package lists tools for AI assistants under `code.tools` of its manifest:
+
+```yaml
+code:
+  module: code/main.wasm
+  addresses: [proxy]
+  tools:
+    - name: containers.list # inside the package; the app offers it as docker.containers.list
+      title: List containers
+      de: { title: Container auflisten }
+      description: Lists the containers with name, image and state.
+      kind: read # or write
+      input: { type: object, properties: { all: { type: boolean } } }
+```
+
+The app calls a tool as the action `tool`, so the module needs the export `action`:
+
+```json
+{
+  "action": "tool",
+  "tool": "containers.list",
+  "input": { "all": true },
+  "preview": false,
+  "settings": { "proxy": "http://socket-proxy:2375" }
+}
+```
+
+- `preview: true` comes only for a write tool, before the person confirmed. The module then describes what it would do and changes nothing; the host answers `api` with GET only and keeps `store_write` inside the call.
+- The answer, through `result`: plain text, or JSON `{ "text": "…", "data": { … } }`. A non-zero return code is a failed tool; its message goes to the package's history and the app's log, never to the assistant.
+- The input is checked against `input` before the call; a write tool must not name an input `confirmation` (the app adds it). Settings, secrets included, come only in `settings`, never in the input or the answer.
+- Names: lower case, digits and `_`, at most three parts joined by dots; the app puts the package id in front, so the groups are rows of the rights matrix. A new write tool in an update needs a new confirmation.

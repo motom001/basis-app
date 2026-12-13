@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createPackagesServer, type PackagesServerOptions } from "./server.js";
 import {
   DEMO_CATALOGUES,
+  DEMO_CERTIFICATE,
   DEMO_HISTORY,
   DEMO_INSTALLED,
   DEMO_PLAN,
@@ -44,6 +45,14 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
       saveSettings: async (id, values, by) => {
         log("saveSettings", id, values, by.id);
         return { ...DEMO_SETTINGS, values: values as typeof DEMO_SETTINGS.values };
+      },
+      certificate: async (id, key) => {
+        log("certificate", id, key);
+        return DEMO_CERTIFICATE;
+      },
+      pinCertificate: async (id, key, fingerprint, by) => {
+        log("pinCertificate", id, key, fingerprint, by.id);
+        return { ...DEMO_SETTINGS, pins: fingerprint ? { [key]: fingerprint } : {} };
       },
       planInstall: async (requests, by) => {
         log("planInstall", requests, by.id);
@@ -256,6 +265,34 @@ describe("packages server", () => {
     expect(put?.status).toBe(200);
     expect(calls.at(-1)).toBe('saveSettings ["weather",{"days":2},"demo-anna"]');
     expect((await read(await server.handle(at("/item/weather/usage?days=9")))).body.days).toBe(7);
+  });
+
+  it("shows and pins the certificate of a service address (#193)", async () => {
+    const { server, calls } = setup();
+    const path = "/item/weather/settings/certificate/station";
+    expect((await read(await server.handle(at(path)))).body.fingerprint).toBe(
+      DEMO_CERTIFICATE.fingerprint,
+    );
+    expect(calls.at(-1)).toBe('certificate ["weather","station"]');
+    const put = await read(
+      await server.handle(
+        at(path, {
+          method: "PUT",
+          body: JSON.stringify({ fingerprint: DEMO_CERTIFICATE.fingerprint }),
+        }),
+      ),
+    );
+    expect(put.body.pins).toEqual({ station: DEMO_CERTIFICATE.fingerprint });
+    expect(calls.at(-1)).toBe(
+      `pinCertificate ["weather","station","${DEMO_CERTIFICATE.fingerprint}","demo-anna"]`,
+    );
+    await server.handle(at(path, { method: "DELETE" }));
+    expect(calls.at(-1)).toBe('pinCertificate ["weather","station",null,"demo-anna"]');
+    expect((await server.handle(at(path, { method: "PUT", body: "{}" })))?.status).toBe(422);
+    expect((await server.handle(at(path, { method: "POST", body: "{}" })))?.status).toBe(405);
+    expect(
+      (await server.handle(at("/item/weather/settings/certificate/Bad-Key")))?.status,
+    ).toBeUndefined();
   });
 
   it("leaves out updates and the runner when the app gives none", async () => {

@@ -3,7 +3,17 @@
  * Backups: all sources at the same point in time, encrypted with a key derived from the app's key, next to it the
  * metadata as readable JSON. Schedule, retention, storage space, notices on problems and the test restore.
  */
-import { readFile, mkdir, readdir, rename, rm, stat, statfs, writeFile } from "node:fs/promises";
+import {
+  open,
+  readFile,
+  mkdir,
+  readdir,
+  rename,
+  rm,
+  stat,
+  statfs,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import {
   deriveKey,
@@ -435,6 +445,62 @@ export class Backups {
     const sha256 =
       typeof m?.sha256 === "string" && /^[0-9a-f]{64}$/.test(m.sha256) ? m.sha256 : null;
     return { name, path: p, filename: `${name}${EXTENSION}`, size: s.size, sha256 };
+  }
+
+  /**
+   * Take a backup file that was downloaded earlier back into the folder (#204), e.g. on a new machine. Only the
+   * archive: versions and counts come from its manifest once the key fits (`compare`). Never overwrites; the file
+   * is written next to the others under a hidden name and only appears when it is complete and its header is a
+   * backup of this format. `size` is the announced length (Content-Length), checked against the free space.
+   */
+  async receive(
+    fileName: string,
+    data: AsyncIterable<Uint8Array>,
+    size: number | null,
+    actor: Actor | null,
+  ): Promise<ListEntry> {
+    if (!fileName.endsWith(EXTENSION)) throw new BackupError(422, "error.uploadName");
+    const name = fileName.slice(0, -EXTENSION.length);
+    let target: string;
+    try {
+      target = this.path(name);
+    } catch {
+      throw new BackupError(422, "error.uploadName");
+    }
+    if (await stat(target).catch(() => null)) throw new BackupError(409, "error.exists");
+    const f = await this.freeBytes();
+    const minimum = (await this.plan()).minimumFreeGB * GB;
+    if (f && size !== null && f.free - size < minimum)
+      throw new BackupError(507, "error.uploadSpace", {
+        free: (f.free / GB).toFixed(1),
+        size: (size / GB).toFixed(1),
+        minimum: (minimum / GB).toFixed(0),
+      });
+    const part = join(this.folder, `.${name}${EXTENSION}.upload`);
+    let written = 0;
+    try {
+      const out = await open(part, "wx");
+      try {
+        for await (const chunk of data) {
+          await out.write(chunk);
+          written += chunk.byteLength;
+        }
+      } finally {
+        await out.close();
+      }
+      if (written === 0) throw new BackupError(422, "error.uploadEmpty");
+      await readHeader(part);
+      if (await stat(target).catch(() => null)) throw new BackupError(409, "error.exists");
+      await rename(part, target);
+    } catch (e) {
+      await rm(part, { force: true }).catch(() => {});
+      if ((e as NodeJS.ErrnoException).code === "EEXIST") throw new BackupError(409, "error.busy");
+      throw e;
+    }
+    this.record("backup.uploaded", actor, { name, bytes: written });
+    const entry = (await this.list()).find((x) => x.name === name);
+    if (!entry) throw new BackupError(404, "error.notFound");
+    return entry;
   }
 
   /** The metadata file unchanged, for download. */
@@ -931,7 +997,10 @@ export class Backups {
       return;
     }
     for (const n of names)
-      if (n.startsWith(".") && (n.endsWith(".part") || n.startsWith(".restore-") || n === ".tmp"))
+      if (
+        n.startsWith(".") &&
+        (n.endsWith(".part") || n.endsWith(".upload") || n.startsWith(".restore-") || n === ".tmp")
+      )
         await rm(join(this.folder, n), { recursive: true, force: true });
     await this.restorer.removeLeftovers();
   }

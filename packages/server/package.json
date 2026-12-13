@@ -19,6 +19,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./backup": {
+      "types": "./dist/backup/index.d.ts",
+      "import": "./dist/backup/index.js"
     }
   },
   "scripts": {
@@ -30,6 +34,7 @@
   },
   "dependencies": {
     "@basis-app/ui": "^0.6.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@simplewebauthn/server": "^14.2.0",
     "uqr": "^0.1.3"
   }

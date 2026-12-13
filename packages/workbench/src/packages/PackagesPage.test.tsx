@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
-import { demoPackagesFetcher } from "./demo.js";
+import { DEMO_CERTIFICATE, demoPackagesFetcher } from "./demo.js";
 import { PACKAGE_PAGES } from "./packages.js";
 import { PackageList, PackagePage, usePackages } from "./PackagesPage.js";
 
@@ -209,6 +209,38 @@ describe("package pages", () => {
     render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher()} />);
     expect(await screen.findByRole("tab", { name: "Overview" })).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Test" })).toBeNull();
+  });
+
+  it("checks and trusts the certificate of a service address in the settings (#193)", async () => {
+    const calls: string[] = [];
+    render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher(calls)} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    expect(
+      await screen.findByText(
+        "No certificate confirmed: only certificates of known authorities count.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Check certificate" }));
+    expect(await screen.findByText(DEMO_CERTIFICATE.fingerprint)).toBeTruthy();
+    expect(screen.getByText("self-signed, not confirmed by a known authority")).toBeTruthy();
+    expect(screen.getByText("Compare the fingerprint with the one the device shows.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Trust this certificate" }));
+    expect(await screen.findByText("This is the confirmed certificate.")).toBeTruthy();
+    expect(screen.getByText("Only the confirmed certificate is trusted here.")).toBeTruthy();
+    expect(calls.some((c) => c.startsWith("PUT") && c.endsWith("/certificate/station"))).toBe(true);
+    // A changed address must be saved before its certificate can be checked.
+    fireEvent.change(screen.getByLabelText("Weather station at home"), {
+      target: { value: "https://other.example" },
+    });
+    expect(screen.getByText("Save the address first, then check its certificate.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Check certificate" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop trusting it" }));
+    expect(
+      await screen.findByText(
+        "No certificate confirmed: only certificates of known authorities count.",
+      ),
+    ).toBeTruthy();
   });
 
   it("says so when a package has no settings", async () => {

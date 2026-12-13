@@ -108,6 +108,21 @@ describe("Overview", () => {
     });
   });
 
+  it("shows a card's value as a text in the person's language, with its tone", async () => {
+    const card = {
+      id: "backup.test",
+      area: "backup",
+      title: { key: "workbench.backup.card.title" },
+      value: "",
+      valueText: { key: "workbench.backup.light.green" },
+      tone: "good" as const,
+    };
+    render(<Page api={fakeApi({ cards: [card] })} />);
+    const value = await screen.findByText("fine");
+    expect(value.dataset.tone).toBe("good");
+    expect(screen.getByText("Test restore")).toBeTruthy();
+  });
+
   it("accepts with a reason, folds it below, and can undo", async () => {
     const api = fakeApi();
     render(<Page api={api} />);

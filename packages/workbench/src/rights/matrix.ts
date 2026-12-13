@@ -1,0 +1,127 @@
+/**
+ * The rights matrix in the browser (#198): the answer of `GET /api/rights` of `@basis-app/server` (#197), and the
+ * same inheritance as the server, so that a changed cell shows at once what holds below it.
+ */
+export type Level = "none" | "read" | "confirm" | "write";
+export const LEVELS: readonly Level[] = ["none", "read", "confirm", "write"];
+
+export interface MatrixRow {
+  name: string;
+  parent: string | null;
+  depth: number;
+  kind: "group" | "tool";
+  title: { en: string; de: string };
+  toolKind?: "read" | "write";
+  default?: Level;
+}
+
+export interface MatrixColumn {
+  key: string;
+  kind: "role" | "person" | "connection" | "connection-default";
+  title: string;
+  host?: string;
+  account?: { id: string; name: string };
+  role?: string;
+  scopes?: string[];
+  createdAt?: number;
+  lastUsedAt?: number | null;
+}
+
+export interface MatrixCell {
+  set: Level | null;
+  effective: Level | null;
+}
+
+export interface RightsAnswer {
+  levels: readonly Level[];
+  connectionDefault: Level;
+  rows: MatrixRow[];
+  columns: MatrixColumn[];
+  cells: Record<string, Record<string, MatrixCell>>;
+}
+
+/** Changes not saved yet: column key → row → level (null = inherit). */
+export type Changes = Record<string, Record<string, Level | null>>;
+
+/** The row itself, then each group above it, deepest first. */
+export function rowPath(name: string): string[] {
+  const parts = name.split(".");
+  return parts.map((_, i) => parts.slice(0, parts.length - i).join("."));
+}
+
+/** The level set right in this cell, with the changes. */
+export function setLevel(answer: RightsAnswer, changes: Changes, column: string, row: string) {
+  const changed = changes[column];
+  if (changed && row in changed) return changed[row] ?? null;
+  return answer.cells[column]?.[row]?.set ?? null;
+}
+
+function lookUp(answer: RightsAnswer, changes: Changes, column: string, row: string) {
+  for (const r of rowPath(row)) {
+    const level = setLevel(answer, changes, column, r);
+    if (level) return level;
+  }
+  return null;
+}
+
+/** The level that holds in a cell: set here, inherited from a group, or from the column's fallback. */
+export function effectiveLevel(
+  answer: RightsAnswer,
+  changes: Changes,
+  column: MatrixColumn,
+  row: MatrixRow,
+): Level | null {
+  const own = lookUp(answer, changes, column.key, row.name);
+  if (own) return own;
+  switch (column.kind) {
+    case "connection":
+      return lookUp(answer, changes, "connection-default", row.name) ?? answer.connectionDefault;
+    case "connection-default":
+      return answer.connectionDefault;
+    case "role":
+      return row.default ?? null;
+    case "person":
+      return (
+        (column.role ? lookUp(answer, changes, `role:${column.role}`, row.name) : null) ??
+        row.default ??
+        null
+      );
+  }
+}
+
+/** The changes as the server takes them; a change back to the saved level is left out. */
+export function changeList(answer: RightsAnswer, changes: Changes) {
+  const out: { column: string; row: string; level: Level | null }[] = [];
+  for (const [column, rows] of Object.entries(changes))
+    for (const [row, level] of Object.entries(rows))
+      if ((answer.cells[column]?.[row]?.set ?? null) !== level) out.push({ column, row, level });
+  return out;
+}
+
+/**
+ * Rows to show: those whose parents are all open, and with a search only the matches with their groups (all
+ * open then).
+ */
+export function visibleRows(
+  rows: readonly MatrixRow[],
+  open: ReadonlySet<string>,
+  search: string,
+  language: string,
+): MatrixRow[] {
+  const q = search.trim().toLowerCase();
+  if (q) {
+    const de = language.startsWith("de");
+    const hit = new Set<string>();
+    for (const r of rows) {
+      const title = (de ? r.title.de : r.title.en).toLowerCase();
+      if (title.includes(q) || r.name.toLowerCase().includes(q))
+        for (const p of rowPath(r.name)) hit.add(p);
+    }
+    return rows.filter((r) => hit.has(r.name));
+  }
+  return rows.filter((r) =>
+    rowPath(r.name)
+      .slice(1)
+      .every((p) => open.has(p)),
+  );
+}

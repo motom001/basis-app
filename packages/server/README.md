@@ -25,6 +25,14 @@ twice ends the connection. Wire `accounts.onAccessEnded((id) => oauth.endAccount
 deleted accounts lose their connections. At the MCP endpoint, `oauth.authenticate(bearerOf(req))` gives the
 account, the scopes in force and an actor for the log; without it answer `unauthorized(oauth)`.
 
+## MCP tools
+
+`McpTools` holds the app's tools (name, titles in English and German, kind, JSON Schema of the input, `run`,
+and `preview` for write tools) and registers them in `Rights`; tools come and go while the server runs.
+`mcpRoutes({ oauth, rights, confirmations, log, tools, server })` serves them over MCP Streamable HTTP: only
+the tools the person and the connection may use are listed, input is checked, write tools go through
+`Confirmations`, and every call is logged (#191, guide section 5).
+
 ## Single sign-on (one app as provider)
 
 `IdentityProvider` lets one installation sign people in to the other apps of the home (#32): with

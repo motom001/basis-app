@@ -1,0 +1,243 @@
+/*
+ * Backup page (BackupPage.tsx, #200), after Ablago's Sicherung. Load after
+ * @basis-app/ui/tokens.css, parts.css and @basis-app/workbench/workbench.css.
+ */
+.ba-backup {
+  padding-bottom: 32px;
+}
+
+.ba-backup section {
+  margin-top: 28px;
+}
+
+.ba-backup h3 {
+  margin: 8px 0 4px;
+  font-size: 1rem;
+}
+
+.ba-backup__quiet {
+  margin: 4px 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-backup__bad {
+  color: var(--ba-bad);
+}
+
+.ba-backup__good {
+  color: var(--ba-good);
+}
+
+.ba-backup__warn {
+  color: var(--ba-warn);
+}
+
+.ba-backup__notices {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.ba-backup__state {
+  margin: 4px 0 10px;
+  font-size: 0.9rem;
+}
+
+.ba-backup__form {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.ba-backup__form > * {
+  max-width: 100%;
+}
+
+.ba-backup__field {
+  display: grid;
+  gap: 4px;
+  min-width: 10em;
+}
+
+.ba-backup__field > span {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.ba-backup__field small {
+  color: var(--ba-muted);
+  font-size: 0.8rem;
+}
+
+.ba-backup__field input,
+.ba-backup__field select {
+  padding: 5px 8px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  font: inherit;
+}
+
+.ba-backup__form > .ba-backup__field {
+  width: min(32em, 100%);
+}
+
+.ba-backup__field input[type="number"] {
+  width: 7em;
+}
+
+.ba-backup__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: end;
+}
+
+.ba-backup__check {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  max-width: 48em;
+}
+
+.ba-backup__progress {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.ba-backup__progress progress {
+  width: min(28em, 100%);
+}
+
+.ba-backup__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 10px 0;
+  min-height: 2rem;
+}
+
+.ba-backup__failures,
+.ba-backup__downloaded {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: var(--ba-radius);
+}
+
+.ba-backup__failures {
+  background: var(--ba-bad-soft);
+}
+
+.ba-backup__downloaded {
+  background: var(--ba-accent-soft);
+}
+
+.ba-backup__failures p,
+.ba-backup__downloaded p {
+  margin: 4px 0;
+}
+
+.ba-backup__scroll {
+  overflow-x: auto;
+}
+
+.ba-backup__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.ba-backup__table th,
+.ba-backup__table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ba-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ba-backup__table thead th {
+  color: var(--ba-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ba-backup__table tr[data-chosen] {
+  background: var(--ba-sunken);
+}
+
+.ba-backup__right {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.ba-backup__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ba-backup__kind {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.ba-backup__reason {
+  font-size: 0.85rem;
+}
+
+.ba-backup__hash {
+  font-family: var(--ba-mono);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.ba-backup code {
+  font-family: var(--ba-mono);
+  font-size: 0.85rem;
+}
+
+.ba-backup__steps {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-backup__steps li {
+  display: flex;
+  gap: 8px;
+  margin: 3px 0;
+}
+
+.ba-backup__mark {
+  width: 1.2em;
+  text-align: center;
+  color: var(--ba-muted);
+}
+
+.ba-backup__steps li[data-status="ok"] .ba-backup__mark {
+  color: var(--ba-good);
+}
+
+.ba-backup__steps li[data-status="failed"] .ba-backup__mark {
+  color: var(--ba-bad);
+}
+
+.ba-backup__choices {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 0;
+  border: 0;
+}
+
+.ba-backup__choices legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 600;
+}

@@ -1,8 +1,10 @@
+import { backupEn } from "../backup/texts.js";
 import { healthEn } from "../health/texts.js";
 import { servicesEn } from "../services/texts.js";
 import { versionsEn } from "../versions/texts.js";
 import { packagesEn } from "../packages/texts.js";
 import { accountEn } from "../account/texts.js";
+import { rightsEn } from "../rights/texts.js";
 import { errorsEn } from "../errors/texts.js";
 import { reportEn } from "../report/texts.js";
 import { logEn } from "../log/texts.js";
@@ -315,6 +317,7 @@ export const en = {
   ...versionsEn,
   ...packagesEn,
   ...accountEn,
+  ...rightsEn,
   ...errorsEn,
   ...reportEn,
   ...logEn,
@@ -322,4 +325,5 @@ export const en = {
   ...usersEn,
   ...assistantEn,
   ...timingEn,
+  ...backupEn,
 } as const;

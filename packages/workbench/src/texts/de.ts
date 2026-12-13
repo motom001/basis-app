@@ -1,8 +1,10 @@
+import { backupDe } from "../backup/texts.js";
 import { healthDe } from "../health/texts.js";
 import { servicesDe } from "../services/texts.js";
 import { versionsDe } from "../versions/texts.js";
 import { packagesDe } from "../packages/texts.js";
 import { accountDe } from "../account/texts.js";
+import { rightsDe } from "../rights/texts.js";
 import type { en } from "./en.js";
 import { errorsDe } from "../errors/texts.js";
 import { reportDe } from "../report/texts.js";
@@ -325,6 +327,7 @@ export const de: Record<keyof typeof en, string> = {
   ...versionsDe,
   ...packagesDe,
   ...accountDe,
+  ...rightsDe,
   ...errorsDe,
   ...reportDe,
   ...logDe,
@@ -332,4 +335,5 @@ export const de: Record<keyof typeof en, string> = {
   ...usersDe,
   ...assistantDe,
   ...timingDe,
+  ...backupDe,
 };

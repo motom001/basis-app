@@ -446,7 +446,7 @@ useFirstVisit(discover, location.pathname);
 
 The pages of the package manager of `@basis-app/packages`: in the middle what is installed and, after "Fetch catalogue", what the catalogues offer, with search, categories and "for the start"; on the right one package (version, publisher checked or not, origin, contents, what its code may do, older versions, description and changes), its code at work (state, service account, calls, last lines, actions to start) and its stored data. Every step opens a preview first: contents per kind, rights of the code with the new ones marked, dependencies that come along, size; it runs only after the confirmations it asks for. "Search for new versions" and "Update all (n)" make one shared preview; one failure does not stop the others. Beside the list: upload a package or bundle file (for an app without internet), further catalogues with their keys, and the history. Nothing is fetched from a catalogue without a click; the daily search is off by default.
 
-An installed package always has the same tabs (#175, after Ablago): **Overview** (facts, links, what its code may do, the code at work with its actions, what comes with it), **Settings** (#176: a form from `code.settings` of its manifest with a check per field, secrets only as "stored", the draft also used by the Test tab; or a line that it has none; and its stored data; routes `GET|PUT /item/<id>/settings` on `PackageManager.settings` and `saveSettings`) and **History** (#177: a usage card for today, 7 or 30 days with calls, failures, duration, highest memory, limits reached and the limits of the runner, then one list of calls, log lines, installs, updates and removals with search and "Only show errors"; a call opens to its kind, the item it concerned and its result). The runner keeps duration, memory and limit per call and writes the history to the store (`packages.history.<id>`), kept 30 days (`keepDays`). A package that names `code.test` gets a fourth tab **Test** (#178, Ablago's "Ausprobieren"): choose a sample file, the runner calls the package read-only (`PackageRunner.tryOut`, route `POST /item/<id>/test`), the page shows ok or error, time and memory, notes per page, log lines and the files it made to view or download; nothing is kept. The demo package "Clean scans" shows it. The open tab is in the address as `?tab=settings`, `?tab=test` or `?tab=history`. The tabs come from `Tabs` and `TabPanel` of `@basis-app/ui`.
+An installed package always has the same tabs (#175, after Ablago): **Overview** (facts, links, what its code may do, the code at work with its actions, what comes with it), **Settings** (#176: a form from `code.settings` of its manifest with a check per field, secrets only as "stored", the draft also used by the Test tab; or a line that it has none; and its stored data; routes `GET|PUT /item/<id>/settings` on `PackageManager.settings` and `saveSettings`; under a saved HTTPS service address "Check certificate" shows fingerprint, issuer and validity and "Trust this certificate" pins exactly that one for devices at home with a self-signed certificate, #193, routes `GET|PUT|DELETE /item/<id>/settings/certificate/<key>`) and **History** (#177: a usage card for today, 7 or 30 days with calls, failures, duration, highest memory, limits reached and the limits of the runner, then one list of calls, log lines, installs, updates and removals with search and "Only show errors"; a call opens to its kind, the item it concerned and its result). The runner keeps duration, memory and limit per call and writes the history to the store (`packages.history.<id>`), kept 30 days (`keepDays`). A package that names `code.test` gets a fourth tab **Test** (#178, Ablago's "Ausprobieren"): choose a sample file, the runner calls the package read-only (`PackageRunner.tryOut`, route `POST /item/<id>/test`), the page shows ok or error, time and memory, notes per page, log lines and the files it made to view or download; nothing is kept. The demo package "Clean scans" shows it. The open tab is in the address as `?tab=settings`, `?tab=test` or `?tab=history`. The tabs come from `Tabs` and `TabPanel` of `@basis-app/ui`.
 
 ```ts
 // server: every check stays in the package manager, this only routes
@@ -514,6 +514,19 @@ applyFontSize(readFontSize()); // once at start, on every page
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | ![Security](../../docs/screenshots/workbench/account-security-de.png) | ![Interfaces](../../docs/screenshots/workbench/account-interfaces-de.png) | ![My account on the phone](../../docs/screenshots/workbench/account-phone-en.png) |
 
+## Rights (#198)
+
+`RightsPage` shows the rights matrix of `@basis-app/server` (#197, `rightsRoutes` under `/api/rights`): columns are "new apps", every connected app (with person, host and last use), the roles and, on request, the people; rows are the systems with their groups and tools as a tree that opens and closes, with sticky heads on both axes. Each cell is a choice: inherited (showing what it inherits) or a level of its own; "Set all …" in a column head sets every system of that column, in a group row every column of that row. Changes stay a draft until the save bar saves them in one step; letting an app write asks for a fresh sign-in first. Search finds tools with their groups. Texts in English and German; `RIGHTS_AREA` places it under "settings", `DEMO_RIGHTS` (from `@basis-app/workbench/demo`) is a made-up home, and the styles are in `rights.css`.
+
+```tsx
+import { RIGHTS_AREA, RightsPage } from "@basis-app/workbench";
+import "@basis-app/workbench/rights.css";
+
+<RightsPage texts={texts} narrow={narrow} help="rights/" />;
+```
+
+![Rights matrix](../../docs/screenshots/workbench/rights-en.png)
+
 ## Developer mode: timing (#76)
 
 A switch for the own account (My account → Display, #75) shows a panel at the bottom right: for every page and every request where the time went, from waiting in the browser, the line and the server phases (waiting, rights, store queries with their count, processing, JSON) to transfer, parsing and paint, summed per page and copied for support. The server sends `Server-Timing` only when the mode is on for the asking account; off, it costs one cached lookup per request. Store timing works with any store through `timedStore`.
@@ -536,6 +549,22 @@ const measurement = createMeasurement(); // use measurement.fetch for API calls,
 | Desktop                                                         | Phone                                                                              |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | ![Timing panel](../../docs/screenshots/workbench/timing-de.png) | ![Timing panel on the phone](../../docs/screenshots/workbench/timing-phone-en.png) |
+
+## Backup (#200)
+
+The page "Keep data safe → Backup" on the routes of `@basis-app/server`'s backup part (`backupRoutes`, default `/api/backup`): back up now with progress and "What for?", the list with download, check and delete (several at once with one question), the notices, the test restore with its traffic light, schedule and retention (switching on only once the emergency sheet was downloaded), storage space and location, a slot for the off-site copy, and the restore on the running system with comparison and confirmation.
+
+```ts
+import { createBackupServer } from "@basis-app/workbench/server";
+
+const backup = createBackupServer({
+  state: async () => ({ status: await backups.status(), storage: await backups.storage() }),
+  emergencySheetHref: "/workbench/encryption",
+});
+// rules: [...backup.rules], overview: [backup.overview]: notices and the test restore card
+```
+
+In the browser `<BackupPage texts={texts} emergencySheetHref="/workbench/encryption" />` with `@basis-app/workbench/backup.css`; `offsite={…}` fills the off-site slot. Demo answers: `demoBackupFetcher()` from `@basis-app/workbench/demo`.
 
 ## Demo data (#166)
 

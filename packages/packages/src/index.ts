@@ -107,6 +107,7 @@ export {
   PackageManager,
   settingsKey,
   type PackageSettings,
+  type AddressCertificate,
   INSTALLED_KEY,
   HISTORY_KEY,
   HISTORY_MAX,
@@ -145,3 +146,17 @@ export {
   type SettingValue,
   type SettingProblem,
 } from "./runner/settings.js";
+export {
+  readTools,
+  toolAnswer,
+  toolSync,
+  ToolFailed,
+  TOOLS_MAX,
+  TOOL_SCHEMA_MAX,
+  type PackageTool,
+  type ToolAnswer,
+  type ToolInputSchema,
+  type ToolLevel,
+  type ToolTarget,
+} from "./runner/tools.js";
+export type { PackageToolHandle } from "./runner/manager.js";

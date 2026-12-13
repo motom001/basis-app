@@ -484,6 +484,18 @@ export {
   type PasskeyLine,
   type ApiKeyLine,
 } from "./account/account.js";
+export { RIGHTS_AREA, RightsPage, type RightsPageProps } from "./rights/RightsPage.js";
+export {
+  changeList as rightsChangeList,
+  effectiveLevel as rightsEffectiveLevel,
+  visibleRows as rightsVisibleRows,
+  type Changes as RightsChanges,
+  type Level as RightsLevel,
+  type MatrixCell as RightsMatrixCell,
+  type MatrixColumn as RightsMatrixColumn,
+  type MatrixRow as RightsMatrixRow,
+  type RightsAnswer,
+} from "./rights/matrix.js";
 
 // users and system accounts (#174)
 export {
@@ -521,3 +533,30 @@ export {
   type UserListProps,
   type UsersState,
 } from "./users/UsersPage.js";
+// backup page (#200)
+export {
+  BackupPage,
+  useBackup,
+  type BackupPageProps,
+  type BackupState,
+} from "./backup/BackupPage.js";
+export { backupApi, BackupRequestError, type BackupApi } from "./backup/api.js";
+export {
+  backupNotices,
+  backupCard,
+  deleteQuestion as backupDeleteQuestion,
+  projection as backupProjection,
+  REASON_MAX as BACKUP_REASON_MAX,
+  type BackupAnswer,
+  type BackupEntry,
+  type BackupMetadata,
+  type BackupPlan,
+  type BackupRun,
+  type BackupStatus,
+  type BackupStorage,
+  type BackupNoticeOptions,
+  type Comparison as BackupComparison,
+  type RestoreRun as BackupRestoreRun,
+  type TestPlan as BackupTestPlan,
+  type ServerText as BackupServerText,
+} from "./backup/backup.js";
