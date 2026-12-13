@@ -317,7 +317,7 @@ Das Token gilt einmal, fünf Minuten lang, nur für dieselbe Person, Verbindung,
 
 ## 8. Das Protokoll
 
-Jeder Dienst schreibt ins Protokoll: Anmeldungen, Kontoänderungen, Berechtigungen, OAuth-Verbindungen, Werkzeugaufrufe mit `previewed` und `confirmed`. Die Einträge sind per Hash verkettet; `log.verify()` findet einen veränderten Eintrag. Admins lesen alles, alle anderen nur ihre eigenen Einträge: `log.read(account, { action: "tool.call" })`. Schreib nie Geheimnisse in `details`.
+Jeder Dienst schreibt ins Protokoll: Anmeldungen, Kontoänderungen, Berechtigungen, OAuth-Verbindungen, Werkzeugaufrufe mit `previewed` und `confirmed`. Ein Werkzeugaufruf nennt die verbundene App (`app`); ein schreibendes Werkzeug behält zusätzlich Vorschau und Ergebnis als Text (`preview`, `result`, je auf 2000 Zeichen gekürzt), damit das Protokoll zeigt, was geändert wurde. Werkzeugtexte enthalten nie Geheimnisse. Die Einträge sind per Hash verkettet; `log.verify()` findet einen veränderten Eintrag. Admins lesen alles, alle anderen nur ihre eigenen Einträge: `log.read(account, { action: "tool.call" })`. Schreib nie Geheimnisse in `details`.
 
 ## 8a. Konto- und Protokoll-Routen für die Workbench
 

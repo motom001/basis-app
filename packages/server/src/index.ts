@@ -337,7 +337,12 @@ export {
   type ApprovedAssistant,
   type AssistantsAnswer,
 } from "./oauth/assistants-routes.js";
-export { CONFIRM_MS, Confirmations, type GuardedResult } from "./rights/confirm.js";
+export {
+  CONFIRM_MS,
+  Confirmations,
+  type GuardedResult,
+  LOGGED_TEXT_MAX,
+} from "./rights/confirm.js";
 export {
   RESCUE_HEADER,
   RESCUE_KEYWORD,

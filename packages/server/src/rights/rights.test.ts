@@ -6,7 +6,7 @@ import { AuditLog } from "../log/audit.js";
 import { memoryStore } from "../store/memory.js";
 import { sqliteStore } from "../store/sqlite.js";
 import type { Account, Store } from "../store/types.js";
-import { CONFIRM_MS, Confirmations } from "./confirm.js";
+import { CONFIRM_MS, Confirmations, LOGGED_TEXT_MAX } from "./confirm.js";
 import { type Decision, type Level, Rights, type Through } from "./rights.js";
 
 const system: Actor = { account: null, via: "system", viaId: null };
@@ -181,6 +181,26 @@ describe.each(stores)("%s store: rights and confirmation", (_name, open) => {
       expect(again).toEqual({ status: "denied", reason: "token" });
       const results = (await store.log.query({ action: "tool.call" })).map((e) => e.result);
       expect(results).toEqual(["refused", "confirmed", "previewed"]);
+    });
+
+    it("keeps preview and result in the log when asked, cut to a length (#293)", async () => {
+      const logged = (args: unknown, token?: string) =>
+        confirm.run({
+          actor: connection(bo),
+          tool: "pantry.add",
+          through: WRITE,
+          args,
+          ...(token !== undefined && { token }),
+          preview: async () => "x".repeat(LOGGED_TEXT_MAX + 10),
+          run: async () => "added rice",
+          logged: { preview: (p) => p, result: (r) => r },
+        });
+      const first = await logged({ item: "rice" });
+      await logged({ item: "rice" }, first.status === "preview" ? first.token : "");
+      const [confirmed, previewed] = await store.log.query({ action: "tool.call" });
+      const shown = `${"x".repeat(LOGGED_TEXT_MAX)}…`;
+      expect(previewed!.details).toEqual({ preview: shown });
+      expect(confirmed!.details).toEqual({ preview: shown, result: "added rice" });
     });
 
     it("refuses other arguments, another connection, another person and an old token", async () => {

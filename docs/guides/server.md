@@ -318,7 +318,7 @@ The token works once, for five minutes, only for the same person, connection, to
 
 ## 8. The log
 
-Every service writes to the log: sign-ins, account changes, rights, OAuth connections, tool calls with `previewed` and `confirmed`. Entries are chained by hash; `log.verify()` finds a changed entry. Admins read everything, everyone else only their own entries: `log.read(account, { action: "tool.call" })`. Never put secrets into `details`.
+Every service writes to the log: sign-ins, account changes, rights, OAuth connections, tool calls with `previewed` and `confirmed`. A tool call names the connected app (`app`); a write tool also keeps its preview and its result as text (`preview`, `result`, each cut at 2000 characters), so the log shows what was changed. Tool texts never carry secrets. Entries are chained by hash; `log.verify()` finds a changed entry. Admins read everything, everyone else only their own entries: `log.read(account, { action: "tool.call" })`. Never put secrets into `details`.
 
 ## 8a. Account and log routes for the Workbench
 
