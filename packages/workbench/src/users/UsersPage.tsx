@@ -464,7 +464,8 @@ function UserPage({
     "security",
     ...(!self || u.locked ? (["access"] as const) : []),
   ];
-  const sections = useSections<Key>(keys);
+  // Starts folded: the summaries and the jump bar give the overview, a click opens a section.
+  const sections = useSections<Key>(keys, []);
   const saved = useMemo(() => draftOf(u), [u]);
   const [d, setD] = useState<DraftState>(saved);
   const [busy, setBusy] = useState(false);
