@@ -56,6 +56,21 @@ function Area({
 }
 
 describe("connections", () => {
+  it("asks nothing at a second connection the trusted wildcard certificate names (#277)", async () => {
+    render(
+      <Area texts={createTexts("en")} entry="wallbox:carport" fetcher={demoPackagesFetcher()} />,
+    );
+    expect(await screen.findByDisplayValue("https://carport.home.example")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Check certificate" }));
+    expect(
+      await screen.findByText(
+        "This certificate is in your list of trusted certificates and names this address. Nothing to confirm.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("*.home.example, home.example")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Trust this certificate" })).toBeNull();
+  });
+
   it("lists the instances by package and shows the settings of one", async () => {
     const calls: string[] = [];
     render(
@@ -67,7 +82,7 @@ describe("connections", () => {
     );
     expect(await screen.findByText("Carport")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Garage" })).toBeTruthy();
-    expect(await screen.findByDisplayValue("http://192.0.2.21")).toBeTruthy();
+    expect(await screen.findByDisplayValue("https://garage.home.example")).toBeTruthy();
     expect(calls).toContain("GET /api/workbench/packages/item/wallbox/instances/garage/settings");
     expect(
       screen.getByText("Short name @garage: in rules and the log; it never changes."),
@@ -176,8 +191,8 @@ describe("connections", () => {
       await screen.findByText(/Die Verbindung steht nicht: http:\/\/192\.0\.2\.22 did not answer/u),
     ).toBeTruthy();
     // A change in the form waits to be saved before it can be tested.
-    fireEvent.change(screen.getByDisplayValue("http://192.0.2.22"), {
-      target: { value: "http://192.0.2.23" },
+    fireEvent.change(screen.getByRole("textbox", { name: "Benutzer" }), {
+      target: { value: "garage" },
     });
     expect(
       (screen.getByRole("button", { name: "Verbindung testen" }) as HTMLButtonElement).disabled,
@@ -248,7 +263,7 @@ describe("connections", () => {
     vi.stubGlobal("fetch", demoPackagesFetcher(calls));
     try {
       render(<Area texts={createTexts("de")} entry="wallbox:garage" />);
-      expect(await screen.findByDisplayValue("http://192.0.2.21")).toBeTruthy();
+      expect(await screen.findByDisplayValue("https://garage.home.example")).toBeTruthy();
       await act(() => new Promise((done) => setTimeout(done, 300)));
       const count = (path: string) =>
         calls.filter((c) => c === `GET /api/workbench/packages${path}`).length;

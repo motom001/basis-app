@@ -173,9 +173,10 @@ export const packagesEn = {
   "workbench.packages.settings.unsaved": "Unsaved changes. The Test tab already uses them.",
   "workbench.packages.settings.done": "Settings saved.",
   "workbench.packages.cert.check": "Check certificate",
-  "workbench.packages.cert.pinned": "Only the confirmed certificate is trusted here.",
+  "workbench.packages.cert.pinned":
+    "The confirmed certificate counts here, and every trusted certificate that names this address.",
   "workbench.packages.cert.none":
-    "No certificate confirmed: only certificates of known authorities count.",
+    "No certificate confirmed here: certificates of known authorities and those in your list of trusted certificates count.",
   "workbench.packages.cert.fingerprint": "SHA-256 fingerprint",
   "workbench.packages.cert.subject": "Issued to",
   "workbench.packages.cert.issuer": "Issued by",
@@ -192,6 +193,37 @@ export const packagesEn = {
   "workbench.packages.cert.trust": "Trust this certificate",
   "workbench.packages.cert.untrust": "Stop trusting it",
   "workbench.packages.cert.save-first": "Save the address first, then check its certificate.",
+  "workbench.packages.cert.names": "Valid for",
+  "workbench.packages.cert.from-list":
+    "This certificate is in your list of trusted certificates and names this address. Nothing to confirm.",
+  "workbench.packages.cert.authority":
+    "A known authority confirms this certificate for this address. Nothing to confirm.",
+  "workbench.packages.cert.listed-elsewhere":
+    "This certificate is in your list of trusted certificates, but it does not name {host}. Compare the fingerprint before you trust it here too.",
+  "workbench.packages.cert.counts-for":
+    "Once trusted, it counts for every connection at {names}, without asking again.",
+  "workbench.packages.page.certificates": "Certificates",
+  "workbench.packages.certs.lead":
+    "The certificates you trust. Each one counts for every connection at an address it names, so a certificate for your whole domain is confirmed once. You trust one with “Check certificate” in the settings of a connection.",
+  "workbench.packages.certs.none":
+    "No certificate trusted yet. Certificates of known authorities count without it.",
+  "workbench.packages.certs.since": "Trusted since",
+  "workbench.packages.certs.since-by": "{time} by {by}",
+  "workbench.packages.certs.ended": "expired",
+  "workbench.packages.certs.soon": "expires soon",
+  "workbench.packages.certs.soon-lead":
+    "This certificate expires soon. When its successor is in place, check it once at one of its connections.",
+  "workbench.packages.certs.unlisted":
+    "Confirmed at an address before this list existed. Check the certificate there once to see its details here.",
+  "workbench.packages.certs.used": "Used by",
+  "workbench.packages.certs.unused": "No saved connection uses it at the moment.",
+  "workbench.packages.certs.pinned-here": "confirmed here",
+  "workbench.packages.certs.untrust": "Stop trusting",
+  "workbench.packages.certs.keep": "Keep",
+  "workbench.packages.certs.ask_one":
+    "Stop trusting it? The connection that uses it then reaches its address only with a certificate of a known authority.",
+  "workbench.packages.certs.ask_other":
+    "Stop trusting it? The {count} connections that use it then reach their addresses only with a certificate of a known authority.",
   "workbench.packages.test.with-draft": "Trying out uses the settings in the form, not yet saved.",
   "workbench.packages.test.to-settings": "To the settings",
   "workbench.packages.history.settings": "Settings of {name} changed",
@@ -539,9 +571,10 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
     "Ungespeicherte Änderungen. Der Reiter „Testen“ nutzt sie schon.",
   "workbench.packages.settings.done": "Einstellungen gespeichert.",
   "workbench.packages.cert.check": "Zertifikat prüfen",
-  "workbench.packages.cert.pinned": "Hier gilt nur das bestätigte Zertifikat.",
+  "workbench.packages.cert.pinned":
+    "Hier gilt das bestätigte Zertifikat und jedes vertraute, das diese Adresse nennt.",
   "workbench.packages.cert.none":
-    "Kein Zertifikat bestätigt: Es gelten nur Zertifikate bekannter Stellen.",
+    "Hier ist kein Zertifikat bestätigt: Es gelten Zertifikate bekannter Stellen und die aus deiner Liste vertrauter Zertifikate.",
   "workbench.packages.cert.fingerprint": "SHA-256-Fingerabdruck",
   "workbench.packages.cert.subject": "Ausgestellt für",
   "workbench.packages.cert.issuer": "Ausgestellt von",
@@ -558,6 +591,37 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.cert.trust": "Diesem Zertifikat vertrauen",
   "workbench.packages.cert.untrust": "Nicht mehr vertrauen",
   "workbench.packages.cert.save-first": "Speichere zuerst die Adresse, dann prüfe ihr Zertifikat.",
+  "workbench.packages.cert.names": "Gilt für",
+  "workbench.packages.cert.from-list":
+    "Dieses Zertifikat steht in deiner Liste vertrauter Zertifikate und nennt diese Adresse. Nichts zu bestätigen.",
+  "workbench.packages.cert.authority":
+    "Eine bekannte Stelle bestätigt dieses Zertifikat für diese Adresse. Nichts zu bestätigen.",
+  "workbench.packages.cert.listed-elsewhere":
+    "Dieses Zertifikat steht in deiner Liste vertrauter Zertifikate, nennt aber {host} nicht. Vergleiche den Fingerabdruck, bevor du ihm auch hier vertraust.",
+  "workbench.packages.cert.counts-for":
+    "Vertraust du ihm, gilt es für jede Verbindung zu {names}, ohne neue Rückfrage.",
+  "workbench.packages.page.certificates": "Zertifikate",
+  "workbench.packages.certs.lead":
+    "Die Zertifikate, denen du vertraust. Jedes gilt für jede Verbindung zu einer Adresse, die es nennt; ein Zertifikat für deine ganze Domain bestätigst du also einmal. Vertrauen kannst du einem mit „Zertifikat prüfen“ in den Einstellungen einer Verbindung.",
+  "workbench.packages.certs.none":
+    "Noch keinem Zertifikat vertraut. Zertifikate bekannter Stellen gelten auch ohne.",
+  "workbench.packages.certs.since": "Vertraut seit",
+  "workbench.packages.certs.since-by": "{time} von {by}",
+  "workbench.packages.certs.ended": "abgelaufen",
+  "workbench.packages.certs.soon": "läuft bald ab",
+  "workbench.packages.certs.soon-lead":
+    "Dieses Zertifikat läuft bald ab. Steht sein Nachfolger bereit, prüfe ihn einmal bei einer seiner Verbindungen.",
+  "workbench.packages.certs.unlisted":
+    "Bestätigt an einer Adresse, bevor es diese Liste gab. Prüfe das Zertifikat dort einmal, dann stehen hier seine Angaben.",
+  "workbench.packages.certs.used": "Genutzt von",
+  "workbench.packages.certs.unused": "Gerade nutzt es keine gespeicherte Verbindung.",
+  "workbench.packages.certs.pinned-here": "hier bestätigt",
+  "workbench.packages.certs.untrust": "Nicht mehr vertrauen",
+  "workbench.packages.certs.keep": "Behalten",
+  "workbench.packages.certs.ask_one":
+    "Nicht mehr vertrauen? Die Verbindung, die es nutzt, erreicht ihre Adresse dann nur noch mit einem Zertifikat einer bekannten Stelle.",
+  "workbench.packages.certs.ask_other":
+    "Nicht mehr vertrauen? Die {count} Verbindungen, die es nutzen, erreichen ihre Adressen dann nur noch mit einem Zertifikat einer bekannten Stelle.",
   "workbench.packages.test.with-draft":
     "Ausprobieren nutzt die Einstellungen im Formular, noch nicht gespeichert.",
   "workbench.packages.test.to-settings": "Zu den Einstellungen",

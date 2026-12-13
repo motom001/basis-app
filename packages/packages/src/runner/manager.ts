@@ -10,6 +10,7 @@ import type { Actor, Logger, RunnerApp, ServiceAccounts, Store } from "../ports.
 import { fileTypeFits, type PackageCode } from "./code.js";
 import { packageHost } from "./host.js";
 import { loadModule, ModuleError, type ModuleCheck } from "./module.js";
+import type { TrustedName } from "./network.js";
 import { DEFAULT_LIMITS, runInWorker, type CallResult, type Limits } from "./run.js";
 import { type PackageTool, type ToolAnswer, ToolFailed, toolAnswer } from "./tools.js";
 
@@ -35,6 +36,8 @@ export interface RunnablePackage {
   confirmed?: string[];
   /** Pinned certificates of confirmed HTTPS addresses: origin → SHA-256 fingerprint (#193). */
   pinned?: Record<string, string>;
+  /** Certificates trusted for every confirmed HTTPS address whose host they name (#277), for all instances. */
+  trusted?: TrustedName[];
   /**
    * The instances of a package with `code.instances: many` (ADR 0004), in order. A call names one; it gets the
    * settings of that instance, may reach only its addresses, and its JSON carries `instance: { id, name }`.
@@ -635,6 +638,7 @@ export class PackageRunner {
         manifest: l.pkg.code.network,
         confirmed,
         ...(pinned ? { pinned } : {}),
+        ...(l.pkg.trusted?.length ? { trusted: l.pkg.trusted } : {}),
       },
       ...(input.files ? { files: input.files } : {}),
       callMs: this.limits.seconds * 1000,

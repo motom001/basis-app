@@ -3,6 +3,7 @@ import { createPackagesServer, type PackagesServerOptions } from "./server.js";
 import {
   DEMO_CATALOGUES,
   DEMO_CERTIFICATE,
+  DEMO_WILDCARD,
   DEMO_HISTORY,
   DEMO_INSTALLED,
   DEMO_PLAN,
@@ -54,6 +55,14 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
       pinCertificate: async (id, key, fingerprint, by) => {
         log("pinCertificate", id, key, fingerprint, by.id);
         return { ...DEMO_SETTINGS, pins: fingerprint ? { [key]: fingerprint } : {} };
+      },
+      trustedCertificates: async () => {
+        log("trustedCertificates");
+        return [{ ...DEMO_WILDCARD, listed: true as const, usedBy: [] }];
+      },
+      untrustCertificate: async (fingerprint, by) => {
+        log("untrustCertificate", fingerprint, by.id);
+        return [];
       },
       planInstall: async (requests, by) => {
         log("planInstall", requests, by.id);
@@ -419,6 +428,25 @@ describe("packages server", () => {
     expect(own.body).toEqual({ ok: true, ms: 12, tool: "forecast" });
     expect(calls).toContain('checkConnection ["weather",""]');
     expect((await server.handle(at("/item/weather/check")))?.status).toBe(405);
+  });
+
+  it("lists the trusted certificates and stops trusting one (#277)", async () => {
+    const { server, calls } = setup();
+    const list = await read(await server.handle(at("/certificates")));
+    expect((list.body as unknown as { names: string[] }[])[0]?.names).toEqual([
+      "*.home.example",
+      "home.example",
+    ]);
+    const hex = DEMO_WILDCARD.fingerprint.replace(/:/g, "");
+    expect((await server.handle(at(`/certificates/${hex}`)))?.status).toBe(405);
+    expect((await server.handle(at(`/certificates/${hex}`, { method: "DELETE" })))?.status).toBe(
+      200,
+    );
+    expect(calls.at(-1)).toBe(`untrustCertificate ["${hex}","demo-anna"]`);
+    expect((await server.handle(at("/certificates", { method: "POST" })))?.status).toBe(405);
+    expect((await server.handle(at("/certificates/xyz", { method: "DELETE" })))?.status).toBe(
+      undefined,
+    );
   });
 
   it("leaves out updates and the runner when the app gives none", async () => {

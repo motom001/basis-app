@@ -20,6 +20,9 @@ import type {
   PackageInstance,
   ConnectionCheck,
   AddressCertificate,
+  TrustedCertificateEntry,
+  TrustedCertificate,
+  CertificateUse,
   SettingField,
   SettingValue,
   HistoryLine,
@@ -32,6 +35,9 @@ import type {
 
 export type {
   AddressCertificate,
+  TrustedCertificateEntry,
+  TrustedCertificate,
+  CertificateUse,
   CallResult,
   Catalogue,
   CataloguePackage,
@@ -113,6 +119,7 @@ export const PACKAGE_PAGES = {
   sources: "-sources",
   history: "-history",
   upload: "-upload",
+  certificates: "-certificates",
 } as const;
 export type PackagePage = (typeof PACKAGE_PAGES)[keyof typeof PACKAGE_PAGES];
 export const isPackagePage = (id: string | undefined): id is PackagePage =>
