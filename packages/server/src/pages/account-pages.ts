@@ -38,6 +38,8 @@ export interface AccountPagesOptions extends AccountPageServices {
   links?: PasswordLinks | undefined;
   /** Link `/_basis/brand.css`. */
   brand: boolean;
+  /** Show the app's mark, `/_basis/logo.svg`. */
+  logo?: boolean;
   /** The path the pages are served under (#160), e.g. `/auth`; default none. */
   base?: string;
 }
@@ -85,7 +87,15 @@ export function accountPages(
   const t = (locale: Locale, key: TextKey, vars?: Record<string, string | number>) =>
     text(locale, key, vars);
   const show = (status: number, locale: Locale, title: string, body: Safe, wide = false) =>
-    page(status, layout(locale, title, site, body, { wide, brand: options.brand, base: b }));
+    page(
+      status,
+      layout(locale, title, site, body, {
+        wide,
+        brand: options.brand,
+        logo: options.logo ?? false,
+        base: b,
+      }),
+    );
   const day = (locale: Locale, at: number) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(at);
   const moment = (locale: Locale, at: number) =>

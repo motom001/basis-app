@@ -341,7 +341,7 @@ pageRoutes({
   oauth,
   links,
   account: { accounts, passwords: password, secondFactor },
-  brand: { accent: "#2f6f4f" }, // optional; #rgb oder #rrggbb, accentInk ist sonst Weiß
+  brand: { accent: "#2f6f4f", logo: markSvg }, // optional; #rgb oder #rrggbb, accentInk ist sonst Weiß
 });
 ```
 
@@ -349,7 +349,7 @@ pageRoutes({
 - `/account/second-factor`: Einrichten mit QR-Code und dem Schlüssel zum Abtippen, danach die zehn Wiederherstellungscodes, einmal angezeigt und zum Ausdrucken; neue Codes; entfernen.
 - `/admin/accounts` (Admins): alle Konten mit Rolle, zweitem Faktor, „noch kein Passwort“ und offenen Links; Konto mit Einladungslink anlegen; sperren, entsperren, neuer Passwort-Link (auch als QR-Code), zweiten Faktor entfernen.
 
-Schritte, die eine frische Anmeldung brauchen, führen über `/signin/fresh` und zurück; danach schickt die Person das Formular noch einmal. `brand` wird als `/_basis/brand.css` ausgeliefert und von jeder Seite eingebunden. Das Einhängen unter einem Pfad-Präfix folgt in einer späteren Version.
+Schritte, die eine frische Anmeldung brauchen, führen über `/signin/fresh` und zurück; danach schickt die Person das Formular noch einmal. `brand` wird als `/_basis/brand.css` ausgeliefert und von jeder Seite eingebunden. `brand.logo`, das Zeichen der App als ein SVG-Dokument, wird als `/_basis/logo.svg` ausgeliefert, steht auf jeder Seite neben dem Namen der App und ist das Symbol im Browser-Tab; eine Regel `prefers-color-scheme: dark` darin folgt dem dunklen Modus. Eine Marke nur mit Zeichen behält die Farben von `@basis-app/ui`. Eine eigene Seite der App (etwa die Einrichtung) zeigt es mit `pageAssets({ logo })` und `layout(…, { logo: true })`. Das Einhängen unter einem Pfad-Präfix folgt in einer späteren Version.
 
 ![Mein Konto](../screenshots/server/account.de.png)
 ![Zweiten Faktor einrichten](../screenshots/server/second-factor.de.png)

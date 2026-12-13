@@ -295,11 +295,13 @@ export {
 export {
   PAGES_CSS,
   Safe,
+  brandLogo,
   button,
   escape,
   html,
   layout,
   notice,
+  type Brand,
   type LayoutOptions,
 } from "./pages/html.js";
 export { CSP as PAGE_CSP, page } from "./pages/respond.js";
