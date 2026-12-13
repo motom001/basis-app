@@ -136,6 +136,18 @@ export {
   type VersionsServerOptions,
 } from "./versions/server.js";
 export {
+  apkComponents,
+  apkFromList,
+  bundledComponents,
+  componentsFromFile,
+  installedComponents,
+  licenceOf,
+  runtimeComponent,
+  sourceOf,
+  type BundledEntry,
+  type InstalledOptions,
+} from "./versions/inventory.js";
+export {
   checkForUpdates,
   fetchJson,
   type FetchJson,

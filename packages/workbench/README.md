@@ -328,18 +328,26 @@ Version, build date, commit and image digests with a copyable summary for suppor
 import {
   createVersionsServer,
   installedVersion,
-  componentsFromCsv,
+  componentsFromFile,
 } from "@basis-app/workbench/server";
 
 const versions = createVersionsServer({
   build: { name: "Demo House", version, commit, built, digests, repository: "demo/demo-house" },
   libraries: { "demo-router": installedVersion("demo-router") },
   packages: () => packageManager.installed(),
-  components: async () => ({
-    current: componentsFromCsv(await readFile("/app/components.csv", "utf8")),
-  }),
+  components: componentsFromFile("/app/components.csv"),
 });
 ```
+
+The list is made while the image is built, from what the image really holds. `@basis-app/workbench` brings the command `basis-components` for it; run it in the final stage of the Dockerfile, after the runtime packages are in place:
+
+```dockerfile
+RUN node node_modules/@basis-app/workbench/dist/versions/components-cli.js \
+      --app /app/server --root /app --bundled /app/license-bundled.json --apk \
+      --name "Demo House" --version "$APP_VERSION" --out /app/components.csv
+```
+
+It lists the app (level 0), every npm package the app reaches from its `dependencies` (resolved like Node, level 1 for the ones the app names, 2 and more for the ones brought along), the code other packages carry inside them (`--bundled`, the `.github/license-bundled.json` of the licence check), Node.js, and with `--apk` the system packages of an Alpine image. Without the file (an own build without the step) the page says the build brings no list. `componentsFromFile(path, { version, path })` also reads the list of the previous version, for the changes.
 
 An app that ships as an image of the shared image workflow passes `latestVersion: registryLatestVersion({ image: "ghcr.io/owner/app", version })` to `createVersionsServer` and to `app` of `createWorkbenchServer`: it reads the version annotation of the image index of the running version's channel (`next`, `beta` or `latest`) with an anonymous token, keeps the answer for 6 hours, and downloads no layer. The overview card then says whether a newer version exists instead of "updates are not checked".
 
