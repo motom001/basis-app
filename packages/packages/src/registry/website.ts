@@ -72,7 +72,7 @@ export interface WebsiteOptions {
   logo?: string;
   /** Names of the app's own content kinds. */
   kinds?: Record<string, Texts>;
-  /** Icon (Lucide name in `site/icons/`) per package id, for packages whose catalogue entry names none. */
+  /** Icon (Lucide name in `site/icons/`) per package id; wins over the icon of the catalogue entry. */
   icons?: Record<string, string>;
   /** What the manifests say beyond the catalogue (tools, settings), per package id. */
   manifests?: Record<string, ManifestView>;
@@ -406,7 +406,7 @@ export function buildWebsite(o: WebsiteOptions): Map<string, string | Uint8Array
     ...read,
     packages: read.packages.map((p): CataloguePackage => {
       const named = extra[p.id];
-      return p.icon || !named ? p : { ...p, icon: named };
+      return named ? { ...p, icon: named } : p;
     }),
   };
   const assets = siteAssets();

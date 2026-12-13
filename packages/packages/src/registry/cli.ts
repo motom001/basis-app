@@ -61,7 +61,7 @@ export interface RegistryConfig {
   /**
    * Catalogue website: its title, the app's name, the rules, the path in the app that installs, the app's website
    * and manual, its logo (SVG file, relative to registry.yaml), the names of the app's own content kinds and
-   * icons for packages whose manifest names none.
+   * icons per package that win over the manifest's.
    */
   website: {
     title: string;
@@ -72,7 +72,7 @@ export interface RegistryConfig {
     manual?: string;
     logo?: string;
     kinds?: Record<string, { en: string; de: string }>;
-    /** Icon (Lucide name) per package id, for packages whose manifest names none. */
+    /** Icon (Lucide name) per package id; wins over the manifest's icon. */
     icons?: Record<string, string>;
   };
   /** Events and rights of the app for package code (`code` in registry.yaml: events and rights, key → name). */

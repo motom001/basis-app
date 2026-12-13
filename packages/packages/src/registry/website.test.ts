@@ -145,7 +145,7 @@ describe("catalogue website", () => {
     (k.packages[0] as { icon?: string }).icon = "house";
     const tile = String(buildWebsite({ catalogue: k, title: "D", app: "D" }).get("index.html"));
     expect(tile).toContain('<span class="icon svg" aria-hidden="true"><svg');
-    // Or from the website's own list, for packages whose manifest names none.
+    // The website's own list wins, so a registry can change icons without new package versions.
     const listed = String(
       buildWebsite({
         catalogue: catalogue(),
