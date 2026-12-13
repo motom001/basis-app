@@ -1,28 +1,36 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@basis-app/ui";
 import { phoneBack, phoneAreasHref, type PhoneStep } from "../location.js";
 import type { AreaList } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
+import { WorkbenchContext } from "./frame.js";
 
 /**
  * Head of a Workbench page. From Ablago (motom001/dms), path web/src/werkbank/Kopf.tsx: over-line
  * "Workbench", the title with its help link right after it, then the lead. On the phone the lead is
  * one line with "More", so it does not push the content out of sight. `section` makes a section
  * title with an anchor instead (an area that moved onto another page keeps its old links).
+ *
+ * The help link, a small "?" that opens the manual in a new tab: `help` as given; else `manual`, a
+ * page of the admin manual ("connections/#trusted"); else, for a page head inside the Workbench,
+ * the page of the open area (its `help`). Without a manual there is no "?".
  */
 export function PageHead({
   title,
-  help,
+  help: given,
   over,
   section,
   id,
   narrow = false,
   texts,
   children,
+  manual,
 }: {
   readonly title: ReactNode;
-  /** Link to the area's page in the manual (#53). */
-  readonly help?: string;
+  /** Link to the area's page in the manual (#53); `false` shows no "?". */
+  readonly help?: string | false;
+  /** A page of the admin manual for this head, e.g. "connections/#trusted". */
+  readonly manual?: string;
   readonly over?: ReactNode;
   readonly section?: boolean;
   readonly id?: string;
@@ -30,6 +38,16 @@ export function PageHead({
   readonly texts: Texts;
   readonly children?: ReactNode;
 }) {
+  const workbench = useContext(WorkbenchContext);
+  const help =
+    given === false
+      ? undefined
+      : (given ??
+        (manual !== undefined
+          ? workbench?.manualHref?.(manual)
+          : section || workbench?.area === undefined
+            ? undefined
+            : workbench.helpHref(workbench.area)));
   const withHelp = (
     <>
       {title}

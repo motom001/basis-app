@@ -26,6 +26,15 @@ describe("manual links", () => {
     expect(manualHref(onlyOffline, "log/")).toBe("/help/admin/log/");
   });
 
+  it("fills in the language of the interface", () => {
+    const lang = { ...both, online: "https://manual.demo.invalid/{lang}/manual/" };
+    expect(manualHref(lang, "packages/", "de-DE")).toBe(
+      "https://manual.demo.invalid/de/manual/packages/",
+    );
+    expect(manualHref(lang, "packages/")).toBe("https://manual.demo.invalid/en/manual/packages/");
+    expect(manualHref(lang, "", "<x>")).toBe("https://manual.demo.invalid/en/manual/");
+  });
+
   it("has no link without a manual", () => {
     expect(manualHref(null)).toBeNull();
     expect(manualHref({ mode: "online", version: "1.0.0" })).toBeNull();

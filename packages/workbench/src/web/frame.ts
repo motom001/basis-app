@@ -106,8 +106,15 @@ export interface WorkbenchContextValue {
   readonly areas: AreaList;
   readonly texts: Texts;
   readonly narrow: boolean;
-  /** Link into the admin manual for an area (its `help`), or `undefined`. */
+  /** The area that is open ("" for the overview). */
+  readonly area?: string;
+  /**
+   * Link into the admin manual for an area (its `help`; the overview: the manual's start), or
+   * `undefined` without a manual or without `help`.
+   */
   helpHref(area: string): string | undefined;
+  /** Link to a page of the admin manual ("connections/#trusted"), or `undefined` without one. */
+  manualHref?(page: string): string | undefined;
   setCount(area: string, count: number | null): void;
   reloadCounts(): Promise<void>;
 }

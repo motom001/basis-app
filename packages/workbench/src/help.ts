@@ -6,6 +6,9 @@
  * Help opens online (the manual of the matching version on the web) or offline (the copy the app
  * serves itself); the installation chooses. Each area's `help` is a page of the admin manual,
  * relative to its start, with an optional anchor: "backup/" or "backup/#restore".
+ *
+ * The online address may hold `{version}` and `{lang}`: `{lang}` becomes the language of the
+ * interface ("de", "en"), so that a German Workbench opens the German manual.
  */
 
 export type HelpMode = "online" | "offline";
@@ -13,7 +16,7 @@ export type HelpMode = "online" | "offline";
 /** What the browser needs to build help links; part of the frame answer. */
 export interface HelpInfo {
   readonly mode: HelpMode;
-  /** Admin manual on the web; `{version}` is filled in. */
+  /** Admin manual on the web; `{version}` and `{lang}` are filled in. */
   readonly online?: string;
   /** Admin manual served by the app itself, e.g. "/help/admin/". */
   readonly offline?: string;
@@ -29,11 +32,19 @@ const page = (base: string, path: string) => {
 
 /**
  * Link into the admin manual for a page ("" = its start), or `null` without any manual. Offline
- * falls back to online and the other way round when only one exists.
+ * falls back to online and the other way round when only one exists. `lang` fills `{lang}`
+ * (default "en"); only the part before "-" counts ("de-DE" → "de").
  */
-export function manualHref(info: HelpInfo | null | undefined, path = ""): string | null {
+export function manualHref(
+  info: HelpInfo | null | undefined,
+  path = "",
+  lang = "en",
+): string | null {
   if (!info) return null;
-  const online = info.online?.replaceAll("{version}", encodeURIComponent(info.version));
+  const language = /^[a-z]{2,3}/iu.exec(lang)?.[0]?.toLowerCase() ?? "en";
+  const online = info.online
+    ?.replaceAll("{version}", encodeURIComponent(info.version))
+    .replaceAll("{lang}", language);
   const offline = info.offline;
   const base = info.mode === "offline" ? (offline ?? online) : (online ?? offline);
   return base ? page(base, path) : null;
