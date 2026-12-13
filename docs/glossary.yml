@@ -137,6 +137,30 @@ terms:
     code: [instance, PackageInstance, "code.instances", "<package>.@<instance>.<tool>"]
     related: [package, settings, secret, test]
 
+  - id: trusted-certificate
+    area: packages
+    en:
+      term: Trusted certificate
+      meaning: A certificate the admin confirmed once by its fingerprint. It counts for every connection at an address it names, so one certificate for a whole domain (`*.home.example`) is confirmed only once. The page "Certificates" under Packages lists them.
+      avoid: [Pinned certificate (on screens), Exception]
+      others:
+        [pinned certificate, wildcard certificate, self-signed certificate, certificate exception]
+    de:
+      term: Vertrautes Zertifikat
+      meaning: Ein Zertifikat, das ein Admin einmal anhand seines Fingerabdrucks bestätigt hat. Es gilt für jede Verbindung zu einer Adresse, die es nennt; ein Zertifikat für eine ganze Domain (`*.home.example`) wird also nur einmal bestätigt. Die Seite „Zertifikate“ unter Pakete listet sie.
+      avoid: [Gepinntes Zertifikat (in der Oberfläche), Ausnahme]
+      others:
+        [
+          Wildcard-Zertifikat,
+          Platzhalter-Zertifikat,
+          selbst signiertes Zertifikat,
+          Zertifikatsausnahme,
+        ]
+    plain: explain
+    meets: [sam]
+    code: [TrustedCertificate, trustedCertificates, CERTIFICATES_KEY, pins]
+    related: [connection]
+
   - id: catalogue
     area: packages
     en:

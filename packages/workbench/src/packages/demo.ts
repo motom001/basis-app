@@ -14,6 +14,9 @@ import type {
   TestResult,
   PackageSettings,
   AddressCertificate,
+  CertificateUse,
+  TrustedCertificate,
+  TrustedCertificateEntry,
   PackagesAnswer,
   RemovePlan,
   RunResult,
@@ -551,8 +554,32 @@ export const DEMO_CERTIFICATE: AddressCertificate = {
   validTo: "2036-01-01T00:00:00.000Z",
   selfSigned: true,
   trusted: false,
+  names: ["station.example"],
   pinned: null,
   matches: false,
+  listed: false,
+  covers: true,
+};
+
+const demoFingerprint = (seed: number) =>
+  Array.from({ length: 32 }, (_, i) => ((i * seed + 29) % 256).toString(16).padStart(2, "0"))
+    .join(":")
+    .toUpperCase();
+
+/**
+ * A made-up wildcard certificate for the demo home domain (#277): trusted once, it counts for both wallboxes,
+ * since both addresses lie under `home.example`.
+ */
+export const DEMO_WILDCARD: TrustedCertificate = {
+  fingerprint: demoFingerprint(53),
+  subject: "CN=*.home.example",
+  issuer: "CN=Demo Home CA, O=Demo",
+  names: ["*.home.example", "home.example"],
+  validFrom: "2026-11-01T00:00:00.000Z",
+  validTo: "2027-05-01T00:00:00.000Z",
+  selfSigned: false,
+  at: at(4, 11),
+  by: "demo-anna",
 };
 
 export const DEMO_PLAN: InstallPlan = {
@@ -743,8 +770,8 @@ export const DEMO_CONNECTIONS: InstancesAnswer = {
 };
 
 const DEMO_WALLBOX_VALUES: Record<string, PackageSettings["values"]> = {
-  garage: { address: "http://192.0.2.21", user: "admin" },
-  carport: { address: "http://192.0.2.22", user: "admin" },
+  garage: { address: "https://garage.home.example", user: "admin" },
+  carport: { address: "https://carport.home.example", user: "admin" },
 };
 
 /** The calls of the demo wallbox, with their instance (ADR 0004). */
@@ -808,6 +835,58 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
   let connections = DEMO_CONNECTIONS;
   const wallboxValues = { ...DEMO_WALLBOX_VALUES };
   const secretSet = new Set(["garage", "carport"]);
+  let wildcardTrusted = true;
+  const wallboxUses = (): CertificateUse[] =>
+    connections.packages[0]!.instances.flatMap((i) => {
+      const address = wallboxValues[i.id]?.address;
+      return typeof address === "string" && address.endsWith(".home.example")
+        ? [
+            {
+              package: "wallbox",
+              name: "Demo wallbox",
+              de: { name: "Demo-Wallbox" },
+              instance: i.id,
+              instanceName: i.name,
+              setting: "address",
+              address,
+              pinned: i.id === "garage",
+            },
+          ]
+        : [];
+    });
+  const trustedList = (): TrustedCertificateEntry[] => [
+    ...(wildcardTrusted
+      ? [{ ...DEMO_WILDCARD, listed: true as const, usedBy: wallboxUses() }]
+      : []),
+    ...(demoSettings.pins.station
+      ? [
+          {
+            fingerprint: DEMO_CERTIFICATE.fingerprint,
+            subject: DEMO_CERTIFICATE.subject,
+            issuer: DEMO_CERTIFICATE.issuer,
+            names: DEMO_CERTIFICATE.names ?? [],
+            validFrom: DEMO_CERTIFICATE.validFrom,
+            validTo: DEMO_CERTIFICATE.validTo,
+            selfSigned: true,
+            at: at(12, 9),
+            by: "demo-anna",
+            listed: true as const,
+            usedBy: [
+              {
+                package: "weather",
+                name: "Weather",
+                de: { name: "Wetter" },
+                instance: "default",
+                instanceName: "Wetter",
+                setting: "station",
+                address: DEMO_CERTIFICATE.address,
+                pinned: true,
+              },
+            ],
+          },
+        ]
+      : []),
+  ];
   const answer = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
@@ -824,6 +903,15 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
     if (rest === "/updates/daily") return answer({ daily: true });
     if (rest === "/sources") return answer(DEMO_SOURCES);
     if (rest === "/history") return answer(DEMO_HISTORY);
+    if (rest === "/certificates") return answer(trustedList());
+    const untrust = /^\/certificates\/([0-9A-Fa-f]+)$/u.exec(rest);
+    if (untrust && method === "DELETE") {
+      const fp = untrust[1]!.toUpperCase();
+      if (fp === DEMO_WILDCARD.fingerprint.replace(/:/g, "")) wildcardTrusted = false;
+      if (fp === DEMO_CERTIFICATE.fingerprint.replace(/:/g, ""))
+        demoSettings = { ...demoSettings, pins: {} };
+      return answer(trustedList());
+    }
     if (rest === "/plan") {
       const body = JSON.parse(String(init?.body ?? "{}")) as { kind?: string };
       return answer(body.kind === "remove" ? DEMO_REMOVE_PLAN : DEMO_PLAN);
@@ -851,6 +939,7 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
           ...DEMO_CERTIFICATE,
           pinned,
           matches: pinned === DEMO_CERTIFICATE.fingerprint,
+          listed: pinned === DEMO_CERTIFICATE.fingerprint,
         });
       }
       const fingerprint =
@@ -888,6 +977,22 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
     if (rest.startsWith("/item/weather")) return answer(DEMO_ITEM);
     // Several instances (ADR 0004): the demo wallbox.
     if (rest === "/instances") return answer(connections);
+    const wbCert =
+      /^\/item\/wallbox\/instances\/([a-z][a-z0-9_]*)\/settings\/certificate\/address$/u.exec(rest);
+    if (wbCert) {
+      const address = String(wallboxValues[wbCert[1]!]?.address ?? "");
+      const covers = address.endsWith(".home.example");
+      const pinned = wildcardTrusted && wbCert[1] === "garage" ? DEMO_WILDCARD.fingerprint : null;
+      return answer({
+        ...DEMO_WILDCARD,
+        trusted: false,
+        address,
+        pinned,
+        listed: wildcardTrusted,
+        covers,
+        matches: wildcardTrusted && covers,
+      });
+    }
     const wb = /^\/item\/wallbox\/instances(?:\/([a-z][a-z0-9_]*)(\/settings)?)?$/u.exec(rest);
     if (wb) {
       const [box] = connections.packages;
@@ -942,7 +1047,7 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
           secretsSet: secretSet.has(id) ? ["password"] : [],
           saved: wallboxValues[id] ? at(9, 10) : null,
           by: wallboxValues[id] ? "demo-anna" : null,
-          pins: {},
+          pins: id === "garage" && wildcardTrusted ? { address: DEMO_WILDCARD.fingerprint } : {},
         } satisfies PackageSettings);
       }
     }
