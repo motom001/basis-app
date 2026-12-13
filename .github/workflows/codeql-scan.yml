@@ -1,0 +1,77 @@
+name: CodeQL scan
+
+# Reusable code scanning for a repository of the family (basis-app, CustosHome, the registries …). Results appear
+# under Security → Code scanning. An app calls it from its own .github/workflows/codeql.yml:
+#
+#   name: CodeQL
+#   on:
+#     pull_request:
+#       types: [opened, synchronize, reopened, ready_for_review, labeled]
+#       paths-ignore: ["**/*.md", "docs/**"]
+#     push:
+#       branches: [main]
+#       paths-ignore: ["**/*.md", "docs/**"]
+#     schedule:
+#       - cron: "37 4 * * 1"
+#   permissions:
+#     contents: read
+#   concurrency:
+#     group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+#     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+#   jobs:
+#     codeql:
+#       name: CodeQL
+#       uses: motom001/basis-app/.github/workflows/codeql-scan.yml@main
+#       permissions:
+#         actions: read
+#         contents: read
+#         security-events: write
+#
+# Advanced setup instead of GitHub's default setup: it follows the job budget (AGENTS.md, "CI"). Like the other
+# slow checks it runs on pull requests once they are ready or carry the label "preview", on main and weekly
+# (new CodeQL queries find old code too). Not a required check: findings show in the Security tab and on the
+# lines of the pull request.
+
+on:
+  workflow_call:
+    inputs:
+      languages:
+        description: JSON list of CodeQL languages.
+        type: string
+        default: '["actions", "javascript-typescript"]'
+      queries:
+        description: CodeQL query suite (security-extended adds more security queries to the default).
+        type: string
+        default: security-extended
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    if: >-
+      github.event_name != 'pull_request' || !github.event.pull_request.draft ||
+      contains(github.event.pull_request.labels.*.name, 'preview')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(inputs.languages) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: ${{ inputs.queries }}
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}

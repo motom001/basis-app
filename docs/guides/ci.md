@@ -5,12 +5,13 @@
 basis-app provides reusable workflows. An app calls them instead of copying them, so a CI fix is made once
 in basis-app and reaches every app. The rules behind them are in `AGENTS.md`, section "CI".
 
-| Workflow                                            | What it does                                                              | Required check                 |
-| --------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------ |
-| `motom001/basis-app/.github/workflows/node-ci.yml`  | Finds out what changed, runs fast and slow checks, reports one gate       | `CI / Gate`                    |
-| `motom001/basis-app/.github/workflows/pr-title.yml` | Checks the pull request title against Conventional Commits                | `Title / Conventional Commits` |
-| `motom001/basis-app/.github/workflows/registry.yml` | Checks, builds, signs and publishes a package registry (see its comments) | none                           |
-| `motom001/basis-app/.github/workflows/image.yml`    | Builds the app's container image; on main pushes it to ghcr.io as `next`  | none                           |
+| Workflow                                               | What it does                                                                                   | Required check                 |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------ |
+| `motom001/basis-app/.github/workflows/node-ci.yml`     | Finds out what changed, runs fast and slow checks, reports one gate                            | `CI / Gate`                    |
+| `motom001/basis-app/.github/workflows/pr-title.yml`    | Checks the pull request title against Conventional Commits                                     | `Title / Conventional Commits` |
+| `motom001/basis-app/.github/workflows/registry.yml`    | Checks, builds, signs and publishes a package registry (see its comments)                      | none                           |
+| `motom001/basis-app/.github/workflows/image.yml`       | Builds the app's container image; on main pushes it to ghcr.io as `next`                       | none                           |
+| `motom001/basis-app/.github/workflows/codeql-scan.yml` | Code scanning with CodeQL (JavaScript/TypeScript and workflows); call template in its comments | none                           |
 
 ## CI with a gate
 
