@@ -1,3 +1,4 @@
+import { type RuleSet, type Tests, evaluate, inPath, parseRuleSet } from "@basis-app/rules";
 import { type Actor, isAdmin, requireFresh } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
@@ -18,6 +19,11 @@ import type { Account, Store } from "../store/types.js";
  * holds for every tool below it unless a deeper row has its own. Levels can also be set per connection (an OAuth
  * grant): own row, else the connection default (a column of its own), else `connectionDefault`. A connection
  * never gets more than its person.
+ *
+ * Read rules (ADR 0003): each system (the first part of a tool name, `docker`) may have a rule set that says
+ * which connected app may read its tools at all: a standard, then rules from top to bottom (`@basis-app/rules`).
+ * Without R a connection does not see the tool and cannot call it. A system without a rule set is not gated.
+ * R only takes away: what a connection may change still comes from the levels.
  */
 export type Level = "none" | "read" | "confirm" | "write";
 export const LEVELS: readonly Level[] = ["none", "read", "confirm", "write"];
@@ -71,6 +77,26 @@ const PERSON_KEY = (id: string) => `rights.person.${id}`;
 const CONNECTION_KEY = (id: string) => `rights.connection.${id}`;
 const CONNECTION_DEFAULT_KEY = "rights.connection-default";
 const NAME = /^[a-z][a-z0-9_.-]{0,63}$/u;
+const RULES_KEY = (system: string) => `rights.rules.${system}`;
+
+/** The rights of read rules; step 1 knows only R (read). */
+export type ReadRight = "R";
+export const READ_RIGHTS: readonly ReadRight[] = ["R"];
+
+/** What a read rule is checked against: the connection (OAuth grant id) and the full tool name. */
+export interface ReadContext {
+  app: string;
+  tool: string;
+}
+
+/** Kinds of condition of read rules: `app` is the connection, `tool` a tool or a group it lies in. */
+export const READ_TESTS: Tests<ReadContext> = {
+  app: (value, c) => c.app === value,
+  tool: (value, c) => inPath(value, c.tool),
+};
+
+/** The system a tool or group belongs to: `docker` for `docker.containers.list`. */
+export const systemOf = (name: string): string => name.split(".")[0]!;
 
 /** A column of the rights matrix: a role, a person, a connection, or the default of new connections. */
 export type RightsColumn =
@@ -221,10 +247,79 @@ export class Rights {
     if (input.through?.connection)
       level = lower(level, await this.connectionLevel(input.through.connection, tool.name));
     if (input.through?.tools && !input.through.tools.includes(tool.name)) return "deny";
+    if (input.through?.connection && !(await this.mayRead(input.through.connection, tool.name)))
+      return "deny";
     if (tool.kind === "read") return rank(level) >= rank("read") ? "allow" : "deny";
     if (level === "write") return "allow";
     if (level === "confirm") return "confirm";
     return "deny";
+  }
+
+  /** The read rule set of a system; null if it has none (then nothing is gated). */
+  async readRules(system: string): Promise<RuleSet<ReadRight> | null> {
+    return parseRuleSet(await this.store.settings.get<unknown>(RULES_KEY(system)), READ_RIGHTS);
+  }
+
+  /** Whether the read rules of the tool's system let a connection read it. */
+  async mayRead(connection: string, toolName: string): Promise<boolean> {
+    const set = await this.readRules(systemOf(toolName));
+    if (!set) return true;
+    return evaluate(set, { app: connection, tool: toolName }, READ_TESTS).result.R;
+  }
+
+  /** The systems: the first part of every tool and registered group, sorted. */
+  systems(): string[] {
+    const out = new Set<string>();
+    for (const name of [...this.tools.keys(), ...this.groupInfo.keys()]) out.add(systemOf(name));
+    return [...out].sort();
+  }
+
+  /** The read rule set of every system (null where there is none). Admins only. */
+  async allReadRules(actor: Actor): Promise<Record<string, RuleSet<ReadRight> | null>> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    const out: Record<string, RuleSet<ReadRight> | null> = {};
+    for (const system of this.systems()) out[system] = await this.readRules(system);
+    return out;
+  }
+
+  /**
+   * Saves the read rule set of a system; null removes it (the system is no longer gated). A set that lets any
+   * of `apps` (the open connections; a new one counts too) read a tool it could not read before needs a fresh
+   * sign-in. Logged. Admins only.
+   */
+  async setReadRules(
+    actor: Actor,
+    system: string,
+    value: unknown,
+    apps: readonly string[],
+  ): Promise<void> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    if (!NAME.test(system) || system.includes(".") || !this.isRow(system))
+      throw new Refused("not-found", `No such system: ${system}`);
+    const set = value === null ? null : parseRuleSet(value, READ_RIGHTS);
+    if (value !== null && !set) throw new Refused("invalid");
+    const before = await this.readRules(system);
+    const tools = [...this.tools.keys()].filter((t) => systemOf(t) === system);
+    const reads = (s: RuleSet<ReadRight> | null, app: string, tool: string) =>
+      !s || evaluate(s, { app, tool }, READ_TESTS).result.R;
+    // A made-up id stands for a connection no rule names yet.
+    const everyone = [...apps, "\u0000new"];
+    if (everyone.some((app) => tools.some((t) => reads(set, app, t) && !reads(before, app, t))))
+      requireFresh(actor);
+    await this.store.settings.set(RULES_KEY(system), set);
+    await this.log.record({
+      actor: actor.account?.id ?? null,
+      via: actor.via,
+      viaId: actor.viaId,
+      action: "rights.rules",
+      target: system,
+      result: "ok",
+      details: {
+        standard: set ? (set.standard.R ? "R" : "-R") : null,
+        rules: set?.rules.length ?? 0,
+        at: this.clock(),
+      },
+    });
   }
 
   /** The level of a connection for a row: its own, else the connection default, else `connectionDefault`. */

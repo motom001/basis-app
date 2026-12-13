@@ -51,7 +51,7 @@ The call keeps its shape and gains one field: `{ "action": "tool", "tool": "stat
 
 ### 6. Package page
 
-The Settings tab of a package with `"many"` becomes **Instances**: a list (name, address, state of the last call, last call), **+ Instance** (name, then the package's own form) and per instance its settings, a test, rename and remove. Removing an instance deletes its settings and sealed secrets after a confirmation; rules that name it stay and are marked "instance removed".
+A package with `"many"` uses the three columns of the Workbench: navigation on the left, its **instances** in the middle (name, short name, address, state of the last call, **+ Instance**, finds from discovery), and on the right the chosen instance: its settings (name, then the package's own form), a test, remove, the tool as the assistant sees it, its rows of the rights matrix and its log. Without a chosen instance the right column shows the package with all instances. Removing an instance deletes its settings and sealed secrets after a confirmation; rules that name it stay and are marked "instance removed".
 
 ### 7. Discovery and log
 

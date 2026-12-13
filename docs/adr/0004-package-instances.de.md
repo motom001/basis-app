@@ -51,7 +51,7 @@ Der Aufruf behält seine Form und bekommt ein Feld dazu: `{ "action": "tool", "t
 
 ### 6. Paketseite
 
-Der Reiter Einstellungen eines Pakets mit `"many"` wird zu **Instanzen**: eine Liste (Name, Adresse, Zustand des letzten Aufrufs, letzter Aufruf), **+ Instanz** (Name, dann das eigene Formular des Pakets) und je Instanz ihre Einstellungen, ein Test, Umbenennen und Entfernen. Entfernen löscht nach einer Rückfrage Einstellungen und versiegelte Geheimnisse; Regeln, die sie nennen, bleiben und sind als „Instanz entfernt“ markiert.
+Ein Paket mit `"many"` nutzt die drei Spalten der Werkbank: links die Navigation, in der Mitte seine **Instanzen** (Name, Kürzel, Adresse, Zustand des letzten Aufrufs, **+ Instanz**, Funde der Erkennung), rechts die gewählte Instanz: ihre Einstellungen (Name, dann das eigene Formular des Pakets), Test, Entfernen, das Werkzeug, wie der Assistent es sieht, ihre Zeilen der Rechte-Matrix und ihr Protokoll. Ohne gewählte Instanz zeigt die rechte Spalte das Paket mit allen Instanzen. Entfernen löscht nach einer Rückfrage Einstellungen und versiegelte Geheimnisse; Regeln, die sie nennen, bleiben und sind als „Instanz entfernt“ markiert.
 
 ### 7. Erkennung und Protokoll
 

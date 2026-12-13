@@ -632,7 +632,11 @@ body {
   margin: 0.5rem 0;
 }
 .showcase-instances__found {
-  display: inline-flex;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px dashed var(--ba-line-strong);
+  border-radius: var(--ba-radius);
+  display: flex;
   align-items: center;
   gap: 0.4rem;
   flex-wrap: wrap;
@@ -682,4 +686,12 @@ body {
   background: var(--ba-sunken);
   border-radius: var(--ba-radius);
   max-width: 44rem;
+}
+.showcase-instances__group th {
+  background: var(--ba-sunken);
+  font-weight: 600;
+}
+.showcase-instances__tool {
+  padding-left: 1.5rem !important;
+  font-weight: normal;
 }

@@ -6,6 +6,9 @@
  * - `PUT {prefix}`  `{ changes: [{ column, row, level }] }` with `column` a key such as `connection:<id>`,
  *   `connection-default`, `role:person` or `person:<id>`, `level` one of the levels or null (inherit) → 204.
  *   Giving a connection a writing level needs a fresh sign-in (403 `not-fresh`).
+ * - The GET answer also has `rules`: the read rule set of every system (ADR 0003), null where there is none.
+ * - `PUT {prefix}/rules/<system>`  `{ rules: RuleSet | null }` → 204. A set that lets an app read more than
+ *   before needs a fresh sign-in (403 `not-fresh`).
  */
 import { type Actor, isAdmin } from "../accounts/accounts.js";
 import { NotFresh, Refused } from "../errors.js";
@@ -101,7 +104,10 @@ export function rightsRoutes(
   return async (request) => {
     const url = new URL(request.url);
     const path = url.pathname.replace(/(.)\/+$/u, "$1");
-    if (path !== prefix) return undefined;
+    const rulesOf = path.startsWith(`${prefix}/rules/`)
+      ? decodeURIComponent(path.slice(prefix.length + "/rules/".length))
+      : null;
+    if (path !== prefix && rulesOf === null) return undefined;
     const actor = await options.authenticate(request);
     const locale: Locale = pickLocale(
       actor?.account?.locale,
@@ -112,6 +118,16 @@ export function rightsRoutes(
     if (!actor?.account || actor.via !== "session") return fail(401, "sign-in", "api.sign-in");
     if (!isAdmin(actor)) return fail(403, "forbidden", "api.forbidden");
     try {
+      if (rulesOf !== null) {
+        if (request.method !== "PUT") return fail(404, "not-found", "api.not-found");
+        if (!(request.headers.get("content-type") ?? "").startsWith("application/json"))
+          return fail(415, "json-only", "api.json-only");
+        const b = (await request.json().catch(() => null)) as { rules?: unknown } | null;
+        if (!b || !("rules" in b)) return fail(400, "invalid", "api.invalid");
+        const apps = (await oauth.connections(actor, { all: true })).map((c) => c.id);
+        await rights.setReadRules(actor, rulesOf, b.rules, apps);
+        return json(null, 204);
+      }
       if (request.method === "GET") {
         const people = url.searchParams.get("people") === "1";
         const cols = await columns(actor, people);
@@ -125,6 +141,7 @@ export function rightsRoutes(
           rows: matrix.rows,
           columns: cols,
           cells: matrix.cells,
+          rules: await rights.allReadRules(actor),
         });
       }
       if (request.method === "PUT") {

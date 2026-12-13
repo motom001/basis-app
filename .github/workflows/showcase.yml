@@ -12,6 +12,7 @@ on:
     paths:
       - "examples/showcase/**"
       - "packages/ui/**"
+      - "packages/rules/**"
       - "packages/workbench/**"
       - "packages/packages/**"
       - "package-lock.json"
@@ -22,6 +23,7 @@ on:
     paths:
       - "examples/showcase/**"
       - "packages/ui/**"
+      - "packages/rules/**"
       - "packages/workbench/**"
       - "packages/packages/**"
       - "package-lock.json"

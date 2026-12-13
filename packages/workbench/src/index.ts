@@ -486,6 +486,14 @@ export {
 } from "./account/account.js";
 export { RIGHTS_AREA, RightsPage, type RightsPageProps } from "./rights/RightsPage.js";
 export {
+  NEW_APP as READ_RULES_NEW_APP,
+  READ_RULES_AREA,
+  ReadRulesPage,
+  mayRead,
+  readSign,
+  type ReadRulesPageProps,
+} from "./rights/ReadRulesPage.js";
+export {
   changeList as rightsChangeList,
   effectiveLevel as rightsEffectiveLevel,
   visibleRows as rightsVisibleRows,

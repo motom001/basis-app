@@ -2,6 +2,8 @@
  * The rights matrix in the browser (#198): the answer of `GET /api/rights` of `@basis-app/server` (#197), and the
  * same inheritance as the server, so that a changed cell shows at once what holds below it.
  */
+import type { RuleSet } from "@basis-app/rules";
+
 export type Level = "none" | "read" | "confirm" | "write";
 export const LEVELS: readonly Level[] = ["none", "read", "confirm", "write"];
 
@@ -38,6 +40,8 @@ export interface RightsAnswer {
   rows: MatrixRow[];
   columns: MatrixColumn[];
   cells: Record<string, Record<string, MatrixCell>>;
+  /** The read rule set of every system (ADR 0003), null where there is none. */
+  rules?: Record<string, RuleSet<"R"> | null>;
 }
 
 /** Changes not saved yet: column key → row → level (null = inherit). */
