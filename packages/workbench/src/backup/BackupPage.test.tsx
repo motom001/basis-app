@@ -158,11 +158,14 @@ describe("backup page", () => {
         texts={createTexts("en")}
         emergencySheetHref="/workbench/encryption"
         fetcher={async () => answer(state)}
-      />,
+      >
+        <p>Every room of the demo house.</p>
+      </BackupPage>,
     );
     const box = await screen.findByLabelText("Back up automatically");
     expect((box as HTMLInputElement).disabled).toBe(true);
     expect(screen.getAllByRole("link", { name: "Download the emergency sheet" }).length).toBe(2);
+    expect(screen.getByText("Every room of the demo house.")).toBeTruthy();
   });
 });
 

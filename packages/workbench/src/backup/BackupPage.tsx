@@ -40,6 +40,8 @@ export interface BackupPageProps {
   readonly fetcher?: typeof fetch;
   /** Follow a running backup every … ms; default 1000. */
   readonly every?: number;
+  /** What the app's backup holds, in its own words; shown under the lead. */
+  readonly children?: ReactNode;
 }
 
 type Say = { readonly tone: "good" | "bad"; readonly text: string } | null;
@@ -82,6 +84,7 @@ export function BackupPage({
   emergencySheetHref,
   fetcher = (...a) => fetch(...a),
   every = 1000,
+  children,
 }: BackupPageProps) {
   const base = api.replace(/\/$/u, "");
   const [state, setState] = useState<BackupAnswer | null>(null);
@@ -120,6 +123,7 @@ export function BackupPage({
         texts={texts}
       >
         <p>{t("workbench.backup.lead")}</p>
+        {children}
       </PageHead>
       {failed && <Notice tone="bad">{t("workbench.backup.failed")}</Notice>}
       {!state && !failed && <p className="ba-backup__quiet">{t("workbench.backup.loading")}</p>}
