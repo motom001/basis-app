@@ -927,6 +927,7 @@ export class PackageManager {
       code: code && { ...code, rights: code.rights as RightsPoint[] },
       readme: pkg.readme,
       changelog: pkg.changelog,
+      ...(pkg.de ? { textsDe: pkg.de } : {}),
       notes,
       ...(missingLanguages.length ? { missingLanguages } : {}),
     };

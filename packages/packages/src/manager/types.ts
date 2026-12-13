@@ -81,6 +81,8 @@ export interface PlanItem {
   code: { level: "local" | "network"; rights: RightsPoint[]; confirm: boolean } | null;
   readme: string;
   changelog: string;
+  /** README.de.md and CHANGELOG.de.md, when the package brings them. */
+  textsDe?: { readme: string; changelog: string };
   /** Hints that do not prevent the step. */
   notes: string[];
   /** Languages of the installation that its tours and tips do not bring: people with them read English. */
