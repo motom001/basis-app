@@ -80,12 +80,24 @@ Das Ergebnis steht je Sicherung und als Ampel: **grün** = letzte Probe erfolgre
 3. Die App schaltet den **Wartungsmodus** ein, sichert zuerst den **jetzigen Stand** (Art „vor einer Wiederherstellung“) und stellt dann wieder her. Die Sicherung davor lässt sich abwählen; scheitert sie, wird nichts ersetzt und die App fragt, ob ohne sie wiederhergestellt werden soll. Ohne Sicherung davor behält jede Quelle ihren bisherigen Stand daneben (`….before-restore-…`).
 4. Danach ist der Wartungsmodus wieder aus, und die App startet gegebenenfalls neu.
 
+### Mit einem anderen Schlüssel als dem vorhandenen
+
+Eine Sicherung hält den Fingerabdruck des Schlüssels fest, mit dem sie gemacht wurde, und (ab #202) das damit verschlüsselte **Prüfwort**. Weicht dieser Fingerabdruck vom Schlüssel dieser Installation ab – nach einem Schlüsselwechsel, auf einem anderen Gerät oder auf einem neuen Gerät ohne Schlüsseldatei –, fragt die Wiederherstellung nach dem Schlüssel vom **Notfallblatt** dieser Sicherung.
+
+1. Den Schlüssel so eingeben, wie er auf dem Blatt steht (43 Zeichen in Vierergruppen; Leerzeichen zählen nicht). **Schlüssel prüfen** vergleicht ihn mit dem Fingerabdruck der Sicherung und liest damit das Prüfwort – bevor irgendetwas angefasst wird. Ein Schlüssel in falscher Form, mit anderem Fingerabdruck oder einer, der das Prüfwort nicht lesen kann, wird abgelehnt, und es ändert sich nichts.
+2. Wählen, was danach mit dem Schlüssel geschieht:
+   - **Auf den jetzigen Schlüssel umschlüsseln** (Vorgabe, wenn ein Schlüssel da ist und sein Notfallblatt heruntergeladen wurde): Die Schlüsseldatei bleibt, wie sie ist; wenn die Daten an ihrem Platz sind, wird jeder verschlüsselte Wert (Mail-Passwort, zweite Faktoren, Geheimnisse der Pakete …) mit dem jetzigen Schlüssel neu verschlüsselt, genauso wie bei einem Schlüsselwechsel. Das Notfallblatt in deiner Schublade bleibt gültig, und neuere Sicherungen mit dem jetzigen Schlüssel bleiben lesbar. Wird das unterbrochen, beendet der nächste Start es.
+   - **Den Schlüssel vom Notfallblatt übernehmen** (Vorgabe auf einem neuen Gerät ohne Schlüsseldatei, oder wenn zum jetzigen Schlüssel kein Notfallblatt heruntergeladen wurde): Dieser Schlüssel wird der Schlüssel dieser Installation. Eine vorhandene Schlüsseldatei wird als `server.key.before-restore-<Zeit>` beiseitegelegt, nie gelöscht.
+3. Die Wiederherstellung läuft wie oben. Ihr letzter Schritt, **Schlüssel und verschlüsselte Werte**, zeigt, welcher Schlüssel jetzt da ist und ob alle verschlüsselten Werte lesbar sind; wenn nicht, nennt er die Arten, die es nicht sind, und die Werkbank-Seite „Verschlüsselung“ listet sie mit dem Ort, an dem du sie neu eingibst.
+
+Lade danach ein neues Notfallblatt herunter: Die Wiederherstellung hat den Vermerk zum Blatt aus der Zeit der Sicherung zurückgebracht, deshalb fragt die Übersicht nach einem, und das neue Blatt trägt einen neuen Notfallcode.
+
 ### Auf einem neuen Gerät, ohne Internet
 
 Zum Wiederherstellen braucht es **keinen Internetzugang**. Lege an einen sicheren Ort: die Sicherungsdatei (`.backup`), den Schlüssel (Schlüsseldatei oder Notfallblatt), das Abbild oder die Installation der App in derselben oder einer neueren Version und deine Konfiguration.
 
 1. Die App neu installieren und die Sicherungsdatei in den Sicherungsordner legen (die `.json` daneben, falls vorhanden; nötig ist sie nicht).
-2. In der Einrichtung der App „aus einer Sicherung wiederherstellen“ wählen und den Schlüssel vom Notfallblatt eingeben (Leerzeichen zählen nicht). Ohne `.json` liest die App Versionen und Anzahlen aus der Sicherung selbst, sobald der Schlüssel passt.
+2. In der Einrichtung der App „aus einer Sicherung wiederherstellen“ wählen und den Schlüssel vom Notfallblatt eingeben (Leerzeichen zählen nicht); er wird wie oben beschrieben geprüft und als Schlüssel dieser Installation übernommen. Ohne `.json` liest die App Versionen und Anzahlen aus der Sicherung selbst, sobald der Schlüssel passt.
 3. Wiederherstellen. Danach mit den Zugangsdaten aus der Zeit der Sicherung anmelden.
 
 ## Nicht vorgesehen

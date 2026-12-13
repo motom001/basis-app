@@ -9,10 +9,12 @@
     "dev": "vite",
     "build": "vite build && cp dist/index.html dist/404.html",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
+    "serve": "node --experimental-strip-types server/main.ts"
   },
   "dependencies": {
     "@basis-app/packages": "*",
+    "@basis-app/server": "*",
     "@basis-app/ui": "*",
     "@basis-app/workbench": "*",
     "react": "^19.1.0",

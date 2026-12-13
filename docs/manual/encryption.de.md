@@ -51,6 +51,10 @@ Wenn der Schlüssel bekannt geworden sein könnte – etwa weil ein ausgedruckte
 
 Bricht der Wechsel mittendrin ab (Stromausfall), geht nichts verloren: Jeder Wert ist mit dem alten oder dem neuen Schlüssel lesbar, und der nächste Start oder ein weiteres **Schlüssel wechseln** schließt ihn ab. Werte, die schon vorher nicht lesbar waren, bleiben, wie sie sind; die App sagt, wie viele. Danach ein **neues Notfallblatt** herunterladen und eine neue Sicherung anlegen – ältere Sicherungen brauchen weiter das alte Blatt.
 
+## Eine Sicherung mit einem anderen Schlüssel wiederherstellen
+
+Eine Sicherung, die mit einem anderen Schlüssel gemacht wurde – vor einem Schlüsselwechsel oder auf einem anderen Gerät –, wird mit dem Schlüssel von ihrem Notfallblatt wiederhergestellt. Die Wiederherstellung prüft diesen Schlüssel am Fingerabdruck und am Prüfwort der Sicherung, bevor sie etwas anfasst, und danach **schlüsselt** sie entweder jeden Wert auf den vorhandenen Schlüssel **um** (Vorgabe, wenn dessen Notfallblatt heruntergeladen wurde: Schlüsseldatei und Blatt bleiben gültig) oder **übernimmt den Schlüssel vom Blatt** (auf einem neuen Gerät oder auf Wunsch; die bisherige Schlüsseldatei bleibt als `server.key.before-restore-<Zeit>` liegen). Die Übersicht zeigt danach, ob alle Werte lesbar sind. Einzelheiten: [Sicherung und Wiederherstellung](backup.de.md#mit-einem-anderen-schlüssel-als-dem-vorhandenen).
+
 ## Notfallblatt
 
 Schlüssel anlegen, Notfallblatt herunterladen, Schlüssel wechseln und den Notfallcode aus dem Internet erlauben verlangen eine frische Anmeldung: Ist deine älter, bittet die App dich zuerst, sie zu bestätigen.

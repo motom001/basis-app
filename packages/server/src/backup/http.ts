@@ -2,6 +2,10 @@
 /**
  * HTTP routes of the backup on the Web Fetch types (ADR 0001, decision 1): `handle(request)` answers or returns
  * undefined ("not mine"). JSON in and out, every route only for admins. Default prefix `/api/backup`.
+ *
+ * Restore with another key (#202): `POST {prefix}/<name>/check-key` `{ key }` checks a key from the emergency sheet
+ * (fingerprint and check word) without touching anything; `POST {prefix}/<name>/restore` takes `key` and
+ * `keyChoice` (`adopt` | `reencrypt`); the finished run's `result.encryption` says what is readable.
  */
 import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
@@ -16,6 +20,11 @@ export interface BackupRoutesOptions {
   authenticate(request: Request): Promise<Actor | null>;
   /** Path prefix, default `/api/backup`. */
   prefix?: string;
+  /**
+   * Was the asker signed in freshly (#202)? When given, a restore and the check of a key from the emergency sheet
+   * need it (`requireFresh` of the accounts); without it they are open to every admin as before.
+   */
+  fresh?(request: Request, actor: Actor): Promise<boolean> | boolean;
   /** Routes of the off-site copy (`offsiteRoutes`, #201), asked first; they check sign-in themselves. */
   offsite?: { handle(request: Request): Promise<Response | undefined> };
 }
@@ -121,6 +130,17 @@ export function backupRoutes(options: BackupRoutesOptions) {
       }
       if (p === "restore" && method === "GET") return json(b.restorer.currentRun());
     }
+    // Restore with the key from the emergency sheet (#202): only after a fresh sign-in.
+    if (
+      parts.length === 2 &&
+      method === "POST" &&
+      (parts[1] === "restore" || parts[1] === "check-key") &&
+      options.fresh &&
+      !(await options.fresh(request, actor))
+    )
+      throw new BackupError(403, "error.freshSignIn");
+    if (parts.length === 2 && parts[1] === "check-key" && method === "POST")
+      return json(await b.restorer.checkKey(parts[0]!, (await body(request)).key));
     if (parts.length === 2) {
       const [name, what] = parts as [string, string];
       if (what === "reason" && method === "PUT")

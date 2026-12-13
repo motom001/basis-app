@@ -295,7 +295,17 @@ export {
   type RightsOptions,
   type Through,
   type ToolInfo,
+  type GroupInfo,
+  type RightsColumn,
+  type RightsMatrix,
+  type MatrixRow,
+  type MatrixCell,
+  columnKey,
+  columnOf,
+  lookUp as lookUpLevel,
+  rowPath,
 } from "./rights/rights.js";
+export { rightsRoutes, type RightsRoutesOptions, type MatrixColumn } from "./rights/routes.js";
 export { CONFIRM_MS, Confirmations, type GuardedResult } from "./rights/confirm.js";
 export {
   RESCUE_HEADER,
@@ -636,3 +646,6 @@ export {
 } from "./backup/offsite/webdav.js";
 export { offsiteRoutes, type OffsiteRoutesOptions } from "./backup/offsite/routes.js";
 export { texts as offsiteTexts, text as offsiteText } from "./backup/offsite/texts.js";
+// restore-key (#202)
+export type { RestoreKeyChoice, RestoreKeyOutcome, RestoreKeys } from "./backup/ports.js";
+export type { RestoredKey } from "./encryption/encryption.js";
