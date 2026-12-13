@@ -76,7 +76,11 @@ const ROLE_KEY = (role: string) => `rights.role.${role}`;
 const PERSON_KEY = (id: string) => `rights.person.${id}`;
 const CONNECTION_KEY = (id: string) => `rights.connection.${id}`;
 const CONNECTION_DEFAULT_KEY = "rights.connection-default";
-const NAME = /^[a-z][a-z0-9_.-]{0,63}$/u;
+/**
+ * A tool or group name: dot-separated parts of a-z, 0-9, `_` and `-`. A part after the first may start with `@`:
+ * the instance of a package (ADR 0004), as in `wallbox.@garage.status`.
+ */
+const NAME = /^(?=.{1,120}$)[a-z][a-z0-9_-]*(\.@?[a-z][a-z0-9_-]*)*$/u;
 const RULES_KEY = (system: string) => `rights.rules.${system}`;
 
 /** The rights of read rules; step 1 knows only R (read). */
@@ -179,8 +183,7 @@ export class Rights {
 
   /** Adds a tool; registering the same name again replaces it. */
   register(tool: ToolInfo): void {
-    if (!/^[a-z][a-z0-9_.-]{0,63}$/u.test(tool.name))
-      throw new Error(`Bad tool name: ${tool.name}`);
+    if (!NAME.test(tool.name)) throw new Error(`Bad tool name: ${tool.name}`);
     this.tools.set(tool.name, tool);
   }
 
@@ -193,6 +196,11 @@ export class Rights {
   registerGroup(group: GroupInfo): void {
     if (!NAME.test(group.name)) throw new Error(`Bad group name: ${group.name}`);
     this.groupInfo.set(group.name, group);
+  }
+
+  /** Removes the title of a group (an instance that was removed, ADR 0004). */
+  unregisterGroup(name: string): void {
+    this.groupInfo.delete(name);
   }
 
   groups(): GroupInfo[] {

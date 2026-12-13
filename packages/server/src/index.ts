@@ -620,6 +620,8 @@ export {
 export {
   McpTools,
   mcpNameOf,
+  instancePath,
+  rightsNamesOf,
   type McpTool,
   type McpToolContext,
   type McpToolResult,
