@@ -135,7 +135,7 @@ export function check(glossary) {
 
 const cell = (s) =>
   String(s ?? "")
-    .replace(/\|/g, "\\|")
+    .replace(/[\\|]/g, "\\$&")
     .replace(/\s*\n\s*/g, " ")
     .trim();
 const anchor = (lang, t) => `${lang === "de" ? "wort" : "word"}-${t.id}`;
