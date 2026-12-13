@@ -17,6 +17,8 @@ const en = {
   "showcase.banner.title": "Showcase with sample data.",
   "showcase.bar.note":
     "Runs entirely in your browser and keeps everything there; nothing is sent anywhere. System health, connected services and packages show made-up values.",
+  "showcase.bar.note-server":
+    "Sign-in, users and system accounts are real and kept on this server. Everything else runs in your browser with made-up data; system health, connected services and packages show made-up values.",
   "showcase.sample.title": "Sample values, not measured.",
   "showcase.sample.health":
     "A browser cannot measure CPU, memory, network or storage; these figures are made up. On a real server the Workbench reads them from the container's cgroup and /proc, one sample a minute, and shows what it cannot measure as such.",
@@ -140,6 +142,8 @@ const de: Record<keyof typeof en, string> = {
   "showcase.banner.title": "Vorführung mit Beispieldaten.",
   "showcase.bar.note":
     "Läuft ganz in deinem Browser und speichert alles dort; nichts wird irgendwohin geschickt. Systemzustand, verbundene Dienste und Pakete zeigen ausgedachte Werte.",
+  "showcase.bar.note-server":
+    "Anmeldung, Benutzer und Systemkonten sind echt und liegen auf diesem Server. Alles andere läuft in deinem Browser mit ausgedachten Daten; Systemzustand, verbundene Dienste und Pakete zeigen ausgedachte Werte.",
   "showcase.sample.title": "Beispielwerte, nicht gemessen.",
   "showcase.sample.health":
     "Ein Browser kann CPU, Arbeitsspeicher, Netzwerk und Speicherplatz nicht messen; diese Werte sind ausgedacht. Auf einem echten Server liest die Werkbank sie aus cgroup und /proc des Containers, einmal pro Minute, und zeigt, was sich nicht messen lässt, auch so an.",

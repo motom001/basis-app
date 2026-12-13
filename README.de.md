@@ -12,7 +12,7 @@ Das ist kein Template-Repository. Nichts wird kopiert; jede App hängt von den P
 
 ## Anschauen, dann darauf bauen
 
-- **Vorführung:** eine App auf basis-app, die ganz in deinem Browser läuft, mit ausgedachten Daten: <https://motom001.github.io/basis-app/>. Auch als Docker-Image: `docker run --rm -p 8080:8080 ghcr.io/motom001/basis-app-showcase:next`. Mehr in [`examples/showcase`](examples/showcase/README.de.md).
+- **Vorführung:** eine App auf basis-app, die ganz in deinem Browser läuft, mit ausgedachten Daten: <https://motom001.github.io/basis-app/>. Als Docker-Image mit echter Anmeldung und Benutzern: `docker run --rm -p 8080:8080 -v showcase-data:/data ghcr.io/motom001/basis-app-showcase:next`. Mehr in [`examples/showcase`](examples/showcase/README.de.md).
 - **Handbuch:** [Eine App auf basis-app bauen](docs/guides/build-an-app.de.md), Schritt für Schritt von einer leeren App zur Werkbank, eigenen Bereichen und den Standardbereichen.
 - **Mit Konten und KI-Konnektor:** die [Demo-Vorratskammer](examples/demo/README.de.md), auch als Docker-Image.
 

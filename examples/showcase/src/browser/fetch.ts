@@ -9,11 +9,18 @@ export function isApi(url: URL, origin: string): boolean {
   return url.origin === origin && url.pathname.startsWith("/api/");
 }
 
+/**
+ * With a real server behind the page (the image, #174): sign-in, accounts and system accounts go
+ * to it; everything else stays in the tab.
+ */
+export const SERVER_PATHS = /^\/api\/(account|accounts|service-accounts|passkeys)(\/|$)/u;
+
 export function browserFetch(
   handler: Handler,
   real: typeof fetch,
   origin: string,
   languages: readonly string[] = [],
+  server?: typeof fetch,
 ): typeof fetch {
   return async (input, init) => {
     const request = new Request(
@@ -22,6 +29,7 @@ export function browserFetch(
     );
     const url = new URL(request.url);
     if (!isApi(url, origin)) return real(input, init);
+    if (server && SERVER_PATHS.test(url.pathname)) return server(input, init);
     // A small pause, like a fast network, so loading states show for a moment.
     await new Promise((done) => setTimeout(done, 40));
     // What the browser would send along to a server: the person's languages.
@@ -32,7 +40,40 @@ export function browserFetch(
 }
 
 /** Puts the showcase's server behind `window.fetch`. */
-export function installFetch(handler: Handler): void {
+export function installFetch(handler: Handler, server?: typeof fetch): void {
   const real = window.fetch.bind(window);
-  window.fetch = browserFetch(handler, real, window.location.origin, navigator.languages);
+  window.fetch = browserFetch(handler, real, window.location.origin, navigator.languages, server);
+}
+
+/** Who is signed in at the real server, or `null` when there is none (GitHub Pages, nginx). */
+export interface ServerSession {
+  readonly me: string;
+  /** All of the administration (`adminAreas: null`). */
+  readonly managesAll: boolean;
+}
+
+/**
+ * Asks the server behind the page. A static host answers with HTML or 404: no server, the
+ * showcase stays in the tab. A real one answers JSON, or 401 (then `signIn` leads to the sign-in).
+ */
+export async function findServer(
+  real: typeof fetch,
+  base: string,
+): Promise<ServerSession | "sign-in" | null> {
+  try {
+    const response = await real(`${base}api/account`, {
+      credentials: "same-origin",
+      headers: { accept: "application/json" },
+    });
+    if (response.status === 401 && response.headers.has("x-sign-in")) return "sign-in";
+    if (!response.ok || !response.headers.get("content-type")?.includes("json")) return null;
+    const answer = (await response.json()) as {
+      account?: { id?: string };
+      adminAreas?: readonly string[] | null;
+    };
+    if (typeof answer.account?.id !== "string") return null;
+    return { me: answer.account.id, managesAll: answer.adminAreas === null };
+  } catch {
+    return null;
+  }
 }
