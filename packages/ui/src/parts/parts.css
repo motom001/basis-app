@@ -986,4 +986,81 @@ a.ba-sidenav__part[aria-current] {
 
 .ba-section__body > :first-child {
   margin-top: 0;
+
+/* Tabs (after Ablago's Reiter): the open tab looks like the content, with an accent line on top. */
+.ba-tabrow {
+  display: flex;
+  gap: 2px;
+  padding: 0 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-shadow: inset 0 -1px 0 var(--ba-line);
+  scrollbar-width: thin;
+}
+
+.ba-tabrow .ba-tabrow__tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 14px 9px;
+  color: var(--ba-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: none;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  cursor: pointer;
+}
+
+.ba-tabrow .ba-tabrow__tab:hover:not(.ba-tabrow__tab--open) {
+  color: var(--ba-ink);
+  background: var(--ba-sunken);
+}
+
+.ba-tabrow .ba-tabrow__tab:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: -2px;
+}
+
+.ba-tabrow .ba-tabrow__tab.ba-tabrow__tab--open {
+  color: var(--ba-ink);
+  background: var(--ba-surface);
+  border-color: var(--ba-line);
+  box-shadow: inset 0 3px 0 var(--ba-accent);
+}
+
+.ba-tabrow__count,
+.ba-tabrow__errors {
+  min-width: 18px;
+  padding: 0 5px;
+  font-size: 0.72rem;
+  text-align: center;
+  border-radius: 999px;
+}
+
+.ba-tabrow__count {
+  color: var(--ba-muted);
+  background: var(--ba-sunken);
+}
+
+.ba-tabrow__errors {
+  color: var(--ba-bad);
+  background: var(--ba-bad-soft);
+}
+
+.ba-tabrow-panel {
+  padding-top: 14px;
+}
+
+@media (pointer: coarse) {
+  .ba-tabrow .ba-tabrow__tab {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

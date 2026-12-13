@@ -8,6 +8,8 @@ import {
   ListEntry,
   Notice,
   SectionTitle,
+  TabPanel,
+  Tabs,
   Tag,
   type Tone,
   ListHead,
@@ -654,6 +656,7 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
   const [itemFailed, setItemFailed] = useState(false);
   const [readme, setReadme] = useState(false);
   const [older, setOlder] = useState(false);
+  const [tab, setTab] = usePackageTab();
   const ids = useId();
   const { call } = view;
   const installed = row?.installed ?? item?.installed ?? null;
@@ -775,151 +778,288 @@ function PackageDetail({ view, texts, id }: { view: PackagesView; texts: Texts; 
   ];
   const dependencies = Object.entries(installed?.dependencies ?? current?.dependencies ?? {});
 
+  const head = (
+    <PageHead title={name} over={t("workbench.packages.title")} texts={texts}>
+      {description && <p>{description}</p>}
+    </PageHead>
+  );
+  const buttons = (
+    <ButtonRow>
+      {!installed && current && offered && (
+        <Button
+          kind="primary"
+          busy={view.busy === "plan"}
+          onClick={() => {
+            void view.planInstall([{ id, source: offered.source }]);
+          }}
+        >
+          {t("workbench.packages.install")}
+        </Button>
+      )}
+      {installed && row?.newer && (
+        <Button
+          kind="primary"
+          busy={view.busy === "plan"}
+          onClick={() => {
+            const n = row.newer;
+            if (n) void view.planInstall([{ id: n.id, version: n.available, source: n.source }]);
+          }}
+        >
+          {t("workbench.packages.update-to", { version: row.newer.available })}
+        </Button>
+      )}
+      {installed && (
+        <Button
+          kind="danger"
+          busy={view.busy === "plan"}
+          onClick={() => {
+            void view.planRemove([id]);
+          }}
+        >
+          {t("workbench.packages.remove")}
+        </Button>
+      )}
+    </ButtonRow>
+  );
+  const contents = current && Object.keys(current.contents).length > 0 && (
+    <section aria-labelledby="pk-contents">
+      <SectionTitle id="pk-contents">{t("workbench.packages.contents")}</SectionTitle>
+      <ul className="ba-pk-contents">
+        {Object.entries(current.contents).map(([kind, named]) => (
+          <li key={kind}>
+            <strong>{kindName(kind, texts)}</strong>: {named.map((n) => n.name).join(", ")}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const needs = dependencies.length > 0 && (
+    <section aria-labelledby="pk-needs">
+      <SectionTitle id="pk-needs">{t("workbench.packages.needs")}</SectionTitle>
+      <ul className="ba-pk-contents">
+        {dependencies.map(([dep, range]) => (
+          <li key={dep}>
+            <code>{dep}</code> {range}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const more = current?.readme && (
+    <section>
+      <Disclosure
+        open={readme}
+        onToggle={() => {
+          setReadme(!readme);
+        }}
+        controls={`${ids}-readme`}
+        framed
+      >
+        {t("workbench.packages.readme")}
+      </Disclosure>
+      {readme && (
+        <div id={`${ids}-readme`}>
+          <pre className="ba-pk-text">{current.readme}</pre>
+          {current.changelog && (
+            <>
+              <h3>{t("workbench.packages.changelog")}</h3>
+              <pre className="ba-pk-text">{current.changelog}</pre>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+  const versions = entry && entry.versions.length > 1 && (
+    <section>
+      <Disclosure
+        open={older}
+        onToggle={() => {
+          setOlder(!older);
+        }}
+        controls={`${ids}-versions`}
+        framed
+      >
+        {t("workbench.packages.versions", { count: entry.versions.length })}
+      </Disclosure>
+      {older && (
+        <div id={`${ids}-versions`}>
+          <ul className="ba-pk-versions">
+            {entry.versions.map((v) => (
+              <li key={v.version}>
+                <strong>{v.version}</strong> · {date(v.published, lang)} ·{" "}
+                {t("workbench.packages.needs-app", { range: v.app })}
+                {offered && v.version !== installed?.version && (
+                  <>
+                    {" "}
+                    <Button
+                      small
+                      kind="link"
+                      onClick={() => {
+                        void view.planInstall([{ id, version: v.version, source: offered.source }]);
+                      }}
+                    >
+                      {t("workbench.packages.install-version", { version: v.version })}
+                    </Button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+  const failedNotice = itemFailed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>;
+
+  // Not installed: one page to decide on installing, without tabs (as in Ablago).
+  if (!installed)
+    return (
+      <>
+        {head}
+        {buttons}
+        <Facts rows={facts} />
+        {more}
+        {contents}
+        {needs}
+        {versions}
+        {failedNotice}
+      </>
+    );
+
+  const errors = item?.state?.history.filter((l) => l.ok === false).length ?? 0;
+  const tabs = packageTabs(installed);
+  const open = tabs.includes(tab) ? tab : "overview";
   return (
     <>
-      <PageHead title={name} over={t("workbench.packages.title")} texts={texts}>
-        {description && <p>{description}</p>}
-      </PageHead>
-      <ButtonRow>
-        {!installed && current && offered && (
-          <Button
-            kind="primary"
-            busy={view.busy === "plan"}
-            onClick={() => {
-              void view.planInstall([{ id, source: offered.source }]);
-            }}
-          >
-            {t("workbench.packages.install")}
-          </Button>
+      {head}
+      <Tabs
+        id={`${ids}-tabs`}
+        label={t("workbench.packages.tabs")}
+        value={open}
+        onChange={setTab}
+        choices={tabs.map((value) => ({
+          value,
+          label: t(`workbench.packages.tab.${value}`),
+          ...(value === "history" && errors
+            ? { errors, errorLabel: t("workbench.packages.tab.errors", { count: errors }) }
+            : {}),
+        }))}
+      />
+      <TabPanel id={`${ids}-tabs`} value={open}>
+        {failedNotice}
+        {open === "overview" && (
+          <>
+            {buttons}
+            <Facts rows={facts} />
+            {more}
+            {installed.code && <CodeRights texts={texts} code={installed.code} />}
+            {item?.state && (
+              <CodeState
+                view={view}
+                texts={texts}
+                id={id}
+                item={item}
+                reload={load}
+                toHistory={() => {
+                  setTab("history");
+                }}
+              />
+            )}
+            {contents}
+            {needs}
+            {versions}
+          </>
         )}
-        {installed && row?.newer && (
-          <Button
-            kind="primary"
-            busy={view.busy === "plan"}
-            onClick={() => {
-              const n = row.newer;
-              if (n) void view.planInstall([{ id: n.id, version: n.available, source: n.source }]);
-            }}
-          >
-            {t("workbench.packages.update-to", { version: row.newer.available })}
-          </Button>
+        {open === "settings" && (
+          <>
+            <section aria-labelledby="pk-settings">
+              <SectionTitle id="pk-settings">{t("workbench.packages.tab.settings")}</SectionTitle>
+              <p className="ba-pk__quiet">{t("workbench.packages.settings-none")}</p>
+            </section>
+            {item && item.data.length > 0 && (
+              <StoredData
+                view={view}
+                texts={texts}
+                id={id}
+                item={item}
+                reload={load}
+                setItem={setItem}
+              />
+            )}
+          </>
         )}
-        {installed && (
-          <Button
-            kind="danger"
-            busy={view.busy === "plan"}
-            onClick={() => {
-              void view.planRemove([id]);
-            }}
-          >
-            {t("workbench.packages.remove")}
-          </Button>
-        )}
-      </ButtonRow>
-      <Facts rows={facts} />
-      {current && Object.keys(current.contents).length > 0 && (
-        <section aria-labelledby="pk-contents">
-          <SectionTitle id="pk-contents">{t("workbench.packages.contents")}</SectionTitle>
-          <ul className="ba-pk-contents">
-            {Object.entries(current.contents).map(([kind, named]) => (
-              <li key={kind}>
-                <strong>{kindName(kind, texts)}</strong>: {named.map((n) => n.name).join(", ")}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {dependencies.length > 0 && (
-        <section aria-labelledby="pk-needs">
-          <SectionTitle id="pk-needs">{t("workbench.packages.needs")}</SectionTitle>
-          <ul className="ba-pk-contents">
-            {dependencies.map(([dep, range]) => (
-              <li key={dep}>
-                <code>{dep}</code> {range}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {installed?.code && <CodeRights texts={texts} code={installed.code} />}
-      {current?.readme && (
-        <section>
-          <Disclosure
-            open={readme}
-            onToggle={() => {
-              setReadme(!readme);
-            }}
-            controls={`${ids}-readme`}
-            framed
-          >
-            {t("workbench.packages.readme")}
-          </Disclosure>
-          {readme && (
-            <div id={`${ids}-readme`}>
-              <pre className="ba-pk-text">{current.readme}</pre>
-              {current.changelog && (
-                <>
-                  <h3>{t("workbench.packages.changelog")}</h3>
-                  <pre className="ba-pk-text">{current.changelog}</pre>
-                </>
-              )}
-            </div>
+        {open === "history" && item && <PackageHistory texts={texts} item={item} />}
+      </TabPanel>
+    </>
+  );
+}
+
+/** The tabs of an installed package (#175): the same for every package. */
+export type PackageTab = "overview" | "settings" | "history";
+const PACKAGE_TABS: readonly PackageTab[] = ["overview", "settings", "history"];
+export const packageTabs = (_installed: InstalledPackage): PackageTab[] => [...PACKAGE_TABS];
+
+/** The open tab, from `?tab=` in the address when the page opens, and back into it. */
+function usePackageTab(): [PackageTab, (tab: PackageTab) => void] {
+  const [tab, setTab] = useState<PackageTab>(() => {
+    const asked =
+      typeof location === "undefined" ? null : new URLSearchParams(location.search).get("tab");
+    return PACKAGE_TABS.find((x) => x === asked) ?? "overview";
+  });
+  const change = useCallback((next: PackageTab) => {
+    setTab(next);
+    if (typeof location === "undefined" || typeof history === "undefined") return;
+    const url = new URL(location.href);
+    if (next === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", next);
+    history.replaceState(history.state, "", url);
+  }, []);
+  return [tab, change];
+}
+
+/** History tab (#175): the lines of the package's code and its installs, updates and removals. */
+function PackageHistory({ texts, item }: { texts: Texts; item: PackageItemAnswer }) {
+  const t = texts.t;
+  const lines = item.state?.history ?? [];
+  return (
+    <>
+      {item.state && (
+        <section aria-labelledby="pk-lines">
+          <SectionTitle id="pk-lines">{t("workbench.packages.run.lines")}</SectionTitle>
+          {lines.length > 0 ? (
+            <ol className="ba-pk-lines" aria-label={t("workbench.packages.run.lines")}>
+              {[...lines].reverse().map((line, i) => (
+                <li
+                  key={`${line.at}-${i}`}
+                  data-kind={line.kind}
+                  data-ok={line.ok === false ? "no" : undefined}
+                >
+                  <time dateTime={line.at}>{dateTime(line.at, texts.language)}</time>{" "}
+                  {line.ok === false && (
+                    <>
+                      <Tag tone="bad" small>
+                        {t("workbench.packages.run.error")}
+                      </Tag>{" "}
+                    </>
+                  )}
+                  {line.text}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="ba-pk__quiet">{t("workbench.packages.run.no-lines")}</p>
           )}
         </section>
       )}
-      {entry && entry.versions.length > 1 && (
-        <section>
-          <Disclosure
-            open={older}
-            onToggle={() => {
-              setOlder(!older);
-            }}
-            controls={`${ids}-versions`}
-            framed
-          >
-            {t("workbench.packages.versions", { count: entry.versions.length })}
-          </Disclosure>
-          {older && (
-            <div id={`${ids}-versions`}>
-              <ul className="ba-pk-versions">
-                {entry.versions.map((v) => (
-                  <li key={v.version}>
-                    <strong>{v.version}</strong> · {date(v.published, lang)} ·{" "}
-                    {t("workbench.packages.needs-app", { range: v.app })}
-                    {offered && v.version !== installed?.version && (
-                      <>
-                        {" "}
-                        <Button
-                          small
-                          kind="link"
-                          onClick={() => {
-                            void view.planInstall([
-                              { id, version: v.version, source: offered.source },
-                            ]);
-                          }}
-                        >
-                          {t("workbench.packages.install-version", { version: v.version })}
-                        </Button>
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      )}
-      {itemFailed && <Notice tone="bad">{t("workbench.packages.failed")}</Notice>}
-      {item?.state && <CodeState view={view} texts={texts} id={id} item={item} reload={load} />}
-      {item && item.data.length > 0 && (
-        <StoredData view={view} texts={texts} id={id} item={item} reload={load} setItem={setItem} />
-      )}
-      {item && item.history.length > 0 && (
-        <section aria-labelledby="pk-history">
-          <SectionTitle id="pk-history">{t("workbench.packages.page.history")}</SectionTitle>
+      <section aria-labelledby="pk-history">
+        <SectionTitle id="pk-history">{t("workbench.packages.tab.changes")}</SectionTitle>
+        {item.history.length > 0 ? (
           <HistoryList texts={texts} entries={item.history} />
-        </section>
-      )}
+        ) : (
+          <p className="ba-pk__quiet">{t("workbench.packages.history-none")}</p>
+        )}
+      </section>
     </>
   );
 }
@@ -981,19 +1121,21 @@ function CodeRights({
   );
 }
 
-/** What the code of a package did: state, counts, its last lines, and its actions (#58). */
+/** The code of a package on the overview: state, account, counts, last call and its actions (#58). */
 function CodeState({
   view,
   texts,
   id,
   item,
   reload,
+  toHistory,
 }: {
   view: PackagesView;
   texts: Texts;
   id: string;
   item: PackageItemAnswer;
   reload: () => Promise<void>;
+  toHistory: () => void;
 }) {
   const t = texts.t;
   const ids = useId();
@@ -1070,6 +1212,11 @@ function CodeState({
             : []),
         ]}
       />
+      <ButtonRow>
+        <Button small onClick={toHistory}>
+          {t("workbench.packages.run.to-history")}
+        </Button>
+      </ButtonRow>
       {actions && (
         <form
           className="ba-pk-action"
@@ -1112,22 +1259,6 @@ function CodeState({
           )}
           {result?.result && <pre className="ba-pk-text">{result.result}</pre>}
         </form>
-      )}
-      {state.history.length > 0 ? (
-        <ol className="ba-pk-lines" aria-label={t("workbench.packages.run.lines")}>
-          {[...state.history].reverse().map((line, i) => (
-            <li
-              key={`${line.at}-${i}`}
-              data-kind={line.kind}
-              data-ok={line.ok === false ? "no" : undefined}
-            >
-              <time dateTime={line.at}>{new Date(line.at).toLocaleTimeString(texts.language)}</time>{" "}
-              {line.text}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="ba-pk__quiet">{t("workbench.packages.run.no-lines")}</p>
       )}
     </section>
   );

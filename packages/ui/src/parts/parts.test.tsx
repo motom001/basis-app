@@ -7,6 +7,7 @@ import { Facts } from "./Facts.js";
 import { EntryList, ListEntry } from "./ListEntry.js";
 import { Notice } from "./Notice.js";
 import { SideNav } from "./SideNav.js";
+import { TabPanel, Tabs } from "./Tabs.js";
 
 afterEach(cleanup);
 
@@ -204,5 +205,36 @@ describe("SideNav with parts of a view", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "garden" } });
     expect(screen.getByRole("link", { name: "House" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "People" })).toBeNull();
+  });
+});
+
+describe("Tabs", () => {
+  it("is a tab list with one open tab, the arrow keys move on", () => {
+    const change = vi.fn();
+    render(
+      <>
+        <Tabs
+          id="pkg"
+          label="Tabs of the package"
+          value="overview"
+          onChange={change}
+          choices={[
+            { value: "overview", label: "Overview" },
+            { value: "history", label: "History", errors: 2, errorLabel: "2 errors" },
+          ]}
+        />
+        <TabPanel id="pkg" value="overview">
+          Facts
+        </TabPanel>
+      </>,
+    );
+    const open = screen.getByRole("tab", { name: "Overview" });
+    expect(open.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: /History/ }).tabIndex).toBe(-1);
+    expect(screen.getByRole("tabpanel", { name: "Overview" }).textContent).toBe("Facts");
+    fireEvent.keyDown(open, { key: "ArrowRight" });
+    expect(change).toHaveBeenCalledWith("history");
+    fireEvent.keyDown(open, { key: "End" });
+    expect(change).toHaveBeenLastCalledWith("history");
   });
 });

@@ -70,17 +70,33 @@ describe("package pages", () => {
     expect(screen.getByText(/does not match its checksum/u)).toBeTruthy();
   });
 
-  it("shows one package with its code, data and history, in German", async () => {
+  it("shows one package in the tabs Overview, Settings and History, in German", async () => {
     render(<Area texts={createTexts("de")} id="weather" fetcher={demoPackagesFetcher()} />);
     expect(await screen.findByRole("heading", { name: "Wettervorhersage" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Übersicht" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
     expect(await screen.findByText("41 Aufrufe, 1 fehlgeschlagen")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Aktion starten" })).toBeTruthy();
+    expect(screen.queryByText("kein Text")).toBeNull();
+
+    await click("Verlauf zeigen");
+    expect(screen.getByRole("tab", { name: /Verlauf/u }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
     expect(
       screen.getByText("weather service did not answer in time", { exact: false }),
     ).toBeTruthy();
+    expect(screen.getByText(/aktualisiert von 1\.1\.0 auf 1\.2\.0/u)).toBeTruthy();
+    expect(window.location.search).toBe("?tab=history");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Einstellungen" }));
+    expect(screen.getByText("Dieses Paket hat keine Einstellungen.")).toBeTruthy();
     expect(screen.getByText("Der Code hält 2 Einträge (18 kB).")).toBeTruthy();
     expect(screen.getByText("kein Text")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Aktion starten" })).toBeTruthy();
-    expect(screen.getByText(/aktualisiert von 1\.1\.0 auf 1\.2\.0/u)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Übersicht" }));
+    expect(window.location.search).toBe("");
     await click("Entfernen");
     expect(screen.getByRole("heading", { name: "Vorschau: entfernen" })).toBeTruthy();
     expect(
