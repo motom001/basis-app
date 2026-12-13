@@ -14,7 +14,7 @@ export function WorkbenchFoot({
   readonly help: HelpInfo | null | undefined;
   readonly texts: Texts;
 }) {
-  const manual = manualHref(help);
+  const manual = manualHref(help, "", texts.language);
   if (!help || (!manual && !help.sponsor)) return null;
   return (
     <div className="ba-wb-foot">

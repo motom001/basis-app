@@ -93,7 +93,7 @@ At the foot of the navigation: "27 areas hidden, 3 of them set up · Customise W
 
 ![Foot of the navigation](../../docs/screenshots/workbench/foot-phone-en.png)
 
-At the foot of the navigation the Workbench shows "Manual for administration ↗" and, only when the app has a sponsor URL, "Support the project". Both come from the `AppInfo` port; only http(s) links and paths of the app itself pass. The manual opens online (`manualUrl`, `{version}` is filled in) or built in (`manualOffline`); without a choice it is built in when the app ships it. Each area's `help` is a page of that manual, reached through `useWorkbench().helpHref(area)`.
+At the foot of the navigation the Workbench shows "Manual for administration ↗" and, only when the app has a sponsor URL, "Support the project". Both come from the `AppInfo` port; only http(s) links and paths of the app itself pass. The manual opens online (`manualUrl`, `{version}` and `{lang}` are filled in, `{lang}` with the language of the interface, "de" or "en") or built in (`manualOffline`); without a choice it is built in when the app ships it. Each area's `help` is a page of that manual, reached through `useWorkbench().helpHref(area)`. `PageHead` shows it by itself as a small "?" right after the title of the open area's page (the overview links the manual's start); a section head gets one with `manual="connections/#trusted"`, and `help={false}` leaves it out.
 
 ```ts
 // server

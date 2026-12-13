@@ -100,14 +100,18 @@ export function Workbench({
       areas,
       texts,
       narrow,
+      area,
       helpHref: (path: string) => {
-        const page = areas.get(path)?.help;
-        return page === undefined ? undefined : (manualHref(frame.help, page) ?? undefined);
+        const page = path === OVERVIEW ? "" : areas.get(path)?.help;
+        return page === undefined
+          ? undefined
+          : (manualHref(frame.help, page, texts.language) ?? undefined);
       },
+      manualHref: (page: string) => manualHref(frame.help, page, texts.language) ?? undefined,
       setCount: frame.setCount,
       reloadCounts: frame.reload,
     }),
-    [areas, texts, narrow, frame.help, frame.setCount, frame.reload],
+    [areas, area, texts, narrow, frame.help, frame.setCount, frame.reload],
   );
   const columnTexts = texts.language.startsWith("de")
     ? THREE_COLUMNS_TEXTS_DE
