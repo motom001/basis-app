@@ -33,6 +33,7 @@ import {
   useUsers,
   ErrorsLead,
   HealthPage,
+  BackupPage,
   HiddenNote,
   LanguagesPage,
   LogDetail,
@@ -86,9 +87,12 @@ import { Home } from "./Home.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
 import type { Router } from "./router.js";
+import type { ServerSession } from "../browser/fetch.js";
 
 export interface AppProps {
   readonly areas: AreaList;
+  /** Signed in at the image's server (#174); `null` on GitHub Pages, where the users are made up. */
+  readonly session?: ServerSession | null;
   readonly router: Router;
   readonly discover: Discover;
   readonly reachability: Reachability;
@@ -101,7 +105,16 @@ export interface AppProps {
 const SOURCE = "https://github.com/motom001/basis-app/tree/main/examples/showcase";
 const MANUAL = "https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.md";
 
-export function App({ areas, router, discover, reachability, status, version, restart }: AppProps) {
+export function App({
+  areas,
+  router,
+  discover,
+  reachability,
+  status,
+  version,
+  restart,
+  session = null,
+}: AppProps) {
   const where = router.useLocation();
   const look = useLook(lookApi());
   const lang = useLanguage(languageApi());
@@ -309,7 +322,7 @@ export function App({ areas, router, discover, reachability, status, version, re
               texts={texts}
               users={users}
               {...cur}
-              me="demo-lea"
+              me={session?.me ?? "demo-lea"}
               hrefOf={(e) => href("users", e)}
             />
           ),
@@ -330,8 +343,8 @@ export function App({ areas, router, discover, reachability, status, version, re
                 users={users}
                 id={entry}
                 areas={areas}
-                me="demo-lea"
-                viewerManagesAll
+                me={session?.me ?? "demo-lea"}
+                viewerManagesAll={session?.managesAll ?? true}
                 narrow={narrow}
                 onRemoved={() => router.go(href("users"))}
               />
@@ -354,6 +367,14 @@ export function App({ areas, router, discover, reachability, status, version, re
           page: (
             <Sample texts={texts} what="rights">
               <RightsPage texts={texts} narrow={narrow} />
+            </Sample>
+          ),
+        };
+      case "backup":
+        return {
+          page: (
+            <Sample texts={texts} what="backup">
+              <BackupPage texts={texts} narrow={narrow} />
             </Sample>
           ),
         };
@@ -416,7 +437,8 @@ export function App({ areas, router, discover, reachability, status, version, re
         </nav>
       </header>
       <p className="showcase-banner" role="note">
-        <strong>{t("showcase.banner.title")}</strong> {t("showcase.bar.note")}
+        <strong>{t("showcase.banner.title")}</strong>{" "}
+        {t(session ? "showcase.bar.note-server" : "showcase.bar.note")}
       </p>
       <ConnectionBar
         reachability={reachability}

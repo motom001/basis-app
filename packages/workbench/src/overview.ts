@@ -58,6 +58,10 @@ export interface OverviewCard {
   readonly value: string | number;
   readonly sub?: Text;
   readonly href?: string;
+  /** The value as a text in the person's language (e.g. a traffic light); wins over `value`. */
+  readonly valueText?: Text;
+  /** Colour of the value, e.g. for a traffic light. */
+  readonly tone?: "good" | "warn" | "bad";
 }
 
 /** Stored per accepted notice. */

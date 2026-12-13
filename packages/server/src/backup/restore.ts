@@ -23,7 +23,15 @@ import {
   readHeader,
   sha256Of,
 } from "./format.js";
-import { BackupError, localized, messageOf, type Actor, type Message } from "./ports.js";
+import {
+  BackupError,
+  localized,
+  messageOf,
+  type Actor,
+  type Message,
+  type RestoreKeyChoice,
+  type RestoreKeyOutcome,
+} from "./ports.js";
 import {
   KEYS,
   OPERATING_KEYS,
@@ -40,7 +48,15 @@ import { dueUntil, localTime, runDue, weekdayOf } from "./time.js";
 /** Extra space a restore needs beyond the data itself. */
 const SPACE_RESERVE = 50 * 1024 * 1024;
 
-export type StepName = "before" | "checksum" | "decrypt" | "verify" | "switch" | "cleanUp";
+export type StepName =
+  | "before"
+  | "checksum"
+  | "decrypt"
+  | "verify"
+  | "switch"
+  | "cleanUp"
+  /** Key handling after the switch (#202). */
+  | "key";
 export type StepStatus = "open" | "running" | "ok" | "failed" | "note" | "skipped";
 export interface Step {
   name: StepName;
@@ -75,6 +91,10 @@ export interface RestoreSummary {
   /** Where a source kept its previous state (no backup of the current state was made). */
   kept: Record<string, string>;
   notes: Message[];
+  /** The key step (#202): which key is in place now and whether every encrypted value is readable. */
+  encryption?: RestoreKeyOutcome;
+  /** The key step failed after the data was put in place (#202). */
+  encryptionError?: Message;
 }
 
 export interface Comparison {
@@ -240,7 +260,14 @@ export class Restorer {
    * On a new machine (`fresh: true`, e.g. from the app's setup after its own setup code) neither happens.
    */
   async restore(
-    input: { name?: unknown; key?: unknown; confirmed?: unknown; backupFirst?: unknown },
+    input: {
+      name?: unknown;
+      key?: unknown;
+      confirmed?: unknown;
+      backupFirst?: unknown;
+      /** With another key (#202): `adopt` its key or `reencrypt` to the current one; default see `keyChoiceFor`. */
+      keyChoice?: unknown;
+    },
     actor: Actor | null,
     options: { fresh?: boolean } = {},
   ): Promise<{ run: RestoreRun; finished: Promise<boolean> }> {
@@ -262,6 +289,9 @@ export class Restorer {
       if (!fresh && input.confirmed !== true) throw new BackupError(422, "restore.confirm");
       const m = c.metadata;
       const k = await this.keyFor(m.encryption.fingerprint, keyText);
+      // A key from the emergency sheet: also its check word, before anything is touched (#202).
+      if (keyText?.trim()) await this.checkWordOf(name, k);
+      const keyChoice = await this.keyChoiceFor(m.encryption.fingerprint, input.keyChoice);
       await this.checkSpace(m);
       const by = actor?.email ?? "setup";
       let before: { finished: Promise<Metadata | null> } | "without" | null = null;
@@ -283,6 +313,7 @@ export class Restorer {
         "decrypt",
         "verify",
         "switch",
+        ...(this.b.options.keys ? (["key"] as StepName[]) : []),
       ]);
       if (before === "without") run.withoutBefore = true;
       this.b.record("backup.restore_started", actor, {
@@ -290,7 +321,16 @@ export class Restorer {
         fresh,
         ...(fresh ? {} : { backupFirst: before !== "without" }),
       });
-      const finished = this.execute(run, m, k, "restore", before, actor, switchedOn).finally(() => {
+      const finished = this.execute(
+        run,
+        m,
+        k,
+        "restore",
+        before,
+        actor,
+        switchedOn,
+        keyChoice,
+      ).finally(() => {
         this.occupied = false;
       });
       return { run: this.currentRun()!, finished };
@@ -482,6 +522,7 @@ export class Restorer {
     before: { finished: Promise<Metadata | null> } | "without" | null,
     actor: Actor | null,
     switchedOn: boolean,
+    keyChoice: RestoreKeyChoice | "keep" = "keep",
   ): Promise<boolean> {
     const stamp = `${iso(this.b.now()).replace(/\D/g, "").slice(0, 14)}-${randomBytes(3).toString("hex")}`;
     const test = mode === "test";
@@ -628,19 +669,25 @@ export class Restorer {
         if (where) kept[name] = where;
       }
       await this.carryOver(operating);
+      ok();
+      const keyStep = await this.keyStep(run, key, keyChoice, actor);
       const summary: RestoreSummary = {
         backup: run.backup,
         at: iso(this.b.now()),
         by: run.by,
         keyFingerprint: m.encryption.fingerprint,
         kept,
-        notes: Object.entries(kept).map(([source, where]) => ({
-          key: "restore.previousKept",
-          values: { source, where },
-        })),
+        notes: [
+          ...Object.entries(kept).map(([source, where]) => ({
+            key: "restore.previousKept" as const,
+            values: { source, where },
+          })),
+          ...keyStep.notes,
+        ],
+        ...(keyStep.outcome ? { encryption: keyStep.outcome } : {}),
+        ...(keyStep.error ? { encryptionError: keyStep.error } : {}),
       };
       await this.b.settings.set(KEYS.restoreDone, summary).catch(() => {});
-      ok();
       await this.removeStaging(staging, stamp);
       this.b.record("backup.restored", actor, { name: run.backup, backupFirst: beforeDone });
       run.result = summary;
@@ -667,6 +714,121 @@ export class Restorer {
     await rm(join(this.b.folder, `.restore-${stamp}`), { recursive: true, force: true }).catch(
       () => {},
     );
+  }
+
+  /* ---------- Key from the emergency sheet (#202) ---------- */
+
+  /**
+   * Checks a key from the emergency sheet against a backup before anything is touched: its form, the fingerprint
+   * and – when the backup holds one – the check word in its manifest. Returns what was found; throws a clear
+   * refusal when the key does not fit.
+   */
+  async checkKey(
+    name: string,
+    keyText: unknown,
+  ): Promise<{ fingerprint: string; checkWord: boolean | null; note: Message }> {
+    const e = await this.entry(name);
+    if (typeof keyText !== "string" || !keyText.trim())
+      throw new BackupError(422, "restore.keyInvalid");
+    const { header } = await readHeader(this.b.path(e.name));
+    const k = await this.keyFor(header.fingerprint, keyText);
+    const checkWord = await this.checkWordOf(name, k);
+    return {
+      fingerprint: header.fingerprint,
+      checkWord,
+      note:
+        checkWord === null
+          ? { key: "restore.noCheckWord" }
+          : { key: "restore.keyFits", values: { fingerprint: header.fingerprint } },
+    };
+  }
+
+  /**
+   * The check word of the backup's manifest, read with `key`: true = fits, null = the backup holds none (or no
+   * encryption part is connected). Throws `restore.checkWordWrong` when it cannot be read.
+   */
+  private async checkWordOf(name: string, key: Buffer): Promise<boolean | null> {
+    const keys = this.b.options.keys;
+    if (!keys) return null;
+    let head: Record<string, unknown>;
+    try {
+      head = await readManifest(this.b.path(name), deriveKey(key));
+    } catch {
+      throw new BackupError(422, "restore.checkWordWrong");
+    }
+    if (typeof head.checkWord !== "string" || !head.checkWord) return null;
+    if (!keys.checkWordFitsWith(key, head.checkWord))
+      throw new BackupError(422, "restore.checkWordWrong");
+    return true;
+  }
+
+  /**
+   * What happens to the key after a restore with another key. Default: when a key is in place and its emergency
+   * sheet was downloaded, every value is re-encrypted to it – the key file and the sheet in the drawer stay valid,
+   * and newer backups made with it stay readable. Otherwise (fresh machine, or a key nobody wrote down) the key
+   * from the emergency sheet is put in place.
+   */
+  private async keyChoiceFor(
+    backupFingerprint: string,
+    asked: unknown,
+  ): Promise<RestoreKeyChoice | "keep"> {
+    if (asked !== undefined && asked !== null && asked !== "adopt" && asked !== "reencrypt")
+      throw new BackupError(422, "restore.keyChoiceInvalid");
+    const own = await this.b.key();
+    if (own?.fingerprint === backupFingerprint) return "keep";
+    if (asked === "reencrypt" && !own) throw new BackupError(422, "restore.noKeyToReencrypt");
+    if (asked === "adopt" || asked === "reencrypt") return asked;
+    if (!own) return "adopt";
+    const sheet = await this.b.options.emergencySheetDownloaded().catch(() => false);
+    return sheet ? "reencrypt" : "adopt";
+  }
+
+  /** After the switch: the encryption part keeps, adopts or re-encrypts and reports what is readable. */
+  private async keyStep(
+    run: RestoreRun,
+    key: Buffer,
+    choice: RestoreKeyChoice | "keep",
+    actor: Actor | null,
+  ): Promise<{ outcome?: RestoreKeyOutcome; error?: Message; notes: Message[] }> {
+    const keys = this.b.options.keys;
+    if (!keys) return { notes: [] };
+    this.step(run, "key", "running");
+    try {
+      const outcome = await keys.afterRestore(key, choice, actor?.id ?? null);
+      const notes: Message[] = [];
+      const fp = outcome.fingerprint ?? "–";
+      if (outcome.choice === "kept") notes.push({ key: "restore.keyKept" });
+      else if (outcome.choice === "adopted")
+        notes.push({ key: "restore.keyAdopted", values: { fingerprint: fp } });
+      else
+        notes.push({
+          key: "restore.keyReencrypted",
+          values: { count: outcome.resealed, fingerprint: fp },
+        });
+      if (outcome.previousKeyFile)
+        notes.push({ key: "restore.previousKeyKept", values: { where: outcome.previousKeyFile } });
+      const unreadable = outcome.kinds.reduce((n, k) => n + k.unreadable, 0);
+      const readability: Message = outcome.readable
+        ? { key: "restore.allReadable" }
+        : { key: "restore.someUnreadable", values: { count: unreadable } };
+      notes.push(readability);
+      this.step(run, "key", outcome.readable ? "ok" : "note", readability);
+      this.b.record("backup.restore_key", actor, {
+        choice: outcome.choice,
+        fingerprint: outcome.fingerprint,
+        readable: outcome.readable,
+      });
+      return { outcome, notes };
+    } catch (x) {
+      const m = messageOf(x);
+      const error: Message = {
+        key: "restore.keyStepFailed",
+        values: { reason: text("en", m.key, m.values) },
+      };
+      this.step(run, "key", "failed", error);
+      this.b.record("backup.restore_key_failed", actor, { choice });
+      return { error, notes: [error] };
+    }
   }
 
   /**

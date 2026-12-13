@@ -550,6 +550,22 @@ const measurement = createMeasurement(); // use measurement.fetch for API calls,
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | ![Timing panel](../../docs/screenshots/workbench/timing-de.png) | ![Timing panel on the phone](../../docs/screenshots/workbench/timing-phone-en.png) |
 
+## Backup (#200)
+
+The page "Keep data safe → Backup" on the routes of `@basis-app/server`'s backup part (`backupRoutes`, default `/api/backup`): back up now with progress and "What for?", the list with download, check and delete (several at once with one question), the notices, the test restore with its traffic light, schedule and retention (switching on only once the emergency sheet was downloaded), storage space and location, a slot for the off-site copy, and the restore on the running system with comparison and confirmation.
+
+```ts
+import { createBackupServer } from "@basis-app/workbench/server";
+
+const backup = createBackupServer({
+  state: async () => ({ status: await backups.status(), storage: await backups.storage() }),
+  emergencySheetHref: "/workbench/encryption",
+});
+// rules: [...backup.rules], overview: [backup.overview]: notices and the test restore card
+```
+
+In the browser `<BackupPage texts={texts} emergencySheetHref="/workbench/encryption" />` with `@basis-app/workbench/backup.css`; `offsite={…}` fills the off-site slot. Demo answers: `demoBackupFetcher()` from `@basis-app/workbench/demo`.
+
 ## Demo data (#166)
 
 `@basis-app/workbench/demo` holds the made-up answers of the demo house the Workbench's own tests and screenshots use: `DEMO_AREAS`, `DEMO_LOG`, `DEMO_VERSIONS`, `DEMO_HEALTH`, `DEMO_SERVICES`, `DEMO_ERRORS`, the tours and tips, and fetchers that answer the routes of a part (`demoPackagesFetcher()`, `demoAccountFetcher()`). For an app's tests, screenshots and previews; no real data.

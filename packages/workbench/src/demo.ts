@@ -44,3 +44,12 @@ export {
 } from "./versions/demo.js";
 export { DEMO_RIGHTS } from "./rights/demo.js";
 export { demoUsersHandler } from "./users/demo.js";
+// backup page (#200)
+export {
+  DEMO_BACKUP,
+  DEMO_BACKUPS,
+  DEMO_BACKUP_PLAN,
+  DEMO_TEST_PLAN as DEMO_BACKUP_TEST_PLAN,
+  demoBackupFetcher,
+  type DemoBackupOptions,
+} from "./backup/demo.js";

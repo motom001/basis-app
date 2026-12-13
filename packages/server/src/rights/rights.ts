@@ -158,6 +158,11 @@ export class Rights {
     this.tools.set(tool.name, tool);
   }
 
+  /** Removes a tool (a package that brought it was removed). Stored levels stay, in case it comes back. */
+  unregister(name: string): void {
+    this.tools.delete(name);
+  }
+
   /** Gives a group of tools a title for the rights matrix; without one the matrix shows its name. */
   registerGroup(group: GroupInfo): void {
     if (!NAME.test(group.name)) throw new Error(`Bad group name: ${group.name}`);
