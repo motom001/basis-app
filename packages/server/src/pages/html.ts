@@ -101,7 +101,7 @@ export function layout(
 
 /** The few rules the pages need beyond `@basis-app/ui`. */
 export const PAGES_CSS = `
-.bas-page { margin: 0; min-height: 100vh; display: grid; place-items: start center; background: var(--ba-canvas, #f4f5f7); font-family: var(--ba-font, system-ui, sans-serif); color: var(--ba-ink, #1d2430); }
+.bas-page { margin: 0; min-height: 100vh; display: grid; place-items: start center; background: var(--ba-ground, #f4f5f7); font-family: var(--ba-font, system-ui, sans-serif); color: var(--ba-ink, #1d2430); }
 .bas-box { width: min(440px, calc(100vw - 32px)); margin: 10vh 0 32px; display: flex; flex-direction: column; gap: 16px; }
 .bas-box--wide { width: min(720px, calc(100vw - 32px)); margin-top: 6vh; }
 .bas-box h2 { margin: 0; font-size: 1.125rem; }
@@ -121,7 +121,7 @@ export const PAGES_CSS = `
 .bas-codes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 24px; margin: 0; padding: 16px; list-style: none; }
 .bas-copy { font: inherit; font-family: var(--ba-mono, ui-monospace, monospace); width: 100%; padding: 8px 10px; border: 1px solid var(--ba-input-border, #868f9d); border-radius: var(--ba-radius, 6px); background: var(--ba-surface, #fff); color: inherit; box-sizing: border-box; }
 @media print { .bas-page { background: #fff; } .bas-noprint { display: none; } }
-.bas-site { margin: 0; font-weight: 600; color: var(--ba-ink-soft, #5b6472); }
+.bas-site { margin: 0; font-weight: 600; color: var(--ba-muted, #5b6472); }
 .bas-box h1 { margin: 0; font-size: 1.5rem; }
 .bas-box form { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .bas-box form > .bas-field, .bas-box form > .ba-card, .bas-box form > .ba-notice { align-self: stretch; }
@@ -130,7 +130,7 @@ export const PAGES_CSS = `
 .bas-field { display: flex; flex-direction: column; gap: 4px; }
 .bas-field input { font: inherit; padding: 8px 10px; border: 1px solid var(--ba-input-border, #868f9d); border-radius: var(--ba-radius, 6px); background: var(--ba-surface, #fff); color: inherit; }
 .bas-check { display: flex; gap: 8px; align-items: center; }
-.bas-muted { color: var(--ba-ink-soft, #5b6472); margin: 0; }
+.bas-muted { color: var(--ba-muted, #5b6472); margin: 0; }
 .bas-inline { display: inline; }
 `;
 

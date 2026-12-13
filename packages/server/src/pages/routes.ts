@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { Actor } from "../accounts/accounts.js";
-import type { RequestInfo } from "../http/node.js";
+import type { Handler, RequestInfo } from "../http/node.js";
 import type { OAuthServer } from "../oauth/server.js";
 import type { Rescue } from "../rescue/rescue.js";
 import type { PasswordLinks } from "../signin/links.js";
@@ -148,6 +148,37 @@ async function uiStyle(name: string): Promise<string | null> {
   const css = await readFile(require.resolve(`@basis-app/ui/${name}`), "utf8");
   uiCss.set(name, css);
   return css;
+}
+
+/**
+ * The style sheets of the server's pages under `/_basis` (`ui/tokens.css`, `ui/parts.css`, `pages.css`, and
+ * `brand.css` with a brand), for an app that shows a page of its own in the same look before its services run, such
+ * as a setup page on the first start (#243). `pageRoutes` serves them the same way.
+ */
+export function pageAssets(options: { base?: string; brand?: string } = {}): Handler {
+  const b = normalBase(options.base);
+  return async (req) => {
+    if (req.method !== "GET") return null;
+    const path = withinBase(new URL(req.url).pathname, b);
+    if (path === null || !path.startsWith(`${ASSETS}/`)) return null;
+    const name = path.slice(ASSETS.length + 1);
+    const css =
+      name === "pages.css"
+        ? PAGES_CSS
+        : name === "brand.css"
+          ? (options.brand ?? null)
+          : name.startsWith("ui/")
+            ? await uiStyle(name.slice(3))
+            : null;
+    if (css === null) return null;
+    return new Response(css, {
+      headers: {
+        "Content-Type": "text/css; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  };
 }
 
 export function pageRoutes(
@@ -635,31 +666,16 @@ export function pageRoutes(
     );
   };
 
+  const assets = pageAssets({ base: b, ...(brand ? { brand } : {}) });
+
   return async (req, info) => {
     const url = new URL(req.url);
     const path = withinBase(url.pathname, b);
     if (path === null) return null;
     const method = req.method;
 
-    if (path.startsWith(`${ASSETS}/`) && method === "GET") {
-      const name = path.slice(ASSETS.length + 1);
-      const css =
-        name === "pages.css"
-          ? PAGES_CSS
-          : name === "brand.css"
-            ? brand
-            : name.startsWith("ui/")
-              ? await uiStyle(name.slice(3))
-              : null;
-      if (css === null) return null;
-      return new Response(css, {
-        headers: {
-          "Content-Type": "text/css; charset=utf-8",
-          "Cache-Control": "public, max-age=3600",
-          "X-Content-Type-Options": "nosniff",
-        },
-      });
-    }
+    const asset = await assets(req, info);
+    if (asset) return asset;
 
     if (/^\/rescue\/[\w-]{1,100}$/u.test(path)) {
       return rescueKind ? passwordPage(req, info, path, rescueKind) : null;
