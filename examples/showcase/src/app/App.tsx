@@ -49,6 +49,7 @@ import {
   RightsPage,
   ReadRulesPage,
   ServicesPage,
+  AiAssistantsPage,
   TipDetail,
   TipList,
   TipOfTheDay,
@@ -422,6 +423,17 @@ export function App({
             <Sample texts={texts} what="backup">
               <BackupPage texts={texts} narrow={narrow} offsiteApi="/api/backup/offsite" />
             </Sample>
+          ),
+        };
+      case "ai-assistants":
+        return {
+          page: (
+            <AiAssistantsPage
+              texts={texts}
+              app="Showcase"
+              narrow={narrow}
+              rightsHref={href("rights")}
+            />
           ),
         };
       case "services":

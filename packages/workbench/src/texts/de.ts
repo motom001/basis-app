@@ -1,6 +1,7 @@
 import { backupDe } from "../backup/texts.js";
 import { healthDe } from "../health/texts.js";
 import { servicesDe } from "../services/texts.js";
+import { aiAssistantsDe } from "../ai-assistants/texts.js";
 import { versionsDe } from "../versions/texts.js";
 import { packagesDe } from "../packages/texts.js";
 import { accountDe } from "../account/texts.js";
@@ -325,6 +326,7 @@ export const de: Record<keyof typeof en, string> = {
     "Gespeichert. Lade die Seite neu, um alles in dieser Sprache zu sehen.",
   ...healthDe,
   ...servicesDe,
+  ...aiAssistantsDe,
   ...versionsDe,
   ...packagesDe,
   ...accountDe,

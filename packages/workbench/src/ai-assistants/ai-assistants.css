@@ -1,0 +1,60 @@
+/* AI assistants (AiAssistantsPage.tsx, #280). Load after @basis-app/workbench/workbench.css. */
+.ba-ai {
+  padding-bottom: 32px;
+}
+
+.ba-ai section {
+  margin-top: 24px;
+}
+
+.ba-ai__quiet {
+  margin: 8px 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-ai__copy {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 720px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+}
+
+.ba-ai__copy code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--ba-mono);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.ba-ai__steps {
+  max-width: 720px;
+  margin: 8px 0;
+  padding-left: 1.4em;
+}
+
+.ba-ai__steps > li {
+  margin: 6px 0;
+}
+
+.ba-ai__list {
+  max-width: 720px;
+  margin: 8px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-ai__list > li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ba-line);
+}

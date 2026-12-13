@@ -331,6 +331,12 @@ export {
   type ReadContext,
 } from "./rights/rights.js";
 export { rightsRoutes, type RightsRoutesOptions, type MatrixColumn } from "./rights/routes.js";
+export {
+  assistantsRoutes,
+  type AssistantsRoutesOptions,
+  type ApprovedAssistant,
+  type AssistantsAnswer,
+} from "./oauth/assistants-routes.js";
 export { CONFIRM_MS, Confirmations, type GuardedResult } from "./rights/confirm.js";
 export {
   RESCUE_HEADER,

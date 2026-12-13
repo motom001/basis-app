@@ -29,6 +29,7 @@
     "./workbench.css": "./src/web/workbench.css",
     "./health.css": "./src/health/health.css",
     "./services.css": "./src/services/services.css",
+    "./ai-assistants.css": "./src/ai-assistants/ai-assistants.css",
     "./versions.css": "./src/versions/versions.css",
     "./errors.css": "./src/errors/errors.css",
     "./users.css": "./src/users/users.css",

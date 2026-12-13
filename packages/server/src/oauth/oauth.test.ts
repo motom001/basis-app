@@ -9,6 +9,7 @@ import { memoryStore } from "../store/memory.js";
 import { sqliteStore } from "../store/sqlite.js";
 import type { Account, Store } from "../store/types.js";
 import { isDocumentId, readDocument } from "./client-document.js";
+import { type AssistantsAnswer, assistantsRoutes } from "./assistants-routes.js";
 import { bearerOf, oauthRoutes, unauthorized } from "./http.js";
 import { CLAUDE_CALLBACK, goodRedirect, redirectMatches } from "./redirects.js";
 import { ACCESS_MS, CODE_MS, OAuthServer, REFRESH_MS } from "./server.js";
@@ -441,6 +442,38 @@ describe.each(stores)("%s store: OAuth for MCP", (_name, open) => {
     await expect(oauth.disconnect(as(bo), "unknown")).rejects.toThrow();
     await oauth.disconnect(as(bo), mine[0]!.id);
     expect(await oauth.authenticate(two.tokens.access_token)).toBeNull();
+  });
+
+  it("lists and disconnects every approved AI assistant for admins (#280)", async () => {
+    const { tokens } = await connect(bo);
+    const call = (actor: Actor | null, method = "GET", path = "/api/assistants") =>
+      assistantsRoutes({ oauth, store, authenticate: async () => actor })(
+        new Request(`${ISSUER}${path}`, { method }),
+      );
+    expect(await call(null, "GET", "/api/other")).toBeUndefined();
+    expect((await call(null))!.status).toBe(401);
+    expect((await call(as(bo)))!.status).toBe(403);
+    expect((await call({ account: ada, via: "connection", viaId: "x" } as Actor))!.status).toBe(
+      401,
+    );
+    const res = await call(as(ada));
+    expect(res!.status).toBe(200);
+    const body = (await res!.json()) as AssistantsAnswer;
+    expect(body.mcp).toBe(`${ISSUER}/mcp`);
+    expect(body.assistants).toHaveLength(1);
+    expect(body.assistants[0]).toMatchObject({
+      app: "Claude",
+      host: "claude.ai",
+      account: { id: bo.id, name: bo.name },
+    });
+    expect((await call(as(ada), "DELETE", "/api/assistants/unknown"))!.status).toBe(404);
+    expect((await call(as(ada), "POST", `/api/assistants/${body.assistants[0]!.id}`))!.status).toBe(
+      404,
+    );
+    const gone = await call(as(ada), "DELETE", `/api/assistants/${body.assistants[0]!.id}`);
+    expect(gone!.status).toBe(204);
+    expect(await oauth.authenticate(tokens.access_token)).toBeNull();
+    expect(((await (await call(as(ada)))!.json()) as AssistantsAnswer).assistants).toEqual([]);
   });
 
   it("ends every connection when the account is locked", async () => {
