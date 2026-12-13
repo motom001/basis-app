@@ -27,6 +27,7 @@ Konten, Anmeldung mit zweitem Faktor und das Verbinden eines KI-Assistenten übe
 | Übersicht                 | Karten und Hinweise aller Bereiche; den gelben zur Kenntnis nehmen und wieder zurückholen                            |
 | Räume                     | Der eigene Bereich der App: Raum anlegen, ändern, entfernen; Speicherleiste, Zähler in der Navigation, Protokoll     |
 | Bausteine                 | Schaltflächen, Hinweise, Marken, Fakten, Speicherleiste; den Server für die Verbindungsleiste spielen; Fehler werfen |
+| Assistent (unten rechts)  | Tipps, Suche im Handbuch und Fragen mit einer ausgedachten, als Beispiel gekennzeichneten Antwort                    |
 | Rundgänge, Tipps          | Den Rundgang „Erster Blick“ starten; eigene Rundgänge und Tipps schreiben                                            |
 | Designs, Region, Sprachen | Eigene Farben und Logo, Zeitzone und Formate, die Sprache                                                            |
 | Protokoll                 | Was die App getan hat, mit Debug-Modus; jede Anfrage im Tab läuft hindurch                                           |

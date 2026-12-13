@@ -1,0 +1,414 @@
+/*
+ * The assistant at the bottom right (#180), after Ablago's web/src/begleiter/Begleiter.module.css:
+ * a round button, a panel of 400 × 560 px above it, on a phone a sheet from below. Only values from
+ * tokens.css; light and dark through the tokens.
+ *
+ * It never covers content and never takes a row of its own: scrollable columns get room to scroll
+ * past the button (--ba-assistant-room), and the save bar leaves room for it on its right.
+ */
+:root {
+  --ba-assistant-room: 76px;
+}
+
+/* No box of its own: button and panel are fixed at the edge. */
+.ba-assistant {
+  display: contents;
+}
+
+.ba-assistant__place {
+  position: fixed;
+  z-index: var(--ba-layer-assistant, 25);
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.ba-assistant__button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 50%;
+  background: var(--ba-surface);
+  color: var(--ba-accent);
+  box-shadow: 0 6px 18px var(--ba-shadow-soft);
+  cursor: pointer;
+}
+.ba-assistant__button:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 3px;
+}
+
+/* A new tip of the day: colour and place only, no movement. */
+.ba-assistant__dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ba-surface);
+  border-radius: 50%;
+  background: var(--ba-accent);
+  pointer-events: none;
+}
+.ba-assistant__dot-small {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--ba-accent);
+  vertical-align: middle;
+}
+
+/* The figure: bubble in the accent colour, face in the surface. */
+.ba-assistant__figure {
+  display: block;
+  overflow: visible;
+}
+.ba-assistant__bubble {
+  fill: currentColor;
+}
+.ba-assistant__eye {
+  fill: var(--ba-surface);
+}
+.ba-assistant__mouth {
+  fill: none;
+  stroke: var(--ba-surface);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+/* Only under the mouse or with keyboard focus: the right eye winks. */
+.ba-assistant__wink {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transition: transform 0.2s ease;
+}
+.ba-assistant__button:hover .ba-assistant__wink,
+.ba-assistant__button:focus-visible .ba-assistant__wink {
+  transform: scaleY(0.15);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ba-assistant__wink {
+    transition: none;
+  }
+  .ba-assistant__button:hover .ba-assistant__wink,
+  .ba-assistant__button:focus-visible .ba-assistant__wink {
+    transform: none;
+  }
+}
+
+/* The panel above the button. */
+.ba-assistant__panel {
+  position: fixed;
+  z-index: calc(var(--ba-layer-assistant, 25) + 1);
+  right: max(24px, env(safe-area-inset-right));
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px);
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  height: 560px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 120px);
+  max-height: calc(100dvh - 120px);
+  overflow: hidden;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 12px;
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  box-shadow: 0 16px 40px var(--ba-shadow);
+}
+.ba-assistant__panel:focus {
+  outline: none;
+}
+.ba-assistant__panel:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
+}
+
+.ba-assistant__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border-bottom: 1px solid var(--ba-line);
+}
+.ba-assistant__tabs,
+.ba-assistant__one {
+  margin: 0 auto 0 0;
+}
+.ba-assistant__one {
+  font-weight: 650;
+}
+
+/* Tabs as a segmented switch, like Ablago's. */
+.ba-assistant__tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 999px;
+}
+.ba-assistant__tab {
+  min-height: 30px;
+  padding: 4px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ba-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.ba-assistant__tab:hover {
+  color: var(--ba-ink);
+}
+.ba-assistant__tab[aria-selected="true"] {
+  border-color: var(--ba-accent);
+  background: var(--ba-accent-soft);
+  color: var(--ba-ink);
+  font-weight: 650;
+}
+.ba-assistant__tab:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 1px;
+}
+
+.ba-assistant__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ba-radius);
+  background: transparent;
+  color: var(--ba-muted);
+  cursor: pointer;
+}
+.ba-assistant__close:hover {
+  color: var(--ba-ink);
+}
+.ba-assistant__close:focus-visible {
+  outline: 2px solid var(--ba-accent);
+}
+
+.ba-assistant__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 16px;
+}
+.ba-assistant__quiet {
+  margin: 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+/* Tips: the card of the tip of the day, then the way to all tips. */
+.ba-assistant__tips {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ba-assistant__tips .ba-tip {
+  border: 0;
+  background: var(--ba-sunken);
+}
+.ba-assistant__tips p {
+  margin: 0;
+}
+
+/* Manual: search field, the line "which manual", hits, at the bottom the whole manual. */
+.ba-assistant__manual {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.ba-assistant__search,
+.ba-assistant__field {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  font: inherit;
+}
+.ba-assistant__search:focus-visible,
+.ba-assistant__field:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 0;
+}
+.ba-assistant__hits {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ba-assistant__hits li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 0;
+  border-top: 1px solid var(--ba-line);
+  overflow-wrap: anywhere;
+}
+.ba-assistant__hit {
+  color: var(--ba-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ba-assistant__hit:hover {
+  text-decoration: underline;
+}
+.ba-assistant__where {
+  color: var(--ba-muted);
+  font-size: 0.8rem;
+}
+.ba-assistant__excerpt {
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.ba-assistant mark {
+  border-radius: 2px;
+  background: var(--ba-warn-soft);
+  color: inherit;
+  font-weight: 600;
+}
+.ba-assistant__whole {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+/* Ask: the conversation scrolls, the field stays at the bottom. */
+.ba-assistant__ask {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.ba-assistant__talk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+}
+.ba-assistant__exchange {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ba-assistant__question {
+  align-self: flex-end;
+  max-width: 85%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px 12px 2px 12px;
+  background: var(--ba-accent-soft);
+  white-space: pre-wrap;
+}
+.ba-assistant__answer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.ba-assistant__answer p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.ba-assistant__sources ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}
+.ba-assistant__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ba-assistant__field {
+  resize: vertical;
+}
+.ba-assistant__send {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ba-assistant__note {
+  margin: 0;
+  color: var(--ba-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* Room to scroll past the button, and the save bar leaves room for it: no row of its own. */
+:root:has(.ba-assistant) .ba-col:not(:has(.ba-savebar))::after {
+  content: "";
+  display: block;
+  height: var(--ba-assistant-room);
+}
+:root:has(.ba-assistant) .ba-savebar {
+  padding-right: var(--ba-assistant-room);
+}
+
+/* Phone: the panel is a sheet from below over the full width; the button hides under it. */
+@media (max-width: 600px) {
+  .ba-assistant__place {
+    right: max(16px, env(safe-area-inset-right));
+  }
+  .ba-assistant--open .ba-assistant__place {
+    display: none;
+  }
+  .ba-assistant__panel {
+    z-index: calc(var(--ba-layer-sheet) + 2);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-width: none;
+    height: auto;
+    min-height: 60vh;
+    max-height: 85vh;
+    max-height: 85dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+  }
+}
+@media (pointer: coarse) {
+  .ba-assistant__close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .ba-assistant__tab {
+    min-height: 40px;
+    padding-inline: 12px;
+  }
+  .ba-assistant__hit,
+  .ba-assistant__whole {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+@media print {
+  .ba-assistant {
+    display: none;
+  }
+}

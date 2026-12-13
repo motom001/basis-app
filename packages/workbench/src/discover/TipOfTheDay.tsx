@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button, Notice } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
 import type { ShownTip, ShownTour } from "./discover.js";
@@ -30,6 +30,8 @@ export function TipOfTheDay({ discover, texts, allHref, onShow }: TipOfTheDayPro
   const tip: ShownTip | undefined = row[nr % Math.max(1, row.length)];
   const ofToday = !!today && tip === today;
   const told = useRef<string | null>(null);
+  // The card may stand twice on a page (overview and assistant): its title needs its own id.
+  const titleId = useId();
   useEffect(() => {
     if (!tip || !ofToday || state?.tip?.seen || told.current === tip.key) return;
     told.current = tip.key;
@@ -39,8 +41,8 @@ export function TipOfTheDay({ discover, texts, allHref, onShow }: TipOfTheDayPro
   if (!state || !state.tipsOn || !tip) return null;
   const more = ofToday ? (state.tip?.more ?? 0) : 0;
   return (
-    <section className="ba-tip" aria-labelledby="ba-tip-title" data-anchor="discover.tip">
-      <h2 id="ba-tip-title" className="ba-tip__title">
+    <section className="ba-tip" aria-labelledby={titleId} data-anchor="discover.tip">
+      <h2 id={titleId} className="ba-tip__title">
         {ofToday ? t("workbench.discover.tip.of-the-day") : t("workbench.discover.tip.tip")}
       </h2>
       <p className="ba-tip__text">

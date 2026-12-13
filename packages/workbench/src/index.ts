@@ -439,6 +439,29 @@ export {
   type TipDetailProps,
 } from "./discover/TipsPage.js";
 export { AnchorHelp } from "./discover/AnchorHelp.js";
+// assistant at the bottom right (#180)
+export {
+  Assistant,
+  Figure as AssistantFigure,
+  mkdocsManual,
+  type AssistantAnswer,
+  type AssistantAsk,
+  type AssistantExchange,
+  type AssistantManual,
+  type AssistantProps,
+  type AssistantSource,
+  type AssistantTab,
+} from "./assistant/Assistant.js";
+export {
+  folded as foldForSearch,
+  headingAnchor,
+  manualFromMarkdown,
+  manualFromMkdocs,
+  searchManual,
+  type ManualHit,
+  type ManualSection,
+  type TextPart,
+} from "./assistant/manual.js";
 export { MyAccount, type MyAccountProps, type AccountExtraSection } from "./account/MyAccount.js";
 export {
   ACCOUNT_SECTIONS,
