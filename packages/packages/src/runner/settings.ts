@@ -256,6 +256,28 @@ export function checkSettings(
   return { values, problems };
 }
 
+/**
+ * Reads `instances` (ADR 0004): `one` (default) or `many`. Several instances need settings, since an instance is
+ * its own set of values. True for `many`.
+ */
+export function readInstances(
+  x: unknown,
+  hasSettings: boolean,
+  where: string,
+  problems: SettingProblem[],
+): boolean {
+  if (x === undefined || x === "one") return false;
+  if (x !== "many") {
+    problems.push({ key: "instances.kind", values: { where } });
+    return false;
+  }
+  if (!hasSettings) {
+    problems.push({ key: "instances.noSettings", values: { where } });
+    return false;
+  }
+  return true;
+}
+
 /** The defaults of the fields, for a package whose settings were never saved. */
 export const settingDefaults = (fields: readonly SettingField[]): Record<string, SettingValue> =>
   Object.fromEntries(fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default!]));

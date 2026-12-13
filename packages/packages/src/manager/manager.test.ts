@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PackageError } from "../errors.js";
 import { buildBundle } from "../registry/bundle-build.js";
 import { admin, archive, enc, OFFICIAL, setup } from "./test-fixtures.js";
-import { settingsKey } from "./manager.js";
+import { instancesKey, settingsKey } from "./manager.js";
 
 describe("installing from the catalogue", () => {
   it("plans a package with the dependency that comes along, then installs both", async () => {
@@ -493,5 +493,117 @@ describe("removing", () => {
     const p = await s.manager.planRemove(["nothing"], admin);
     expect(p.problems).toEqual(["nothing is not installed."]);
     await expect(s.manager.run("no-such-plan", {}, admin)).rejects.toBeInstanceOf(PackageError);
+  });
+});
+
+describe("instances (ADR 0004)", () => {
+  const code = (many: boolean) =>
+    [
+      "code:",
+      "  module: code/package.wasm",
+      "  actions: true",
+      "  rights: [devices.read]",
+      ...(many ? ["  instances: many"] : []),
+      "  addresses: [address]",
+      "  settings:",
+      "    - { key: address, name: Address, type: address, required: true }",
+      "    - { key: password, name: Password, type: secret }",
+    ].join("\n");
+  const secrets = {
+    seal: (plain: string) => `sealed:${Buffer.from(plain).toString("base64")}`,
+    unseal: (sealed: string) => Buffer.from(sealed.slice(7), "base64").toString(),
+  };
+  async function installed(many = true) {
+    const loads: { id: string; instances?: unknown }[][] = [];
+    const s = Object.assign(
+      setup({
+        secrets,
+        runner: {
+          load: async (list: { id: string; instances?: unknown }[]) => {
+            loads.push(list);
+          },
+          useSettings: () => {},
+        } as never,
+      }),
+      { loads },
+    );
+    s.publish([{ id: "wallbox", version: "1.0.0", code: code(many) }]);
+    const plan = await s.manager.planInstall([{ id: "wallbox" }], admin);
+    await s.manager.run(plan.id, { rights: true }, admin);
+    return s;
+  }
+
+  it("starts with the default instance whose settings keep the key of before", async () => {
+    const s = await installed();
+    expect((await s.manager.instances("wallbox")).map((i) => i.id)).toEqual(["default"]);
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
+    expect(await s.store.get(settingsKey("wallbox"))).toMatchObject({
+      values: { address: "http://192.0.2.21" },
+    });
+    expect(await s.store.get(instancesKey("wallbox"))).toBeUndefined();
+  });
+
+  it("adds instances with a fixed short name and their own sealed settings", async () => {
+    const s = await installed();
+    const garage = await s.manager.addInstance("wallbox", " Garage ", admin);
+    expect(garage).toMatchObject({ id: "garage", name: "Garage" });
+    expect((await s.manager.addInstance("wallbox", "Garage", admin)).id).toBe("garage_2");
+    expect((await s.manager.addInstance("wallbox", "Einfahrt Süd", admin)).id).toBe("einfahrt_sud");
+    await s.manager.saveSettings(
+      "wallbox",
+      { address: "http://192.0.2.22", password: "demo-pass-1" },
+      admin,
+      "garage",
+    );
+    expect(await s.manager.settingValues("wallbox", "garage")).toEqual({
+      address: "http://192.0.2.22",
+      password: "demo-pass-1",
+    });
+    expect(await s.manager.settingValues("wallbox")).toEqual({});
+    expect(JSON.stringify(await s.store.get(settingsKey("wallbox", "garage")))).not.toContain(
+      "demo-pass-1",
+    );
+    const renamed = await s.manager.renameInstance("wallbox", "garage", "Garage Nord", admin);
+    expect(renamed).toMatchObject({ id: "garage", name: "Garage Nord" });
+    expect((await s.manager.history("wallbox"))[0]).toMatchObject({
+      action: "instance",
+      instance: "garage",
+      step: "renamed",
+    });
+  });
+
+  it("removes an instance with its settings, but never the last one", async () => {
+    const s = await installed();
+    await s.manager.addInstance("wallbox", "Garage", admin);
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.22" }, admin, "garage");
+    const rest = await s.manager.removeInstance("wallbox", "garage", admin);
+    expect(rest.map((i) => i.id)).toEqual(["default"]);
+    expect(await s.store.get(settingsKey("wallbox", "garage"))).toBeUndefined();
+    await expect(s.manager.settings("wallbox", "garage")).rejects.toMatchObject({ status: 404 });
+    await expect(s.manager.removeInstance("wallbox", "default", admin)).rejects.toMatchObject({
+      status: 409,
+    });
+  });
+
+  it("refuses a second instance of a package that allows one, and an empty name", async () => {
+    const one = await installed(false);
+    await expect(one.manager.addInstance("wallbox", "Garage", admin)).rejects.toMatchObject({
+      status: 409,
+    });
+    const many = await installed();
+    await expect(many.manager.addInstance("wallbox", "  ", admin)).rejects.toMatchObject({
+      status: 422,
+    });
+  });
+
+  it("hands each instance with its own confirmed address to the runner", async () => {
+    const s = await installed();
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
+    await s.manager.addInstance("wallbox", "Garage", admin);
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.22" }, admin, "garage");
+    expect(s.loads.at(-1)?.find((p) => p.id === "wallbox")?.instances).toEqual([
+      { id: "default", name: "wallbox", confirmed: ["http://192.0.2.21"] },
+      { id: "garage", name: "Garage", confirmed: ["http://192.0.2.22"] },
+    ]);
   });
 });

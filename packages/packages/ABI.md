@@ -162,6 +162,17 @@ Types: `text`, `multiline`, `number`, `yesno`, `date`, `choice`, `multichoice`, 
 
 A package **without code** may bring settings too, as a top-level `settings` list with the same fields (#223): its contents are read by the app (for example CustosHome's pass-through to another MCP server, which needs an address and a token), and the app gets the values, secrets opened, through `PackageManager.settingValues(id)`; `onSettings(listener)` tells it when they were saved. A package with code keeps its settings under `code.settings`; both at once is refused.
 
+## Several instances (ADR 0004)
+
+A package for a kind of device (wallbox, printer, TV) says `instances: many` under `code` (a package without code: top-level `instances`). The admin then adds as many instances as there are devices, each with a name and its own values of the same `settings`; secrets are sealed per instance. Every package has at least one instance, `default`, whose settings keep the store key of before; a package that says nothing (`one`) keeps exactly that one.
+
+- Every call of such a package carries `"instance": { "id": "garage", "name": "Garage" }` and the `settings` of that instance. Its `net` reaches only the addresses confirmed in that instance's settings.
+- An event goes to every instance, one call each. An action or tool names one; without a name the first one answers.
+- A tool gets the input `instance` (the ids, required when there are several). The app takes it out of `input` before the call, so the module sees its own input only. For rights, rules and the log a call is `<package>.@<instance>.<tool>`.
+- The short name (`garage`) comes from the first name and never changes; a new name changes only `name`. Removing an instance deletes its settings; the last one cannot be removed.
+
+`PackageManager`: `instances(id)`, `addInstance(id, name, by)`, `renameInstance(id, instance, name, by)`, `removeInstance(id, instance, by)`; `settings`, `saveSettings`, `certificate`, `pinCertificate` and `settingValues` take the instance as their last argument (default `default`).
+
 ## MCP tools (#192)
 
 A package lists tools for AI assistants under `code.tools` of its manifest:

@@ -13,6 +13,16 @@ import { loadModule, ModuleError, type ModuleCheck } from "./module.js";
 import { DEFAULT_LIMITS, runInWorker, type CallResult, type Limits } from "./run.js";
 import { type PackageTool, type ToolAnswer, ToolFailed, toolAnswer } from "./tools.js";
 
+/** One instance of a package with several (ADR 0004): its name and what its own settings confirmed. */
+export interface RunnableInstance {
+  id: string;
+  name: string;
+  /** Service addresses the admin confirmed in the settings of this instance. */
+  confirmed?: string[];
+  /** Pinned certificates of this instance's confirmed HTTPS addresses: origin → SHA-256 fingerprint. */
+  pinned?: Record<string, string>;
+}
+
 /** A package with code, as the install step hands it to the runner. */
 export interface RunnablePackage {
   id: string;
@@ -25,6 +35,11 @@ export interface RunnablePackage {
   confirmed?: string[];
   /** Pinned certificates of confirmed HTTPS addresses: origin → SHA-256 fingerprint (#193). */
   pinned?: Record<string, string>;
+  /**
+   * The instances of a package with `code.instances: many` (ADR 0004), in order. A call names one; it gets the
+   * settings of that instance, may reach only its addresses, and its JSON carries `instance: { id, name }`.
+   */
+  instances?: RunnableInstance[];
 }
 
 /** One line of a package's history: a call or a log line of its code. */
@@ -45,6 +60,8 @@ export interface HistoryLine {
   error?: string;
   /** What the call was about, from `item` of the event's or action's data (an id, never content). */
   item?: string;
+  /** The instance of a package with several (ADR 0004). */
+  instance?: string;
 }
 
 /** A sample file for a test (#178). */
@@ -147,6 +164,8 @@ export interface CallInput {
   test?: { lines: string[] };
   /** Read-only host without a test (the preview of a write tool, #192). */
   readOnly?: boolean;
+  /** The instance of a package with several (ADR 0004); default: its first. */
+  instance?: string;
 }
 
 /**
@@ -162,6 +181,11 @@ export interface PackageToolHandle {
   kind: "read" | "write";
   level?: PackageTool["level"];
   inputSchema?: PackageTool["input"];
+  /**
+   * The instances of a package with several (ADR 0004). The input schema then has `instance` with their ids;
+   * the app may narrow it per connection (rights path `<package>.@<instance>.<tool>`).
+   */
+  instances?: Array<{ id: string; name: string }>;
   run(input: Record<string, unknown>): Promise<ToolAnswer>;
   preview?(input: Record<string, unknown>): Promise<string>;
 }
@@ -173,7 +197,8 @@ export class PackageRunner {
   readonly limits: Limits;
   private readonly parallel: number;
   private saving: Promise<void> = Promise.resolve();
-  private settingsOf: ((id: string) => Promise<Record<string, unknown>>) | null = null;
+  private settingsOf: ((id: string, instance?: string) => Promise<Record<string, unknown>>) | null =
+    null;
   private readonly toolListeners = new Set<(tools: PackageToolHandle[]) => void>();
 
   constructor(private readonly o: RunnerOptions) {
@@ -212,25 +237,44 @@ export class PackageRunner {
   }
 
   /** Where the settings of a package come from (#176); the package manager sets it. */
-  useSettings(f: (id: string) => Promise<Record<string, unknown>>): void {
+  useSettings(f: (id: string, instance?: string) => Promise<Record<string, unknown>>): void {
     this.settingsOf = f;
   }
 
-  /** Adds the package's settings to the JSON of a call; settings already there (a test) win over stored ones. */
-  private async withSettings(id: string, json: string): Promise<string> {
-    if (!this.settingsOf) return json;
+  /**
+   * Adds the settings to the JSON of a call, of the instance for a package with several (ADR 0004), and then
+   * `instance: { id, name }` too; settings already there (a test) win over stored ones.
+   */
+  private async withSettings(
+    id: string,
+    json: string,
+    instance: RunnableInstance | null,
+  ): Promise<string> {
+    if (!this.settingsOf && !instance) return json;
     try {
       const x = JSON.parse(json) as Record<string, unknown>;
       const given =
         x.settings && typeof x.settings === "object" && !Array.isArray(x.settings)
           ? (x.settings as Record<string, unknown>)
           : {};
-      const saved = await this.settingsOf(id);
-      return JSON.stringify({ ...x, settings: { ...saved, ...given } });
+      const saved = this.settingsOf
+        ? await (instance ? this.settingsOf(id, instance.id) : this.settingsOf(id))
+        : {};
+      return JSON.stringify({
+        ...x,
+        settings: { ...saved, ...given },
+        ...(instance ? { instance: { id: instance.id, name: instance.name } } : {}),
+      });
     } catch (e) {
       this.o.logger.warn("Package settings not added", { package: id, error: String(e) });
       return json;
     }
+  }
+
+  /** The instances an event goes to: each one of a package with several (ADR 0004), else the package once. */
+  private instanceIds(id: string): Array<string | undefined> {
+    const list = this.packages.get(id)?.pkg.instances;
+    return list?.length ? list.map((i) => i.id) : [undefined];
   }
 
   /** Waits until the history is written (for tests and a clean stop). */
@@ -355,13 +399,21 @@ export class PackageRunner {
     event: string,
     data: Record<string, unknown> = {},
     files?: ReadonlyMap<string, Uint8Array>,
-  ): Promise<Array<{ package: string } & CallResult>> {
+  ): Promise<Array<{ package: string; instance?: string } & CallResult>> {
     const json = JSON.stringify({ ...data, event });
     return Promise.all(
-      this.subscribers(event).map(async (id) => ({
-        package: id,
-        ...(await this.call(id, { kind: "event", json, ...(files ? { files } : {}) })),
-      })),
+      this.subscribers(event).flatMap((id) =>
+        this.instanceIds(id).map(async (instance) => ({
+          package: id,
+          ...(instance ? { instance } : {}),
+          ...(await this.call(id, {
+            kind: "event",
+            json,
+            ...(files ? { files } : {}),
+            ...(instance ? { instance } : {}),
+          })),
+        })),
+      ),
     );
   }
 
@@ -372,6 +424,8 @@ export class PackageRunner {
       if (!l.module || !l.check?.exports.action) continue;
       for (const tool of l.pkg.code.tools ?? []) {
         const name = `${id}.${tool.name}`;
+        const instances = l.pkg.instances?.map((i) => ({ id: i.id, name: i.name }));
+        const schema = instances ? withInstance(tool.input, instances) : tool.input;
         out.push({
           name,
           package: id,
@@ -379,7 +433,8 @@ export class PackageRunner {
           description: tool.description,
           kind: tool.kind,
           ...(tool.level ? { level: tool.level } : {}),
-          ...(tool.input ? { inputSchema: tool.input } : {}),
+          ...(schema ? { inputSchema: schema } : {}),
+          ...(instances ? { instances } : {}),
           run: (input) => this.callTool(id, tool.name, input, false).then(toolAnswer),
           ...(tool.kind === "write"
             ? {
@@ -423,21 +478,43 @@ export class PackageRunner {
     const l = this.packages.get(id);
     if (!l?.module || !l.check?.exports.action || !l.pkg.code.tools?.some((t) => t.name === tool))
       throw new ToolFailed(`${id}.${tool}`, "not loaded");
+    // A package with several instances: `instance` names one and is not part of the tool's own input.
+    let instance: string | undefined;
+    let own = input;
+    if (l.pkg.instances) {
+      const { instance: named, ...rest } = input;
+      own = rest;
+      if (typeof named === "string" && named) instance = named;
+      else if (l.pkg.instances.length === 1) instance = l.pkg.instances[0]!.id;
+      else throw new ToolFailed(`${id}.${tool}`, "instance missing: name one of the instances");
+      if (!l.pkg.instances.some((i) => i.id === instance))
+        throw new ToolFailed(`${id}.${tool}`, `no instance ${instance}`);
+    }
     const r = await this.call(id, {
       kind: "action",
-      json: JSON.stringify({ action: "tool", tool, input, preview }),
+      json: JSON.stringify({ action: "tool", tool, input: own, preview }),
       ...(preview ? { readOnly: true } : {}),
+      ...(instance ? { instance } : {}),
     });
     if (!r.ok) throw new ToolFailed(`${id}.${tool}`, r.error ?? `rc ${r.rc}`);
     return r.result;
   }
 
   /** Starts an action of a package. */
-  action(id: string, action: string, data: Record<string, unknown> = {}): Promise<CallResult> {
+  action(
+    id: string,
+    action: string,
+    data: Record<string, unknown> = {},
+    instance?: string,
+  ): Promise<CallResult> {
     const l = this.packages.get(id);
     if (!l?.module || !l.pkg.code.actions || !l.check?.exports.action)
       return Promise.resolve(this.failed(`package ${id} offers no actions`));
-    return this.call(id, { kind: "action", json: JSON.stringify({ ...data, action }) });
+    return this.call(id, {
+      kind: "action",
+      json: JSON.stringify({ ...data, action }),
+      ...(instance ? { instance } : {}),
+    });
   }
 
   /**
@@ -448,6 +525,7 @@ export class PackageRunner {
     id: string,
     file: TestFile,
     settings: Record<string, unknown> = {},
+    instance?: string,
   ): Promise<TestResult> {
     const l = this.packages.get(id);
     const test = l?.pkg.code.test;
@@ -474,6 +552,7 @@ export class PackageRunner {
       ),
       files: new Map([[name, file.bytes]]),
       test: { lines },
+      ...(instance ? { instance } : {}),
     });
     return {
       ok: r.ok,
@@ -505,6 +584,17 @@ export class PackageRunner {
       return this.failed(l?.error ?? `package ${id} is not loaded`);
     if (await this.o.accounts.paused(id))
       return this.failed(`the service account of ${id} is paused`);
+    let instance: RunnableInstance | null = null;
+    if (l.pkg.instances) {
+      instance =
+        (input.instance
+          ? l.pkg.instances.find((i) => i.id === input.instance)
+          : l.pkg.instances[0]) ?? null;
+      if (!instance) return this.failed(`package ${id} has no instance ${input.instance ?? ""}`);
+    }
+    // A call of an instance reaches only the addresses confirmed in that instance's settings.
+    const confirmed = instance ? (instance.confirmed ?? []) : (l.pkg.confirmed ?? []);
+    const pinned = instance ? instance.pinned : l.pkg.pinned;
     l.open++;
     const free = await this.slot();
     l.open--;
@@ -516,8 +606,8 @@ export class PackageRunner {
       logger: this.o.logger,
       network: {
         manifest: l.pkg.code.network,
-        confirmed: l.pkg.confirmed ?? [],
-        ...(l.pkg.pinned ? { pinned: l.pkg.pinned } : {}),
+        confirmed,
+        ...(pinned ? { pinned } : {}),
       },
       ...(input.files ? { files: input.files } : {}),
       callMs: this.limits.seconds * 1000,
@@ -528,7 +618,7 @@ export class PackageRunner {
       const r = await runInWorker({
         module: l.module,
         check: l.check,
-        input: { kind: input.kind, json: await this.withSettings(id, input.json) },
+        input: { kind: input.kind, json: await this.withSettings(id, input.json, instance) },
         limits: this.limits,
         host,
         log: (level, text) => {
@@ -569,11 +659,13 @@ export class PackageRunner {
         ...(limit ? { limit } : {}),
         ...(r.ok ? {} : { error: r.error ?? `rc ${r.rc}` }),
         ...(about.item ? { item: about.item } : {}),
+        ...(instance ? { instance: instance.id } : {}),
         text: `${input.kind} ${r.ok ? "ok" : `failed: ${r.error ?? `rc ${r.rc}`}`} in ${r.ms} ms`,
       });
       this.o.logger[r.ok ? "debug" : "warn"]("Package call", {
         package: id,
         by: l.account.name ?? l.account.id,
+        ...(instance ? { instance: instance.id } : {}),
         kind: input.kind,
         ok: r.ok,
         ms: r.ms,
@@ -635,4 +727,32 @@ function readTestResult(result: string): Pick<TestResult, "notes" | "files"> {
   if (!notes.length && !files.length && !Object.keys(o).length)
     return { notes: [{ text: result.slice(0, 2000) }], files: [] };
   return { notes, files };
+}
+
+/**
+ * The input schema of a tool of a package with several instances (ADR 0004): `instance` with the ids and names,
+ * required when there is more than one.
+ */
+export function withInstance(
+  input: PackageTool["input"],
+  instances: ReadonlyArray<{ id: string; name: string }>,
+): NonNullable<PackageTool["input"]> {
+  const base = input ?? { type: "object" as const };
+  const required = (base.required ?? []).filter((r) => r !== "instance");
+  return {
+    ...base,
+    properties: {
+      ...base.properties,
+      instance: {
+        type: "string",
+        enum: instances.map((i) => i.id),
+        description: `Which instance: ${instances.map((i) => `${i.id} (${i.name})`).join(", ")}.`,
+      },
+    },
+    ...(instances.length > 1
+      ? { required: [...required, "instance"] }
+      : required.length
+        ? { required }
+        : {}),
+  };
 }

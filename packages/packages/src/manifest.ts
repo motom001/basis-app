@@ -7,7 +7,7 @@
 import { parse as parseYaml } from "yaml";
 import { readExtension, readReplaces, type Extension } from "./catalogue.js";
 import { PACKAGE_ID, RANGE, VERSION, isPublisher, mainPackage } from "./ids.js";
-import { readSettings, type SettingField } from "./runner/settings.js";
+import { readInstances, readSettings, type SettingField } from "./runner/settings.js";
 
 /** Content kinds every app knows; apps add their own through the `Contents` port. */
 export const BUILT_IN_KINDS = ["tours", "tips", "language", "region"] as const;
@@ -53,6 +53,8 @@ export interface Manifest {
    * `PackageManager.settingValues`. A package with code keeps them under `code.settings`.
    */
   settings?: SettingField[];
+  /** `many`: several instances, each with its own settings (ADR 0004). Packages with code say it in `code`. */
+  instances?: "many";
   /** Read from Ablago's German manifest. */
   german?: true;
 }
@@ -185,6 +187,11 @@ export function readManifest(
     if (m.code !== undefined) p("manifest.settingsWithCode");
     else settings = readSettings(m.settings, problems);
   }
+  let many = false;
+  if (m.instances !== undefined) {
+    if (m.code !== undefined) p("manifest.instancesWithCode");
+    else many = readInstances(m.instances, !!settings?.length, "instances", problems);
+  }
   if (problems.length) return { manifest: null, problems };
   return {
     manifest: {
@@ -209,6 +216,7 @@ export function readManifest(
       contents,
       ...(m.code !== undefined ? { code: m.code } : {}),
       ...(settings?.length ? { settings } : {}),
+      ...(many ? { instances: "many" as const } : {}),
       ...(german ? { german: true as const } : {}),
     },
     problems,

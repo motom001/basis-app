@@ -38,7 +38,7 @@ import {
 import type { Anchor } from "../registry/kinds.js";
 import { defaultContentNames } from "../registry/build.js";
 import { hasNetwork, needsConfirmation, rightsPoints, type RightsPoint } from "../runner/code.js";
-import type { PackageRunner } from "../runner/manager.js";
+import type { PackageRunner, RunnableInstance } from "../runner/manager.js";
 import { type CertificateInfo, normalFingerprint, probeCertificate } from "../runner/network.js";
 import {
   checkSettings,
@@ -136,8 +136,54 @@ export interface ManagerOptions {
   now?: () => number;
 }
 
-/** Store key of a package's settings (#176). */
-export const settingsKey = (id: string) => `packages.settings.${id}`;
+/** The instance every package has from its installation on (ADR 0004); its settings keep the key of #176. */
+export const DEFAULT_INSTANCE = "default";
+/** At most this many instances per package (ADR 0004). */
+export const INSTANCES_MAX = 50;
+/** Short name of an instance: fixed once given, a segment of the rights path `<package>.@<instance>.<tool>`. */
+export const INSTANCE_ID = /^[a-z][a-z0-9_]{0,39}$/;
+
+/** Store key of the settings of a package's instance (#176, ADR 0004). */
+export const settingsKey = (id: string, instance: string = DEFAULT_INSTANCE) =>
+  instance === DEFAULT_INSTANCE ? `packages.settings.${id}` : `packages.settings.${id}/${instance}`;
+/** Store key of the instances of a package (ADR 0004); absent: only the default instance. */
+export const instancesKey = (id: string) => `packages.instances.${id}`;
+
+/** One instance of an installed package (ADR 0004): one device, one connection, its own settings. */
+export interface PackageInstance {
+  /** Short name, made from the first name, never changed. */
+  id: string;
+  name: string;
+  created: string;
+  by: string;
+}
+
+/** May the package have several instances? */
+export const allowsInstances = (p: Pick<InstalledPackage, "code" | "instances">) =>
+  p.code?.instances === "many" || p.instances === "many";
+
+/** Without `_` at the start and the end (a loop: a regular expression here could run slow on long input). */
+function trimUnderscores(s: string): string {
+  let a = 0;
+  let b = s.length;
+  while (a < b && s[a] === "_") a++;
+  while (b > a && s[b - 1] === "_") b--;
+  return s.slice(a, b);
+}
+
+/** Short name from a name: lower case, a–z, 0–9 and _, starting with a letter, at most 40 characters. */
+export function instanceIdOf(name: string): string {
+  const s = trimUnderscores(
+    name
+      .slice(0, 200)
+      .toLowerCase()
+      .replace(/ß/gu, "ss")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/gu, "")
+      .replace(/[^a-z0-9]+/gu, "_"),
+  ).slice(0, 40);
+  return /^[a-z]/u.test(s) ? s : trimUnderscores(`i_${s}`.slice(0, 40));
+}
 
 interface StoredSettings {
   values: Record<string, SettingValue>;
@@ -202,7 +248,7 @@ export class PackageManager {
 
   constructor(private readonly o: ManagerOptions) {
     this.t = o.texts ?? packageTexts();
-    o.runner?.useSettings((id) => this.settingValues(id));
+    o.runner?.useSettings((id, instance) => this.settingValues(id, instance));
   }
 
   private now() {
@@ -249,11 +295,120 @@ export class PackageManager {
     return (await this.o.store.get<Record<string, unknown>>(contentsKey(id))) ?? {};
   }
 
-  private async settingsOf(id: string) {
+  private async settingsOf(id: string, instance: string) {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
-    const stored = await this.o.store.get<StoredSettings>(settingsKey(id));
+    if (!(await this.instancesOf(p)).some((i) => i.id === instance))
+      this.fail(404, "instances.unknown", { instance });
+    const stored = await this.o.store.get<StoredSettings>(settingsKey(id, instance));
     return { p, fields: p.code?.settings ?? p.settings ?? [], stored };
+  }
+
+  private async instancesOf(p: InstalledPackage): Promise<PackageInstance[]> {
+    const stored = await this.o.store.get<PackageInstance[]>(instancesKey(p.id));
+    return stored?.length
+      ? stored
+      : [{ id: DEFAULT_INSTANCE, name: p.de?.name ?? p.name, created: p.installed, by: p.by }];
+  }
+
+  /** The instances of an installed package (ADR 0004); every package has at least one. */
+  async instances(id: string): Promise<PackageInstance[]> {
+    const p = (await this.installedMap())[id];
+    if (!p) this.fail(404, "settings.notInstalled", { id });
+    return this.instancesOf(p);
+  }
+
+  private instanceName(name: string): string {
+    const n = typeof name === "string" ? name.trim() : "";
+    if (!n || n.length > 80) this.fail(422, "instances.name");
+    return n;
+  }
+
+  /**
+   * Adds an instance to a package that allows several (ADR 0004). Its short name comes from the name and never
+   * changes; a taken one gets a number. Its settings start empty (defaults). A line in the history.
+   */
+  async addInstance(id: string, name: string, by: Actor): Promise<PackageInstance> {
+    const p = (await this.installedMap())[id];
+    if (!p) this.fail(404, "settings.notInstalled", { id });
+    if (!allowsInstances(p)) this.fail(409, "instances.one", { id });
+    const n = this.instanceName(name);
+    const list = await this.instancesOf(p);
+    if (list.length >= INSTANCES_MAX) this.fail(409, "instances.max", { max: INSTANCES_MAX });
+    const base = instanceIdOf(n) || "instance";
+    let instanceId = base;
+    for (let k = 2; list.some((i) => i.id === instanceId); k++)
+      instanceId = `${base.slice(0, 36)}_${k}`;
+    const instance: PackageInstance = { id: instanceId, name: n, created: this.iso(), by: who(by) };
+    await this.o.store.set<PackageInstance[]>(instancesKey(id), [...list, instance]);
+    await this.noteInstance(p, instanceId, "added", by);
+    return instance;
+  }
+
+  /** Gives an instance another name; its short name stays (ADR 0004). */
+  async renameInstance(
+    id: string,
+    instance: string,
+    name: string,
+    by: Actor,
+  ): Promise<PackageInstance> {
+    const p = (await this.installedMap())[id];
+    if (!p) this.fail(404, "settings.notInstalled", { id });
+    const n = this.instanceName(name);
+    const list = await this.instancesOf(p);
+    const at = list.findIndex((i) => i.id === instance);
+    if (at < 0) this.fail(404, "instances.unknown", { instance });
+    const next = { ...list[at]!, name: n };
+    await this.o.store.set<PackageInstance[]>(
+      instancesKey(id),
+      list.map((i, k) => (k === at ? next : i)),
+    );
+    await this.noteInstance(p, instance, "renamed", by);
+    return next;
+  }
+
+  /**
+   * Removes an instance with its settings and sealed secrets (ADR 0004). The last one stays: a package without
+   * instances is removed as a package. A line in the history.
+   */
+  async removeInstance(id: string, instance: string, by: Actor): Promise<PackageInstance[]> {
+    const p = (await this.installedMap())[id];
+    if (!p) this.fail(404, "settings.notInstalled", { id });
+    const list = await this.instancesOf(p);
+    if (!list.some((i) => i.id === instance)) this.fail(404, "instances.unknown", { instance });
+    if (list.length === 1) this.fail(409, "instances.last");
+    const rest = list.filter((i) => i.id !== instance);
+    await this.o.store.set<PackageInstance[]>(instancesKey(id), rest);
+    await this.o.store.set(settingsKey(id, instance), undefined);
+    await this.noteInstance(p, instance, "removed", by);
+    await this.loadRunner();
+    for (const listener of this.settingsListeners) listener(id);
+    return rest;
+  }
+
+  private async noteInstance(
+    p: InstalledPackage,
+    instance: string,
+    step: "added" | "renamed" | "removed",
+    by: Actor,
+  ) {
+    await this.note({
+      at: this.iso(),
+      id: p.id,
+      name: p.name,
+      action: "instance",
+      instance,
+      step,
+      from: null,
+      to: null,
+      by: who(by),
+    });
+    this.o.logger.info("Package instance changed", {
+      package: p.id,
+      instance,
+      step,
+      by: who(by),
+    });
   }
 
   private readonly settingsListeners = new Set<(id: string) => void>();
@@ -268,8 +423,8 @@ export class PackageManager {
   }
 
   /** The settings of an installed package (#176): fields, values (defaults until saved), which secrets are set. */
-  async settings(id: string): Promise<PackageSettings> {
-    const { fields, stored } = await this.settingsOf(id);
+  async settings(id: string, instance: string = DEFAULT_INSTANCE): Promise<PackageSettings> {
+    const { fields, stored } = await this.settingsOf(id, instance);
     const values = stored ? { ...stored.values } : settingDefaults(fields);
     const secretsSet: string[] = [];
     for (const f of fields)
@@ -295,8 +450,9 @@ export class PackageManager {
     id: string,
     input: Readonly<Record<string, unknown>>,
     by: Actor,
+    instance: string = DEFAULT_INSTANCE,
   ): Promise<PackageSettings> {
-    const { p, fields, stored } = await this.settingsOf(id);
+    const { p, fields, stored } = await this.settingsOf(id, instance);
     const checked = checkSettings(fields, input, stored?.values ?? {});
     const problems = Object.entries(checked.problems);
     if (problems.length)
@@ -319,7 +475,7 @@ export class PackageManager {
     const pins: Record<string, string> = {};
     for (const [key, fp] of Object.entries(stored?.pins ?? {}))
       if (values[key] === stored?.values[key]) pins[key] = fp;
-    await this.o.store.set<StoredSettings>(settingsKey(id), {
+    await this.o.store.set<StoredSettings>(settingsKey(id, instance), {
       values,
       saved: this.iso(),
       by: who(by),
@@ -330,6 +486,7 @@ export class PackageManager {
       id,
       name: p.name,
       action: "settings",
+      ...(instance === DEFAULT_INSTANCE ? {} : { instance }),
       from: null,
       to: null,
       by: who(by),
@@ -338,15 +495,16 @@ export class PackageManager {
     for (const listener of this.settingsListeners) listener(id);
     this.o.logger.info("Package settings saved", {
       package: id,
+      instance,
       keys: Object.keys(values).join(","),
       by: who(by),
     });
-    return this.settings(id);
+    return this.settings(id, instance);
   }
 
   /** The saved HTTPS address of an address setting, or a 404/422. */
-  private async httpsAddress(id: string, key: string) {
-    const { p, fields, stored } = await this.settingsOf(id);
+  private async httpsAddress(id: string, key: string, instance: string) {
+    const { p, fields, stored } = await this.settingsOf(id, instance);
     const field = fields.find((f) => f.key === key && f.type === "address");
     if (!field) this.fail(404, "settings.noAddress", { setting: key });
     const address = stored?.values[key];
@@ -359,8 +517,12 @@ export class PackageManager {
    * Shows the certificate a saved HTTPS service address presents (#193), for the admin to confirm on first contact
    * or after a change; only the handshake, nothing is sent.
    */
-  async certificate(id: string, key: string): Promise<AddressCertificate> {
-    const { stored, address } = await this.httpsAddress(id, key);
+  async certificate(
+    id: string,
+    key: string,
+    instance: string = DEFAULT_INSTANCE,
+  ): Promise<AddressCertificate> {
+    const { stored, address } = await this.httpsAddress(id, key, instance);
     let info: CertificateInfo;
     try {
       info = await (this.o.probe ?? probeCertificate)(address);
@@ -383,8 +545,9 @@ export class PackageManager {
     key: string,
     fingerprint: string | null,
     by: Actor,
+    instance: string = DEFAULT_INSTANCE,
   ): Promise<PackageSettings> {
-    const { p, stored } = await this.httpsAddress(id, key);
+    const { p, stored } = await this.httpsAddress(id, key, instance);
     const pins = { ...stored.pins };
     if (fingerprint === null) delete pins[key];
     else {
@@ -393,7 +556,7 @@ export class PackageManager {
       pins[key] = fp;
     }
     const { pins: _old, ...rest } = stored;
-    await this.o.store.set<StoredSettings>(settingsKey(id), {
+    await this.o.store.set<StoredSettings>(settingsKey(id, instance), {
       ...rest,
       ...(Object.keys(pins).length ? { pins } : {}),
     });
@@ -402,6 +565,7 @@ export class PackageManager {
       id,
       name: p.name,
       action: "settings",
+      ...(instance === DEFAULT_INSTANCE ? {} : { instance }),
       from: null,
       to: null,
       by: who(by),
@@ -409,19 +573,23 @@ export class PackageManager {
     await this.loadRunner();
     this.o.logger.info(fingerprint ? "Certificate confirmed" : "Certificate no longer trusted", {
       package: id,
+      instance,
       setting: key,
       ...(fingerprint ? { fingerprint: pins[key] } : {}),
       by: who(by),
     });
-    return this.settings(id);
+    return this.settings(id, instance);
   }
 
   /** The values the package's code gets (#176): defaults until saved, secrets opened. */
-  async settingValues(id: string): Promise<Record<string, SettingValue>> {
+  async settingValues(
+    id: string,
+    instance: string = DEFAULT_INSTANCE,
+  ): Promise<Record<string, SettingValue>> {
     const p = (await this.installedMap())[id];
     const fields = p?.code?.settings ?? p?.settings ?? [];
     if (!fields.length) return {};
-    const stored = await this.o.store.get<StoredSettings>(settingsKey(id));
+    const stored = await this.o.store.get<StoredSettings>(settingsKey(id, instance));
     if (!stored) return settingDefaults(fields);
     const values = { ...stored.values };
     for (const f of fields) {
@@ -431,7 +599,11 @@ export class PackageManager {
         values[f.key] = this.o.secrets?.unseal(v) ?? "";
       } catch {
         delete values[f.key];
-        this.o.logger.warn("Package secret not readable", { package: id, setting: f.key });
+        this.o.logger.warn("Package secret not readable", {
+          package: id,
+          instance,
+          setting: f.key,
+        });
       }
     }
     return values;
@@ -988,6 +1160,7 @@ export class PackageManager {
         dependencies: m.dependencies,
         code: pkg.code,
         ...(m.settings ? { settings: m.settings } : {}),
+        ...(m.instances ? { instances: m.instances } : {}),
         replaces: [
           ...new Set([
             ...(before?.replaces ?? []),
@@ -1100,7 +1273,12 @@ export class PackageManager {
       delete next[id];
       await this.o.store.set(INSTALLED_KEY, next);
       await this.o.store.set(contentsKey(id), undefined);
-      if (!keepData) await this.o.store.set(settingsKey(id), undefined);
+      if (!keepData) {
+        for (const i of await this.instancesOf(p))
+          await this.o.store.set(settingsKey(id, i.id), undefined);
+        await this.o.store.set(settingsKey(id), undefined);
+        await this.o.store.set(instancesKey(id), undefined);
+      }
       await this.o.blobs.delete(moduleKey(id));
     };
     if (this.o.transaction) await this.o.transaction(step);
@@ -1154,31 +1332,42 @@ export class PackageManager {
       if (!p.code) continue;
       const module = await this.o.blobs.get(moduleKey(p.id));
       if (!module) continue;
-      // Service addresses in settings named by code.addresses count as confirmed by the admin (#176).
-      const values = p.code.addresses.length ? await this.settingValues(p.id) : {};
-      const confirmed = p.code.addresses
-        .map((a) => values[a])
-        .filter((v): v is string => typeof v === "string" && v !== "");
-      // Confirmed certificates of HTTPS addresses (#193), by origin.
-      const pins = (await this.o.store.get<StoredSettings>(settingsKey(p.id)))?.pins ?? {};
-      const pinned: Record<string, string> = {};
-      for (const [key, fp] of Object.entries(pins)) {
-        const v = values[key];
-        if (typeof v === "string" && v.startsWith("https://"))
-          try {
-            pinned[new URL(v).origin] = fp;
-          } catch {
-            /* not an address */
-          }
+      // Per instance (ADR 0004): service addresses in settings named by code.addresses count as confirmed
+      // by the admin (#176), with their confirmed certificates (#193) by origin.
+      const instances: RunnableInstance[] = [];
+      for (const i of await this.instancesOf(p)) {
+        const values = p.code.addresses.length ? await this.settingValues(p.id, i.id) : {};
+        const confirmed = p.code.addresses
+          .map((a) => values[a])
+          .filter((v): v is string => typeof v === "string" && v !== "");
+        const pins = (await this.o.store.get<StoredSettings>(settingsKey(p.id, i.id)))?.pins ?? {};
+        const pinned: Record<string, string> = {};
+        for (const [key, fp] of Object.entries(pins)) {
+          const v = values[key];
+          if (typeof v === "string" && v.startsWith("https://"))
+            try {
+              pinned[new URL(v).origin] = fp;
+            } catch {
+              /* not an address */
+            }
+        }
+        instances.push({
+          id: i.id,
+          name: i.name,
+          ...(confirmed.length ? { confirmed } : {}),
+          ...(Object.keys(pinned).length ? { pinned } : {}),
+        });
       }
+      const first = instances[0];
       list.push({
         id: p.id,
         name: p.name,
         version: p.version,
         code: p.code,
         module,
-        ...(confirmed.length ? { confirmed } : {}),
-        ...(Object.keys(pinned).length ? { pinned } : {}),
+        ...(first?.confirmed ? { confirmed: first.confirmed } : {}),
+        ...(first?.pinned ? { pinned: first.pinned } : {}),
+        ...(p.code.instances === "many" ? { instances } : {}),
       });
     }
     await this.o.runner.load(list);
