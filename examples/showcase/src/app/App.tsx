@@ -44,6 +44,7 @@ import {
   ConnectionList,
   ConnectionPage,
   useConnections,
+  connectionPresetOf,
   RegionPage,
   RightsPage,
   ReadRulesPage,
@@ -264,6 +265,7 @@ export function App({
                 hrefOf={(e) => href("connections", e)}
                 packageHref={(p) => href("packages", p)}
                 go={(to) => router.go(to)}
+                preset={connectionPresetOf(where.search)}
               />
             </Sample>
           ),
