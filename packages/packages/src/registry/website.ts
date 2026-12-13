@@ -360,6 +360,12 @@ const date = (iso: string, lang: Lang) => {
         timeZone: "UTC",
       });
 };
+/** Without trailing slashes; a loop, not a regular expression, so long runs of "/" stay cheap. */
+const trimSlashes = (s: string) => {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === "/") end--;
+  return s.slice(0, end);
+};
 const nameOf = (p: CataloguePackage, lang: Lang) => (lang === "de" && p.de ? p.de.name : p.name);
 const descOf = (p: CataloguePackage, lang: Lang) =>
   lang === "de" && p.de ? p.de.description : p.description;
@@ -735,7 +741,7 @@ function packagePage(c: Ctx, p: CataloguePackage, lang: Lang) {
       )
       .join("")}</tbody></table></div>${
       o.registryUrl && o.registryUrl.startsWith("https://github.com/")
-        ? `\n    <p><a href="${e(`${o.registryUrl.replace(/\/+$/, "")}/issues/new?title=${encodeURIComponent(`[${p.name}] `)}`)}">${e(t.report)}</a> <span class="quiet small">${e(t.reportNote)}</span></p>`
+        ? `\n    <p><a href="${e(`${trimSlashes(o.registryUrl)}/issues/new?title=${encodeURIComponent(`[${p.name}] `)}`)}">${e(t.report)}</a> <span class="quiet small">${e(t.reportNote)}</span></p>`
         : ""
     }`;
   const parts = [

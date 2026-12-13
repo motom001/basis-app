@@ -296,7 +296,15 @@
     ev.preventDefault();
     var what = b.getAttribute("data-install");
     var go = function (a) {
-      location.href = a + body.getAttribute("data-install-path") + encodeURIComponent(what);
+      // Only an http(s) address of the app: never a javascript: or data: address from storage.
+      var url;
+      try {
+        url = new URL(a + body.getAttribute("data-install-path") + encodeURIComponent(what));
+      } catch (e) {
+        return;
+      }
+      if (url.protocol !== "https:" && url.protocol !== "http:") return;
+      location.assign(url.href);
     };
     var a = stored("app-address");
     if (a) go(a);
