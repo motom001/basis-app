@@ -1,0 +1,135 @@
+/* The rights matrix (#198): sticky heads on both axes, a tree in the first column. */
+.ba-rights__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0;
+}
+
+.ba-rights__scroll {
+  overflow: auto;
+  max-height: calc(100vh - 220px);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-rights__table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
+}
+
+.ba-rights__table th,
+.ba-rights__table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ba-line);
+  text-align: left;
+  vertical-align: top;
+  background: var(--ba-surface);
+}
+
+.ba-rights__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--ba-layer-inner);
+  background: var(--ba-sunken);
+  min-width: 11rem;
+  max-width: 14rem;
+}
+
+.ba-rights__rowhead,
+.ba-rights__corner {
+  position: sticky;
+  left: 0;
+  z-index: var(--ba-layer-inner);
+  min-width: 16rem;
+  border-right: 1px solid var(--ba-line-strong);
+}
+
+.ba-rights__table thead .ba-rights__corner {
+  z-index: var(--ba-layer-sticky);
+}
+
+.ba-rights__col-title {
+  display: block;
+  font-weight: 600;
+}
+
+.ba-rights__col-note {
+  display: block;
+  color: var(--ba-muted);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.ba-rights__bulk {
+  margin-top: 6px;
+  max-width: 100%;
+  font-size: 0.8rem;
+}
+
+.ba-rights__rowhead {
+  font-weight: 400;
+}
+
+.ba-rights__row--group > .ba-rights__rowhead {
+  font-weight: 600;
+}
+
+.ba-rights__name {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.ba-rights__toggle {
+  flex: none;
+  width: 1.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.ba-rights__kind {
+  margin-inline-start: 6px;
+  color: var(--ba-muted);
+  font-size: 0.8rem;
+}
+
+.ba-rights__kind--write {
+  color: var(--ba-warn);
+}
+
+.ba-rights__cell select {
+  width: 100%;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.ba-rights__cell--inherited select {
+  color: var(--ba-muted);
+  font-style: italic;
+}
+
+.ba-rights__cell--set.ba-rights__cell--none {
+  background: var(--ba-bad-soft);
+}
+
+.ba-rights__cell--set.ba-rights__cell--read {
+  background: var(--ba-accent-soft);
+}
+
+.ba-rights__cell--set.ba-rights__cell--confirm {
+  background: var(--ba-warn-soft);
+}
+
+.ba-rights__cell--set.ba-rights__cell--write {
+  background: var(--ba-good-soft);
+}
+
+.ba-rights__cell--changed {
+  box-shadow: inset 3px 0 0 var(--ba-highlight);
+}

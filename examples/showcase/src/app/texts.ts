@@ -20,6 +20,8 @@ const en = {
   "showcase.sample.title": "Sample values, not measured.",
   "showcase.sample.health":
     "A browser cannot measure CPU, memory, network or storage; these figures are made up. On a real server the Workbench reads them from the container's cgroup and /proc, one sample a minute, and shows what it cannot measure as such.",
+  "showcase.sample.rights":
+    "A made-up home with two connected apps. Changes are accepted but not kept; on a real server they apply at once to every app.",
   "showcase.sample.services":
     "There are no outside services behind the showcase; these calls are made up. On a real server every call to an outside service is counted here as it happens.",
   "showcase.sample.packages":
@@ -143,6 +145,8 @@ const de: Record<keyof typeof en, string> = {
   "showcase.sample.title": "Beispielwerte, nicht gemessen.",
   "showcase.sample.health":
     "Ein Browser kann CPU, Arbeitsspeicher, Netzwerk und Speicherplatz nicht messen; diese Werte sind ausgedacht. Auf einem echten Server liest die Werkbank sie aus cgroup und /proc des Containers, einmal pro Minute, und zeigt, was sich nicht messen lässt, auch so an.",
+  "showcase.sample.rights":
+    "Ein ausgedachtes Zuhause mit zwei verbundenen Apps. Änderungen werden angenommen, aber nicht behalten; auf einem echten Server gelten sie sofort für jede App.",
   "showcase.sample.services":
     "Hinter der Vorführung stehen keine Dienste draußen; diese Aufrufe sind ausgedacht. Auf einem echten Server wird hier jeder Aufruf an einen Dienst draußen gezählt, wenn er passiert.",
   "showcase.sample.packages":

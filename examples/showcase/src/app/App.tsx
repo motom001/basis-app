@@ -33,6 +33,7 @@ import {
   PackageList,
   PackagePage,
   RegionPage,
+  RightsPage,
   ServicesPage,
   TipDetail,
   TipList,
@@ -298,6 +299,14 @@ export function App({ areas, router, discover, reachability, status, version, re
           page: (
             <Sample texts={texts} what="health">
               <HealthPage texts={texts} narrow={narrow} every={0} />
+            </Sample>
+          ),
+        };
+      case "rights":
+        return {
+          page: (
+            <Sample texts={texts} what="rights">
+              <RightsPage texts={texts} narrow={narrow} />
             </Sample>
           ),
         };

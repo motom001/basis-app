@@ -29,6 +29,7 @@ import {
 import {
   DEMO_HEALTH,
   DEMO_INSTALLED,
+  DEMO_RIGHTS,
   DEMO_SERVICES,
   demoPackagesFetcher,
 } from "@basis-app/workbench/demo";
@@ -223,6 +224,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/workbench/packages*", "packages"),
       rule("*", "/api/workbench/health*", "health"),
       rule("*", "/api/workbench/services*", "services"),
+      rule("*", "/api/rights*", "rights"),
     ],
     languages: { texts: SHOWCASE_TEXTS.de },
     // Start at "household": tours, tips, languages, designs and services are hidden, and the
@@ -258,6 +260,9 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     if (path === "/api/workbench/health")
       return json({ ...DEMO_HEALTH, at: clock().toISOString() });
     if (path === "/api/workbench/services") return json(DEMO_SERVICES);
+    // Made-up rights; a change is accepted but not kept (there is no server behind the showcase).
+    if (path === "/api/rights")
+      return request.method === "PUT" ? new Response(null, { status: 204 }) : json(DEMO_RIGHTS);
     return json({ error: "not-found" }, 404);
   }
 

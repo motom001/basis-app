@@ -7,6 +7,7 @@ import {
   DESIGNS_AREA,
   LANGUAGES_AREA,
   REGION_AREA,
+  RIGHTS_AREA,
   TIPS_AREA,
   TOURS_AREA,
   type AreaDefinition,
@@ -19,6 +20,7 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   TOURS_AREA,
   TIPS_AREA,
   REGION_AREA,
+  RIGHTS_AREA,
   // Hidden at the showcase's level "household", to show "… areas hidden" in the navigation.
   { ...LANGUAGES_AREA, from: "business" },
   { ...DESIGNS_AREA, from: "business" },

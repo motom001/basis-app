@@ -484,3 +484,15 @@ export {
   type PasskeyLine,
   type ApiKeyLine,
 } from "./account/account.js";
+export { RIGHTS_AREA, RightsPage, type RightsPageProps } from "./rights/RightsPage.js";
+export {
+  changeList as rightsChangeList,
+  effectiveLevel as rightsEffectiveLevel,
+  visibleRows as rightsVisibleRows,
+  type Changes as RightsChanges,
+  type Level as RightsLevel,
+  type MatrixCell as RightsMatrixCell,
+  type MatrixColumn as RightsMatrixColumn,
+  type MatrixRow as RightsMatrixRow,
+  type RightsAnswer,
+} from "./rights/matrix.js";
