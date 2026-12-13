@@ -374,7 +374,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.ok": "in Ordnung",
   "workbench.connections.failed-call": "fehlgeschlagen",
   "workbench.connections.rights":
-    "Welcher verbundene Assistent sie lesen darf: die Gruppe {path} in der Berechtigungsmatrix und den Leseregeln.",
+    "Welcher zugelassene Assistent sie lesen darf: die Gruppe {path} in der Berechtigungsmatrix und den Leseregeln.",
   "workbench.connections.remove": "Verbindung entfernen",
   "workbench.connections.remove.last":
     "Die letzte Verbindung eines Pakets bleibt; entferne stattdessen das Paket.",

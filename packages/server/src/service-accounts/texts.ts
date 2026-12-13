@@ -66,7 +66,7 @@ const de: Dictionary = {
   neverActive: "Noch nicht aktiv.",
   paused: "angehalten",
   pausedText:
-    "Dieses Konto ist angehalten: Der Code des Pakets läuft nicht, und das Konto kann nichts tun. Seine Daten und Einstellungen bleiben.",
+    "Dieses Systemkonto ist angehalten: Der Code des Pakets läuft nicht, und das Konto kann nichts tun. Seine Daten und Einstellungen bleiben.",
   pause: "Anhalten",
   resume: "Fortsetzen",
   pauseConfirm:

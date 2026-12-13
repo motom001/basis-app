@@ -140,7 +140,7 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.area.users.name": "Benutzer",
   "workbench.area.users.short": "Benutzer",
   "workbench.area.users.also":
-    "Konten|Personen|Anmeldung|Berechtigungen|Rechte|Systemkonten|Dienstkonten",
+    "Benutzerkonten|Konten|Personen|Anmeldung|Berechtigungen|Rechte|Systemkonten|Dienstkonten",
   "workbench.users.title": "Benutzer",
   "workbench.users.new": "+ Benutzer",
   "workbench.users.lead":
