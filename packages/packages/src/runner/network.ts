@@ -28,6 +28,10 @@ export const NET_MS = 30_000;
 export const WS_MS = 10_000;
 export const WS_MAX_MS = 30_000;
 export const WS_QUIET_MS = 500;
+/** TLS snapshot (`net_tls`): default and longest time to listen, and the quiet time that ends it. */
+export const TLS_MS = 5_000;
+export const TLS_MAX_MS = 30_000;
+export const TLS_QUIET_MS = 300;
 
 /** What a package may reach: from its manifest, and the service addresses the admin confirmed. */
 export interface NetworkGrant {
@@ -738,12 +742,138 @@ export function packageNetwork(o: NetworkOptions) {
     });
   }
 
+  /**
+   * A TLS snapshot for home services that speak a binary protocol over TLS (Google Cast on port 8009, for
+   * example): opens `tls://host:port` (checked like `https://host:port`), sends the body once, collects the bytes
+   * the service sends until it is quiet for `quiet_ms`, `max_ms` have passed or it closes, then closes. Status 200
+   * when it was open; the answer is the bytes as they came. The certificate must be the pinned one, or one a public
+   * CA signed; `"certificate": "any"` accepts any certificate, only for addresses the admin confirmed (devices
+   * whose self-signed certificate changes by itself, such as Cast devices).
+   */
+  async function tls(json: string, body: Uint8Array | undefined): Promise<HostAnswer> {
+    let a: { url?: unknown; certificate?: unknown; quiet_ms?: unknown; max_ms?: unknown };
+    try {
+      a = JSON.parse(json) as typeof a;
+    } catch {
+      return fail(-1, "request is not JSON");
+    }
+    const url = String(a.url ?? "");
+    if (!/^tls:\/\/[^/?#]+:\d+\/?$/i.test(url))
+      return refused("TLS", url, "not a tls://host:port address");
+    // The grant names https addresses; tls is the same host and port without HTTP.
+    const asHttps = url.replace(/^tls:\/\//i, "https://");
+    const target = o.paused ? null : netTarget(asHttps, o.grant);
+    if (!target)
+      return refused(
+        "TLS",
+        url,
+        `network refused: ${netHost(asHttps)} is neither in the manifest nor confirmed`,
+      );
+    const home = target === "confirmed";
+    if (a.certificate !== undefined && a.certificate !== "any")
+      return fail(-1, 'certificate is "any" or not given');
+    const any = a.certificate === "any";
+    if (any && !home)
+      return refused("TLS", url, "network refused: any certificate only for confirmed addresses");
+    if (hostIpBlocked(asHttps, home))
+      return refused("TLS", url, `network refused: ${netHost(asHttps)} is not a public address`);
+    const pin = home ? pinOf(asHttps, o.grant) : undefined;
+    const pinned = pin ? normalFingerprint(pin) : null;
+    const u = new URL(asHttps);
+    const port = Number(u.port);
+    if (!(port > 0 && port < 65536)) return fail(-1, "not a valid port");
+    const host = u.hostname.replace(/^\[|\]$/g, "");
+    const ms = (v: unknown, d: number, lo: number, hi: number) =>
+      typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+    const maxMs = ms(a.max_ms, TLS_MS, 100, Math.min(TLS_MAX_MS, o.callMs));
+    const quietMs = ms(a.quiet_ms, TLS_QUIET_MS, 50, maxMs);
+    return new Promise<HostAnswer>((done) => {
+      const pieces: Buffer[] = [];
+      let received = 0;
+      let opened = false;
+      let finished = false;
+      let quiet: ReturnType<typeof setTimeout> | undefined;
+      const finish = (r: HostAnswer, refusal = false) => {
+        if (finished) return;
+        finished = true;
+        log.add({
+          method: "TLS",
+          url: asHttps,
+          status: r.status === 200 ? 200 : null,
+          sent: opened ? (body?.length ?? 0) : 0,
+          received,
+          ...(refusal ? { refused: true as const } : {}),
+        });
+        clearTimeout(quiet);
+        clearTimeout(whole);
+        socket.destroy();
+        done(r);
+      };
+      const snapshot = () => finish({ status: 200, body: new Uint8Array(Buffer.concat(pieces)) });
+      const wait = () => {
+        clearTimeout(quiet);
+        quiet = setTimeout(snapshot, quietMs);
+      };
+      // The whole snapshot, the handshake included, ends after max_ms.
+      const whole = setTimeout(
+        () => (opened ? snapshot() : finish(fail(-4, "network error: time limit reached"))),
+        maxMs,
+      );
+      const socket = tlsConnect({
+        host,
+        port,
+        ...(isIP(host) ? {} : { servername: host }),
+        rejectUnauthorized: !any && !pinned,
+        lookup: checkingLookup(home, o.resolve ?? dnsAll) as never,
+      });
+      socket.once("secureConnect", () => {
+        if (pinned) {
+          const seen = normalFingerprint(socket.getPeerCertificate().fingerprint256) ?? "?";
+          if (seen !== pinned) {
+            finish(
+              fail(
+                -2,
+                `network refused: the certificate of ${netHost(asHttps)} changed (now ${seen}); an admin must confirm it`,
+              ),
+              true,
+            );
+            return;
+          }
+        }
+        opened = true;
+        if (body?.length) socket.write(body);
+        wait();
+      });
+      socket.on("data", (d: Buffer) => {
+        if (!opened) return;
+        received += d.length;
+        if (received > NET_MAX) return finish(fail(-3, "answer too large"));
+        pieces.push(d);
+        wait();
+      });
+      socket.once("end", () => (opened ? snapshot() : undefined));
+      socket.once("close", () =>
+        opened ? snapshot() : finish(fail(-4, "network error: the connection did not open")),
+      );
+      socket.once("error", (e: Error) => {
+        if (opened) return snapshot();
+        if (e instanceof AddressBlocked)
+          return finish(
+            fail(-2, `network refused: ${netHost(asHttps)} is not a public address`),
+            true,
+          );
+        finish(fail(-4, `network error: ${e.message}`));
+      });
+    });
+  }
+
   return {
     net,
     next,
     header,
     log,
     ws,
+    tls,
     /** Ends an open stream at the end of the call. */
     close() {
       stream?.end.abort();

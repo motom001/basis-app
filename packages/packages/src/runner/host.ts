@@ -97,6 +97,8 @@ export async function packageHost(
         return net.header(q.name);
       case "net_ws":
         return net.ws(q.json, q.body);
+      case "net_tls":
+        return net.tls(q.json, q.body);
       case "file": {
         const f = o.files?.get(q.name);
         return f ? { status: 200, body: f } : answer(404, "no such file in this event");
