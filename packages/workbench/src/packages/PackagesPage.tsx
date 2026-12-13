@@ -1359,7 +1359,7 @@ function UsageCard({ view, texts, id }: { view: PackagesView; texts: Texts; id: 
   );
 }
 
-type Draft = Record<string, SettingValue | undefined>;
+export type Draft = Record<string, SettingValue | undefined>;
 
 /** Name, help and option labels in the person's language. */
 const inGerman = (texts: Texts) => texts.language.startsWith("de");
@@ -1377,10 +1377,17 @@ const filled = (d: Draft): Record<string, SettingValue> =>
  * The certificate of a saved HTTPS service address (#193): shows what the device presents and lets the admin trust
  * exactly that certificate, for devices at home with a self-signed one.
  */
+/** Where the settings of a package live, or those of one of its instances (ADR 0004). */
+const settingsPath = (id: string, instance?: string) =>
+  instance
+    ? `/item/${encodeURIComponent(id)}/instances/${encodeURIComponent(instance)}/settings`
+    : `/item/${encodeURIComponent(id)}/settings`;
+
 function CertificateCheck({
   view,
   texts,
   id,
+  instance,
   setting,
   saved,
   pinned,
@@ -1390,6 +1397,7 @@ function CertificateCheck({
   view: PackagesView;
   texts: Texts;
   id: string;
+  instance?: string | undefined;
   setting: string;
   saved: string;
   pinned: string | null;
@@ -1401,7 +1409,7 @@ function CertificateCheck({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   if (!saved.startsWith("https://")) return null;
-  const path = `/item/${encodeURIComponent(id)}/settings/certificate/${setting}`;
+  const path = `${settingsPath(id, instance)}/certificate/${setting}`;
   const run = async (step: () => Promise<void>) => {
     setBusy(true);
     setProblem(null);
@@ -1503,16 +1511,19 @@ function CertificateCheck({
 }
 
 /** Settings tab (#176): a form from the package's manifest; the draft stays while switching to Test. */
-function PackageSettingsTab({
+export function PackageSettingsTab({
   view,
   texts,
   id,
+  instance,
   draft,
   setDraft,
 }: {
   view: PackagesView;
   texts: Texts;
   id: string;
+  /** The instance whose settings these are (ADR 0004); none: the package's own. */
+  instance?: string | undefined;
   draft: Draft | null;
   setDraft: (d: Draft | null) => void;
 }) {
@@ -1527,10 +1538,10 @@ function PackageSettingsTab({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const { call } = view;
   useEffect(() => {
-    call<PackageSettings>(`/item/${encodeURIComponent(id)}/settings`).then(setData, () => {
+    call<PackageSettings>(settingsPath(id, instance)).then(setData, () => {
       setFailed(true);
     });
-  }, [call, id]);
+  }, [call, id, instance]);
   if (failed) return <Notice tone="bad">{t("workbench.packages.failed")}</Notice>;
   if (!data) return <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>;
   if (!data.fields.length)
@@ -1550,7 +1561,7 @@ function PackageSettingsTab({
     setProblem(null);
     setFieldErrors({});
     try {
-      const next = await call<PackageSettings>(`/item/${encodeURIComponent(id)}/settings`, {
+      const next = await call<PackageSettings>(settingsPath(id, instance), {
         method: "PUT",
         body: JSON.stringify({ values: form }),
       });
@@ -1737,6 +1748,7 @@ function PackageSettingsTab({
                   view={view}
                   texts={texts}
                   id={id}
+                  instance={instance}
                   setting={f.key}
                   saved={data.values[f.key] as string}
                   pinned={data.pins?.[f.key] ?? null}

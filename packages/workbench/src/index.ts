@@ -219,12 +219,23 @@ export {
   type PackagePageProps,
 } from "./packages/PackagesPage.js";
 export {
+  CONNECTIONS_AREA,
+  NEW_CONNECTION,
+  useConnections,
+  ConnectionList,
+  ConnectionPage,
+  connectionEntry,
+  connectionOf,
+  type ConnectionsView,
+} from "./packages/ConnectionsPage.js";
+export {
   PACKAGE_PAGES,
   isPackagePage,
   offeredPackages,
   packageRows,
   type PackagesAnswer,
   type PackageItemAnswer,
+  type InstancesAnswer,
   type PackageRow,
   type PackagePage as PackageSidePage,
   type PackageStateLine,

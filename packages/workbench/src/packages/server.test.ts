@@ -139,7 +139,7 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
   const kept = Object.fromEntries(
     Object.entries(options).filter(([key]) => !without.includes(key)),
   ) as unknown as PackagesServerOptions;
-  return { server: createPackagesServer(kept), calls };
+  return { server: createPackagesServer(kept), calls, options };
 }
 
 const at = (path: string, init?: RequestInit) =>
@@ -265,6 +265,79 @@ describe("packages server", () => {
     expect(put?.status).toBe(200);
     expect(calls.at(-1)).toBe('saveSettings ["weather",{"days":2},"demo-anna"]');
     expect((await read(await server.handle(at("/item/weather/usage?days=9")))).body.days).toBe(7);
+  });
+
+  it("lists, adds, renames and removes instances and keeps their settings apart (ADR 0004)", async () => {
+    const wallbox = {
+      ...DEMO_INSTALLED[0]!,
+      id: "wallbox",
+      name: "Wallbox",
+      code: null,
+      instances: "many" as const,
+    };
+    const garage = {
+      id: "garage",
+      name: "Garage",
+      created: "2026-12-12T09:00:00Z",
+      by: "demo-anna",
+    };
+    const { server, calls } = setup({
+      manager: {
+        ...setup().options.manager,
+        installed: async () => [...DEMO_INSTALLED, wallbox],
+        instances: async () => [garage],
+        addInstance: async (id, name, by) => {
+          calls.push(`addInstance ${id} ${name} ${by.id}`);
+          return { ...garage, id: "carport", name };
+        },
+        renameInstance: async (id, instance, name) => {
+          calls.push(`renameInstance ${id} ${instance} ${name}`);
+          return { ...garage, name };
+        },
+        removeInstance: async (id, instance) => {
+          calls.push(`removeInstance ${id} ${instance}`);
+          return [garage];
+        },
+        settings: async (id, instance) => {
+          calls.push(`settings ${id} ${instance ?? ""}`);
+          return DEMO_SETTINGS;
+        },
+        saveSettings: async (id, values, _by, instance) => {
+          calls.push(`saveSettings ${id} ${JSON.stringify(values)} ${instance ?? ""}`);
+          return DEMO_SETTINGS;
+        },
+      },
+    });
+    const list = await read(await server.handle(at("/instances")));
+    expect(list.body).toEqual({
+      packages: [{ id: "wallbox", name: "Wallbox", de: wallbox.de, instances: [garage] }],
+    });
+    const added = await server.handle(
+      at("/item/wallbox/instances", { method: "POST", body: JSON.stringify({ name: "Carport" }) }),
+    );
+    expect(added?.status).toBe(201);
+    await server.handle(
+      at("/item/wallbox/instances/garage", {
+        method: "PATCH",
+        body: JSON.stringify({ name: "Nord" }),
+      }),
+    );
+    await server.handle(at("/item/wallbox/instances/garage/settings"));
+    await server.handle(
+      at("/item/wallbox/instances/garage/settings", {
+        method: "PUT",
+        body: JSON.stringify({ values: { address: "http://192.0.2.21" } }),
+      }),
+    );
+    await server.handle(at("/item/wallbox/instances/garage", { method: "DELETE" }));
+    expect(calls.filter((c) => !c.startsWith("GET"))).toEqual([
+      "addInstance wallbox Carport demo-anna",
+      "renameInstance wallbox garage Nord",
+      "settings wallbox garage",
+      'saveSettings wallbox {"address":"http://192.0.2.21"} garage',
+      "removeInstance wallbox garage",
+    ]);
+    expect((await server.handle(at("/item/wallbox/instances/Bad")))?.status).not.toBe(200);
   });
 
   it("shows and pins the certificate of a service address (#193)", async () => {

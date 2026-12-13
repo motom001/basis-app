@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](0004-package-instances.de.md)
 
-- **Status:** accepted (mockup in the showcase, Workbench → Settings → Package instances (mockup))
+- **Status:** accepted, built: Workbench → Build → Connections (showcase)
 - **Date:** 2026-12-13
 - **Issue:** #233
 - **Builds on:** #176 (package settings), #192 (MCP tools of a package), #193 (confirmed addresses), ADR 0003 (rights from rules)

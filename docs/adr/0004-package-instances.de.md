@@ -2,7 +2,7 @@
 
 [English](0004-package-instances.md) · **Deutsch**
 
-- **Status:** angenommen (Mockup in der Vorführung, Werkbank → Einstellungen → Paket-Instanzen (Mockup))
+- **Status:** angenommen, gebaut: Werkbank → Aufbauen → Verbindungen (Vorführung)
 - **Datum:** 2026-12-13
 - **Issue:** #233
 - **Baut auf:** #176 (Paket-Einstellungen), #192 (MCP-Werkzeuge eines Pakets), #193 (bestätigte Adressen), ADR 0003 (Rechte aus Regeln)
