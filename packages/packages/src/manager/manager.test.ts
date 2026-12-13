@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PackageError } from "../errors.js";
 import { buildBundle } from "../registry/bundle-build.js";
 import { admin, archive, enc, OFFICIAL, setup } from "./test-fixtures.js";
+import { settingsKey } from "./manager.js";
 
 describe("installing from the catalogue", () => {
   it("plans a package with the dependency that comes along, then installs both", async () => {
@@ -234,6 +235,71 @@ describe("code", () => {
     const again = await s.manager.planInstall([{ id: "sensor" }], admin);
     expect(again.items[0]).toMatchObject({ action: "reinstall" });
     expect(again.confirm.rights).toEqual([]);
+  });
+});
+
+describe("settings (#176)", () => {
+  const code = [
+    "code:",
+    "  module: code/package.wasm",
+    "  actions: true",
+    "  rights: [devices.read]",
+    "  settings:",
+    "    - { key: city, name: City, type: text, required: true, de: { name: Stadt } }",
+    "    - { key: days, name: Days, type: number, min: 1, max: 7, step: 1, default: 3 }",
+    "    - { key: api_key, name: API key, type: secret }",
+  ].join("\n");
+  const secrets = {
+    seal: (plain: string) => `sealed:${Buffer.from(plain).toString("base64")}`,
+    unseal: (sealed: string) => Buffer.from(sealed.slice(7), "base64").toString(),
+  };
+
+  it("shows defaults, refuses wrong values per field, seals secrets and notes the change", async () => {
+    const s = setup({ secrets });
+    s.publish([{ id: "weather", version: "1.0.0", code }]);
+    const plan = await s.manager.planInstall([{ id: "weather" }], admin);
+    await s.manager.run(plan.id, { rights: true }, admin);
+    const first = await s.manager.settings("weather");
+    expect(first.fields.map((f) => f.key)).toEqual(["city", "days", "api_key"]);
+    expect(first.values).toEqual({ days: 3 });
+    expect(first.saved).toBeNull();
+
+    const wrong = await s.manager
+      .saveSettings("weather", { days: 9 }, admin)
+      .catch((e: { status: number; details: unknown }) => e);
+    expect(wrong).toMatchObject({
+      status: 422,
+      details: { fields: { city: "Please fill this in.", days: "At most 7." } },
+    });
+
+    const saved = await s.manager.saveSettings(
+      "weather",
+      { city: " Musterstadt ", days: 2, api_key: "demo-key-123", unknown: 1 },
+      admin,
+    );
+    expect(saved.values).toEqual({ city: "Musterstadt", days: 2 });
+    expect(saved.secretsSet).toEqual(["api_key"]);
+    expect(JSON.stringify(await s.store.get(settingsKey("weather")))).not.toContain("demo-key-123");
+    expect(await s.manager.settingValues("weather")).toEqual({
+      city: "Musterstadt",
+      days: 2,
+      api_key: "demo-key-123",
+    });
+    // An empty secret keeps the stored one.
+    await s.manager.saveSettings("weather", { city: "Musterstadt", days: 4, api_key: "" }, admin);
+    expect((await s.manager.settingValues("weather")).api_key).toBe("demo-key-123");
+    expect((await s.manager.history("weather"))[0]).toMatchObject({ action: "settings" });
+  });
+
+  it("refuses a secret without a way to seal it, and a package that is not installed", async () => {
+    const s = setup();
+    s.publish([{ id: "weather", version: "1.0.0", code }]);
+    const plan = await s.manager.planInstall([{ id: "weather" }], admin);
+    await s.manager.run(plan.id, { rights: true }, admin);
+    await expect(
+      s.manager.saveSettings("weather", { city: "Musterstadt", api_key: "x" }, admin),
+    ).rejects.toMatchObject({ status: 501 });
+    await expect(s.manager.settings("nothing")).rejects.toMatchObject({ status: 404 });
   });
 });
 

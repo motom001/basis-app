@@ -811,3 +811,26 @@ describe("passkey routes and pages", () => {
     expect(await removed.text()).toContain(text("en", "error.last-second-factor"));
   });
 });
+
+describe("passkey pages under a path (#160)", () => {
+  it("serves the pages, the script and their links under the base", async () => {
+    clockRef.now = Date.UTC(2026, 11, 1, 9);
+    const w = await world(memoryStore({ clock: () => clockRef.now }), clockRef);
+    const all = passkeyRoutes({
+      passkeys: w.passkeys,
+      flow: w.flow,
+      sessions: w.sessions,
+      site: "Demo",
+      base: "/auth",
+    });
+    expect(await all(new Request(`${SITE}/signin/passkey`), info)).toBeNull();
+    const page = await (await all(new Request(`${SITE}/auth/signin/passkey`), info))!.text();
+    expect(page).toContain('src="/auth/_basis/passkeys.js"');
+    expect(page).toContain('href="/auth/_basis/ui/tokens.css"');
+    expect(page).toContain('action="/auth/signin/passkey"');
+    expect(page).toContain('href="/auth/signin?next=%2F"');
+    // The JSON routes stay where they are.
+    expect((await all(new Request(`${SITE}/api/passkeys`), info))!.status).toBe(401);
+    expect((await all(new Request(`${SITE}/auth/_basis/passkeys.js`), info))!.status).toBe(200);
+  });
+});
