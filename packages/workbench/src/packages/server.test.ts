@@ -380,6 +380,8 @@ describe("packages server", () => {
       many: true,
       instances: [garage],
     });
+    expect(await server.installedCounter()).toBe(DEMO_INSTALLED.length + 1);
+    expect(await server.connectionsCounter()).toBe(packages.length);
     const added = await server.handle(
       at("/item/wallbox/instances", { method: "POST", body: JSON.stringify({ name: "Carport" }) }),
     );

@@ -15,6 +15,7 @@ import {
   type Tone,
   ListHead,
 } from "@basis-app/ui";
+import { countsChangedOnChange } from "../web/changed.js";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import {
@@ -184,14 +185,18 @@ export function usePackages({
     [base, fetcher],
   );
 
+  // An install or removal changes the count beside "Packages" (and "Connections").
+  const [installedChanged] = useState(countsChangedOnChange);
   const reload = useCallback(async () => {
     try {
-      setAnswer(await call<PackagesAnswer>(""));
+      const next = await call<PackagesAnswer>("");
+      setAnswer(next);
+      installedChanged(next.installed.length);
       setFailed(null);
     } catch (e) {
       setFailed(loadFailure(e));
     }
-  }, [call]);
+  }, [call, installedChanged]);
   useEffect(() => {
     if (visible) void reload();
   }, [reload, visible]);

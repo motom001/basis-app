@@ -28,6 +28,7 @@ import {
 } from "@basis-app/ui";
 import type { AreaDefinition } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
+import { countsChangedOnChange } from "../web/changed.js";
 import { PageHead } from "../web/PageHead.js";
 import { type Draft, PackageSettingsTab, type PackagesView } from "./PackagesPage.js";
 import type { InstancesAnswer, PackageItemAnswer, SettingValue } from "./packages.js";
@@ -62,14 +63,18 @@ export function useConnections(view: PackagesView, visible = true) {
   const { call } = view;
   const [answer, setAnswer] = useState<InstancesAnswer | null>(null);
   const [failed, setFailed] = useState(false);
+  // Adding or removing a connection changes the count beside "Connections".
+  const [countChanged] = useState(countsChangedOnChange);
   const reload = useCallback(async () => {
     try {
-      setAnswer(await call<InstancesAnswer>("/instances"));
+      const next = await call<InstancesAnswer>("/instances");
+      setAnswer(next);
+      countChanged(next.packages.reduce((n, p) => n + p.instances.length, 0));
       setFailed(false);
     } catch {
       setFailed(true);
     }
-  }, [call]);
+  }, [call, countChanged]);
   useEffect(() => {
     if (visible) void reload();
   }, [reload, visible]);

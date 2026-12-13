@@ -11,6 +11,7 @@ export {
   type AreaDefinition,
   type AreaList,
   type AreaListOptions,
+  type OverviewCount,
 } from "./areas.js";
 export {
   parseLocation,
@@ -48,7 +49,7 @@ export {
 } from "./web/frame.js";
 export { useNarrow } from "./web/narrow.js";
 export type { FrameAnswer } from "./server/handler.js";
-export type { Counts } from "./server/counts.js";
+export type { Counts, CountValue } from "./server/counts.js";
 export {
   arrange,
   byLevel,
@@ -283,7 +284,7 @@ export {
   type ErrorDetailProps,
 } from "./errors/ErrorsPage.js";
 export { installErrorReporter, type Reporter, type ReporterOptions } from "./errors/reporter.js";
-export { COUNTS_CHANGED, countsChanged } from "./web/changed.js";
+export { COUNTS_CHANGED, countsChanged, countsChangedOnChange } from "./web/changed.js";
 export {
   scrub,
   fingerprint,

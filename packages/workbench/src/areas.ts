@@ -75,6 +75,17 @@ export interface AreaListOptions {
   readonly moved?: Readonly<Record<string, string>>;
   /** Where the Workbench lives in the browser; default "/workbench". */
   readonly base?: string;
+  /** A count beside the overview (e.g. findings still to set up); see `OverviewCount`. */
+  readonly overviewCount?: OverviewCount;
+}
+
+/**
+ * The count beside the overview: the name of its counter (server: `counters`), and the area whose
+ * right it needs (without it, everyone who may open the overview sees it).
+ */
+export interface OverviewCount {
+  readonly counter: string;
+  readonly area?: string;
 }
 
 const PATH = /^[a-z0-9][a-z0-9.-]*$/u;
@@ -83,6 +94,7 @@ export interface AreaList {
   readonly base: string;
   readonly groups: readonly string[];
   readonly levels: readonly string[];
+  readonly overviewCount?: OverviewCount;
   /** Every area in navigation order (groups in order, areas in the order they were added). */
   all(): readonly Area[];
   get(path: string): Area | undefined;
@@ -122,7 +134,7 @@ export interface AreaList {
 }
 
 /** Text keys of an area and a group; an app's dictionaries bring them for its own. */
-export const areaKey = (path: string, part: "name" | "short" | "when" | "also") =>
+export const areaKey = (path: string, part: "name" | "short" | "when" | "also" | "hint") =>
   `workbench.area.${path}.${part}`;
 export const groupKey = (group: string) => `workbench.group.${group}`;
 
@@ -163,6 +175,7 @@ export function createAreaList(options: AreaListOptions = {}): AreaList {
     base,
     groups,
     levels,
+    ...(options.overviewCount ? { overviewCount: options.overviewCount } : {}),
     all: () => areas,
     get: (path) => areas.find((a) => a.path === path),
     add(definition) {

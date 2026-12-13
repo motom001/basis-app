@@ -5,7 +5,7 @@ export {
   type WorkbenchServerOptions,
   type FrameAnswer,
 } from "./server/handler.js";
-export { workbenchCounts, type Counts } from "./server/counts.js";
+export { workbenchCounts, type Counts, type CountValue } from "./server/counts.js";
 export {
   rule,
   pageRule,
@@ -28,6 +28,7 @@ export {
   type Area,
   type AreaDefinition,
   type AreaList,
+  type OverviewCount,
 } from "./areas.js";
 export { createTexts, WORKBENCH_TEXTS, type Texts } from "./texts/texts.js";
 export {
@@ -129,6 +130,7 @@ export type { Call, KeptCall, ServicesAnswer } from "./services/services.js";
 export {
   createVersionsServer,
   installedVersion,
+  newerVersionCounter,
   readRuntime,
   type VersionsServer,
   type VersionsServerOptions,
