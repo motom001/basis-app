@@ -11,6 +11,9 @@
     "packages/packages": {
       "component": "packages"
     },
+    "packages/rules": {
+      "component": "rules"
+    },
     "packages/server": {
       "component": "server"
     },

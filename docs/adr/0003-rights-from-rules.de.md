@@ -2,7 +2,7 @@
 
 [English](0003-rights-from-rules.md) · **Deutsch**
 
-- **Status:** angenommen (Mockup in der Vorführung, Werkbank → Einstellungen → Regeln (Mockup))
+- **Status:** angenommen; Schritt 1 ist gebaut (Werkbank → Einstellungen → Leseregeln)
 - **Datum:** 13.12.2026
 - **Baut auf:** #197 (Rechte je verbundener App), #198 (Seite Rechte-Matrix)
 
@@ -59,7 +59,7 @@ Die Matrix-Seite (#198) wird zur Übersicht über das Ergebnis: Jedes Werkzeug z
 - Die Engine (`evaluate`, Typen, Prüfung) ist reines TypeScript ohne Abhängigkeiten und kommt in ein neues Paket **`@basis-app/rules`**, damit Ablago und CustosHome sie teilen, im Browser wie auf dem Server. Ablago kann seine Mappentyp-Regeln später darauf umstellen (Rechte C, R, U, D, P; Bedingungen Rolle, Person, Feld der Mappe …).
 - `@basis-app/server` speichert die Regelwerke je System im `Store` (`rules:<system>`, mit Formatversion), wendet sie in `authorize` und `tools/list` an, protokolliert jede Änderung und verlangt eine frische Anmeldung, um ein Regelwerk zu speichern, das mehr erlaubt.
 - `@basis-app/workbench` bringt die Seitenteile (Standard, Regel-Editor, Testlauf) und stellt sie unter die Matrix.
-- Das Mockup in der Vorführung (`examples/showcase/src/app/rules/`) enthält schon eine erste Fassung der Engine mit Tests; sie zieht ins Paket um, sobald dieses ADR angenommen ist.
+- Schritt 1: Die Engine liegt in `packages/rules`, der Serverteil in `Rights.setReadRules` / `mayRead` mit der Route `PUT /api/rights/rules/<system>`, die Seite ist `ReadRulesPage` (Bereich `read-rules`).
 
 ## Folgen
 

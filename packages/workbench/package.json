@@ -50,6 +50,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@basis-app/rules": "^0.0.0",
     "@basis-app/ui": "^0.6.0",
     "yaml": "^2.9.1"
   },

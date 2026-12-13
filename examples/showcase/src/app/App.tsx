@@ -43,6 +43,7 @@ import {
   PackagePage,
   RegionPage,
   RightsPage,
+  ReadRulesPage,
   ServicesPage,
   TipDetail,
   TipList,
@@ -84,7 +85,6 @@ import { SHOWCASE_TEXTS } from "./texts.js";
 import { showcaseAsk, showcaseManual } from "./assistant.js";
 import { RoomList, RoomPage } from "./Rooms.js";
 import { Home } from "./Home.js";
-import { RulesMockup } from "./rules/RulesMockup.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
 import type { Router } from "./router.js";
@@ -371,10 +371,18 @@ export function App({
             </Sample>
           ),
         };
-      case "rules":
+      case "read-rules":
         return {
           page: (
-            <RulesMockup texts={texts} narrow={narrow} packageHref={(id) => href("packages", id)} />
+            <Sample texts={texts} what="rights">
+              <ReadRulesPage
+                // The made-up rule names follow the language; a real rule keeps the name it was given.
+                key={texts.language}
+                texts={texts}
+                narrow={narrow}
+                packageHref={(system) => href("packages", system)}
+              />
+            </Sample>
           ),
         };
       case "backup":

@@ -108,3 +108,67 @@ export const DEMO_RIGHTS: RightsAnswer = {
   ],
   cells: cells(),
 };
+
+type DemoRules = NonNullable<RightsAnswer["rules"]>;
+
+/**
+ * Made-up read rules for the demo home (ADR 0003): Docker only for containers, logs only for Claude;
+ * Home Assistant for everyone but the demo assistant; Omada devices only for Claude.
+ */
+export function demoReadRules(de = false): DemoRules {
+  const name = (en: string, german: string) => (de ? german : en);
+  return {
+    docker: {
+      standard: { R: false },
+      rules: [
+        {
+          id: "r1",
+          name: name("Assistants may see containers", "Assistenten dürfen Container sehen"),
+          when: [{ kind: "tool", value: "docker.containers" }],
+          does: { R: "grant" },
+        },
+        {
+          id: "r2",
+          name: name("Logs only for Claude", "Logs nur für Claude"),
+          when: [
+            { kind: "tool", value: "docker.containers.logs" },
+            { kind: "app", value: "demo-claude", not: true },
+          ],
+          does: { R: "deny" },
+          stop: true,
+        },
+        {
+          id: "r3",
+          name: name("Claude may read everything", "Claude darf alles lesen"),
+          when: [{ kind: "app", value: "demo-claude" }],
+          does: { R: "grant" },
+        },
+      ],
+    },
+    "home-assistant": {
+      standard: { R: true },
+      rules: [
+        {
+          id: "r4",
+          name: name("Demo assistant stays out of the house", "Demo-Assistent nicht ins Haus"),
+          when: [{ kind: "app", value: "demo-other" }],
+          does: { R: "deny" },
+        },
+      ],
+    },
+    omada: {
+      standard: { R: false },
+      rules: [
+        {
+          id: "r5",
+          name: name("Claude may see devices", "Claude darf Geräte sehen"),
+          when: [
+            { kind: "app", value: "demo-claude" },
+            { kind: "tool", value: "omada.clients" },
+          ],
+          does: { R: "grant" },
+        },
+      ],
+    },
+  };
+}
