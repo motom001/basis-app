@@ -12,6 +12,7 @@ import {
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import { errorIssue, githubIssueUrl, type ErrorGroup } from "./errors.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Maintenance and troubleshooting → Reported errors (#69). After Ablago
@@ -54,7 +55,7 @@ export interface ErrorListProps extends Shared {
 export function ErrorList({
   texts,
   api = "/api/workbench",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   current,
   hrefOf,
 }: ErrorListProps) {
@@ -138,7 +139,7 @@ export interface ErrorDetailProps extends Shared {
 export function ErrorDetail({
   texts,
   api = "/api/workbench",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   id,
   help,
   narrow = false,

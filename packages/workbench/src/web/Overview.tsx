@@ -13,6 +13,7 @@ import type { OverviewAnswer } from "../server/overview.js";
 import type { Texts } from "../texts/texts.js";
 import { PageHead } from "./PageHead.js";
 import { COUNTS_CHANGED } from "./changed.js";
+import { browserFetch } from "./fetch.js";
 
 /**
  * The Workbench overview. From Ablago (motom001/dms), paths web/src/werkbank/uebersicht/
@@ -47,7 +48,7 @@ const problemOf = (error: unknown): OverviewProblem =>
  */
 export function overviewApi(
   api = "/api/workbench",
-  fetcher: typeof fetch = (input, init) => fetch(input, init),
+  fetcher: typeof fetch = browserFetch,
 ): OverviewApi {
   const call = async <T,>(path: string, body?: unknown): Promise<T> => {
     let response: Response;

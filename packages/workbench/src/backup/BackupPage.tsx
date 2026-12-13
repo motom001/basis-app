@@ -21,6 +21,7 @@ import { Location, Offsite, Storage } from "./Storage.js";
 import { Restore } from "./Restore.js";
 import { offsiteApi } from "./offsite.js";
 import { OffsiteSection, useOffsite } from "./Offsite.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Keep data safe → Backup (#200). From Ablago (motom001/dms), paths
@@ -135,7 +136,7 @@ export function BackupPage({
   api = "/api/backup",
   help,
   narrow = false,
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   emergencySheetHref,
   offsite,
   offsiteApi: offsitePrefix,

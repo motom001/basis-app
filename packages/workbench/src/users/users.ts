@@ -5,6 +5,7 @@
  * `/api/passkeys/accounts/:id`); the showcase answers the same routes with made-up data.
  */
 import type { AreaDefinition } from "../areas.js";
+import { browserFetch } from "../web/fetch.js";
 
 export const USERS_AREA: AreaDefinition = {
   path: "users",
@@ -135,7 +136,7 @@ export interface UsersApi {
 export function usersApi(
   options: { readonly fetcher?: typeof fetch; readonly api?: string } = {},
 ): UsersApi {
-  const fetcher = options.fetcher ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const fetcher = options.fetcher ?? browserFetch;
   const api = (options.api ?? "/api").replace(/\/+$/u, "");
   const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const response = await fetcher(`${api}${path}`, {

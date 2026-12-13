@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
 import { demoPackagesFetcher } from "./demo.js";
 import { useState } from "react";
@@ -24,11 +24,12 @@ function Area({
 }: {
   texts: Texts;
   entry?: string;
-  fetcher: typeof fetch;
+  /** None: the browser's fetch, as an app that passes no fetcher (CustosHome). */
+  fetcher?: typeof fetch;
   preset?: ConnectionPreset;
 }) {
   const [entry, setEntry] = useState(first);
-  const view = usePackages({ fetcher });
+  const view = usePackages(fetcher ? { fetcher } : {});
   const connections = useConnections(view);
   const hrefOf = (x?: string) => `/workbench/connections${x ? `/${x}` : ""}`;
   return (
@@ -138,5 +139,25 @@ describe("connections", () => {
     expect(
       (screen.getByRole("button", { name: "Add connection" }) as HTMLButtonElement).disabled,
     ).toBe(true);
+  });
+
+  it("loads once with the browser's fetch, and does not load again after every render", async () => {
+    // An app that passes no fetcher got a new default fetcher per render: every load set state, the next render
+    // made a new request function, and the effects loaded again, without end (the page flickered).
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", demoPackagesFetcher(calls));
+    try {
+      render(<Area texts={createTexts("de")} entry="wallbox:garage" />);
+      expect(await screen.findByDisplayValue("http://192.0.2.21")).toBeTruthy();
+      await act(() => new Promise((done) => setTimeout(done, 300)));
+      const count = (path: string) =>
+        calls.filter((c) => c === `GET /api/workbench/packages${path}`).length;
+      expect(count("/instances")).toBe(1);
+      expect(count("/item/wallbox/instances/garage/settings")).toBe(1);
+      expect(count("/item/wallbox")).toBe(1);
+      expect(count("")).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
