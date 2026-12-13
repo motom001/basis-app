@@ -23,6 +23,7 @@ import {
   setLevel,
   visibleRows,
 } from "./matrix.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Rights (#198): the rights matrix of `@basis-app/server` (#197). Columns are the default for new
@@ -52,7 +53,7 @@ export function RightsPage({
   help,
   narrow = false,
   freshSignIn = "/signin/fresh?next={next}",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
 }: RightsPageProps) {
   const t = texts.t;
   const de = texts.language.startsWith("de");

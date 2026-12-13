@@ -8,6 +8,7 @@ import {
   type Comparison,
   type VersionsAnswer,
 } from "./versions.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Maintenance and troubleshooting → Versions and components (#67). From Ablago
@@ -38,7 +39,7 @@ export function VersionsPage({
   api = "/api/workbench",
   help,
   narrow = false,
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   copy = (text) => navigator.clipboard.writeText(text),
 }: VersionsPageProps) {
   const t = texts.t;

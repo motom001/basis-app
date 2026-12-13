@@ -7,6 +7,7 @@
 import type { OverviewNotice } from "../overview.js";
 import { jsonCall } from "./api.js";
 import type { ServerText } from "./backup.js";
+import { browserFetch } from "../web/fetch.js";
 
 export type CopyStatus = "in-transit" | "copied" | "failed";
 
@@ -135,7 +136,7 @@ export interface OffsiteApi {
 
 export function offsiteApi(
   prefix = "/api/backup/offsite",
-  fetcher: typeof fetch = (input, init) => fetch(input, init),
+  fetcher: typeof fetch = browserFetch,
   language = "en",
 ): OffsiteApi {
   const base = prefix.replace(/\/$/u, "");

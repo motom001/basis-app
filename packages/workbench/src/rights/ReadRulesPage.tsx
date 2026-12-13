@@ -24,6 +24,7 @@ import { PageHead } from "../web/PageHead.js";
 import type { AreaDefinition } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
 import type { MatrixRow, RightsAnswer } from "./matrix.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Read rules (ADR 0003): which connected app may read which system, group or tool. Each system
@@ -69,8 +70,6 @@ const KINDS = ["app", "tool"] as const;
 type SectionKey = "overview" | "standard" | "rules" | "test";
 const SECTIONS: readonly SectionKey[] = ["overview", "standard", "rules", "test"];
 
-const defaultFetch: typeof fetch = (...a) => fetch(...a);
-
 /** +R granted, −R taken away, R = left as it is. */
 export const readSign = (granted: boolean | undefined) =>
   granted === undefined ? "R =" : granted ? "+R" : "−R";
@@ -88,7 +87,7 @@ export function ReadRulesPage({
   narrow = false,
   freshSignIn = "/signin/fresh?next={next}",
   packageHref,
-  fetcher = defaultFetch,
+  fetcher = browserFetch,
 }: ReadRulesPageProps) {
   const t = texts.t;
   const de = texts.language.startsWith("de");

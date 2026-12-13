@@ -50,6 +50,7 @@ import {
   type Source,
   type UpdateSearch,
 } from "./packages.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Build → Packages (#54 to #58). After Ablago (motom001/dms), paths
@@ -136,7 +137,7 @@ function LoadFailed({
 
 export function usePackages({
   api = "/api/workbench",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   visible = true,
 }: UsePackagesOptions = {}) {
   const base = `${api}/packages`;

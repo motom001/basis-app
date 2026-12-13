@@ -15,6 +15,7 @@ import type {
   ServerText,
   TestPlan,
 } from "./backup.js";
+import { browserFetch } from "../web/fetch.js";
 
 /** A refusal of the server, with its text and whatever else it said (e.g. `problems`). */
 export class BackupRequestError extends Error {
@@ -105,7 +106,7 @@ export interface BackupApi {
 
 export function backupApi(
   prefix = "/api/backup",
-  fetcher: typeof fetch = (input, init) => fetch(input, init),
+  fetcher: typeof fetch = browserFetch,
   language = "en",
 ): BackupApi {
   const base = prefix.replace(/\/$/u, "");

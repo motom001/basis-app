@@ -5,6 +5,7 @@
  */
 import { useEffect, useSyncExternalStore } from "react";
 import type { DiscoverState, ShownTip, ShownTour, TipAction } from "./discover.js";
+import { browserFetch } from "../web/fetch.js";
 
 /** The running tour; `trial`: "Try" from the Workbench, unsaved, nothing is remembered. */
 export interface Running {
@@ -45,7 +46,7 @@ export interface Discover {
 
 export function createDiscover(options: DiscoverOptions = {}): Discover {
   const own = (options.own ?? "/api/discover").replace(/\/$/u, "");
-  const fetcher = options.fetcher ?? ((...a) => fetch(...a));
+  const fetcher = options.fetcher ?? browserFetch;
   const navigate =
     options.navigate ??
     ((path: string) => {

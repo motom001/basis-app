@@ -3,6 +3,7 @@ import { Notice, SectionTitle, Tag } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import type { CallResult, ServicesAnswer } from "./services.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Maintenance and troubleshooting → External services (#66). From Ablago
@@ -44,7 +45,7 @@ export function ServicesPage({
   help,
   narrow = false,
   package: pkg,
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
 }: ServicesPageProps) {
   const [hours, setHours] = useState(24);
   const [state, setState] = useState<ServicesAnswer | null>(null);

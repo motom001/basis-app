@@ -3,6 +3,7 @@ import { Button, Notice } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
 import type { Measurement } from "./measurement.js";
 import { PARTS, timingText, type Part, type RequestTiming } from "./timing.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * The timing panel at the bottom right (#76): per request and summed per page where the time went.
@@ -173,7 +174,7 @@ export interface DeveloperModeSwitchProps {
 export function DeveloperModeSwitch({
   texts,
   own = "/api/account/developer-mode",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   onChange,
 }: DeveloperModeSwitchProps) {
   const t = texts.t;

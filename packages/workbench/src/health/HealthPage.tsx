@@ -11,6 +11,7 @@ import type {
   Threshold,
   Unit,
 } from "./health.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Maintenance and troubleshooting → System health (#65). From Ablago (motom001/dms),
@@ -65,7 +66,7 @@ export function HealthPage({
   api = "/api/workbench",
   help,
   narrow = false,
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   every = 30_000,
 }: HealthPageProps) {
   const [state, setState] = useState<HealthAnswer | null>(null);

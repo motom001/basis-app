@@ -23,6 +23,7 @@ import {
 import { AnchorHelp, cause } from "./AnchorHelp.js";
 import { call, OnOff, originText, type ToursShared } from "./ToursPage.js";
 import { tryTip } from "./tools.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Tips (#61). After Ablago (motom001/dms), path web/src/werkbank/TippsWerkbank.tsx. In
@@ -39,7 +40,7 @@ export const NEW_TIP = "new";
 
 export function useTips({
   api = "/api/workbench",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
 }: Omit<ToursShared, "texts">) {
   const [answer, setAnswer] = useState<TipsAnswer | null>(null);
   const [failed, setFailed] = useState(false);
@@ -170,7 +171,7 @@ const wayOf = (d: TipData): Way => (d.tour ? "tour" : d.manual ? "manual" : "tar
 export function TipDetail({
   texts,
   api = "/api/workbench",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   id,
   help,
   narrow = false,

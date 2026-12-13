@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
 import { DEMO_CERTIFICATE, DEMO_PLAN, demoPackagesFetcher } from "./demo.js";
 import { PACKAGE_PAGES } from "./packages.js";
@@ -7,8 +7,9 @@ import { PackageList, PackagePage, usePackages } from "./PackagesPage.js";
 
 afterEach(cleanup);
 
-function Area({ texts, id, fetcher }: { texts: Texts; id?: string; fetcher: typeof fetch }) {
-  const view = usePackages({ fetcher });
+function Area({ texts, id, fetcher }: { texts: Texts; id?: string; fetcher?: typeof fetch }) {
+  // No fetcher: the browser's fetch, as an app that passes none (CustosHome).
+  const view = usePackages(fetcher ? { fetcher } : {});
   const hrefOf = (x: string) => `/workbench/packages/${x}`;
   return (
     <>
@@ -402,5 +403,28 @@ describe("package pages", () => {
     });
     expect(await screen.findByText("Wettervorhersage")).toBeTruthy();
     expect(screen.queryByText(/Der Server ist gerade nicht erreichbar/u)).toBeNull();
+  });
+
+  it("loads a package page once with the browser's fetch, and not again after every render", async () => {
+    // A new default fetcher per render made every load start the next one, without end (the page flickered).
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", demoPackagesFetcher(calls));
+    try {
+      render(<Area texts={createTexts("de")} id="weather" />);
+      fireEvent.click(await screen.findByRole("tab", { name: "Verbindung" }));
+      const settle = () => act(() => new Promise((done) => setTimeout(done, 300)));
+      await settle();
+      const settled = calls.length;
+      await settle();
+      // Quiet once loaded: no request after the page has settled.
+      expect(calls.length).toBe(settled);
+      // The item loads again once the list has arrived; nothing more than that.
+      const counts = new Map<string, number>();
+      for (const c of calls) counts.set(c, (counts.get(c) ?? 0) + 1);
+      expect([...counts].filter(([, n]) => n > 2)).toEqual([]);
+      expect(counts.get("GET /api/workbench/packages")).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

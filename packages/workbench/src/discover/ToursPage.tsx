@@ -21,6 +21,7 @@ import {
 } from "./discover.js";
 import { AnchorHelp, LineErrors } from "./AnchorHelp.js";
 import { pickAnchor, pickedAnchor, tryTour } from "./tools.js";
+import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Tours (#60). After Ablago (motom001/dms), path web/src/werkbank/Rundgaenge.tsx. In
@@ -68,7 +69,7 @@ export const originText = (
 /** The list of tours, shared by list and page. */
 export function useTours({
   api = "/api/workbench",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
 }: Omit<ToursShared, "texts">) {
   const [answer, setAnswer] = useState<ToursAnswer | null>(null);
   const [failed, setFailed] = useState(false);
@@ -200,7 +201,7 @@ steps:
 export function TourDetail({
   texts,
   api = "/api/workbench",
-  fetcher = (...a) => fetch(...a),
+  fetcher = browserFetch,
   id,
   help,
   narrow = false,
