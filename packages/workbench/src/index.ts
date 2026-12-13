@@ -460,3 +460,40 @@ export {
   type PasskeyLine,
   type ApiKeyLine,
 } from "./account/account.js";
+
+// users and system accounts (#174)
+export {
+  ACTIVE_MINUTES,
+  NO_ABSENCE,
+  USERS_AREA,
+  UsersProblem,
+  activeNow as userActiveNow,
+  awayOn,
+  deviceOf,
+  managesAll,
+  mayManage,
+  userState,
+  usersApi,
+  type Absence,
+  type IssuedLink,
+  type ServiceAccountRow,
+  type ServiceAccountsAnswer,
+  type SessionLine as UserSessionLine,
+  type UserChange,
+  type UserRow,
+  type UsersApi,
+  type UserState,
+} from "./users/users.js";
+export {
+  NewUser,
+  ServiceAccountDetail,
+  UserDetail,
+  UserList,
+  UsersLead,
+  isSystemEntry,
+  systemEntry,
+  useUsers,
+  type UserDetailProps,
+  type UserListProps,
+  type UsersState,
+} from "./users/UsersPage.js";

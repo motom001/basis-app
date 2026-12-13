@@ -9,15 +9,24 @@ import {
   REGION_AREA,
   TIPS_AREA,
   TOURS_AREA,
+  USERS_AREA,
   type AreaDefinition,
 } from "@basis-app/workbench";
 
 export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   { path: "rooms", group: "home", middle: true, counter: "rooms", onTheGo: 1 },
   { path: "blocks", group: "home", onTheGo: 2 },
-  { path: "packages", group: "build", middle: true, counter: "packages", onTheGo: 4 },
+  {
+    path: "packages",
+    group: "build",
+    middle: true,
+    counter: "packages",
+    onTheGo: 4,
+    sensitive: true,
+  },
   TOURS_AREA,
   TIPS_AREA,
+  USERS_AREA,
   REGION_AREA,
   LANGUAGES_AREA,
   DESIGNS_AREA,
@@ -32,6 +41,6 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
 export const showcaseAreas = (base: string) =>
   createAreaList({
     base: `${base}workbench`,
-    groups: ["home", "build", "settings", "maintenance"],
+    groups: ["home", "build", "accounts", "settings", "maintenance"],
     areas: SHOWCASE_AREAS,
   });
