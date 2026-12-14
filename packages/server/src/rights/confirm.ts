@@ -37,6 +37,34 @@ const argsHash = (args: unknown) =>
     .update(canonical(args ?? null))
     .digest("hex");
 
+/**
+ * One step of a tool call, for the log of requests (#322): a call of the package to its connection, summed per method,
+ * host and status (never paths with secrets, never bodies), or the run itself with its time and memory.
+ */
+export type ToolStep =
+  | {
+      kind: "net";
+      method: string;
+      host: string;
+      status: number | null;
+      count: number;
+      sent: number;
+      received: number;
+      refused?: true;
+    }
+  | { kind: "run"; ms: number; memoryMB?: number; ok: boolean; error?: string };
+
+/** Steps kept per call; a package that calls many hosts keeps the first ones. */
+export const TOOL_STEPS_MAX = 20;
+
+/** A tool failed while it ran; the line is already in the log, with its time and steps. */
+export class ToolRunFailed extends Error {
+  constructor(readonly reason: unknown) {
+    super(reason instanceof Error ? reason.message : String(reason));
+    this.name = "ToolRunFailed";
+  }
+}
+
 export type GuardedResult<P, R> =
   | { status: "done"; result: R }
   | { status: "preview"; preview: P; token: string; expiresAt: number }
@@ -53,7 +81,7 @@ export class Confirmations {
   private record(
     actor: Actor,
     tool: string,
-    result: "ok" | "refused" | "previewed" | "confirmed",
+    result: "ok" | "refused" | "previewed" | "confirmed" | "failed",
     details: Record<string, unknown>,
   ) {
     return this.log.record({
@@ -80,7 +108,8 @@ export class Confirmations {
     args: unknown;
     token?: string | null;
     preview: () => Promise<P>;
-    run: () => Promise<R>;
+    /** Runs the tool; `trace` takes its steps for the log (#322). */
+    run: (trace: (step: ToolStep) => void) => Promise<R>;
     summary?: Record<string, unknown>;
     logged?: { preview?: (preview: P) => string; result?: (result: R) => string };
   }): Promise<GuardedResult<P, R>> {
@@ -88,6 +117,32 @@ export class Confirmations {
     const summary = input.summary ?? {};
     const resultText = (result: R) =>
       input.logged?.result ? { result: clip(input.logged.result(result)) } : {};
+    // Time and steps of the run (#322); a failure is logged here with them, then passed on.
+    const timed = async (
+      extra: Record<string, unknown>,
+    ): Promise<{ result: R; details: Record<string, unknown> }> => {
+      const steps: ToolStep[] = [];
+      const started = this.clock();
+      const trace = (step: ToolStep) => {
+        if (steps.length < TOOL_STEPS_MAX) steps.push(step);
+      };
+      const measured = () => ({
+        ms: Math.max(0, this.clock() - started),
+        ...(steps.length ? { steps } : {}),
+      });
+      try {
+        const r = await input.run(trace);
+        return { result: r, details: { ...summary, ...extra, ...measured(), ...resultText(r) } };
+      } catch (error) {
+        await this.record(actor, tool, "failed", {
+          ...summary,
+          ...extra,
+          ...measured(),
+          error: error instanceof Error ? error.name : "error",
+        });
+        throw new ToolRunFailed(error);
+      }
+    };
     if (actor.account === null) throw new Error("A tool runs for a person");
     const decision = await this.rights.authorize({
       account: actor.account,
@@ -99,8 +154,8 @@ export class Confirmations {
       return { status: "denied", reason: "rights" };
     }
     if (decision === "allow") {
-      const result = await input.run();
-      await this.record(actor, tool, "ok", { ...summary, ...resultText(result) });
+      const { result, details } = await timed({});
+      await this.record(actor, tool, "ok", details);
       return { status: "done", result };
     }
     const hash = argsHash(input.args);
@@ -136,12 +191,8 @@ export class Confirmations {
       await this.record(actor, tool, "refused", { ...summary, reason: "token" });
       return { status: "denied", reason: "token" };
     }
-    const result = await input.run();
-    await this.record(actor, tool, "confirmed", {
-      ...summary,
-      ...(p.preview !== undefined && { preview: p.preview }),
-      ...resultText(result),
-    });
+    const { result, details } = await timed(p.preview !== undefined ? { preview: p.preview } : {});
+    await this.record(actor, tool, "confirmed", details);
     return { status: "done", result };
   }
 }

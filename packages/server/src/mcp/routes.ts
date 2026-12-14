@@ -14,7 +14,7 @@ import type { Handler } from "../http/node.js";
 import type { AuditLog } from "../log/audit.js";
 import { bearerOf, insufficientScope, unauthorized } from "../oauth/http.js";
 import type { OAuthAccess, OAuthServer } from "../oauth/server.js";
-import { CONFIRM_MS, type Confirmations } from "../rights/confirm.js";
+import { CONFIRM_MS, type Confirmations, ToolRunFailed } from "../rights/confirm.js";
 import type { Rights } from "../rights/rights.js";
 import {
   instancePath,
@@ -221,7 +221,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           token,
           summary,
           preview: () => tool.preview!(given, context),
-          run: () => tool.run(given, context),
+          run: (trace) => tool.run(given, { ...context, trace }),
           // A change keeps its preview and result in the log (#293); a read keeps neither.
           ...(tool.kind === "write" && {
             logged: {
@@ -243,15 +243,17 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           ...(value.data ? { structuredContent: value.data } : {}),
         };
       } catch (error) {
-        await log.record({
-          actor: access.account.id,
-          via: access.actor.via,
-          viaId: access.actor.viaId,
-          action: "tool.call",
-          target: rightsName,
-          result: "failed",
-          details: { ...summary, error: error instanceof Error ? error.name : "error" },
-        });
+        // A failure while running is logged already, with its time and steps (#322).
+        if (!(error instanceof ToolRunFailed))
+          await log.record({
+            actor: access.account.id,
+            via: access.actor.via,
+            viaId: access.actor.viaId,
+            action: "tool.call",
+            target: rightsName,
+            result: "failed",
+            details: { ...summary, error: error instanceof Error ? error.name : "error" },
+          });
         return textResult(say.failed, true);
       }
     });

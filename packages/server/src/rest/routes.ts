@@ -9,7 +9,12 @@ import { sessionOf } from "../pages/routes.js";
 import type { Sessions } from "../signin/sessions.js";
 import type { AuditLog } from "../log/audit.js";
 import type { McpTool, McpToolResult, McpTools, ObjectSchema } from "../mcp/tools.js";
-import type { Confirmations } from "../rights/confirm.js";
+import {
+  type Confirmations,
+  type ToolStep,
+  TOOL_STEPS_MAX,
+  ToolRunFailed,
+} from "../rights/confirm.js";
 import type { Rights, Through } from "../rights/rights.js";
 import type { Account } from "../store/types.js";
 import {
@@ -214,16 +219,26 @@ export function restRoutes(options: RestRoutesOptions): Handler {
         result,
         details: { ...summary, ...extra },
       });
+    // Time and steps of the run (#322), as for every other call.
+    const steps: ToolStep[] = [];
+    const started = Date.now();
+    const measured = () => ({ ms: Date.now() - started, ...(steps.length ? { steps } : {}) });
+    const trace = (step: ToolStep) => {
+      if (steps.length < TOOL_STEPS_MAX) steps.push(step);
+    };
     try {
-      const value = await op.tool.run(args, { actor: caller.actor, scopes: [] });
-      await entry("ok");
+      const value = await op.tool.run(args, { actor: caller.actor, scopes: [], trace });
+      await entry("ok", measured());
       return json(
         typeof value === "string"
           ? { text: value }
           : { text: value.text, ...(value.data ? { data: value.data } : {}) },
       );
     } catch (error) {
-      await entry("failed", { error: error instanceof Error ? error.name : "error" });
+      await entry("failed", {
+        ...measured(),
+        error: error instanceof Error ? error.name : "error",
+      });
       return json({ error: say.failed, code: "failed" }, 500);
     }
   };
@@ -271,7 +286,7 @@ export function restRoutes(options: RestRoutesOptions): Handler {
         token: op.tool.kind === "write" ? token : null,
         summary,
         preview: () => op.tool.preview!(args, context),
-        run: () => op.tool.run(args, context),
+        run: (trace) => op.tool.run(args, { ...context, trace }),
         ...(op.tool.kind === "write" && {
           logged: {
             preview: (p: string) => p,
@@ -300,15 +315,17 @@ export function restRoutes(options: RestRoutesOptions): Handler {
           : { text: value.text, ...(value.data ? { data: value.data } : {}) },
       );
     } catch (error) {
-      await log.record({
-        actor: caller.account.id,
-        via: caller.actor.via,
-        viaId: caller.actor.viaId,
-        action: "tool.call",
-        target: op.rightsName,
-        result: "failed",
-        details: { ...summary, error: error instanceof Error ? error.name : "error" },
-      });
+      // A failure while running is logged already, with its time and steps (#322).
+      if (!(error instanceof ToolRunFailed))
+        await log.record({
+          actor: caller.account.id,
+          via: caller.actor.via,
+          viaId: caller.actor.viaId,
+          action: "tool.call",
+          target: op.rightsName,
+          result: "failed",
+          details: { ...summary, error: error instanceof Error ? error.name : "error" },
+        });
       return json({ error: say.failed, code: "failed" }, 500);
     }
   };

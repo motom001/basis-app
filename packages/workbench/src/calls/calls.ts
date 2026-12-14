@@ -1,0 +1,195 @@
+/**
+ * Workbench → Calls (#322): every call of a tool, like the network panel of a browser. One row per call in the
+ * middle (when, who, tool, connection, outcome, time), and on the right what it was: the input as the tool lets the
+ * log keep it, the steps (the package's requests to its device, summed per host and status, and the run), and for a
+ * change its preview and result. A read keeps no answer (#293), and no step keeps a path, a header or a body, so no
+ * secret ends up here.
+ *
+ * The lines come from the log of who did what (`tool.call`); the app passes them in (`createCallsServer`).
+ */
+
+/** Who made a call: a person in the Workbench, an AI assistant, an API key, a system account, or something else. */
+export type CallerKind = "person" | "assistant" | "key" | "service" | "other";
+
+/** A step of a call, as `ToolStep` of `@basis-app/server` keeps it. */
+export type CallStepLine =
+  | {
+      readonly kind: "net";
+      readonly method: string;
+      readonly host: string;
+      readonly status: number | null;
+      readonly count: number;
+      readonly sent: number;
+      readonly received: number;
+      readonly refused?: true;
+    }
+  | {
+      readonly kind: "run";
+      readonly ms: number;
+      readonly memoryMB?: number;
+      readonly ok: boolean;
+      readonly error?: string;
+    };
+
+export type CallResult = "ok" | "refused" | "previewed" | "confirmed" | "failed";
+
+/** One call, as `GET <api>/calls` answers it. */
+export interface CallEntry {
+  readonly seq: number;
+  readonly at: string;
+  readonly who: { readonly kind: CallerKind; readonly name: string; readonly id: string | null };
+  /** The rights name: `wallbox.@garage.status`. */
+  readonly tool: string;
+  readonly package: string;
+  /** The connection (instance) of a package with several, without `@`. */
+  readonly connection: string | null;
+  readonly result: CallResult;
+  /** How it came: `mcp` (an AI assistant), `rest` (the REST API or the Workbench), or unknown. */
+  readonly api: string | null;
+  /** The app of an AI assistant, as it named itself. */
+  readonly app: string | null;
+  /** An admin looking "as" another (Tools, "View as"). */
+  readonly viewedAs: string | null;
+  readonly ms: number | null;
+  /** What of the input the tool lets the log keep. */
+  readonly input: Readonly<Record<string, unknown>>;
+  readonly steps: readonly CallStepLine[];
+  readonly preview: string | null;
+  /** The result of a change; a read keeps none. */
+  readonly answer: string | null;
+  readonly error: string | null;
+  /** Why it was refused: `rights` or `token`. */
+  readonly reason: string | null;
+}
+
+export interface CallsAnswer {
+  readonly calls: readonly CallEntry[];
+  /** Older calls are there beyond these. */
+  readonly more: boolean;
+}
+
+/** An entry of the log as the app reads it (`AuditLog.read` of `@basis-app/server`, action `tool.call`). */
+export interface CallLogLine {
+  readonly seq: number;
+  readonly at: number | string;
+  readonly actor: string | null;
+  readonly via: string | null;
+  readonly viaId?: string | null;
+  readonly target?: string | null;
+  readonly result: string;
+  readonly details?: Readonly<Record<string, unknown>> | null;
+}
+
+const KNOWN = new Set([
+  "api",
+  "app",
+  "viewedAs",
+  "ms",
+  "steps",
+  "preview",
+  "result",
+  "error",
+  "reason",
+  "instance",
+]);
+const RESULTS: readonly CallResult[] = ["ok", "refused", "previewed", "confirmed", "failed"];
+
+const text = (x: unknown): string | null => (typeof x === "string" && x ? x : null);
+
+/** `wallbox.@garage.status` → package `wallbox`, connection `garage`. */
+export function toolParts(tool: string): { package: string; connection: string | null } {
+  const [pkg = tool, second] = tool.split(".");
+  return { package: pkg, connection: second?.startsWith("@") ? second.slice(1) : null };
+}
+
+const isStep = (x: unknown): x is CallStepLine =>
+  !!x &&
+  typeof x === "object" &&
+  ((x as { kind?: unknown }).kind === "net" || (x as { kind?: unknown }).kind === "run");
+
+/** A line of the log as a call; `who` names the caller. */
+export function callOf(
+  line: CallLogLine,
+  who: { kind: CallerKind; name: string; id: string | null },
+): CallEntry {
+  const d = line.details ?? {};
+  const tool = line.target ?? "?";
+  const input = Object.fromEntries(Object.entries(d).filter(([k]) => !KNOWN.has(k)));
+  return {
+    seq: line.seq,
+    at: new Date(line.at).toISOString(),
+    who,
+    tool,
+    ...toolParts(tool),
+    result: RESULTS.includes(line.result as CallResult) ? (line.result as CallResult) : "failed",
+    api: text(d.api),
+    app: text(d.app),
+    viewedAs: text(d.viewedAs),
+    ms: typeof d.ms === "number" ? d.ms : null,
+    input,
+    steps: Array.isArray(d.steps) ? d.steps.filter(isStep) : [],
+    preview: text(d.preview),
+    answer: text(d.result),
+    error: text(d.error),
+    reason: text(d.reason),
+  };
+}
+
+/** The kind of caller from how the call came (`via` of the log). */
+export function callerKindOf(via: string | null): CallerKind {
+  switch (via) {
+    case "session":
+      return "person";
+    case "connection":
+      return "assistant";
+    case "api":
+      return "key";
+    case "service":
+      return "service";
+    default:
+      return "other";
+  }
+}
+
+/** Filters of the list; empty ones let everything through. */
+export interface CallFilter {
+  readonly who?: string | null;
+  readonly package?: string | null;
+  readonly result?: CallResult | null;
+  readonly search?: string;
+}
+
+/** The key a caller is filtered by: kind and name. */
+export const whoKey = (c: CallEntry) => `${c.who.kind}:${c.who.name}`;
+
+export function filterCalls(calls: readonly CallEntry[], f: CallFilter): CallEntry[] {
+  const words = (f.search ?? "").trim().toLowerCase();
+  return calls.filter(
+    (c) =>
+      (!f.who || whoKey(c) === f.who) &&
+      (!f.package || c.package === f.package) &&
+      (!f.result || c.result === f.result || (f.result === "ok" && c.result === "confirmed")) &&
+      (!words ||
+        [c.tool, c.who.name, c.app ?? "", c.error ?? ""].some((x) =>
+          x.toLowerCase().includes(words),
+        )),
+  );
+}
+
+/** Bytes for people: 512 B, 3.4 kB, 1.2 MB. */
+export function bytes(n: number, language: string): string {
+  const f = (x: number) => x.toLocaleString(language, { maximumFractionDigits: 1 });
+  if (n < 1000) return `${n} B`;
+  if (n < 1_000_000) return `${f(n / 1000)} kB`;
+  return `${f(n / 1_000_000)} MB`;
+}
+
+/** What the list and the page share: the loaded calls, and loading older ones. */
+export interface CallsView {
+  readonly calls: readonly CallEntry[] | null;
+  readonly more: boolean;
+  readonly failed: boolean;
+  readonly loading: boolean;
+  reload(): Promise<void>;
+  older(): Promise<void>;
+}

@@ -34,6 +34,7 @@
     "./services.css": "./src/services/services.css",
     "./ai-assistants.css": "./src/ai-assistants/ai-assistants.css",
     "./tools.css": "./src/tools/tools.css",
+    "./calls.css": "./src/calls/calls.css",
     "./web-access.css": "./src/web-access/web-access.css",
     "./versions.css": "./src/versions/versions.css",
     "./errors.css": "./src/errors/errors.css",

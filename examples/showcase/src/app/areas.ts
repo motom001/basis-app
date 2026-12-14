@@ -43,6 +43,7 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   { ...DESIGNS_AREA, from: "business" },
   { path: "backup", group: "data", help: "backup" },
   { path: "log", group: "maintenance", middle: true, onTheGo: 3 },
+  { path: "calls", group: "maintenance", middle: true },
   { path: "errors", group: "maintenance", middle: true, counter: "errors" },
   { path: "versions", group: "maintenance" },
   { path: "health", group: "maintenance" },

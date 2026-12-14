@@ -200,7 +200,7 @@ describe.each(stores)("%s store: rights and confirmation", (_name, open) => {
       const [confirmed, previewed] = await store.log.query({ action: "tool.call" });
       const shown = `${"x".repeat(LOGGED_TEXT_MAX)}…`;
       expect(previewed!.details).toEqual({ preview: shown });
-      expect(confirmed!.details).toEqual({ preview: shown, result: "added rice" });
+      expect(confirmed!.details).toEqual({ preview: shown, result: "added rice", ms: 0 });
     });
 
     it("refuses other arguments, another connection, another person and an old token", async () => {

@@ -196,7 +196,17 @@ export interface CallInput {
   readOnly?: boolean;
   /** The instance of a package with several (ADR 0004); default: its first. */
   instance?: string;
+  /** Takes the steps of the call for the log of requests (#322): its network calls per host, then the run. */
+  trace?: (step: CallStep) => void;
 }
+
+/**
+ * A step of a call, in the shape `ToolStep` of `@basis-app/server` takes: the calls to one host with one method and
+ * status, summed (no paths, no bodies), or the run with its time and memory.
+ */
+export type CallStep =
+  | ({ kind: "net" } & Omit<NetLogEntry, "from" | "until">)
+  | { kind: "run"; ms: number; memoryMB?: number; ok: boolean; error?: string };
 
 /**
  * A tool of a loaded package as the app offers it (#192), in the shape `McpTools.add` of `@basis-app/server`
@@ -216,7 +226,11 @@ export interface PackageToolHandle {
    * the app may narrow it per connection (rights path `<package>.@<instance>.<tool>`).
    */
   instances?: Array<{ id: string; name: string }>;
-  run(input: Record<string, unknown>): Promise<ToolAnswer>;
+  /** `context.trace` takes the steps of the call for the log of requests (#322). */
+  run(
+    input: Record<string, unknown>,
+    context?: { trace?: ((step: CallStep) => void) | undefined },
+  ): Promise<ToolAnswer>;
   preview?(input: Record<string, unknown>): Promise<string>;
 }
 
@@ -479,7 +493,8 @@ export class PackageRunner {
           ...(tool.level ? { level: tool.level } : {}),
           ...(schema ? { inputSchema: schema } : {}),
           ...(instances ? { instances } : {}),
-          run: (input) => this.callTool(id, tool.name, input, false).then(toolAnswer),
+          run: (input, context) =>
+            this.callTool(id, tool.name, input, false, context?.trace).then(toolAnswer),
           ...(tool.kind === "write"
             ? {
                 preview: (input: Record<string, unknown>) =>
@@ -518,6 +533,7 @@ export class PackageRunner {
     tool: string,
     input: Record<string, unknown>,
     preview: boolean,
+    trace?: (step: CallStep) => void,
   ): Promise<string> {
     const l = this.packages.get(id);
     if (!l?.module || !l.check?.exports.action || !l.pkg.code.tools?.some((t) => t.name === tool))
@@ -539,6 +555,7 @@ export class PackageRunner {
       json: JSON.stringify({ action: "tool", tool, input: own, preview }),
       ...(preview ? { readOnly: true } : {}),
       ...(instance ? { instance } : {}),
+      ...(trace ? { trace } : {}),
     });
     if (!r.ok) throw new ToolFailed(`${id}.${tool}`, r.error ?? `rc ${r.rc}`);
     return r.result;
@@ -801,7 +818,18 @@ export class PackageRunner {
       l.calls++;
       l.lastCall = this.now();
       if (!r.ok) l.failures++;
-      await this.refusals(l, instance?.id, host.netLog());
+      const net = host.netLog();
+      await this.refusals(l, instance?.id, net);
+      if (input.trace) {
+        for (const { from: _from, until: _until, ...e } of net) input.trace({ kind: "net", ...e });
+        input.trace({
+          kind: "run",
+          ms: r.ms,
+          memoryMB: r.memoryMB,
+          ok: r.ok,
+          ...(r.ok ? {} : { error: r.error ?? `rc ${r.rc}` }),
+        });
+      }
       const about = aboutOf(input.json);
       const limit = r.ok
         ? undefined

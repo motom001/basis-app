@@ -55,6 +55,9 @@ import {
   AiAssistantPage,
   useAiAssistants,
   ToolList,
+  CallList,
+  CallPage,
+  useCalls,
   ToolPage,
   useTools,
   TipDetail,
@@ -176,6 +179,7 @@ export function App({
   const region = useRegion(regionApi("/api/workbench", language));
   const languages = useLanguages(languagesApi("/api/workbench", language));
   const log = useLog({ visible: area === "log" });
+  const calls = useCalls({ visible: area === "calls" });
   const packages = usePackages({ visible: area === "packages" || area === "connections" });
   // The package list says how often each package is used (#316), so it needs the connections too.
   const connections = useConnections(packages, area === "connections" || area === "packages");
@@ -362,6 +366,20 @@ export function App({
         return { page: <RegionPage state={region} texts={texts} /> };
       case "languages":
         return { page: <LanguagesPage state={languages} texts={texts} /> };
+      case "calls":
+        // Like the network panel of a browser (#322): the calls in the middle, one with its steps on the right.
+        return {
+          list: <CallList view={calls} texts={texts} {...cur} hrefOf={(e) => href("calls", e)} />,
+          page: (
+            <CallPage
+              view={calls}
+              texts={texts}
+              {...(entry === undefined ? {} : { entry })}
+              narrow={narrow}
+              rightsHref={href("rights")}
+            />
+          ),
+        };
       case "log":
         return {
           list: <LogList log={log} texts={texts} {...cur} hrefOf={(e) => href("log", e)} />,
