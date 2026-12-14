@@ -523,7 +523,7 @@ describe.each(stores)("%s store: OAuth for MCP", (_name, open) => {
       });
       handle = oauthRoutes(oauth);
     };
-    const open = async (clientId: string, who: Account) => {
+    const open = async (clientId: string) => {
       const { challenge } = pkce();
       const q = new URLSearchParams({
         response_type: "code",
@@ -542,7 +542,7 @@ describe.each(stores)("%s store: OAuth for MCP", (_name, open) => {
       paired();
       expect(await oauth.pairing()).toEqual({ mode: "window", until: null });
       const { body } = await register();
-      const id = await open(String(body.client_id), ada);
+      const id = await open(String(body.client_id));
       expect((await oauth.request(as(ada), id))?.blocked).toBe(true);
       await expect(oauth.decide(as(ada), id, { allow: true })).rejects.toMatchObject({
         code: "pairing-closed",
@@ -556,12 +556,12 @@ describe.each(stores)("%s store: OAuth for MCP", (_name, open) => {
       const state = await oauth.openPairing(as(ada));
       expect(state.until).toBe(now + 120_000);
       const { body } = await register();
-      const id = await open(String(body.client_id), ada);
+      const id = await open(String(body.client_id));
       expect((await oauth.request(as(ada), id))?.blocked).toBe(false);
       expect(await oauth.decide(as(ada), id, { allow: true })).toContain("code=");
       expect((await oauth.pairing()).until).toBeNull();
       const second = await register({ client_name: "Other app" });
-      const id2 = await open(String(second.body.client_id), bo);
+      const id2 = await open(String(second.body.client_id));
       expect((await oauth.request(as(bo), id2))?.blocked).toBe(true);
       const actions = (await store.log.query({ action: "oauth.pairing" })).map((e) => e.details);
       expect(actions).toEqual(
@@ -585,11 +585,11 @@ describe.each(stores)("%s store: OAuth for MCP", (_name, open) => {
       await connect(ada); // approved earlier, in mode open
       paired();
       const { body } = await register(); // Claude registers itself anew
-      const id = await open(String(body.client_id), ada);
+      const id = await open(String(body.client_id));
       expect((await oauth.request(as(ada), id))?.blocked).toBe(false);
       expect(await oauth.decide(as(ada), id, { allow: true })).toContain("code=");
       // For Bo it is new.
-      const id2 = await open(String(body.client_id), bo);
+      const id2 = await open(String(body.client_id));
       expect((await oauth.request(as(bo), id2))?.blocked).toBe(true);
     });
 
