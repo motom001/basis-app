@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { connectionState } from "./packages.js";
+import { usesOf } from "./PackagesPage.js";
 
 /** The mark behind a connection (ADR 0004 §6a): settings complete, and how its last call went. */
 const settings = {
@@ -63,5 +64,39 @@ describe("connection state", () => {
         call("2026-12-13T12:00:00Z", true),
       ]),
     ).toEqual({ kind: "todo", reason: "changed", at: "2026-12-13T12:00:00Z" });
+  });
+});
+
+describe("how often a package is used (#316)", () => {
+  it("counts the connections whose required settings are there", () => {
+    const uses = usesOf({
+      packages: [
+        {
+          id: "wallbox",
+          name: "Wallbox",
+          instances: [
+            { id: "a", name: "A", created: "", by: "", state: { kind: "ok", reason: "ok" } },
+            { id: "b", name: "B", created: "", by: "", state: { kind: "todo", reason: "missing" } },
+          ],
+        },
+        {
+          id: "weather",
+          name: "Weather",
+          many: false,
+          instances: [
+            {
+              id: "default",
+              name: "W",
+              created: "",
+              by: "",
+              state: { kind: "todo", reason: "missing" },
+            },
+          ],
+        },
+      ],
+    });
+    expect(uses.get("wallbox")).toBe(1);
+    expect(uses.get("weather")).toBe(0);
+    expect(uses.has("other")).toBe(false);
   });
 });
