@@ -1,4 +1,4 @@
-import { NotFresh } from "../errors.js";
+import { Forbidden, NotFresh } from "../errors.js";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -110,6 +110,7 @@ describe.each(stores)("%s store: OAuth for MCP", (_name, open) => {
       issuer: ISSUER,
       resourceName: "Demo",
       clock,
+      pairing: "open",
       scopesFor: (a) => (a.role === "admin" ? ["mcp:read", "mcp:write"] : ["mcp:read"]),
       metadataDocuments: {
         fetch: async (url) => ({
@@ -512,5 +513,121 @@ describe.each(stores)("%s store: OAuth for MCP", (_name, open) => {
       });
     }
     expect(await store.oauth.listGrants(ada.id)).toHaveLength(1);
+  });
+  describe("pairing new AI assistants (#299)", () => {
+    const paired = () => {
+      oauth = new OAuthServer(store, log, {
+        issuer: ISSUER,
+        resourceName: "Demo",
+        clock: () => now,
+      });
+      handle = oauthRoutes(oauth);
+    };
+    const open = async (clientId: string, who: Account) => {
+      const { challenge } = pkce();
+      const q = new URLSearchParams({
+        response_type: "code",
+        client_id: clientId,
+        redirect_uri: CLAUDE_CALLBACK,
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        scope: "mcp:read",
+        resource: `${ISSUER}/mcp`,
+      });
+      const res = await get(`/oauth/authorize?${q}`);
+      return new URL(res!.headers.get("location")!).searchParams.get("request")!;
+    };
+
+    it("is closed by default: a new AI assistant cannot be approved", async () => {
+      paired();
+      expect(await oauth.pairing()).toEqual({ mode: "window", until: null });
+      const { body } = await register();
+      const id = await open(String(body.client_id), ada);
+      expect((await oauth.request(as(ada), id))?.blocked).toBe(true);
+      await expect(oauth.decide(as(ada), id, { allow: true })).rejects.toMatchObject({
+        code: "pairing-closed",
+      });
+      // Saying no still works, and the request stayed open until then.
+      expect(await oauth.decide(as(ada), id, { allow: false })).toContain("error=access_denied");
+    });
+
+    it("admits one new AI assistant while open, then closes, and logs both", async () => {
+      paired();
+      const state = await oauth.openPairing(as(ada));
+      expect(state.until).toBe(now + 120_000);
+      const { body } = await register();
+      const id = await open(String(body.client_id), ada);
+      expect((await oauth.request(as(ada), id))?.blocked).toBe(false);
+      expect(await oauth.decide(as(ada), id, { allow: true })).toContain("code=");
+      expect((await oauth.pairing()).until).toBeNull();
+      const second = await register({ client_name: "Other app" });
+      const id2 = await open(String(second.body.client_id), bo);
+      expect((await oauth.request(as(bo), id2))?.blocked).toBe(true);
+      const actions = (await store.log.query({ action: "oauth.pairing" })).map((e) => e.details);
+      expect(actions).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ open: true, seconds: 120 }),
+          expect.objectContaining({ open: false, paired: "Claude" }),
+        ]),
+      );
+    });
+
+    it("closes by itself when the time is up, and an admin can close it early", async () => {
+      paired();
+      await oauth.openPairing(as(ada), 60);
+      now += 61_000;
+      expect((await oauth.pairing()).until).toBeNull();
+      await oauth.openPairing(as(ada));
+      expect((await oauth.closePairing(as(ada))).until).toBeNull();
+    });
+
+    it("lets an AI assistant the person approved before reconnect while closed", async () => {
+      await connect(ada); // approved earlier, in mode open
+      paired();
+      const { body } = await register(); // Claude registers itself anew
+      const id = await open(String(body.client_id), ada);
+      expect((await oauth.request(as(ada), id))?.blocked).toBe(false);
+      expect(await oauth.decide(as(ada), id, { allow: true })).toContain("code=");
+      // For Bo it is new.
+      const id2 = await open(String(body.client_id), bo);
+      expect((await oauth.request(as(bo), id2))?.blocked).toBe(true);
+    });
+
+    it("opens and closes pairing through the Workbench route", async () => {
+      paired();
+      const put = (actor: Actor, body: unknown) =>
+        assistantsRoutes({ oauth, store, authenticate: async () => actor })(
+          new Request(`${ISSUER}/api/assistants/pairing`, {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          }),
+        );
+      const stale: Actor = { account: ada, via: "session", viaId: "s1", fresh: false };
+      const refused = await put(stale, { open: true });
+      expect(refused!.status).toBe(403);
+      expect(((await refused!.json()) as { code: string }).code).toBe("not-fresh");
+      expect((await put(as(ada), { open: "yes" }))!.status).toBe(400);
+      const opened = await put(as(ada), { open: true, seconds: 90 });
+      expect(await opened!.json()).toEqual({ mode: "window", until: now + 90_000 });
+      const list = await assistantsRoutes({ oauth, store, authenticate: async () => as(ada) })(
+        new Request(`${ISSUER}/api/assistants`),
+      );
+      expect(((await list!.json()) as AssistantsAnswer).pairing.until).toBe(now + 90_000);
+      expect(await (await put(as(ada), { open: false }))!.json()).toEqual({
+        mode: "window",
+        until: null,
+      });
+    });
+
+    it("lets only admins with a fresh sign-in open pairing, for 10 s to 10 min", async () => {
+      paired();
+      await expect(oauth.openPairing(as(bo))).rejects.toBeInstanceOf(Forbidden);
+      await expect(
+        oauth.openPairing({ account: ada, via: "session", viaId: "s1", fresh: false }),
+      ).rejects.toBeInstanceOf(NotFresh);
+      await expect(oauth.openPairing(as(ada), 601)).rejects.toMatchObject({ code: "invalid" });
+      await expect(oauth.closePairing(as(bo))).rejects.toBeInstanceOf(Forbidden);
+    });
   });
 });

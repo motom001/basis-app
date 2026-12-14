@@ -76,7 +76,13 @@ export function createDemo(options: {
     sessions,
     new SignInGuard(store, log, clock),
   );
-  const oauth = new OAuthServer(store, log, { issuer, resourceName: "Demo pantry", clock });
+  const oauth = new OAuthServer(store, log, {
+    issuer,
+    resourceName: "Demo pantry",
+    // The demo has no Workbench to open pairing in, so it accepts every new AI assistant (#299).
+    pairing: "open",
+    clock,
+  });
   accounts.onAccessEnded((id) => sessions.endAccount(id));
   accounts.onAccessEnded((id) => oauth.endAccount(id));
   const rescue = options.rescueFile

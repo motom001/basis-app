@@ -407,6 +407,8 @@ docker exec pantry cat /data/RESCUE
 3. Claude meldet sich selbst an, öffnet die Anmeldeseite und dann die Einwilligungsseite. Nach „Erlauben" hat Claude ein Token für diese Person.
 4. Personen sehen und trennen ihre Apps unter `/account/apps`.
 
+**Neue KI-Assistenten anlernen (#299).** Wie beim Anlernen eines Zigbee-Geräts wird ein neuer KI-Assistent nur angenommen, solange ein Admin das Anlernen geöffnet hat: Werkbank → KI-Assistenten → „Neuen KI-Assistenten 2 Minuten lang zulassen“ (`PUT /api/assistants/pairing` mit `{ "open": true }`, frische Anmeldung). Ein Countdown zeigt die verbleibende Zeit; das Anlernen schließt nach der ersten neuen Zulassung oder wenn die Zeit um ist, und das Protokoll hält Öffnen, Schließen und die angelernte App fest. Solange es geschlossen ist, sagt die Zustimmungsseite das und bietet kein „Erlauben“. Wie bisher bleibt: Ein KI-Assistent, den die Person schon zugelassen hat (dieselbe App, dieselbe Rücksprungadresse, auch wenn Claude sich neu anmeldet), und einer, den ein Admin eingerichtet hat, verbinden sich jederzeit wieder. Eine App ohne den Werkbank-Bereich gibt dem `OAuthServer` `pairing: "open"` mit und nimmt jeden KI-Assistenten an, wie die Demo; `oauth.openPairing(actor, seconds)` und `oauth.closePairing(actor)` dienen einem eigenen Schalter der App.
+
 Schritt für Schritt mit der Demo: [`examples/demo/README.de.md`](../../examples/demo/README.de.md).
 
 ## 11. Container-Start

@@ -311,14 +311,17 @@ An area to connect an AI assistant without a manual and to see which ones may ac
 ```ts
 import { assistantsRoutes } from "@basis-app/server";
 
-const assistants = assistantsRoutes({ oauth, store, authenticate }); // GET /api/assistants, DELETE /api/assistants/:id, admins only
+const assistants = assistantsRoutes({ oauth, store, authenticate }); // GET /api/assistants, DELETE /api/assistants/:id, PUT /api/assistants/pairing, admins only
 ```
+
+**Pairing (#299).** New AI assistants are accepted only while pairing is open, like pairing a Zigbee device. The section "New AI assistants" opens it for two minutes with a countdown (fresh sign-in) and closes it early; it closes by itself after the first new approval. AI assistants already approved keep connecting. With `pairing: "open"` on the `OAuthServer` the section is hidden.
 
 In the browser `<AiAssistantsPage texts={texts} app="CustosHome" rightsHref="/workbench/rights" />` and `@basis-app/workbench/ai-assistants.css`; `demoAiAssistants()` in `@basis-app/workbench/demo` answers with made-up data.
 
-| Desktop                                                                 | Phone                                                                                      |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| ![AI assistants](../../docs/screenshots/workbench/ai-assistants-de.png) | ![AI assistants on the phone](../../docs/screenshots/workbench/ai-assistants-phone-en.png) |
+| Desktop                                                                                        | Phone                                                                                             |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| ![AI assistants](../../docs/screenshots/workbench/ai-assistants-de.png)                        | ![AI assistants on the phone](../../docs/screenshots/workbench/ai-assistants-phone-en.png)        |
+| ![Pairing open, with countdown](../../docs/screenshots/workbench/ai-assistants-pairing-de.png) | ![Pairing open on the phone](../../docs/screenshots/workbench/ai-assistants-pairing-phone-en.png) |
 
 ## Versions, updates and components (#67)
 

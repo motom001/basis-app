@@ -17,6 +17,17 @@ export const aiAssistantsEn = {
   "workbench.ai-assistants.copied": "Copied",
   "workbench.ai-assistants.local":
     "This address only works inside your own network. Claude in the browser, the desktop and the phone app connects from the internet: make {app} reachable from outside over https, for example through your reverse proxy, and set its public address. Claude Code on a computer in your network works without.",
+  "workbench.ai-assistants.pairing": "New AI assistants",
+  "workbench.ai-assistants.pairing.closed":
+    "{app} accepts no new AI assistant right now; the ones already approved keep connecting. To connect a new one, allow it here for two minutes, like pairing a new device, and approve it within that time.",
+  "workbench.ai-assistants.pairing.start": "Allow a new AI assistant for 2 minutes",
+  "workbench.ai-assistants.pairing.open-tag": "Pairing open",
+  "workbench.ai-assistants.pairing.open":
+    "Approve the new AI assistant now. Pairing closes after the first new approval or when the time is up.",
+  "workbench.ai-assistants.pairing.close": "Close now",
+  "workbench.ai-assistants.pairing.fresh": "Please confirm it is you first.",
+  "workbench.ai-assistants.pairing.fresh-link": "Sign in again",
+  "workbench.ai-assistants.pairing.failed": "That did not work. Please try again.",
   "workbench.ai-assistants.connect": "Connect an AI assistant",
   "workbench.ai-assistants.connect-label": "AI assistant to connect",
   "workbench.ai-assistants.tab.claude": "Claude",
@@ -82,6 +93,18 @@ export const aiAssistantsDe: Record<keyof typeof aiAssistantsEn, string> = {
   "workbench.ai-assistants.copied": "Kopiert",
   "workbench.ai-assistants.local":
     "Diese Adresse funktioniert nur in deinem eigenen Netz. Claude im Browser, in der Desktop- und der Handy-App verbindet sich aus dem Internet: Mach {app} von außen über https erreichbar, zum Beispiel über deinen Reverse Proxy, und trag die öffentliche Adresse ein. Claude Code auf einem Rechner in deinem Netz geht auch ohne.",
+  "workbench.ai-assistants.pairing": "Neue KI-Assistenten",
+  "workbench.ai-assistants.pairing.closed":
+    "{app} nimmt gerade keine neuen KI-Assistenten an; die schon zugelassenen verbinden sich weiter. Für einen neuen erlaubst du es hier für zwei Minuten, wie beim Anlernen eines neuen Geräts, und lässt ihn in dieser Zeit zu.",
+  "workbench.ai-assistants.pairing.start": "Neuen KI-Assistenten 2 Minuten lang zulassen",
+  "workbench.ai-assistants.pairing.open-tag": "Anlernen offen",
+  "workbench.ai-assistants.pairing.open":
+    "Lass den neuen KI-Assistenten jetzt zu. Das Anlernen schließt nach der ersten neuen Zulassung oder wenn die Zeit um ist.",
+  "workbench.ai-assistants.pairing.close": "Jetzt schließen",
+  "workbench.ai-assistants.pairing.fresh": "Bitte bestätige zuerst, dass du es bist.",
+  "workbench.ai-assistants.pairing.fresh-link": "Neu anmelden",
+  "workbench.ai-assistants.pairing.failed":
+    "Das hat nicht geklappt. Bitte versuche es noch einmal.",
   "workbench.ai-assistants.connect": "KI-Assistent anbinden",
   "workbench.ai-assistants.connect-label": "KI-Assistent zum Anbinden",
   "workbench.ai-assistants.tab.claude": "Claude",
