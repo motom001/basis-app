@@ -1,0 +1,63 @@
+/* Workbench → Calls (#322): list with filters in the middle, one call on the right. */
+.ba-calls-list {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+}
+.ba-calls-find {
+  display: grid;
+  gap: 0.5rem;
+}
+.ba-calls-selects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.ba-calls-selects label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.875rem;
+}
+.ba-calls__quiet {
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+  margin: 0;
+}
+.ba-calls-page {
+  display: grid;
+  gap: 1rem;
+}
+.ba-calls-table {
+  overflow-x: auto;
+}
+.ba-calls-table table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.875rem;
+}
+.ba-calls-table th,
+.ba-calls-table td {
+  text-align: left;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--ba-line);
+  white-space: nowrap;
+}
+.ba-calls-text {
+  font-family: var(--ba-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  padding: 0.6rem 0.8rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.ba-calls-selects select {
+  width: 100%;
+  min-width: 0;
+}
+.ba-calls-list .ba-entry__title {
+  overflow-wrap: anywhere;
+}

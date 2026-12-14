@@ -1,0 +1,349 @@
+import { useMemo, useState } from "react";
+import {
+  Button,
+  EntryList,
+  Facts,
+  ListEntry,
+  ListHead,
+  Notice,
+  SearchField,
+  SectionTitle,
+  Tag,
+} from "@basis-app/ui";
+import { PageHead } from "../web/PageHead.js";
+import type { Texts } from "../texts/texts.js";
+import {
+  bytes,
+  filterCalls,
+  type CallEntry,
+  type CallResult,
+  type CallsView,
+  type CallStepLine,
+  whoKey,
+} from "./calls.js";
+
+/**
+ * Workbench → Calls (#322), like the network panel of a browser: the calls of tools in the middle, newest first, with
+ * chips for the outcome and choices for caller and package; the page on the right shows one call with who made it,
+ * how, its input, its steps (the package's requests to its device and the run) and, for a change, preview and result.
+ */
+const TONE = {
+  ok: "good",
+  confirmed: "good",
+  previewed: "info",
+  refused: "warn",
+  failed: "bad",
+} as const;
+const RESULTS: readonly CallResult[] = ["ok", "previewed", "refused", "failed"];
+
+const time = (at: string, language: string) =>
+  new Date(at).toLocaleString(language, { dateStyle: "short", timeStyle: "medium" });
+
+function ResultTag({ call, texts }: { readonly call: CallEntry; readonly texts: Texts }) {
+  return (
+    <Tag tone={TONE[call.result]} small>
+      {texts.t(`workbench.calls.result.${call.result}`)}
+    </Tag>
+  );
+}
+
+export function CallList({
+  view,
+  texts,
+  current,
+  hrefOf,
+}: {
+  readonly view: CallsView;
+  readonly texts: Texts;
+  readonly current?: string;
+  readonly hrefOf: (entry?: string) => string;
+}) {
+  const t = texts.t;
+  const [search, setSearch] = useState("");
+  const [result, setResult] = useState<CallResult | null>(null);
+  const [who, setWho] = useState("");
+  const [pkg, setPkg] = useState("");
+  const all = view.calls;
+  const callers = useMemo(() => {
+    const out = new Map<string, CallEntry["who"]>();
+    for (const c of all ?? []) out.set(whoKey(c), c.who);
+    return [...out.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name));
+  }, [all]);
+  const packages = useMemo(() => [...new Set((all ?? []).map((c) => c.package))].sort(), [all]);
+  const shown = useMemo(
+    () => filterCalls(all ?? [], { search, result, who: who || null, package: pkg || null }),
+    [all, search, result, who, pkg],
+  );
+  return (
+    <div className="ba-calls-list">
+      <ListHead
+        title={t("workbench.calls.title")}
+        action={
+          <Button small busy={view.loading} onClick={() => void view.reload()}>
+            {t("workbench.calls.reload")}
+          </Button>
+        }
+      />
+      {view.failed && <Notice tone="bad">{t("workbench.calls.failed")}</Notice>}
+      {!all && !view.failed && <p className="ba-calls__quiet">{t("workbench.calls.loading")}</p>}
+      {all && all.length === 0 && <p className="ba-calls__quiet">{t("workbench.calls.none")}</p>}
+      {all && all.length > 0 && (
+        <div className="ba-calls-find">
+          <SearchField label={t("workbench.calls.search")} value={search} onChange={setSearch} />
+          <div className="ba-pk-chips" role="group" aria-label={t("workbench.calls.filter")}>
+            <button
+              type="button"
+              className="ba-pk-chip"
+              aria-pressed={result === null}
+              onClick={() => setResult(null)}
+            >
+              {t("workbench.calls.filter.all")}
+            </button>
+            {RESULTS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                className="ba-pk-chip"
+                aria-pressed={result === r}
+                onClick={() => setResult(result === r ? null : r)}
+              >
+                {t(`workbench.calls.result.${r}`)}
+              </button>
+            ))}
+          </div>
+          <div className="ba-calls-selects">
+            <label>
+              <span>{t("workbench.calls.who")}</span>
+              <select value={who} onChange={(e) => setWho(e.currentTarget.value)}>
+                <option value="">{t("workbench.calls.everyone")}</option>
+                {callers.map(([key, w]) => (
+                  <option key={key} value={key}>
+                    {`${w.name} (${t(`workbench.calls.kind.${w.kind}`)})`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>{t("workbench.calls.package")}</span>
+              <select value={pkg} onChange={(e) => setPkg(e.currentTarget.value)}>
+                <option value="">{t("workbench.calls.every-package")}</option>
+                {packages.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className="ba-calls__quiet">
+            {t("workbench.calls.count", { shown: shown.length, count: all.length })}
+          </p>
+        </div>
+      )}
+      {shown.length > 0 && (
+        <EntryList label={t("workbench.calls.title")}>
+          {shown.map((c) => (
+            <ListEntry
+              key={c.seq}
+              title={c.tool}
+              tag={<ResultTag call={c} texts={texts} />}
+              sub={[time(c.at, texts.language), c.who.name, c.ms !== null ? `${c.ms} ms` : null]
+                .filter(Boolean)
+                .join(" · ")}
+              current={String(c.seq) === current}
+              href={hrefOf(String(c.seq))}
+            />
+          ))}
+        </EntryList>
+      )}
+      {all && all.length > 0 && shown.length === 0 && (
+        <p className="ba-calls__quiet">{t("workbench.calls.none-found")}</p>
+      )}
+      {view.more && (
+        <Button small busy={view.loading} onClick={() => void view.older()}>
+          {t("workbench.calls.older")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function Step({ step, texts }: { readonly step: CallStepLine; readonly texts: Texts }) {
+  const t = texts.t;
+  if (step.kind === "run")
+    return (
+      <tr>
+        <td>{t("workbench.calls.step.run")}</td>
+        <td colSpan={2}>
+          {step.ok
+            ? t("workbench.calls.step.run-ok")
+            : (step.error ?? t("workbench.calls.result.failed"))}
+        </td>
+        <td>{`${step.ms} ms`}</td>
+        <td>{step.memoryMB !== undefined ? `${step.memoryMB} MB` : ""}</td>
+      </tr>
+    );
+  return (
+    <tr>
+      <td>
+        <code>{`${step.method} ${step.host}`}</code>
+      </td>
+      <td>
+        {step.refused ? (
+          <Tag tone="bad" small>
+            {t("workbench.calls.step.refused")}
+          </Tag>
+        ) : (
+          <Tag tone={step.status !== null && step.status < 400 ? "good" : "bad"} small>
+            {step.status === null ? t("workbench.calls.step.no-answer") : String(step.status)}
+          </Tag>
+        )}
+      </td>
+      <td>{step.count > 1 ? `${step.count}×` : ""}</td>
+      <td>{bytes(step.sent, texts.language)} ↑</td>
+      <td>{bytes(step.received, texts.language)} ↓</td>
+    </tr>
+  );
+}
+
+export function CallPage({
+  view,
+  texts,
+  entry,
+  narrow,
+  rightsHref,
+}: {
+  readonly view: CallsView;
+  readonly texts: Texts;
+  readonly entry?: string;
+  readonly narrow?: boolean;
+  /** Where the rights of a caller are set; shown with a refused call. */
+  readonly rightsHref?: string;
+}) {
+  const t = texts.t;
+  const call = entry ? view.calls?.find((c) => String(c.seq) === entry) : undefined;
+  if (!call)
+    return (
+      <div className="ba-calls-page">
+        <PageHead title={t("workbench.calls.title")} texts={texts} narrow={narrow ?? false}>
+          {t("workbench.calls.lead")}
+        </PageHead>
+        {entry && view.calls && <Notice tone="warn">{t("workbench.calls.gone")}</Notice>}
+      </div>
+    );
+  const how =
+    call.api === "mcp"
+      ? t("workbench.calls.how.mcp", { app: call.app ?? "?" })
+      : call.api === "rest"
+        ? t("workbench.calls.how.rest")
+        : null;
+  const input = Object.entries(call.input);
+  return (
+    <div className="ba-calls-page">
+      <PageHead
+        title={call.tool}
+        over={t("workbench.calls.over")}
+        texts={texts}
+        narrow={narrow ?? false}
+      >
+        <ResultTag call={call} texts={texts} />
+      </PageHead>
+      <Facts
+        rows={[
+          { label: t("workbench.calls.when"), value: time(call.at, texts.language) },
+          {
+            label: t("workbench.calls.who"),
+            value: `${call.who.name} (${t(`workbench.calls.kind.${call.who.kind}`)})`,
+          },
+          { label: t("workbench.calls.how"), value: how },
+          {
+            label: t("workbench.calls.viewed-as"),
+            value: call.viewedAs,
+          },
+          { label: t("workbench.calls.package"), value: call.package },
+          {
+            label: t("workbench.calls.connection"),
+            value: call.connection ? `@${call.connection}` : null,
+          },
+          { label: t("workbench.calls.ms"), value: call.ms !== null ? `${call.ms} ms` : null },
+        ]}
+      />
+      {call.result === "refused" && (
+        <Notice tone="warn">
+          {t(
+            call.reason === "token"
+              ? "workbench.calls.refused.token"
+              : "workbench.calls.refused.rights",
+          )}
+          {rightsHref && call.reason !== "token" && (
+            <>
+              {" "}
+              <a href={rightsHref}>{t("workbench.calls.rights")}</a>
+            </>
+          )}
+        </Notice>
+      )}
+      {call.error && (
+        <Notice tone="bad">{t("workbench.calls.error", { error: call.error })}</Notice>
+      )}
+
+      <section aria-labelledby="ba-calls-input">
+        <SectionTitle id="ba-calls-input">{t("workbench.calls.input")}</SectionTitle>
+        {input.length ? (
+          <Facts
+            rows={input.map(([k, v]) => ({
+              label: k,
+              value: typeof v === "string" ? v : JSON.stringify(v),
+            }))}
+          />
+        ) : (
+          <p className="ba-calls__quiet">{t("workbench.calls.input.none")}</p>
+        )}
+      </section>
+
+      <section aria-labelledby="ba-calls-steps">
+        <SectionTitle id="ba-calls-steps">{t("workbench.calls.steps")}</SectionTitle>
+        {call.steps.length ? (
+          <div className="ba-calls-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t("workbench.calls.steps.what")}</th>
+                  <th>{t("workbench.calls.steps.status")}</th>
+                  <th>{t("workbench.calls.steps.count")}</th>
+                  <th colSpan={2}>{t("workbench.calls.steps.size")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {call.steps.map((s, i) => (
+                  <Step key={i} step={s} texts={texts} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="ba-calls__quiet">{t("workbench.calls.steps.none")}</p>
+        )}
+        <p className="ba-calls__quiet">{t("workbench.calls.steps.private")}</p>
+      </section>
+
+      <section aria-labelledby="ba-calls-answer">
+        <SectionTitle id="ba-calls-answer">{t("workbench.calls.answer")}</SectionTitle>
+        {call.preview && (
+          <>
+            <h4>{t("workbench.calls.preview")}</h4>
+            <pre className="ba-calls-text">{call.preview}</pre>
+          </>
+        )}
+        {call.answer ? (
+          <>
+            {call.preview && <h4>{t("workbench.calls.result")}</h4>}
+            <pre className="ba-calls-text">{call.answer}</pre>
+          </>
+        ) : (
+          <p className="ba-calls__quiet">{t("workbench.calls.answer.none")}</p>
+        )}
+      </section>
+    </div>
+  );
+}

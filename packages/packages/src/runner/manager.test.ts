@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { memoryLogger, memoryStore } from "../memory.js";
 import type { ServiceAccounts } from "../ports.js";
-import { historyKey, PackageRunner, switchedOffKey, type RunnablePackage } from "./manager.js";
+import {
+  historyKey,
+  PackageRunner,
+  switchedOffKey,
+  type RunnablePackage,
+  type CallStep,
+} from "./manager.js";
 import { buildModule, I, memoryImport, op } from "./wasm-builder.js";
 
 const app = {
@@ -296,5 +302,13 @@ describe("connections that are refused again and again (#325)", () => {
     expect(runner.switchedOff("nas")).toEqual([]);
     expect((await runner.call("nas", { kind: "event", json })).ok).toBe(true);
     expect(fetched).toBe(before + 1);
+    // The steps of a call for the log of requests (#322): the host, never the path.
+    const steps: CallStep[] = [];
+    await runner.call("nas", { kind: "event", json, trace: (s) => steps.push(s) });
+    expect(steps).toMatchObject([
+      { kind: "net", method: "GET", host: "nas.example.org", status: 200, count: 1 },
+      { kind: "run", ok: true },
+    ]);
+    expect(JSON.stringify(steps)).not.toContain("/api");
   });
 });

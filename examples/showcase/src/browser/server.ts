@@ -17,6 +17,7 @@ import {
   createErrorsServer,
   createLog,
   createLogServer,
+  createCallsServer,
   createBackupServer,
   createVersionsServer,
   createWorkbenchServer,
@@ -34,6 +35,8 @@ import {
   DEMO_RIGHTS,
   demoReadRules,
   DEMO_SERVICES,
+  DEMO_CALL_LINES,
+  DEMO_CALLER_NAMES,
   DEMO_OPENAPI,
   DEMO_TOOL_VIEWERS,
   demoToolAnswer,
@@ -171,6 +174,12 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     actor,
     clock: () => clock().getTime(),
   });
+  // Calls of tools (#322): made-up lines of the log, as AuditLog.read gives them on a real server.
+  const calls = createCallsServer({
+    read: async (_request, q) =>
+      DEMO_CALL_LINES.filter((l) => !q.before || l.seq < q.before).slice(0, q.limit),
+    nameOf: (_kind, id) => DEMO_CALLER_NAMES[id] ?? null,
+  });
   type Rules = NonNullable<RightsAnswer["rules"]>;
   let aiAssistants = demoAiAssistants();
   let readRules: Rules | null = null;
@@ -274,6 +283,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       ...discover.rules,
       ...versions.rules,
       ...logServer.rules,
+      ...calls.rules,
       rule("*", "/api/workbench/packages*", "packages"),
       rule("*", "/api/workbench/health*", "health"),
       rule("*", "/api/workbench/services*", "services"),
@@ -306,7 +316,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     // The same order as on a real server: the guard first, then the app's routes.
     const refused = await workbench.guard(request);
     if (refused) return refused;
-    for (const part of [rooms, errors, discover, versions, logServer]) {
+    for (const part of [rooms, errors, discover, versions, logServer, calls]) {
       const found = await part.handle(request);
       if (found) return found;
     }

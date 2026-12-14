@@ -361,6 +361,9 @@ export {
   Confirmations,
   type GuardedResult,
   LOGGED_TEXT_MAX,
+  type ToolStep,
+  TOOL_STEPS_MAX,
+  ToolRunFailed,
 } from "./rights/confirm.js";
 export {
   RESCUE_HEADER,

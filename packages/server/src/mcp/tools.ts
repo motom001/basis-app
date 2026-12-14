@@ -1,4 +1,5 @@
 import type { Actor } from "../accounts/accounts.js";
+import type { ToolStep } from "../rights/confirm.js";
 import type { Level, Rights } from "../rights/rights.js";
 
 /**
@@ -23,6 +24,8 @@ export type McpToolResult = string | { text: string; data?: Record<string, unkno
 export interface McpToolContext {
   actor: Actor;
   scopes: readonly string[];
+  /** Takes the steps of the run for the log of requests (#322): calls to the connection, time, memory. */
+  trace?: (step: ToolStep) => void;
 }
 
 export interface McpTool<I extends Record<string, unknown> = Record<string, unknown>> {

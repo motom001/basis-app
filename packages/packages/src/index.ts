@@ -182,4 +182,4 @@ export {
   type ToolLevel,
   type ToolTarget,
 } from "./runner/tools.js";
-export type { PackageToolHandle } from "./runner/manager.js";
+export type { PackageToolHandle, CallStep } from "./runner/manager.js";

@@ -359,6 +359,36 @@ terms:
     code: [code.tools, "<package>.<tool>"]
     related: [package, rights, level]
 
+  - id: call
+    area: rights
+    en:
+      term: Call
+      meaning: One use of a tool by someone, a person, an AI assistant, an API key or a system account. The area Calls lists them like the network panel of a browser, each with its steps and how it ended.
+      avoid: [Request (for a tool call), Invocation]
+    de:
+      term: Aufruf
+      meaning: Eine Verwendung eines Werkzeugs durch jemanden, eine Person, einen KI-Assistenten, einen API-Schlüssel oder ein Systemkonto. Der Bereich Aufrufe listet sie wie das Netzwerk-Panel eines Browsers, jeden mit seinen Schritten und wie er ausging.
+      avoid: [Anfrage (für einen Werkzeugaufruf), Request]
+    plain: everyday
+    meets: [sam, dana, mo]
+    code: [CallEntry, "createCallsServer", "tool.call"]
+    related: [tool, log, caller]
+
+  - id: caller
+    area: rights
+    en:
+      term: Caller
+      meaning: Who made a call of a tool, a person, an AI assistant, an API key or a system account.
+      avoid: [Client, Requester]
+    de:
+      term: Aufrufer
+      meaning: Wer ein Werkzeug aufgerufen hat, eine Person, ein KI-Assistent, ein API-Schlüssel oder ein Systemkonto.
+      avoid: [Client, Anfragender]
+    plain: everyday
+    meets: [sam, dana, mo]
+    code: [CallerKind]
+    related: [call]
+
   - id: rights
     area: rights
     en:

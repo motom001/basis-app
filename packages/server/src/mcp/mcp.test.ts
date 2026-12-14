@@ -276,6 +276,8 @@ describe("mcpRoutes", () => {
       app: "Shelf assistant",
       preview: "Would put Salt on the shelf.",
       result: "Put Salt on the shelf.",
+      // How long it ran (#322); a package tool adds its steps.
+      ms: expect.any(Number),
     });
     expect(refused!.details).toEqual({ item: "Salt", app: "Shelf assistant", reason: "token" });
     await client.close();
@@ -291,7 +293,7 @@ describe("mcpRoutes", () => {
     expect(await toolCalls()).toEqual(["shelf.list ok"]);
     // A read keeps no result in the log.
     const [read] = await log.read(ada, { action: "tool.call" });
-    expect(read!.details).toEqual({ app: "Shelf assistant" });
+    expect(read!.details).toEqual({ app: "Shelf assistant", ms: expect.any(Number) });
     await client.close();
   });
 
