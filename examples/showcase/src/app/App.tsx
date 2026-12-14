@@ -175,7 +175,8 @@ export function App({
   const languages = useLanguages(languagesApi("/api/workbench", language));
   const log = useLog({ visible: area === "log" });
   const packages = usePackages({ visible: area === "packages" || area === "connections" });
-  const connections = useConnections(packages, area === "connections");
+  // The package list says how often each package is used (#316), so it needs the connections too.
+  const connections = useConnections(packages, area === "connections" || area === "packages");
   const tools = useTools({ language: texts.language, visible: area === "tools" });
   const usersClient = useMemo(() => usersApi(), []);
   const users = useUsers(usersClient);
@@ -237,6 +238,7 @@ export function App({
               texts={texts}
               {...cur}
               hrefOf={(p) => href("packages", p)}
+              connections={connections.answer}
             />
           ),
           page: (

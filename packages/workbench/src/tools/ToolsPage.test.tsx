@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts } from "../texts/texts.js";
 import { DEMO_OPENAPI } from "./demo.js";
@@ -80,6 +80,15 @@ describe("tools", () => {
       });
     });
     expect(screen.getByText("1 of 4 tools")).toBeTruthy();
+    await act(async () => {
+      fireEvent.change(screen.getByPlaceholderText("Search tools"), { target: { value: "" } });
+    });
+    // Chips as on Connections (#317): one level, then all again.
+    const chips = screen.getByRole("group", { name: "Show only" });
+    fireEvent.click(within(chips).getByRole("button", { name: "Read" }));
+    expect(screen.queryByText("4 of 4 tools")).toBeNull();
+    fireEvent.click(within(chips).getByRole("button", { name: "All" }));
+    expect(screen.getByText("4 of 4 tools")).toBeTruthy();
     // "View as" offers everyone but oneself and asks the server for that person's description.
     const select = (await screen.findByLabelText("View as")) as HTMLSelectElement;
     expect([...select.options].map((o) => o.text)).toEqual([

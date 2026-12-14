@@ -412,12 +412,26 @@ export interface PackageListProps {
   readonly texts: Texts;
   readonly current?: string;
   readonly hrefOf: (id: string) => string;
+  /**
+   * The connections (ADR 0004), from `useConnections`: with them an installed package that connects to something
+   * says how often it is used ("used 3×") or, in yellow, that it is unused (#316).
+   */
+  readonly connections?: InstancesAnswer | null;
+}
+
+/** How many connections of each package are set up: their required settings are there. */
+export function usesOf(answer: InstancesAnswer | null | undefined): ReadonlyMap<string, number> {
+  const uses = new Map<string, number>();
+  for (const p of answer?.packages ?? [])
+    uses.set(p.id, p.instances.filter((i) => i.state?.reason !== "missing").length);
+  return uses;
 }
 
 type Shown = "installed" | "updates" | "available";
 
-export function PackageList({ view, texts, current, hrefOf }: PackageListProps) {
+export function PackageList({ view, texts, current, hrefOf, connections }: PackageListProps) {
   const t = texts.t;
+  const uses = useMemo(() => usesOf(connections), [connections]);
   const ids = useId();
   const [shown, setShown] = useState<Shown>("installed");
   const [query, setQuery] = useState("");
@@ -605,7 +619,15 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
               href={hrefOf(row.id)}
               current={row.id === current}
               title={row.name}
-              tag={rowTag(row, texts)}
+              tag={
+                row.installed && uses.has(row.id) ? (
+                  <>
+                    {rowTag(row, texts)} <UseTag count={uses.get(row.id) ?? 0} texts={texts} />
+                  </>
+                ) : (
+                  rowTag(row, texts)
+                )
+              }
               sub={rowSub(row, texts)}
             />
           ))}
@@ -638,6 +660,19 @@ export function PackageList({ view, texts, current, hrefOf }: PackageListProps) 
         </a>
       </nav>
     </div>
+  );
+}
+
+/** "used 3×", "used once" or, in yellow, "unused" (#316). */
+function UseTag({ count, texts }: { count: number; texts: Texts }) {
+  return (
+    <Tag tone={count ? "muted" : "warn"} small>
+      {count === 0
+        ? texts.t("workbench.packages.unused")
+        : count === 1
+          ? texts.t("workbench.packages.used-once")
+          : texts.t("workbench.packages.used", { count })}
+    </Tag>
   );
 }
 
@@ -1808,6 +1843,27 @@ function CertificateCheck({
 }
 
 /** Settings tab (#176): a form from the package's manifest; the draft stays while switching to Test. */
+/**
+ * The address a setting's `link` leads to (where to get a token or key): `{<setting>}` takes the value of that
+ * setting from the form, without a trailing slash. Only web addresses; none while the address is still empty.
+ */
+export function settingLink(
+  link: string | undefined,
+  values: Readonly<Record<string, SettingValue | undefined>>,
+): string | null {
+  if (!link) return null;
+  const filled = link.replace(/^\{([a-z][a-z0-9_]{0,59})\}/u, (_, key: string) => {
+    const v = values[key];
+    return typeof v === "string" ? v.trim().replace(/\/+$/u, "") : "";
+  });
+  try {
+    const url = new URL(filled);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export function PackageSettingsTab({
   view,
   texts,
@@ -1931,6 +1987,7 @@ export function PackageSettingsTab({
         {data.fields.map((f) => {
           const fid = `${ids}-${f.key}`;
           const help = de && f.helpDe ? f.helpDe : f.help;
+          const link = settingLink(f.link, form);
           const error = fieldErrors[f.key];
           const described = [help ? `${fid}-help` : "", error ? `${fid}-error` : ""]
             .filter(Boolean)
@@ -2066,9 +2123,15 @@ export function PackageSettingsTab({
                 </label>
               )}
               {input}
-              {help && (
+              {(help || link) && (
                 <small id={`${fid}-help`} className="ba-pk__quiet">
                   {help}
+                  {help && link && " "}
+                  {link && (
+                    <a href={link} target="_blank" rel="noopener noreferrer">
+                      {t("workbench.packages.settings.link")} ↗
+                    </a>
+                  )}
                 </small>
               )}
               {error && (

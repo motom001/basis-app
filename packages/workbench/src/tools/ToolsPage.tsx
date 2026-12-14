@@ -36,6 +36,8 @@ import {
  * their eyes; the log names the admin and the view. Changes run only as oneself.
  */
 const TONE = { read: "good", confirm: "warn", write: "bad" } as const;
+type Level = keyof typeof TONE;
+const LEVELS: readonly Level[] = ["read", "confirm", "write"];
 
 function LevelTag({ op, texts }: { readonly op: ToolOperation; readonly texts: Texts }) {
   const level = levelOf(op);
@@ -63,18 +65,33 @@ export function ToolList({
   const t = texts.t;
   const id = useId();
   const [query, setQuery] = useState("");
+  // Chips as on Connections (#317): one package, and one level.
+  const [onlySystem, setOnlySystem] = useState<string | null>(null);
+  const [onlyLevel, setOnlyLevel] = useState<Level | null>(null);
   const words = query.trim().toLowerCase();
   const all = view.operations;
   const shown = useMemo(
     () =>
       (all ?? []).filter(
         (op) =>
-          !words ||
-          [op.id, op.title, op.description, op.systemTitle, op.instance?.name ?? ""].some((x) =>
-            x.toLowerCase().includes(words),
-          ),
+          (!onlySystem || op.system === onlySystem) &&
+          (!onlyLevel || levelOf(op) === onlyLevel) &&
+          (!words ||
+            [op.id, op.title, op.description, op.systemTitle, op.instance?.name ?? ""].some((x) =>
+              x.toLowerCase().includes(words),
+            )),
       ),
-    [all, words],
+    [all, words, onlySystem, onlyLevel],
+  );
+  const allSystems = useMemo(() => {
+    const out = new Map<string, { title: string; count: number }>();
+    for (const op of all ?? [])
+      out.set(op.system, { title: op.systemTitle, count: (out.get(op.system)?.count ?? 0) + 1 });
+    return [...out.entries()];
+  }, [all]);
+  const levels = useMemo(
+    () => LEVELS.filter((l) => (all ?? []).some((op) => levelOf(op) === l)),
+    [all],
   );
   const systems = useMemo(() => {
     const out = new Map<string, ToolOperation[]>();
@@ -98,6 +115,61 @@ export function ToolList({
           </a>
         }
       />
+
+      {view.failed && <Notice tone="bad">{t("workbench.tools.failed")}</Notice>}
+      {!all && !view.failed && <p className="ba-tools__quiet">{t("workbench.tools.loading")}</p>}
+      {all && all.length === 0 && (
+        <p className="ba-tools__quiet">
+          {view.as ? t("workbench.tools.none-as") : t("workbench.tools.none")}
+        </p>
+      )}
+      {all && all.length > 0 && (
+        <div className="ba-tools-find">
+          <SearchField label={t("workbench.tools.search")} value={query} onChange={setQuery} />
+          {(allSystems.length > 1 || levels.length > 1) && (
+            <div className="ba-pk-chips" role="group" aria-label={t("workbench.tools.filter")}>
+              <button
+                type="button"
+                className="ba-pk-chip"
+                aria-pressed={onlySystem === null && onlyLevel === null}
+                onClick={() => {
+                  setOnlySystem(null);
+                  setOnlyLevel(null);
+                }}
+              >
+                {t("workbench.tools.filter.all")}
+              </button>
+              {levels.length > 1 &&
+                levels.map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    className="ba-pk-chip"
+                    aria-pressed={onlyLevel === l}
+                    onClick={() => setOnlyLevel(onlyLevel === l ? null : l)}
+                  >
+                    {t(`workbench.tools.level.${l}`)}
+                  </button>
+                ))}
+              {allSystems.length > 1 &&
+                allSystems.map(([system, { title, count }]) => (
+                  <button
+                    key={system}
+                    type="button"
+                    className="ba-pk-chip"
+                    aria-pressed={onlySystem === system}
+                    onClick={() => setOnlySystem(onlySystem === system ? null : system)}
+                  >
+                    {title} <span className="ba-pk-tabs__count">{count}</span>
+                  </button>
+                ))}
+            </div>
+          )}
+          <p className="ba-tools__quiet">
+            {t("workbench.tools.count", { shown: shown.length, count: all.length })}
+          </p>
+        </div>
+      )}
       {(others.length > 0 || assistants.length > 0) && (
         <label className="ba-tools-as" htmlFor={`${id}-as`}>
           <span>{t("workbench.tools.as")}</span>
@@ -127,21 +199,6 @@ export function ToolList({
             )}
           </select>
         </label>
-      )}
-      {view.failed && <Notice tone="bad">{t("workbench.tools.failed")}</Notice>}
-      {!all && !view.failed && <p className="ba-tools__quiet">{t("workbench.tools.loading")}</p>}
-      {all && all.length === 0 && (
-        <p className="ba-tools__quiet">
-          {view.as ? t("workbench.tools.none-as") : t("workbench.tools.none")}
-        </p>
-      )}
-      {all && all.length > 0 && (
-        <div className="ba-tools-find">
-          <SearchField label={t("workbench.tools.search")} value={query} onChange={setQuery} />
-          <p className="ba-tools__quiet">
-            {t("workbench.tools.count", { shown: shown.length, count: all.length })}
-          </p>
-        </div>
       )}
       {all && all.length > 0 && shown.length === 0 && (
         <p className="ba-tools__quiet">{t("workbench.tools.none-found")}</p>

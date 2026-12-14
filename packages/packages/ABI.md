@@ -169,7 +169,7 @@ code:
       }
 ```
 
-Types: `text`, `multiline`, `number`, `yesno`, `date`, `choice`, `multichoice`, `secret`, `address`. Rules: `required`, `default` (not for secrets), `options`, `min`/`max`/`step`, `minLength`/`maxLength`, `pattern` with `message`, `example`, and `de.name`, `de.help`, `de.message`. At most 40 fields. A setting named in `code.addresses` must be of type `address`; its value counts as confirmed by the admin, so `net` may reach it, also in the home network. A secret is never shown again and never written to a log or the history.
+Types: `text`, `multiline`, `number`, `yesno`, `date`, `choice`, `multichoice`, `secret`, `address`. Rules: `required`, `default` (not for secrets), `options`, `min`/`max`/`step`, `minLength`/`maxLength`, `pattern` with `message`, `example`, `link` (where to get the value: a web address, or one that starts with an address setting such as `{address}/account/interfaces`; shown under the help), and `de.name`, `de.help`, `de.message`. At most 40 fields. A setting named in `code.addresses` must be of type `address`; its value counts as confirmed by the admin, so `net` may reach it, also in the home network. A secret is never shown again and never written to a log or the history.
 
 A package **without code** may bring settings too, as a top-level `settings` list with the same fields (#223): its contents are read by the app (for example CustosHome's pass-through to another MCP server, which needs an address and a token), and the app gets the values, secrets opened, through `PackageManager.settingValues(id)`; `onSettings(listener)` tells it when they were saved. A package with code keeps its settings under `code.settings`; both at once is refused.
 

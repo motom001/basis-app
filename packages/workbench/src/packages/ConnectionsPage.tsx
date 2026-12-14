@@ -14,7 +14,7 @@
  * in, and after "Add connection" the values stand in the settings form as an unsaved draft, so the admin checks
  * the address before it is saved and confirmed.
  */
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Button,
   ButtonRow,
@@ -320,6 +320,13 @@ function NewConnection({
     if (preset?.values && one.id === preset.package) waiting.set(entry, preset.values);
     go(hrefOf(entry));
   };
+  // From a finding (#312): the package's only connection opens right away, without a click on "Open connection".
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !preset || !one?.instances[0] || one.id !== preset.package) return;
+    opened.current = true;
+    openOne();
+  });
   const [name, setName] = useState(preset?.name ?? "");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -445,6 +452,8 @@ function Connection({
   });
   const [name, setName] = useState(instance.name);
   const [asking, setAsking] = useState(false);
+  // Counts emptied settings, so the form loads them anew.
+  const [cleared, setCleared] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [item, setItem] = useState<PackageItemAnswer | null>(null);
@@ -471,7 +480,7 @@ function Connection({
     .slice(-20)
     .reverse();
   const many = allowsMany(pkg);
-  const single = pkg.instances.length === 1;
+  const keep = !many || pkg.instances.length === 1;
   return (
     <div className="ba-pk-page">
       <PageHead title={instance.name} texts={texts} narrow={narrow}>
@@ -538,6 +547,7 @@ function Connection({
       </section>
 
       <PackageSettingsTab
+        key={cleared}
         view={view}
         texts={texts}
         id={pkg.id}
@@ -576,19 +586,32 @@ function Connection({
 
       <section className="ba-pk-card" aria-labelledby={`${ids}-remove`}>
         <SectionTitle id={`${ids}-remove`}>{t("workbench.connections.remove")}</SectionTitle>
-        {!many ? (
-          <p className="ba-pk__quiet">{t("workbench.connections.remove.one")}</p>
-        ) : single ? (
-          <p className="ba-pk__quiet">{t("workbench.connections.remove.last")}</p>
-        ) : asking ? (
+        {/* The only connection of a package, or the last of several, is emptied instead of removed (#315). */}
+        {keep && <p className="ba-pk__quiet">{t("workbench.connections.remove.keep")}</p>}
+        {asking ? (
           <Notice tone="warn">
-            {t("workbench.connections.remove.ask", { name: instance.name })}{" "}
+            {t(keep ? "workbench.connections.remove.clear" : "workbench.connections.remove.ask", {
+              name: instance.name,
+            })}{" "}
             <Button
               small
               kind="danger"
               busy={busy === "remove"}
               onClick={() =>
                 void step("remove", async () => {
+                  if (keep) {
+                    await call(
+                      many ? `${base}/settings` : `/item/${encodeURIComponent(pkg.id)}/settings`,
+                      {
+                        method: "DELETE",
+                      },
+                    );
+                    setDraft(null);
+                    setAsking(false);
+                    setCleared((n) => n + 1);
+                    await connections.reload();
+                    return;
+                  }
                   await call(base, { method: "DELETE" });
                   await connections.reload();
                   go(hrefOf());

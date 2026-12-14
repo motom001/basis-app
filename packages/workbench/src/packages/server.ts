@@ -11,7 +11,8 @@
  * - `GET  /packages/history`: installed, updated, removed, by whom (#55).
  * - `GET  /packages/item/<id>`: one package with its history, its code state and its stored data.
  * - `GET  /packages/item/<id>/usage?days=7`: how much its code ran (#177): 1, 7 or 30 days.
- * - `GET|PUT /packages/item/<id>/settings`: its settings (#176), `{values}` to save; secrets only as "set".
+ * - `GET|PUT|DELETE /packages/item/<id>/settings`: its settings (#176), `{values}` to save; secrets only as "set";
+ *   DELETE forgets them with their secrets (#315), the way to remove the only connection of a package.
  * - `GET|PUT|DELETE /packages/item/<id>/settings/certificate/<key>`: the certificate of a saved HTTPS service
  *   address (#193), `{fingerprint}` to trust exactly that one, DELETE to trust none again.
  * - `GET /packages/certificates`: the trusted certificates (#277) and where they count; `DELETE
@@ -29,7 +30,7 @@
  * - `GET  /packages/instances`: the packages that connect to something (several instances or settings), with their
  *   instances and `many` (ADR 0004).
  * - `POST /packages/item/<id>/instances` `{ name }`: adds one; `PATCH|DELETE /packages/item/<id>/instances/<i>`
- *   `{ name }` renames or removes it; `GET|PUT /packages/item/<id>/instances/<i>/settings` and its
+ *   `{ name }` renames or removes it; `GET|PUT|DELETE /packages/item/<id>/instances/<i>/settings` and its
  *   `/certificate/<key>` work as those of the package.
  *
  * The bundle file of #57 comes through the same upload as a single package: the manager tells
@@ -71,6 +72,7 @@ export interface PackagesServerOptions {
         PackageManager,
         | "settings"
         | "saveSettings"
+        | "clearSettings"
         | "speaking"
         | "certificate"
         | "pinCertificate"
@@ -496,7 +498,9 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
         return json(await m.pinCertificate(id, key, b.fingerprint, await by(), instance));
       }
       if (method === "GET") return json(await m.settings(id, instance));
-      if (method !== "PUT") return notAllowed("GET, PUT");
+      if (method === "DELETE" && m.clearSettings)
+        return json(await m.clearSettings(id, await by(), instance));
+      if (method !== "PUT") return notAllowed("GET, PUT, DELETE");
       const b = await body(request);
       const values =
         b?.values && typeof b.values === "object" && !Array.isArray(b.values)
@@ -542,7 +546,9 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (tail === "/settings") {
         if (!manager.settings || !manager.saveSettings) return problem("no-settings", 404);
         if (method === "GET") return json(await manager.settings(id));
-        if (method !== "PUT") return notAllowed("GET, PUT");
+        if (method === "DELETE" && manager.clearSettings)
+          return json(await manager.clearSettings(id, await by()));
+        if (method !== "PUT") return notAllowed("GET, PUT, DELETE");
         const b = await body(request);
         const values =
           b?.values && typeof b.values === "object" && !Array.isArray(b.values)

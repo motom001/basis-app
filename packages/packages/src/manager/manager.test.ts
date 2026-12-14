@@ -300,7 +300,12 @@ describe("settings (#176)", () => {
     // An empty secret keeps the stored one.
     await s.manager.saveSettings("weather", { city: "Musterstadt", days: 4, api_key: "" }, admin);
     expect((await s.manager.settingValues("weather")).api_key).toBe("demo-key-123");
-    expect((await s.manager.history("weather"))[0]).toMatchObject({ action: "settings" });
+    expect((await s.manager.history("weather"))[0]).toMatchObject({ action: "settings" }); // Removing the only connection forgets the settings and the sealed secret, the package stays (#315).
+    const cleared = await s.manager.clearSettings("weather", admin);
+    expect(cleared.saved).toBeNull();
+    expect(cleared.secretsSet).toEqual([]);
+    expect(await s.store.get(settingsKey("weather"))).toBeUndefined();
+    expect((await s.manager.installed()).some((p) => p.id === "weather")).toBe(true);
   });
 
   it("gives a package without code its settings too, and tells the app when they change (#223)", async () => {

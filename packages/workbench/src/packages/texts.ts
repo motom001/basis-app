@@ -44,10 +44,10 @@ export const packagesEn = {
   "workbench.connections.rights":
     "Which connected app may read it: the group {path} in the rights matrix and the read rules.",
   "workbench.connections.remove": "Remove connection",
-  "workbench.connections.remove.last":
-    "The last connection of a package stays; remove the package instead.",
-  "workbench.connections.remove.one":
-    "This package has exactly one connection; remove the package instead.",
+  "workbench.connections.remove.keep":
+    "The package stays installed and keeps an empty connection that you can set up again later. To remove the package itself, open it under Packages.",
+  "workbench.connections.remove.clear":
+    "Remove “{name}”? Its address, settings and sealed secrets are deleted. Rules that name it stay.",
   "workbench.connections.remove.ask":
     "Remove “{name}”? Its settings and sealed secrets are deleted. Rules that name it stay.",
   "workbench.connections.cancel": "Cancel",
@@ -183,6 +183,10 @@ export const packagesEn = {
     "This package has no tool to test the connection with.",
   "workbench.packages.settings.none-chosen": "– none –",
   "workbench.packages.settings.secret-set": "stored – leave empty to keep",
+  "workbench.packages.settings.link": "Where to get it",
+  "workbench.packages.unused": "unused",
+  "workbench.packages.used-once": "used once",
+  "workbench.packages.used": "used {count}×",
   "workbench.packages.settings.save": "Save settings",
   "workbench.packages.settings.discard": "Discard changes",
   "workbench.packages.settings.unsaved": "Unsaved changes. The tab Try out already uses them.",
@@ -451,10 +455,10 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.rights":
     "Welcher zugelassene KI-Assistent sie lesen darf: die Gruppe {path} in der Berechtigungsmatrix und den Leseregeln.",
   "workbench.connections.remove": "Verbindung entfernen",
-  "workbench.connections.remove.last":
-    "Die letzte Verbindung eines Pakets bleibt; entferne stattdessen das Paket.",
-  "workbench.connections.remove.one":
-    "Dieses Paket hat genau eine Verbindung; entferne stattdessen das Paket.",
+  "workbench.connections.remove.keep":
+    "Das Paket bleibt installiert und behält eine leere Verbindung, die du später wieder einrichten kannst. Das Paket selbst entfernst du unter Pakete.",
+  "workbench.connections.remove.clear":
+    "„{name}“ entfernen? Adresse, Einstellungen und versiegelte Geheimnisse werden gelöscht. Regeln, die sie nennen, bleiben.",
   "workbench.connections.remove.ask":
     "„{name}“ entfernen? Einstellungen und versiegelte Geheimnisse werden gelöscht. Regeln, die sie nennen, bleiben.",
   "workbench.connections.cancel": "Abbrechen",
@@ -595,6 +599,10 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
     "Dieses Paket hat kein Werkzeug, mit dem sich die Verbindung testen lässt.",
   "workbench.packages.settings.none-chosen": "– keine –",
   "workbench.packages.settings.secret-set": "gespeichert – leer lassen, um es zu behalten",
+  "workbench.packages.settings.link": "Hier findest du es",
+  "workbench.packages.unused": "unbenutzt",
+  "workbench.packages.used-once": "1× benutzt",
+  "workbench.packages.used": "{count}× benutzt",
   "workbench.packages.settings.save": "Einstellungen speichern",
   "workbench.packages.settings.discard": "Änderungen verwerfen",
   "workbench.packages.settings.unsaved":
