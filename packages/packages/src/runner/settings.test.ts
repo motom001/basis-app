@@ -7,6 +7,20 @@ const read = (raw: unknown) => {
 };
 
 describe("package settings (#176)", () => {
+  it("reads a link to where the value comes from, a web address or one from an address setting (#313)", () => {
+    const r = read([
+      { key: "address", type: "address", link: "https://example.org/help" },
+      { key: "token", type: "secret", link: "{address}/account/interfaces" },
+      { key: "bad", type: "secret", link: "javascript:alert(1)" },
+      { key: "worse", type: "secret", link: "see {address}" },
+    ]);
+    expect(r.fields.map((f) => f.link)).toEqual([
+      "https://example.org/help",
+      "{address}/account/interfaces",
+    ]);
+    expect(r.keys).toEqual(["settings.link", "settings.link"]);
+  });
+
   it("reads fields with German names, options and rules", () => {
     const r = read([
       { key: "city", name: "City", type: "text", required: true, de: { name: "Stadt" } },

@@ -594,6 +594,33 @@ export class PackageManager {
     return this.settings(id, instance);
   }
 
+  /**
+   * Forgets the saved settings of a package or instance with its sealed secrets and pins (#315): the way to remove
+   * a package's only connection, or the last of several, without removing the package. A line in the history.
+   */
+  async clearSettings(
+    id: string,
+    by: Actor,
+    instance: string = DEFAULT_INSTANCE,
+  ): Promise<PackageSettings> {
+    const { p } = await this.settingsOf(id, instance);
+    await this.o.store.set(settingsKey(id, instance), undefined);
+    await this.note({
+      at: this.iso(),
+      id,
+      name: p.name,
+      action: "settings",
+      ...(instance === DEFAULT_INSTANCE ? {} : { instance }),
+      from: null,
+      to: null,
+      by: who(by),
+    });
+    await this.loadRunner();
+    for (const listener of this.settingsListeners) listener(id);
+    this.o.logger.info("Package settings cleared", { package: id, instance, by: who(by) });
+    return this.settings(id, instance);
+  }
+
   /** The saved HTTPS address of an address setting, or a 404/422. */
   private async httpsAddress(id: string, key: string, instance: string) {
     const { p, fields, stored } = await this.settingsOf(id, instance);

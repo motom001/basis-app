@@ -19,8 +19,15 @@
   overflow-wrap: anywhere;
 }
 
+/* Search, then the chips (as on Connections, #317), then the count; "View as" follows below. */
 .ba-tools-find {
+  display: grid;
+  gap: 8px;
   margin: 8px 0 12px;
+}
+
+.ba-tools-find > p {
+  margin: 0;
 }
 
 .ba-tools-as {

@@ -11,13 +11,14 @@ export const readRulesEn = {
   "workbench.read-rules.empty": "No package has tools yet.",
   "workbench.read-rules.overview": "Overview",
   "workbench.read-rules.overview.lead":
-    "A click on +R or −R shows in the test run why. A click on a package opens it.",
+    "A click on +R or −R turns it around with a rule and shows in the test run why. A click on a package opens it.",
   "workbench.read-rules.overview.where": "Package, group, tool",
   "workbench.read-rules.overview.granted": "read right granted",
   "workbench.read-rules.overview.denied": "read right taken away",
   "workbench.read-rules.overview.open-all": "Open all",
   "workbench.read-rules.overview.fold-all": "Fold all",
-  "workbench.read-rules.overview.why": "Why? Show in the test run",
+  "workbench.read-rules.overview.flip": "Click to turn it around; the test run shows why",
+  "workbench.read-rules.quick": "{tool} for {app}",
   "workbench.read-rules.overview.package": "Open the package",
   "workbench.read-rules.overview.ungated":
     "No rules for this package: every app may read; the levels decide",
@@ -107,13 +108,14 @@ export const readRulesDe: Record<keyof typeof readRulesEn, string> = {
   "workbench.read-rules.empty": "Noch kein Paket hat Werkzeuge.",
   "workbench.read-rules.overview": "Übersicht",
   "workbench.read-rules.overview.lead":
-    "Ein Klick auf +R oder −R zeigt im Testlauf, warum. Ein Klick auf ein Paket öffnet es.",
+    "Ein Klick auf +R oder −R dreht es mit einer Regel um und zeigt im Testlauf, warum. Ein Klick auf ein Paket öffnet es.",
   "workbench.read-rules.overview.where": "Paket, Gruppe, Werkzeug",
   "workbench.read-rules.overview.granted": "Leserecht erteilt",
   "workbench.read-rules.overview.denied": "Leserecht entzogen",
   "workbench.read-rules.overview.open-all": "Alle aufklappen",
   "workbench.read-rules.overview.fold-all": "Alle zuklappen",
-  "workbench.read-rules.overview.why": "Warum? Im Testlauf zeigen",
+  "workbench.read-rules.overview.flip": "Klicken dreht es um; der Testlauf zeigt, warum",
+  "workbench.read-rules.quick": "{tool} für {app}",
   "workbench.read-rules.overview.package": "Paket öffnen",
   "workbench.read-rules.overview.ungated":
     "Keine Regeln für dieses Paket: Jeder KI-Assistent darf lesen; die Berechtigungsstufen entscheiden",

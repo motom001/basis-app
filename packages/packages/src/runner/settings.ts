@@ -47,6 +47,11 @@ export interface SettingField {
   messageDe?: string;
   /** text and address: an example in the empty field, never a stored value. */
   example?: string;
+  /**
+   * Where to get the value, e.g. the page of a token: an `https://` or `http://` address, or one that starts with
+   * `{<setting>}`, the value of an address setting of the same form (`{address}/account/interfaces`).
+   */
+  link?: string;
 }
 
 /** A value of a setting as stored; secrets are sealed by the app before they are stored. */
@@ -59,6 +64,8 @@ export interface SettingProblem {
 
 export const SETTINGS_MAX = 40;
 export const SETTING_KEY = /^[a-z][a-z0-9_]{0,59}$/;
+/** A link of a setting: a web address, or one that starts with the value of an address setting. */
+export const SETTING_LINK = /^(?:https?:\/\/[^\s{}]+|\{[a-z][a-z0-9_]{0,59}\}[^\s{}]*)$/u;
 const TEXT_MAX = 1000;
 const MULTILINE_MAX = 10_000;
 const SECRET_MAX = 4000;
@@ -157,6 +164,14 @@ export function readSettings(raw: unknown, problems: SettingProblem[]): SettingF
     }
     if ((type === "text" || type === "address") && str(f.example, 200))
       field.example = str(f.example, 200);
+    if (f.link !== undefined) {
+      const link = str(f.link, 300);
+      if (!SETTING_LINK.test(link)) {
+        problems.push({ key: "settings.link", values: { setting: key } });
+        continue;
+      }
+      field.link = link;
+    }
     if (f.default !== undefined) {
       if (type === "secret" || checkValue(field, f.default) !== null) {
         problems.push({ key: "settings.default", values: { setting: key } });

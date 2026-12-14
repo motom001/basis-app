@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
 import { demoPackagesFetcher } from "./demo.js";
@@ -86,7 +86,9 @@ describe("connections", () => {
     expect(calls).toContain("GET /api/workbench/packages/item/wallbox/instances/garage/settings");
     expect(
       screen.getByText("Short name @garage: in rules and the log; it never changes."),
-    ).toBeTruthy();
+    ).toBeTruthy(); // Where to get the password: the link of the setting, filled with the address (#313).
+    const link = screen.getByRole("link", { name: /Where to get it/u });
+    expect(link.getAttribute("href")).toBe("https://garage.home.example/settings/access");
   });
 
   it("adds a connection with a package and a name", async () => {
@@ -170,7 +172,19 @@ describe("connections", () => {
     expect(calls).toContain("GET /api/workbench/packages/item/weather/settings");
     expect(calls.some((c) => c.includes("/item/weather/instances"))).toBe(false);
     expect(screen.queryByText(/Kürzel @default/u)).toBeNull();
-    expect(screen.getByText(/genau eine Verbindung/u)).toBeTruthy();
+    // The only connection is emptied, not removed: the package stays (#315).
+    expect(screen.getByText(/Das Paket bleibt installiert/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Verbindung entfernen" }));
+    expect(screen.getByText(/Adresse, Einstellungen und versiegelte Geheimnisse/u)).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByText(/„Wettervorhersage“ entfernen\?/u)).getByRole("button", {
+        name: "Verbindung entfernen",
+      }),
+    );
+    await waitFor(() =>
+      expect(calls).toContain("DELETE /api/workbench/packages/item/weather/settings"),
+    );
+    expect(screen.getByRole("heading", { name: "Wettervorhersage", level: 1 })).toBeTruthy();
   });
 
   it("tests a connection with its saved settings and names the error when it does not work", async () => {
@@ -277,7 +291,7 @@ describe("connections", () => {
     expect(screen.getByText("Keine Verbindung passt zur Suche.")).toBeTruthy();
   });
 
-  it("says that a package allows only one connection and opens that one", async () => {
+  it("opens a package's only connection right away when a finding asks for it", async () => {
     render(
       <Area
         texts={createTexts("de")}
@@ -286,10 +300,9 @@ describe("connections", () => {
         preset={{ package: "weather", name: "Wetter" }}
       />,
     );
-    expect(await screen.findByText(/„Wettervorhersage“ erlaubt nur eine Verbindung/u)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Verbindung anlegen" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Verbindung öffnen" }));
+    // No click on "Open connection" (#312).
     expect(await screen.findByRole("heading", { name: "Wettervorhersage", level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Verbindung anlegen" })).toBeNull();
   });
 
   it("loads once with the browser's fetch, and does not load again after every render", async () => {

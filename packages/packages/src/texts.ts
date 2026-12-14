@@ -89,6 +89,8 @@ export const TEXTS_EN: Record<string, string> = {
   "settings.step": "code.settings/{setting}: step must be above 0.",
   "settings.pattern":
     "code.settings/{setting}: pattern is not a valid expression (at most 300 characters).",
+  "settings.link":
+    "code.settings/{setting}: link is a web address, or starts with the key of an address setting in curly brackets.",
   "settings.default":
     "code.settings/{setting}: the default does not fit the field (a secret has none).",
   "settings.addressMissing": "code.addresses: {setting} must be a setting of type address.",
@@ -319,6 +321,8 @@ export const TEXTS_DE: Record<string, string> = {
   "settings.step": "code.settings/{setting}: step muss größer als 0 sein.",
   "settings.pattern":
     "code.settings/{setting}: pattern ist kein gültiger Ausdruck (höchstens 300 Zeichen).",
+  "settings.link":
+    "code.settings/{setting}: link ist eine Webadresse oder beginnt mit dem Schlüssel einer Adress-Einstellung in geschweiften Klammern.",
   "settings.default":
     "code.settings/{setting}: Der Standardwert passt nicht zum Feld (ein Geheimnis hat keinen).",
   "settings.addressMissing":
