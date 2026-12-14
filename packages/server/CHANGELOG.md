@@ -1,0 +1,66 @@
+# Changelog
+
+## 1.0.0 (2026-12-14)
+
+
+### Features
+
+* **backup:** upload a downloaded backup back into the folder ([#214](https://github.com/motom001/basis-app/issues/214)) ([fbec090](https://github.com/motom001/basis-app/commit/fbec0909a46f5fad598d078b3d4f60d3d07392ae)), closes [#204](https://github.com/motom001/basis-app/issues/204)
+* choose what the call log keeps ([#339](https://github.com/motom001/basis-app/issues/339)) ([951417d](https://github.com/motom001/basis-app/commit/951417d38b2ee6a5e4feb25af5183fcd87c20353)), closes [#338](https://github.com/motom001/basis-app/issues/338)
+* copy backups off site, with the off-site section and the emergency-sheet key on the backup page ([#215](https://github.com/motom001/basis-app/issues/215)) ([23ab930](https://github.com/motom001/basis-app/commit/23ab93010f1723cd6cdb1e717554d9aa10c10673))
+* downloading a backup needs a fresh sign-in ([#220](https://github.com/motom001/basis-app/issues/220)) ([422de66](https://github.com/motom001/basis-app/commit/422de6632cf3e3797af8cd154f348784a0c4b871))
+* read rules per system for connected apps ([#234](https://github.com/motom001/basis-app/issues/234)) ([d43c82e](https://github.com/motom001/basis-app/commit/d43c82e360948d3217723404751572dffb8463a1))
+* REST API with OpenAPI from the tools, and the Workbench area Tools ([#308](https://github.com/motom001/basis-app/issues/308)) ([3b5e290](https://github.com/motom001/basis-app/commit/3b5e2908d40212402125dbf65cace7b361e03a04))
+* **rights:** API keys are apps of the read rules ([#329](https://github.com/motom001/basis-app/issues/329)) ([2ad7fe3](https://github.com/motom001/basis-app/commit/2ad7fe31c9fd9dbb2abc4ec591e61e2d2f426925))
+* **server:** a tool may ask whether its caller may use another tool ([#337](https://github.com/motom001/basis-app/issues/337)) ([3b189fa](https://github.com/motom001/basis-app/commit/3b189fada85a7e369271c034b392a8713ff4005b))
+* **server:** accept new AI assistants only while pairing is open ([#304](https://github.com/motom001/basis-app/issues/304)) ([c230a01](https://github.com/motom001/basis-app/commit/c230a01525c47b495a4e26a9811334c08d1b8a47)), closes [#299](https://github.com/motom001/basis-app/issues/299)
+* **server:** account and log routes with log retention ([#158](https://github.com/motom001/basis-app/issues/158)) ([22218cd](https://github.com/motom001/basis-app/commit/22218cd0cafaf5f058199f731a57f80ab592ceda))
+* **server:** account pages, second factor setup, admin accounts and brand colours ([#161](https://github.com/motom001/basis-app/issues/161)) ([e7b5c38](https://github.com/motom001/basis-app/commit/e7b5c3869e4fb45aac44bba6cb595cb9543a4a54))
+* **server:** account status, admin rights per area, absence and per-device sign-out ([#179](https://github.com/motom001/basis-app/issues/179)) ([1df1893](https://github.com/motom001/basis-app/commit/1df189385803028d94db143f7053fc173ada4161))
+* **server:** admin mode, admin rights only when switched on ([#141](https://github.com/motom001/basis-app/issues/141)) ([3edd1cd](https://github.com/motom001/basis-app/commit/3edd1cdeaac2987ef75cb725ddb3343e276a85d3))
+* **server:** an app's mark on the server's pages ([#272](https://github.com/motom001/basis-app/issues/272)) ([e8abcff](https://github.com/motom001/basis-app/commit/e8abcff62129222785136f56f9d2c29db0b678af))
+* **server:** API keys for programs ([#142](https://github.com/motom001/basis-app/issues/142)) ([5f807fd](https://github.com/motom001/basis-app/commit/5f807fd1dacb737b34b9f7afd09922a1c836f6cb))
+* **server:** fresh sign-in and password links for provider-only accounts ([#150](https://github.com/motom001/basis-app/issues/150)) ([2aa4bff](https://github.com/motom001/basis-app/commit/2aa4bfff957bcd3420fb827ee2efad2eb6ca16fd))
+* **server:** invitations and password links ([#140](https://github.com/motom001/basis-app/issues/140)) ([c0484fc](https://github.com/motom001/basis-app/commit/c0484fc0b0f4289c0108685f94d673ebfaf09bcb)), closes [#41](https://github.com/motom001/basis-app/issues/41)
+* **server:** keep the web interface local while MCP stays reachable ([#306](https://github.com/motom001/basis-app/issues/306)) ([0c08d84](https://github.com/motom001/basis-app/commit/0c08d84fe25b851ce4c4aee1b13434f542160479)), closes [#301](https://github.com/motom001/basis-app/issues/301)
+* **server:** log preview, result and app of write tools ([#295](https://github.com/motom001/basis-app/issues/295)) ([5cad382](https://github.com/motom001/basis-app/commit/5cad382f3c88857ad8c11a93f3c49a39363bca44)), closes [#293](https://github.com/motom001/basis-app/issues/293)
+* **server:** provider sign-in on the sign-in pages, and single sign-on tested end to end ([#149](https://github.com/motom001/basis-app/issues/149)) ([8c627cd](https://github.com/motom001/basis-app/commit/8c627cdac79a8eae597e4c13ecf013c518a5aab4))
+* **server:** read rules alone hide tools from apps, None of the matrix moves into them ([#303](https://github.com/motom001/basis-app/issues/303)) ([c677199](https://github.com/motom001/basis-app/commit/c6771991a60bf1fc9b17376aea39f5bbdd0d5375))
+* **server:** restore with the key from the emergency sheet ([#212](https://github.com/motom001/basis-app/issues/212)) ([b29f835](https://github.com/motom001/basis-app/commit/b29f8359b20c22edb089542c4dc532755942d688))
+* **server:** rights per connected app and per group of tools ([#205](https://github.com/motom001/basis-app/issues/205)) ([5f6eb7b](https://github.com/motom001/basis-app/commit/5f6eb7baee7b2c679a143fbab7f80d0c26efa214))
+* **server:** rights, read rules and log per package instance ([#237](https://github.com/motom001/basis-app/issues/237)) ([83c8f1d](https://github.com/motom001/basis-app/commit/83c8f1d8cd32f615a97748335365ec09f103c6d5))
+* **server:** serve MCP tools with rights, preview and audit log ([#196](https://github.com/motom001/basis-app/issues/196)) ([89ea41a](https://github.com/motom001/basis-app/commit/89ea41af2e2fd72cd3797668a97893b67916e802)), closes [#191](https://github.com/motom001/basis-app/issues/191)
+* **server:** serve MCP with the 2.x SDK ([#222](https://github.com/motom001/basis-app/issues/222)) ([e254068](https://github.com/motom001/basis-app/commit/e2540687de60f4fafcbea0e2efe56eb53ff3ab0f))
+* **server:** serve the server pages under a path prefix ([#203](https://github.com/motom001/basis-app/issues/203)) ([f702020](https://github.com/motom001/basis-app/commit/f7020200028ffd201f5806fa3fa1d06b726a218d)), closes [#160](https://github.com/motom001/basis-app/issues/160)
+* **server:** service accounts for packages and programs ([#145](https://github.com/motom001/basis-app/issues/145)) ([311eeb2](https://github.com/motom001/basis-app/commit/311eeb215e8820bbd6a1d955fee614094fa2c3a9))
+* **server:** setup code of the first start instead of a setup link ([#253](https://github.com/motom001/basis-app/issues/253)) ([7025df3](https://github.com/motom001/basis-app/commit/7025df342ce9cb0497612c036c7e9d0179f80b70)), closes [#251](https://github.com/motom001/basis-app/issues/251)
+* **server:** sign in once for several apps, one app as identity provider ([#146](https://github.com/motom001/basis-app/issues/146)) ([41e43e2](https://github.com/motom001/basis-app/commit/41e43e296c8e1aaa8bbd70de6309f21006d7ffc1))
+* **server:** sign in through an OpenID Connect provider ([#134](https://github.com/motom001/basis-app/issues/134)) ([79160f3](https://github.com/motom001/basis-app/commit/79160f33a5123b73e0fb2b6bd580dd4d09841c79))
+* **server:** sign in with a passkey ([#143](https://github.com/motom001/basis-app/issues/143)) ([e9ada55](https://github.com/motom001/basis-app/commit/e9ada55b4f4f875742739796f0c3c70d3abb2e12))
+* **server:** start containers as the owner of their data folder ([#240](https://github.com/motom001/basis-app/issues/240)) ([e0cfbeb](https://github.com/motom001/basis-app/commit/e0cfbeb6fabbc5fa01e4a2d5af373c0bddfa0eb5)), closes [#238](https://github.com/motom001/basis-app/issues/238)
+* **server:** tell connected AI assistants when the tool list changes ([#284](https://github.com/motom001/basis-app/issues/284)) ([e38a1b7](https://github.com/motom001/basis-app/commit/e38a1b76d1479b83fe38762f7011d958d9400a0a)), closes [#283](https://github.com/motom001/basis-app/issues/283)
+* sign-in page variants and the way back to it when signed out ([#187](https://github.com/motom001/basis-app/issues/187)) ([fae0200](https://github.com/motom001/basis-app/commit/fae0200d6803d03ea940659e7770759270cbaaca))
+* start page, connection bar and new-version hint from Ablago ([#156](https://github.com/motom001/basis-app/issues/156)) ([99f6758](https://github.com/motom001/basis-app/commit/99f675836d6c8c91a010efeb5dfb0845073a3017))
+* **workbench:** AI assistants area to connect and disconnect them ([#281](https://github.com/motom001/basis-app/issues/281)) ([9ad73bc](https://github.com/motom001/basis-app/commit/9ad73bcc6012033d6c80cdb677aab6255af9b2a7)), closes [#280](https://github.com/motom001/basis-app/issues/280)
+* **workbench:** Calls, every tool call like the network panel of a browser ([#335](https://github.com/motom001/basis-app/issues/335)) ([d00953b](https://github.com/motom001/basis-app/commit/d00953b8438614cfd0ba76e28e8dd60efc2265e7)), closes [#322](https://github.com/motom001/basis-app/issues/322)
+* **workbench:** counts in the navigation for things to do and something new ([#291](https://github.com/motom001/basis-app/issues/291)) ([780a8fd](https://github.com/motom001/basis-app/commit/780a8fdc6908ef6cdebf9f940e3aa94889500281))
+* **workbench:** rights matrix page ([#208](https://github.com/motom001/basis-app/issues/208)) ([b63036b](https://github.com/motom001/basis-app/commit/b63036b27c17dbd4938b8ca04465bbe40819be8d)), closes [#198](https://github.com/motom001/basis-app/issues/198)
+* **workbench:** switch the second-factor requirement in the Workbench ([#305](https://github.com/motom001/basis-app/issues/305)) ([5c39acd](https://github.com/motom001/basis-app/commit/5c39acd81bdddd24d4277e8fa078b0c23086235d)), closes [#300](https://github.com/motom001/basis-app/issues/300)
+
+
+### Bug Fixes
+
+* align the glossary with Ablago (KI-Assistent, Berechtigungsstufe, Ausprobieren) ([#276](https://github.com/motom001/basis-app/issues/276)) ([68420bb](https://github.com/motom001/basis-app/commit/68420bb5579d26ad906b93a68ddd3887c2165d6a))
+* German screens say Benutzerkonto and zugelassener Assistent ([#274](https://github.com/motom001/basis-app/issues/274)) ([1b8d999](https://github.com/motom001/basis-app/commit/1b8d99914b2941edf89804341c5ee86a2b08da3e))
+* German screens say Berechtigungen, Systemkonto and verbundener Assistent ([#265](https://github.com/motom001/basis-app/issues/265)) ([05a88ba](https://github.com/motom001/basis-app/commit/05a88ba6f4bc9f5d027e0fe45b6d193bf49bdb2e))
+* **server:** approve an AI assistant once and list it once ([#286](https://github.com/motom001/basis-app/issues/286)) ([17ca9a6](https://github.com/motom001/basis-app/commit/17ca9a6bd4b08a08c4b708ef85bf3ece1e6481f7)), closes [#285](https://github.com/motom001/basis-app/issues/285)
+* **server:** pages use the defined colour tokens; pageAssets serves their styles ([#244](https://github.com/motom001/basis-app/issues/244)) ([6ac76e2](https://github.com/motom001/basis-app/commit/6ac76e24bf947e22cb991c745999a3dc801e797a)), closes [#243](https://github.com/motom001/basis-app/issues/243)
+* **server:** remove a setting when it is set to undefined or null ([#248](https://github.com/motom001/basis-app/issues/248)) ([d46fd16](https://github.com/motom001/basis-app/commit/d46fd16c9b074b943a9f08da71570d2a7375a309)), closes [#247](https://github.com/motom001/basis-app/issues/247)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/rules bumped from ^0.0.0 to ^1.0.0
+    * @basis-app/ui bumped from ^0.6.0 to ^0.7.0
