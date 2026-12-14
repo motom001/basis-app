@@ -176,9 +176,11 @@ describe("connections", () => {
       <Area texts={createTexts("de")} entry="weather:default" fetcher={demoPackagesFetcher()} />,
     );
     const help = await screen.findByRole("button", { name: /Hilfe\?/u, expanded: false });
-    expect(screen.queryByText("Den Ort des Hauses wählen.")).toBeNull();
+    // A folded section keeps its body, hidden: the steps are there once the package has loaded.
+    const step = await screen.findByText("Den Ort des Hauses wählen.");
+    expect(step.closest("[hidden]")).not.toBeNull();
     fireEvent.click(help);
-    expect(await screen.findByText("Den Ort des Hauses wählen.")).toBeTruthy();
+    expect(screen.getByText("Den Ort des Hauses wählen.").closest("[hidden]")).toBeNull();
     // Only the steps of "Einrichten", not the whole README.
     expect(screen.queryByText(/heute und morgen/u)).toBeNull();
   });
