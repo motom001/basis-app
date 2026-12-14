@@ -76,6 +76,27 @@ const fail = (status: number, text: string): HostAnswer => ({
   body: new TextEncoder().encode(text),
 });
 
+/**
+ * The text of a failed fetch for the module: fetch says only "fetch failed" and keeps the reason in its cause
+ * (custoshome#83). The cause's message and code are added, so a package can tell a certificate it does not trust
+ * (`DEPTH_ZERO_SELF_SIGNED_CERT`), a refused connection (`ECONNREFUSED`) and a timeout apart.
+ */
+export function errorText(e: unknown): string {
+  const text = e instanceof Error ? e.message : String(e);
+  const cause = (e as { cause?: unknown } | null)?.cause as
+    { message?: unknown; code?: unknown; errors?: unknown } | undefined;
+  if (!cause || typeof cause !== "object") return text;
+  const first = Array.isArray(cause.errors)
+    ? (cause.errors[0] as typeof cause | undefined)
+    : undefined;
+  const message = String(cause.message || first?.message || "").trim();
+  const code = String(cause.code || first?.code || "").trim();
+  const reason = [message, code && !message.includes(code) ? `(${code})` : ""]
+    .filter(Boolean)
+    .join(" ");
+  return reason ? `${text}: ${reason}` : text;
+}
+
 /** Host of an address for the log, without path, query and credentials. */
 export function netHost(url: string): string {
   try {
@@ -614,7 +635,7 @@ export function packageNetwork(o: NetworkOptions) {
           `network refused: the certificate of ${netHost(url)} changed (now ${cause.seen}); an admin must confirm it`,
         );
       log.add({ method, url, status: null, sent, received: 0 });
-      return fail(-4, `network error: ${(e as Error).message}`);
+      return fail(-4, `network error: ${errorText(e)}`);
     }
     const entry = log.add({ method, url, status: r.status, sent, received: 0 });
     lastHeaders = r.headers;
@@ -634,7 +655,7 @@ export function packageNetwork(o: NetworkOptions) {
       return buf ? { status: r.status, body: buf } : fail(-3, "answer too large");
     } catch (e) {
       clearTimeout(clock);
-      return fail(-4, `network error: ${(e as Error).message}`);
+      return fail(-4, `network error: ${errorText(e)}`);
     }
   }
 
@@ -664,7 +685,7 @@ export function packageNetwork(o: NetworkOptions) {
     } catch (e) {
       s.end.abort();
       stream = null;
-      return fail(-4, `network error: ${(e as Error).message}`);
+      return fail(-4, `network error: ${errorText(e)}`);
     } finally {
       clearTimeout(clock);
     }

@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { normalFingerprint, packageNetwork, probeCertificate } from "./network.js";
+import { errorText, normalFingerprint, packageNetwork, probeCertificate } from "./network.js";
 
 /**
  * Pinned certificates of home services (#193). A made-up self-signed certificate is made for the test with
@@ -76,6 +76,8 @@ describe("pinned certificates", () => {
   it("refuses a self-signed certificate without a pin", async () => {
     const r = await call();
     expect(r.status).toBe(-4);
+    // The reason reaches the package (custoshome#83), not only "fetch failed".
+    expect(dec(r.body)).toMatch(/self-signed certificate.*DEPTH_ZERO_SELF_SIGNED_CERT/);
   });
 
   it("accepts exactly the pinned certificate, in any spelling of the fingerprint", async () => {
@@ -105,5 +107,33 @@ describe("pinned certificates", () => {
   it("probes only https and never-addresses not at all", async () => {
     await expect(probeCertificate("http://127.0.0.1:1")).rejects.toThrow(/https/);
     await expect(probeCertificate("https://169.254.169.254")).rejects.toThrow(/not allowed/);
+  });
+});
+
+describe("errorText", () => {
+  it("adds the cause of a failed fetch, its message and code", () => {
+    const cert = Object.assign(new Error("self-signed certificate"), {
+      code: "DEPTH_ZERO_SELF_SIGNED_CERT",
+    });
+    expect(errorText(new TypeError("fetch failed", { cause: cert }))).toBe(
+      "fetch failed: self-signed certificate (DEPTH_ZERO_SELF_SIGNED_CERT)",
+    );
+    const refused = Object.assign(new Error("connect ECONNREFUSED 192.0.2.1:49443"), {
+      code: "ECONNREFUSED",
+    });
+    expect(errorText(new TypeError("fetch failed", { cause: refused }))).toBe(
+      "fetch failed: connect ECONNREFUSED 192.0.2.1:49443",
+    );
+    const all = Object.assign(
+      new AggregateError(
+        [Object.assign(new Error("connect EHOSTUNREACH"), { code: "EHOSTUNREACH" })],
+        "",
+      ),
+      { code: "EHOSTUNREACH" },
+    );
+    expect(errorText(new TypeError("fetch failed", { cause: all }))).toBe(
+      "fetch failed: connect EHOSTUNREACH",
+    );
+    expect(errorText(new Error("time limit reached"))).toBe("time limit reached");
   });
 });
