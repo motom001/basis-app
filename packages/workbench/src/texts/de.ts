@@ -2,6 +2,7 @@ import { backupDe } from "../backup/texts.js";
 import { healthDe } from "../health/texts.js";
 import { servicesDe } from "../services/texts.js";
 import { aiAssistantsDe } from "../ai-assistants/texts.js";
+import { toolsDe } from "../tools/texts.js";
 import { webAccessDe } from "../web-access/texts.js";
 import { versionsDe } from "../versions/texts.js";
 import { packagesDe } from "../packages/texts.js";
@@ -331,6 +332,7 @@ export const de: Record<keyof typeof en, string> = {
   ...healthDe,
   ...servicesDe,
   ...aiAssistantsDe,
+  ...toolsDe,
   ...webAccessDe,
   ...versionsDe,
   ...packagesDe,

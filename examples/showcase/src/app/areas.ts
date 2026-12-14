@@ -29,6 +29,8 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   },
   // Several instances of a package (ADR 0004): one connection per device.
   { ...CONNECTIONS_AREA, sensitive: true },
+  // Every tool, to look through and call over the REST API (ADR 0005).
+  { path: "tools", group: "build", middle: true },
   TOURS_AREA,
   TIPS_AREA,
   USERS_AREA,

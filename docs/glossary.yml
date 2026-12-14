@@ -25,7 +25,7 @@
 # says something different for the same thing, the app wins for that app, and its glossary says so.
 # A new word comes here with the pull request that brings it to a screen.
 
-updated: "2026-12-13"
+updated: "2026-12-14"
 
 terms:
   # ---------- Basics ----------
@@ -415,6 +415,35 @@ terms:
     meets: [sam, dana]
     code: [read rules]
     related: [rule, rights]
+
+  - id: rest-api
+    area: rights
+    en:
+      term: REST API
+      meaning: The tools of the app for scripts and other programs, called over plain web requests with an API key. Its OpenAPI description holds only what the caller may use.
+      others: [OpenAPI, HTTP API, interface]
+    de:
+      term: REST-API
+      meaning: Die Werkzeuge der App für Skripte und andere Programme, aufgerufen über einfache Webanfragen mit einem API-Schlüssel. Ihre OpenAPI-Beschreibung enthält nur, was der Aufrufer verwenden darf.
+      others: [OpenAPI, HTTP-API, Schnittstelle]
+    plain: technical
+    meets: [sam, dana]
+    code: [restRoutes, "/rest/v1", openapi.json]
+    related: [tool, rights, view-as]
+
+  - id: view-as
+    area: rights
+    en:
+      term: View as
+      meaning: In the area Tools, an admin sees the tools as another person or an approved AI assistant sees them, and may call read tools through their eyes. Changes run only as oneself.
+    de:
+      term: Ansehen als
+      meaning: Im Bereich Werkzeuge sieht ein Admin die Werkzeuge so, wie eine andere Person oder ein zugelassener KI-Assistent sie sieht, und kann lesende Werkzeuge in dieser Sicht aufrufen. Ändern läuft nur als man selbst.
+      avoid: [Benutzer wechseln, Impersonieren]
+    plain: everyday
+    meets: [sam]
+    code: [View-As, "?as="]
+    related: [rest-api, rights, tool]
 
   # ---------- Accounts ----------
   - id: account

@@ -8,7 +8,7 @@ This page is written from [`glossary.yml`](glossary.yml) by `node scripts/glossa
 
 **Plain** rates how well Sam and Lea ([personas](personas.md)) understand the word without help: _everyday_ at once, _explain_ with one line on the screen, _technical_ only with an explanation or only for developers.
 
-Updated: 2026-12-13
+Updated: 2026-12-14
 
 ## Basics
 
@@ -56,10 +56,12 @@ Updated: 2026-12-13
 | <a id="word-connected-app"></a>**Connected app** (Zugelassener KI-Assistent) | A program a person has allowed to act for them, such as Claude via MCP. It gets at most what the person may do and what they agreed to when connecting. Also known as: connector, integration. → [AI assistant](#word-ai-assistant), [Rights](#word-rights), [Connection](#word-connection) | everyday | Sam, Lea, Assistant, Dana | Client, OAuth client (on screens), Connection (this is not a package connection) | `OAuth client`, `connection (rights column)` |
 | <a id="word-level"></a>**Level** (Berechtigungsstufe) | How far a right goes, from None over Read and Write after confirmation to Write. → [Rights](#word-rights) | explain | Sam, Dana |  | `level` |
 | <a id="word-read-rule"></a>**Read rule** (Leseregel) | A rule that decides which connected app may read which package at all, before any level is looked at. → [Rule](#word-rule), [Rights](#word-rights) | explain | Sam, Dana |  | `read rules` |
+| <a id="word-rest-api"></a>**REST API** (REST-API) | The tools of the app for scripts and other programs, called over plain web requests with an API key. Its OpenAPI description holds only what the caller may use. Also known as: OpenAPI, HTTP API, interface. → [Tool](#word-tool), [Rights](#word-rights), [View as](#word-view-as) | technical | Sam, Dana |  | `restRoutes`, `/rest/v1`, `openapi.json` |
 | <a id="word-rights"></a>**Rights** (Berechtigungen) | Who may do what with which package, per connected app, role and person. Rows are packages with their groups and tools; a level set on a package holds for everything below it. Also known as: permissions, access. → [Level](#word-level), [Rule](#word-rule), [Tool](#word-tool) | everyday | Sam, Dana | Permissions (as the area name), Access control | `Rights`, `authorize` |
 | <a id="word-rule"></a>**Rule** (Regel) | A sentence of conditions that narrows or widens rights, such as "an app may read the camera only at night". Rules belong to a package and can name one of its connections. → [Rights](#word-rights), [Read rule](#word-read-rule) | everyday | Sam, Dana |  | `@basis-app/rules`, `Rule` |
 | <a id="word-test-run"></a>**Test run** (Testlauf) | Shows step by step which rule decides for an assistant and a tool, and what it ends up with. → [Rule](#word-rule), [Read rule](#word-read-rule) | explain | Sam |  |  |
 | <a id="word-tool"></a>**Tool** (Werkzeug) | One thing the assistant can ask the app to do, such as "list containers". Tools come with packages; their names are package.tool. → [Package](#word-package), [Rights](#word-rights), [Level](#word-level) | explain | Sam, Assistant, Dana | Function, Command, Action (for a tool) | `code.tools`, `<package>.<tool>` |
+| <a id="word-view-as"></a>**View as** (Ansehen als) | In the area Tools, an admin sees the tools as another person or an approved AI assistant sees them, and may call read tools through their eyes. Changes run only as oneself. → [REST API](#word-rest-api), [Rights](#word-rights), [Tool](#word-tool) | everyday | Sam |  | `View-As`, `?as=` |
 
 ## Accounts
 

@@ -335,6 +335,16 @@ export {
   type ReadContext,
 } from "./rights/rights.js";
 export { rightsRoutes, type RightsRoutesOptions, type MatrixColumn } from "./rights/routes.js";
+// REST API with OpenAPI from the MCP tools (ADR 0005)
+export {
+  inputOf as restInputOf,
+  openApiDocument,
+  restOperations,
+  restPathOf,
+  type RestOperation,
+  type RestViewer,
+} from "./rest/openapi.js";
+export { restCallers, restRoutes, type RestCaller, type RestRoutesOptions } from "./rest/routes.js";
 export {
   assistantsRoutes,
   type AssistantsRoutesOptions,

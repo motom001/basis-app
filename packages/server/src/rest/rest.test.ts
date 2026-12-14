@@ -1,0 +1,347 @@
+import { Accounts, type Actor } from "../accounts/accounts.js";
+import type { RequestInfo } from "../http/node.js";
+import { AuditLog } from "../log/audit.js";
+import { McpTools } from "../mcp/tools.js";
+import { Confirmations } from "../rights/confirm.js";
+import { Rights } from "../rights/rights.js";
+import { memoryStore } from "../store/memory.js";
+import type { Account, Store } from "../store/types.js";
+import { type RestCaller, restRoutes } from "./routes.js";
+
+/** The tools as a REST API with OpenAPI (ADR 0005). Made-up shelf and wallbox data only. */
+const system: Actor = { account: null, via: "system", viaId: null };
+const info: RequestInfo = { address: "127.0.0.1", origin: "https://home.example.org", https: true };
+
+describe("restRoutes", () => {
+  let store: Store;
+  let log: AuditLog;
+  let rights: Rights;
+  let ada: Account;
+  let lea: Account;
+  let shelf: string[];
+  let caller: RestCaller | null;
+  let handler: ReturnType<typeof restRoutes>;
+
+  beforeEach(async () => {
+    const clock = Date.now;
+    store = memoryStore();
+    log = new AuditLog(store, clock);
+    const accounts = new Accounts(store, log, clock);
+    rights = new Rights(store, log, clock, {
+      groups: [{ name: "shelf", title: { en: "Shelf", de: "Regal" } }],
+    });
+    const confirmations = new Confirmations(store, log, clock, rights);
+    ada = await accounts.create(system, { email: "ada@example.org", name: "Ada", role: "admin" });
+    lea = await accounts.create(system, { email: "lea@example.org", name: "Lea" });
+    shelf = [];
+    const tools = new McpTools(rights, [
+      {
+        name: "shelf.list",
+        title: { en: "See the shelf", de: "Regal ansehen" },
+        description: "Lists the shelf.",
+        kind: "read",
+        inputSchema: {
+          type: "object",
+          properties: {
+            limit: { type: "integer", minimum: 1, description: "At most this many." },
+            full: { type: "boolean" },
+          },
+          additionalProperties: false,
+        },
+        run: async (input) => ({
+          text: `${shelf.length} items`,
+          data: { items: shelf.slice(0, Number(input.limit ?? 99)), full: input.full ?? false },
+        }),
+      },
+      {
+        name: "shelf.add",
+        title: { en: "Put on the shelf", de: "Ins Regal legen" },
+        description: "Puts an item on the shelf.",
+        kind: "write",
+        inputSchema: {
+          type: "object",
+          properties: { item: { type: "string", minLength: 1 } },
+          required: ["item"],
+          additionalProperties: false,
+        },
+        summary: (input) => ({ item: input.item }),
+        preview: async ({ item }) => `Would put ${String(item)} on the shelf.`,
+        run: async ({ item }) => {
+          shelf.push(String(item));
+          return `Put ${String(item)} on the shelf.`;
+        },
+      },
+      {
+        name: "wallbox.status",
+        title: { en: "Wallbox status", de: "Zustand der Wallbox" },
+        description: "Tells whether the car charges.",
+        kind: "read",
+        instances: [
+          { id: "garage", name: "Garage" },
+          { id: "carport", name: "Carport" },
+        ],
+        inputSchema: {
+          type: "object",
+          properties: { instance: { type: "string" } },
+          required: ["instance"],
+        },
+        run: async (input) => `${String(input.instance)}: idle`,
+      },
+    ]);
+    caller = null;
+    handler = restRoutes({
+      tools,
+      rights,
+      confirmations,
+      log,
+      authenticate: async () => caller,
+      account: (id) => store.accounts.get(id),
+      viewers: async () => ({
+        people: [ada, lea].map((a) => ({ id: a.id, name: a.name })),
+        assistants: [{ id: "g7", app: "Claude", accountId: lea.id, scopes: ["mcp:read"] }],
+      }),
+      info: { title: "Shelf", version: "1.0.0" },
+      publicUrl: "https://home.example.org",
+      writes: true,
+    });
+  });
+
+  const asBrowser = (account: Account) => {
+    caller = { account, actor: { account, via: "session", viaId: "s1" }, through: null };
+  };
+  const asKey = (account: Account, cap: "read" | "write") => {
+    caller = {
+      account,
+      actor: { account, via: "api", viaId: "k1" },
+      through: { scopes: [], cap },
+      app: "API key Test",
+    };
+  };
+  const send = async (path: string, init: RequestInit = {}) =>
+    (await handler(new Request(`https://home.example.org${path}`, init), info))!;
+  const spec = async (path = "/rest/v1/openapi.json") =>
+    (await (await send(path)).json()) as {
+      paths: Record<string, Record<string, Record<string, unknown>>>;
+      servers: { url: string }[];
+      tags: { name: string; description?: string }[];
+    };
+
+  it("answers only below its prefix and asks who calls", async () => {
+    expect(await handler(new Request("https://home.example.org/api/x"), info)).toBeNull();
+    const r = await send("/rest/v1/openapi.json");
+    expect(r.status).toBe(401);
+    expect(r.headers.get("www-authenticate")).toBe("Bearer");
+  });
+
+  it("describes every tool for an admin in the browser, one path per instance", async () => {
+    asBrowser(ada);
+    const doc = await spec();
+    expect(doc.servers[0]!.url).toBe("https://home.example.org/rest/v1");
+    expect(Object.keys(doc.paths).sort()).toEqual([
+      "/shelf/add",
+      "/shelf/list",
+      "/wallbox/@carport/status",
+      "/wallbox/@garage/status",
+    ]);
+    const list = doc.paths["/shelf/list"]!.get!;
+    expect(list.summary).toBe("See the shelf");
+    expect(list.parameters).toEqual([
+      {
+        name: "limit",
+        in: "query",
+        required: false,
+        description: "At most this many.",
+        schema: { type: "integer", minimum: 1, description: "At most this many." },
+      },
+      { name: "full", in: "query", required: false, schema: { type: "boolean" } },
+    ]);
+    const add = doc.paths["/shelf/add"]!.post!;
+    expect(add["x-decision"]).toBe("confirm");
+    expect(String(add.description)).toContain("only after confirmation");
+    expect(Object.keys(add.responses as object)).toContain("202");
+    // The path names the instance; the input no longer asks for it.
+    const garage = doc.paths["/wallbox/@garage/status"]!.get!;
+    expect(garage.parameters).toBeUndefined();
+    expect(garage["x-instance"]).toEqual({ id: "garage", name: "Garage" });
+    expect(doc.tags).toEqual([{ name: "shelf", description: "Shelf" }, { name: "wallbox" }]);
+  });
+
+  it("leaves out what the caller may not read, and answers 404 for it", async () => {
+    await rights.setForPerson(
+      { account: ada, via: "session", viaId: "s0" },
+      lea.id,
+      "wallbox.@carport",
+      "none",
+    );
+    await rights.setForPerson(
+      { account: ada, via: "session", viaId: "s0" },
+      lea.id,
+      "shelf.add",
+      "read",
+    );
+    asKey(lea, "write");
+    const doc = await spec();
+    expect(Object.keys(doc.paths).sort()).toEqual(["/shelf/list", "/wallbox/@garage/status"]);
+    expect((await send("/rest/v1/wallbox/@carport/status")).status).toBe(404);
+    expect((await send("/rest/v1/shelf/add", { method: "POST", body: "{}" })).status).toBe(404);
+    expect((await send("/rest/v1/wallbox/@garage/status")).status).toBe(200);
+  });
+
+  it("caps an API key: a read key sees no write tool", async () => {
+    asKey(ada, "read");
+    expect(Object.keys((await spec()).paths)).not.toContain("/shelf/add");
+  });
+
+  it("lets an admin in the browser see the description as another person sees it", async () => {
+    await rights.setForPerson(
+      { account: ada, via: "session", viaId: "s0" },
+      lea.id,
+      "wallbox",
+      "none",
+    );
+    asBrowser(ada);
+    const doc = await spec(`/rest/v1/openapi.json?as=${lea.id}`);
+    expect(Object.keys(doc.paths).sort()).toEqual(["/shelf/add", "/shelf/list"]);
+    // Nobody else may look through another's eyes: neither a key nor a person who is no admin.
+    asKey(ada, "write");
+    expect((await send(`/rest/v1/openapi.json?as=${lea.id}`)).status).toBe(404);
+    asBrowser(lea);
+    expect((await send(`/rest/v1/openapi.json?as=${ada.id}`)).status).toBe(404);
+  });
+
+  it("reads with query parameters turned into the schema's types", async () => {
+    shelf.push("Rice", "Beans");
+    asKey(lea, "read");
+    const r = await send("/rest/v1/shelf/list?limit=1&full=true");
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ text: "2 items", data: { items: ["Rice"], full: true } });
+    const bad = await send("/rest/v1/shelf/list?limit=zero");
+    expect(bad.status).toBe(400);
+    expect(((await bad.json()) as { code: string }).code).toBe("input");
+    expect((await send("/rest/v1/shelf/list", { method: "POST" })).status).toBe(405);
+  });
+
+  it("writes after a preview and the confirmation, once, and logs both", async () => {
+    asKey(lea, "write");
+    const body = JSON.stringify({ item: "Rice" });
+    const first = await send("/rest/v1/shelf/add", { method: "POST", body });
+    expect(first.status).toBe(202);
+    const preview = (await first.json()) as { preview: string; confirmation: string };
+    expect(preview.preview).toBe("Would put Rice on the shelf.");
+    expect(shelf).toEqual([]);
+    // Other arguments do not fit the confirmation.
+    const other = await send("/rest/v1/shelf/add", {
+      method: "POST",
+      body: JSON.stringify({ item: "Gold" }),
+      headers: { confirmation: preview.confirmation },
+    });
+    expect(other.status).toBe(409);
+    const again = await send("/rest/v1/shelf/add", { method: "POST", body });
+    const token = ((await again.json()) as { confirmation: string }).confirmation;
+    const done = await send("/rest/v1/shelf/add", {
+      method: "POST",
+      body,
+      headers: { confirmation: token },
+    });
+    expect(done.status).toBe(200);
+    expect(await done.json()).toEqual({ text: "Put Rice on the shelf." });
+    expect(shelf).toEqual(["Rice"]);
+    const lines = await log.read(ada, { action: "tool.call" });
+    expect(lines.map((l) => l.result)).toEqual(
+      expect.arrayContaining(["previewed", "refused", "confirmed"]),
+    );
+    const confirmed = lines.find((l) => l.result === "confirmed")!;
+    expect(confirmed.details).toMatchObject({ item: "Rice", app: "API key Test", api: "rest" });
+  });
+
+  it("refuses a change from another site in the browser", async () => {
+    asBrowser(ada);
+    const r = await send("/rest/v1/shelf/add", {
+      method: "POST",
+      body: JSON.stringify({ item: "Rice" }),
+      headers: { origin: "https://evil.example.net" },
+    });
+    expect(r.status).toBe(403);
+    const ok = await send("/rest/v1/shelf/add", {
+      method: "POST",
+      body: JSON.stringify({ item: "Rice" }),
+      headers: { origin: "https://home.example.org" },
+    });
+    expect(ok.status).toBe(202);
+  });
+
+  it("speaks German when asked", async () => {
+    asBrowser(ada);
+    const doc = await spec("/rest/v1/openapi.json?lang=de");
+    expect(doc.paths["/shelf/list"]!.get!.summary).toBe("Regal ansehen");
+    const r = await send("/rest/v1/nothing", { headers: { "accept-language": "de-DE" } });
+    expect(((await r.json()) as { error: string }).error).toContain("gibt es nicht");
+  });
+
+  it("shows an admin what an approved AI assistant sees, and reads through its eyes", async () => {
+    await rights.setForPerson(
+      { account: ada, via: "session", viaId: "s0" },
+      lea.id,
+      "wallbox.@carport",
+      "none",
+    );
+    asBrowser(ada);
+    const viewers = (await (await send("/rest/v1/viewers")).json()) as {
+      assistants: { id: string; app: string; person: string }[];
+    };
+    expect(viewers.assistants).toEqual([{ id: "connection:g7", app: "Claude", person: "Lea" }]);
+    // Read scope, its person's levels and the read-only start of connections.
+    const doc = await spec("/rest/v1/openapi.json?as=connection:g7");
+    expect(Object.keys(doc.paths).sort()).toEqual(["/shelf/list", "/wallbox/@garage/status"]);
+    const seen = { "view-as": "connection:g7" };
+    const r = await send("/rest/v1/wallbox/@garage/status", { headers: seen });
+    expect(await r.json()).toEqual({ text: "garage: idle" });
+    expect((await send("/rest/v1/wallbox/@carport/status", { headers: seen })).status).toBe(404);
+    const [line] = await log.read(ada, { action: "tool.call" });
+    expect(line!.actor).toBe(ada.id);
+    expect(line!.details).toMatchObject({ viewedAs: "Claude (Lea)", api: "rest" });
+    // A change through other eyes is refused, even where the other may write.
+    const write = await send("/rest/v1/shelf/add", {
+      method: "POST",
+      body: JSON.stringify({ item: "Rice" }),
+      headers: { "view-as": lea.id },
+    });
+    expect(write.status).toBe(403);
+    // Only an admin in the browser.
+    asKey(ada, "write");
+    expect((await send("/rest/v1/viewers")).status).toBe(404);
+    expect((await send("/rest/v1/shelf/list", { headers: seen })).status).toBe(404);
+  });
+
+  it("offers only read tools unless writes are switched on", async () => {
+    const tools = new McpTools(rights, [
+      {
+        name: "shelf.peek",
+        title: { en: "Peek", de: "Gucken" },
+        description: "Looks.",
+        kind: "read",
+        run: async () => "ok",
+      },
+      {
+        name: "shelf.put",
+        title: { en: "Put", de: "Legen" },
+        description: "Puts.",
+        kind: "write",
+        preview: async () => "Would put.",
+        run: async () => "Put.",
+      },
+    ]);
+    handler = restRoutes({
+      tools,
+      rights,
+      confirmations: new Confirmations(store, log, Date.now, rights),
+      log,
+      authenticate: async () => caller,
+      account: (id) => store.accounts.get(id),
+      info: { title: "Shelf", version: "1.0.0" },
+    });
+    asBrowser(ada);
+    expect(Object.keys((await spec()).paths)).toEqual(["/shelf/peek"]);
+    expect((await send("/rest/v1/shelf/put", { method: "POST" })).status).toBe(404);
+  });
+});
