@@ -376,6 +376,27 @@ describe("rights per connection and group", () => {
         }
       });
 
+      it("lets only rules hide tools from apps with hideByRules", async () => {
+        const ruled = new Rights(store, log, Date.now, {
+          tools: [...TOOLS, RESTART],
+          connectionDefault: "read",
+          hideByRules: true,
+        });
+        for (const column of [
+          { kind: "connection", id: "g1" },
+          { kind: "connection-default" },
+        ] as const)
+          await expect(
+            ruled.setMany(fresh, [{ column, row: "docker", level: "none" }]),
+          ).rejects.toBeInstanceOf(Refused);
+        await ruled.setMany(fresh, [
+          { column: { kind: "connection", id: "g1" }, row: "docker", level: "read" },
+        ]);
+        await ruled.setMany(admin, [
+          { column: { kind: "role", id: "person" }, row: "docker", level: "none" },
+        ]);
+      });
+
       it("changes nothing without None", async () => {
         await set("g1", "docker", "confirm");
         expect(await rights.moveNoneToReadRules(["g1"])).toEqual([]);

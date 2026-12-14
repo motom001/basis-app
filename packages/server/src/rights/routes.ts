@@ -6,6 +6,8 @@
  * - `PUT {prefix}`  `{ changes: [{ column, row, level }] }` with `column` a key such as `connection:<id>`,
  *   `connection-default`, `role:person` or `person:<id>`, `level` one of the levels or null (inherit) → 204.
  *   Giving a connection a writing level needs a fresh sign-in (403 `not-fresh`).
+ * - With `hideByRules`, the GET answer has `connectionLevels` (the levels without "none") and a connection
+ *   column refuses "none" (400): read rules hide tools from apps.
  * - The GET answer also has `rules`: the read rule set of every system (ADR 0003), null where there is none.
  * - `PUT {prefix}/rules/<system>`  `{ rules: RuleSet | null }` → 204. A set that lets an app read more than
  *   before needs a fresh sign-in (403 `not-fresh`).
@@ -137,6 +139,7 @@ export function rightsRoutes(
         );
         return json({
           levels: LEVELS,
+          ...(rights.hideByRules ? { connectionLevels: LEVELS.filter((l) => l !== "none") } : {}),
           connectionDefault: rights.connectionDefault,
           rows: matrix.rows,
           columns: cols,

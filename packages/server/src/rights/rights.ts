@@ -74,6 +74,12 @@ export interface RightsOptions {
    * no cap beyond person and scopes. CustosHome starts new connections read-only with `read`.
    */
   connectionDefault?: Level;
+  /**
+   * Read rules alone hide tools from connected apps: a connection column (and the default of new ones) refuses
+   * the level `none`, so the rules page shows everything an app cannot see (ADR 0003, section 6). Call
+   * `moveNoneToReadRules` at start to carry over what was set before. Default false.
+   */
+  hideByRules?: boolean;
   /** The highest level a connection with these scopes may use. Default: `mcp:write` → write, `mcp:read` → read. */
   scopeCap?: (scopes: readonly string[]) => Level;
 }
@@ -184,6 +190,7 @@ export class Rights {
   private readonly groupInfo = new Map<string, GroupInfo>();
   private readonly scopeCap: (scopes: readonly string[]) => Level;
   readonly connectionDefault: Level;
+  readonly hideByRules: boolean;
 
   constructor(
     private readonly store: Store,
@@ -195,6 +202,7 @@ export class Rights {
     for (const group of options.groups ?? []) this.registerGroup(group);
     this.scopeCap = options.scopeCap ?? defaultScopeCap;
     this.connectionDefault = options.connectionDefault ?? "write";
+    this.hideByRules = options.hideByRules ?? false;
   }
 
   /** Adds a tool; registering the same name again replaces it. */
@@ -498,11 +506,10 @@ export class Rights {
         if (actor.account?.id === c.column.id) throw new Refused("self");
         if (!(await this.store.accounts.get(c.column.id))) throw new Refused("not-found");
       }
-      if (
-        (c.column.kind === "connection" || c.column.kind === "connection-default") &&
-        (c.level === "write" || c.level === "confirm")
-      )
-        requireFresh(actor);
+      const app = c.column.kind === "connection" || c.column.kind === "connection-default";
+      if (app && this.hideByRules && c.level === "none")
+        throw new Refused("invalid", "Read rules hide tools from connected apps");
+      if (app && (c.level === "write" || c.level === "confirm")) requireFresh(actor);
     }
     for (const c of changes) {
       const about: Record<string, string> =

@@ -265,6 +265,7 @@ export function RightsPage({
                       placeholder={t("workbench.rights.set-all")}
                       clear={t("workbench.rights.clear")}
                       levelName={levelName}
+                      levels={levelsOf(answer, c)}
                       onPick={(level) =>
                         change(systems.map((r) => ({ column: c.key, row: r.name, level })))
                       }
@@ -314,9 +315,14 @@ export function RightsPage({
                           placeholder={t("workbench.rights.set-all")}
                           clear={t("workbench.rights.clear")}
                           levelName={levelName}
+                          levels={LEVELS}
                           onPick={(level) =>
                             change(
-                              answer.columns.map((c) => ({ column: c.key, row: row.name, level })),
+                              answer.columns
+                                .filter(
+                                  (c) => level === null || levelsOf(answer, c).includes(level),
+                                )
+                                .map((c) => ({ column: c.key, row: row.name, level })),
                             )
                           }
                         />
@@ -358,7 +364,7 @@ export function RightsPage({
                             <option value={INHERIT}>
                               {t("workbench.rights.inherit", { level: levelName(effective) })}
                             </option>
-                            {LEVELS.map((l) => (
+                            {levelsOf(answer, c).map((l) => (
                               <option key={l} value={l}>
                                 {levelName(l)}
                               </option>
@@ -385,15 +391,27 @@ export function RightsPage({
   );
 }
 
+/**
+ * The levels a column offers. AI assistants lack "None" where read rules hide tools from them
+ * (`connectionLevels`, ADR 0003 section 6): there the Read rules page decides what they see.
+ */
+function levelsOf(answer: RightsAnswer, column: { readonly kind: string }): readonly Level[] {
+  return column.kind === "connection" || column.kind === "connection-default"
+    ? (answer.connectionLevels ?? LEVELS)
+    : LEVELS;
+}
+
 /** A choice that sets many cells at once and goes back to its placeholder. */
 function LevelChoice({
   label,
   placeholder,
   clear,
   levelName,
+  levels,
   onPick,
 }: {
   readonly label: string;
+  readonly levels: readonly Level[];
   readonly placeholder: string;
   readonly clear: string;
   readonly levelName: (level: Level | null) => string;
@@ -413,7 +431,7 @@ function LevelChoice({
     >
       <option value="">{placeholder}</option>
       <option value="inherit">{clear}</option>
-      {LEVELS.map((l) => (
+      {levels.map((l) => (
         <option key={l} value={l}>
           {levelName(l)}
         </option>
