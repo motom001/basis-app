@@ -61,6 +61,10 @@ Die Matrix-Seite (#198) wird zur Übersicht über das Ergebnis: Jedes Werkzeug z
 - `@basis-app/workbench` bringt die Seitenteile (Standard, Regel-Editor, Testlauf) und stellt sie unter die Matrix.
 - Schritt 1: Die Engine liegt in `packages/rules`, der Serverteil in `Rights.setReadRules` / `mayRead` mit der Route `PUT /api/rights/rules/<system>`, die Seite ist `ReadRulesPage` (Bereich `read-rules`).
 
+### 6. „Keins“ aus der Matrix wird zu Regeln
+
+Vor den Leseregeln war die Stufe „Keins“ in der Spalte eines Assistenten (oder im Standard neuer Assistenten) der einzige Weg, ihm ein Werkzeug zu verbergen. `Rights.moveNoneToReadRules(verbindungen)` übernimmt das einmal beim Start in die Regeln: je betroffenem System ein Block am Ende seines Regelwerks, eine Regel je Zeile mit „Stopp“, zuerst die Zeilen jedes Assistenten, dann die des Standards, jeweils die tiefste zuerst (wie `lookUp`). „Keins“ wird zu −R; eine andere Stufe, die vor einem „Keins“ steht, lässt R, wie es ist. Weil der Block am Ende steht, nimmt er nur weg: Jeder Assistent liest danach genau, was er vorher las (ein Test prüft das an vielen ausgedachten Matrizen). Danach verlassen die „Keins“-Zeilen die Matrix; die anderen Stufen bleiben, weil sie entscheiden, was ein Assistent ändern darf.
+
 ## Folgen
 
 - Admins schreiben eine Handvoll Regeln („Claude darf alles lesen“, „Logs nur für Claude“), statt Zellen zu füllen, und sehen bei jeder Zelle, warum sie so steht.
