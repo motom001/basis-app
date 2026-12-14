@@ -221,7 +221,8 @@ export {
 } from "./ai-assistants/AiAssistantsArea.js";
 // Tools: every tool of the packages, to look through and call over the REST API (ADR 0005)
 export { ToolList, ToolPage } from "./tools/ToolsPage.js";
-export { CallList, CallPage } from "./calls/CallsPage.js";
+export { CALLS_SETTINGS, CallList, CallPage } from "./calls/CallsPage.js";
+export { CallsSettingsPage } from "./calls/CallsSettings.js";
 export { useCalls } from "./calls/useCalls.js";
 export {
   callOf,
@@ -234,6 +235,9 @@ export {
   type CallLogLine,
   type CallResult as ToolCallResult,
   type CallsAnswer,
+  type CallRaw,
+  type CallsSettings,
+  type CallsSettingsAnswer,
   type CallStepLine,
   type CallsView,
 } from "./calls/calls.js";

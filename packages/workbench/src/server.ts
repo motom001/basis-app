@@ -225,6 +225,7 @@ export {
   CALLS_MAX,
   type CallsServer,
   type CallsServerOptions,
+  type CallsRequestLog,
 } from "./calls/server.js";
 export {
   LEVELS,

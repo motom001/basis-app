@@ -60,6 +60,42 @@ export interface CallEntry {
   readonly error: string | null;
   /** Why it was refused: `rights` or `token`. */
   readonly reason: string | null;
+  /** The raw input and answer, when the request log keeps them (#338); masked, maybe cut. */
+  readonly raw: CallRaw | null;
+}
+
+/** Raw parts of a call as the request log keeps them (#338). */
+export interface CallRaw {
+  readonly input?: unknown;
+  readonly answer?: unknown;
+  /** Parts that were longer than allowed and are cut. */
+  readonly cut?: readonly ("input" | "answer")[];
+}
+
+/** What the request log keeps (#338), as `RequestLogSettings` of `@basis-app/server`. */
+export interface CallsSettings {
+  /** A line for every read that went through; changes, refusals and failures always get one. */
+  readonly reads: boolean;
+  readonly steps: boolean;
+  readonly input: boolean;
+  readonly answer: boolean;
+  readonly storage: "memory" | "disk";
+  readonly keepHours: number;
+  readonly maxMB: number;
+  readonly entryKB: number;
+  /** Details only for these callers (`who.id`); empty: all. */
+  readonly callers: readonly string[];
+  /** Details only for these packages; empty: all. */
+  readonly packages: readonly string[];
+  /** Until then everything is kept (epoch ms). */
+  readonly debugUntil: number | null;
+}
+
+/** `GET <api>/calls/settings`. */
+export interface CallsSettingsAnswer {
+  readonly settings: CallsSettings;
+  /** How many details are kept and how big they are. */
+  readonly usage: { readonly count: number; readonly bytes: number };
 }
 
 export interface CallsAnswer {
@@ -81,6 +117,7 @@ export interface CallLogLine {
 }
 
 const KNOWN = new Set([
+  "raw",
   "api",
   "app",
   "viewedAs",
@@ -107,6 +144,19 @@ const isStep = (x: unknown): x is CallStepLine =>
   typeof x === "object" &&
   ((x as { kind?: unknown }).kind === "net" || (x as { kind?: unknown }).kind === "run");
 
+function rawOf(x: unknown): CallRaw | null {
+  if (!x || typeof x !== "object") return null;
+  const r = x as Record<string, unknown>;
+  if (r.input === undefined && r.answer === undefined) return null;
+  return {
+    ...(r.input !== undefined ? { input: r.input } : {}),
+    ...(r.answer !== undefined ? { answer: r.answer } : {}),
+    ...(Array.isArray(r.cut)
+      ? { cut: r.cut.filter((c): c is "input" | "answer" => c === "input" || c === "answer") }
+      : {}),
+  };
+}
+
 /** A line of the log as a call; `who` names the caller. */
 export function callOf(
   line: CallLogLine,
@@ -132,6 +182,7 @@ export function callOf(
     answer: text(d.result),
     error: text(d.error),
     reason: text(d.reason),
+    raw: rawOf(d.raw),
   };
 }
 

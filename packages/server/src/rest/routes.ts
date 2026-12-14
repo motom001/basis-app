@@ -210,38 +210,32 @@ export function restRoutes(options: RestRoutesOptions): Handler {
       return json({ error: say.input, code: "input", problem: checked.errorMessage ?? "?" }, 400);
     const args = op.instance ? { ...given, instance: op.instance.id } : given;
     const summary = { ...op.tool.summary?.(args), api: "rest", viewedAs: label };
-    const entry = (result: "ok" | "failed", extra: Record<string, unknown> = {}) =>
-      log.record({
-        actor: caller.account.id,
-        via: caller.actor.via,
-        viaId: caller.actor.viaId,
-        action: "tool.call",
-        target: op.rightsName,
-        result,
-        details: { ...summary, ...extra },
-      });
-    // Time and steps of the run (#322), as for every other call.
+    // Time and steps of the run (#322), as for every other call; the request log keeps what it is set to (#338).
     const steps: ToolStep[] = [];
     const started = Date.now();
-    const measured = () => ({ ms: Date.now() - started, ...(steps.length ? { steps } : {}) });
     const trace = (step: ToolStep) => {
       if (steps.length < TOOL_STEPS_MAX) steps.push(step);
     };
+    const entry = (result: "ok" | "failed", extra: Record<string, unknown>, answer?: unknown) =>
+      confirmations.note(
+        caller.actor,
+        op.rightsName,
+        result,
+        { ...summary, ms: Date.now() - started, ...extra },
+        { kind: "read", steps, input: args, ...(answer !== undefined ? { answer } : {}) },
+      );
     try {
       // Tools that ask other tools (CustosHome ADR 0003) ask them with the rights of the one looked through.
       const may = (tool: string) => rights.authorize({ ...viewer, tool });
       const value = await op.tool.run(args, { actor: caller.actor, scopes: [], trace, may });
-      await entry("ok", measured());
+      await entry("ok", {}, value);
       return json(
         typeof value === "string"
           ? { text: value }
           : { text: value.text, ...(value.data ? { data: value.data } : {}) },
       );
     } catch (error) {
-      await entry("failed", {
-        ...measured(),
-        error: error instanceof Error ? error.name : "error",
-      });
+      await entry("failed", { error: error instanceof Error ? error.name : "error" });
       return json({ error: say.failed, code: "failed" }, 500);
     }
   };
@@ -295,6 +289,7 @@ export function restRoutes(options: RestRoutesOptions): Handler {
         summary,
         preview: () => op.tool.preview!(args, context),
         run: (trace) => op.tool.run(args, { ...context, trace }),
+        kind: op.tool.kind,
         ...(op.tool.kind === "write" && {
           logged: {
             preview: (p: string) => p,

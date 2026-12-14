@@ -37,6 +37,7 @@ import {
   DEMO_SERVICES,
   DEMO_CALL_LINES,
   DEMO_CALLER_NAMES,
+  demoCallsRequestLog,
   DEMO_OPENAPI,
   DEMO_TOOL_VIEWERS,
   demoToolAnswer,
@@ -179,6 +180,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     read: async (_request, q) =>
       DEMO_CALL_LINES.filter((l) => !q.before || l.seq < q.before).slice(0, q.limit),
     nameOf: (_kind, id) => DEMO_CALLER_NAMES[id] ?? null,
+    // What the request log keeps (#338), in memory for the showcase.
+    requests: demoCallsRequestLog(),
   });
   type Rules = NonNullable<RightsAnswer["rules"]>;
   let aiAssistants = demoAiAssistants();

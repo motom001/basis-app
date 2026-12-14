@@ -227,6 +227,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           preview: () => tool.preview!(given, context),
           run: (trace) => tool.run(given, { ...context, trace }),
           // A change keeps its preview and result in the log (#293); a read keeps neither.
+          kind: tool.kind,
           ...(tool.kind === "write" && {
             logged: {
               preview: (p: string) => p,
