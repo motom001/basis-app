@@ -390,12 +390,22 @@ export function ServiceAccountDetail({
 }
 
 /** Right column without a choice. */
-export function UsersLead({ texts, narrow }: { texts: Texts; narrow?: boolean }) {
+/** The page beside the list when nobody is chosen; `children` below it, for example `SignInProtection` (#300). */
+export function UsersLead({
+  texts,
+  narrow,
+  children,
+}: {
+  texts: Texts;
+  narrow?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <div className="ba-users-page">
       <PageHead title={texts.t("workbench.users.title")} narrow={narrow ?? false} texts={texts}>
         <p className="ba-users__quiet">{texts.t("workbench.users.lead-page")}</p>
       </PageHead>
+      {children}
     </div>
   );
 }
@@ -457,10 +467,13 @@ function UserPage({
   const api = users.api;
   const self = u.id === me;
   const removable = !u.hasPassword && u.lastSignInAt === null;
+  // Absence with a deputy only where the server serves it (`absences` of `accountRoutes`); an app without tasks
+  // to hand on, such as CustosHome, has none.
+  const withAbsence = u.absence !== undefined;
   const keys: Key[] = [
     "basics",
     "rights",
-    "absence",
+    ...(withAbsence ? (["absence"] as const) : []),
     "security",
     ...(!self || u.locked ? (["access"] as const) : []),
   ];
@@ -665,25 +678,27 @@ function UserPage({
             mayChange={viewerManagesAll && !busy}
           />
         </Section>
-        <Section
-          id="absence"
-          state={sections}
-          title={names.absence}
-          summary={
-            d.absence.on
-              ? t("workbench.users.deputy", { name: person(d.absence.deputyId) })
-              : t("workbench.users.absence.summary-off")
-          }
-        >
-          <AbsenceFields
-            texts={texts}
-            value={d.absence}
-            people={others}
-            onChange={(absence) => {
-              setD((x) => ({ ...x, absence }));
-            }}
-          />
-        </Section>
+        {withAbsence && (
+          <Section
+            id="absence"
+            state={sections}
+            title={names.absence}
+            summary={
+              d.absence.on
+                ? t("workbench.users.deputy", { name: person(d.absence.deputyId) })
+                : t("workbench.users.absence.summary-off")
+            }
+          >
+            <AbsenceFields
+              texts={texts}
+              value={d.absence}
+              people={others}
+              onChange={(absence) => {
+                setD((x) => ({ ...x, absence }));
+              }}
+            />
+          </Section>
+        )}
       </form>
 
       <Section

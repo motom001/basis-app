@@ -253,6 +253,9 @@ export {
   cleanAppName,
   type Connection,
   type ConsentInfo,
+  type PairingState,
+  PAIRING_SECONDS,
+  PAIRING_MAX_SECONDS,
   type OAuthAccess,
   type OAuthOptions,
   type ScopeInfo,
@@ -717,3 +720,13 @@ export { texts as offsiteTexts, text as offsiteText } from "./backup/offsite/tex
 // restore-key (#202)
 export type { RestoreKeyChoice, RestoreKeyOutcome, RestoreKeys } from "./backup/ports.js";
 export type { RestoredKey } from "./encryption/encryption.js";
+export {
+  OUTSIDE_PATHS,
+  WebAccess,
+  isLocalClient,
+  reachableFromOutside,
+  webAccessGuard,
+  webAccessRoutes,
+  type WebAccessAnswer,
+  type WebAccessMode,
+} from "./http/web-access.js";

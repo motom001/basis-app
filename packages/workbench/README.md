@@ -311,14 +311,17 @@ An area to connect an AI assistant without a manual and to see which ones may ac
 ```ts
 import { assistantsRoutes } from "@basis-app/server";
 
-const assistants = assistantsRoutes({ oauth, store, authenticate }); // GET /api/assistants, DELETE /api/assistants/:id, admins only
+const assistants = assistantsRoutes({ oauth, store, authenticate }); // GET /api/assistants, DELETE /api/assistants/:id, PUT /api/assistants/pairing, admins only
 ```
+
+**Pairing (#299).** New AI assistants are accepted only while pairing is open, like pairing a Zigbee device. The section "New AI assistants" opens it for two minutes with a countdown (fresh sign-in) and closes it early; it closes by itself after the first new approval. AI assistants already approved keep connecting. With `pairing: "open"` on the `OAuthServer` the section is hidden.
 
 In the browser `<AiAssistantsPage texts={texts} app="CustosHome" rightsHref="/workbench/rights" />` and `@basis-app/workbench/ai-assistants.css`; `demoAiAssistants()` in `@basis-app/workbench/demo` answers with made-up data.
 
-| Desktop                                                                 | Phone                                                                                      |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| ![AI assistants](../../docs/screenshots/workbench/ai-assistants-de.png) | ![AI assistants on the phone](../../docs/screenshots/workbench/ai-assistants-phone-en.png) |
+| Desktop                                                                                        | Phone                                                                                             |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| ![AI assistants](../../docs/screenshots/workbench/ai-assistants-de.png)                        | ![AI assistants on the phone](../../docs/screenshots/workbench/ai-assistants-phone-en.png)        |
+| ![Pairing open, with countdown](../../docs/screenshots/workbench/ai-assistants-pairing-de.png) | ![Pairing open on the phone](../../docs/screenshots/workbench/ai-assistants-pairing-phone-en.png) |
 
 ## Versions, updates and components (#67)
 
@@ -501,6 +504,22 @@ const view = usePackages({ visible: area === "packages" });
 | One package                                                   | Preview of "Update all"                                              | Phone                                                                                      |
 | ------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | ![Packages](../../docs/screenshots/workbench/packages-de.png) | ![Preview](../../docs/screenshots/workbench/packages-preview-de.png) | ![Available packages on the phone](../../docs/screenshots/workbench/packages-phone-en.png) |
+
+## Sign-in protection (#300)
+
+`<SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />` lets admins require a second factor (authenticator app or passkey) for admins and for everyone else, and, with `passkeysApi`, a passkey. Every switch needs a fresh sign-in and applies to sign-ins from then on. It is off by default. Put it below `UsersLead` as its child. The routes are in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`).
+
+| Desktop                                                                           | Phone                                                                                        |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| ![Sign-in protection](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Sign-in protection in English](../../docs/screenshots/workbench/sign-in-protection-en.png) |
+
+## Web interface from the local network only (#301)
+
+`<WebAccessSetting texts={texts} />` and `@basis-app/workbench/web-access.css`: "From everywhere" or "Only in the local network", while the address for AI assistants stays reachable from outside. It needs a fresh sign-in, and "Only in the local network" can only be chosen from inside it. Server side: `WebAccess`, `webAccessGuard` and `webAccessRoutes` in `@basis-app/server` (`docs/guides/server.md`, section 10).
+
+| German                                                               | English                                                                         |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| ![Web interface](../../docs/screenshots/workbench/web-access-de.png) | ![Web interface in English](../../docs/screenshots/workbench/web-access-en.png) |
 
 ## My account (#75)
 

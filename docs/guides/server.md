@@ -326,7 +326,9 @@ Every service writes to the log: sign-ins, account changes, rights, OAuth connec
 
 `authenticate` is usually `async (req) => (await sessionOf(sessions, req, info))?.actor ?? null`. Changes are accepted only as JSON; a refusal answers `{ error, code }` with a fixed sentence in the person's language, and `code: "not-fresh"` means: send the person to `/signin/fresh?next=…` and try again.
 
-**Status, admin areas and absence (#174).** With `adminAreas: new AdminAreas(store, log, clock)` and `absences: new Absences(store, log, clock)` the rows of `/api/accounts` also carry `lastActiveAt`, `activeNow` (activity within `ACTIVE_MINUTES`, 15), `adminAreas` and `absence`. `adminAreas` is `null` for full administration (the default for admins), a list of Workbench area paths, or `[]` for people who manage nothing; `adminAreas.managedAreas(actor)` fits the Workbench's `Rights` port. Every admin may read; giving admin rights and changing another admin's account needs full administration and a fresh sign-in (403 `full-admin` otherwise). `DELETE /api/accounts/:id/sessions/:sessionId` signs out one device. An absence is `{ on, from, to, deputyId }` with days as `YYYY-MM-DD`; people set their own with `PUT /api/account/absence`, admins with `PATCH /api/accounts/:id`, and `absences.deputyFor(accountId, day)` tells the app who stands in (at most three steps along a chain).
+**Status, admin areas and absence (#174).** With `adminAreas: new AdminAreas(store, log, clock)` and `absences: new Absences(store, log, clock)` the rows of `/api/accounts` also carry `lastActiveAt`, `activeNow` (activity within `ACTIVE_MINUTES`, 15), `adminAreas` and `absence`. `adminAreas` is `null` for full administration (the default for admins), a list of Workbench area paths, or `[]` for people who manage nothing; `adminAreas.managedAreas(actor)` fits the Workbench's `Rights` port. Every admin may read; giving admin rights and changing another admin's account needs full administration and a fresh sign-in (403 `full-admin` otherwise). `DELETE /api/accounts/:id/sessions/:sessionId` signs out one device. An absence is `{ on, from, to, deputyId }` with days as `YYYY-MM-DD`; people set their own with `PUT /api/account/absence`, admins with `PATCH /api/accounts/:id`, and `absences.deputyFor(accountId, day)` tells the app who stands in (at most three steps along a chain). Without `absences` the rows carry no `absence`, and the user page of the Workbench leaves the section "Absence" out (an app without tasks to hand on, such as CustosHome).
+
+**Sign-in protection (#300).** Admins choose whom a second factor is required of: `GET /api/account/second-factor/requirement` gives `{ requirement: { admin, person } }`, and `PUT` with `{ admin?, person? }` switches it (fresh sign-in, logged as `second-factor.requirement`). It is off by default. A passkey fulfils it too. It applies to sign-ins from then on: whoever still lacks one sets it up at the next sign-in, and sessions that were already running get a notice. The passkey requirement has its own route, `/api/passkeys/requirement` (`passkeyRoutes`). In the Workbench, `<SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />` shows both, for example as the child of `UsersLead`.
 
 **Retention.** `new LogRetention(store, log, clock)` keeps everything until an admin sets the days (30 to 3650, fresh sign-in). `retention.start()` trims older entries every six hours; the change and every trim are logged.
 
@@ -408,7 +410,29 @@ docker exec pantry cat /data/RESCUE
 3. Claude registers itself, opens the sign-in page, then the consent page. After "Allow", Claude has a token for that person.
 4. People see and disconnect their apps at `/account/apps`.
 
+**Pairing new AI assistants (#299).** Like pairing a Zigbee device, a new AI assistant is accepted only while an admin has opened pairing: Workbench → AI assistants → "Allow a new AI assistant for 2 minutes" (`PUT /api/assistants/pairing` with `{ "open": true }`, fresh sign-in). A countdown shows the time left; pairing closes after the first new approval or when the time is up, and the log records opening, closing and the app that paired. While it is closed, the consent page says so and offers no "Allow". What stays as before: an AI assistant the person has already approved (same app, same return address, even when Claude registers itself anew) and one an admin set up reconnect at any time. An app without the Workbench area passes `pairing: "open"` to the `OAuthServer` to accept every AI assistant, as the demo does; `oauth.openPairing(actor, seconds)` and `oauth.closePairing(actor)` serve an app's own switch.
+
 Step by step with the demo: [`examples/demo/README.md`](../../examples/demo/README.md).
+
+**Web interface from the local network only (#301).** An admin can keep the web interface at home while AI assistants reach the app from outside. Put the guard first and the setting's route anywhere:
+
+```ts
+import { WebAccess, chain, webAccessGuard, webAccessRoutes } from "@basis-app/server";
+
+const webAccess = new WebAccess(store.settings, log);
+const handler = chain(
+  webAccessGuard(webAccess), // first: with "local network only" it answers 403 to everyone outside
+  webAccessRoutes({ access: webAccess, authenticate }), // GET/PUT /api/web-access
+  oauthRoutes(oauth),
+  // …
+);
+```
+
+In the Workbench, `<WebAccessSetting texts={texts} />` (`@basis-app/workbench/web-access.css`) switches between "From everywhere" (default) and "Only in the local network". The switch needs an admin with a fresh sign-in and is logged as `http.web-access`. "Only in the local network" can only be chosen from inside it, so nobody locks themselves out; going back works from anywhere.
+
+- **What stays open from outside** (`OUTSIDE_PATHS`): `/mcp`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration`, `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/oauth/jwks`, `/oauth/userinfo`. Everything else (Workbench, sign-in, consent, account pages, other JSON) answers 403 with a short page in English or German.
+- **Approving a new AI assistant needs the local network.** The sign-in and the consent page open in the person's own browser, so with "local network only" a new AI assistant is approved from home or through a VPN into it. AI assistants already approved keep working from anywhere, because they use only the paths above.
+- **"Local"** means the client address the server believes (`RequestInfo.address`): loopback, link-local, home networks (10/8, 172.16/12, 192.168/16) and IPv6 ULA, **never a gateway of the server's own networks**. In some Docker setups requests from the internet arrive with the gateway's address, so a reverse proxy on the host itself must be named in `TRUST_PROXY` (for example `172.17.0.1`) for the real address to come through. `X-Forwarded-For` counts only from trusted proxies; with `TRUST_PROXY=true` anyone could pretend to be local, so do not combine that with this setting.
 
 ## 11. Container start
 

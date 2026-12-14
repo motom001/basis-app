@@ -569,6 +569,11 @@ export {
   type UserListProps,
   type UsersState,
 } from "./users/UsersPage.js";
+export {
+  SignInProtection,
+  type Requirement as SignInRequirement,
+  type SignInProtectionProps,
+} from "./users/SignInProtection.js";
 // backup page (#200)
 export {
   BackupPage,
@@ -616,3 +621,9 @@ export {
   type RestoreKeyOutcome as BackupRestoreKeyOutcome,
   type RestoreSummary as BackupRestoreSummary,
 } from "./backup/backup.js";
+// web interface from the local network only (#301)
+export {
+  WebAccessSetting,
+  type WebAccessMode,
+  type WebAccessSettingProps,
+} from "./web-access/WebAccessSetting.js";

@@ -86,7 +86,25 @@ export interface OAuthOptions {
   consentPath?: string;
   /** Accept client ID metadata documents. Off by default; `fetch` replaces the network in tests. */
   metadataDocuments?: boolean | { fetch: FetchDocument };
+  /**
+   * New AI assistants (#299): `window` (default) accepts a new one only while an admin has opened pairing, like
+   * pairing a Zigbee device; `open` accepts every one, as before. An AI assistant a person has already approved
+   * (same app, same return address) and one an admin set up always connect.
+   */
+  pairing?: "window" | "open";
   clock?: Clock;
+}
+
+/** How long pairing stays open by default, and the most an admin may choose (#299). */
+export const PAIRING_SECONDS = 120;
+export const PAIRING_MAX_SECONDS = 600;
+const PAIRING_KEY = "oauth.pairing-until";
+
+/** Whether new AI assistants are accepted now (#299). */
+export interface PairingState {
+  mode: "window" | "open";
+  /** Until when pairing is open (ms); null when closed. Always null in mode `open`. */
+  until: number | null;
 }
 
 /** An OAuth error with its code (RFC 6749 5.2) and a short description in English. */
@@ -129,6 +147,8 @@ export interface ConsentInfo {
   source: OAuthClient["source"];
   /** The scopes the app asked for and this person may give, in the order of the options. */
   scopes: ScopeInfo[];
+  /** A new AI assistant while pairing is closed (#299): the page offers no "Allow". */
+  blocked: boolean;
 }
 
 export type TokenAnswer =
@@ -492,7 +512,67 @@ export class OAuthServer {
       loopback: isLoopback(r.redirectUri),
       source: client.source,
       scopes: this.scopes.filter((s) => r.scopes.includes(s.name) && may.includes(s.name)),
+      blocked: !(await this.mayConnect(account.id, client, r.redirectUri)),
     };
+  }
+
+  // ---- pairing (#299) ---------------------------------------------------------------------------------------
+
+  async pairing(): Promise<PairingState> {
+    if (this.options.pairing === "open") return { mode: "open", until: null };
+    const until = await this.store.settings.get<number>(PAIRING_KEY);
+    return { mode: "window", until: until && until > this.clock() ? until : null };
+  }
+
+  /** Opens pairing for `seconds` (default 2 minutes, at most 10). Admins with a fresh sign-in. */
+  async openPairing(actor: Actor, seconds = PAIRING_SECONDS): Promise<PairingState> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    requireFresh(actor);
+    if (!Number.isInteger(seconds) || seconds < 10 || seconds > PAIRING_MAX_SECONDS)
+      throw new Refused("invalid");
+    if (this.options.pairing === "open") return this.pairing();
+    await this.store.settings.set(PAIRING_KEY, this.clock() + seconds * 1000);
+    await this.record(actor, "oauth.pairing", null, "ok", { open: true, seconds });
+    return this.pairing();
+  }
+
+  /** Closes pairing before its time. Admins. */
+  async closePairing(actor: Actor): Promise<PairingState> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    if ((await this.pairing()).until !== null) {
+      await this.store.settings.set(PAIRING_KEY, null);
+      await this.record(actor, "oauth.pairing", null, "ok", { open: false });
+    }
+    return this.pairing();
+  }
+
+  /**
+   * Has this person approved this AI assistant before? The same client, or the same app name with the same
+   * return address (Claude registers itself anew each time, #285). One an admin set up counts as known.
+   */
+  private async known(
+    accountId: string,
+    client: OAuthClient,
+    redirectUri: string,
+  ): Promise<boolean> {
+    if (client.source === "fixed") return true;
+    for (const g of await this.store.oauth.listGrants(accountId)) {
+      if (g.clientId === client.id) return true;
+      const other = await this.store.oauth.getClient(g.clientId);
+      if (other && other.name === client.name && other.redirectUris.includes(redirectUri))
+        return true;
+    }
+    return false;
+  }
+
+  private async mayConnect(
+    accountId: string,
+    client: OAuthClient,
+    redirectUri: string,
+  ): Promise<boolean> {
+    if ((await this.pairing()).mode === "open") return true;
+    if (await this.known(accountId, client, redirectUri)) return true;
+    return (await this.pairing()).until !== null;
   }
 
   /**
@@ -510,6 +590,16 @@ export class OAuthServer {
     const asked = peeked.value as OpenRequest;
     const may = this.scopesOf(account).filter((s) => asked.scopes.includes(s));
     const scopes = answer.scopes ? may.filter((s) => answer.scopes!.includes(s)) : may;
+    // A new AI assistant needs open pairing (#299); the request stays open, so the page works once it is.
+    let pairs = false;
+    if (answer.allow && scopes.length > 0) {
+      const c = await this.store.oauth.getClient(asked.clientId);
+      if (c && !(await this.known(account.id, c, asked.redirectUri))) {
+        if (!(await this.mayConnect(account.id, c, asked.redirectUri)))
+          throw new Refused("pairing-closed");
+        pairs = (await this.pairing()).mode === "window";
+      }
+    }
     // Giving an app write rights needs a fresh sign-in (#42), and so does an app that asks for one
     // (`prompt=login`); the request stays open for after it.
     if (
@@ -550,6 +640,11 @@ export class OAuthServer {
     const open: OpenCode = { ...r, scopes, accountId: account.id, sessionId: actor.viaId };
     await this.store.short.set("oauth.code", hashToken(code), open, this.clock() + CODE_MS);
     await this.record(actor, "oauth.consent", client.id, "ok", { app: client.name, scopes });
+    // Pairing admits one new AI assistant, then closes, as a Zigbee network does after a device joined.
+    if (pairs && (await this.pairing()).until !== null) {
+      await this.store.settings.set(PAIRING_KEY, null);
+      await this.record(actor, "oauth.pairing", null, "ok", { open: false, paired: client.name });
+    }
     return withParams(r.redirectUri, { code, state: r.state, iss: this.issuer });
   }
 

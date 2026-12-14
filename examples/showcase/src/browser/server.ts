@@ -115,6 +115,11 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   });
   // Made-up people and system accounts on the routes of @basis-app/server (#174).
   const users = demoUsersHandler({ me: "demo-lea" });
+  let webAccess: "everywhere" | "local" = "everywhere";
+  const protection = {
+    factor: { admin: false, person: false },
+    passkey: { admin: false, person: false },
+  };
   const errors = createErrorsServer({
     store: memoryErrorStore(),
     version: build.version,
@@ -271,6 +276,9 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/workbench/services*", "services"),
       rule("*", "/api/rights*", "rights"),
       rule("*", "/api/assistants*", "ai-assistants"),
+      rule("*", "/api/account/second-factor/requirement", "users"),
+      rule("*", "/api/passkeys/requirement", "users"),
+      rule("*", "/api/web-access", "users"),
       ...backup.rules,
     ],
     languages: { texts: SHOWCASE_TEXTS.de },
@@ -299,6 +307,29 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       const found = await part.handle(request);
       if (found) return found;
     }
+    // Made-up sign-in protection (#300): kept until the page is loaded again.
+    if (path === "/api/account/second-factor/requirement" || path === "/api/passkeys/requirement") {
+      const key = path.includes("passkeys") ? "passkey" : "factor";
+      if (request.method === "PUT") {
+        const body = (await request.json().catch(() => ({}))) as Partial<Record<string, boolean>>;
+        protection[key] = {
+          admin: body.admin ?? protection[key].admin,
+          person: body.person ?? protection[key].person,
+        };
+      }
+      return json({
+        requirement: protection[key],
+        ...(key === "passkey" ? { address: new URL(request.url).origin } : {}),
+      });
+    }
+    // Made-up web access (#301): the showcase runs in the browser, so it counts as the local network.
+    if (path === "/api/web-access") {
+      if (request.method === "PUT") {
+        const body = (await request.json().catch(() => ({}))) as { mode?: string };
+        webAccess = body.mode === "local" ? "local" : "everywhere";
+      }
+      return json({ mode: webAccess, local: true });
+    }
     const account = await users(request);
     if (account) return account;
     if (path.startsWith("/api/workbench/packages"))
@@ -312,6 +343,15 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     // Made-up AI assistants (#280): disconnecting one is kept until the page is loaded again.
     if (path === "/api/assistants")
       return json({ ...aiAssistants, mcp: `${new URL(request.url).origin}/mcp` });
+    // Pairing (#299): opening starts two made-up minutes; nobody pairs in the showcase.
+    if (path === "/api/assistants/pairing" && request.method === "PUT") {
+      const body = (await request.json().catch(() => ({}))) as { open?: boolean };
+      aiAssistants = {
+        ...aiAssistants,
+        pairing: { mode: "window", until: body.open ? clock().getTime() + 120_000 : null },
+      };
+      return json(aiAssistants.pairing);
+    }
     if (path.startsWith("/api/assistants/") && request.method === "DELETE") {
       const id = decodeURIComponent(path.slice("/api/assistants/".length));
       aiAssistants = {

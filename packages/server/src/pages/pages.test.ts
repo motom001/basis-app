@@ -50,6 +50,8 @@ describe("sign-in, consent and connected apps pages", () => {
   let handle: (req: Request) => Promise<Response | null>;
   let factor: SecondFactor;
   let oauth: OAuthServer;
+  /** The same pages with pairing for new AI assistants in its default mode (#299). */
+  let withPairing: () => void;
   let ada: Account;
   let bo: Account;
 
@@ -71,7 +73,7 @@ describe("sign-in, consent and connected apps pages", () => {
       sessions,
       new SignInGuard(store, log, clock),
     );
-    oauth = new OAuthServer(store, log, { issuer: SITE, clock });
+    oauth = new OAuthServer(store, log, { issuer: SITE, clock, pairing: "open" });
     ada = await accounts.create(system, {
       email: "ada@example.org",
       name: "Ada Demo",
@@ -82,6 +84,11 @@ describe("sign-in, consent and connected apps pages", () => {
     await password.setPassword(system, bo.id, "demo-password-bo");
     const all = chain(oauthRoutes(oauth), pageRoutes({ site: "Demo", flow, sessions, oauth }));
     handle = (req) => all(req, info);
+    withPairing = () => {
+      oauth = new OAuthServer(store, log, { issuer: SITE, clock });
+      const paired = chain(oauthRoutes(oauth), pageRoutes({ site: "Demo", flow, sessions, oauth }));
+      handle = (req) => paired(req, info);
+    };
   });
 
   const get = (path: string, cookie?: string) =>
@@ -177,6 +184,50 @@ describe("sign-in, consent and connected apps pages", () => {
     }))!;
     expect(ok.status).toBe(303);
     expect(ok.headers.get("set-cookie")).toContain("bas_s_");
+  });
+
+  it("explains a closed pairing on the consent page and offers no Allow (#299)", async () => {
+    withPairing();
+    const reg = (await handle(
+      new Request(`${SITE}/oauth/register`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          client_name: "Claude",
+          redirect_uris: [CLAUDE_CALLBACK],
+          token_endpoint_auth_method: "none",
+        }),
+      }),
+    ))!;
+    const clientId = ((await reg.json()) as { client_id: string }).client_id;
+    const q = new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: CLAUDE_CALLBACK,
+      code_challenge: createHash("sha256").update("v".repeat(43)).digest("base64url"),
+      code_challenge_method: "S256",
+    });
+    const consentUrl = new URL((await get(`/oauth/authorize?${q}`))!.headers.get("location")!);
+    const id = consentUrl.searchParams.get("request")!;
+    const cookie = await signIn("bo@example.org", "demo-password-bo");
+    const page = await (await get(consentUrl.pathname + consentUrl.search, cookie))!.text();
+    expect(page).toContain("Neue KI-Assistenten werden gerade nicht angenommen.");
+    expect(page).not.toContain('value="allow"');
+    const tried = (await post(
+      "/oauth/consent",
+      { request: id, decision: "allow", scope: "mcp:read" },
+      cookie,
+    ))!;
+    expect(tried.status).toBe(200);
+    expect(await tried.text()).toContain("Neue KI-Assistenten werden gerade nicht angenommen.");
+    await oauth.openPairing({ account: ada, via: "session", viaId: "s", fresh: true });
+    const ok = (await post(
+      "/oauth/consent",
+      { request: id, decision: "allow", scope: "mcp:read" },
+      cookie,
+    ))!;
+    expect(ok.status).toBe(303);
+    expect(ok.headers.get("location")).toContain("code=");
   });
 
   it("connects an app through sign-in and consent, lists and disconnects it", async () => {

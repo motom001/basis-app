@@ -325,7 +325,9 @@ Jeder Dienst schreibt ins Protokoll: Anmeldungen, Kontoänderungen, Berechtigung
 
 `authenticate` ist meist `async (req) => (await sessionOf(sessions, req, info))?.actor ?? null`. Änderungen gehen nur als JSON; eine Ablehnung antwortet `{ error, code }` mit einem festen Satz in der Sprache der Person, und `code: "not-fresh"` heißt: Schick die Person zu `/signin/fresh?next=…` und versuch es danach noch einmal.
 
-**Status, Verwaltungsbereiche und Abwesenheit (#174).** Mit `adminAreas: new AdminAreas(store, log, clock)` und `absences: new Absences(store, log, clock)` tragen die Zeilen von `/api/accounts` auch `lastActiveAt`, `activeNow` (aktiv in den letzten `ACTIVE_MINUTES`, 15 Minuten), `adminAreas` und `absence`. `adminAreas` ist `null` für die gesamte Verwaltung (Vorgabe für Admins), eine Liste von Workbench-Bereichen oder `[]` für Personen, die nichts verwalten; `adminAreas.managedAreas(actor)` passt auf den `Rights`-Anschluss der Workbench. Lesen dürfen alle Admins; Verwaltungsrechte vergeben und das Konto eines anderen Admins ändern braucht die gesamte Verwaltung und eine frische Anmeldung (sonst 403 `full-admin`). `DELETE /api/accounts/:id/sessions/:sessionId` meldet ein Gerät ab. Eine Abwesenheit ist `{ on, from, to, deputyId }` mit Tagen als `YYYY-MM-DD`; Personen setzen ihre eigene mit `PUT /api/account/absence`, Admins mit `PATCH /api/accounts/:id`, und `absences.deputyFor(accountId, day)` sagt der App, wer vertritt (höchstens drei Schritte entlang einer Kette).
+**Status, Verwaltungsbereiche und Abwesenheit (#174).** Mit `adminAreas: new AdminAreas(store, log, clock)` und `absences: new Absences(store, log, clock)` tragen die Zeilen von `/api/accounts` auch `lastActiveAt`, `activeNow` (aktiv in den letzten `ACTIVE_MINUTES`, 15 Minuten), `adminAreas` und `absence`. `adminAreas` ist `null` für die gesamte Verwaltung (Vorgabe für Admins), eine Liste von Workbench-Bereichen oder `[]` für Personen, die nichts verwalten; `adminAreas.managedAreas(actor)` passt auf den `Rights`-Anschluss der Workbench. Lesen dürfen alle Admins; Verwaltungsrechte vergeben und das Konto eines anderen Admins ändern braucht die gesamte Verwaltung und eine frische Anmeldung (sonst 403 `full-admin`). `DELETE /api/accounts/:id/sessions/:sessionId` meldet ein Gerät ab. Eine Abwesenheit ist `{ on, from, to, deputyId }` mit Tagen als `YYYY-MM-DD`; Personen setzen ihre eigene mit `PUT /api/account/absence`, Admins mit `PATCH /api/accounts/:id`, und `absences.deputyFor(accountId, day)` sagt der App, wer vertritt (höchstens drei Schritte entlang einer Kette). Ohne `absences` tragen die Zeilen kein `absence`, und die Benutzerseite der Workbench lässt den Abschnitt „Vertretung“ weg (eine App ohne Aufgaben zum Weitergeben, etwa CustosHome).
+
+**Anmeldeschutz (#300).** Admins legen fest, von wem ein zweiter Faktor verlangt wird: `GET /api/account/second-factor/requirement` gibt `{ requirement: { admin, person } }`, und `PUT` mit `{ admin?, person? }` schaltet um (frische Anmeldung, im Protokoll als `second-factor.requirement`). Standardmäßig ist die Pflicht aus. Ein Passkey erfüllt sie auch. Sie gilt für Anmeldungen ab dann: Wer noch keinen zweiten Faktor hat, richtet ihn bei der nächsten Anmeldung ein, und laufende Sitzungen bekommen einen Hinweis. Die Passkey-Pflicht hat ihre eigene Route, `/api/passkeys/requirement` (`passkeyRoutes`). In der Workbench zeigt `<SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />` beides, etwa als Kind von `UsersLead`.
 
 **Aufbewahrung.** `new LogRetention(store, log, clock)` behält alles, bis ein Admin die Tage festlegt (30 bis 3650, frische Anmeldung). `retention.start()` kürzt alle sechs Stunden ältere Einträge; die Änderung und jedes Kürzen stehen im Protokoll.
 
@@ -407,7 +409,29 @@ docker exec pantry cat /data/RESCUE
 3. Claude meldet sich selbst an, öffnet die Anmeldeseite und dann die Einwilligungsseite. Nach „Erlauben" hat Claude ein Token für diese Person.
 4. Personen sehen und trennen ihre Apps unter `/account/apps`.
 
+**Neue KI-Assistenten anlernen (#299).** Wie beim Anlernen eines Zigbee-Geräts wird ein neuer KI-Assistent nur angenommen, solange ein Admin das Anlernen geöffnet hat: Werkbank → KI-Assistenten → „Neuen KI-Assistenten 2 Minuten lang zulassen“ (`PUT /api/assistants/pairing` mit `{ "open": true }`, frische Anmeldung). Ein Countdown zeigt die verbleibende Zeit; das Anlernen schließt nach der ersten neuen Zulassung oder wenn die Zeit um ist, und das Protokoll hält Öffnen, Schließen und die angelernte App fest. Solange es geschlossen ist, sagt die Zustimmungsseite das und bietet kein „Erlauben“. Wie bisher bleibt: Ein KI-Assistent, den die Person schon zugelassen hat (dieselbe App, dieselbe Rücksprungadresse, auch wenn Claude sich neu anmeldet), und einer, den ein Admin eingerichtet hat, verbinden sich jederzeit wieder. Eine App ohne den Werkbank-Bereich gibt dem `OAuthServer` `pairing: "open"` mit und nimmt jeden KI-Assistenten an, wie die Demo; `oauth.openPairing(actor, seconds)` und `oauth.closePairing(actor)` dienen einem eigenen Schalter der App.
+
 Schritt für Schritt mit der Demo: [`examples/demo/README.de.md`](../../examples/demo/README.de.md).
+
+**Weboberfläche nur im lokalen Netz (#301).** Ein Admin kann die Weboberfläche zu Hause lassen, während KI-Assistenten die App von außen erreichen. Der Wächter kommt zuerst, die Route der Einstellung irgendwohin:
+
+```ts
+import { WebAccess, chain, webAccessGuard, webAccessRoutes } from "@basis-app/server";
+
+const webAccess = new WebAccess(store.settings, log);
+const handler = chain(
+  webAccessGuard(webAccess), // zuerst: bei „Nur im lokalen Netz“ antwortet er allen von außen mit 403
+  webAccessRoutes({ access: webAccess, authenticate }), // GET/PUT /api/web-access
+  oauthRoutes(oauth),
+  // …
+);
+```
+
+In der Werkbank schaltet `<WebAccessSetting texts={texts} />` (`@basis-app/workbench/web-access.css`) zwischen „Von überall“ (Vorgabe) und „Nur im lokalen Netz“. Das Umschalten braucht einen Admin mit frischer Anmeldung und steht im Protokoll als `http.web-access`. „Nur im lokalen Netz“ lässt sich nur aus dem lokalen Netz wählen, damit sich niemand aussperrt; zurück geht es von überall.
+
+- **Was von außen offen bleibt** (`OUTSIDE_PATHS`): `/mcp`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration`, `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/oauth/jwks`, `/oauth/userinfo`. Alles andere (Werkbank, Anmeldung, Zustimmung, Kontoseiten, übriges JSON) antwortet mit 403 und einer kurzen Seite auf Deutsch oder Englisch.
+- **Einen neuen KI-Assistenten zulassen braucht das lokale Netz.** Anmeldung und Zustimmungsseite öffnen sich im Browser der Person, bei „Nur im lokalen Netz“ also nur von zu Hause oder über ein VPN dorthin. Schon zugelassene KI-Assistenten arbeiten von überall weiter, weil sie nur die Pfade oben nutzen.
+- **„Lokal“** ist die Client-Adresse, der der Server glaubt (`RequestInfo.address`): Loopback, Link-Local, Heimnetze (10/8, 172.16/12, 192.168/16) und IPv6-ULA, **nie ein Gateway der eigenen Netze des Servers**. In manchen Docker-Aufbauten kommen Anfragen aus dem Internet mit der Adresse des Gateways an; ein Reverse Proxy auf dem Host selbst gehört deshalb in `TRUST_PROXY` (etwa `172.17.0.1`), damit die echte Adresse durchkommt. `X-Forwarded-For` zählt nur von vertrauten Proxys; mit `TRUST_PROXY=true` könnte sich jeder als lokal ausgeben, das also nicht mit dieser Einstellung kombinieren.
 
 ## 11. Container-Start
 

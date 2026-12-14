@@ -28,6 +28,8 @@ import {
   UserDetail,
   UserList,
   UsersLead,
+  SignInProtection,
+  WebAccessSetting,
   isSystemEntry,
   usersApi,
   useUsers,
@@ -383,7 +385,10 @@ export function App({
                 onRemoved={() => router.go(href("users"))}
               />
             ) : (
-              <UsersLead texts={texts} narrow={narrow} />
+              <UsersLead texts={texts} narrow={narrow}>
+                <SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />
+                <WebAccessSetting texts={texts} />
+              </UsersLead>
             ),
         };
       case "versions":
