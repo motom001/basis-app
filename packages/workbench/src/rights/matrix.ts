@@ -36,6 +36,8 @@ export interface MatrixCell {
 
 export interface RightsAnswer {
   levels: readonly Level[];
+  /** The levels of AI assistants' columns, if fewer: without "None" where read rules hide tools (ADR 0003). */
+  connectionLevels?: readonly Level[];
   connectionDefault: Level;
   rows: MatrixRow[];
   columns: MatrixColumn[];

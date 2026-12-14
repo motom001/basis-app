@@ -99,6 +99,22 @@ describe("rights matrix", () => {
     expect(await screen.findByText("Bestätigen, dass du es bist")).toBeTruthy();
   });
 
+  it("offers AI assistants no None where read rules hide tools", async () => {
+    const levels = ["read", "confirm", "write"] as const;
+    render(
+      <RightsPage
+        texts={createTexts("en")}
+        fetcher={async () => answer({ ...DEMO_RIGHTS, connectionLevels: levels })}
+      />,
+    );
+    const head = await screen.findByRole("columnheader", { name: /Claude/ });
+    const options = within(within(head).getByRole("combobox"))
+      .getAllByRole("option")
+      .map((o) => (o as HTMLOptionElement).value);
+    expect(options).not.toContain("none");
+    expect(options).toContain("read");
+  });
+
   it("says when nothing could be loaded", async () => {
     render(<RightsPage texts={createTexts("en")} fetcher={async () => answer({}, 500)} />);
     expect(await screen.findByText("The rights could not be loaded.")).toBeTruthy();

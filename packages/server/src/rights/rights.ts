@@ -1,4 +1,12 @@
-import { type RuleSet, type Tests, evaluate, inPath, parseRuleSet } from "@basis-app/rules";
+import {
+  type Rule,
+  type RuleSet,
+  type Tests,
+  evaluate,
+  LIMITS,
+  inPath,
+  parseRuleSet,
+} from "@basis-app/rules";
 import { type Actor, isAdmin, requireFresh } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
@@ -66,6 +74,12 @@ export interface RightsOptions {
    * no cap beyond person and scopes. CustosHome starts new connections read-only with `read`.
    */
   connectionDefault?: Level;
+  /**
+   * Read rules alone hide tools from connected apps: a connection column (and the default of new ones) refuses
+   * the level `none`, so the rules page shows everything an app cannot see (ADR 0003, section 6). Call
+   * `moveNoneToReadRules` at start to carry over what was set before. Default false.
+   */
+  hideByRules?: boolean;
   /** The highest level a connection with these scopes may use. Default: `mcp:write` → write, `mcp:read` → read. */
   scopeCap?: (scopes: readonly string[]) => Level;
 }
@@ -82,6 +96,14 @@ const CONNECTION_DEFAULT_KEY = "rights.connection-default";
  */
 const NAME = /^(?=.{1,120}$)[a-z][a-z0-9_-]*(\.@?[a-z][a-z0-9_-]*)*$/u;
 const RULES_KEY = (system: string) => `rights.rules.${system}`;
+/** Set once "none" of connected apps has moved from the matrix into read rules. */
+const FROM_MATRIX_KEY = "rights.from-matrix";
+
+/** Names of the rules `moveNoneToReadRules` writes; the page shows each rule's conditions beside it. */
+export const MATRIX_RULE_NAMES = {
+  en: { none: "From the rights matrix: None", keep: "From the rights matrix: own level" },
+  de: { none: "Aus den Berechtigungen: Keins", keep: "Aus den Berechtigungen: eigene Stufe" },
+} as const;
 
 /** The rights of read rules; step 1 knows only R (read). */
 export type ReadRight = "R";
@@ -168,6 +190,7 @@ export class Rights {
   private readonly groupInfo = new Map<string, GroupInfo>();
   private readonly scopeCap: (scopes: readonly string[]) => Level;
   readonly connectionDefault: Level;
+  readonly hideByRules: boolean;
 
   constructor(
     private readonly store: Store,
@@ -179,6 +202,7 @@ export class Rights {
     for (const group of options.groups ?? []) this.registerGroup(group);
     this.scopeCap = options.scopeCap ?? defaultScopeCap;
     this.connectionDefault = options.connectionDefault ?? "write";
+    this.hideByRules = options.hideByRules ?? false;
   }
 
   /** Adds a tool; registering the same name again replaces it. */
@@ -330,6 +354,114 @@ export class Rights {
     });
   }
 
+  /**
+   * Moves "none" of connected apps out of the matrix into read rules, once (ADR 0003, "From the matrix"). Before
+   * read rules, a level `none` in a connection's column or in the default of new connections was the only way to
+   * hide a tool from an app; now the rules say it, so the overview and the test run show it.
+   *
+   * Per system with such a row, a block of rules goes to the end of its rule set (a system without one gets the
+   * standard +R). Each rule names one row and ends with "stop", so the first that matches decides, as `lookUp`
+   * does: first the rows of each connection, deepest first, then those of the default, deepest first. A row with
+   * `none` takes R away; another row that stands in front of a `none` keeps R as it is. Being at the end, the
+   * block can only take away, so every app reads exactly what it read before. Then the `none` rows leave the
+   * matrix; other levels stay there, since they still decide what an app may change.
+   *
+   * `connections` are the ids of every connection (OAuth grant). Runs once (`rights.from-matrix`); logged
+   * per system. Returns the systems whose rules changed.
+   */
+  async moveNoneToReadRules(
+    connections: readonly string[],
+    names: { none: string; keep: string } = MATRIX_RULE_NAMES.en,
+  ): Promise<string[]> {
+    if (await this.store.settings.get<boolean>(FROM_MATRIX_KEY)) return [];
+    const tables: { app: string | null; key: string; table: Record<string, Level> }[] = [];
+    for (const app of [...new Set(connections)].sort()) {
+      const key = CONNECTION_KEY(app);
+      tables.push({ app, key, table: await this.table(key) });
+    }
+    const defaults = await this.table(CONNECTION_DEFAULT_KEY);
+    tables.push({ app: null, key: CONNECTION_DEFAULT_KEY, table: defaults });
+
+    const hidden = new Set<string>();
+    for (const { table } of tables)
+      for (const [row, level] of Object.entries(table))
+        if (level === "none") hidden.add(systemOf(row));
+
+    const changed: string[] = [];
+    for (const system of [...hidden].sort()) {
+      const block: Rule<ReadRight>[] = [];
+      for (const { app, table } of tables) {
+        const rows = Object.keys(table)
+          .filter((row) => systemOf(row) === system)
+          .sort((a, b) => b.split(".").length - a.split(".").length || a.localeCompare(b));
+        for (const row of rows) {
+          const none = table[row] === "none";
+          block.push({
+            id: "",
+            name: none ? names.none : names.keep,
+            when: [
+              ...(app === null ? [] : [{ kind: "app", value: app }]),
+              { kind: "tool", value: row },
+            ],
+            does: none ? { R: "deny" } : {},
+            stop: true,
+          });
+        }
+      }
+      // A row that keeps R matters only in front of a `none` it could shadow: same app or the default, and one
+      // path inside the other. Drop the others, so the block stays short.
+      const appOf = (r: Rule<ReadRight>) => r.when.find((c) => c.kind === "app")?.value ?? null;
+      const pathOf = (r: Rule<ReadRight>) => r.when.find((c) => c.kind === "tool")!.value;
+      const needed = block.filter(
+        (rule, i) =>
+          rule.does.R === "deny" ||
+          block
+            .slice(i + 1)
+            .some(
+              (later) =>
+                later.does.R === "deny" &&
+                (appOf(later) === null || appOf(later) === appOf(rule)) &&
+                (inPath(pathOf(rule), pathOf(later)) || inPath(pathOf(later), pathOf(rule))),
+            ),
+      );
+      const before = await this.readRules(system);
+      const ids = new Set(before?.rules.map((r) => r.id));
+      const rules = needed.map((r, i) => {
+        let id = `matrix-${i + 1}`;
+        for (let n = 2; ids.has(id); n++) id = `matrix-${i + 1}-${n}`;
+        return { ...r, id };
+      });
+      const set: RuleSet<ReadRight> = {
+        standard: before?.standard ?? { R: true },
+        rules: [...(before?.rules ?? []), ...rules],
+      };
+      // Too many for one rule set: leave this system's "none" in the matrix, where it still holds.
+      if (set.rules.length > LIMITS.rules) continue;
+      await this.store.settings.set(RULES_KEY(system), set);
+      changed.push(system);
+      await this.log.record({
+        actor: null,
+        via: "system",
+        viaId: null,
+        action: "rights.rules",
+        target: system,
+        result: "ok",
+        details: { from: "matrix", rules: set.rules.length, added: rules.length, at: this.clock() },
+      });
+    }
+    for (const { key, table } of tables) {
+      const kept = Object.fromEntries(
+        Object.entries(table).filter(
+          ([row, l]) => l !== "none" || !changed.includes(systemOf(row)),
+        ),
+      );
+      if (Object.keys(kept).length !== Object.keys(table).length)
+        await this.store.settings.set(key, kept);
+    }
+    await this.store.settings.set(FROM_MATRIX_KEY, true);
+    return changed;
+  }
+
   /** The level of a connection for a row: its own, else the connection default, else `connectionDefault`. */
   async connectionLevel(connection: string, name: string): Promise<Level> {
     return (
@@ -374,11 +506,10 @@ export class Rights {
         if (actor.account?.id === c.column.id) throw new Refused("self");
         if (!(await this.store.accounts.get(c.column.id))) throw new Refused("not-found");
       }
-      if (
-        (c.column.kind === "connection" || c.column.kind === "connection-default") &&
-        (c.level === "write" || c.level === "confirm")
-      )
-        requireFresh(actor);
+      const app = c.column.kind === "connection" || c.column.kind === "connection-default";
+      if (app && this.hideByRules && c.level === "none")
+        throw new Refused("invalid", "Read rules hide tools from connected apps");
+      if (app && (c.level === "write" || c.level === "confirm")) requireFresh(actor);
     }
     for (const c of changes) {
       const about: Record<string, string> =

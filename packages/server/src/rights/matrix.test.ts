@@ -4,7 +4,7 @@ import { AuditLog } from "../log/audit.js";
 import type { OAuthServer } from "../oauth/server.js";
 import { memoryStore } from "../store/memory.js";
 import type { Account, Store } from "../store/types.js";
-import { Rights, type Through, lookUp, rowPath } from "./rights.js";
+import { type Level, MATRIX_RULE_NAMES, Rights, type Through, lookUp, rowPath } from "./rights.js";
 import { rightsRoutes } from "./routes.js";
 
 /** Rights per connected app and per group of tools, and the matrix (#197). A made-up home only. */
@@ -261,6 +261,147 @@ describe("rights per connection and group", () => {
         (e) => e.action === "rights.rules",
       );
       expect(entries).toHaveLength(4);
+    });
+
+    describe("moving None of the matrix into read rules", () => {
+      const ALL = [...TOOLS.map((t) => t.name), RESTART.name];
+      const APPS = ["g1", "g2", "g3"];
+      const decisions = async () => {
+        const out: Record<string, string> = {};
+        for (const app of APPS)
+          for (const tool of ALL) out[`${app} ${tool}`] = await decide(lea, tool, via(app));
+        return out;
+      };
+      const set = (column: string, row: string, level: Level) =>
+        rights.setMany(fresh, [
+          {
+            column:
+              column === "default"
+                ? { kind: "connection-default" }
+                : { kind: "connection", id: column },
+            row,
+            level,
+          },
+        ]);
+
+      it("keeps what every app may do, shows it as rules and takes None out of the matrix", async () => {
+        await set("default", "docker.containers.logs", "none");
+        await set("default", "omada", "none");
+        await set("g1", "docker", "none");
+        await set("g1", "docker.images", "read");
+        await set("g2", "docker.containers", "confirm");
+        await set("g2", "omada.clients", "read");
+        await set("g3", "docker.images", "write");
+        const before = await decisions();
+
+        expect(await rights.moveNoneToReadRules(["g1", "g2", "g3"], MATRIX_RULE_NAMES.de)).toEqual([
+          "docker",
+          "omada",
+        ]);
+        expect(await decisions()).toEqual(before);
+
+        const docker = (await rights.readRules("docker"))!;
+        expect(docker.standard).toEqual({ R: true });
+        expect(
+          docker.rules.map((r) => [r.when.map((c) => c.value).join(" "), r.does.R ?? "="]),
+        ).toEqual([
+          ["g1 docker.images", "="],
+          ["g1 docker", "deny"],
+          ["g2 docker.containers", "="],
+          ["docker.containers.logs", "deny"],
+        ]);
+        expect(docker.rules.every((r) => r.stop)).toBe(true);
+        expect(docker.rules[1]!.name).toBe("Aus den Berechtigungen: Keins");
+        // g3's own level for images stands in front of no None: not needed as a rule.
+        expect((await rights.readRules("omada"))!.rules).toHaveLength(2);
+
+        const matrix = await rights.matrix(admin, [
+          { kind: "connection", id: "g1" },
+          { kind: "connection-default" },
+        ]);
+        expect(matrix.cells["connection:g1"]!["docker"]!.set).toBeNull();
+        expect(matrix.cells["connection:g1"]!["docker.images"]!.set).toBe("read");
+        expect(matrix.cells["connection-default"]!["omada"]!.set).toBeNull();
+        expect(
+          (await log.read(ada, { limit: 50 })).filter(
+            (e) => e.action === "rights.rules" && e.details?.from === "matrix",
+          ),
+        ).toHaveLength(2);
+      });
+
+      it("adds to rules that are there, at the end, and runs only once", async () => {
+        await rights.setReadRules(fresh, "docker", DOCKER, ["g1", "g2"]);
+        await set("g2", "docker.containers.list", "none");
+        const before = await decisions();
+        await rights.moveNoneToReadRules(["g1", "g2"]);
+        expect(await decisions()).toEqual(before);
+        const rules = (await rights.readRules("docker"))!.rules;
+        expect(rules.map((r) => r.id)).toEqual(["r1", "r2", "matrix-1"]);
+        expect(rules[2]!.name).toBe(MATRIX_RULE_NAMES.en.none);
+        await expect(decide(lea, "docker.containers.list", via("g2"))).resolves.toBe("deny");
+
+        await set("g1", "docker", "none");
+        expect(await rights.moveNoneToReadRules(["g1", "g2"])).toEqual([]);
+        expect((await rights.readRules("docker"))!.rules).toHaveLength(3);
+      });
+
+      it("keeps every decision for many made-up matrices", async () => {
+        const rows = [
+          "docker",
+          "docker.containers",
+          "docker.containers.logs",
+          "docker.images",
+          "omada",
+        ];
+        const levels: Level[] = ["none", "read", "confirm", "write"];
+        let seed = 7;
+        const pick = <T>(list: readonly T[]) => {
+          seed = (seed * 48271) % 2147483647;
+          return list[seed % list.length]!;
+        };
+        for (let round = 0; round < 40; round++) {
+          await store.settings.set("rights.from-matrix", null);
+          for (const column of ["default", ...APPS]) {
+            await store.settings.set(
+              column === "default" ? "rights.connection-default" : `rights.connection.${column}`,
+              {},
+            );
+            for (let i = 0; i < 3; i++) await set(column, pick(rows), pick(levels));
+          }
+          await store.settings.set("rights.rules.docker", null);
+          await store.settings.set("rights.rules.omada", null);
+          const before = await decisions();
+          await rights.moveNoneToReadRules(APPS);
+          expect(await decisions()).toEqual(before);
+        }
+      });
+
+      it("lets only rules hide tools from apps with hideByRules", async () => {
+        const ruled = new Rights(store, log, Date.now, {
+          tools: [...TOOLS, RESTART],
+          connectionDefault: "read",
+          hideByRules: true,
+        });
+        for (const column of [
+          { kind: "connection", id: "g1" },
+          { kind: "connection-default" },
+        ] as const)
+          await expect(
+            ruled.setMany(fresh, [{ column, row: "docker", level: "none" }]),
+          ).rejects.toBeInstanceOf(Refused);
+        await ruled.setMany(fresh, [
+          { column: { kind: "connection", id: "g1" }, row: "docker", level: "read" },
+        ]);
+        await ruled.setMany(admin, [
+          { column: { kind: "role", id: "person" }, row: "docker", level: "none" },
+        ]);
+      });
+
+      it("changes nothing without None", async () => {
+        await set("g1", "docker", "confirm");
+        expect(await rights.moveNoneToReadRules(["g1"])).toEqual([]);
+        expect(await rights.readRules("docker")).toBeNull();
+      });
     });
 
     it("refuses unknown systems, groups instead of systems, bad sets and non-admins", async () => {

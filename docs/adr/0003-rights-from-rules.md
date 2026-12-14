@@ -61,6 +61,10 @@ The matrix page (#198) becomes the overview of the result: each tool shows +R (g
 - `@basis-app/workbench` brings the page parts (standard, rule editor, test run) and puts them under the matrix.
 - Step 1: the engine is in `packages/rules`, the server part in `Rights.setReadRules` / `mayRead` with the route `PUT /api/rights/rules/<system>`, the page is `ReadRulesPage` (area `read-rules`).
 
+### 6. "None" of the matrix becomes rules
+
+Before read rules, the level "None" in an app's column (or in the default of new apps) was the only way to hide a tool from it. `Rights.moveNoneToReadRules(connections)` moves that into the rules once, at start: per system concerned a block at the end of its rule set, one rule per row with "stop", first the rows of each app, then those of the default, deepest first each (as `lookUp`). "None" becomes −R; another level that stands in front of a "None" keeps R as it is. Being at the end, the block only takes away: every app reads exactly what it read before (a test checks this on many made-up matrices). Then the "None" rows leave the matrix; the other levels stay, since they decide what an app may change. With `hideByRules` (CustosHome) the matrix no longer offers "None" for apps afterwards, so the rules are the one place that hides a tool from an app.
+
 ## Consequences
 
 - Admins write a handful of rules ("Claude may read everything", "Logs only for Claude") instead of filling cells, and can see for every cell why it stands so.
