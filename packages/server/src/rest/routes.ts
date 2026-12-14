@@ -132,7 +132,8 @@ function fromQuery(params: URLSearchParams, schema: ObjectSchema): Record<string
 
 export function restRoutes(options: RestRoutesOptions): Handler {
   const { tools, rights, confirmations, log } = options;
-  const prefix = (options.prefix ?? "/rest/v1").replace(/\/+$/u, "");
+  let prefix = options.prefix ?? "/rest/v1";
+  while (prefix.endsWith("/")) prefix = prefix.slice(0, -1);
   const writes = options.writes === true;
   const ajv = new AjvJsonSchemaValidator();
   const validators = new WeakMap<McpTool, JsonSchemaValidator<unknown>>();
