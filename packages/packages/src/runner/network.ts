@@ -28,6 +28,8 @@ export const NET_MS = 30_000;
 export const WS_MS = 10_000;
 export const WS_MAX_MS = 30_000;
 export const WS_QUIET_MS = 500;
+/** At most so many further messages (`send`) per snapshot. */
+export const WS_SEND_MAX = 50;
 /** TLS snapshot (`net_tls`): default and longest time to listen, and the quiet time that ends it. */
 export const TLS_MS = 5_000;
 export const TLS_MAX_MS = 30_000;
@@ -682,18 +684,36 @@ export function packageNetwork(o: NetworkOptions) {
 
   /**
    * A WebSocket snapshot: opens `ws://` or `wss://` (checked like `http://` and `https://`), sends the body once as
-   * a text message if there is one, collects the text messages the server sends until it is quiet for `quiet_ms`,
-   * `max_ms` have passed or it closes, then closes. Status 101 when it was open; the answer is JSON
+   * a text message if there is one, then each text message of `send` in order, collects the text messages the server
+   * sends until it is quiet for `quiet_ms`, `replies` messages have come, `max_ms` have passed or it closes, then
+   * closes. Status 101 when it was open; the answer is JSON
    * `{"messages": ["…"], "close": code | null, "reason": "…"}`. Binary messages are counted, not kept.
    */
   async function ws(json: string, body: Uint8Array | undefined): Promise<HostAnswer> {
-    let a: { url?: unknown; headers?: unknown; quiet_ms?: unknown; max_ms?: unknown };
+    let a: {
+      url?: unknown;
+      headers?: unknown;
+      quiet_ms?: unknown;
+      max_ms?: unknown;
+      send?: unknown;
+      replies?: unknown;
+    };
     try {
       a = JSON.parse(json) as typeof a;
     } catch {
       return fail(-1, "request is not JSON");
     }
     const url = String(a.url ?? "");
+    // Further messages after the body, for services that want a sign-in message before a request.
+    if (
+      a.send !== undefined &&
+      (!Array.isArray(a.send) ||
+        a.send.length > WS_SEND_MAX ||
+        a.send.some((m) => typeof m !== "string"))
+    )
+      return fail(-1, `send must be a list of at most ${WS_SEND_MAX} texts`);
+    const send = (a.send ?? []) as string[];
+    const sent = (body?.length ?? 0) + send.reduce((n, m) => n + Buffer.byteLength(m), 0);
     // The grant names http and https addresses; ws and wss are the same services.
     const asHttp = url.replace(/^ws(s?):\/\//i, "http$1://");
     if (asHttp === url || !/^https?:\/\//i.test(asHttp))
@@ -727,6 +747,10 @@ export function packageNetwork(o: NetworkOptions) {
       typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
     const maxMs = ms(a.max_ms, WS_MS, 100, Math.min(WS_MAX_MS, o.callMs));
     const quietMs = ms(a.quiet_ms, WS_QUIET_MS, 50, maxMs);
+    const replies =
+      typeof a.replies === "number" && Number.isInteger(a.replies) && a.replies > 0
+        ? a.replies
+        : Infinity;
     const Socket = o.webSocket ?? globalThis.WebSocket;
     return new Promise<HostAnswer>((done) => {
       const messages: string[] = [];
@@ -742,7 +766,7 @@ export function packageNetwork(o: NetworkOptions) {
           method: "WS",
           url,
           status: r.status === 101 ? 101 : null,
-          sent: opened ? (body?.length ?? 0) : 0,
+          sent: opened ? sent : 0,
           received,
         });
         clearTimeout(quiet);
@@ -779,6 +803,7 @@ export function packageNetwork(o: NetworkOptions) {
       socket.onopen = () => {
         opened = true;
         if (body?.length) socket.send(new TextDecoder().decode(body));
+        for (const m of send) socket.send(m);
         wait();
       };
       socket.onmessage = (e: MessageEvent) => {
@@ -789,6 +814,7 @@ export function packageNetwork(o: NetworkOptions) {
         received += size;
         if (received > NET_MAX) return finish(fail(-3, "answer too large"));
         if (typeof e.data === "string") messages.push(e.data);
+        if (messages.length >= replies) return snapshot(null, "");
         wait();
       };
       socket.onclose = (e: CloseEvent) => {

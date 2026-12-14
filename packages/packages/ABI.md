@@ -59,6 +59,17 @@ Some home services speak no plain HTTP but push what they know over a WebSocket 
 }
 ```
 
+Some services want a sign-in message before a request (Home Assistant: `auth`, then commands). `send` lists further text messages, at most 50, sent in order right after the body; the service reads them one after the other. `replies` ends the snapshot as soon as that many messages have come, so a package that knows how many answers it waits for need not wait for the quiet time:
+
+```json
+{
+  "url": "ws://192.0.2.30:8123/api/websocket",
+  "send": ["{\"id\":1,\"type\":\"config/entity_registry/list\"}"],
+  "replies": 3,
+  "max_ms": 20000
+}
+```
+
 `quiet_ms` (default 500) ends the snapshot after so long without a message, `max_ms` (default 10,000, at most 30,000) ends it in any case. The status is 101 when it was open; the answer is `{"messages": ["…"], "close": 4401 | null, "reason": "…"}`, with the close code and reason if the service closed it. Binary messages are not kept; together the messages may hold 10 MB like an answer of `net`. Errors as for `net`: -1 bad request, -2 refused, -3 too large, -4 not opened. The log names the method `WS` and the host only. A package that sends something with the body may change the service: such a tool is kind `write`.
 
 ### TLS snapshot

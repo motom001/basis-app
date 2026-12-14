@@ -39,6 +39,27 @@ function readText(data: Buffer): string | null {
   return payload.toString();
 }
 
+/** Every text frame in a chunk the client sent; frames may arrive together. */
+function readTexts(data: Buffer): string[] {
+  const out: string[] = [];
+  let at = 0;
+  while (at + 2 <= data.length) {
+    const opcode = data[at]! & 0x0f;
+    let len = data[at + 1]! & 0x7f;
+    let head = at + 2;
+    if (len === 126) {
+      len = data.readUInt16BE(at + 2);
+      head = at + 4;
+    }
+    const mask = data.subarray(head, head + 4);
+    const payload = Buffer.from(data.subarray(head + 4, head + 4 + len));
+    for (let i = 0; i < payload.length; i++) payload[i]! ^= mask[i % 4]!;
+    if (opcode === 1) out.push(payload.toString());
+    at = head + 4 + len;
+  }
+  return out;
+}
+
 describe("WebSocket snapshots", () => {
   let server: Server;
   let origin: string;
@@ -73,6 +94,19 @@ describe("WebSocket snapshots", () => {
         socket.on("data", (d: Buffer) => {
           const t = readText(d);
           if (t !== null) socket.write(textFrame(`echo ${t}`));
+        });
+      } else if (path === "/signin") {
+        // Like Home Assistant: asks for a sign-in message first, then answers each request by its id.
+        socket.write(textFrame('{"type":"auth_required"}'));
+        let signedIn = false;
+        socket.on("data", (d: Buffer) => {
+          for (const t of readTexts(d)) {
+            const m = JSON.parse(t) as { type: string; id?: number; access_token?: string };
+            if (!signedIn) {
+              signedIn = m.type === "auth" && m.access_token === "made-up";
+              socket.write(textFrame(`{"type":"${signedIn ? "auth_ok" : "auth_invalid"}"}`));
+            } else socket.write(textFrame(`{"id":${m.id},"type":"result","success":true}`));
+          }
         });
       } else if (path === "/deny") {
         socket.write(closeFrame(4401, "Unauthorized"));
@@ -131,6 +165,32 @@ describe("WebSocket snapshots", () => {
     ]);
     expect(n.log.list()[0]!.received).toBeGreaterThan(100);
     expect(JSON.stringify(n.log.list())).not.toContain("made-up-token");
+  });
+
+  it("sends further messages in order and ends once the replies it waits for have come", async () => {
+    const n = network();
+    const started = Date.now();
+    const r = await ws(
+      n,
+      {
+        url: `ws://${origin}/signin`,
+        send: ['{"id":1,"type":"get_states"}', '{"id":2,"type":"get_config"}'],
+        replies: 4,
+        quiet_ms: 5000,
+      },
+      '{"type":"auth","access_token":"made-up"}',
+    );
+    expect(Date.now() - started).toBeLessThan(4000);
+    expect(snapshot(r.body).messages).toEqual([
+      '{"type":"auth_required"}',
+      '{"type":"auth_ok"}',
+      '{"id":1,"type":"result","success":true}',
+      '{"id":2,"type":"result","success":true}',
+    ]);
+    expect(n.log.list()[0]!.sent).toBe(96);
+    expect(JSON.stringify(n.log.list())).not.toContain("made-up");
+    expect((await ws(n, { url: `ws://${origin}/signin`, send: "x" })).status).toBe(-1);
+    expect((await ws(n, { url: `ws://${origin}/signin`, send: [1] })).status).toBe(-1);
   });
 
   it("sends the body once as a text message", async () => {
