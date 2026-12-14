@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { readBundle } from "../bundle.js";
 import { readCatalogue, versionTexts } from "../catalogue.js";
+import { demoCatalogue } from "../test-support.js";
 import { readPublicKey, verifySignature } from "../signature.js";
 import { buildBundle, BundleBuildError } from "./bundle-build.js";
 import { buildCatalogue, catalogueBytes, packageArchive } from "./build.js";
@@ -139,7 +140,7 @@ describe("catalogue", () => {
     expect(versionTexts(garden.versions[0]!, "de").readme).toContain("Mein Paket");
     expect(versionTexts(garden.versions[0]!, "en").readme).toContain("# My package");
     expect(garden.versions[0]!.contents.tours).toEqual([
-      { key: "first_steps", name: "First steps" },
+      { key: "first_steps", name: "First steps", de: "Erste Schritte" },
     ]);
     expect(packageArchive(join(root, "packages/garden"))).toEqual(a.all.get("garden-1.0.0.zip"));
   });
@@ -272,5 +273,25 @@ describe("command line and bundle", () => {
     expect(() => buildBundle({ ...base, ids: ["nothing"], archive: () => null })).toThrow(
       "not in the catalogue",
     );
+  });
+});
+
+describe("content names", () => {
+  it("take the German name of a content and keep it through the catalogue", async () => {
+    const { defaultContentNames } = await import("./build.js");
+    const names = defaultContentNames("signs", [
+      { key: "a", name: "Network card", de: { name: "Netzwerkkarte" } },
+      { key: "b", title: { en: "Shed", de: "Schuppen" } },
+      { key: "c", name: "Box" },
+    ]);
+    expect(names).toEqual([
+      { key: "a", name: "Network card", de: "Netzwerkkarte" },
+      { key: "b", name: "Shed", de: "Schuppen" },
+      { key: "c", name: "Box" },
+    ]);
+    const k = demoCatalogue();
+    for (const v of k.packages[0]!.versions) v.contents = { signs: names };
+    const read = readCatalogue(k).packages[0]!.versions;
+    expect(read.map((v) => v.contents.signs)).toEqual(read.map(() => names));
   });
 });

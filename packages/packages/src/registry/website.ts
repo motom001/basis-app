@@ -22,6 +22,7 @@ import {
   type Catalogue,
   type CataloguePackage,
   type CatalogueVersion,
+  type Named,
 } from "../catalogue.js";
 import { escapeHtml as e, markdown, safeHref } from "./markdown.js";
 import type { Category } from "./cli.js";
@@ -169,6 +170,7 @@ const T = {
       "Mehrere Verbindungen: ein Gerät oder Dienst je Verbindung, jede mit eigener Adresse und Anmeldung.",
     samples: ["Beispiel", "Beispiele"],
     nothingInside: "Das Paket bringt keine Inhalte mit, nur Code.",
+    times: "{n}-mal",
     level: {
       templates: "Kein Code: Das Paket bringt nur Vorlagen und Inhalte für {app} mit.",
       local: "Bringt Code mit, der nur in {app} arbeitet und das Netz nicht erreicht.",
@@ -288,6 +290,7 @@ const T = {
       "Several connections: one device or service per connection, each with its own address and sign-in.",
     samples: ["sample", "samples"],
     nothingInside: "The package brings no contents, only code.",
+    times: "{n} times",
     level: {
       templates: "No code: the package brings only templates and contents for {app}.",
       local: "Brings code that works only inside {app} and does not reach the network.",
@@ -678,7 +681,12 @@ function brings(c: Ctx, p: CataloguePackage, v: CatalogueVersion, lang: Lang) {
     short.push(name);
     parts.push(
       own ||
-        `<h3>${e(name)}</h3><ul>${list.map((n) => `<li>${e(n.name || n.key)}</li>`).join("")}</ul>`,
+        `<h3>${e(name)}</h3><ul>${grouped(list, lang)
+          .map(
+            ([n, count]) =>
+              `<li>${e(n)}${count > 1 ? ` <span class="quiet small">(${e(fill(t.times, { n: String(count) }))})</span>` : ""}</li>`,
+          )
+          .join("")}</ul>`,
     );
   }
   if (v.samples) {
@@ -687,6 +695,19 @@ function brings(c: Ctx, p: CataloguePackage, v: CatalogueVersion, lang: Lang) {
   }
   if (!parts.length) parts.push(`<p>${e(t.nothingInside)}</p>`);
   return { html: parts.join("\n"), short: short.join(" · ") };
+}
+
+/**
+ * The names of a content list in this language, each once in the order they first come, with how often it comes:
+ * a package that is recognised by 39 manufacturer prefixes of the same network card shows that card once.
+ */
+function grouped(list: Named[], lang: Lang): Array<[string, number]> {
+  const counts = new Map<string, number>();
+  for (const n of list) {
+    const name = (lang === "de" ? n.de : undefined) || n.name || n.key;
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts];
 }
 
 function may(c: Ctx, p: CataloguePackage, v: CatalogueVersion, lang: Lang) {

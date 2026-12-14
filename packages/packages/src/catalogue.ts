@@ -11,6 +11,8 @@ import { PACKAGE_ID, VERSION, isPublisher } from "./ids.js";
 export interface Named {
   key: string;
   name: string;
+  /** German name, where the content gives one (`de: { name }`, or `title.de`). */
+  de?: string;
 }
 
 /** The package extends another one (`extends` in the manifest), e.g. an extra language of the OCR. */
@@ -102,10 +104,14 @@ const pick = (o: Obj, en: string, de: string): unknown => (o[en] !== undefined ?
 
 function readNamed(v: unknown): Named[] {
   if (!Array.isArray(v)) return [];
-  return v.filter(isObj).map((x) => ({
-    key: text(pick(x, "key", "schluessel")),
-    name: text(x.name),
-  }));
+  return v.filter(isObj).map((x) => {
+    const de = text(x.de).trim();
+    return {
+      key: text(pick(x, "key", "schluessel")),
+      name: text(x.name),
+      ...(de ? { de } : {}),
+    };
+  });
 }
 
 /** `extends` of a version; invalid values do not count (the package stays installable). */

@@ -22,7 +22,11 @@
     "named": {
       "type": "object",
       "required": ["key", "name"],
-      "properties": { "key": { "type": "string" }, "name": { "type": "string" } }
+      "properties": {
+        "key": { "type": "string" },
+        "name": { "type": "string" },
+        "de": { "type": "string", "description": "German name, where the content gives one." }
+      }
     },
     "packageVersion": {
       "type": "object",
