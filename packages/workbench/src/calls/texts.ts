@@ -124,6 +124,19 @@ export const callsEn = {
   "workbench.calls.settings.usage_other": "{count} calls with details, {size}.",
   "workbench.calls.settings.empty": "Empty now",
   "workbench.calls.settings.emptied": "The kept details are gone.",
+  "workbench.calls.block": "Block",
+  "workbench.calls.block.lead":
+    "Stop {name} from using this again: one click writes a read rule, which you find under Read rules.",
+  "workbench.calls.block.tool": "Block this tool",
+  "workbench.calls.block.connection": "Block the whole connection {connection}",
+  "workbench.calls.block.rule": "Blocked from a call: {target} for {name}",
+  "workbench.calls.block.done": "Blocked: {name} no longer reads {target}.",
+  "workbench.calls.block.see": "Read rules",
+  "workbench.calls.block.already": "{name} already does not read {target}.",
+  "workbench.calls.block.person":
+    "Read rules cover AI assistants and API keys; what a person may use is set in their rights.",
+  "workbench.calls.block.other": "This caller cannot be blocked from here.",
+  "workbench.calls.block.fresh": "Please confirm it is you first.",
 } as const;
 
 export const callsDe: Record<keyof typeof callsEn, string> = {
@@ -250,4 +263,17 @@ export const callsDe: Record<keyof typeof callsEn, string> = {
   "workbench.calls.settings.usage_other": "{count} Aufrufe mit Details, {size}.",
   "workbench.calls.settings.empty": "Jetzt leeren",
   "workbench.calls.settings.emptied": "Die aufbewahrten Details sind gelöscht.",
+  "workbench.calls.block": "Sperren",
+  "workbench.calls.block.lead":
+    "{name} das künftig verwehren: Ein Klick schreibt eine Leseregel, die du unter Leseregeln wiederfindest.",
+  "workbench.calls.block.tool": "Dieses Werkzeug sperren",
+  "workbench.calls.block.connection": "Die ganze Verbindung {connection} sperren",
+  "workbench.calls.block.rule": "Aus einem Aufruf gesperrt: {target} für {name}",
+  "workbench.calls.block.done": "Gesperrt: {name} liest {target} nicht mehr.",
+  "workbench.calls.block.see": "Leseregeln",
+  "workbench.calls.block.already": "{name} liest {target} schon nicht.",
+  "workbench.calls.block.person":
+    "Leseregeln gelten für KI-Assistenten und API-Schlüssel; was eine Person nutzen darf, steht in ihren Berechtigungen.",
+  "workbench.calls.block.other": "Dieser Aufrufer lässt sich hier nicht sperren.",
+  "workbench.calls.block.fresh": "Bitte bestätige zuerst, dass du es bist.",
 };

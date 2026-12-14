@@ -206,3 +206,81 @@ describe("settings of the request log (#338)", () => {
     expect(link.getAttribute("href")).toBe("/signin/fresh?next=%2Fcalls%2Fsettings");
   });
 });
+
+describe("block from a call (#323)", () => {
+  const rights = () => {
+    let rules: Record<string, unknown> = {};
+    const puts: { system: string; rules: unknown }[] = [];
+    const fetcher = (async (url: string, init?: RequestInit) => {
+      if (url === "/api/rights")
+        return Response.json({
+          levels: [],
+          rows: [],
+          cells: {},
+          columns: [{ key: "connection:conn-claude", kind: "connection", title: "Claude" }],
+          keys: [{ id: "key:key-dashboard", title: "Dashboard" }],
+          rules,
+        });
+      const system = decodeURIComponent(url.slice("/api/rights/rules/".length));
+      const body = JSON.parse(String(init?.body)) as { rules: unknown };
+      puts.push({ system, rules: body.rules });
+      rules = { ...rules, [system]: body.rules };
+      return Response.json({ ok: true });
+    }) as typeof fetch;
+    return { fetcher, puts };
+  };
+
+  it("writes a read rule that stops this assistant from reading the connection, once", async () => {
+    const { calls } = await answer();
+    const { fetcher, puts } = rights();
+    render(
+      <CallPage
+        view={viewOf(calls)}
+        texts={createTexts("de")}
+        entry="108"
+        fetcher={fetcher}
+        rightsApi="/api/rights"
+        readRulesHref="/read-rules"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Die ganze Verbindung @garage sperren" }));
+    await screen.findByText(/Gesperrt: Claude of demo-anna liest wallbox.@garage nicht mehr/u);
+    expect(puts).toHaveLength(1);
+    expect(puts[0]!.system).toBe("wallbox");
+    expect(JSON.stringify(puts[0]!.rules)).toContain('"value":"conn-claude"');
+    expect(JSON.stringify(puts[0]!.rules)).toContain('"value":"wallbox.@garage"');
+    // The tool lies in the blocked connection: nothing more to write.
+    fireEvent.click(screen.getByRole("button", { name: "Dieses Werkzeug sperren" }));
+    await screen.findByText(/liest wallbox.@garage.status schon nicht/u);
+    expect(puts).toHaveLength(1);
+  });
+
+  it("blocks an API key as key:<id> and points people to their rights", async () => {
+    const { calls } = await answer();
+    const { fetcher, puts } = rights();
+    render(
+      <CallPage
+        view={viewOf(calls)}
+        texts={createTexts("en")}
+        entry="104"
+        fetcher={fetcher}
+        rightsApi="/api/rights"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Block this tool" }));
+    await screen.findByText(/Blocked: Dashboard no longer reads weather.forecast/u);
+    expect(JSON.stringify(puts[0]!.rules)).toContain('"value":"key:key-dashboard"');
+    cleanup();
+    render(
+      <CallPage
+        view={viewOf(calls)}
+        texts={createTexts("en")}
+        entry="106"
+        rightsApi="/api/rights"
+        rightsHref="/rights"
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Block this tool" })).toBeNull();
+    expect(screen.getByText(/what a person may use is set in their rights/u)).toBeTruthy();
+  });
+});
