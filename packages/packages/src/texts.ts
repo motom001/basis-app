@@ -122,6 +122,8 @@ export const TEXTS_EN: Record<string, string> = {
   "manifest.instancesWithCode": "instances: a package with code says it under code.instances.",
   "instances.one": "The package {id} has only one connection.",
   "instances.unknown": "The package has no connection {instance}.",
+  "instances.nameTaken":
+    "A connection of this package is already called “{name}”. Please choose another name.",
   "instances.name": "Give the connection a name of at most 80 characters.",
   "instances.max": "At most {max} connections per package.",
   "instances.last": "The last connection cannot be removed; remove the package instead.",
@@ -356,6 +358,8 @@ export const TEXTS_DE: Record<string, string> = {
   "manifest.instancesWithCode": "instances: Ein Paket mit Code sagt das unter code.instances.",
   "instances.one": "Das Paket {id} hat nur eine Verbindung.",
   "instances.unknown": "Das Paket hat keine Verbindung {instance}.",
+  "instances.nameTaken":
+    "Eine Verbindung dieses Pakets heißt schon „{name}“. Bitte wähl einen anderen Namen.",
   "instances.name": "Gib der Verbindung einen Namen mit höchstens 80 Zeichen.",
   "instances.max": "Höchstens {max} Verbindungen je Paket.",
   "instances.last":

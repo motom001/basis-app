@@ -93,6 +93,8 @@ export interface PackageItemAnswer {
   readonly history: readonly HistoryEntry[];
   readonly state: PackageState | null;
   readonly data: readonly StoredDataEntry[];
+  /** Its README as installed (#331), for the guide "Help?" on its connections; absent from older servers. */
+  readonly readme?: { readonly readme: string; readonly de?: string } | null;
 }
 
 /**

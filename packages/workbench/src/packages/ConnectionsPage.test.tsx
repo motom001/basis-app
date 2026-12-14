@@ -12,6 +12,7 @@ import {
   useConnections,
 } from "./ConnectionsPage.js";
 import { usePackages } from "./PackagesPage.js";
+import { suggestedConnectionName } from "./connections.js";
 
 afterEach(cleanup);
 
@@ -143,6 +144,45 @@ describe("connections", () => {
     expect(calls.some((c) => c.startsWith("PUT "))).toBe(false);
   });
 
+  it("names a new connection after the package and the host it reaches, without user and password (#332)", async () => {
+    render(
+      <Area
+        texts={createTexts("de")}
+        entry="new"
+        fetcher={demoPackagesFetcher()}
+        preset={{
+          package: "wallbox",
+          values: { address: "http://admin:geheim@192.0.2.30:8080/api" },
+        }}
+      />,
+    );
+    expect(await screen.findByDisplayValue("Demo-Wallbox @ 192.0.2.30:8080")).toBeTruthy();
+    expect(screen.queryByDisplayValue(/geheim|admin/u)).toBeNull();
+  });
+
+  it("suggests a name that is free within the package", () => {
+    expect(suggestedConnectionName("Ablago", { url: "https://u:p@nas.example:8443/x" })).toBe(
+      "Ablago @ nas.example:8443",
+    );
+    expect(suggestedConnectionName("Ablago", { host: "box.local" })).toBe("Ablago @ box.local");
+    expect(suggestedConnectionName("Ablago", { place: "Garten", wind: "km/h" })).toBe("Ablago");
+    expect(suggestedConnectionName("Ablago", undefined, ["ablago", "Ablago (2)"])).toBe(
+      "Ablago (3)",
+    );
+  });
+
+  it("puts the package's own set-up steps first, folded, as Help? (#331)", async () => {
+    render(
+      <Area texts={createTexts("de")} entry="weather:default" fetcher={demoPackagesFetcher()} />,
+    );
+    const help = await screen.findByRole("button", { name: /Hilfe\?/u, expanded: false });
+    expect(screen.queryByText("Den Ort des Hauses wählen.")).toBeNull();
+    fireEvent.click(help);
+    expect(await screen.findByText("Den Ort des Hauses wählen.")).toBeTruthy();
+    // Only the steps of "Einrichten", not the whole README.
+    expect(screen.queryByText(/heute und morgen/u)).toBeNull();
+  });
+
   it("says when the package of a preset is not there", async () => {
     render(
       <Area
@@ -174,7 +214,8 @@ describe("connections", () => {
     expect(screen.queryByText(/Kürzel @default/u)).toBeNull();
     // The only connection is emptied, not removed: the package stays (#315).
     expect(screen.getByText(/Das Paket bleibt installiert/u)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Verbindung entfernen" }));
+    // The first button of that name is the jump to the section, the last one is in it.
+    fireEvent.click(screen.getAllByRole("button", { name: "Verbindung entfernen" }).at(-1)!);
     expect(screen.getByText(/Adresse, Einstellungen und versiegelte Geheimnisse/u)).toBeTruthy();
     fireEvent.click(
       within(screen.getByText(/„Wettervorhersage“ entfernen\?/u)).getByRole("button", {

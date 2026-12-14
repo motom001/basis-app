@@ -1872,6 +1872,7 @@ export function PackageSettingsTab({
   draft,
   setDraft,
   quiet = false,
+  bare = false,
   onChange,
 }: {
   view: PackagesView;
@@ -1883,6 +1884,8 @@ export function PackageSettingsTab({
   setDraft: (d: Draft | null) => void;
   /** The page already shows why loading failed: no second notice. */
   quiet?: boolean;
+  /** Inside a section that already carries the title (the connection page): no card, no title. */
+  bare?: boolean;
   /** After a save or a connection test, e.g. to update the marks in the connections list. */
   onChange?: () => void;
 }) {
@@ -1913,7 +1916,9 @@ export function PackageSettingsTab({
   if (failed) return quiet || view.failed ? null : <LoadFailed texts={texts} failure={failed} />;
   if (!data) return <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>;
   if (!data.fields.length)
-    return (
+    return bare ? (
+      <p className="ba-pk__quiet">{t("workbench.packages.settings-none")}</p>
+    ) : (
       <section aria-labelledby="pk-settings">
         <SectionTitle id="pk-settings">{t("workbench.packages.tab.settings")}</SectionTitle>
         <p className="ba-pk__quiet">{t("workbench.packages.settings-none")}</p>
@@ -1965,9 +1970,8 @@ export function PackageSettingsTab({
       onChange?.();
     }
   };
-  return (
-    <section aria-labelledby="pk-settings" className="ba-pk-card">
-      <SectionTitle id="pk-settings">{t("workbench.packages.tab.settings")}</SectionTitle>
+  const body = (
+    <>
       {data.saved && (
         <p className="ba-pk__quiet">
           {t("workbench.packages.settings.saved-by", {
@@ -2198,6 +2202,13 @@ export function PackageSettingsTab({
         {saved && <Notice tone="good">{t("workbench.packages.settings.done")}</Notice>}
         {problem && <Notice tone="bad">{problem}</Notice>}
       </form>
+    </>
+  );
+  if (bare) return body;
+  return (
+    <section aria-labelledby="pk-settings" className="ba-pk-card">
+      <SectionTitle id="pk-settings">{t("workbench.packages.tab.settings")}</SectionTitle>
+      {body}
     </section>
   );
 }

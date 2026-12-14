@@ -442,6 +442,11 @@ export const DEMO_HISTORY: readonly HistoryEntry[] = [
 
 export const DEMO_ITEM: PackageItemAnswer = {
   installed: DEMO_INSTALLED[0] ?? null,
+  // As installed (#331): the guide "Help?" on its connection page comes from here.
+  readme: {
+    readme: DEMO_CATALOGUE_PACKAGES[0]?.versions[0]?.readme ?? "",
+    de: DEMO_CATALOGUE_PACKAGES[0]?.versions[0]?.de?.readme ?? "",
+  },
   history: DEMO_HISTORY.filter((h) => h.id === "weather"),
   state: {
     ...(DEMO_PACKAGES.states[0] as PackagesAnswer["states"][number]),
