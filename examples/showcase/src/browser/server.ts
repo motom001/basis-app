@@ -312,6 +312,15 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     // Made-up AI assistants (#280): disconnecting one is kept until the page is loaded again.
     if (path === "/api/assistants")
       return json({ ...aiAssistants, mcp: `${new URL(request.url).origin}/mcp` });
+    // Pairing (#299): opening starts two made-up minutes; nobody pairs in the showcase.
+    if (path === "/api/assistants/pairing" && request.method === "PUT") {
+      const body = (await request.json().catch(() => ({}))) as { open?: boolean };
+      aiAssistants = {
+        ...aiAssistants,
+        pairing: { mode: "window", until: body.open ? clock().getTime() + 120_000 : null },
+      };
+      return json(aiAssistants.pairing);
+    }
     if (path.startsWith("/api/assistants/") && request.method === "DELETE") {
       const id = decodeURIComponent(path.slice("/api/assistants/".length));
       aiAssistants = {

@@ -47,6 +47,9 @@ const en = {
   "consent.none": "Your account may not give this app any right.",
   "consent.allow": "Allow",
   "consent.deny": "Do not allow",
+  "consent.paused":
+    "New AI assistants are not accepted right now. An admin opens pairing in the Workbench under AI assistants, for two minutes. Then reload this page and allow it.",
+  "consent.reload": "Reload",
   "consent.gone": "This request is no longer open. Please start the connection in the app again.",
   "apps.title": "Connected apps",
   "apps.lead": "These apps can use {site} on your behalf. Disconnect an app and it stops at once.",
@@ -158,6 +161,9 @@ const de: Record<TextKey, string> = {
   "consent.none": "Dein Konto darf diesem KI-Assistenten keine Berechtigung geben.",
   "consent.allow": "Erlauben",
   "consent.deny": "Nicht erlauben",
+  "consent.paused":
+    "Neue KI-Assistenten werden gerade nicht angenommen. Ein Admin öffnet das Anlernen in der Werkbank unter KI-Assistenten, für zwei Minuten. Lade danach diese Seite neu und erlaube ihn.",
+  "consent.reload": "Neu laden",
   "consent.gone":
     "Diese Anfrage ist nicht mehr offen. Bitte starte die Verbindung im KI-Assistenten neu.",
   "apps.title": "Zugelassene KI-Assistenten",

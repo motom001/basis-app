@@ -6,15 +6,17 @@
  *   resource of the OAuth server) and every approved AI assistant of every person, newest use first, with the
  *   app's name, the host it returns to, the person, its scopes, when it was approved and last used
  * - `DELETE {prefix}/:id`    disconnects one: its tokens stop working at once, the log keeps who did it → 204
+ * - `PUT    {prefix}/pairing` `{ open: true, seconds? }` opens pairing for new AI assistants (default two minutes,
+ *   fresh sign-in), `{ open: false }` closes it → the `PairingState` (#299). `GET {prefix}` carries it as `pairing`.
  *
  * A person's own approvals stay under "My account" (`/api/account/apps`); this list is the admin's view of all.
  */
 import { type Actor, isAdmin } from "../accounts/accounts.js";
-import { Forbidden, Refused } from "../errors.js";
+import { Forbidden, NotFresh, Refused } from "../errors.js";
 import { signInHeaders } from "../http/sign-in.js";
 import { type Locale, pickLocale, text } from "../pages/texts.js";
 import type { Store } from "../store/types.js";
-import type { OAuthServer } from "./server.js";
+import type { OAuthServer, PairingState } from "./server.js";
 
 export interface AssistantsRoutesOptions {
   oauth: OAuthServer;
@@ -40,6 +42,8 @@ export interface ApprovedAssistant {
 export interface AssistantsAnswer {
   mcp: string;
   assistants: ApprovedAssistant[];
+  /** Whether new AI assistants are accepted now (#299). */
+  pairing: PairingState;
 }
 
 /** Without slashes at the end ("/" stays), without a regular expression that could run long. */
@@ -104,13 +108,29 @@ export function assistantsRoutes(
       if (one === null) {
         if (request.method !== "GET" && request.method !== "HEAD")
           return fail(404, "not-found", "api.not-found");
-        const answer: AssistantsAnswer = { mcp, assistants: await list(actor) };
+        const answer: AssistantsAnswer = {
+          mcp,
+          assistants: await list(actor),
+          pairing: await oauth.pairing(),
+        };
         return json(answer);
+      }
+      if (one === "pairing") {
+        if (request.method !== "PUT") return fail(404, "not-found", "api.not-found");
+        const body = (await request.json().catch(() => null)) as {
+          open?: unknown;
+          seconds?: unknown;
+        } | null;
+        if (typeof body?.open !== "boolean") return fail(400, "invalid", "api.invalid");
+        if (!body.open) return json(await oauth.closePairing(actor));
+        const seconds = body.seconds === undefined ? undefined : Number(body.seconds);
+        return json(await oauth.openPairing(actor, seconds));
       }
       if (request.method !== "DELETE") return fail(404, "not-found", "api.not-found");
       await oauth.disconnect(actor, one);
       return json(null, 204);
     } catch (error) {
+      if (error instanceof NotFresh) return fail(403, "not-fresh", "api.not-fresh");
       if (error instanceof Forbidden) return fail(403, "forbidden", "api.forbidden");
       if (error instanceof Refused) {
         if (error.code === "not-found") return fail(404, "not-found", "api.not-found");

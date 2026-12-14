@@ -58,3 +58,14 @@
   padding: 10px 0;
   border-bottom: 1px solid var(--ba-line);
 }
+
+/* Pairing for new AI assistants (#299). */
+.ba-ai__pairing {
+  max-width: 720px;
+}
+
+.ba-ai__countdown {
+  font-family: var(--ba-mono);
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}

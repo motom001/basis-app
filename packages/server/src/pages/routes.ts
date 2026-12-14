@@ -6,7 +6,7 @@ import type { OAuthServer } from "../oauth/server.js";
 import type { Rescue } from "../rescue/rescue.js";
 import type { PasswordLinks } from "../signin/links.js";
 import type { SignInFlow, SignInIdentifier } from "../signin/flow.js";
-import { NotFresh } from "../errors.js";
+import { NotFresh, Refused } from "../errors.js";
 import { Blocked } from "../signin/guard.js";
 import { HashBusy } from "../signin/password-hash.js";
 import type { Sessions } from "../signin/sessions.js";
@@ -472,6 +472,7 @@ export function pageRoutes(
           ${info.loopback ? t(locale, "consent.loopback") : t(locale, "consent.host", { host: info.host })}
         </p>
         ${info.source === "fixed" ? html`<p class="bas-muted">${t(locale, "consent.fixed")}</p>` : notice("warn", t(locale, "consent.registered"))}
+        ${info.blocked ? notice("warn", t(locale, "consent.paused")) : ""}
         <form method="post" action="${b}/oauth/consent">
           <input type="hidden" name="request" value="${id}" />
           ${
@@ -494,7 +495,17 @@ export function pageRoutes(
               : notice("info", t(locale, "consent.none"))
           }
           <div class="ba-button-row">
-            ${scopes.length ? button(t(locale, "consent.allow"), "primary", "decision", "allow") : ""}${button(t(locale, "consent.deny"), "secondary", "decision", "deny")}
+            ${
+              info.blocked
+                ? html`<a
+                    class="ba-button ba-button--primary"
+                    href="${b}/oauth/consent?request=${encodeURIComponent(id)}"
+                    >${t(locale, "consent.reload")}</a
+                  >`
+                : scopes.length
+                  ? button(t(locale, "consent.allow"), "primary", "decision", "allow")
+                  : ""
+            }${button(t(locale, "consent.deny"), "secondary", "decision", "deny")}
           </div>
         </form>`,
     );
@@ -863,6 +874,9 @@ export function pageRoutes(
             `${b}/oauth/consent?request=${encodeURIComponent(request)}&resume=1`,
             b,
           );
+        // Pairing closed in the meantime (#299): the page explains it again.
+        if (error instanceof Refused && error.code === "pairing-closed")
+          return consentPage(locale, me.actor, me.account, request);
         throw error;
       }
       if (!back) {

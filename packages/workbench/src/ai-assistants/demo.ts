@@ -5,6 +5,7 @@ export function demoAiAssistants(now: number = Date.now()): AiAssistantsAnswer {
   const hours = (h: number) => now - h * 3_600_000;
   return {
     mcp: "https://home.example/mcp",
+    pairing: { mode: "window", until: null },
     assistants: [
       {
         id: "demo-claude-ada",

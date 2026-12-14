@@ -11,7 +11,8 @@ export type RefusalCode =
   | "self" // not on your own account (409)
   | "in-use" // the account was used; deactivate instead (409)
   | "blocked" // too many failed attempts (429)
-  | "not-fresh"; // a sensitive action needs a fresh sign-in first (403, then the confirm page)
+  | "not-fresh" // a sensitive action needs a fresh sign-in first (403, then the confirm page)
+  | "pairing-closed"; // a new AI assistant while pairing is closed (#299, 403)
 
 export class Refused extends Error {
   constructor(

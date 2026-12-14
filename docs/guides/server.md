@@ -408,6 +408,8 @@ docker exec pantry cat /data/RESCUE
 3. Claude registers itself, opens the sign-in page, then the consent page. After "Allow", Claude has a token for that person.
 4. People see and disconnect their apps at `/account/apps`.
 
+**Pairing new AI assistants (#299).** Like pairing a Zigbee device, a new AI assistant is accepted only while an admin has opened pairing: Workbench → AI assistants → "Allow a new AI assistant for 2 minutes" (`PUT /api/assistants/pairing` with `{ "open": true }`, fresh sign-in). A countdown shows the time left; pairing closes after the first new approval or when the time is up, and the log records opening, closing and the app that paired. While it is closed, the consent page says so and offers no "Allow". What stays as before: an AI assistant the person has already approved (same app, same return address, even when Claude registers itself anew) and one an admin set up reconnect at any time. An app without the Workbench area passes `pairing: "open"` to the `OAuthServer` to accept every AI assistant, as the demo does; `oauth.openPairing(actor, seconds)` and `oauth.closePairing(actor)` serve an app's own switch.
+
 Step by step with the demo: [`examples/demo/README.md`](../../examples/demo/README.md).
 
 ## 11. Container start

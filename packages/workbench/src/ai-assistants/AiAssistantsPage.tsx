@@ -15,6 +15,9 @@ import { countsChangedOnChange } from "../web/changed.js";
  *   connects from the internet.
  * - Below a guide per AI system, Claude first (`systems` chooses which and in which order).
  * - Then every approved AI assistant of every person, with "Disconnect"; a link leads to the rights.
+ * - Pairing (#299): new AI assistants are accepted only while an admin has opened pairing, like pairing a Zigbee
+ *   device. A button opens it for two minutes (`PUT {api}/pairing`), a countdown shows the time left, and it
+ *   closes after the first new approval. Hidden when the server accepts every AI assistant (mode `open`).
  */
 export type AiSystem = "claude" | "claude-code" | "other";
 
@@ -28,9 +31,17 @@ export interface ApprovedAiAssistant {
   readonly lastUsedAt: number | null;
 }
 
+/** Whether new AI assistants are accepted now (#299); `until` in ms, null when closed. */
+export interface AiPairing {
+  readonly mode: "window" | "open";
+  readonly until: number | null;
+}
+
 export interface AiAssistantsAnswer {
   readonly mcp: string;
   readonly assistants: readonly ApprovedAiAssistant[];
+  /** Missing from a server before #299: then the page shows no pairing. */
+  readonly pairing?: AiPairing;
 }
 
 export interface AiAssistantsPageProps {
@@ -39,6 +50,10 @@ export interface AiAssistantsPageProps {
   readonly app: string;
   /** Default `/api/assistants`. */
   readonly api?: string;
+  /** Where a fresh sign-in starts; `next` is added. Default `/signin/fresh`. */
+  readonly freshHref?: string;
+  /** The clock of the countdown; tests and screenshots set it. */
+  readonly now?: () => number;
   /** The guides, in this order; default Claude, Claude Code, other AI assistants. */
   readonly systems?: readonly AiSystem[];
   /** Link to the rights matrix; without it the hint has no link. */
@@ -90,6 +105,12 @@ export function serverName(app: string): string {
   return parts.length > 0 ? parts.join("-") : "app";
 }
 
+/** Seconds as `m:ss`. */
+export function countdown(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds));
+  return `${String(Math.floor(s / 60))}:${String(s % 60).padStart(2, "0")}`;
+}
+
 const when = (ms: number | null, language: string) =>
   ms === null
     ? null
@@ -104,6 +125,8 @@ export function AiAssistantsPage({
   help,
   narrow = false,
   fetcher = browserFetch,
+  freshHref = "/signin/fresh",
+  now = Date.now,
 }: AiAssistantsPageProps) {
   const t = texts.t;
   const lang = texts.language;
@@ -135,6 +158,55 @@ export function AiAssistantsPage({
   useEffect(() => {
     void load();
   }, [load]);
+
+  // While pairing is open: the countdown ticks each second, and the page asks every few seconds, because the
+  // window closes on the server as soon as a new AI assistant was approved.
+  const until = state?.pairing?.mode === "window" ? (state.pairing.until ?? null) : null;
+  const [tick, setTick] = useState(now);
+  useEffect(() => {
+    if (until === null) return undefined;
+    setTick(now());
+    let n = 0;
+    const timer = setInterval(() => {
+      const at = now();
+      setTick(at);
+      n += 1;
+      if (at >= until || n % 3 === 0) void load();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [until, now, load]);
+  const left = until === null ? 0 : (until - tick) / 1000;
+  const [pairingSaid, setPairingSaid] = useState<"fresh" | "failed" | null>(null);
+  const pair = async (open: boolean) => {
+    setBusy("pairing");
+    setPairingSaid(null);
+    try {
+      const response = await fetcher(`${api}/pairing`, {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ open }),
+      });
+      if (response.status === 403) {
+        const body = (await response.json().catch(() => null)) as { code?: string } | null;
+        if (body?.code === "not-fresh") {
+          setPairingSaid("fresh");
+          return;
+        }
+      }
+      if (!response.ok) throw new Error(String(response.status));
+      const pairing = (await response.json()) as AiPairing;
+      setState((s) => (s ? { ...s, pairing } : s));
+    } catch {
+      setPairingSaid("failed");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const here =
+    typeof location === "undefined"
+      ? "/"
+      : `${location.pathname}${location.search}${location.hash}`;
 
   const address = state?.mcp ?? "";
   const name = serverName(app);
@@ -250,6 +322,44 @@ export function AiAssistantsPage({
           <Notice tone="warn">{t("workbench.ai-assistants.local", { app })}</Notice>
         )}
       </section>
+
+      {state?.pairing?.mode === "window" && (
+        <section aria-labelledby={`${id}-pairing`} className="ba-ai__pairing">
+          <SectionTitle id={`${id}-pairing`}>{t("workbench.ai-assistants.pairing")}</SectionTitle>
+          {until !== null && left > 0 ? (
+            <>
+              <p>
+                <Tag tone="warn">{t("workbench.ai-assistants.pairing.open-tag")}</Tag>{" "}
+                <span className="ba-ai__countdown" role="timer" aria-live="off">
+                  {countdown(left)}
+                </span>
+              </p>
+              <p>{t("workbench.ai-assistants.pairing.open", { app })}</p>
+              <Button busy={busy === "pairing"} onClick={() => void pair(false)}>
+                {t("workbench.ai-assistants.pairing.close")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <p>{t("workbench.ai-assistants.pairing.closed", { app })}</p>
+              <Button kind="primary" busy={busy === "pairing"} onClick={() => void pair(true)}>
+                {t("workbench.ai-assistants.pairing.start")}
+              </Button>
+            </>
+          )}
+          {pairingSaid === "fresh" && (
+            <Notice tone="warn">
+              {t("workbench.ai-assistants.pairing.fresh")}{" "}
+              <a href={`${freshHref}?next=${encodeURIComponent(here)}`}>
+                {t("workbench.ai-assistants.pairing.fresh-link")}
+              </a>
+            </Notice>
+          )}
+          {pairingSaid === "failed" && (
+            <Notice tone="bad">{t("workbench.ai-assistants.pairing.failed")}</Notice>
+          )}
+        </section>
+      )}
 
       <section aria-labelledby={`${id}-connect`}>
         <SectionTitle id={`${id}-connect`}>{t("workbench.ai-assistants.connect")}</SectionTitle>
