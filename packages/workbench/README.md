@@ -502,6 +502,14 @@ const view = usePackages({ visible: area === "packages" });
 | ------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | ![Packages](../../docs/screenshots/workbench/packages-de.png) | ![Preview](../../docs/screenshots/workbench/packages-preview-de.png) | ![Available packages on the phone](../../docs/screenshots/workbench/packages-phone-en.png) |
 
+## Sign-in protection (#300)
+
+`<SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />` lets admins require a second factor (authenticator app or passkey) for admins and for everyone else, and, with `passkeysApi`, a passkey. Every switch needs a fresh sign-in and applies to sign-ins from then on. It is off by default. Put it below `UsersLead` as its child. The routes are in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`).
+
+| Desktop                                                                           | Phone                                                                                        |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| ![Sign-in protection](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Sign-in protection in English](../../docs/screenshots/workbench/sign-in-protection-en.png) |
+
 ## My account (#75)
 
 One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes), in the three columns of the Workbench like Ablago's "Mein Konto" (#256): groups on the left, their items in the middle, the chosen item on the right. **Account** (name, language, e-mail address with the current password, my rights), **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys with the API documentation), **Display** (font size per device, the app's design, tips, reset columns), the app's own groups (a page, or `items` with a middle), and **About** (a page). Under Security's list: "1 active API key and 1 connected app may act in your name" with a link to Interfaces. On a phone one column at a time, with the way back on top. `hrefOf` makes groups and items links (they open without loading the page), `onSection(group, item)` keeps the choice in the address, `back` puts a way back above "My account", `hide` leaves out items the app does not serve (e.g. `["passkeys", "keys"]`). A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.

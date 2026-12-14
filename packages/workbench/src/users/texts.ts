@@ -134,6 +134,25 @@ export const usersEn = {
   "workbench.users.system.last-active": "Last active: {time}",
   "workbench.users.system.pause": "Switch off",
   "workbench.users.system.resume": "Switch on",
+  "workbench.protection.title": "Sign-in protection",
+  "workbench.protection.lead":
+    "A password alone can be guessed or stolen. Require a second step at sign-in: a code from an authenticator app or a passkey.",
+  "workbench.protection.factor": "Second factor (authenticator app or passkey)",
+  "workbench.protection.factor.admin": "Require for everyone who may administer",
+  "workbench.protection.factor.person": "Require for everyone else",
+  "workbench.protection.passkey": "Passkeys only",
+  "workbench.protection.passkey.admin": "Require a passkey for everyone who may administer",
+  "workbench.protection.passkey.person": "Require a passkey for everyone else",
+  "workbench.protection.passkey.address": "Passkeys belong to {address}.",
+  "workbench.protection.passkey.no-address":
+    "Passkeys can only be required once the app has a fixed public address starting with https://.",
+  "workbench.protection.applies":
+    "A requirement applies to sign-ins from now on: whoever still lacks it sets it up at the next sign-in. People already signed in get a notice.",
+  "workbench.protection.saved": "Saved.",
+  "workbench.protection.failed": "That did not work. Please try again.",
+  "workbench.protection.load-failed": "The sign-in protection could not be loaded.",
+  "workbench.protection.fresh": "Please confirm it is you first.",
+  "workbench.protection.fresh-link": "Sign in again",
 } as const;
 
 export const usersDe: Record<keyof typeof usersEn, string> = {
@@ -273,4 +292,23 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.users.system.last-active": "Zuletzt aktiv: {time}",
   "workbench.users.system.pause": "Ausschalten",
   "workbench.users.system.resume": "Einschalten",
+  "workbench.protection.title": "Anmeldeschutz",
+  "workbench.protection.lead":
+    "Ein Passwort allein lässt sich erraten oder stehlen. Verlange bei der Anmeldung einen zweiten Schritt: einen Code aus einer Authenticator-App oder einen Passkey.",
+  "workbench.protection.factor": "Zweiter Faktor (Authenticator-App oder Passkey)",
+  "workbench.protection.factor.admin": "Für alle verlangen, die verwalten dürfen",
+  "workbench.protection.factor.person": "Für alle anderen verlangen",
+  "workbench.protection.passkey": "Nur Passkeys",
+  "workbench.protection.passkey.admin": "Passkey für alle verlangen, die verwalten dürfen",
+  "workbench.protection.passkey.person": "Passkey für alle anderen verlangen",
+  "workbench.protection.passkey.address": "Passkeys gehören zu {address}.",
+  "workbench.protection.passkey.no-address":
+    "Passkeys lassen sich erst verlangen, wenn die App eine feste öffentliche Adresse mit https:// hat.",
+  "workbench.protection.applies":
+    "Eine Pflicht gilt für Anmeldungen ab jetzt: Wer sie noch nicht erfüllt, richtet sie bei der nächsten Anmeldung ein. Wer schon angemeldet ist, bekommt einen Hinweis.",
+  "workbench.protection.saved": "Gespeichert.",
+  "workbench.protection.failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+  "workbench.protection.load-failed": "Der Anmeldeschutz ließ sich nicht laden.",
+  "workbench.protection.fresh": "Bitte bestätige zuerst, dass du es bist.",
+  "workbench.protection.fresh-link": "Neu anmelden",
 };

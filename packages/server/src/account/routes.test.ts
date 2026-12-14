@@ -188,6 +188,26 @@ describe("account and log routes (#28, #27)", () => {
     expect(await stale.json()).toMatchObject({ code: "not-fresh" });
   });
 
+  it("lets admins require a second factor per role, with a fresh sign-in (#300)", async () => {
+    const path = "/api/account/second-factor/requirement";
+    const boToken = await signIn(bo);
+    expect((await handle(path, { as: boToken })).status).toBe(403);
+    const adaToken = await signIn(ada);
+    expect(await (await handle(path, { as: adaToken })).json()).toEqual({
+      requirement: { admin: false, person: false },
+    });
+    const on = await handle(path, { as: adaToken, ...send("PUT", { admin: true }) });
+    expect(await on.json()).toEqual({ requirement: { admin: true, person: false } });
+    expect((await handle(path, { as: boToken, ...send("PUT", { person: true }) })).status).toBe(
+      403,
+    );
+    now += 60 * 60 * 1000; // the sign-in is no longer fresh
+    const stale = await handle(path, { as: adaToken, ...send("PUT", { person: true }) });
+    expect(stale.status).toBe(403);
+    expect(((await stale.json()) as { code: string }).code).toBe("not-fresh");
+    expect(await factor.requirement()).toEqual({ admin: true, person: false });
+  });
+
   it("lets admins manage accounts, and nobody else", async () => {
     const admin = await signIn(ada);
     const person = await signIn(bo);

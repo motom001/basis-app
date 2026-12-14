@@ -16,6 +16,8 @@
  * - `POST   {prefix}/second-factor/confirm`     `{ code }` → `{ recoveryCodes }`, shown only now
  * - `POST   {prefix}/second-factor/recovery-codes`  new codes (fresh sign-in)
  * - `DELETE {prefix}/second-factor`             remove (fresh sign-in)
+ * - `GET    {prefix}/second-factor/requirement`  `{ requirement: { admin, person } }` (admins, #300)
+ * - `PUT    {prefix}/second-factor/requirement`  `{ admin?, person? }` (admins, fresh sign-in); a passkey fulfils it
  * - `GET    {prefix}/apps`, `DELETE {prefix}/apps/:id`   connected apps (#24)
  * - `GET    {prefix}/absence`, `PUT {prefix}/absence`   `{ on, from, to, deputyId }` (with `absences`)
  * - `POST   {prefix}/notices/seen`              password-link notices (#41) confirmed
@@ -228,6 +230,19 @@ export function accountRoutes(
       if (m === "DELETE") {
         await secondFactor.remove(actor, me.id);
         return new Response(null, { status: 204 });
+      }
+    }
+    // Whom a second factor is required of (#300): admins only. A passkey fulfils it too.
+    if (rest === "/second-factor/requirement") {
+      if (!isAdmin(actor)) throw new Forbidden();
+      if (m === "GET") return json({ requirement: await secondFactor.requirement() });
+      if (m === "PUT") {
+        const b = await body(request);
+        const change = {
+          ...(typeof b.admin === "boolean" ? { admin: b.admin } : {}),
+          ...(typeof b.person === "boolean" ? { person: b.person } : {}),
+        };
+        return json({ requirement: await secondFactor.setRequirement(actor, change) });
       }
     }
     if (rest === "/second-factor/confirm" && m === "POST") {

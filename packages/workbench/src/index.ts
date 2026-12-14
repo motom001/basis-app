@@ -569,6 +569,11 @@ export {
   type UserListProps,
   type UsersState,
 } from "./users/UsersPage.js";
+export {
+  SignInProtection,
+  type Requirement as SignInRequirement,
+  type SignInProtectionProps,
+} from "./users/SignInProtection.js";
 // backup page (#200)
 export {
   BackupPage,
