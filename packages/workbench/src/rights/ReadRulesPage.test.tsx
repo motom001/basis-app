@@ -77,6 +77,7 @@ describe("read rules (ADR 0003)", () => {
     const head = await screen.findByRole("columnheader", { name: /Scanner/ });
     expect(within(head).getByText("API-Schlüssel · Ada")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /, Scanner: [+−]R$/ }).length).toBeGreaterThan(0);
+  });
 
   it("turns any mark of the overview around with one rule, and back", () => {
     const rules = demoReadRules();
