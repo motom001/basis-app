@@ -137,7 +137,7 @@ export const usersEn = {
   "workbench.protection.title": "Sign-in protection",
   "workbench.protection.lead":
     "A password alone can be guessed or stolen. Require a second step at sign-in: a code from an authenticator app or a passkey.",
-  "workbench.protection.factor": "Second factor (authenticator app or passkey)",
+  "workbench.protection.factor": "Two-factor sign-in (authenticator app or passkey)",
   "workbench.protection.factor.admin": "Require for everyone who may administer",
   "workbench.protection.factor.person": "Require for everyone else",
   "workbench.protection.passkey": "Passkeys only",
@@ -295,7 +295,7 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.protection.title": "Anmeldeschutz",
   "workbench.protection.lead":
     "Ein Passwort allein lässt sich erraten oder stehlen. Verlange bei der Anmeldung einen zweiten Schritt: einen Code aus einer Authenticator-App oder einen Passkey.",
-  "workbench.protection.factor": "Zweiter Faktor (Authenticator-App oder Passkey)",
+  "workbench.protection.factor": "Zwei-Faktor-Anmeldung (Authenticator-App oder Passkey)",
   "workbench.protection.factor.admin": "Für alle verlangen, die verwalten dürfen",
   "workbench.protection.factor.person": "Für alle anderen verlangen",
   "workbench.protection.passkey": "Nur Passkeys",

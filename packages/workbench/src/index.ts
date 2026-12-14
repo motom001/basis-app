@@ -621,3 +621,9 @@ export {
   type RestoreKeyOutcome as BackupRestoreKeyOutcome,
   type RestoreSummary as BackupRestoreSummary,
 } from "./backup/backup.js";
+// web interface from the local network only (#301)
+export {
+  WebAccessSetting,
+  type WebAccessMode,
+  type WebAccessSettingProps,
+} from "./web-access/WebAccessSetting.js";

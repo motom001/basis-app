@@ -115,6 +115,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   });
   // Made-up people and system accounts on the routes of @basis-app/server (#174).
   const users = demoUsersHandler({ me: "demo-lea" });
+  let webAccess: "everywhere" | "local" = "everywhere";
   const protection = {
     factor: { admin: false, person: false },
     passkey: { admin: false, person: false },
@@ -277,6 +278,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/assistants*", "ai-assistants"),
       rule("*", "/api/account/second-factor/requirement", "users"),
       rule("*", "/api/passkeys/requirement", "users"),
+      rule("*", "/api/web-access", "users"),
       ...backup.rules,
     ],
     languages: { texts: SHOWCASE_TEXTS.de },
@@ -319,6 +321,14 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
         requirement: protection[key],
         ...(key === "passkey" ? { address: new URL(request.url).origin } : {}),
       });
+    }
+    // Made-up web access (#301): the showcase runs in the browser, so it counts as the local network.
+    if (path === "/api/web-access") {
+      if (request.method === "PUT") {
+        const body = (await request.json().catch(() => ({}))) as { mode?: string };
+        webAccess = body.mode === "local" ? "local" : "everywhere";
+      }
+      return json({ mode: webAccess, local: true });
     }
     const account = await users(request);
     if (account) return account;

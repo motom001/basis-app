@@ -414,6 +414,26 @@ docker exec pantry cat /data/RESCUE
 
 Step by step with the demo: [`examples/demo/README.md`](../../examples/demo/README.md).
 
+**Web interface from the local network only (#301).** An admin can keep the web interface at home while AI assistants reach the app from outside. Put the guard first and the setting's route anywhere:
+
+```ts
+import { WebAccess, chain, webAccessGuard, webAccessRoutes } from "@basis-app/server";
+
+const webAccess = new WebAccess(store.settings, log);
+const handler = chain(
+  webAccessGuard(webAccess), // first: with "local network only" it answers 403 to everyone outside
+  webAccessRoutes({ access: webAccess, authenticate }), // GET/PUT /api/web-access
+  oauthRoutes(oauth),
+  // …
+);
+```
+
+In the Workbench, `<WebAccessSetting texts={texts} />` (`@basis-app/workbench/web-access.css`) switches between "From everywhere" (default) and "Only in the local network". The switch needs an admin with a fresh sign-in and is logged as `http.web-access`. "Only in the local network" can only be chosen from inside it, so nobody locks themselves out; going back works from anywhere.
+
+- **What stays open from outside** (`OUTSIDE_PATHS`): `/mcp`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration`, `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/oauth/jwks`, `/oauth/userinfo`. Everything else (Workbench, sign-in, consent, account pages, other JSON) answers 403 with a short page in English or German.
+- **Approving a new AI assistant needs the local network.** The sign-in and the consent page open in the person's own browser, so with "local network only" a new AI assistant is approved from home or through a VPN into it. AI assistants already approved keep working from anywhere, because they use only the paths above.
+- **"Local"** means the client address the server believes (`RequestInfo.address`): loopback, link-local, home networks (10/8, 172.16/12, 192.168/16) and IPv6 ULA, **never a gateway of the server's own networks**. In some Docker setups requests from the internet arrive with the gateway's address, so a reverse proxy on the host itself must be named in `TRUST_PROXY` (for example `172.17.0.1`) for the real address to come through. `X-Forwarded-For` counts only from trusted proxies; with `TRUST_PROXY=true` anyone could pretend to be local, so do not combine that with this setting.
+
 ## 11. Container start
 
 Run the app as the user that may write its data folder, never as root (#238). The image starts as root (no `USER`), and the start file calls `startAsDataOwner` before it imports the app:

@@ -1,0 +1,30 @@
+/* Web interface from the local network only (WebAccessSetting.tsx, #301). */
+.ba-web-access {
+  max-width: 720px;
+  margin-top: 24px;
+}
+
+.ba-web-access__hint {
+  display: block;
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+}
+
+.ba-web-access__group {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-web-access__group legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.ba-web-access__option {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 6px 0;
+}
