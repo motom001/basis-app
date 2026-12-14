@@ -726,7 +726,11 @@ describe("instances (ADR 0004)", () => {
     await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
     const garage = await s.manager.addInstance("wallbox", " Garage ", admin);
     expect(garage).toMatchObject({ id: "garage", name: "Garage" });
-    expect((await s.manager.addInstance("wallbox", "Garage", admin)).id).toBe("garage_2");
+    // One name per package (#332); a name that makes a taken short name gets a number.
+    await expect(s.manager.addInstance("wallbox", "garage", admin)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect((await s.manager.addInstance("wallbox", "Garage!", admin)).id).toBe("garage_2");
     expect((await s.manager.addInstance("wallbox", "Einfahrt Süd", admin)).id).toBe("einfahrt_sud");
     await s.manager.saveSettings(
       "wallbox",

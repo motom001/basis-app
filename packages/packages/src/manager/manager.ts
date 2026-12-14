@@ -76,6 +76,14 @@ import { updatesFor } from "./updates.js";
 export const INSTALLED_KEY = "packages.installed";
 export const HISTORY_KEY = "packages.history";
 export const contentsKey = (id: string) => `packages.contents.${id}`;
+/** Store key of an installed package's README, in English and German (#331), for its guide on the connection. */
+export const readmeKey = (id: string) => `packages.readme.${id}`;
+
+/** The README of an installed package; `de` when it brings README.de.md. */
+export interface PackageReadme {
+  readme: string;
+  de?: string;
+}
 export const moduleKey = (id: string) => `packages.module.${id}`;
 /** Lines of history kept over all packages. */
 export const HISTORY_MAX = 2000;
@@ -401,6 +409,13 @@ export class PackageManager {
     return this.instancesOf(p);
   }
 
+  /** The name is what people tell connections apart by (#332): one per package, whatever the case. */
+  private uniqueName(others: readonly PackageInstance[], name: string): void {
+    const key = name.toLocaleLowerCase();
+    if (others.some((i) => i.name.toLocaleLowerCase() === key))
+      this.fail(409, "instances.nameTaken", { name });
+  }
+
   private instanceName(name: string): string {
     const n = typeof name === "string" ? name.trim() : "";
     if (!n || n.length > 80) this.fail(422, "instances.name");
@@ -421,6 +436,7 @@ export class PackageManager {
       !(await this.o.store.get<PackageInstance[]>(instancesKey(id)))?.length &&
       !(await this.o.store.get<StoredSettings>(settingsKey(id)));
     const list = unset ? [] : await this.instancesOf(p);
+    this.uniqueName(list, n);
     if (list.length >= INSTANCES_MAX) this.fail(409, "instances.max", { max: INSTANCES_MAX });
     const base = instanceIdOf(n) || "instance";
     let instanceId = base;
@@ -450,6 +466,10 @@ export class PackageManager {
     const list = await this.instancesOf(p);
     const at = list.findIndex((i) => i.id === instance);
     if (at < 0) this.fail(404, "instances.unknown", { instance });
+    this.uniqueName(
+      list.filter((i) => i.id !== instance),
+      n,
+    );
     const next = { ...list[at]!, name: n };
     await this.o.store.set<PackageInstance[]>(
       instancesKey(id),
@@ -905,7 +925,13 @@ export class PackageManager {
     return values;
   }
 
+  /** The README of an installed package (#331); null for one installed before it was kept, or not installed. */
+  async readme(id: string): Promise<PackageReadme | null> {
+    return (await this.o.store.get<PackageReadme>(readmeKey(id))) ?? null;
+  }
+
   /** History: installed, updated, removed, by whom. Newest first; optionally of one package. */
+
   async history(id?: string): Promise<HistoryEntry[]> {
     const all = (await this.o.store.get<HistoryEntry[]>(HISTORY_KEY)) ?? [];
     return all.filter((h) => !id || h.id === id).reverse();
@@ -1442,6 +1468,11 @@ export class PackageManager {
         await this.o.store.set(contentsKey(beforeId), undefined);
       }
       await this.o.store.set(contentsKey(m.id), pkg.contents);
+      await this.o.store.set<PackageReadme>(readmeKey(m.id), {
+        readme: pkg.readme,
+        ...(pkg.de?.readme ? { de: pkg.de.readme } : {}),
+      });
+      if (beforeId !== m.id) await this.o.store.set(readmeKey(beforeId), undefined);
       const record: InstalledPackage = {
         id: m.id,
         name: m.name,
@@ -1570,6 +1601,7 @@ export class PackageManager {
       delete next[id];
       await this.o.store.set(INSTALLED_KEY, next);
       await this.o.store.set(contentsKey(id), undefined);
+      await this.o.store.set(readmeKey(id), undefined);
       if (!keepData) {
         for (const i of await this.instancesOf(p))
           await this.o.store.set(settingsKey(id, i.id), undefined);

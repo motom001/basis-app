@@ -64,3 +64,35 @@ export function connectionPresetQuery(preset: ConnectionPreset): string {
     q.set("values", JSON.stringify(preset.values));
   return `?${q.toString()}`;
 }
+
+/** The host of a setting value (`https://user:pw@nas.local:8443/x` → `nas.local:8443`), never its user or password. */
+export function hostOf(value: SettingValue | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!text || /\s/u.test(text)) return null;
+  try {
+    // A bare host (`192.168.1.2`, `box.local:49000`) gets a scheme to be parsed; the user part is dropped.
+    const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//iu.test(text) ? text : `http://${text}`);
+    if (!url.hostname || !/[.:]|^localhost$/u.test(url.host)) return null;
+    return url.host;
+  } catch {
+    return null;
+  }
+}
+
+/** The name a new connection starts with (#332): "Package @ host", or the package alone without a host. */
+export function suggestedConnectionName(
+  packageName: string,
+  values: Record<string, SettingValue> | undefined,
+  taken: readonly string[] = [],
+): string {
+  const host = Object.values(values ?? {})
+    .map(hostOf)
+    .find((h): h is string => h !== null);
+  const base = (host ? `${packageName} @ ${host}` : packageName).slice(0, 74);
+  // Names are unique within a package: the next free number, compared like the server does (case aside).
+  const used = new Set(taken.map((n) => n.trim().toLowerCase()));
+  let name = base;
+  for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base} (${n})`;
+  return name;
+}

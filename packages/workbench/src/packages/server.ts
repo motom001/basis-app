@@ -73,6 +73,7 @@ export interface PackagesServerOptions {
         | "settings"
         | "saveSettings"
         | "clearSettings"
+        | "readme"
         | "speaking"
         | "certificate"
         | "pinCertificate"
@@ -291,6 +292,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       installed,
       history: await manager.history(id),
       state,
+      readme: manager.readme ? await manager.readme(id) : null,
       data: Object.entries(raw)
         .map(([key, value]) => storedEntry(key, value))
         .sort((a, b) => a.key.localeCompare(b.key)),

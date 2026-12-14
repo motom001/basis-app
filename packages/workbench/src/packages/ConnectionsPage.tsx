@@ -21,10 +21,14 @@ import {
   EntryList,
   ListEntry,
   ListHead,
+  Markdown,
   Notice,
   SearchField,
+  Section,
+  SectionJumps,
   SectionTitle,
   Tag,
+  useSections,
 } from "@basis-app/ui";
 import type { AreaDefinition } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
@@ -40,6 +44,7 @@ import {
   connectionEntry,
   type ConnectionPreset,
   connectionPresetQuery,
+  suggestedConnectionName,
 } from "./connections.js";
 
 export const CONNECTIONS_AREA: AreaDefinition = {
@@ -55,7 +60,30 @@ export {
   type ConnectionPreset,
   connectionPresetOf,
   connectionPresetQuery,
+  suggestedConnectionName,
 } from "./connections.js";
+
+type ConnectionKey = "help" | "name" | "settings" | "calls" | "remove";
+const CONNECTION_KEYS: readonly ConnectionKey[] = ["help", "name", "settings", "calls", "remove"];
+
+/**
+ * The steps to set a package up, from its README in the person's language (#331): the section whose heading says
+ * "Setting up" / "Set up" / "Einrichten", else the whole README; null without one.
+ */
+export function setUpGuide(
+  readme: { readonly readme: string; readonly de?: string } | null,
+  language: string,
+): string | null {
+  const text = (language.startsWith("de") && readme?.de) || readme?.readme || "";
+  if (!text.trim()) return null;
+  const lines = text.split("\n");
+  const at = lines.findIndex((l) =>
+    /^##\s+(setting up|set ?up|einrichten|einrichtung)\b/iu.test(l),
+  );
+  if (at < 0) return text;
+  const next = lines.findIndex((l, k) => k > at && /^##\s/u.test(l));
+  return lines.slice(at, next < 0 ? undefined : next).join("\n");
+}
 
 /** Values of a preset waiting for the connection just made, by entry; its page takes them as its draft once. */
 const waiting = new Map<string, Record<string, SettingValue>>();
@@ -327,7 +355,21 @@ function NewConnection({
     opened.current = true;
     openOne();
   });
-  const [name, setName] = useState(preset?.name ?? "");
+  // Untouched, the name follows the package and the host the preset brings (#332): "Ablago @ nas.local:8080".
+  const [typed, setName] = useState<string | null>(preset?.name ?? null);
+  const chosen = packages.find((p) => p.id === pkg);
+  const name =
+    typed ??
+    (chosen
+      ? suggestedConnectionName(
+          packageName(chosen, texts),
+          preset && chosen.id === preset.package ? preset.values : undefined,
+          // A first connection that was never set up is replaced by the new one: its name is free.
+          chosen.instances
+            .filter((i) => !(chosen.instances.length === 1 && i.id === "default" && !i.state?.at))
+            .map((i) => i.name),
+        )
+      : "");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const create = async () => {
@@ -442,7 +484,6 @@ function Connection({
   readonly go: (href: string) => void;
 }) {
   const t = texts.t;
-  const ids = useId();
   // Values of a finding wait here as an unsaved draft, once (see `waiting`).
   const [draft, setDraft] = useState<Draft | null>(() => {
     const entry = connectionEntry(pkg.id, instance.id);
@@ -452,6 +493,8 @@ function Connection({
   });
   const [name, setName] = useState(instance.name);
   const [asking, setAsking] = useState(false);
+  // Sections that fold like on Users (#331); the help starts folded.
+  const sections = useSections(CONNECTION_KEYS, ["name", "settings", "calls", "remove"]);
   // Counts emptied settings, so the form loads them anew.
   const [cleared, setCleared] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -475,18 +518,58 @@ function Connection({
       setBusy(null);
     }
   };
-  const calls = (item?.state?.history ?? [])
-    .filter((h) => h.kind === "call" && h.instance === instance.id)
-    .slice(-20)
-    .reverse();
   const many = allowsMany(pkg);
   const keep = !many || pkg.instances.length === 1;
+  // The calls of this connection; a package with one connection writes none with an instance.
+  const calls = (item?.state?.history ?? [])
+    .filter((h) => h.kind === "call" && (many ? h.instance === instance.id : !h.instance))
+    .slice(-20)
+    .reverse();
+  const guide = setUpGuide(item?.readme ?? null, texts.language);
+  const names: Record<ConnectionKey, string> = {
+    help: t("workbench.connections.help"),
+    name: t("workbench.connections.name"),
+    settings: t("workbench.packages.tab.settings"),
+    calls: t("workbench.connections.calls"),
+    remove: t("workbench.connections.remove"),
+  };
+  const last = calls[0];
   return (
-    <div className="ba-pk-page">
-      <PageHead title={instance.name} texts={texts} narrow={narrow}>
-        <code>{pathOf(pkg, instance.id)}</code> ·{" "}
-        <a href={packageHref(pkg.id)}>{packageName(pkg, texts)}</a>
+    <div className="ba-pk-page ba-users-page">
+      <PageHead
+        title={instance.name}
+        over={t("workbench.connections.over")}
+        texts={texts}
+        narrow={narrow}
+      >
+        <dl className="ba-users__facts">
+          <div>
+            <dt>{t("workbench.connections.package")}</dt>
+            <dd>
+              <a href={packageHref(pkg.id)}>{packageName(pkg, texts)}</a>
+            </dd>
+          </div>
+          <div>
+            <dt>{t("workbench.connections.state")}</dt>
+            <dd>
+              <ConnectionMark state={instance.state} texts={texts} />
+            </dd>
+          </div>
+          <div>
+            <dt>{t("workbench.connections.last-call")}</dt>
+            <dd>{last ? new Date(last.at).toLocaleString(texts.language) : "–"}</dd>
+          </div>
+        </dl>
       </PageHead>
+      <SectionJumps
+        state={sections}
+        names={names}
+        label={t("workbench.connections.sections")}
+        texts={{
+          collapseAll: t("workbench.connections.collapse-all"),
+          expandAll: t("workbench.connections.expand-all"),
+        }}
+      />
       {problem && <Notice tone="bad">{problem}</Notice>}
       {instance.state?.kind === "off" && (
         // Switched itself off after its device refused it again and again (#325): no tools until switched on.
@@ -510,8 +593,28 @@ function Connection({
         </Notice>
       )}
 
-      <section className="ba-pk-card" aria-labelledby={`${ids}-name`}>
-        <SectionTitle id={`${ids}-name`}>{t("workbench.connections.name")}</SectionTitle>
+      {/* Help first, folded (#331): the package's own steps, e.g. where a token comes from. */}
+      <Section
+        id="help"
+        state={sections}
+        title={names.help}
+        summary={t(
+          guide ? "workbench.connections.help.summary" : "workbench.connections.help.none",
+        )}
+      >
+        {guide ? (
+          <Markdown source={guide} headingLevel={3} withoutTitle className="ba-pk-doc" />
+        ) : (
+          <p className="ba-pk__quiet">{t("workbench.connections.help.none")}</p>
+        )}
+        <p>
+          <a href={packageHref(pkg.id)}>
+            {t("workbench.connections.help.package", { package: packageName(pkg, texts) })}
+          </a>
+        </p>
+      </Section>
+
+      <Section id="name" state={sections} title={names.name} summary={instance.name}>
         <form
           className="ba-pk-settings"
           noValidate
@@ -524,12 +627,14 @@ function Connection({
           }}
         >
           <input
-            aria-labelledby={`${ids}-name`}
+            aria-label={names.name}
             value={name}
             maxLength={80}
             onChange={(e) => setName(e.target.value)}
           />
+          <p className="ba-pk__quiet">{t("workbench.connections.name.unique")}</p>
           {many && (
+            // The short name steps back (#332): it only matters in rules, tool names and the log.
             <p className="ba-pk__quiet">
               {t("workbench.connections.id", { id: `@${instance.id}` })}
             </p>
@@ -544,23 +649,42 @@ function Connection({
             </Button>
           </ButtonRow>
         </form>
-      </section>
+      </Section>
 
-      <PackageSettingsTab
-        key={cleared}
-        view={view}
-        texts={texts}
-        id={pkg.id}
-        // One connection: the package's own settings, the same as on its page.
-        {...(many ? { instance: instance.id } : {})}
-        // A save or a test changes the mark in the list.
-        onChange={() => void connections.reload()}
-        draft={draft}
-        setDraft={setDraft}
-      />
+      <Section
+        id="settings"
+        state={sections}
+        title={names.settings}
+        summary={instance.state ? connectionReason(instance.state, texts) : ""}
+      >
+        <PackageSettingsTab
+          key={cleared}
+          view={view}
+          texts={texts}
+          id={pkg.id}
+          // One connection: the package's own settings, the same as on its page.
+          {...(many ? { instance: instance.id } : {})}
+          // A save or a test changes the mark in the list.
+          onChange={() => void connections.reload()}
+          draft={draft}
+          setDraft={setDraft}
+          bare
+        />
+      </Section>
 
-      <section className="ba-pk-card" aria-labelledby={`${ids}-calls`}>
-        <SectionTitle id={`${ids}-calls`}>{t("workbench.connections.calls")}</SectionTitle>
+      <Section
+        id="calls"
+        state={sections}
+        title={names.calls}
+        summary={
+          last
+            ? t("workbench.connections.calls.summary", {
+                count: calls.length,
+                time: new Date(last.at).toLocaleString(texts.language),
+              })
+            : t("workbench.connections.calls.none")
+        }
+      >
         {calls.length === 0 ? (
           <p className="ba-pk__quiet">{t("workbench.connections.calls.none")}</p>
         ) : (
@@ -582,10 +706,18 @@ function Connection({
         <p className="ba-pk__quiet">
           {t("workbench.connections.rights", { path: pathOf(pkg, instance.id) })}
         </p>
-      </section>
+      </Section>
 
-      <section className="ba-pk-card" aria-labelledby={`${ids}-remove`}>
-        <SectionTitle id={`${ids}-remove`}>{t("workbench.connections.remove")}</SectionTitle>
+      <Section
+        id="remove"
+        state={sections}
+        title={names.remove}
+        summary={t(
+          keep
+            ? "workbench.connections.remove.summary-keep"
+            : "workbench.connections.remove.summary",
+        )}
+      >
         {/* The only connection of a package, or the last of several, is emptied instead of removed (#315). */}
         {keep && <p className="ba-pk__quiet">{t("workbench.connections.remove.keep")}</p>}
         {asking ? (
@@ -629,7 +761,7 @@ function Connection({
             {t("workbench.connections.remove")}
           </Button>
         )}
-      </section>
+      </Section>
     </div>
   );
 }

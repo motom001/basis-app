@@ -135,6 +135,8 @@ export {
   PLAN_TTL_MS,
   missingTextLanguages,
   contentsKey,
+  readmeKey,
+  type PackageReadme,
   moduleKey,
   type ManagerOptions,
   type InstallRequest,
