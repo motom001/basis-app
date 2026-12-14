@@ -25,10 +25,13 @@ const NAMED: Readonly<Record<string, readonly string[]>> = {
 
 /** Address without the IPv4-in-IPv6 prefix and without a zone (`fe80::1%eth0`). */
 export function normalizeAddress(ip: string | null | undefined): string {
-  return (ip ?? "")
-    .trim()
-    .replace(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/iu, "$1")
-    .replace(/%.*$/u, "");
+  const trimmed = (ip ?? "").trim();
+  // The zone is cut at the first "%" without a regular expression, so a long input cannot make it slow.
+  const zone = trimmed.indexOf("%");
+  return (zone === -1 ? trimmed : trimmed.slice(0, zone)).replace(
+    /^::ffff:(\d+\.\d+\.\d+\.\d+)$/iu,
+    "$1",
+  );
 }
 
 function family(ip: string): "ipv4" | "ipv6" | null {
