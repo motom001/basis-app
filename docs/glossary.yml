@@ -416,6 +416,20 @@ terms:
     meets: [mo]
     code: [debugUntil]
     related: [call-log]
+  - id: block
+    area: rights
+    en:
+      term: Block
+      meaning: From a call, stop this AI assistant or API key from reading this tool or the whole connection again. One click writes a read rule, found under Read rules.
+      avoid: [Ban, Deny (as a button)]
+    de:
+      term: Sperren
+      meaning: Aus einem Aufruf heraus diesem KI-Assistenten oder API-Schlüssel das Werkzeug oder die ganze Verbindung künftig verwehren. Ein Klick schreibt eine Leseregel, zu finden unter Leseregeln.
+      avoid: [Bannen, Verbieten (als Knopf)]
+    plain: everyday
+    meets: [sam, mo]
+    code: [BlockCall, flipRead]
+    related: [call, read-rule]
 
   - id: rights
     area: rights

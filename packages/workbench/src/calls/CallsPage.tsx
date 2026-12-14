@@ -12,6 +12,7 @@ import {
 } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import { CallsSettingsPage } from "./CallsSettings.js";
+import { BlockCall } from "./BlockCall.js";
 import type { Texts } from "../texts/texts.js";
 import {
   bytes,
@@ -237,6 +238,8 @@ export function CallPage({
   fetcher,
   freshHref,
   hrefOf,
+  rightsApi,
+  readRulesHref,
 }: {
   readonly view: CallsView;
   readonly texts: Texts;
@@ -249,6 +252,13 @@ export function CallPage({
   readonly fetcher?: typeof fetch;
   readonly freshHref?: string;
   readonly hrefOf?: (entry?: string) => string;
+  /**
+   * Block from a call (#323): where the read rules are read and saved (`GET {rightsApi}`, `PUT {rightsApi}/rules/…`).
+   * Without it, no block buttons.
+   */
+  readonly rightsApi?: string;
+  /** Where the read rules are; linked after a block. */
+  readonly readRulesHref?: string;
 }) {
   const t = texts.t;
   if (entry === SETTINGS)
@@ -404,6 +414,20 @@ export function CallPage({
           </>
         )}
       </section>
+
+      {rightsApi !== undefined && (
+        <BlockCall
+          key={call.seq}
+          call={call}
+          texts={texts}
+          rightsApi={rightsApi}
+          {...(fetcher !== undefined && { fetcher })}
+          {...(readRulesHref !== undefined && { readRulesHref })}
+          {...(rightsHref !== undefined && { rightsHref })}
+          {...(freshHref !== undefined && { freshHref })}
+          {...(hrefOf && { here: hrefOf(String(call.seq)) })}
+        />
+      )}
     </div>
   );
 }

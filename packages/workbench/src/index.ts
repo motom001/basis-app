@@ -223,6 +223,7 @@ export {
 export { ToolList, ToolPage } from "./tools/ToolsPage.js";
 export { CALLS_SETTINGS, CallList, CallPage } from "./calls/CallsPage.js";
 export { CallsSettingsPage } from "./calls/CallsSettings.js";
+export { BlockCall, readRuleAppOf } from "./calls/BlockCall.js";
 export { useCalls } from "./calls/useCalls.js";
 export {
   callOf,
