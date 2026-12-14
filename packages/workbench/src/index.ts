@@ -562,6 +562,8 @@ export {
 export { RIGHTS_AREA, RightsPage, type RightsPageProps } from "./rights/RightsPage.js";
 export {
   NEW_APP as READ_RULES_NEW_APP,
+  QUICK as READ_RULES_QUICK,
+  flipRead,
   READ_RULES_AREA,
   ReadRulesPage,
   mayRead,
