@@ -1,0 +1,252 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Accounts, type Actor } from "../accounts/accounts.js";
+import { NotFresh } from "../errors.js";
+import { Confirmations } from "../rights/confirm.js";
+import { Rights } from "../rights/rights.js";
+import { memoryStore } from "../store/memory.js";
+import { sqliteStore } from "../store/sqlite.js";
+import type { Store } from "../store/types.js";
+import { AuditLog } from "./audit.js";
+import {
+  MASK,
+  maskSecrets,
+  memoryRequestDetails,
+  type RequestDetailsRepo,
+  RequestLog,
+} from "./requests.js";
+
+/** What the request log keeps (#338). Made-up tools, hosts and values only. */
+const system: Actor = { account: null, via: "system", viaId: null };
+const HOUR = 60 * 60 * 1000;
+
+async function setup(store: Store = memoryStore()) {
+  let now = 1_000_000;
+  const clock = () => now;
+  const log = new AuditLog(store, clock);
+  const accounts = new Accounts(store, log, clock);
+  const rights = new Rights(store, log, clock, {});
+  rights.register({ name: "shelf.list", title: { en: "Shelf", de: "Regal" }, kind: "read" });
+  const ada = await accounts.create(system, {
+    email: "ada@example.org",
+    name: "Ada",
+    role: "admin",
+  });
+  const actor: Actor = { account: ada, via: "session", viaId: "s1", fresh: true };
+  const requests = new RequestLog(store, log, clock);
+  const confirmations = new Confirmations(store, log, clock, rights, requests);
+  const call = (args: unknown = { shelf: "top" }, answer: unknown = { items: 3 }) =>
+    confirmations.run({
+      actor,
+      tool: "shelf.list",
+      through: null,
+      args,
+      preview: async () => "",
+      run: async (trace) => {
+        trace({
+          kind: "net",
+          method: "GET",
+          host: "shelf.home.example",
+          status: 200,
+          count: 1,
+          sent: 10,
+          received: 90,
+        });
+        return answer as string;
+      },
+    });
+  const lines = () => log.read(ada, { action: "tool.call" });
+  return {
+    store,
+    log,
+    ada,
+    actor,
+    requests,
+    call,
+    lines,
+    tick: (ms: number) => (now += ms),
+    now: () => now,
+  };
+}
+
+describe("maskSecrets", () => {
+  it("masks values under secret-looking names, deep, and leaves the rest", () => {
+    expect(
+      maskSecrets({
+        host: "nas.home.example",
+        password: "made-up",
+        nested: [{ apiKey: "x", token: "y", count: 2 }],
+        auth: { Authorization: "Bearer z" },
+        key: "k",
+        keyboard: "stays",
+        empty: { secret: "" },
+      }),
+    ).toEqual({
+      host: "nas.home.example",
+      password: MASK,
+      nested: [{ apiKey: MASK, token: MASK, count: 2 }],
+      auth: { Authorization: MASK },
+      key: MASK,
+      keyboard: "stays",
+      empty: { secret: "" },
+    });
+    expect(maskSecrets("plain")).toBe("plain");
+  });
+});
+
+describe("RequestLog (#338)", () => {
+  it("keeps the steps beside the line by default, not in it", async () => {
+    const { call, lines, requests } = await setup();
+    await call();
+    const [line] = await lines();
+    expect(line!.details).not.toHaveProperty("steps");
+    const [joined] = await requests.join([line!]);
+    expect((joined!.details as { steps: unknown[] }).steps).toHaveLength(1);
+    // Raw parts are off by default.
+    expect(joined!.details).not.toHaveProperty("raw");
+  });
+
+  it("keeps raw input and answer when asked, masked and cut", async () => {
+    const { call, lines, requests, actor } = await setup();
+    await requests.save(actor, { input: true, answer: true, entryKB: 1 });
+    await call({ shelf: "top", password: "made-up" }, "x".repeat(3000));
+    const [joined] = await requests.join(await lines());
+    const raw = (joined!.details as { raw: Record<string, unknown> }).raw;
+    expect(raw.input).toEqual({ shelf: "top", password: MASK });
+    expect(typeof raw.answer).toBe("string");
+    expect((raw.answer as string).length).toBeLessThanOrEqual(1025);
+    expect(raw.cut).toEqual(["answer"]);
+  });
+
+  it("can leave out reads that went through, never refusals", async () => {
+    const { call, lines, requests, actor, ada } = await setup();
+    await requests.save(actor, { reads: false });
+    await call();
+    expect(await lines()).toHaveLength(0);
+    // A refusal is always logged.
+    await requests.record({
+      kind: "read",
+      line: {
+        actor: ada.id,
+        via: "connection",
+        viaId: "c1",
+        action: "tool.call",
+        target: "shelf.list",
+        result: "refused",
+        details: { reason: "rights" },
+      },
+    });
+    expect((await lines()).map((l) => l.result)).toEqual(["refused"]);
+  });
+
+  it("keeps details only for the chosen packages and callers", async () => {
+    const { call, lines, requests, actor } = await setup();
+    await requests.save(actor, { packages: ["lamp"] });
+    await call();
+    let [joined] = await requests.join(await lines());
+    expect(joined!.details).not.toHaveProperty("steps");
+    await requests.save(actor, { packages: ["shelf"], callers: [actor.account!.id] });
+    await call();
+    [joined] = await requests.join(await lines());
+    expect(joined!.details).toHaveProperty("steps");
+  });
+
+  it("keeps everything in the debug mode, then falls back by itself", async () => {
+    const { call, lines, requests, actor, tick, now } = await setup();
+    await requests.save(actor, { reads: false, steps: false, debugUntil: now() + 30 * 60_000 });
+    await call();
+    const [joined] = await requests.join(await lines());
+    expect(joined!.details).toHaveProperty("steps");
+    expect((joined!.details as { raw: unknown }).raw).toMatchObject({ input: { shelf: "top" } });
+    tick(31 * 60_000);
+    await requests.run();
+    expect((await requests.settings()).debugUntil).toBeNull();
+    await call();
+    expect(await lines()).toHaveLength(1);
+  });
+
+  it("asks for a fresh sign-in to keep more, not to keep less", async () => {
+    const { requests, actor } = await setup();
+    const stale = { ...actor, fresh: false };
+    await expect(requests.save(stale, { input: true })).rejects.toBeInstanceOf(NotFresh);
+    await expect(requests.save(stale, { steps: false, keepHours: 1 })).resolves.toMatchObject({
+      steps: false,
+    });
+  });
+
+  it("refuses settings out of range and is logged when changed", async () => {
+    const { requests, actor, log, ada } = await setup();
+    await expect(requests.save(actor, { keepHours: 0 })).rejects.toThrow();
+    await expect(requests.save(actor, { storage: "cloud" as "disk" })).rejects.toThrow();
+    await requests.save(actor, { maxMB: 10 });
+    const [line] = await log.read(ada, { action: "log.requests" });
+    expect(line!.details).toEqual({ maxMB: 10 });
+  });
+
+  it("removes details older than the time to keep, and empties on request", async () => {
+    const { call, requests, actor, tick } = await setup();
+    await requests.save(actor, { keepHours: 1 });
+    await call();
+    tick(2 * HOUR);
+    await call();
+    expect(await requests.run()).toBe(1);
+    expect((await requests.usage()).count).toBe(1);
+    expect(await requests.empty(actor)).toBe(1);
+    expect((await requests.usage()).count).toBe(0);
+  });
+});
+
+describe.each<[string, () => { repo: RequestDetailsRepo; done: () => void }]>([
+  ["memory", () => ({ repo: memoryRequestDetails(), done: () => {} })],
+  [
+    "sqlite",
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), "requests-"));
+      const store = sqliteStore({ path: join(dir, "t.db") });
+      return {
+        repo: store.requests!,
+        done: () => {
+          void store.close();
+          rmSync(dir, { recursive: true, force: true });
+        },
+      };
+    },
+  ],
+])("%s details", (_name, open) => {
+  it("trims the oldest beyond the size, keeps the newest", async () => {
+    const { repo, done } = open();
+    try {
+      const body = { answer: "x".repeat(100) };
+      for (let seq = 1; seq <= 10; seq++) await repo.put(seq, seq, body);
+      const one = (await repo.usage()).bytes / 10;
+      expect(await repo.trim(0, one * 3)).toBe(7);
+      expect([...(await repo.get([1, 8, 9, 10])).keys()].sort()).toEqual([10, 8, 9].sort());
+      expect(await repo.trim(10, one * 3)).toBe(2);
+      expect(await repo.clear()).toBe(1);
+    } finally {
+      done();
+    }
+  });
+});
+
+describe("storage", () => {
+  it("in memory writes nothing to the disk; switching to memory empties the disk", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "requests-"));
+    const store = sqliteStore({ path: join(dir, "t.db") });
+    try {
+      const { call, requests, actor } = await setup(store);
+      await call();
+      expect((await store.requests!.usage()).count).toBe(1);
+      await requests.save(actor, { storage: "memory" });
+      expect((await store.requests!.usage()).count).toBe(0);
+      await call();
+      expect((await store.requests!.usage()).count).toBe(0);
+      expect((await requests.usage()).count).toBe(1);
+    } finally {
+      await store.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

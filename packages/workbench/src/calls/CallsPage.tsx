@@ -11,6 +11,7 @@ import {
   Tag,
 } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
+import { CallsSettingsPage } from "./CallsSettings.js";
 import type { Texts } from "../texts/texts.js";
 import {
   bytes,
@@ -35,6 +36,12 @@ const TONE = {
   failed: "bad",
 } as const;
 const RESULTS: readonly CallResult[] = ["ok", "previewed", "refused", "failed"];
+/** The entry of the settings of the request log (#338). */
+export const CALLS_SETTINGS = "settings";
+const SETTINGS = CALLS_SETTINGS;
+
+/** A raw part as text: a string as it is, anything else as indented JSON. */
+const rawText = (x: unknown) => (typeof x === "string" ? x : JSON.stringify(x, null, 2));
 
 const time = (at: string, language: string) =>
   new Date(at).toLocaleString(language, { dateStyle: "short", timeStyle: "medium" });
@@ -52,11 +59,14 @@ export function CallList({
   texts,
   current,
   hrefOf,
+  settings,
 }: {
   readonly view: CallsView;
   readonly texts: Texts;
   readonly current?: string;
   readonly hrefOf: (entry?: string) => string;
+  /** The app keeps settings of the request log (#338): a link to them in the head. */
+  readonly settings?: boolean;
 }) {
   const t = texts.t;
   const [search, setSearch] = useState("");
@@ -79,9 +89,20 @@ export function CallList({
       <ListHead
         title={t("workbench.calls.title")}
         action={
-          <Button small busy={view.loading} onClick={() => void view.reload()}>
-            {t("workbench.calls.reload")}
-          </Button>
+          <span className="ba-calls-head">
+            {settings && (
+              <a
+                className="ba-button ba-button--secondary ba-button--small"
+                href={hrefOf(SETTINGS)}
+                aria-current={current === SETTINGS ? "page" : undefined}
+              >
+                {t("workbench.calls.settings")}
+              </a>
+            )}
+            <Button small busy={view.loading} onClick={() => void view.reload()}>
+              {t("workbench.calls.reload")}
+            </Button>
+          </span>
         }
       />
       {view.failed && <Notice tone="bad">{t("workbench.calls.failed")}</Notice>}
@@ -212,6 +233,10 @@ export function CallPage({
   entry,
   narrow,
   rightsHref,
+  api,
+  fetcher,
+  freshHref,
+  hrefOf,
 }: {
   readonly view: CallsView;
   readonly texts: Texts;
@@ -219,8 +244,25 @@ export function CallPage({
   readonly narrow?: boolean;
   /** Where the rights of a caller are set; shown with a refused call. */
   readonly rightsHref?: string;
+  /** For the settings of the request log (#338). */
+  readonly api?: string;
+  readonly fetcher?: typeof fetch;
+  readonly freshHref?: string;
+  readonly hrefOf?: (entry?: string) => string;
 }) {
   const t = texts.t;
+  if (entry === SETTINGS)
+    return (
+      <CallsSettingsPage
+        view={view}
+        texts={texts}
+        narrow={narrow ?? false}
+        {...(api !== undefined && { api })}
+        {...(fetcher !== undefined && { fetcher })}
+        {...(freshHref !== undefined && { freshHref })}
+        {...(hrefOf && { here: hrefOf(SETTINGS) })}
+      />
+    );
   const call = entry ? view.calls?.find((c) => String(c.seq) === entry) : undefined;
   if (!call)
     return (
@@ -289,7 +331,16 @@ export function CallPage({
 
       <section aria-labelledby="ba-calls-input">
         <SectionTitle id="ba-calls-input">{t("workbench.calls.input")}</SectionTitle>
-        {input.length ? (
+        {call.raw?.input !== undefined && (
+          <>
+            <h4>{t("workbench.calls.raw")}</h4>
+            <pre className="ba-calls-text">{rawText(call.raw.input)}</pre>
+            {call.raw.cut?.includes("input") && (
+              <p className="ba-calls__quiet">{t("workbench.calls.raw.cut")}</p>
+            )}
+          </>
+        )}
+        {call.raw?.input !== undefined ? null : input.length ? (
           <Facts
             rows={input.map(([k, v]) => ({
               label: k,
@@ -340,8 +391,17 @@ export function CallPage({
             {call.preview && <h4>{t("workbench.calls.result")}</h4>}
             <pre className="ba-calls-text">{call.answer}</pre>
           </>
-        ) : (
+        ) : call.raw?.answer !== undefined ? null : (
           <p className="ba-calls__quiet">{t("workbench.calls.answer.none")}</p>
+        )}
+        {call.raw?.answer !== undefined && (
+          <>
+            <h4>{t("workbench.calls.raw")}</h4>
+            <pre className="ba-calls-text">{rawText(call.raw.answer)}</pre>
+            {call.raw.cut?.includes("answer") && (
+              <p className="ba-calls__quiet">{t("workbench.calls.raw.cut")}</p>
+            )}
+          </>
         )}
       </section>
     </div>

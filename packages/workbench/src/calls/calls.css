@@ -61,3 +61,69 @@
 .ba-calls-list .ba-entry__title {
   overflow-wrap: anywhere;
 }
+
+/* Settings of the request log (#338). */
+.ba-calls-head {
+  display: inline-flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.ba-calls-form {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+.ba-calls-form > * {
+  max-width: 100%;
+}
+.ba-calls-check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.ba-calls-check > span {
+  display: grid;
+  gap: 0.1rem;
+}
+.ba-calls-check small {
+  color: var(--ba-muted);
+  font-size: 0.8rem;
+}
+.ba-calls-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: end;
+}
+.ba-calls-field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+.ba-calls-field > span {
+  font-weight: 600;
+}
+.ba-calls-field input,
+.ba-calls-field select {
+  padding: 5px 8px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  font: inherit;
+}
+.ba-calls-field input[type="number"] {
+  width: 7em;
+}
+.ba-calls-choices {
+  display: grid;
+  gap: 0.3rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.ba-calls-choices legend {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 0.2rem;
+}

@@ -36,7 +36,7 @@ export {
 export { DEMO_DETAILS, DEMO_REPORTS, DEMO_MY_REPORTS, DEMO_NAMES } from "./report/demo.js";
 export { DEMO_SERVICES } from "./services/demo.js";
 export { DEMO_OPENAPI, DEMO_TOOL_VIEWERS, demoToolAnswer } from "./tools/demo.js";
-export { DEMO_CALL_LINES, DEMO_CALLER_NAMES } from "./calls/demo.js";
+export { DEMO_CALL_LINES, DEMO_CALLER_NAMES, demoCallsRequestLog } from "./calls/demo.js";
 export { demoAiAssistants } from "./ai-assistants/demo.js";
 export { DEMO_PAGE_TIMING, demoMeasurement } from "./timing/demo.js";
 export {

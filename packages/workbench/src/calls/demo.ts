@@ -1,4 +1,5 @@
-import type { CallLogLine } from "./calls.js";
+import type { CallLogLine, CallsSettings } from "./calls.js";
+import type { CallsRequestLog } from "./server.js";
 
 /** Made-up calls for the showcase and the tests (#322): an assistant, a person, an API key; done, refused, failed. */
 const at = (minutes: number) => Date.parse("2026-12-12T09:00:00Z") - minutes * 60_000;
@@ -28,6 +29,14 @@ export const DEMO_CALL_LINES: readonly CallLogLine[] = [
         },
         { kind: "run", ms: 398, memoryMB: 12, ok: true },
       ],
+      // Kept by the request log (#338) while the debug mode was on.
+      raw: {
+        input: { instance: "garage" },
+        answer: {
+          text: "Garage: plugged in, not charging, 0 A of 16 A.",
+          data: { plugged: true, charging: false, amps: 0, maxAmps: 16 },
+        },
+      },
     },
   },
   {
@@ -140,3 +149,37 @@ export const DEMO_CALLER_NAMES: Readonly<Record<string, string>> = {
   "conn-claude": "Claude of demo-anna",
   "key-dashboard": "Dashboard",
 };
+
+/** Settings of the request log for the showcase (#338), kept in memory. */
+export function demoCallsRequestLog(now: () => number = Date.now): CallsRequestLog {
+  let settings: CallsSettings = {
+    reads: true,
+    steps: true,
+    input: false,
+    answer: false,
+    storage: "memory",
+    keepHours: 24,
+    maxMB: 50,
+    entryKB: 64,
+    callers: [],
+    packages: [],
+    debugUntil: null,
+  };
+  let count = 3;
+  return {
+    async read() {
+      if (settings.debugUntil !== null && settings.debugUntil <= now())
+        settings = { ...settings, debugUntil: null };
+      return { settings, usage: { count, bytes: count * 1840 } };
+    },
+    async save(_request, patch) {
+      settings = { ...settings, ...patch };
+      return settings;
+    },
+    async empty() {
+      const removed = count;
+      count = 0;
+      return removed;
+    },
+  };
+}

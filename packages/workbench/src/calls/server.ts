@@ -5,6 +5,8 @@
  */
 import { rule, type RouteRule } from "../server/routes.js";
 import {
+  type CallsSettings,
+  type CallsSettingsAnswer,
   callerKindOf,
   callOf,
   type CallEntry,
@@ -31,9 +33,32 @@ export interface CallsServerOptions {
     id: string,
     line: CallLogLine,
   ) => Promise<string | null> | string | null;
+  /**
+   * The settings of the request log (#338), for the asking person (`RequestLog` of `@basis-app/server`): answers
+   * `GET/PUT <api>/calls/settings` and `DELETE <api>/calls/details`. A thrown error with `code` `not-fresh` or
+   * `forbidden` answers 403, `invalid` 400. Without it, there are no settings.
+   */
+  readonly requests?: CallsRequestLog;
   /** Area; default "calls". */
   readonly area?: string;
   readonly api?: string;
+}
+
+export interface CallsRequestLog {
+  /** Null when the person may not see them. */
+  read(request: Request): Promise<CallsSettingsAnswer | null>;
+  save(request: Request, patch: Partial<CallsSettings>): Promise<CallsSettings>;
+  /** Removes every kept detail; returns how many. */
+  empty(request: Request): Promise<number>;
+}
+
+const CODES: Record<string, number> = { "not-fresh": 403, forbidden: 403, invalid: 400 };
+
+/** The answer for an error of the request log: its code, never its message. */
+function refusal(error: unknown): Response {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === "string" && code in CODES) return json({ code }, CODES[code]);
+  return json({ code: "failed" }, 500);
 }
 
 export interface CallsServer {
@@ -50,10 +75,37 @@ const json = (body: unknown, status = 200) =>
 export function createCallsServer(options: CallsServerOptions): CallsServer {
   const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");
   const path = `${api}/calls`;
+  const requests = options.requests;
+  const settings = async (request: Request, details: boolean): Promise<Response> => {
+    if (!requests) return json({ code: "not-found" }, 404);
+    const allowed = details ? "DELETE" : "GET, PUT";
+    if (!allowed.split(", ").includes(request.method))
+      return new Response(null, { status: 405, headers: { allow: allowed } });
+    try {
+      if (details) return json({ removed: await requests.empty(request) });
+      if (request.method === "GET") {
+        const answer = await requests.read(request);
+        return answer ? json(answer) : json({ code: "forbidden" }, 403);
+      }
+      let patch: unknown;
+      try {
+        patch = await request.json();
+      } catch {
+        return json({ code: "invalid" }, 400);
+      }
+      if (!patch || typeof patch !== "object" || Array.isArray(patch))
+        return json({ code: "invalid" }, 400);
+      return json({ settings: await requests.save(request, patch as Partial<CallsSettings>) });
+    } catch (error) {
+      return refusal(error);
+    }
+  };
   return {
     rules: [rule("*", `${path}*`, options.area ?? "calls")],
     async handle(request) {
       const url = new URL(request.url);
+      if (url.pathname === `${path}/settings` || url.pathname === `${path}/details`)
+        return settings(request, url.pathname.endsWith("/details"));
       if (url.pathname !== path) return null;
       if (request.method !== "GET" && request.method !== "HEAD")
         return new Response(null, { status: 405, headers: { allow: "GET" } });

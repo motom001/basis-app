@@ -3,6 +3,7 @@ import type { Actor } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { canonical } from "../log/chain.js";
 import type { AuditLog } from "../log/audit.js";
+import type { RequestLog } from "../log/requests.js";
 import { hashToken, newToken } from "../secrets.js";
 import type { Store } from "../store/types.js";
 import type { Rights, Through } from "./rights.js";
@@ -76,15 +77,32 @@ export class Confirmations {
     private readonly log: AuditLog,
     private readonly clock: Clock,
     private readonly rights: Rights,
+    /** What is kept besides the line (#338); without it, the steps go into the line as before. */
+    private readonly requests?: RequestLog,
   ) {}
 
-  private record(
+  /**
+   * Logs a call that ran outside {@link run} (the REST API "as another sees it") the same way: the line, and the
+   * details as the request log keeps them (#338).
+   */
+  note(
+    actor: Actor,
+    tool: string,
+    result: "ok" | "failed",
+    details: Record<string, unknown>,
+    call: { kind?: "read" | "write"; steps?: ToolStep[]; input?: unknown; answer?: unknown } = {},
+  ): Promise<void> {
+    return this.record(actor, tool, result, details, call);
+  }
+
+  private async record(
     actor: Actor,
     tool: string,
     result: "ok" | "refused" | "previewed" | "confirmed" | "failed",
     details: Record<string, unknown>,
-  ) {
-    return this.log.record({
+    call: { kind?: "read" | "write"; steps?: ToolStep[]; input?: unknown; answer?: unknown } = {},
+  ): Promise<void> {
+    const line = {
       actor: actor.account?.id ?? null,
       via: actor.via,
       viaId: actor.viaId,
@@ -92,6 +110,20 @@ export class Confirmations {
       target: tool,
       result,
       details,
+    } as const;
+    if (this.requests) {
+      await this.requests.record({
+        line,
+        kind: call.kind ?? "read",
+        ...(call.steps ? { steps: call.steps } : {}),
+        ...(call.input !== undefined ? { input: call.input } : {}),
+        ...(call.answer !== undefined ? { answer: call.answer } : {}),
+      });
+      return;
+    }
+    await this.log.record({
+      ...line,
+      details: call.steps?.length ? { ...details, steps: call.steps } : details,
     });
   }
 
@@ -111,37 +143,52 @@ export class Confirmations {
     /** Runs the tool; `trace` takes its steps for the log (#322). */
     run: (trace: (step: ToolStep) => void) => Promise<R>;
     summary?: Record<string, unknown>;
+    /** A read may be left out of the log when the request log says so (#338); default `read`. */
+    kind?: "read" | "write";
     logged?: { preview?: (preview: P) => string; result?: (result: R) => string };
   }): Promise<GuardedResult<P, R>> {
     const { actor, tool } = input;
     const summary = input.summary ?? {};
     const resultText = (result: R) =>
       input.logged?.result ? { result: clip(input.logged.result(result)) } : {};
+    const kind = input.kind ?? "read";
     // Time and steps of the run (#322); a failure is logged here with them, then passed on.
     const timed = async (
+      result: "ok" | "confirmed",
       extra: Record<string, unknown>,
-    ): Promise<{ result: R; details: Record<string, unknown> }> => {
+    ): Promise<R> => {
       const steps: ToolStep[] = [];
       const started = this.clock();
       const trace = (step: ToolStep) => {
         if (steps.length < TOOL_STEPS_MAX) steps.push(step);
       };
-      const measured = () => ({
-        ms: Math.max(0, this.clock() - started),
-        ...(steps.length ? { steps } : {}),
-      });
+      const ms = () => Math.max(0, this.clock() - started);
+      let r: R;
       try {
-        const r = await input.run(trace);
-        return { result: r, details: { ...summary, ...extra, ...measured(), ...resultText(r) } };
+        r = await input.run(trace);
       } catch (error) {
-        await this.record(actor, tool, "failed", {
-          ...summary,
-          ...extra,
-          ...measured(),
-          error: error instanceof Error ? error.name : "error",
-        });
+        await this.record(
+          actor,
+          tool,
+          "failed",
+          {
+            ...summary,
+            ...extra,
+            ms: ms(),
+            error: error instanceof Error ? error.name : "error",
+          },
+          { kind, steps, input: input.args },
+        );
         throw new ToolRunFailed(error);
       }
+      await this.record(
+        actor,
+        tool,
+        result,
+        { ...summary, ...extra, ms: ms(), ...resultText(r) },
+        { kind, steps, input: input.args, answer: r },
+      );
+      return r;
     };
     if (actor.account === null) throw new Error("A tool runs for a person");
     const decision = await this.rights.authorize({
@@ -150,13 +197,17 @@ export class Confirmations {
       through: input.through,
     });
     if (decision === "deny") {
-      await this.record(actor, tool, "refused", { ...summary, reason: "rights" });
+      await this.record(
+        actor,
+        tool,
+        "refused",
+        { ...summary, reason: "rights" },
+        { kind, input: input.args },
+      );
       return { status: "denied", reason: "rights" };
     }
     if (decision === "allow") {
-      const { result, details } = await timed({});
-      await this.record(actor, tool, "ok", details);
-      return { status: "done", result };
+      return { status: "done", result: await timed("ok", {}) };
     }
     const hash = argsHash(input.args);
     if (!input.token) {
@@ -172,10 +223,13 @@ export class Confirmations {
         ...(shown !== undefined && { preview: shown }),
       };
       await this.store.short.set(KIND, hashToken(token), pending, expiresAt);
-      await this.record(actor, tool, "previewed", {
-        ...summary,
-        ...(shown !== undefined && { preview: shown }),
-      });
+      await this.record(
+        actor,
+        tool,
+        "previewed",
+        { ...summary, ...(shown !== undefined && { preview: shown }) },
+        { kind: "write", input: input.args, answer: preview },
+      );
       return { status: "preview", preview, token, expiresAt };
     }
     // Taken once, whatever comes next: a token that does not fit is used up too.
@@ -188,11 +242,16 @@ export class Confirmations {
       p.tool !== tool ||
       p.args !== hash
     ) {
-      await this.record(actor, tool, "refused", { ...summary, reason: "token" });
+      await this.record(
+        actor,
+        tool,
+        "refused",
+        { ...summary, reason: "token" },
+        { kind: "write", input: input.args },
+      );
       return { status: "denied", reason: "token" };
     }
-    const { result, details } = await timed(p.preview !== undefined ? { preview: p.preview } : {});
-    await this.record(actor, tool, "confirmed", details);
+    const result = await timed("confirmed", p.preview !== undefined ? { preview: p.preview } : {});
     return { status: "done", result };
   }
 }

@@ -388,6 +388,34 @@ terms:
     meets: [sam, dana, mo]
     code: [CallerKind]
     related: [call]
+  - id: call-log
+    area: rights
+    en:
+      term: Call log
+      meaning: What is kept of each call besides the line of who called what, its steps, its raw input and its raw answer, and where, how long and how much. Set under Calls, Settings.
+      avoid: [Request log, Query log]
+    de:
+      term: Abfrageprotokoll
+      meaning: Was von jedem Aufruf neben der Zeile, wer was aufgerufen hat, aufbewahrt wird, seine Schritte, seine rohe Eingabe und seine rohe Antwort, und wo, wie lange und wie viel. Einzustellen unter Aufrufe, Einstellungen.
+      avoid: [Anfrageprotokoll, Request-Log]
+    plain: technical
+    meets: [mo]
+    code: [RequestLog, RequestLogSettings, CallsSettingsPage]
+    related: [call, log, debug-mode]
+  - id: debug-mode
+    area: rights
+    en:
+      term: Debug mode
+      meaning: For a chosen while, the call log keeps everything of every call, then goes back to its settings by itself. For looking for an error.
+      avoid: [Trace mode, Verbose mode]
+    de:
+      term: Debug-Modus
+      meaning: Für eine gewählte Zeit behält das Abfrageprotokoll alles von jedem Aufruf und kehrt dann von selbst zu seinen Einstellungen zurück. Für die Fehlersuche.
+      avoid: [Fehlersuchmodus, Trace-Modus]
+    plain: technical
+    meets: [mo]
+    code: [debugUntil]
+    related: [call-log]
 
   - id: rights
     area: rights

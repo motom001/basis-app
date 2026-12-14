@@ -171,4 +171,11 @@ export const MIGRATIONS: readonly string[] = [
      last_active_at INTEGER,
      UNIQUE (owner, owner_id)
    ) STRICT;`,
+  // 12: details of the request log (#338): steps, raw input and answer beside a line of the log
+  `CREATE TABLE request_details (
+     seq INTEGER PRIMARY KEY,
+     at INTEGER NOT NULL,
+     size INTEGER NOT NULL,
+     body TEXT NOT NULL
+   ) STRICT;`,
 ];

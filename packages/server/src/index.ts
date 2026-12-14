@@ -36,6 +36,19 @@ export {
 } from "./store/types.js";
 export { type Clock, systemClock } from "./clock.js";
 export { AuditLog } from "./log/audit.js";
+export {
+  maskSecrets,
+  memoryRequestDetails,
+  REQUEST_LOG_DEFAULTS,
+  REQUEST_LOG_LIMITS,
+  RequestLog,
+  type RequestCall,
+  type RequestDetails,
+  type RequestDetailsRepo,
+  type RequestLogOptions,
+  type RequestLogSettings,
+} from "./log/requests.js";
+export { sqliteRequestDetails } from "./store/requests-sqlite.js";
 export { Forbidden, NotFresh, Refused, type RefusalCode } from "./errors.js";
 export {
   Accounts,

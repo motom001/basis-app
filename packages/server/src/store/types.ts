@@ -1,3 +1,4 @@
+import type { RequestDetailsRepo } from "../log/requests.js";
 /**
  * Everything @basis-app/server keeps goes through a `Store` (ADR 0001, decision 2). Each area has its own
  * repository; areas are added issue by issue. Methods are async so that a store on a network database
@@ -392,6 +393,8 @@ export interface Store {
   close(): Promise<void>;
   /** API keys for scripts and home automation (#45). */
   readonly apiKeys: ApiKeyRepo;
+  /** Details of the request log on the disk (#338); the SQLite store has them. */
+  readonly requests?: RequestDetailsRepo;
 }
 
 /** A unique value (such as an e-mail address) is already taken. */

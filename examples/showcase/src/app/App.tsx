@@ -369,7 +369,15 @@ export function App({
       case "calls":
         // Like the network panel of a browser (#322): the calls in the middle, one with its steps on the right.
         return {
-          list: <CallList view={calls} texts={texts} {...cur} hrefOf={(e) => href("calls", e)} />,
+          list: (
+            <CallList
+              view={calls}
+              texts={texts}
+              {...cur}
+              hrefOf={(e) => href("calls", e)}
+              settings
+            />
+          ),
           page: (
             <CallPage
               view={calls}
@@ -377,6 +385,7 @@ export function App({
               {...(entry === undefined ? {} : { entry })}
               narrow={narrow}
               rightsHref={href("rights")}
+              hrefOf={(e) => href("calls", e)}
             />
           ),
         };
