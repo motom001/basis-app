@@ -19,6 +19,7 @@ describe("restRoutes", () => {
   let ada: Account;
   let lea: Account;
   let shelf: string[];
+  let tools: McpTools;
   let caller: RestCaller | null;
   let handler: ReturnType<typeof restRoutes>;
 
@@ -34,7 +35,7 @@ describe("restRoutes", () => {
     ada = await accounts.create(system, { email: "ada@example.org", name: "Ada", role: "admin" });
     lea = await accounts.create(system, { email: "lea@example.org", name: "Lea" });
     shelf = [];
-    const tools = new McpTools(rights, [
+    tools = new McpTools(rights, [
       {
         name: "shelf.list",
         title: { en: "See the shelf", de: "Regal ansehen" },
@@ -311,6 +312,35 @@ describe("restRoutes", () => {
     asKey(ada, "write");
     expect((await send("/rest/v1/viewers")).status).toBe(404);
     expect((await send("/rest/v1/shelf/list", { headers: seen })).status).toBe(404);
+  });
+
+  it("lets a tool ask what the caller may use: oneself, or through the eyes looked through (CustosHome ADR 0003)", async () => {
+    tools.add({
+      name: "home.ask",
+      title: { en: "Ask every wallbox", de: "Jede Wallbox fragen" },
+      description: "Names the wallboxes the caller may read.",
+      kind: "read",
+      run: async (_input, context) => {
+        const open: string[] = [];
+        for (const i of ["garage", "carport"])
+          if ((await context.may?.(`wallbox.@${i}.status`)) === "allow") open.push(i);
+        return open.join(", ");
+      },
+    });
+    await rights.setForPerson(
+      { account: ada, via: "session", viaId: "s0" },
+      lea.id,
+      "wallbox.@carport",
+      "none",
+    );
+    asKey(lea, "read");
+    expect(await (await send("/rest/v1/home/ask")).json()).toEqual({ text: "garage" });
+    asBrowser(ada);
+    expect(await (await send("/rest/v1/home/ask")).json()).toEqual({ text: "garage, carport" });
+    const seen = { "view-as": "connection:g7" };
+    expect(await (await send("/rest/v1/home/ask", { headers: seen })).json()).toEqual({
+      text: "garage",
+    });
   });
 
   it("offers only read tools unless writes are switched on", async () => {

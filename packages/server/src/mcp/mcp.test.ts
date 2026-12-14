@@ -229,6 +229,29 @@ describe("mcpRoutes", () => {
     await client.close();
   });
 
+  it("lets a tool ask whether the caller may use another tool, through the same connection (CustosHome ADR 0003)", async () => {
+    tools.add({
+      name: "home.ask",
+      title: { en: "Ask every shelf", de: "Jedes Regal fragen" },
+      description: "Names the tools the caller may read.",
+      kind: "read",
+      run: async (_input, context) => {
+        const names = ["shelf.list", "shelf.add", "shelf.break"];
+        const out: string[] = [];
+        for (const name of names) out.push(`${name}: ${(await context.may?.(name)) ?? "none"}`);
+        return out.join(", ");
+      },
+    });
+    await rights.setMany({ account: ada, via: "session", viaId: "s1" }, [
+      { column: { kind: "connection", id: "g1" }, row: "shelf.break", level: "none" },
+    ]);
+    const client = await as(lea);
+    expect(text(await client.callTool({ name: "home_ask", arguments: {} }))).toBe(
+      "shelf.list: allow, shelf.add: confirm, shelf.break: deny",
+    );
+    await client.close();
+  });
+
   it("caps a read-only connection: write tools are hidden", async () => {
     scopes = ["mcp:read"];
     const client = await as(lea);

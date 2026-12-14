@@ -198,6 +198,7 @@ export function restRoutes(options: RestRoutesOptions): Handler {
   const callAs = async (
     request: Request,
     caller: RestCaller,
+    viewer: RestViewer,
     op: RestOperation,
     label: string,
     lang: Lang,
@@ -227,7 +228,9 @@ export function restRoutes(options: RestRoutesOptions): Handler {
       if (steps.length < TOOL_STEPS_MAX) steps.push(step);
     };
     try {
-      const value = await op.tool.run(args, { actor: caller.actor, scopes: [], trace });
+      // Tools that ask other tools (CustosHome ADR 0003) ask them with the rights of the one looked through.
+      const may = (tool: string) => rights.authorize({ ...viewer, tool });
+      const value = await op.tool.run(args, { actor: caller.actor, scopes: [], trace, may });
       await entry("ok", measured());
       return json(
         typeof value === "string"
@@ -276,7 +279,12 @@ export function restRoutes(options: RestRoutesOptions): Handler {
       ...(caller.app ? { app: caller.app } : {}),
       api: "rest",
     };
-    const context = { actor: caller.actor, scopes: caller.through?.scopes ?? [] };
+    const context = {
+      actor: caller.actor,
+      scopes: caller.through?.scopes ?? [],
+      may: (tool: string) =>
+        rights.authorize({ account: caller.account, tool, through: caller.through }),
+    };
     try {
       const result = await confirmations.run<string, McpToolResult>({
         actor: caller.actor,
@@ -384,7 +392,7 @@ export function restRoutes(options: RestRoutesOptions): Handler {
       // Through other eyes only reading; a change runs only as oneself.
       if (op.method !== "get")
         return json({ error: restText(lang).viewOnly, code: "view-only" }, 403);
-      return callAs(request, known, op, seen.label, lang);
+      return callAs(request, known, seen.viewer, op, seen.label, lang);
     }
     return call(request, known, op, lang);
   };
