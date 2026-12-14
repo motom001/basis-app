@@ -326,6 +326,7 @@ export {
   rowPath,
   READ_RIGHTS,
   READ_TESTS,
+  MATRIX_RULE_NAMES,
   systemOf,
   type ReadRight,
   type ReadContext,
