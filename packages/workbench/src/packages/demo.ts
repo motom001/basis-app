@@ -752,7 +752,15 @@ export const DEMO_WALLBOX_FIELDS: PackageSettings["fields"] = [
     example: "http://192.0.2.10",
   },
   { key: "user", name: "User", nameDe: "Benutzer", type: "text" },
-  { key: "password", name: "Password", nameDe: "Passwort", type: "secret" },
+  {
+    key: "password",
+    name: "Password",
+    nameDe: "Passwort",
+    type: "secret",
+    help: "The password of the wallbox's web page.",
+    helpDe: "Das Passwort der Weboberfläche der Wallbox.",
+    link: "{address}/settings/access",
+  },
 ];
 
 export const DEMO_CONNECTIONS: InstancesAnswer = {
@@ -989,6 +997,16 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
       return answer(demoSettings);
     }
     if (rest === "/item/weather/settings") {
+      // Removing the only connection forgets its settings (#315).
+      if (method === "DELETE")
+        demoSettings = {
+          ...DEMO_SETTINGS,
+          values: {},
+          secretsSet: [],
+          saved: null,
+          by: null,
+          pins: {},
+        };
       if (method === "PUT") {
         const values =
           (JSON.parse(String(init?.body ?? "{}")) as { values?: Record<string, unknown> }).values ??
@@ -1091,6 +1109,10 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
         return answer(list.find((i) => i.id === id));
       }
       if (id && wb[2]) {
+        if (method === "DELETE") {
+          delete wallboxValues[id];
+          secretSet.delete(id);
+        }
         if (method === "PUT") {
           const { password, ...values } = (body.values ?? {}) as Record<string, unknown>;
           if (typeof values.address !== "string" || !values.address)
