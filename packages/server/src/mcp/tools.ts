@@ -1,6 +1,6 @@
 import type { Actor } from "../accounts/accounts.js";
 import type { ToolStep } from "../rights/confirm.js";
-import type { Level, Rights } from "../rights/rights.js";
+import type { Decision, Level, Rights } from "../rights/rights.js";
 
 /**
  * MCP tools with rights, confirmation and log (#191). An app describes each tool once; `McpTools` registers it in
@@ -26,6 +26,12 @@ export interface McpToolContext {
   scopes: readonly string[];
   /** Takes the steps of the run for the log of requests (#322): calls to the connection, time, memory. */
   trace?: (step: ToolStep) => void;
+  /**
+   * Whether the same caller, through the same connection, may use another tool, by its rights path
+   * (`hue.@living_room.rooms.list`): for a tool that asks other tools on the caller's behalf (CustosHome ADR 0003).
+   * Missing: the tool may ask none.
+   */
+  may?: (tool: string) => Promise<Decision>;
 }
 
 export interface McpTool<I extends Record<string, unknown> = Record<string, unknown>> {

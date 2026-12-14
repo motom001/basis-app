@@ -139,7 +139,11 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
     const say = SAY[lang];
     // The connection's own levels count too (#197): the rights matrix per connected app.
     const through = { scopes: access.scopes, connection: access.grant.id };
-    const context: McpToolContext = { actor: access.actor, scopes: access.scopes };
+    const context: McpToolContext = {
+      actor: access.actor,
+      scopes: access.scopes,
+      may: (tool) => rights.authorize({ account: access.account, tool, through }),
+    };
 
     /** The instances of a tool this connection may use, with the decision for each; `[]`: none. */
     const usable = async (tool: McpTool) => {
