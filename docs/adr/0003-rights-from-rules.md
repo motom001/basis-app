@@ -19,7 +19,7 @@ CustosHome needs the same idea for the MCP interface: which connected app (agent
 ### 1. Step 1: only R, only "which app reads where"
 
 - The only right is **R** (read). An app without R on a tool does not see it in `tools/list` and cannot call it.
-- The only subject is the **connected app** (an OAuth connection, a fixed client, an API key). "New app" is any app no rule names; it gets the standard.
+- The only subject is the **connected app** (an OAuth connection, a fixed client, an API key). "New app" is any app no rule names; it gets the standard. An API key counts as the app `key:<id>` (#321).
 - C, U, D, P (sensitive contents) and B (only after confirmation) come later; the model below takes them without a change of format.
 - Tools that change something keep their level from #197 (`confirm`, `write`) as today. R is an extra gate in front: no R, no call. So step 1 can only take rights away, never add any.
 

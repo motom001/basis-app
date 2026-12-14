@@ -81,6 +81,9 @@ export interface ApiKeyChange {
   expiresAt?: unknown;
 }
 
+/** The app an API key is in read rules: `key:<id>`. */
+export const apiKeyApp = (id: string): string => `key:${id}`;
+
 /** What a valid key gives: the account, the key, the cap for `Rights.authorize` and an actor for the log. */
 export interface ApiKeyAccess {
   ok: true;
@@ -251,13 +254,17 @@ export class ApiKeys {
     };
   }
 
-  /** The cap of a key for `Rights.authorize`: its level, and for `tool` only that one tool. */
-  throughOf(key: Pick<ApiKey, "level" | "tool">): Through {
-    if (key.level === "read") return { scopes: [], cap: "read" };
-    if (key.level === "write") return { scopes: [], cap: "write" };
+  /**
+   * The cap of a key for `Rights.authorize`: its level, and for `tool` only that one tool. With its id, the key is
+   * also an app of the read rules (`key:<id>`, ADR 0003, #321).
+   */
+  throughOf(key: Pick<ApiKey, "level" | "tool"> & { id?: string }): Through {
+    const app = key.id ? { app: apiKeyApp(key.id) } : {};
+    if (key.level === "read") return { scopes: [], cap: "read", ...app };
+    if (key.level === "write") return { scopes: [], cap: "write", ...app };
     const narrow = this.narrowTools.find((t) => t.name === key.tool);
     const cap: Level = !narrow ? "none" : narrow.writes ? "write" : "read";
-    return { scopes: [], cap, tools: narrow ? [narrow.name] : [] };
+    return { scopes: [], cap, tools: narrow ? [narrow.name] : [], ...app };
   }
 
   /** Reads, writes or changes something: needs a fresh sign-in and a notice (Ablago #1352). */

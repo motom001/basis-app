@@ -56,6 +56,8 @@ export interface Through {
   cap?: Level;
   /** The connection (OAuth grant id) whose own levels apply as well (#197). */
   connection?: string;
+  /** For read rules where there is no connection: the app it counts as (API keys: `key:<id>`, #321). */
+  app?: string;
   /** Only these tools; every other is denied (API keys of the level `tool`, #45). */
   tools?: readonly string[];
 }
@@ -279,8 +281,8 @@ export class Rights {
     if (input.through?.connection)
       level = lower(level, await this.connectionLevel(input.through.connection, tool.name));
     if (input.through?.tools && !input.through.tools.includes(tool.name)) return "deny";
-    if (input.through?.connection && !(await this.mayRead(input.through.connection, tool.name)))
-      return "deny";
+    const app = input.through?.connection ?? input.through?.app;
+    if (app && !(await this.mayRead(app, tool.name))) return "deny";
     if (tool.kind === "read") return rank(level) >= rank("read") ? "allow" : "deny";
     if (level === "write") return "allow";
     if (level === "confirm") return "confirm";

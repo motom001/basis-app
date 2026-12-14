@@ -1,6 +1,7 @@
 import { Accounts, type Actor } from "../accounts/accounts.js";
 import { NotFresh, Refused } from "../errors.js";
 import { AuditLog } from "../log/audit.js";
+import type { ApiKeys } from "../api-keys/api-keys.js";
 import type { OAuthServer } from "../oauth/server.js";
 import { memoryStore } from "../store/memory.js";
 import type { Account, Store } from "../store/types.js";
@@ -241,6 +242,29 @@ describe("rights per connection and group", () => {
       expect(await decide(lea, "docker.images.list", null)).toBe("allow");
     });
 
+    it("gates API keys by their app key:<id> too (#321)", async () => {
+      await rights.setReadRules(
+        fresh,
+        "docker",
+        {
+          standard: { R: true },
+          rules: [
+            {
+              id: "k",
+              name: "Not the scanner",
+              when: [{ kind: "app", value: "key:k1" }],
+              does: { R: "deny" },
+            },
+          ],
+        },
+        [],
+      );
+      const key = (id: string): Through => ({ scopes: [], cap: "read", app: `key:${id}` });
+      expect(await decide(lea, "docker.images.list", key("k1"))).toBe("deny");
+      expect(await decide(lea, "docker.images.list", key("k2"))).toBe("allow");
+      expect(await decide(lea, "omada.clients.list", key("k1"))).toBe("allow");
+    });
+
     it("asks for a fresh sign-in only when a set lets an app read more, and logs every change", async () => {
       await rights.setReadRules(admin, "docker", { standard: { R: false }, rules: [] }, ["g1"]);
       await expect(rights.setReadRules(admin, "docker", DOCKER, ["g1"])).rejects.toBeInstanceOf(
@@ -443,6 +467,26 @@ describe("rights per connection and group", () => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ changes }),
       });
+
+    it("lists API keys as apps of the read rules, without role columns when asked (#321)", async () => {
+      actor = admin;
+      const apiKeys = {
+        list: async () => [{ id: "k1", name: "Scanner", accountId: ada.id }],
+      } as unknown as ApiKeys;
+      const res = (await rightsRoutes({
+        rights,
+        oauth,
+        store,
+        apiKeys,
+        roles: [],
+        authenticate: async () => actor,
+      })(new Request("http://custos.example/api/rights")))!;
+      const body = (await res.json()) as { columns: { key: string }[]; keys: unknown };
+      expect(body.columns.map((c) => c.key)).toEqual(["connection-default", "connection:g1"]);
+      expect(body.keys).toEqual([
+        { id: "key:k1", title: "Scanner", account: { id: ada.id, name: "Ada Demo" } },
+      ]);
+    });
 
     it("serves the matrix with the connections as columns", async () => {
       actor = admin;

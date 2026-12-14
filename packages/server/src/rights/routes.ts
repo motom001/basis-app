@@ -8,11 +8,13 @@
  *   Giving a connection a writing level needs a fresh sign-in (403 `not-fresh`).
  * - With `hideByRules`, the GET answer has `connectionLevels` (the levels without "none") and a connection
  *   column refuses "none" (400): read rules hide tools from apps.
+ * - With `apiKeys`, the GET answer has `keys`: every API key as an app of the read rules (`key:<id>`, #321).
  * - The GET answer also has `rules`: the read rule set of every system (ADR 0003), null where there is none.
  * - `PUT {prefix}/rules/<system>`  `{ rules: RuleSet | null }` → 204. A set that lets an app read more than
  *   before needs a fresh sign-in (403 `not-fresh`).
  */
 import { type Actor, isAdmin } from "../accounts/accounts.js";
+import { type ApiKeys, apiKeyApp } from "../api-keys/api-keys.js";
 import { NotFresh, Refused } from "../errors.js";
 import { signInHeaders } from "../http/sign-in.js";
 import type { OAuthServer } from "../oauth/server.js";
@@ -36,6 +38,16 @@ export interface RightsRoutesOptions {
   roles?: readonly string[];
   /** Default `/api/rights`. */
   prefix?: string;
+  /** With it, API keys are apps of the read rules too (`keys` in the GET answer, #321). */
+  apiKeys?: ApiKeys;
+}
+
+/** An API key as an app of the read rules. */
+export interface RulesKey {
+  /** `key:<id>`, as read rules name it. */
+  id: string;
+  title: string;
+  account?: { id: string; name: string };
 }
 
 /** A column as the page shows it. */
@@ -103,6 +115,19 @@ export function rightsRoutes(
     return out;
   }
 
+  async function keys(actor: Actor): Promise<RulesKey[]> {
+    if (!options.apiKeys) return [];
+    const accounts = new Map((await store.accounts.list()).map((a) => [a.id, a]));
+    return (await options.apiKeys.list(actor, { all: true })).map((k) => {
+      const a = accounts.get(k.accountId);
+      return {
+        id: apiKeyApp(k.id),
+        title: k.name,
+        ...(a ? { account: { id: a.id, name: a.name } } : {}),
+      };
+    });
+  }
+
   return async (request) => {
     const url = new URL(request.url);
     const path = url.pathname.replace(/(.)\/+$/u, "$1");
@@ -126,7 +151,10 @@ export function rightsRoutes(
           return fail(415, "json-only", "api.json-only");
         const b = (await request.json().catch(() => null)) as { rules?: unknown } | null;
         if (!b || !("rules" in b)) return fail(400, "invalid", "api.invalid");
-        const apps = (await oauth.connections(actor, { all: true })).map((c) => c.id);
+        const apps = [
+          ...(await oauth.connections(actor, { all: true })).map((c) => c.id),
+          ...(await keys(actor)).map((k) => k.id),
+        ];
         await rights.setReadRules(actor, rulesOf, b.rules, apps);
         return json(null, 204);
       }
@@ -145,6 +173,7 @@ export function rightsRoutes(
           columns: cols,
           cells: matrix.cells,
           rules: await rights.allReadRules(actor),
+          ...(options.apiKeys ? { keys: await keys(actor) } : {}),
         });
       }
       if (request.method === "PUT") {

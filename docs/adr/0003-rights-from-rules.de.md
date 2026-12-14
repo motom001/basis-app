@@ -19,7 +19,7 @@ CustosHome braucht dieselbe Idee für die MCP-Schnittstelle: Welche verbundene A
 ### 1. Schritt 1: nur R, nur „welche App liest wo“
 
 - Das einzige Recht ist **R** (lesen). Eine App ohne R an einem Werkzeug sieht es in `tools/list` nicht und kann es nicht aufrufen.
-- Das einzige Subjekt ist die **verbundene App** (OAuth-Verbindung, fester Client, API-Schlüssel). „Neue App“ ist jede App, die keine Regel nennt; für sie gilt der Standard.
+- Das einzige Subjekt ist die **verbundene App** (OAuth-Verbindung, fester Client, API-Schlüssel). „Neue App“ ist jede App, die keine Regel nennt; für sie gilt der Standard. Ein API-Schlüssel zählt als die App `key:<id>` (#321).
 - C, U, D, P (sensible Inhalte) und B (nur mit Bestätigung) kommen später; das Modell unten nimmt sie ohne neues Format auf.
 - Werkzeuge, die etwas ändern, behalten ihre Stufe aus #197 (`confirm`, `write`) wie heute. R ist ein zusätzliches Tor davor: ohne R kein Aufruf. Schritt 1 kann also nur Rechte wegnehmen, nie welche dazugeben.
 

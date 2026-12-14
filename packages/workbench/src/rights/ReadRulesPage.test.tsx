@@ -62,6 +62,23 @@ describe("read rules (ADR 0003)", () => {
     expect(await screen.findByText("The rules are saved.")).toBeTruthy();
   });
 
+  it("shows API keys as apps beside the AI assistants (#321)", async () => {
+    render(
+      <ReadRulesPage
+        texts={createTexts("de")}
+        fetcher={async () =>
+          answer({
+            ...DEMO,
+            keys: [{ id: "key:k1", title: "Scanner", account: { id: "a", name: "Ada" } }],
+          })
+        }
+      />,
+    );
+    const head = await screen.findByRole("columnheader", { name: /Scanner/ });
+    expect(within(head).getByText("API-Schlüssel · Ada")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /, Scanner: [+−]R$/ }).length).toBeGreaterThan(0);
+  });
+
   it("turns any mark of the overview around with one rule, and back", () => {
     const rules = demoReadRules();
     const apps = ["demo-claude", "demo-other", NEW_APP];
