@@ -750,6 +750,47 @@ terms:
     meets: [sam, lea]
     related: [two-factor, account]
 
+  - id: pairing
+    area: accounts
+    en:
+      {
+        term: Pairing,
+        meaning: "A short time, two minutes by default, in which an admin lets a new AI assistant be approved, like pairing a new device. It ends after the first approval. AI assistants already approved always connect.",
+        avoid: [Registration window, Allow-list (on screens)],
+        others: [pairing mode, join mode],
+      }
+    de:
+      {
+        term: Anlernen,
+        meaning: "Eine kurze Zeit, standardmäßig zwei Minuten, in der ein Admin einen neuen KI-Assistenten zulassen lässt, wie beim Anlernen eines neuen Geräts. Sie endet nach der ersten Zulassung. Schon zugelassene KI-Assistenten verbinden sich immer.",
+        avoid: [Registrierungsfenster, Pairing (in der Oberfläche)],
+        others: [Kopplung, Anlernmodus],
+      }
+    plain: everyday
+    meets: [sam, lea, assistant]
+    code: [pairing, openPairing, closePairing, "oauth.pairing"]
+    related: [ai-assistant, connected-app]
+
+  - id: web-interface-local
+    area: accounts
+    en:
+      {
+        term: Only in the local network,
+        meaning: "The web interface opens from home or through a VPN into it only. From the internet only the address for AI assistants answers, so approved AI assistants keep working.",
+        avoid: [Intranet mode, LAN only (on screens)],
+      }
+    de:
+      {
+        term: Nur im lokalen Netz,
+        meaning: "Die Weboberfläche öffnet sich nur von zu Hause oder über ein VPN dorthin. Aus dem Internet antwortet nur die Adresse für KI-Assistenten, zugelassene KI-Assistenten arbeiten also weiter.",
+        avoid: [Heimnetz-Modus, nur LAN (in der Oberfläche)],
+        others: [Heimnetz, LAN],
+      }
+    plain: everyday
+    meets: [sam]
+    code: [WebAccess, webAccessGuard, "http.web-access"]
+    related: [ai-assistant, sign-in-protection]
+
   - id: sign-in-provider
     area: accounts
     en:

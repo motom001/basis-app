@@ -513,6 +513,14 @@ const view = usePackages({ visible: area === "packages" });
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | ![Sign-in protection](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Sign-in protection in English](../../docs/screenshots/workbench/sign-in-protection-en.png) |
 
+## Web interface from the local network only (#301)
+
+`<WebAccessSetting texts={texts} />` and `@basis-app/workbench/web-access.css`: "From everywhere" or "Only in the local network", while the address for AI assistants stays reachable from outside. It needs a fresh sign-in, and "Only in the local network" can only be chosen from inside it. Server side: `WebAccess`, `webAccessGuard` and `webAccessRoutes` in `@basis-app/server` (`docs/guides/server.md`, section 10).
+
+| German                                                               | English                                                                         |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| ![Web interface](../../docs/screenshots/workbench/web-access-de.png) | ![Web interface in English](../../docs/screenshots/workbench/web-access-en.png) |
+
 ## My account (#75)
 
 One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes), in the three columns of the Workbench like Ablago's "Mein Konto" (#256): groups on the left, their items in the middle, the chosen item on the right. **Account** (name, language, e-mail address with the current password, my rights), **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys with the API documentation), **Display** (font size per device, the app's design, tips, reset columns), the app's own groups (a page, or `items` with a middle), and **About** (a page). Under Security's list: "1 active API key and 1 connected app may act in your name" with a link to Interfaces. On a phone one column at a time, with the way back on top. `hrefOf` makes groups and items links (they open without loading the page), `onSection(group, item)` keeps the choice in the address, `back` puts a way back above "My account", `hide` leaves out items the app does not serve (e.g. `["passkeys", "keys"]`). A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.

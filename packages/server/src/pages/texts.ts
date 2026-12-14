@@ -94,6 +94,8 @@ const en = {
   "api.not-found": "This does not exist (any more).",
   "api.forbidden": "You may not do this.",
   "api.not-fresh": "Please confirm it is you first.",
+  "api.web-access-self":
+    'Switch to "local network only" from inside the local network, so you do not lock yourself out.',
   "api.current": "The current password is not right.",
   "api.required": "The second factor is required for your account and cannot be removed.",
   "api.code": "This code is not right.",
@@ -211,6 +213,8 @@ const de: Record<TextKey, string> = {
   "api.not-found": "Das gibt es nicht (mehr).",
   "api.forbidden": "Das darfst du nicht.",
   "api.not-fresh": "Bitte bestätige zuerst, dass du es bist.",
+  "api.web-access-self":
+    "Schalte „nur im lokalen Netz“ aus dem lokalen Netz heraus ein, damit du dich nicht selbst aussperrst.",
   "api.current": "Das aktuelle Passwort stimmt nicht.",
   "api.required": "Für dein Konto ist der zweite Faktor Pflicht und kann nicht entfernt werden.",
   "api.code": "Dieser Code stimmt nicht.",
