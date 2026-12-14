@@ -26,6 +26,8 @@ const en = {
     "A made-up home with two connected apps. Changes are accepted but not kept; on a real server they apply at once to every app.",
   "showcase.sample.services":
     "There are no outside services behind the showcase; these calls are made up. On a real server every call to an outside service is counted here as it happens.",
+  "showcase.sample.tools":
+    "A made-up shelf and wallbox; the answers are made up in your browser. On a real server the list comes from the REST API's description for you, and “Call” runs the tool.",
   "showcase.sample.packages":
     "Installed packages, catalogues and plans are made-up answers; nothing is downloaded or installed. On a real server the package manager fetches signed catalogues and runs packages in its WebAssembly runner.",
   "showcase.sample.backup":
@@ -237,6 +239,8 @@ const de: Record<keyof typeof en, string> = {
     "Ein ausgedachtes Zuhause mit zwei zugelassenen KI-Assistenten. Änderungen werden angenommen, aber nicht behalten; auf einem echten Server gelten sie sofort für jeden KI-Assistenten.",
   "showcase.sample.services":
     "Hinter der Vorführung stehen keine Dienste draußen; diese Aufrufe sind ausgedacht. Auf einem echten Server wird hier jeder Aufruf an einen Dienst draußen gezählt, wenn er passiert.",
+  "showcase.sample.tools":
+    "Ein ausgedachtes Regal und eine Wallbox; die Antworten entstehen in deinem Browser. Auf einem echten Server kommt die Liste aus der Beschreibung der REST-API für dich, und „Aufrufen“ führt das Werkzeug aus.",
   "showcase.sample.packages":
     "Installierte Pakete, Kataloge und Pläne sind ausgedachte Antworten; nichts wird heruntergeladen oder installiert. Auf einem echten Server holt die Paketverwaltung signierte Kataloge und führt Pakete in ihrem WebAssembly-Läufer aus.",
   "showcase.sample.backup":

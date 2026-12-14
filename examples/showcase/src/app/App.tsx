@@ -52,6 +52,9 @@ import {
   ReadRulesPage,
   ServicesPage,
   AiAssistantsPage,
+  ToolList,
+  ToolPage,
+  useTools,
   TipDetail,
   TipList,
   TipOfTheDay,
@@ -173,6 +176,7 @@ export function App({
   const log = useLog({ visible: area === "log" });
   const packages = usePackages({ visible: area === "packages" || area === "connections" });
   const connections = useConnections(packages, area === "connections");
+  const tools = useTools({ language: texts.language, visible: area === "tools" });
   const usersClient = useMemo(() => usersApi(), []);
   const users = useUsers(usersClient);
   const narrow = useNarrow(PHONE_UP_TO);
@@ -270,6 +274,28 @@ export function App({
                 packageHref={(p) => href("packages", p)}
                 go={(to) => router.go(to)}
                 preset={connectionPresetOf(where.search)}
+              />
+            </Sample>
+          ),
+        };
+      case "tools":
+        return {
+          list: (
+            <ToolList
+              view={tools}
+              texts={texts}
+              {...cur}
+              hrefOf={(e) => href("tools", e)}
+              me="demo-admin"
+            />
+          ),
+          page: (
+            <Sample texts={texts} what="tools">
+              <ToolPage
+                view={tools}
+                texts={texts}
+                {...(entry === undefined ? {} : { entry })}
+                narrow={narrow}
               />
             </Sample>
           ),

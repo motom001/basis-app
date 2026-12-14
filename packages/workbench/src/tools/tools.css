@@ -1,0 +1,105 @@
+/* Tools (ToolsPage.tsx, ADR 0005). Load after @basis-app/workbench/workbench.css. */
+.ba-tools {
+  padding-bottom: 32px;
+}
+
+.ba-tools section {
+  margin-top: 24px;
+}
+
+.ba-tools__quiet {
+  margin: 4px 0;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-tools-list .ba-entry__sub {
+  font-family: var(--ba-mono);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.ba-tools-find {
+  margin: 8px 0 12px;
+}
+
+.ba-tools-as {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+  font-size: 0.9rem;
+}
+
+.ba-tools-as select {
+  flex: 1;
+  min-width: 0;
+}
+
+.ba-tools-form {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+  margin: 12px 0;
+}
+
+.ba-tools-field {
+  display: grid;
+  gap: 4px;
+}
+
+.ba-tools-field input,
+.ba-tools-field select,
+.ba-tools-field textarea,
+.ba-tools-as select {
+  padding: 6px 8px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.ba-tools-field textarea {
+  font-family: var(--ba-mono);
+  font-size: 0.9rem;
+}
+
+.ba-tools-code {
+  max-width: 720px;
+  max-height: 420px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  font-family: var(--ba-mono);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ba-tools-code--text {
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.ba-tools-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.ba-tools-preview,
+.ba-tools-answer,
+.ba-tools-curl {
+  max-width: 720px;
+  margin: 12px 0;
+}
+
+.ba-tools-answer summary,
+.ba-tools-curl summary {
+  cursor: pointer;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
