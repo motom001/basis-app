@@ -30,7 +30,7 @@ import type { AreaDefinition } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
 import { countsChangedOnChange } from "../web/changed.js";
 import { PageHead } from "../web/PageHead.js";
-import { ConnectionMark } from "./ConnectionMark.js";
+import { ConnectionMark, connectionReason } from "./ConnectionMark.js";
 export { ConnectionMark } from "./ConnectionMark.js";
 import { type Draft, PackageSettingsTab, type PackagesView } from "./PackagesPage.js";
 import type { InstancesAnswer, PackageItemAnswer, SettingValue } from "./packages.js";
@@ -488,6 +488,27 @@ function Connection({
         <a href={packageHref(pkg.id)}>{packageName(pkg, texts)}</a>
       </PageHead>
       {problem && <Notice tone="bad">{problem}</Notice>}
+      {instance.state?.kind === "off" && (
+        // Switched itself off after its device refused it again and again (#325): no tools until switched on.
+        <Notice tone="bad">
+          {connectionReason(instance.state, texts)}{" "}
+          <Button
+            small
+            busy={busy === "switch-on"}
+            onClick={() =>
+              void step("switch-on", async () => {
+                await call(
+                  many ? `${base}/switch-on` : `/item/${encodeURIComponent(pkg.id)}/switch-on`,
+                  { method: "POST" },
+                );
+                await connections.reload();
+              })
+            }
+          >
+            {t("workbench.connections.switch-on")}
+          </Button>
+        </Notice>
+      )}
 
       <section className="ba-pk-card" aria-labelledby={`${ids}-name`}>
         <SectionTitle id={`${ids}-name`}>{t("workbench.connections.name")}</SectionTitle>

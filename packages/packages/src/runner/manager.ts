@@ -10,7 +10,7 @@ import type { Actor, Logger, RunnerApp, ServiceAccounts, Store } from "../ports.
 import { fileTypeFits, type PackageCode } from "./code.js";
 import { packageHost } from "./host.js";
 import { loadModule, ModuleError, type ModuleCheck } from "./module.js";
-import type { TrustedName } from "./network.js";
+import type { NetLogEntry, TrustedName } from "./network.js";
 import { DEFAULT_LIMITS, runInWorker, type CallResult, type Limits } from "./run.js";
 import { type PackageTool, type ToolAnswer, ToolFailed, toolAnswer } from "./tools.js";
 
@@ -132,10 +132,33 @@ export interface RunnerOptions {
   keepDays?: number;
   /** Calls at once over all packages. */
   parallel?: number;
+  /**
+   * When a connection switches itself off (#325): refused `limit` times (its device answered 401 or 403) within
+   * `minutes`. Default 10 in 60.
+   */
+  refusals?: { limit?: number; minutes?: number };
   /** For tests. */
   fetch?: typeof globalThis.fetch;
   now?: () => string;
 }
+
+/** A connection that switched itself off after being refused again and again (#325). */
+export interface SwitchedOff {
+  /** The instance; none for a package with one connection. */
+  instance?: string;
+  at: string;
+  /** Refusals within the window that switched it off. */
+  count: number;
+  /** The last answer: host and status. */
+  host: string;
+  status: number;
+}
+
+/** Store key of the connections of a package that are switched off (#325). */
+export const switchedOffKey = (packageId: string) => `packages.off.${packageId}`;
+/** Default: refused this often within `REFUSAL_MINUTES`, a connection switches itself off. */
+export const REFUSAL_LIMIT = 10;
+export const REFUSAL_MINUTES = 60;
 
 /** Lines of history kept per package at most, besides `keepDays`. */
 export const HISTORY_LINES = 2000;
@@ -156,6 +179,10 @@ interface Loaded {
   history: HistoryLine[];
   /** Calls waiting for a free slot. */
   open: number;
+  /** Connections switched off after refusals (#325), stored. */
+  off: SwitchedOff[];
+  /** Times of recent refusals per instance ("" for the package's only connection). */
+  refused: Map<string, string[]>;
 }
 
 export interface CallInput {
@@ -338,6 +365,8 @@ export class PackageRunner {
         lastCall: before?.lastCall ?? null,
         history: Array.isArray(history) ? history : [],
         open: before?.open ?? 0,
+        off: before?.off ?? (await this.o.store.get<SwitchedOff[]>(switchedOffKey(pkg.id))) ?? [],
+        refused: before?.refused ?? new Map(),
       };
       this.trim(loaded);
       this.packages.set(pkg.id, loaded);
@@ -353,6 +382,7 @@ export class PackageRunner {
     await this.o.accounts.remove(id);
     await this.saving;
     await this.o.store.set(historyKey(id), []);
+    await this.o.store.set(switchedOffKey(id), undefined);
   }
 
   /** How much a package ran in the last `days` days (#177), from its history. */
@@ -433,9 +463,12 @@ export class PackageRunner {
     const out: PackageToolHandle[] = [];
     for (const [id, l] of this.packages) {
       if (!l.module || !l.check?.exports.action) continue;
+      // A connection switched off after refusals (#325) offers no tools; a package without one left, none at all.
+      const on = l.pkg.instances?.filter((i) => !this.isOff(l, i.id));
+      if (on ? on.length === 0 : this.isOff(l, undefined)) continue;
       for (const tool of l.pkg.code.tools ?? []) {
         const name = `${id}.${tool.name}`;
-        const instances = l.pkg.instances?.map((i) => ({ id: i.id, name: i.name }));
+        const instances = on?.map((i) => ({ id: i.id, name: i.name }));
         const schema = instances ? withInstance(tool.input, instances) : tool.input;
         out.push({
           name,
@@ -594,6 +627,98 @@ export class PackageRunner {
     };
   }
 
+  private isOff(l: Loaded, instance: string | undefined): boolean {
+    return l.off.some((o) => (o.instance ?? "") === (instance ?? ""));
+  }
+
+  /**
+   * Counts the refusals of one call (its device answered 401 or 403, #325): each is a warning in the system log;
+   * `refusals.limit` within `refusals.minutes` switch the connection off, stored, and its tools go away.
+   */
+  private async refusals(
+    l: Loaded,
+    instance: string | undefined,
+    log: readonly NetLogEntry[],
+  ): Promise<void> {
+    const refused = log.filter((e) => e.status === 401 || e.status === 403);
+    if (!refused.length) return;
+    const now = this.now();
+    const limit = Math.max(1, this.o.refusals?.limit ?? REFUSAL_LIMIT);
+    const minutes = Math.max(1, this.o.refusals?.minutes ?? REFUSAL_MINUTES);
+    const since = new Date(Date.parse(now) - minutes * 60_000).toISOString();
+    const key = instance ?? "";
+    const times = (l.refused.get(key) ?? []).filter((t) => t >= since);
+    for (const e of refused) {
+      for (let i = 0; i < e.count; i++) times.push(now);
+      this.o.logger.warn("Connection refused", {
+        package: l.pkg.id,
+        ...(instance ? { instance } : {}),
+        host: e.host,
+        status: e.status,
+        count: e.count,
+      });
+    }
+    l.refused.set(key, times.slice(-limit));
+    const last = refused.at(-1)!;
+    this.note(l, {
+      kind: "log",
+      level: 2,
+      text: `refused by ${last.host} (${last.status})`,
+      ...(instance ? { instance } : {}),
+    });
+    if (times.length < limit || this.isOff(l, instance)) return;
+    const off: SwitchedOff = {
+      ...(instance ? { instance } : {}),
+      at: now,
+      count: times.length,
+      host: last.host,
+      status: last.status ?? 0,
+    };
+    l.off = [...l.off, off];
+    l.refused.delete(key);
+    await this.o.store.set(switchedOffKey(l.pkg.id), l.off);
+    this.o.logger.error("Connection switched off", {
+      package: l.pkg.id,
+      ...(instance ? { instance } : {}),
+      refused: times.length,
+      minutes,
+      host: last.host,
+      status: last.status,
+    });
+    this.note(l, {
+      kind: "log",
+      level: 3,
+      text: `switched off: refused ${times.length} times within ${minutes} minutes`,
+      ...(instance ? { instance } : {}),
+    });
+    this.toolsChanged();
+  }
+
+  /** The connections of a package switched off after refusals (#325). */
+  switchedOff(id: string): SwitchedOff[] {
+    return [...(this.packages.get(id)?.off ?? [])];
+  }
+
+  /** Switches a connection on again (#325); its tools come back. */
+  async switchOn(id: string, instance?: string): Promise<void> {
+    const l = this.packages.get(id);
+    if (!l || !this.isOff(l, instance)) return;
+    l.off = l.off.filter((o) => (o.instance ?? "") !== (instance ?? ""));
+    l.refused.delete(instance ?? "");
+    await this.o.store.set(switchedOffKey(id), l.off.length ? l.off : undefined);
+    this.o.logger.info("Connection switched on", {
+      package: id,
+      ...(instance ? { instance } : {}),
+    });
+    this.note(l, {
+      kind: "log",
+      level: 1,
+      text: "switched on again",
+      ...(instance ? { instance } : {}),
+    });
+    this.toolsChanged();
+  }
+
   private failed(error: string): CallResult {
     return { ok: false, rc: null, result: "", ms: 0, memoryMB: 0, error };
   }
@@ -622,6 +747,10 @@ export class PackageRunner {
           : l.pkg.instances[0]) ?? null;
       if (!instance) return this.failed(`package ${id} has no instance ${input.instance ?? ""}`);
     }
+    if (!input.test && this.isOff(l, instance?.id))
+      return this.failed(
+        `the connection${instance ? ` ${instance.id}` : ""} of ${id} is switched off: its device refused it again and again; switch it on under Connections`,
+      );
     // A call of an instance reaches only the addresses confirmed in that instance's settings.
     const confirmed = instance ? (instance.confirmed ?? []) : (l.pkg.confirmed ?? []);
     const pinned = instance ? instance.pinned : l.pkg.pinned;
@@ -672,6 +801,7 @@ export class PackageRunner {
       l.calls++;
       l.lastCall = this.now();
       if (!r.ok) l.failures++;
+      await this.refusals(l, instance?.id, host.netLog());
       const about = aboutOf(input.json);
       const limit = r.ok
         ? undefined

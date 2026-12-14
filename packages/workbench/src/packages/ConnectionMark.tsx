@@ -6,7 +6,7 @@ import { Tag } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
 import type { ConnectionState } from "./packages.js";
 
-const TONE = { ok: "good", todo: "warn", failed: "bad" } as const;
+const TONE = { ok: "good", todo: "warn", failed: "bad", off: "bad" } as const;
 
 export function connectionReason(state: ConnectionState, texts: Texts): string {
   const t = texts.t;
@@ -23,6 +23,13 @@ export function connectionReason(state: ConnectionState, texts: Texts): string {
       return t("workbench.connections.state.changed", { time });
     case "failed":
       return t("workbench.connections.state.failed-at", { time, error: state.error ?? "" });
+    case "off":
+      return t("workbench.connections.state.off-at", {
+        time,
+        host: state.refused?.host ?? "",
+        count: state.refused?.count ?? 0,
+        status: state.refused?.status ?? 0,
+      });
     default:
       return t("workbench.connections.state.ok-at", { time });
   }
@@ -39,7 +46,7 @@ export function ConnectionMark({
   const reason = connectionReason(state, texts);
   return (
     <Tag tone={TONE[state.kind]} small title={reason}>
-      <span aria-hidden="true">{{ ok: "✓", todo: "✎", failed: "✕" }[state.kind]}</span>{" "}
+      <span aria-hidden="true">{{ ok: "✓", todo: "✎", failed: "✕", off: "⏻" }[state.kind]}</span>{" "}
       {texts.t(`workbench.connections.state.${state.kind}`)}
       <span className="ba-sr">: {reason}</span>
     </Tag>
