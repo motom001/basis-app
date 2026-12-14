@@ -160,6 +160,27 @@ describe("catalogue website", () => {
     expect(listed).toContain('<span class="icon large svg" aria-hidden="true"><svg');
   });
 
+  it("names each content once with how often it comes, in German where the content says", () => {
+    const k = catalogue();
+    const cur = k.packages[0]!.versions[1]!;
+    cur.contents = {
+      signs: [
+        { key: "ssdp:box", name: "Box" },
+        { key: "mac:00:00:01", name: "Network card", de: "Netzwerkkarte" },
+        { key: "mac:00:00:02", name: "Network card", de: "Netzwerkkarte" },
+        { key: "mac:00:00:03", name: "Network card", de: "Netzwerkkarte" },
+      ],
+    };
+    const site = buildWebsite({ catalogue: k, title: "D", app: "D" });
+    const de = String(site.get("package/garden/index.html"));
+    expect(de).toContain(
+      '<ul><li>Box</li><li>Netzwerkkarte <span class="quiet small">(3-mal)</span></li></ul>',
+    );
+    expect(String(site.get("en/package/garden/index.html"))).toContain(
+      '<li>Network card <span class="quiet small">(3 times)</span></li>',
+    );
+  });
+
   it("ships the browser files next to the package", () => {
     expect(readFileSync(join(siteAssets(), "site.js"), "utf8")).toContain("app-address");
   });

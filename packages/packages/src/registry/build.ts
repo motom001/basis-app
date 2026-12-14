@@ -86,7 +86,15 @@ export function defaultContentNames(_kind: string, content: unknown): Named[] {
     const title = isObj(x) && isObj(x.title) ? x.title.en : undefined;
     const name =
       isObj(x) && typeof x.name === "string" ? x.name : typeof title === "string" ? title : key;
-    if (key) out.push({ key, name });
+    const de = isObj(x)
+      ? isObj(x.de)
+        ? x.de.name
+        : isObj(x.title)
+          ? x.title.de
+          : undefined
+      : undefined;
+    if (key)
+      out.push({ key, name, ...(typeof de === "string" && de.trim() ? { de: de.trim() } : {}) });
   }
   return out.slice(0, 200);
 }
