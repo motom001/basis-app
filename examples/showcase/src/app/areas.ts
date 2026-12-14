@@ -37,7 +37,7 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   REGION_AREA,
   RIGHTS_AREA,
   READ_RULES_AREA,
-  { path: "ai-assistants", group: "settings" },
+  { path: "ai-assistants", group: "settings", middle: true },
   // Hidden at the showcase's level "household", to show "… areas hidden" in the navigation.
   { ...LANGUAGES_AREA, from: "business" },
   { ...DESIGNS_AREA, from: "business" },

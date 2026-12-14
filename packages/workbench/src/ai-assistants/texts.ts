@@ -77,6 +77,36 @@ export const aiAssistantsEn = {
   "workbench.ai-assistants.disconnect-named": "Disconnect {name} of {person}",
   "workbench.ai-assistants.disconnected": "{name} is disconnected.",
   "workbench.ai-assistants.disconnect-failed": "{name} could not be disconnected.",
+  "workbench.ai-assistants.allow-new": "Allow a new one",
+  "workbench.ai-assistants.help-entry": "Help: connect and allow",
+  "workbench.ai-assistants.help-entry.sub":
+    "Address, allowing a new one, steps for Claude and others",
+  "workbench.ai-assistants.gone": "This AI assistant is no longer connected.",
+  "workbench.ai-assistants.basics": "Basics",
+  "workbench.ai-assistants.fact.app": "AI assistant",
+  "workbench.ai-assistants.fact.host": "Comes from",
+  "workbench.ai-assistants.fact.person": "Approved by",
+  "workbench.ai-assistants.fact.added": "Set up",
+  "workbench.ai-assistants.fact.used": "Last used",
+  "workbench.ai-assistants.its-rights": "Rights",
+  "workbench.ai-assistants.its-rights.reads":
+    "It only reads, and never more than {person} may read. What it sees is set by the rights.",
+  "workbench.ai-assistants.its-rights.writes":
+    "It may change things after confirmation, never more than {person} may. What it sees and does is set by the rights.",
+  "workbench.ai-assistants.rights-edit": "Edit its rights",
+  "workbench.ai-assistants.its-log": "Log",
+  "workbench.ai-assistants.its-log.lead": "Every request of this AI assistant stands in the log.",
+  "workbench.ai-assistants.its-log.link": "Show the requests of {name}",
+  "workbench.ai-assistants.disconnect-ask":
+    "Disconnect {name} of {person}? It can no longer reach anything until someone approves it again.",
+  "workbench.ai-assistants.cancel": "Cancel",
+  "workbench.ai-assistants.over": "AI assistant",
+  "workbench.ai-assistants.fact.status": "May",
+  "workbench.ai-assistants.sections": "Sections",
+  "workbench.ai-assistants.collapse-all": "Collapse all",
+  "workbench.ai-assistants.expand-all": "Expand all",
+  "workbench.ai-assistants.its-log.summary": "Last request: {time}",
+  "workbench.ai-assistants.disconnect.summary": "Ends its access at once",
 };
 
 export const aiAssistantsDe: Record<keyof typeof aiAssistantsEn, string> = {
@@ -156,4 +186,34 @@ export const aiAssistantsDe: Record<keyof typeof aiAssistantsEn, string> = {
   "workbench.ai-assistants.disconnect-named": "{name} von {person} trennen",
   "workbench.ai-assistants.disconnected": "{name} ist getrennt.",
   "workbench.ai-assistants.disconnect-failed": "{name} ließ sich nicht trennen.",
+  "workbench.ai-assistants.allow-new": "Neuen zulassen",
+  "workbench.ai-assistants.help-entry": "Hilfe: anbinden und zulassen",
+  "workbench.ai-assistants.help-entry.sub":
+    "Adresse, neuen zulassen, Schritte für Claude und andere",
+  "workbench.ai-assistants.gone": "Dieser KI-Assistent ist nicht mehr verbunden.",
+  "workbench.ai-assistants.basics": "Grunddaten",
+  "workbench.ai-assistants.fact.app": "KI-Assistent",
+  "workbench.ai-assistants.fact.host": "Kommt von",
+  "workbench.ai-assistants.fact.person": "Zugelassen von",
+  "workbench.ai-assistants.fact.added": "Eingerichtet",
+  "workbench.ai-assistants.fact.used": "Zuletzt benutzt",
+  "workbench.ai-assistants.its-rights": "Rechte",
+  "workbench.ai-assistants.its-rights.reads":
+    "Er liest nur, und nie mehr, als {person} lesen darf. Was er sieht, legen die Berechtigungen fest.",
+  "workbench.ai-assistants.its-rights.writes":
+    "Er darf nach Bestätigung etwas ändern, nie mehr, als {person} darf. Was er sieht und tut, legen die Berechtigungen fest.",
+  "workbench.ai-assistants.rights-edit": "Seine Berechtigungen bearbeiten",
+  "workbench.ai-assistants.its-log": "Protokoll",
+  "workbench.ai-assistants.its-log.lead": "Jede Anfrage dieses KI-Assistenten steht im Protokoll.",
+  "workbench.ai-assistants.its-log.link": "Anfragen von {name} zeigen",
+  "workbench.ai-assistants.disconnect-ask":
+    "{name} von {person} trennen? Er erreicht dann nichts mehr, bis ihn jemand wieder zulässt.",
+  "workbench.ai-assistants.cancel": "Abbrechen",
+  "workbench.ai-assistants.over": "KI-Assistent",
+  "workbench.ai-assistants.fact.status": "Darf",
+  "workbench.ai-assistants.sections": "Abschnitte",
+  "workbench.ai-assistants.collapse-all": "Alle zuklappen",
+  "workbench.ai-assistants.expand-all": "Alle aufklappen",
+  "workbench.ai-assistants.its-log.summary": "Letzte Anfrage: {time}",
+  "workbench.ai-assistants.disconnect.summary": "Beendet seinen Zugang sofort",
 };
