@@ -60,6 +60,8 @@ interface App {
   readonly note: string;
 }
 
+/** The start of the id of a rule made by a click in the overview. */
+export const QUICK = "q-";
 /** Stands for an app no rule names yet; never a connection id. */
 export const NEW_APP = "~new";
 const TESTS: Tests<Context> = {
@@ -78,6 +80,40 @@ export const readSign = (granted: boolean | undefined) =>
 export function mayRead(rules: Rules, app: string, tool: string): boolean {
   const set = rules[tool.split(".")[0]!];
   return !set || evaluate(set, { app, tool }, TESTS).result.R;
+}
+
+/**
+ * The rule set after a click on a mark of the overview (#320): the app reads the tool, or no longer does. A rule
+ * that a click made before for the same app and tool goes away first; if that is not enough, a rule for just this
+ * app and tool comes in, with "stop", where the check would reach it: at the end, or in front of the first rule
+ * that stops the check for them. For the new app, the rule names every known app with "not". A system without
+ * rules gets the standard +R first. `rule.id` must start with `QUICK`, so the next click finds it again.
+ */
+export function flipRead(
+  set: RuleSet<R> | null,
+  app: string,
+  tool: string,
+  known: readonly string[],
+  rule: { readonly id: string; readonly name: string },
+): RuleSet<R> {
+  const base: RuleSet<R> = set ?? { standard: { R: true }, rules: [] };
+  const context = { app, tool };
+  const target = !evaluate(base, context, TESTS).result.R;
+  const when: Condition[] = [
+    ...(app === NEW_APP
+      ? known.filter((k) => k !== NEW_APP).map((k) => ({ kind: "app", value: k, not: true }))
+      : [{ kind: "app", value: app }]),
+    { kind: "tool", value: tool },
+  ];
+  const same = (r: Rule<R>) =>
+    r.id.startsWith(QUICK) && JSON.stringify(r.when) === JSON.stringify(when);
+  const without: RuleSet<R> = { ...base, rules: base.rules.filter((r) => !same(r)) };
+  if (evaluate(without, context, TESTS).result.R === target) return without;
+  const trace = evaluate(without, context, TESTS);
+  const stop = trace.steps.findIndex((s) => s.rule?.stop && s.matched === "yes");
+  const at = stop < 0 ? without.rules.length : stop - 1;
+  const added: Rule<R> = { ...rule, when, does: { R: target ? "grant" : "deny" }, stop: true };
+  return { ...without, rules: [...without.rules.slice(0, at), added, ...without.rules.slice(at)] };
 }
 
 export function ReadRulesPage({
@@ -264,6 +300,24 @@ export function ReadRulesPage({
       });
   const toggleRule = toggleIn(setOpenRules);
   const fold = toggleIn(setFolded);
+  /** A click on a mark of the overview turns it around and shows the test run for it (#320). */
+  const flip = (appId: string, row: MatrixRow) => {
+    const systemName = row.name.split(".")[0]!;
+    const id = `${QUICK}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const name = t("workbench.read-rules.quick", { tool: rowTitle(row), app: appTitle(appId) });
+    setMessage(undefined);
+    setRules((all) => ({
+      ...all,
+      [systemName]: flipRead(
+        all[systemName] ?? null,
+        appId,
+        row.name,
+        apps.map((a) => a.id),
+        { id, name: name.slice(0, 100) },
+      ),
+    }));
+    showTest(systemName, appId, row.name);
+  };
   const showTest = (systemName: string, appId: string, toolName: string) => {
     setCurrent(systemName);
     setTestApp(appId);
@@ -319,11 +373,11 @@ export function ReadRulesPage({
           ].join(" ")}
           title={
             gated
-              ? t("workbench.read-rules.overview.why")
+              ? t("workbench.read-rules.overview.flip")
               : t("workbench.read-rules.overview.ungated")
           }
           aria-label={`${rowTitle(row)}, ${appTitle(appId)}: ${readSign(granted)}`}
-          onClick={() => showTest(row.name.split(".")[0]!, appId, row.name)}
+          onClick={() => flip(appId, row)}
         >
           {readSign(granted)}
         </button>

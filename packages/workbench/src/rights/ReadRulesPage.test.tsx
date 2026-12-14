@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts } from "../texts/texts.js";
 import { DEMO_RIGHTS, demoReadRules } from "./demo.js";
-import { NEW_APP, ReadRulesPage, mayRead } from "./ReadRulesPage.js";
+import { NEW_APP, QUICK, ReadRulesPage, flipRead, mayRead } from "./ReadRulesPage.js";
 
 afterEach(cleanup);
 
@@ -37,9 +37,13 @@ describe("read rules (ADR 0003)", () => {
     expect(screen.getByRole("link", { name: "Docker" }).getAttribute("href")).toBe(
       "/workbench/packages/docker",
     );
+    // A click turns the mark around with a rule and shows the test run for it (#320).
     fireEvent.click(screen.getByRole("button", { name: "Read logs, Demo assistant: −R" }));
     const result = screen.getByText("Demo assistant on “Read logs”:");
-    expect(within(result.parentElement!).getByText("−R")).toBeTruthy();
+    expect(within(result.parentElement!).getByText("+R")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Read logs, Demo assistant: +R" })).toBeTruthy();
+    // A second click takes the rule away again.
+    fireEvent.click(screen.getByRole("button", { name: "Read logs, Demo assistant: +R" }));
     expect(screen.getByText("not checked (stop above)")).toBeTruthy();
 
     // Folding a group sums up what is inside it.
@@ -56,6 +60,35 @@ describe("read rules (ADR 0003)", () => {
     const sent = JSON.parse(String(puts[0]!.init!.body)) as { rules: { standard: unknown } };
     expect(sent.rules.standard).toEqual({ R: true });
     expect(await screen.findByText("The rules are saved.")).toBeTruthy();
+  });
+
+  it("turns any mark of the overview around with one rule, and back", () => {
+    const rules = demoReadRules();
+    const apps = ["demo-claude", "demo-other", NEW_APP];
+    const tools = ["docker.containers.list", "docker.containers.logs", "docker.images.list"];
+    for (const app of apps)
+      for (const tool of tools) {
+        const before = mayRead(rules, app, tool);
+        const once = flipRead(rules.docker ?? null, app, tool, apps, {
+          id: `${QUICK}1`,
+          name: "x",
+        });
+        expect(mayRead({ ...rules, docker: once }, app, tool)).toBe(!before);
+        // Every other mark stays as it was.
+        for (const a of apps)
+          for (const t of tools)
+            if (a !== app || t !== tool)
+              expect(mayRead({ ...rules, docker: once }, a, t)).toBe(mayRead(rules, a, t));
+        const twice = flipRead(once, app, tool, apps, { id: `${QUICK}2`, name: "x" });
+        expect(twice).toEqual(rules.docker);
+      }
+    const open = flipRead(null, "demo-claude", "omada.clients.list", apps, {
+      id: `${QUICK}3`,
+      name: "x",
+    });
+    expect(open.standard).toEqual({ R: true });
+    expect(mayRead({ omada: open }, "demo-claude", "omada.clients.list")).toBe(false);
+    expect(mayRead({ omada: open }, "demo-other", "omada.clients.list")).toBe(true);
   });
 
   it("asks for a fresh sign-in, in German, when an app may read more", async () => {
