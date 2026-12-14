@@ -34,6 +34,9 @@ import {
   DEMO_RIGHTS,
   demoReadRules,
   DEMO_SERVICES,
+  DEMO_OPENAPI,
+  DEMO_TOOL_VIEWERS,
+  demoToolAnswer,
   demoAiAssistants,
   demoPackagesFetcher,
   demoUsersHandler,
@@ -340,6 +343,24 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     if (path === "/api/workbench/health")
       return json({ ...DEMO_HEALTH, at: clock().toISOString() });
     if (path === "/api/workbench/services") return json(DEMO_SERVICES);
+    // Made-up tools as the REST API describes them (ADR 0005): reading only, as CustosHome starts.
+    if (path === "/rest/v1/viewers") return json(DEMO_TOOL_VIEWERS);
+    if (path === "/rest/v1/openapi.json") {
+      const as = new URL(request.url).searchParams.get("as");
+      const paths = Object.fromEntries(
+        Object.entries(DEMO_OPENAPI.paths ?? {}).filter(
+          ([p, ops]) => ops.get && !(as && p.includes("@carport")),
+        ),
+      );
+      return json({ ...DEMO_OPENAPI, paths });
+    }
+    if (path.startsWith("/rest/v1/")) {
+      const answer = demoToolAnswer(
+        decodeURIComponent(path.slice("/rest/v1".length)),
+        new URL(request.url).searchParams,
+      );
+      return answer ? json(answer) : json({ error: "No such tool.", code: "not-found" }, 404);
+    }
     // Made-up AI assistants (#280): disconnecting one is kept until the page is loaded again.
     if (path === "/api/assistants")
       return json({ ...aiAssistants, mcp: `${new URL(request.url).origin}/mcp` });

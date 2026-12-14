@@ -12,7 +12,7 @@ export function Sample({
   children,
 }: {
   readonly texts: Texts;
-  readonly what: "health" | "services" | "packages" | "rights" | "backup";
+  readonly what: "health" | "services" | "packages" | "rights" | "backup" | "tools";
   readonly children: ReactNode;
 }) {
   return (

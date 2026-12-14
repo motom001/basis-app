@@ -208,6 +208,21 @@ export {
   type ApprovedAiAssistant,
   type AiSystem,
 } from "./ai-assistants/AiAssistantsPage.js";
+// Tools: every tool of the packages, to look through and call over the REST API (ADR 0005)
+export { ToolList, ToolPage } from "./tools/ToolsPage.js";
+export {
+  callUrl as toolCallUrl,
+  curlOf as toolCurlOf,
+  levelOf as toolLevelOf,
+  operationsOf as toolOperationsOf,
+  useTools,
+  valuesOf as toolValuesOf,
+  type OpenApiDocument,
+  type ToolField,
+  type ToolOperation,
+  type ToolsView,
+  type Viewers as ToolViewers,
+} from "./tools/tools.js";
 export {
   figures,
   percentile,

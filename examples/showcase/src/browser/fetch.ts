@@ -1,12 +1,14 @@
 /**
- * The transport (#166): the pages of the Workbench call `fetch("/api/…")` as they would against a
+ * The transport (#166): the pages of the Workbench call `fetch("/api/…")` (and the REST API, `/rest/…`) as they would against a
  * server. Here those calls never leave the tab; they go to the showcase's server in the browser.
  * Every other address (GitHub, npm, endoflife.date for the update check) goes out as usual.
  */
 export type Handler = (request: Request) => Promise<Response>;
 
 export function isApi(url: URL, origin: string): boolean {
-  return url.origin === origin && url.pathname.startsWith("/api/");
+  return (
+    url.origin === origin && (url.pathname.startsWith("/api/") || url.pathname.startsWith("/rest/"))
+  );
 }
 
 /**
