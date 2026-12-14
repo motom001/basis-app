@@ -69,3 +69,16 @@
   font-size: 1.1rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* The help entry on top of the list (#324): a round "?" before its title. */
+.ba-ai-list__help {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 999px;
+  background: var(--ba-accent-soft, #e6eef7);
+  color: var(--ba-accent, #1d4e89);
+  font-weight: 700;
+  font-size: 0.85em;
+}

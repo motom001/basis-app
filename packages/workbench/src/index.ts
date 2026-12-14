@@ -207,7 +207,18 @@ export {
   type AiAssistantsAnswer,
   type ApprovedAiAssistant,
   type AiSystem,
+  useAiAssistants,
+  type AiAssistantsView,
+  type UseAiAssistantsOptions,
 } from "./ai-assistants/AiAssistantsPage.js";
+// In three columns, tidy like Users (#324)
+export {
+  AiAssistantList,
+  AiAssistantPage,
+  AI_ASSISTANTS_HELP,
+  type AiAssistantListProps,
+  type AiAssistantPageProps,
+} from "./ai-assistants/AiAssistantsArea.js";
 // Tools: every tool of the packages, to look through and call over the REST API (ADR 0005)
 export { ToolList, ToolPage } from "./tools/ToolsPage.js";
 export {

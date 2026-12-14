@@ -51,7 +51,9 @@ import {
   RightsPage,
   ReadRulesPage,
   ServicesPage,
-  AiAssistantsPage,
+  AiAssistantList,
+  AiAssistantPage,
+  useAiAssistants,
   ToolList,
   ToolPage,
   useTools,
@@ -178,6 +180,7 @@ export function App({
   // The package list says how often each package is used (#316), so it needs the connections too.
   const connections = useConnections(packages, area === "connections" || area === "packages");
   const tools = useTools({ language: texts.language, visible: area === "tools" });
+  const assistants = useAiAssistants({ texts, enabled: area === "ai-assistants" });
   const usersClient = useMemo(() => usersApi(), []);
   const users = useUsers(usersClient);
   const narrow = useNarrow(PHONE_UP_TO);
@@ -461,12 +464,26 @@ export function App({
         };
       case "ai-assistants":
         return {
+          // Three columns like Users (#324): the help and the connected ones in the middle.
+          list: (
+            <AiAssistantList
+              view={assistants}
+              texts={texts}
+              {...cur}
+              hrefOf={(e) => href("ai-assistants", e)}
+            />
+          ),
           page: (
-            <AiAssistantsPage
+            <AiAssistantPage
+              view={assistants}
               texts={texts}
               app="Showcase"
+              {...(entry === undefined ? {} : { entry })}
               narrow={narrow}
               rightsHref={href("rights")}
+              logHref={() => href("log")}
+              hrefOf={(e) => href("ai-assistants", e)}
+              go={(to) => router.go(to)}
             />
           ),
         };

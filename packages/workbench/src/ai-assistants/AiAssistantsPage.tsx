@@ -61,10 +61,17 @@ export interface AiAssistantsPageProps {
   readonly help?: string;
   readonly narrow?: boolean;
   readonly fetcher?: typeof fetch;
+  /** The shared state of `useAiAssistants` (#324); without it the page loads on its own. */
+  readonly view?: AiAssistantsView;
+  /** False: only address, pairing and guides, without the list of approved ones (it stands in the middle). */
+  readonly approved?: boolean;
 }
 
 const CLAUDE_CONNECTORS = "https://claude.ai/customize/connectors";
 const WRITE_SCOPE = "mcp:write";
+
+/** May it change something (after confirmation), or only read? */
+export const isWriting = (a: ApprovedAiAssistant) => a.scopes.includes(WRITE_SCOPE);
 
 /** True when the address can only be reached inside the home network. */
 export function onlyLocal(address: string): boolean {
@@ -111,30 +118,36 @@ export function countdown(seconds: number): string {
   return `${String(Math.floor(s / 60))}:${String(s % 60).padStart(2, "0")}`;
 }
 
-const when = (ms: number | null, language: string) =>
+/** Date and time of `ms` for people, or null. */
+export const whenOf = (ms: number | null, language: string) =>
   ms === null
     ? null
     : new Date(ms).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
 
-export function AiAssistantsPage({
+export interface UseAiAssistantsOptions {
+  readonly texts: Texts;
+  /** Default `/api/assistants`. */
+  readonly api?: string;
+  readonly fetcher?: typeof fetch;
+  readonly now?: () => number;
+  /** False: loads nothing (the page got a view from outside). */
+  readonly enabled?: boolean;
+}
+
+/**
+ * The approved AI assistants and pairing (#280, #299), once for the list in the middle and the page on the right
+ * (#324): `AiAssistantList` and `AiAssistantPage` share it.
+ */
+export function useAiAssistants({
   texts,
-  app,
   api = "/api/assistants",
-  systems = ["claude", "claude-code", "other"],
-  rightsHref,
-  help,
-  narrow = false,
   fetcher = browserFetch,
-  freshHref = "/signin/fresh",
   now = Date.now,
-}: AiAssistantsPageProps) {
+  enabled = true,
+}: UseAiAssistantsOptions) {
   const t = texts.t;
-  const lang = texts.language;
-  const id = useId();
   const [state, setState] = useState<AiAssistantsAnswer | null>(null);
   const [failed, setFailed] = useState(false);
-  const [system, setSystem] = useState<AiSystem>(systems[0] ?? "claude");
-  const [copied, setCopied] = useState<string | null>(null);
   const [said, setSaid] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -156,15 +169,15 @@ export function AiAssistantsPage({
     }
   }, [api, fetcher, countChanged]);
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (enabled) void load();
+  }, [load, enabled]);
 
   // While pairing is open: the countdown ticks each second, and the page asks every few seconds, because the
   // window closes on the server as soon as a new AI assistant was approved.
   const until = state?.pairing?.mode === "window" ? (state.pairing.until ?? null) : null;
   const [tick, setTick] = useState(now);
   useEffect(() => {
-    if (until === null) return undefined;
+    if (until === null || !enabled) return undefined;
     setTick(now());
     let n = 0;
     const timer = setInterval(() => {
@@ -174,7 +187,7 @@ export function AiAssistantsPage({
       if (at >= until || n % 3 === 0) void load();
     }, 1000);
     return () => clearInterval(timer);
-  }, [until, now, load]);
+  }, [until, now, load, enabled]);
   const left = until === null ? 0 : (until - tick) / 1000;
   const [pairingSaid, setPairingSaid] = useState<"fresh" | "failed" | null>(null);
   const pair = async (open: boolean) => {
@@ -203,6 +216,66 @@ export function AiAssistantsPage({
       setBusy(null);
     }
   };
+  const disconnect = async (a: ApprovedAiAssistant) => {
+    setBusy(a.id);
+    setSaid(null);
+    try {
+      const response = await fetcher(`${api}/${encodeURIComponent(a.id)}`, {
+        method: "DELETE",
+        credentials: "same-origin",
+      });
+      if (!response.ok && response.status !== 404) throw new Error(String(response.status));
+      setSaid({ tone: "good", text: t("workbench.ai-assistants.disconnected", { name: a.app }) });
+      await load();
+    } catch {
+      setSaid({
+        tone: "bad",
+        text: t("workbench.ai-assistants.disconnect-failed", { name: a.app }),
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return {
+    api,
+    state,
+    failed,
+    said,
+    busy,
+    until,
+    left,
+    pairingSaid,
+    load,
+    pair,
+    disconnect,
+  };
+}
+
+export type AiAssistantsView = ReturnType<typeof useAiAssistants>;
+
+export function AiAssistantsPage({
+  texts,
+  app,
+  api = "/api/assistants",
+  systems = ["claude", "claude-code", "other"],
+  rightsHref,
+  help,
+  narrow = false,
+  fetcher = browserFetch,
+  freshHref = "/signin/fresh",
+  now = Date.now,
+  view,
+  approved = true,
+}: AiAssistantsPageProps) {
+  const t = texts.t;
+  const lang = texts.language;
+  const id = useId();
+  const [system, setSystem] = useState<AiSystem>(systems[0] ?? "claude");
+  const [copied, setCopied] = useState<string | null>(null);
+  const own = useAiAssistants({ api, fetcher, now, texts, enabled: !view });
+  const ai = view ?? own;
+  const { state, failed, said, busy, until, left, pairingSaid, pair, disconnect } = ai;
   const here =
     typeof location === "undefined"
       ? "/"
@@ -232,27 +305,6 @@ export function AiAssistantsPage({
       </Button>
     </div>
   );
-
-  const disconnect = async (a: ApprovedAiAssistant) => {
-    setBusy(a.id);
-    setSaid(null);
-    try {
-      const response = await fetcher(`${api}/${encodeURIComponent(a.id)}`, {
-        method: "DELETE",
-        credentials: "same-origin",
-      });
-      if (!response.ok && response.status !== 404) throw new Error(String(response.status));
-      setSaid({ tone: "good", text: t("workbench.ai-assistants.disconnected", { name: a.app }) });
-      await load();
-    } catch {
-      setSaid({
-        tone: "bad",
-        text: t("workbench.ai-assistants.disconnect-failed", { name: a.app }),
-      });
-    } finally {
-      setBusy(null);
-    }
-  };
 
   const person = (a: ApprovedAiAssistant) =>
     a.account?.name ?? t("workbench.ai-assistants.unknown-person");
@@ -380,55 +432,57 @@ export function AiAssistantsPage({
         </TabPanel>
       </section>
 
-      <section aria-labelledby={`${id}-approved`}>
-        <SectionTitle id={`${id}-approved`}>{t("workbench.ai-assistants.approved")}</SectionTitle>
-        <p>{t("workbench.ai-assistants.approved-lead", { app })}</p>
-        {said && <Notice tone={said.tone}>{said.text}</Notice>}
-        {state && state.assistants.length === 0 && (
-          <p className="ba-ai__quiet">{t("workbench.ai-assistants.none")}</p>
-        )}
-        {state && state.assistants.length > 0 && (
-          <ul className="ba-ai__list">
-            {state.assistants.map((a) => (
-              <li key={a.id}>
-                <div>
-                  <strong>{a.app}</strong>{" "}
-                  {a.host && <span className="ba-ai__quiet">{a.host}</span>}{" "}
-                  <Tag tone={a.scopes.includes(WRITE_SCOPE) ? "warn" : "good"} small>
-                    {a.scopes.includes(WRITE_SCOPE)
-                      ? t("workbench.ai-assistants.writes")
-                      : t("workbench.ai-assistants.reads")}
-                  </Tag>
-                  <div className="ba-ai__quiet">
-                    {t("workbench.ai-assistants.of", { person: person(a) })}
-                    {" · "}
-                    {t("workbench.ai-assistants.added-used", {
-                      added: when(a.createdAt, lang) ?? "–",
-                      used: when(a.lastUsedAt, lang) ?? t("workbench.ai-assistants.never"),
-                    })}
+      {approved && (
+        <section aria-labelledby={`${id}-approved`}>
+          <SectionTitle id={`${id}-approved`}>{t("workbench.ai-assistants.approved")}</SectionTitle>
+          <p>{t("workbench.ai-assistants.approved-lead", { app })}</p>
+          {said && <Notice tone={said.tone}>{said.text}</Notice>}
+          {state && state.assistants.length === 0 && (
+            <p className="ba-ai__quiet">{t("workbench.ai-assistants.none")}</p>
+          )}
+          {state && state.assistants.length > 0 && (
+            <ul className="ba-ai__list">
+              {state.assistants.map((a) => (
+                <li key={a.id}>
+                  <div>
+                    <strong>{a.app}</strong>{" "}
+                    {a.host && <span className="ba-ai__quiet">{a.host}</span>}{" "}
+                    <Tag tone={a.scopes.includes(WRITE_SCOPE) ? "warn" : "good"} small>
+                      {a.scopes.includes(WRITE_SCOPE)
+                        ? t("workbench.ai-assistants.writes")
+                        : t("workbench.ai-assistants.reads")}
+                    </Tag>
+                    <div className="ba-ai__quiet">
+                      {t("workbench.ai-assistants.of", { person: person(a) })}
+                      {" · "}
+                      {t("workbench.ai-assistants.added-used", {
+                        added: whenOf(a.createdAt, lang) ?? "–",
+                        used: whenOf(a.lastUsedAt, lang) ?? t("workbench.ai-assistants.never"),
+                      })}
+                    </div>
                   </div>
-                </div>
-                <Button
-                  small
-                  kind="danger"
-                  busy={busy === a.id}
-                  aria-label={t("workbench.ai-assistants.disconnect-named", {
-                    name: a.app,
-                    person: person(a),
-                  })}
-                  onClick={() => void disconnect(a)}
-                >
-                  {t("workbench.ai-assistants.disconnect")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="ba-ai__quiet">
-          {t("workbench.ai-assistants.rights")}{" "}
-          {rightsHref && <a href={rightsHref}>{t("workbench.ai-assistants.rights-link")}</a>}
-        </p>
-      </section>
+                  <Button
+                    small
+                    kind="danger"
+                    busy={busy === a.id}
+                    aria-label={t("workbench.ai-assistants.disconnect-named", {
+                      name: a.app,
+                      person: person(a),
+                    })}
+                    onClick={() => void disconnect(a)}
+                  >
+                    {t("workbench.ai-assistants.disconnect")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="ba-ai__quiet">
+            {t("workbench.ai-assistants.rights")}{" "}
+            {rightsHref && <a href={rightsHref}>{t("workbench.ai-assistants.rights-link")}</a>}
+          </p>
+        </section>
+      )}
     </div>
   );
 }

@@ -1,0 +1,87 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { createTexts } from "../texts/texts.js";
+import { AiAssistantList, AiAssistantPage } from "./AiAssistantsArea.js";
+import { useAiAssistants } from "./AiAssistantsPage.js";
+import { demoAiAssistants } from "./demo.js";
+
+afterEach(cleanup);
+
+const answer = (body: unknown, status = 200) =>
+  new Response(body === null ? null : JSON.stringify(body), { status });
+
+/** List and page as an app puts them in the middle and on the right, sharing one view. */
+function Area({ start, fetcher }: { start?: string; fetcher: typeof fetch }) {
+  const texts = createTexts("de");
+  const [entry, setEntry] = useState(start);
+  const view = useAiAssistants({ texts, fetcher, now: () => 0 });
+  const hrefOf = (e?: string) => `/workbench/ai-assistants${e ? `/${e}` : ""}`;
+  const go = (href: string) => setEntry(href.split("/")[3]);
+  return (
+    <>
+      <AiAssistantList
+        view={view}
+        texts={texts}
+        {...(entry ? { current: entry } : {})}
+        hrefOf={hrefOf}
+      />
+      <AiAssistantPage
+        view={view}
+        texts={texts}
+        app="CustosHome"
+        {...(entry ? { entry } : {})}
+        hrefOf={hrefOf}
+        go={go}
+        rightsHref="/workbench/rights"
+        logHref={(a) => `/workbench/log?via=${a.id}`}
+      />
+    </>
+  );
+}
+
+describe("AI assistants in three columns (#324)", () => {
+  it("lists the help first, then the connected ones, and shows the guide without a choice", async () => {
+    render(<Area fetcher={async () => answer(demoAiAssistants())} />);
+    const help = await screen.findByRole("link", { name: /Hilfe: anbinden und zulassen/u });
+    expect(help.getAttribute("href")).toBe("/workbench/ai-assistants/help");
+    expect(screen.getByRole("link", { name: /Claude Code/u })).toBeTruthy();
+    // The guide on the right, without the list of approved ones (it stands in the middle).
+    expect(await screen.findByText("https://home.example/mcp")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /trennen/u })).toBeNull();
+  });
+
+  it("shows one like a person: basics, rights, log, and disconnects it after asking", async () => {
+    const calls: string[] = [];
+    let list = demoAiAssistants();
+    render(
+      <Area
+        start="demo-claude-ada"
+        fetcher={async (url, init) => {
+          calls.push(`${init?.method ?? "GET"} ${String(url)}`);
+          if (init?.method === "DELETE") {
+            list = { ...list, assistants: list.assistants.slice(1) };
+            return answer(null, 204);
+          }
+          return answer(list);
+        }}
+      />,
+    );
+    expect(await screen.findByRole("heading", { name: "Claude", level: 1 })).toBeTruthy();
+    expect(screen.getByText("Zugelassen von")).toBeTruthy();
+    expect(screen.getAllByText("Zuletzt benutzt").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Seine Berechtigungen bearbeiten" })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Anfragen von Claude zeigen" }).getAttribute("href"),
+    ).toBe("/workbench/log?via=demo-claude-ada");
+    // The last "Trennen" is the button of the section; the jump above it has the same name.
+    fireEvent.click(screen.getAllByRole("button", { name: "Trennen" }).at(-1)!);
+    const ask = screen.getByText(/Claude von Ada Demo trennen\?/u);
+    await act(async () => {
+      fireEvent.click(within(ask).getByRole("button", { name: "Trennen" }));
+    });
+    expect(calls).toContain("DELETE /api/assistants/demo-claude-ada");
+    // Back to the guide.
+    expect(await screen.findByText("https://home.example/mcp")).toBeTruthy();
+  });
+});
