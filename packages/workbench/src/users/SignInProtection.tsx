@@ -128,11 +128,17 @@ export function SignInProtection({
   return (
     <section className="ba-protection" aria-labelledby={`${id}-title`}>
       <SectionTitle id={`${id}-title`}>{t("workbench.protection.title")}</SectionTitle>
-      <p className="ba-users__quiet">{t("workbench.protection.lead")}</p>
+      <p className="ba-users__quiet">
+        {t(passkeysApi ? "workbench.protection.lead" : "workbench.protection.lead.app-only")}
+      </p>
       {failed && <Notice tone="bad">{t("workbench.protection.load-failed")}</Notice>}
       {factor && (
         <fieldset className="ba-protection__group">
-          <legend>{t("workbench.protection.factor")}</legend>
+          <legend>
+            {t(
+              passkeysApi ? "workbench.protection.factor" : "workbench.protection.factor.app-only",
+            )}
+          </legend>
           {box("factor", factor, "admin")}
           {box("factor", factor, "person")}
         </fieldset>

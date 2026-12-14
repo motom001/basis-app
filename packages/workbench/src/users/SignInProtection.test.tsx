@@ -60,5 +60,8 @@ describe("sign-in protection (#300)", () => {
       /^\/signin\/fresh\?next=/u,
     );
     expect(screen.queryByText("Nur Passkeys")).toBeNull();
+    // Without passkeys the page does not offer them as a second factor.
+    expect(screen.getByText("Zwei-Faktor-Anmeldung (Authenticator-App)")).toBeTruthy();
+    expect(screen.queryByText(/oder einen Passkey/u)).toBeNull();
   });
 });
