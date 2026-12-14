@@ -164,6 +164,11 @@ export function ReadRulesPage({
         title: c.title,
         note: [c.host, c.account?.name].filter(Boolean).join(" · "),
       })),
+    ...(answer?.keys ?? []).map((k) => ({
+      id: k.id,
+      title: k.title,
+      note: [t("workbench.read-rules.key"), k.account?.name].filter(Boolean).join(" · "),
+    })),
     {
       id: NEW_APP,
       title: t("workbench.read-rules.new-app"),

@@ -153,7 +153,11 @@ describe("API keys", () => {
   it("authenticates a key as `api` without admin rights, notes the last use once a minute", async () => {
     const { key, token } = await keys.create(fresh(ada), { name: "Script", level: "write" });
     const access = await keys.access(bearer(token));
-    expect(access).toMatchObject({ ok: true, key: { id: key.id }, through: { cap: "write" } });
+    expect(access).toMatchObject({
+      ok: true,
+      key: { id: key.id },
+      through: { cap: "write", app: `key:${key.id}` },
+    });
     const actor = (await authenticateApiKey(keys, bearer(token)))!;
     expect(actor).toMatchObject({ via: "api", viaId: key.id, account: { id: ada.id } });
     expect(isAdmin(actor)).toBe(false);

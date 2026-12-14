@@ -24,6 +24,7 @@ export const readRulesEn = {
   "workbench.read-rules.overview.all_one": "the one tool inside",
   "workbench.read-rules.overview.all_other": "all {count} tools inside",
   "workbench.read-rules.new-app": "New app",
+  "workbench.read-rules.key": "API key",
   "workbench.read-rules.new-app.note": "not connected yet",
   "workbench.read-rules.no-apps":
     "No app is connected yet; the column “New app” shows what one would get.",
@@ -119,6 +120,7 @@ export const readRulesDe: Record<keyof typeof readRulesEn, string> = {
   "workbench.read-rules.overview.all_one": "das eine Werkzeug darin",
   "workbench.read-rules.overview.all_other": "alle {count} Werkzeuge darin",
   "workbench.read-rules.new-app": "Neuer KI-Assistent",
+  "workbench.read-rules.key": "API-Schlüssel",
   "workbench.read-rules.new-app.note": "noch nicht verbunden",
   "workbench.read-rules.no-apps":
     "Noch ist kein KI-Assistent zugelassen; die Spalte „Neuer KI-Assistent“ zeigt, was einer bekäme.",

@@ -334,7 +334,12 @@ export {
   type ReadRight,
   type ReadContext,
 } from "./rights/rights.js";
-export { rightsRoutes, type RightsRoutesOptions, type MatrixColumn } from "./rights/routes.js";
+export {
+  rightsRoutes,
+  type RightsRoutesOptions,
+  type MatrixColumn,
+  type RulesKey,
+} from "./rights/routes.js";
 // REST API with OpenAPI from the MCP tools (ADR 0005)
 export {
   inputOf as restInputOf,
@@ -421,6 +426,7 @@ export {
   ApiKeyError,
   ApiKeys,
   MAX_API_KEYS,
+  apiKeyApp,
   apiKeyRefusal,
   authenticateApiKey,
   levelTitle as apiKeyLevelTitle,

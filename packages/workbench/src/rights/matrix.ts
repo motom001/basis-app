@@ -42,6 +42,8 @@ export interface RightsAnswer {
   rows: MatrixRow[];
   columns: MatrixColumn[];
   cells: Record<string, Record<string, MatrixCell>>;
+  /** API keys as apps of the read rules (`key:<id>`, #321); absent where the app has none. */
+  keys?: readonly { id: string; title: string; account?: { id: string; name: string } }[];
   /** The read rule set of every system (ADR 0003), null where there is none. */
   rules?: Record<string, RuleSet<"R"> | null>;
 }
