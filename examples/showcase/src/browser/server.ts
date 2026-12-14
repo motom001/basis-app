@@ -115,6 +115,10 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   });
   // Made-up people and system accounts on the routes of @basis-app/server (#174).
   const users = demoUsersHandler({ me: "demo-lea" });
+  const protection = {
+    factor: { admin: false, person: false },
+    passkey: { admin: false, person: false },
+  };
   const errors = createErrorsServer({
     store: memoryErrorStore(),
     version: build.version,
@@ -271,6 +275,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/workbench/services*", "services"),
       rule("*", "/api/rights*", "rights"),
       rule("*", "/api/assistants*", "ai-assistants"),
+      rule("*", "/api/account/second-factor/requirement", "users"),
+      rule("*", "/api/passkeys/requirement", "users"),
       ...backup.rules,
     ],
     languages: { texts: SHOWCASE_TEXTS.de },
@@ -298,6 +304,21 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     for (const part of [rooms, errors, discover, versions, logServer]) {
       const found = await part.handle(request);
       if (found) return found;
+    }
+    // Made-up sign-in protection (#300): kept until the page is loaded again.
+    if (path === "/api/account/second-factor/requirement" || path === "/api/passkeys/requirement") {
+      const key = path.includes("passkeys") ? "passkey" : "factor";
+      if (request.method === "PUT") {
+        const body = (await request.json().catch(() => ({}))) as Partial<Record<string, boolean>>;
+        protection[key] = {
+          admin: body.admin ?? protection[key].admin,
+          person: body.person ?? protection[key].person,
+        };
+      }
+      return json({
+        requirement: protection[key],
+        ...(key === "passkey" ? { address: new URL(request.url).origin } : {}),
+      });
     }
     const account = await users(request);
     if (account) return account;

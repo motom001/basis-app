@@ -390,12 +390,22 @@ export function ServiceAccountDetail({
 }
 
 /** Right column without a choice. */
-export function UsersLead({ texts, narrow }: { texts: Texts; narrow?: boolean }) {
+/** The page beside the list when nobody is chosen; `children` below it, for example `SignInProtection` (#300). */
+export function UsersLead({
+  texts,
+  narrow,
+  children,
+}: {
+  texts: Texts;
+  narrow?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <div className="ba-users-page">
       <PageHead title={texts.t("workbench.users.title")} narrow={narrow ?? false} texts={texts}>
         <p className="ba-users__quiet">{texts.t("workbench.users.lead-page")}</p>
       </PageHead>
+      {children}
     </div>
   );
 }
