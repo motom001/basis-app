@@ -114,11 +114,13 @@ export interface InstancesAnswer {
 /**
  * How a connection stands, for the mark behind it in the lists: `ok` its last call worked, `todo` something is
  * still to do (required settings missing, never tried, or changed since the last call), `failed` its last call
- * failed. `missing` lists the required settings without a value, `error` why the last call failed.
+ * failed, `off` it switched itself off after its device refused it again and again (#325). `missing` lists the
+ * required settings without a value, `error` why the last call failed, `refused` who refused how often.
  */
 export interface ConnectionState {
-  readonly kind: "ok" | "todo" | "failed";
-  readonly reason: "ok" | "missing" | "untested" | "changed" | "failed";
+  readonly kind: "ok" | "todo" | "failed" | "off";
+  readonly reason: "ok" | "missing" | "untested" | "changed" | "failed" | "off";
+  readonly refused?: { readonly host: string; readonly status: number; readonly count: number };
   /** The last call, if there is one. */
   readonly at?: string;
   readonly missing?: ReadonlyArray<{

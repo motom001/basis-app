@@ -54,6 +54,10 @@ export const packagesEn = {
   "workbench.connections.state.ok": "works",
   "workbench.connections.state.todo": "to do",
   "workbench.connections.state.failed": "failed",
+  "workbench.connections.state.off": "switched off",
+  "workbench.connections.state.off-at":
+    "Switched off ({time}): {host} refused it {count} times (last answer {status}). Check the sign-in, then switch it on again.",
+  "workbench.connections.switch-on": "Switch on again",
   "workbench.connections.state.ok-at": "The last call worked ({time}).",
   "workbench.connections.state.missing": "Settings still missing: {fields}.",
   "workbench.connections.state.untested":
@@ -457,6 +461,10 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.state.ok": "läuft",
   "workbench.connections.state.todo": "offen",
   "workbench.connections.state.failed": "Fehler",
+  "workbench.connections.state.off": "abgeschaltet",
+  "workbench.connections.state.off-at":
+    "Abgeschaltet ({time}): {host} hat sie {count}-mal abgelehnt (zuletzt Antwort {status}). Prüfe die Zugangsdaten und schalte sie dann wieder ein.",
+  "workbench.connections.switch-on": "Wieder einschalten",
   "workbench.connections.state.ok-at": "Der letzte Aufruf hat geklappt ({time}).",
   "workbench.connections.state.missing": "Es fehlen noch Angaben: {fields}.",
   "workbench.connections.state.untested":

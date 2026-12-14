@@ -22,6 +22,8 @@
  * - `POST /packages/run` `{ plan, origin?, rights?, publisher?, keepData? }`: runs a preview.
  * - `POST /packages/updates/search`, `PUT /packages/updates/daily` `{ daily }` (#56).
  * - `POST /packages/item/<id>/action` `{ action, data? }`, `DELETE /packages/item/<id>/data` (#58).
+ * - `POST /packages/item/<id>/switch-on`, `POST /packages/item/<id>/instances/<i>/switch-on`: switches a connection
+ *   on again that switched itself off after its device refused it again and again (#325).
  * - `POST /packages/item/<id>/check`, `POST /packages/item/<id>/instances/<i>/check`: tests the connection with
  *   the saved settings (its first read tool without input), answers `ConnectionCheck`.
  * - `GET  /packages/instances`: the packages that connect to something (several instances or settings), with their
@@ -92,7 +94,9 @@ export interface PackagesServerOptions {
   >;
   /** The runner of package code (#58); without it no code states and no actions. */
   readonly runner?: Pick<PackageRunner, "states" | "action"> &
-    Partial<Pick<PackageRunner, "usage" | "tryOut" | "checkConnection">>;
+    Partial<
+      Pick<PackageRunner, "usage" | "tryOut" | "checkConnection" | "switchedOff" | "switchOn">
+    >;
   /** The store the runner keeps the packages' data in (#58), to show and clear it. */
   readonly store?: Store;
   /** Who acts, for the history and the log. */
@@ -224,8 +228,23 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
   /** The instances of a package, each with its mark: settings complete, and how its last call went. */
   async function marked(id: string, many: boolean) {
     const lines = runner?.states().find((x) => x.id === id)?.history ?? [];
+    const off = runner?.switchedOff?.(id) ?? [];
     const out: InstancesAnswer["packages"][number]["instances"][number][] = [];
     for (const i of await (manager.instances?.(id) ?? [])) {
+      // Switched off after refusals (#325): that says more than the last call.
+      const o = off.find((x) => (x.instance ?? "") === (many ? i.id : ""));
+      if (o) {
+        out.push({
+          ...i,
+          state: {
+            kind: "off",
+            reason: "off",
+            at: o.at,
+            refused: { host: o.host, status: o.status, count: o.count },
+          },
+        });
+        continue;
+      }
       const settings = manager.settings
         ? await manager.settings(id, many ? i.id : undefined).catch(() => null)
         : null;
@@ -333,6 +352,13 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
   async function route(request: Request, at: string, method: string): Promise<Response | null> {
     const by = () => options.actor(request);
     // "Test connection": the first read tool of the package, with the saved settings; logged.
+    // Switches a connection on again after it was switched off for refusals (#325).
+    const switchOn = async (id: string, instance?: string): Promise<Response> => {
+      if (method !== "POST") return notAllowed("POST");
+      if (!runner?.switchOn) return problem("no-runner", 404);
+      await runner.switchOn(id, instance);
+      return json({ ok: true });
+    };
     const check = async (id: string, instance?: string) => {
       if (method !== "POST") return notAllowed("POST");
       if (!runner?.checkConnection) return problem("no-runner", 404);
@@ -426,7 +452,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       return json({ packages: await connections(true) } satisfies InstancesAnswer);
     }
     const inst =
-      /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/check|\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(
+      /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/check|\/switch-on|\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(
         rest,
       );
     if (inst) {
@@ -457,6 +483,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
         return json(await m.renameInstance(id, instance, b.name, await by()));
       }
       if (tail === "/check") return check(id, instance);
+      if (tail === "/switch-on") return switchOn(id, instance);
       if (!m.settings || !m.saveSettings || !m.certificate || !m.pinCertificate)
         return problem("no-settings", 404);
       if (key) {
@@ -491,9 +518,10 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (typeof b?.fingerprint !== "string") return problem("fingerprint");
       return json(await manager.pinCertificate(id, key, b.fingerprint, await by()));
     }
-    const found = /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/check|\/settings)?$/u.exec(
-      rest,
-    );
+    const found =
+      /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/check|\/switch-on|\/settings)?$/u.exec(
+        rest,
+      );
     if (found) {
       const id = decodeURIComponent(found[1] ?? "");
       if (!PACKAGE_ID.test(id)) return problem("id", 404);
@@ -503,6 +531,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
         return json(await item(id));
       }
       if (tail === "/check") return check(id);
+      if (tail === "/switch-on") return switchOn(id);
       if (tail === "/usage") {
         if (method !== "GET") return notAllowed("GET");
         const asked = Number(new URL(request.url).searchParams.get("days") ?? 7);

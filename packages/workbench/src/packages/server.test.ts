@@ -416,6 +416,41 @@ describe("packages server", () => {
     expect((await server.handle(at("/item/wallbox/instances/Bad")))?.status).not.toBe(200);
   });
 
+  it("marks a connection that switched itself off and switches it on again (#325)", async () => {
+    const { server, options } = setup({
+      manager: {
+        ...setup().options.manager,
+        instances: async () => [
+          { id: "default", name: "Weather", created: "2026-12-12T09:00:00Z", by: "demo-anna" },
+        ],
+        settings: async () => DEMO_SETTINGS,
+        saveSettings: async () => DEMO_SETTINGS,
+      },
+    });
+    let off = [{ at: "2026-12-14T10:00:00Z", count: 10, host: "weather.example", status: 401 }];
+    const switched: string[] = [];
+    Object.assign(options.runner!, {
+      switchedOff: (id: string) => (id === "weather" ? off : []),
+      switchOn: async (id: string, instance?: string) => {
+        switched.push(`${id} ${instance ?? ""}`.trim());
+        off = [];
+      },
+    });
+    const list = (await read(await server.handle(at("/instances"))))
+      .body as unknown as InstancesAnswer;
+    expect(list.packages.find((p) => p.id === "weather")?.instances[0]?.state).toEqual({
+      kind: "off",
+      reason: "off",
+      at: "2026-12-14T10:00:00Z",
+      refused: { host: "weather.example", status: 401, count: 10 },
+    });
+    expect((await server.handle(at("/item/weather/switch-on")))?.status).toBe(405);
+    expect((await server.handle(at("/item/weather/switch-on", { method: "POST" })))?.status).toBe(
+      200,
+    );
+    expect(switched).toEqual(["weather"]);
+  });
+
   it("shows and pins the certificate of a service address (#193)", async () => {
     const { server, calls } = setup();
     const path = "/item/weather/settings/certificate/station";

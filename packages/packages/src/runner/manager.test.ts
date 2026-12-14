@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { memoryLogger, memoryStore } from "../memory.js";
 import type { ServiceAccounts } from "../ports.js";
-import { historyKey, PackageRunner, type RunnablePackage } from "./manager.js";
+import { historyKey, PackageRunner, switchedOffKey, type RunnablePackage } from "./manager.js";
 import { buildModule, I, memoryImport, op } from "./wasm-builder.js";
 
 const app = {
@@ -233,5 +233,68 @@ describe("test on a sample file (#178)", () => {
         })
       ).error,
     ).toContain("no test");
+  });
+});
+
+describe("connections that are refused again and again (#325)", () => {
+  // event(p, l): net(p, l); return 0. The event's JSON is the request.
+  const caller = () =>
+    buildModule({
+      imports: [memoryImport(), { module: "basis", name: "net", kind: "func", type: I(2) }],
+      funcs: [
+        { type: I(1), body: op.i32(1024), export: "buffer" },
+        {
+          type: I(2),
+          body: [...op.get(0), ...op.get(1), ...op.call(0), ...op.drop, ...op.i32(0)],
+          export: "event",
+        },
+      ],
+    });
+
+  it("logs each refusal and switches the connection off after the limit, until it is switched on", async () => {
+    const store = memoryStore();
+    const logger = memoryLogger();
+    let status = 401;
+    let fetched = 0;
+    const runner = new PackageRunner({
+      app,
+      accounts: {
+        ensure: async (p) => ({ id: `svc-${p.id}` }),
+        remove: async () => {},
+        paused: async () => false,
+        call: async () => ({ status: 200, body: new Uint8Array() }),
+      },
+      store,
+      logger,
+      limits: { seconds: 2 },
+      refusals: { limit: 3, minutes: 60 },
+      fetch: async () => {
+        fetched++;
+        return new Response("no", { status });
+      },
+    });
+    const p = pkg("nas", caller());
+    await runner.load([{ ...p, code: { ...p.code, network: ["https://nas.example.org/"] } }]);
+    const json = JSON.stringify({ url: "https://nas.example.org/api", method: "GET" });
+    for (let i = 0; i < 2; i++) await runner.call("nas", { kind: "event", json });
+    expect(runner.switchedOff("nas")).toEqual([]);
+    expect(logger.lines.filter((l) => l.message === "Connection refused")).toHaveLength(2);
+    await runner.call("nas", { kind: "event", json });
+    expect(runner.switchedOff("nas")).toMatchObject([
+      { count: 3, host: "nas.example.org", status: 401 },
+    ]);
+    expect(logger.lines.some((l) => l.message === "Connection switched off")).toBe(true);
+    // Off: no call reaches the device any more, and it stays off after a restart.
+    const before = fetched;
+    const r = await runner.call("nas", { kind: "event", json });
+    expect(r.error).toContain("switched off");
+    expect(fetched).toBe(before);
+    expect(await store.get(switchedOffKey("nas"))).toHaveLength(1);
+    // Switched on again: calls go through; an answer that is not a refusal counts nothing.
+    status = 200;
+    await runner.switchOn("nas");
+    expect(runner.switchedOff("nas")).toEqual([]);
+    expect((await runner.call("nas", { kind: "event", json })).ok).toBe(true);
+    expect(fetched).toBe(before + 1);
   });
 });
