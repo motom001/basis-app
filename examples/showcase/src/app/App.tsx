@@ -56,6 +56,9 @@ import {
   useAiAssistants,
   ToolList,
   CallList,
+  ApiKeyList,
+  ApiKeyPage,
+  useApiKeys,
   CallPage,
   useCalls,
   ToolPage,
@@ -180,6 +183,7 @@ export function App({
   const languages = useLanguages(languagesApi("/api/workbench", language));
   const log = useLog({ visible: area === "log" });
   const calls = useCalls({ visible: area === "calls" });
+  const apiKeys = useApiKeys({ visible: area === "api-keys" });
   const packages = usePackages({ visible: area === "packages" || area === "connections" });
   // The package list says how often each package is used (#316), so it needs the connections too.
   const connections = useConnections(packages, area === "connections" || area === "packages");
@@ -513,6 +517,21 @@ export function App({
               logHref={() => href("log")}
               hrefOf={(e) => href("ai-assistants", e)}
               go={(to) => router.go(to)}
+            />
+          ),
+        };
+      case "api-keys":
+        return {
+          list: (
+            <ApiKeyList view={apiKeys} texts={texts} {...cur} hrefOf={(e) => href("api-keys", e)} />
+          ),
+          page: (
+            <ApiKeyPage
+              view={apiKeys}
+              texts={texts}
+              {...(entry === undefined ? {} : { entry })}
+              narrow={narrow}
+              here={href("api-keys", entry)}
             />
           ),
         };

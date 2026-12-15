@@ -16,6 +16,7 @@ import "@basis-app/workbench/services.css";
 import "@basis-app/workbench/ai-assistants.css";
 import "@basis-app/workbench/tools.css";
 import "@basis-app/workbench/calls.css";
+import "@basis-app/workbench/api-keys.css";
 import "@basis-app/workbench/rights.css";
 import "@basis-app/workbench/errors.css";
 import "@basis-app/workbench/users.css";

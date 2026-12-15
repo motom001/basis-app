@@ -87,6 +87,9 @@ describe("API key routes", () => {
     expect((await call("GET", "/api/keys"))?.body).toMatchObject({ keys: [] });
     expect((await call("GET", "/api/keys?all=1"))?.body).toMatchObject({
       keys: [{ name: "Sam's", accountId: sam.id }],
+      // Whose they are (#319).
+      owners: { [sam.id]: { name: sam.name } },
     });
+    expect((await call("GET", "/api/keys"))?.body).not.toHaveProperty("owners");
   });
 });

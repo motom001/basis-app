@@ -38,6 +38,7 @@ import {
   DEMO_CALL_LINES,
   DEMO_CALLER_NAMES,
   demoCallsRequestLog,
+  demoAllApiKeys,
   DEMO_OPENAPI,
   DEMO_TOOL_VIEWERS,
   demoToolAnswer,
@@ -185,6 +186,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   });
   type Rules = NonNullable<RightsAnswer["rules"]>;
   let aiAssistants = demoAiAssistants();
+  let apiKeys = demoAllApiKeys();
   let readRules: Rules | null = null;
   const german = async (request: Request) => (await workbench.language(request)).startsWith("de");
   const demoPackages = demoPackagesFetcher();
@@ -292,6 +294,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/workbench/services*", "services"),
       rule("*", "/api/rights*", "rights"),
       rule("*", "/api/assistants*", "ai-assistants"),
+      rule("*", "/api/keys*", "api-keys"),
       rule("*", "/api/account/second-factor/requirement", "users"),
       rule("*", "/api/passkeys/requirement", "users"),
       rule("*", "/api/web-access", "users"),
@@ -392,6 +395,29 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
         ...aiAssistants,
         assistants: aiAssistants.assistants.filter((a) => a.id !== id),
       };
+      return new Response(null, { status: 204 });
+    }
+    // Made-up API keys of several people (#319): revoking one is kept until the page is loaded again.
+    if (path === "/api/keys" && request.method === "GET") return json(apiKeys);
+    if (path === "/api/keys/options")
+      return json({
+        max: apiKeys.max,
+        levels: (await german(request))
+          ? [
+              { level: "read", title: "Lesen", help: "" },
+              { level: "write", title: "Lesen und Schreiben", help: "" },
+              { level: "tool", title: "Ein Werkzeug", help: "" },
+            ]
+          : [
+              { level: "read", title: "Read", help: "" },
+              { level: "write", title: "Read and write", help: "" },
+              { level: "tool", title: "One tool", help: "" },
+            ],
+        tools: [{ name: "weather.forecast", title: "Weather forecast", writes: false }],
+      });
+    if (path.startsWith("/api/keys/") && request.method === "DELETE") {
+      const id = decodeURIComponent(path.slice("/api/keys/".length));
+      apiKeys = { ...apiKeys, keys: apiKeys.keys.filter((k) => k.id !== id) };
       return new Response(null, { status: 204 });
     }
     // Made-up rights; a change is accepted but not kept (there is no server behind the showcase).

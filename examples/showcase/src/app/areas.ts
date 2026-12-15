@@ -38,6 +38,8 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   RIGHTS_AREA,
   READ_RULES_AREA,
   { path: "ai-assistants", group: "settings", middle: true },
+  // Every API key of the REST API, whoever made it (#319).
+  { path: "api-keys", group: "settings", middle: true },
   // Hidden at the showcase's level "household", to show "… areas hidden" in the navigation.
   { ...LANGUAGES_AREA, from: "business" },
   { ...DESIGNS_AREA, from: "business" },
