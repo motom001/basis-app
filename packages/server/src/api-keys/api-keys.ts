@@ -147,6 +147,18 @@ export class ApiKeys {
     return this.store.apiKeys.list(own);
   }
 
+  /** Names of the people the keys belong to (#319), for the list of all keys; admins only. */
+  async owners(actor: Actor, keys: readonly ApiKey[]): Promise<Record<string, { name: string }>> {
+    this.browserOnly(actor);
+    if (!isAdmin(actor)) throw new ApiKeyError(403, "adminOnly");
+    const out: Record<string, { name: string }> = {};
+    for (const id of new Set(keys.map((k) => k.accountId))) {
+      const account = await this.store.accounts.get(id);
+      if (account) out[id] = { name: account.name };
+    }
+    return out;
+  }
+
   /** Makes a key for the actor. Returns the key itself (`token`) – this one time only. */
   async create(actor: Actor, input: NewApiKeyInput): Promise<{ key: ApiKey; token: string }> {
     this.browserOnly(actor);

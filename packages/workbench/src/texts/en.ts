@@ -4,6 +4,7 @@ import { servicesEn } from "../services/texts.js";
 import { aiAssistantsEn } from "../ai-assistants/texts.js";
 import { toolsEn } from "../tools/texts.js";
 import { callsEn } from "../calls/texts.js";
+import { apiKeysEn } from "../api-keys/texts.js";
 import { webAccessEn } from "../web-access/texts.js";
 import { versionsEn } from "../versions/texts.js";
 import { packagesEn } from "../packages/texts.js";
@@ -325,6 +326,7 @@ export const en = {
   ...aiAssistantsEn,
   ...toolsEn,
   ...callsEn,
+  ...apiKeysEn,
   ...webAccessEn,
   ...versionsEn,
   ...packagesEn,

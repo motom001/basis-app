@@ -2,7 +2,8 @@
 /**
  * JSON routes of the API keys (#45) on the Web Fetch types (ADR 0001, decision 1). `undefined` = not mine.
  *
- * - `GET    {prefix}`          own keys; `?all=1` (admins) everyone's, `?account=<id>` (admins) one person's
+ * - `GET    {prefix}`          own keys; `?all=1` (admins) everyone's, `?account=<id>` (admins) one person's,
+ *                              then with `owners: { <account id>: { name } }` (#319)
  * - `GET    {prefix}/options`  `{ max, levels: [{ level, title, help }], tools: [{ name, title, writes }] }`
  * - `POST   {prefix}`          `{ name, level, tool?, expiresAt? }` → 201 `{ key, token }`; the token only now
  * - `PATCH  {prefix}/:id`      `{ name?, expiresAt? }` rename or extend (own keys)
@@ -59,9 +60,12 @@ export function apiKeyRoutes(options: ApiKeyRoutesOptions) {
       if (m === "GET") {
         const all = url.searchParams.get("all") === "1" || url.searchParams.get("all") === "true";
         const account = url.searchParams.get("account");
+        const list = await keys.list(actor, { all, ...(account ? { accountId: account } : {}) });
         return json({
           max: keys.max,
-          keys: await keys.list(actor, { all, ...(account ? { accountId: account } : {}) }),
+          keys: list,
+          // Whose they are, when an admin looks at other people's keys (#319).
+          ...(all || account ? { owners: await keys.owners(actor, list) } : {}),
         });
       }
       if (m === "POST") return json(await keys.create(actor, await body(request)), 201);

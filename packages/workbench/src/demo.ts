@@ -62,3 +62,4 @@ export {
   DEMO_REMOTE as DEMO_BACKUP_REMOTE,
   DEMO_SHEET_KEY as DEMO_BACKUP_SHEET_KEY,
 } from "./backup/demo.js";
+export { demoAllApiKeys } from "./api-keys/demo.js";

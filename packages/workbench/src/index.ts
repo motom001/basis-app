@@ -224,6 +224,16 @@ export { ToolList, ToolPage } from "./tools/ToolsPage.js";
 export { CALLS_SETTINGS, CallList, CallPage } from "./calls/CallsPage.js";
 export { CallsSettingsPage } from "./calls/CallsSettings.js";
 export { BlockCall, readRuleAppOf } from "./calls/BlockCall.js";
+export { ApiKeyList, ApiKeyPage } from "./api-keys/ApiKeysArea.js";
+export {
+  expired as apiKeyExpired,
+  filterKeys as filterApiKeys,
+  levelOf as apiKeyLevelOf,
+  useApiKeys,
+  type AdminApiKey,
+  type AllApiKeysAnswer,
+  type ApiKeysView,
+} from "./api-keys/apiKeys.js";
 export { useCalls } from "./calls/useCalls.js";
 export {
   callOf,
