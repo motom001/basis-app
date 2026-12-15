@@ -1,3 +1,6 @@
 .github/labels.yml
 docs/glossary.md
 docs/glossary.de.md
+# Written by the release pull request; its format is not ours to check.
+CHANGELOG.md
+packages/*/CHANGELOG.md
