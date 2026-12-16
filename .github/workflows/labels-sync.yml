@@ -75,4 +75,4 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           DRY_RUN: ${{ github.event_name == 'pull_request' && '--dry-run' || '' }}
-        run: node basis/scripts/sync-labels.mjs --own own/.github/labels.yml --shared basis/.github/labels.yml $DRY_RUN
+        run: node basis/scripts/sync-labels.mjs --own own/.github/labels.yml --shared basis/.github/labels.yml ${DRY_RUN:+"$DRY_RUN"}
