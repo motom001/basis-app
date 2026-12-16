@@ -57,6 +57,7 @@ export const accountEn = {
   "workbench.account.off": "off",
   "workbench.account.added-used": "added {added} · last used {used}",
   "workbench.account.link-notice": "{by} made a link to set your password on {date}.",
+  "workbench.account.sign-in-as-notice": "{by} was signed in as you on {date}.",
   "workbench.account.seen": "Seen",
   "workbench.account.name": "Name",
   "workbench.account.email": "E-mail address",
@@ -230,6 +231,7 @@ export const accountDe: Record<keyof typeof accountEn, string> = {
   "workbench.account.added-used": "hinzugefügt {added} · zuletzt genutzt {used}",
   "workbench.account.link-notice":
     "{by} hat am {date} einen Link zum Setzen deines Passworts erstellt.",
+  "workbench.account.sign-in-as-notice": "{by} war am {date} als du angemeldet.",
   "workbench.account.seen": "Gesehen",
   "workbench.account.name": "Name",
   "workbench.account.email": "E-Mail-Adresse",

@@ -38,6 +38,7 @@ const en = {
   toolOnlyKey: "This API key may only use “{tool}”.",
   sessionOnly: "API keys are managed in the browser, not with an API key.",
   freshSignIn: "Please sign in again to confirm this.",
+  signedInAs: "Not while you are signed in as another person. Go back to your own account first.",
   signInRequired: "Please sign in.",
   adminOnly: "Only administrators may do this.",
   invalidRequest: "The request is invalid.",
@@ -83,6 +84,8 @@ const de: Record<keyof typeof en, string> = {
   toolOnlyKey: "Dieser API-Schlüssel darf nur „{tool}“ nutzen.",
   sessionOnly: "API-Schlüssel verwaltest du im Browser, nicht mit einem API-Schlüssel.",
   freshSignIn: "Bitte melde dich zur Bestätigung erneut an.",
+  signedInAs:
+    "Nicht, solange du als eine andere Person angemeldet bist. Geh zuerst zurück zum eigenen Konto.",
   signInRequired: "Bitte melde dich an.",
   adminOnly: "Das dürfen nur Administratoren.",
   invalidRequest: "Die Anfrage ist ungültig.",

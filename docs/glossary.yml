@@ -973,15 +973,18 @@ terms:
         term: Reproduce a problem,
         meaning: 'An admin works for a while under someone else''s user account to see a fault. "Back to my own account" ends it.',
         avoid: [Impersonation],
+        others: [Sign in as …, Signed in as],
       }
     de:
       {
         term: Fehler nachstellen,
         meaning: "Ein Admin arbeitet vorübergehend unter dem Benutzerkonto eines anderen, um einen Fehler zu sehen. „Zurück zum eigenen Konto“ beendet es.",
         avoid: [Impersonation, Vertretung beenden],
+        others: [Als … anmelden, Angemeldet als],
       }
     plain: explain
-    meets: [sam]
+    meets: [sam, lea]
+    code: [SignInAs, signedInBy, /signin/as, /signin/back]
     related: [account]
 
   - id: setup-code

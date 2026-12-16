@@ -221,6 +221,17 @@ describe("emergency code", () => {
     expect((await routes(api("")))!.status).toBe(401);
     signedIn = { account: { ...ada, role: "person" }, via: "session", viaId: null };
     expect((await routes(api("")))!.status).toBe(403);
+    // Never while an admin is signed in as another person (#347).
+    signedIn = {
+      account: { ...ada, role: "person" },
+      via: "session",
+      viaId: null,
+      fresh: true,
+      signedInBy: { id: "admin", name: "Admin" },
+    };
+    const signedInAs = (await routes(api("/sheet")))!;
+    expect(signedInAs.status).toBe(403);
+    expect(await signedInAs.json()).toMatchObject({ error: "signedInAs" });
     signedIn = { account: { ...ada, locale: "de" }, via: "session", viaId: null };
     const status = (await (await routes(api("")))!.json()) as { notice: string };
     expect(status).toMatchObject({

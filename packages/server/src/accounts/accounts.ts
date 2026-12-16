@@ -23,8 +23,35 @@ export type Actor =
       via: Exclude<Via, "system" | "rescue">;
       viaId: string | null;
       fresh?: boolean;
+      /**
+       * Set when an admin is signed in as this person (#347, glossary: reproduce a problem): who it is. Such a
+       * session never has admin rights, is never fresh, and nothing sensitive works (`refuseSignedInAs`).
+       */
+      signedInBy?: SignedInBy;
     }
-  | { account: null; via: "system" | "rescue"; viaId: null };
+  | { account: null; via: "system" | "rescue"; viaId: null; signedInBy?: undefined };
+
+/** The admin behind a session that signs in as another person (#347). */
+export interface SignedInBy {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * Refused while an admin is signed in as another person (#347): password, e-mail address, second factor,
+ * passkeys, API keys, connected apps, the emergency sheet, admin rights and admin mode belong to the person.
+ */
+export class SignedInAs extends Forbidden {
+  constructor() {
+    super("signed-in-as");
+    this.name = "SignedInAs";
+  }
+}
+
+/** Throws `SignedInAs` when an admin is signed in as this person (#347). */
+export function refuseSignedInAs(actor: Actor): void {
+  if (actor.account !== null && actor.signedInBy) throw new SignedInAs();
+}
 
 export interface NewAccountInput {
   email: string;
@@ -219,16 +246,19 @@ export class Accounts {
 /** Admins act through a session or the console; AI connections and API keys never carry admin rights. */
 export function isAdmin(actor: Actor): boolean {
   if (actor.account === null) return true;
+  if (actor.signedInBy) return false;
   return actor.account.role === "admin" && !actor.account.locked && actor.via === "session";
 }
 
 /**
  * Throws `NotFresh` unless the actor may do a sensitive action now (#42): a session must have signed in within
  * the last minutes. The app itself and the emergency access need no fresh sign-in; AI connections and API keys
- * never do sensitive actions, so they are refused like a session that is not fresh.
+ * never do sensitive actions, so they are refused like a session that is not fresh. A session of an admin signed
+ * in as another person (#347) is refused with `SignedInAs`.
  */
 export function requireFresh(actor: Actor): void {
   if (actor.account === null) return;
+  refuseSignedInAs(actor);
   if (actor.via === "session" && actor.fresh === true) return;
   throw new NotFresh();
 }

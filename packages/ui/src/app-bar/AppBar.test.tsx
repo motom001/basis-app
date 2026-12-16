@@ -137,6 +137,29 @@ describe("AppBar", () => {
     expect(document.activeElement).toBe(who);
   });
 
+  it("shows who an admin is signed in as above everything, with the way back (#347)", () => {
+    render(
+      <Bar
+        account={{
+          name: "Lea",
+          signedInAs: { name: "Lea", back: "/signin/back" },
+          signOut: vi.fn(),
+        }}
+      />,
+    );
+    const bar = document.querySelector(".ba-asbar")!;
+    expect(bar.nextElementSibling?.classList.contains("ba-appbar")).toBe(true);
+    expect(screen.getByRole("status").textContent).toBe("Signed in as Lea");
+    const back = screen.getByRole("button", { name: "Back to my own account" });
+    expect(back.closest("form")?.getAttribute("action")).toBe("/signin/back");
+    expect(back.closest("form")?.getAttribute("method")).toBe("post");
+  });
+
+  it("has no such bar in an ordinary session", () => {
+    render(<Bar account={{ name: "Lea" }} />);
+    expect(document.querySelector(".ba-asbar")).toBeNull();
+  });
+
   it("has every text in German too", () => {
     for (const key of Object.keys(APP_BAR_TEXTS_EN))
       expect(APP_BAR_TEXTS_DE[key as keyof typeof APP_BAR_TEXTS_DE]).toBeTruthy();
