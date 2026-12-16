@@ -417,6 +417,22 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
               { level: "tool", title: "One tool", help: "" },
             ],
         tools: [{ name: "weather.forecast", title: "Weather forecast", writes: false }],
+        // An extra right the app defines (#349), like Ablago's "read passwords".
+        extras: [
+          (await german(request))
+            ? {
+                id: "passwords",
+                title: "Passwörter lesen",
+                help: "Passwortfelder kommen im Klartext zurück.",
+                levels: ["read", "write"],
+              }
+            : {
+                id: "passwords",
+                title: "Read passwords",
+                help: "Password fields come back in plain text.",
+                levels: ["read", "write"],
+              },
+        ],
       });
     if (path.startsWith("/api/keys/") && request.method === "DELETE") {
       const id = decodeURIComponent(path.slice("/api/keys/".length));

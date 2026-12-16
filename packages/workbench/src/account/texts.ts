@@ -57,6 +57,7 @@ export const accountEn = {
   "workbench.account.off": "off",
   "workbench.account.added-used": "added {added} · last used {used}",
   "workbench.account.link-notice": "{by} made a link to set your password on {date}.",
+  "workbench.account.sign-in-as-notice": "{by} was signed in as you on {date}.",
   "workbench.account.seen": "Seen",
   "workbench.account.name": "Name",
   "workbench.account.email": "E-mail address",
@@ -149,6 +150,7 @@ export const accountEn = {
   "workbench.account.key-name-example": "e.g. Office scanner",
   "workbench.account.key-level": "What it may do",
   "workbench.account.key-tool": "Tool",
+  "workbench.account.key-extras": "Extra rights",
   "workbench.account.key-until-label": "Valid until (optional)",
   "workbench.account.key-fresh": "Making a key asks you to confirm it is you. It is logged.",
   "workbench.account.key-create": "Make a key",
@@ -230,6 +232,7 @@ export const accountDe: Record<keyof typeof accountEn, string> = {
   "workbench.account.added-used": "hinzugefügt {added} · zuletzt genutzt {used}",
   "workbench.account.link-notice":
     "{by} hat am {date} einen Link zum Setzen deines Passworts erstellt.",
+  "workbench.account.sign-in-as-notice": "{by} war am {date} als du angemeldet.",
   "workbench.account.seen": "Gesehen",
   "workbench.account.name": "Name",
   "workbench.account.email": "E-Mail-Adresse",
@@ -326,6 +329,7 @@ export const accountDe: Record<keyof typeof accountEn, string> = {
   "workbench.account.key-name-example": "z. B. Scanner im Büro",
   "workbench.account.key-level": "Was er darf",
   "workbench.account.key-tool": "Werkzeug",
+  "workbench.account.key-extras": "Zusätzliche Rechte",
   "workbench.account.key-until-label": "Gültig bis (optional)",
   "workbench.account.key-fresh":
     "Beim Anlegen bestätigst du, dass du es bist. Es wird protokolliert.",

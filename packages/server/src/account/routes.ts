@@ -20,7 +20,11 @@
  * - `PUT    {prefix}/second-factor/requirement`  `{ admin?, person? }` (admins, fresh sign-in); a passkey fulfils it
  * - `GET    {prefix}/apps`, `DELETE {prefix}/apps/:id`   connected apps (#24)
  * - `GET    {prefix}/absence`, `PUT {prefix}/absence`   `{ on, from, to, deputyId }` (with `absences`)
- * - `POST   {prefix}/notices/seen`              password-link notices (#41) confirmed
+ * - `POST   {prefix}/notices/seen`              notices of password links (#41) and of admins signed in as the
+ *                                               person (#347) confirmed; never from such a session
+ *
+ * With `signInAs` (#347), `GET {prefix}` also names `signedInAs` (`{ by, since, until }` while an admin is signed
+ * in as the person, else null) and `signInAsNotices`. In such a session `{adminPrefix}` answers 403 `signed-in-as`.
  *
  * Accounts (`{adminPrefix}`, default `/api/accounts`, admins only):
  *
@@ -49,6 +53,8 @@ import { Forbidden, NotFresh, Refused } from "../errors.js";
 import type { OAuthServer } from "../oauth/server.js";
 import type { PasswordLinks } from "../signin/links.js";
 import type { SecondFactor } from "../signin/second-factor.js";
+import type { SignInAs } from "../signin/sign-in-as.js";
+import { SignedInAs } from "../accounts/accounts.js";
 import type { Sessions } from "../signin/sessions.js";
 import { type PasswordSignIn, WeakPassword } from "../signin/signin.js";
 import { MIN_LENGTH } from "../signin/password-policy.js";
@@ -70,6 +76,8 @@ export interface AccountRoutesOptions {
   adminAreas?: AdminAreas;
   /** Absence with a deputy (#174); without it `absence` is not served. */
   absences?: Absences;
+  /** Sign in as another person (#347): its state and the person's notices in `GET {prefix}`. */
+  signInAs?: SignInAs;
   /** For "active now"; default `Date.now`. */
   clock?: Clock;
   /** Default `/api/account`. */
@@ -148,8 +156,18 @@ export function accountRoutes(
 ): (request: Request) => Promise<Response | undefined> {
   const prefix = (options.prefix ?? "/api/account").replace(/\/+$/u, "");
   const adminPrefix = (options.adminPrefix ?? "/api/accounts").replace(/\/+$/u, "");
-  const { store, accounts, passwords, sessions, secondFactor, oauth, links, adminAreas, absences } =
-    options;
+  const {
+    store,
+    accounts,
+    passwords,
+    sessions,
+    secondFactor,
+    oauth,
+    links,
+    adminAreas,
+    absences,
+    signInAs,
+  } = options;
   const clock = options.clock ?? systemClock;
   const areasOf = async (a: Account) =>
     adminAreas ? adminAreas.of(a) : a.role === "admin" && !a.locked ? null : [];
@@ -169,13 +187,26 @@ export function accountRoutes(
     if (rest === "") {
       if (m === "GET") {
         const fresh = await store.accounts.get(me.id);
+        // Signed in as the person (#347): who, since and until when; the person's notices stay for the person.
+        const session = sessionId ? await store.sessions.get(sessionId) : null;
+        const record = actor.signedInBy && signInAs && session ? await signInAs.of(session) : null;
+        const own = !actor.signedInBy;
         return json({
           account: fresh,
           hasPassword: await passwords.hasPassword(me.id),
           secondFactor: await secondFactor.status(me.id),
-          notices: links ? await links.unseen(me.id) : [],
+          notices: links && own ? await links.unseen(me.id) : [],
           fresh: actor.fresh === true,
           adminAreas: await areasOf(me),
+          ...(signInAs
+            ? {
+                signedInAs:
+                  record && session
+                    ? { by: record.adminName, since: record.startedAt, until: session.expiresAt }
+                    : null,
+                signInAsNotices: own ? await signInAs.unseen(me.id) : [],
+              }
+            : {}),
         });
       }
       if (m === "PATCH") {
@@ -263,13 +294,15 @@ export function accountRoutes(
     }
     if (rest === "/notices/seen" && m === "POST") {
       await body(request);
-      await links?.markSeen(me.id);
+      if (!actor.signedInBy) await links?.markSeen(me.id);
+      await signInAs?.markSeen(actor, me.id);
       return new Response(null, { status: 204 });
     }
     throw new Problem(404, "not-found", "api.not-found");
   };
 
   const admin = async (request: Request, rest: string, actor: Actor) => {
+    if (actor.signedInBy) throw new SignedInAs();
     if (!isAdmin(actor)) throw new Forbidden();
     const m = request.method;
     const url = new URL(request.url);
@@ -407,6 +440,7 @@ export function accountRoutes(
         return answer(400, `password-${error.problem}`, `password.${error.problem}`, {
           min: MIN_LENGTH,
         });
+      if (error instanceof SignedInAs) return answer(403, "signed-in-as", "api.signed-in-as");
       if (error instanceof Refused) {
         const [status, key] = refusal(error);
         return answer(status, error.code, key);
@@ -426,6 +460,8 @@ export function refusal(error: Refused): [number, TextKey] {
     "provider-only": [400, "api.provider-only"],
     locked: [400, "api.locked"],
     "full-admin": [403, "api.full-admin"],
+    "signed-in-as": [403, "api.signed-in-as"],
+    "sign-in-as-admin": [403, "api.sign-in-as-admin"],
     "not-admin": [400, "api.not-admin"],
     absence: [400, "api.absence"],
   };

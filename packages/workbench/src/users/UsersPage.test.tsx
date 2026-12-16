@@ -31,16 +31,25 @@ function api(absence: boolean) {
   return usersApi({ fetcher });
 }
 
-function Detail({ absence }: { absence: boolean }) {
+function Detail({
+  absence,
+  id = "demo-mo",
+  signInAs,
+}: {
+  absence: boolean;
+  id?: string;
+  signInAs?: string;
+}) {
   const users = useUsers(useMemo(() => api(absence), [absence]));
   return (
     <UserDetail
       texts={createTexts("en")}
       users={users}
-      id="demo-mo"
+      id={id}
       areas={createAreaList()}
       me="demo-lea"
       viewerManagesAll
+      {...(signInAs ? { signInAs } : {})}
     />
   );
 }
@@ -122,5 +131,24 @@ describe("AI assistants as accounts (#318)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Disconnect" })[0]!);
     expect(await screen.findByText("This AI assistant is no longer connected.")).toBeTruthy();
+  });
+
+  it("offers to sign in as a person, as a real form, never as an admin (#347)", async () => {
+    render(<Detail absence id="demo-sam" signInAs="/signin/as" />);
+    const access = await screen.findAllByRole("button", { name: "Access" });
+    fireEvent.click(access[access.length - 1]!);
+    const button = await screen.findByRole("button", { name: "Sign in as Sam Muster" });
+    const form = button.closest("form")!;
+    expect(form.getAttribute("method")).toBe("post");
+    expect(form.getAttribute("action")).toBe("/signin/as");
+    expect((form.querySelector('input[name="account"]') as HTMLInputElement).value).toBe(
+      "demo-sam",
+    );
+    cleanup();
+    render(<Detail absence id="demo-mo" signInAs="/signin/as" />);
+    const again = await screen.findAllByRole("button", { name: "Access" });
+    fireEvent.click(again[again.length - 1]!);
+    expect(await screen.findByRole("button", { name: "Lock sign-in" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Sign in as/u })).toBeNull();
   });
 });

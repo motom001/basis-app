@@ -16,7 +16,7 @@ Zwei Labels stehen für sich, nur im Backlog: `status:needs-decision` markiert e
 
 ## Regeln
 
-- **Höchstens eines** von `status:todo`, `status:in-progress` und `status:in-review` gleichzeitig. Der Workflow nimmt die anderen weg, wenn er eines setzt.
+- **Höchstens ein** Status-Label gleichzeitig: `status` ist eine exklusive Gruppe. Der Workflow nimmt die anderen weg, wenn er eines setzt, und `labels-exclusive.yml` nimmt das ältere weg, wenn jemand ein zweites setzt (CI-Leitfaden, „Labels“).
 - **To do ist eine Freigabe.** Ein Issue kommt auf „To do“, wenn der Maintainer es dorthin schiebt, oder wenn Claude sicher ist, dass es ohne Rückfragen gebaut werden kann: Der Bedarf ist klar, Persona und Prüfweg sind bekannt, nichts wartet auf eine andere Entscheidung. Im Zweifel bleibt es im Backlog, mit `status:needs-decision` und der offenen Frage als Kommentar.
 - **Wer die Arbeit beginnt,** setzt `status:in-progress` vor dem ersten Commit, damit nie zwei Sitzungen dasselbe bauen.
 - **Ein Pull Request nennt seine Issues,** im Branch-Namen (`12-kurzes-thema`, `33-34-zwei-issues`) und mit `Closes #12` in der Beschreibung, ein Schlüsselwort je Issue. Nur `Closes` (oder `Fixes`, `Resolves`) schließt das Issue beim Zusammenführen.

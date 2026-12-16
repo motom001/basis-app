@@ -26,6 +26,7 @@ const key = (id: string, accountId: string, createdAt: number): ApiKey => ({
   prefix: "bas_key_abcdef…",
   level: "read",
   tool: null,
+  extras: [],
   expiresAt: null,
   createdAt,
   lastUsedAt: null,
@@ -45,6 +46,15 @@ describe.each(stores)("%s store: API keys", (_name, open) => {
   afterEach(async () => {
     await store.close();
     done();
+  });
+
+  it("keeps the extra rights of a key (#349), and none for a key without", async () => {
+    await store.apiKeys.create({ ...key("x", "sam", 10), extras: ["passwords"] }, "hash-x", 50);
+    await store.apiKeys.create(key("y", "sam", 20), "hash-y", 50);
+    expect((await store.apiKeys.get("x"))?.extras).toEqual(["passwords"]);
+    expect((await store.apiKeys.findByHash("hash-x"))?.extras).toEqual(["passwords"]);
+    expect((await store.apiKeys.list("sam")).map((k) => k.extras)).toEqual([["passwords"], []]);
+    expect((await store.apiKeys.update("x", { name: "Renamed" }))?.extras).toEqual(["passwords"]);
   });
 
   it("adds, finds by hash and lists oldest first", async () => {
