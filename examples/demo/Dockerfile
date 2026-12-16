@@ -5,6 +5,7 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/tooling packages/tooling
 COPY packages/ui/package.json packages/ui/
 COPY packages/rules/package.json packages/rules/
 COPY packages/server/package.json packages/server/

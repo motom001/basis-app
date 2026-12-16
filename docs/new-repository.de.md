@@ -20,6 +20,7 @@ Direkt auf `main`, bevor das Ruleset aktiv ist:
 - [ ] `AGENTS.md` und `AGENTS.de.md`: verweisen auf [basis-app/AGENTS.de.md](../AGENTS.de.md) und ergänzen nur, was dem Repository eigen ist.
 - [ ] `CLAUDE.md` als Verweis auf `AGENTS.md` (`ln -s AGENTS.md CLAUDE.md`).
 - [ ] `.gitignore` (mindestens `node_modules/`, `dist/`, `coverage/`, `.env`).
+- [ ] Für Code: `@basis-app/tooling` als Entwicklungsabhängigkeit und schlanke `.oxlintrc.json`, `.prettierrc.json` und `tsconfig.json`, die darauf aufbauen ([CI-Anleitung](guides/ci.de.md#gemeinsame-konfiguration)).
 
 ## 3. Settings → General
 
