@@ -21,8 +21,8 @@ COPY packages/server packages/server
 COPY packages/packages packages/packages
 COPY packages/workbench packages/workbench
 COPY examples/showcase examples/showcase
-ARG COMMIT=""
-RUN GITHUB_SHA="$COMMIT" npm run build -w examples/showcase \
+ARG APP_COMMIT=""
+RUN GITHUB_SHA="$APP_COMMIT" npm run build -w examples/showcase \
   && npm run build -w packages/ui -w packages/rules -w packages/server \
   && npm prune --omit=dev --no-audit --no-fund \
   && rm -rf node_modules/@basis-app/packages node_modules/@basis-app/workbench

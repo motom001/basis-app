@@ -74,6 +74,36 @@ tragen, die zu Apache-2.0 passt. Siehe [Lizenzen, SBOM und Lizenzübersicht](lic
 Das Gate meldet sich immer. Hat sich nur Doku geändert, werden die Prüfungen übersprungen und das Gate ist
 bestanden. Schlägt eine Prüfung fehl oder wird sie abgebrochen, schlägt das Gate fehl.
 
+## Image
+
+`image.yml` baut das Container-Image der App aus der Wurzel des Repositorys. Es übergibt drei Build-Argumente, die ein
+Dockerfile deklarieren kann (#245): `APP_VERSION`, den nächsten Patch der Version in `version-file` (Standard
+`package.json`) plus `-next.<Datum und Uhrzeit>`, wie der npm-Kanal `next`; `APP_COMMIT`, den Commit; und `APP_BUILT`,
+die Zeit des Builds. Die App übernimmt sie in ihre eigenen Variablen, zum Beispiel `ARG APP_VERSION` und
+`ENV CUSTOSHOME_VERSION=$APP_VERSION`, damit ihre Workbench den Build nennt.
+
+Bevor etwas gepusht wird, prüft [Trivy](https://trivy.dev) das amd64-Image auf bekannte Schwachstellen in seinen
+Betriebssystem- und npm-Paketen (#366). Eine Schwachstelle der Stufe `scan-severity` (Standard `critical`) oder
+schlimmer, für die es einen Fix gibt, lässt den Lauf fehlschlagen, das Image wird also nicht veröffentlicht. Eine, die
+nicht zutrifft, kommt mit Grund und Enddatum in `scan-exceptions` (Standard `.github/image-exceptions.json`), wie die
+Audit-Ausnahmen; ist `until` vorbei, schlägt der Lauf fehl, bis jemand erneut hinschaut:
+
+```json
+[
+  {
+    "vulnerability": "CVE-2026-0000",
+    "reason": "Warum sie hier nicht zutrifft",
+    "until": "2027-01-31"
+  }
+]
+```
+
+Die Anzahl je Stufe steht in der Zusammenfassung des Jobs. Die Funde gehen als SARIF nach **Security → Code scanning**
+(Kategorie `image-<image>`), wenn der aufrufende Job `security-events: write` gewährt; `image.yml` deklariert keine
+eigenen Rechte und übernimmt die seines Aufrufers, sodass ein Aufrufer ohne dieses Recht weiter funktioniert und nur
+das Hochladen entfällt. `scan: false` schaltet die Prüfung ab. Mehrere Images eines Repositorys behalten ihren eigenen
+Build-Cache (`cache-scope`, Standard der Name des Images).
+
 ## PR-Titel
 
 `.github/workflows/title.yml` in der App:
