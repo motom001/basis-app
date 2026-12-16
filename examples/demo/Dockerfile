@@ -39,7 +39,8 @@ COPY --from=build /app/packages/server/dist packages/server/dist
 COPY --from=build /app/examples/demo/package.json examples/demo/
 COPY --from=build /app/examples/demo/src examples/demo/src
 RUN mkdir -p /data && chown node:node /data
-USER node
+# The user "node" of the base image, by its id, so the host and Kubernetes (runAsNonRoot) can resolve it.
+USER 1000:1000
 VOLUME /data
 EXPOSE 3000
 WORKDIR /app/examples/demo
