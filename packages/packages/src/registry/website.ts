@@ -37,6 +37,8 @@ export interface ManifestView {
     title?: string;
     description?: string;
     kind?: string;
+    /** Default level for AI assistants: the tool is locked for them until allowed (#344). */
+    assistant?: string;
     de?: { title?: string; description?: string };
   }>;
   settings?: Array<{
@@ -163,6 +165,7 @@ const T = {
       "Werkzeuge, die dein KI-Assistent über {app} aufrufen kann. Wer welches nutzen darf, legst du in {app} unter „Berechtigungen“ fest.",
     read: "liest",
     write: "ändert – fragt vorher",
+    locked: "für KI-Assistenten gesperrt, bis du es erlaubst",
     settings: ["Einstellung", "Einstellungen"],
     required: "Pflicht",
     secret: "geheim, wird versiegelt gespeichert",
@@ -283,6 +286,7 @@ const T = {
       "Tools your AI assistant can call through {app}. Who may use which one you set in {app} under “Rights”.",
     read: "reads",
     write: "changes – asks first",
+    locked: "locked for AI assistants until you allow it",
     settings: ["setting", "settings"],
     required: "required",
     secret: "secret, stored sealed",
@@ -656,7 +660,7 @@ function brings(c: Ctx, p: CataloguePackage, v: CatalogueVersion, lang: Lang) {
           const title = (lang === "de" ? x.de?.title : undefined) ?? x.title ?? x.name;
           const desc = (lang === "de" ? x.de?.description : undefined) ?? x.description ?? "";
           const write = x.kind && x.kind !== "read";
-          return `<li><span class="toolhead"><strong>${e(title)}</strong> <code>${e(`${p.id}.${x.name}`)}</code> <span class="kind${write ? " write" : ""}">${e(write ? t.write : t.read)}</span></span>${desc ? `<span class="quiet small"${lang === "de" && !x.de?.description ? ' lang="en"' : ""}>${e(desc)}</span>` : ""}</li>`;
+          return `<li><span class="toolhead"><strong>${e(title)}</strong> <code>${e(`${p.id}.${x.name}`)}</code> <span class="kind${write ? " write" : ""}">${e(write ? t.write : t.read)}</span>${x.assistant ? ` <span class="kind locked">${e(t.locked)}</span>` : ""}</span>${desc ? `<span class="quiet small"${lang === "de" && !x.de?.description ? ' lang="en"' : ""}>${e(desc)}</span>` : ""}</li>`;
         })
         .join("")}</ul>`,
     );

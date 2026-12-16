@@ -41,6 +41,9 @@ export const rightsEn = {
   "workbench.rights.column.key.tool": "API key · only {tool}",
   "workbench.rights.kind.read": "reads",
   "workbench.rights.kind.write": "changes",
+  "workbench.rights.locked": "locked for AI assistants",
+  "workbench.rights.locked.title":
+    "The package locks this tool for AI assistants until you allow it: choose a level on this very row in the column of an AI assistant, or of new AI assistants. People can use it as before.",
   "workbench.rights.cap":
     "An AI assistant or API key never gets more than the person it acts for, nor more than was agreed to when connecting it or making the key.",
   "workbench.rights.saved": "The rights are saved.",
@@ -95,6 +98,9 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.column.key.tool": "API-Schlüssel · nur {tool}",
   "workbench.rights.kind.read": "liest",
   "workbench.rights.kind.write": "ändert",
+  "workbench.rights.locked": "für KI-Assistenten gesperrt",
+  "workbench.rights.locked.title":
+    "Das Paket sperrt dieses Werkzeug für KI-Assistenten, bis du es erlaubst: Wähle genau in dieser Zeile eine Stufe in der Spalte eines KI-Assistenten oder der neuen KI-Assistenten. Menschen können es weiter benutzen.",
   "workbench.rights.cap":
     "Ein KI-Assistent oder API-Schlüssel bekommt nie mehr als die Person, für die er handelt, und nie mehr, als beim Zulassen oder beim Anlegen des Schlüssels zugestimmt wurde.",
   "workbench.rights.saved": "Die Berechtigungen sind gespeichert.",

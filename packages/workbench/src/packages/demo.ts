@@ -644,17 +644,20 @@ export const DEMO_PLAN: InstallPlan = {
           },
           ...(
             [
-              ["rooms.temperatures", "Room temperatures", "Raumtemperaturen", "read"],
-              ["heating.schedule", "Heating schedule", "Heizplan", "read"],
-              ["heating.boost", "Heat one room now", "Einen Raum jetzt heizen", "write"],
+              ["rooms.temperatures", "Room temperatures", "Raumtemperaturen", "read", null],
+              ["heating.schedule", "Heating schedule", "Heizplan", "read", null],
+              ["heating.boost", "Heat one room now", "Einen Raum jetzt heizen", "write", null],
+              // Says who is at home: locked for AI assistants until allowed (#344).
+              ["rooms.presence", "Who is at home", "Wer zu Hause ist", "read", "none"],
             ] as const
-          ).map(([key, name, nameDe, tool]) => ({
+          ).map(([key, name, nameDe, tool, assistant]) => ({
             kind: "tool" as const,
             key,
             text: `Tool for AI assistants: ${name}`,
             name,
             nameDe,
             tool,
+            ...(assistant ? { assistant } : {}),
             new: true,
           })),
         ],

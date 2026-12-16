@@ -124,6 +124,7 @@ describe("catalogue website", () => {
               de: { title: "Beete auflisten" },
             },
             { name: "water.start", title: "Water", kind: "write" },
+            { name: "garden.scan", title: "Find sensors", kind: "read", assistant: "none" },
           ],
           settings: [{ key: "url", name: "Address", type: "address", required: true }],
           addresses: ["url"],
@@ -132,7 +133,11 @@ describe("catalogue website", () => {
       },
     });
     const g = String(withTools.get("package/garden/index.html"));
-    expect(g).toContain("2 Werkzeuge");
+    expect(g).toContain("3 Werkzeuge");
+    // Locked for AI assistants until allowed (#344).
+    expect(g).toContain(
+      '<span class="kind locked">für KI-Assistenten gesperrt, bis du es erlaubst</span>',
+    );
     expect(g).toContain("<strong>Beete auflisten</strong> <code>garden.beds.list</code>");
     expect(g).toContain('<span class="kind write">ändert – fragt vorher</span>');
     expect(g).toContain('<span class="required">Pflicht</span>');
@@ -141,7 +146,7 @@ describe("catalogue website", () => {
       '<a href="https://example.org/en/manual/">',
     );
     expect(g).toContain('<img src="../../logo.svg"');
-    expect(String(withTools.get("index.html"))).toContain("2 Werkzeuge");
+    expect(String(withTools.get("index.html"))).toContain("3 Werkzeuge");
     expect(withTools.get("logo.svg")).toContain("<svg");
     // An icon from site/icons, else the first letter.
     const k = catalogue();

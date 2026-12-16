@@ -177,6 +177,8 @@ export const packagesEn = {
   "workbench.packages.right.address": "Service address you confirm: {name}",
   "workbench.packages.right.event": "Reacts to: {name}",
   "workbench.packages.right.actions": "Offers actions you can start",
+  "workbench.packages.right.locked":
+    "Locked for AI assistants until you allow it under Rights: {names}",
   "workbench.packages.kind.tours": "Tours",
   "workbench.packages.kind.tips": "Tips",
   "workbench.packages.kind.language": "Language",
@@ -387,6 +389,8 @@ export const packagesEn = {
   "workbench.packages.preview.may-write":
     "AI assistants can use it to change something, only after asking and only as far as the person's rights reach: {name}",
   "workbench.packages.preview.may-changes": "changes something",
+  "workbench.packages.preview.may-locked":
+    "Locked for AI assistants until you allow it under Rights: {names}",
   "workbench.packages.preview.may-address":
     "Connects to the address you enter in the setting “{name}”",
   "workbench.packages.preview.may-internet": "Connects over the internet to {address}",
@@ -610,6 +614,8 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.right.address": "Dienstadresse, die du bestätigst: {name}",
   "workbench.packages.right.event": "Reagiert auf: {name}",
   "workbench.packages.right.actions": "Bietet Aktionen, die du starten kannst",
+  "workbench.packages.right.locked":
+    "Für KI-Assistenten gesperrt, bis du es unter Berechtigungen erlaubst: {names}",
   "workbench.packages.kind.tours": "Rundgänge",
   "workbench.packages.kind.tips": "Tipps",
   "workbench.packages.kind.language": "Sprache",
@@ -822,6 +828,8 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.preview.may-write":
     "KI-Assistenten können damit etwas ändern, nur nach Rückfrage und nur so weit, wie die Berechtigungen der Person reichen: {name}",
   "workbench.packages.preview.may-changes": "ändert etwas",
+  "workbench.packages.preview.may-locked":
+    "Für KI-Assistenten gesperrt, bis du es unter Berechtigungen erlaubst: {names}",
   "workbench.packages.preview.may-address":
     "Verbindet sich mit der Adresse, die du in der Einstellung „{name}“ einträgst",
   "workbench.packages.preview.may-internet": "Verbindet sich über das Internet mit {address}",

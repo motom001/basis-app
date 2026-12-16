@@ -88,6 +88,49 @@ describe("rights per connection and group", () => {
     expect(await decide(lea, "docker.containers.restart", key)).toBe("confirm");
   });
 
+  it("keeps a tool locked for AI assistants until its own row allows it (#344)", async () => {
+    const SCAN = {
+      name: "omada.network.scan",
+      title: { en: "Scan the network", de: "Netzwerk durchsuchen" },
+      kind: "read" as const,
+      assistant: "none" as const,
+    };
+    rights.register(SCAN);
+    // People in the browser keep using it; an AI assistant inherits "none" whatever groups say.
+    expect(await decide(lea, SCAN.name, null)).toBe("allow");
+    expect(await decide(lea, SCAN.name, via("g1"))).toBe("deny");
+    await rights.setMany(fresh, [
+      { column: { kind: "connection", id: "g1" }, row: "omada", level: "write" },
+      { column: { kind: "connection-default" }, row: "omada", level: "write" },
+    ]);
+    expect(await decide(lea, SCAN.name, via("g1"))).toBe("deny");
+    expect(await decide(lea, "omada.clients.list", via("g1"))).toBe("allow");
+    // API keys are no AI assistants.
+    expect(await decide(lea, SCAN.name, { scopes: [], cap: "read", app: "key:k1" })).toBe("allow");
+    let matrix = await rights.matrix(admin, [
+      { kind: "connection", id: "g1" },
+      { kind: "connection-default" },
+      { kind: "role", id: "person" },
+    ]);
+    expect(matrix.rows.find((r) => r.name === SCAN.name)!.assistant).toBe("none");
+    expect(matrix.cells["connection:g1"]![SCAN.name]!.effective).toBe("none");
+    expect(matrix.cells["connection-default"]![SCAN.name]!.effective).toBe("none");
+    expect(matrix.cells["role:person"]![SCAN.name]!.effective).toBe("read");
+    // Lifted per AI assistant: the tool's own row in its column.
+    await rights.setMany(admin, [
+      { column: { kind: "connection", id: "g1" }, row: SCAN.name, level: "read" },
+    ]);
+    expect(await decide(lea, SCAN.name, via("g1"))).toBe("allow");
+    expect(await decide(lea, SCAN.name, via("g2"))).toBe("deny");
+    // Or for every new one: the tool's own row in the column of new AI assistants.
+    await rights.setMany(admin, [
+      { column: { kind: "connection-default" }, row: SCAN.name, level: "read" },
+    ]);
+    expect(await decide(lea, SCAN.name, via("g2"))).toBe("allow");
+    matrix = await rights.matrix(admin, [{ kind: "connection", id: "g2" }]);
+    expect(matrix.cells["connection:g2"]![SCAN.name]!.effective).toBe("read");
+  });
+
   it("walks a name up its groups", () => {
     expect(rowPath("docker.containers.list")).toEqual([
       "docker.containers.list",

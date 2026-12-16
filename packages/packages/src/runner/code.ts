@@ -207,6 +207,8 @@ export interface RightsPoint {
   nameDe?: string;
   /** A tool: does it read or change something? */
   tool?: "read" | "write";
+  /** A tool locked for AI assistants until an admin allows it (#344): its default level for them. */
+  assistant?: "none" | "read" | "confirm";
   /** New compared to the installed version: needs a new confirmation. */
   new: boolean;
 }
@@ -236,7 +238,7 @@ export function rightsPoints(
     kind: RightsPoint["kind"],
     key: string,
     text: string,
-    more: Pick<RightsPoint, "name" | "nameDe" | "tool"> = {},
+    more: Pick<RightsPoint, "name" | "nameDe" | "tool" | "assistant"> = {},
   ): RightsPoint => ({
     kind,
     key,
@@ -269,7 +271,12 @@ export function rightsPoints(
           tool: x.title,
           toolDe: x.titleDe,
         }),
-        { name: x.title, nameDe: x.titleDe, tool: x.kind },
+        {
+          name: x.title,
+          nameDe: x.titleDe,
+          tool: x.kind,
+          ...(x.assistant ? { assistant: x.assistant } : {}),
+        },
       ),
     ),
   ];

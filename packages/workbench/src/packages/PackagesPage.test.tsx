@@ -236,6 +236,10 @@ describe("package pages", () => {
       screen.getByText(/AI assistants can use it to change something.*Heat one room now/u),
     ).toBeTruthy();
     expect(screen.getByText("changes something")).toBeTruthy();
+    // A tool that reaches far stays locked for AI assistants until allowed (#344).
+    expect(
+      screen.getByText("Locked for AI assistants until you allow it under Rights: Who is at home"),
+    ).toBeTruthy();
     expect(
       screen.getByText("Connects to the address you enter in the setting “Heating controller”"),
     ).toBeTruthy();
