@@ -1,7 +1,7 @@
 /**
- * Users and system accounts in the Workbench (#174). After Ablago (motom001/dms), paths
+ * Users, AI assistants and system accounts in the Workbench (#174, #318). After Ablago (motom001/dms), paths
  * web/src/werkbank/Benutzer.tsx, Systemkonten.tsx and benutzerdetail/. The page talks to the
- * account routes of `@basis-app/server` (`/api/accounts`, `/api/service-accounts`,
+ * account routes of `@basis-app/server` (`/api/accounts`, `/api/service-accounts`, `/api/assistants`,
  * `/api/passkeys/accounts/:id`); the showcase answers the same routes with made-up data.
  */
 import type { AreaDefinition } from "../areas.js";
@@ -72,6 +72,23 @@ export interface ServiceAccountRow {
   readonly farReaching: boolean;
 }
 
+/**
+ * An AI assistant as an account (#318): an approved connection of one person, as `GET /api/assistants` of
+ * `assistantsRoutes` gives it. It never signs in; it acts for its person with at most their rights.
+ */
+export interface AssistantAccountRow {
+  readonly id: string;
+  /** The AI assistant's name, such as "Claude". */
+  readonly app: string;
+  /** Where it returns to after approval, such as `claude.ai`. */
+  readonly host: string;
+  /** The person it acts for; null when that account is gone. */
+  readonly account: { readonly id: string; readonly name: string } | null;
+  readonly scopes: readonly string[];
+  readonly createdAt: number;
+  readonly lastUsedAt: number | null;
+}
+
 export interface ServiceAccountsAnswer {
   readonly summary: {
     readonly count: number;
@@ -130,6 +147,10 @@ export interface UsersApi {
   endSession(id: string, session: string): Promise<void>;
   endSessions(id: string): Promise<void>;
   serviceAccounts(): Promise<ServiceAccountsAnswer>;
+  /** Every approved AI assistant of every person (#318); admins only. */
+  assistants(): Promise<AssistantAccountRow[]>;
+  /** Disconnects an AI assistant: its access ends at once. */
+  disconnectAssistant(id: string): Promise<void>;
 }
 
 /** The client of the server's routes; `fetcher` lets the showcase answer in the tab. */
@@ -188,8 +209,14 @@ export function usersApi(
       call("DELETE", `${one(id)}/sessions/${encodeURIComponent(session)}`),
     endSessions: (id) => call("DELETE", `${one(id)}/sessions`),
     serviceAccounts: () => call("GET", "/service-accounts"),
+    assistants: async () =>
+      (await call<{ assistants: AssistantAccountRow[] }>("GET", "/assistants")).assistants,
+    disconnectAssistant: (id) => call("DELETE", `/assistants/${encodeURIComponent(id)}`),
   };
 }
+
+/** May it change something (after confirmation), or only read? */
+export const assistantWrites = (a: AssistantAccountRow) => a.scopes.includes("mcp:write");
 
 /** May manage something in the Workbench: an admin with all or some areas. */
 export const mayManage = (u: UserRow) =>

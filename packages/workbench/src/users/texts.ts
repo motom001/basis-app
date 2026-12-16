@@ -2,7 +2,7 @@
 export const usersEn = {
   "workbench.area.users.name": "Users",
   "workbench.area.users.short": "Users",
-  "workbench.area.users.also": "Accounts|People|Sign-in|Rights|System accounts",
+  "workbench.area.users.also": "Accounts|People|Sign-in|Rights|System accounts|AI assistants",
   "workbench.users.title": "Users",
   "workbench.users.new": "+ User",
   "workbench.users.lead":
@@ -134,6 +134,18 @@ export const usersEn = {
   "workbench.users.system.last-active": "Last active: {time}",
   "workbench.users.system.pause": "Switch off",
   "workbench.users.system.resume": "Switch on",
+  "workbench.users.assistants.group": "AI assistants ({count})",
+  "workbench.users.assistants.writing_one": "1 may also change",
+  "workbench.users.assistants.writing": "{count} may also change",
+  "workbench.users.assistants.text":
+    "AI assistants such as Claude that a person has approved. Each is an account of its own: it acts for its person, with at most their rights, and never signs in itself.",
+  "workbench.users.assistants.type": "AI assistant",
+  "workbench.users.assistants.for": "for {person}",
+  "workbench.users.assistants.last-used": "last used: {time}",
+  "workbench.users.assistants.fact.type": "Type",
+  "workbench.users.assistants.fact.person": "Acts for",
+  "workbench.users.assistants.more": "Its log and guide under AI assistants",
+  "workbench.users.assistants.gone": "This AI assistant is no longer connected.",
   "workbench.protection.title": "Sign-in protection",
   "workbench.protection.lead":
     "A password alone can be guessed or stolen. Require a second step at sign-in: a code from an authenticator app or a passkey.",
@@ -162,7 +174,7 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.area.users.name": "Benutzer",
   "workbench.area.users.short": "Benutzer",
   "workbench.area.users.also":
-    "Benutzerkonten|Konten|Personen|Anmeldung|Berechtigungen|Rechte|Systemkonten|Dienstkonten",
+    "Benutzerkonten|Konten|Personen|Anmeldung|Berechtigungen|Rechte|Systemkonten|Dienstkonten|KI-Assistenten",
   "workbench.users.title": "Benutzer",
   "workbench.users.new": "+ Benutzer",
   "workbench.users.lead":
@@ -295,6 +307,18 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.users.system.last-active": "Zuletzt aktiv: {time}",
   "workbench.users.system.pause": "Ausschalten",
   "workbench.users.system.resume": "Einschalten",
+  "workbench.users.assistants.group": "KI-Assistenten ({count})",
+  "workbench.users.assistants.writing_one": "1 darf auch ändern",
+  "workbench.users.assistants.writing": "{count} dürfen auch ändern",
+  "workbench.users.assistants.text":
+    "KI-Assistenten wie Claude, die ein Mensch zugelassen hat. Jeder ist ein eigenes Konto: Er handelt für seinen Menschen, mit höchstens dessen Berechtigungen, und meldet sich nie selbst an.",
+  "workbench.users.assistants.type": "KI-Assistent",
+  "workbench.users.assistants.for": "für {person}",
+  "workbench.users.assistants.last-used": "zuletzt benutzt: {time}",
+  "workbench.users.assistants.fact.type": "Art",
+  "workbench.users.assistants.fact.person": "Handelt für",
+  "workbench.users.assistants.more": "Sein Protokoll und die Anleitung unter KI-Assistenten",
+  "workbench.users.assistants.gone": "Dieser KI-Assistent ist nicht mehr verbunden.",
   "workbench.protection.title": "Anmeldeschutz",
   "workbench.protection.lead":
     "Ein Passwort allein lässt sich erraten oder stehlen. Verlange bei der Anmeldung einen zweiten Schritt: einen Code aus einer Authenticator-App oder einen Passkey.",

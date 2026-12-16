@@ -311,10 +311,10 @@ terms:
     area: rights
     en:
       term: AI assistant
-      meaning: An AI such as Claude that works with the app on someone's behalf, once that person has let it in as a connected app.
+      meaning: An AI such as Claude that works with the app on someone's behalf, once that person has let it in as a connected app. Under Users each one is an account of its own, of the type "AI assistant", beside the people and the system accounts.
     de:
       term: KI-Assistent
-      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, sobald dieser sie zugelassen hat.
+      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, sobald dieser sie zugelassen hat. Unter Benutzer ist jeder ein eigenes Konto der Art „KI-Assistent“, neben den Menschen und den Systemkonten.
       avoid: [Assistent (allein: der Hilfe-Knopf), Bot, Agent (in der Oberfläche)]
       others: [KI, Agent, Claude, ChatGPT]
     plain: everyday
