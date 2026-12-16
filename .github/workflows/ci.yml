@@ -5,14 +5,15 @@ name: CI
 # A new push cancels the run of the previous one; docs-only changes skip the checks.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled]
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pull-requests: read
+  issues: read
+  pull-requests: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -22,3 +23,5 @@ jobs:
   ci:
     name: CI
     uses: ./.github/workflows/node-ci.yml
+    with:
+      checks-on-draft: false

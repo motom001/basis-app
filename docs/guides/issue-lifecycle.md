@@ -2,43 +2,41 @@
 
 **English** · [Deutsch](issue-lifecycle.de.md)
 
-Every issue in every repository of the family goes through the same steps. The step is GitHub's own **issue status**, shown next to the title of the issue and as columns of the repository board, so anybody sees at a glance what is waiting, what is being built and what only needs a look.
+Every issue in every repository of the family carries GitHub's own **issue status**, the field at the top of the issue (not labels). Anybody sees at a glance what is still being worked out, what is approved, what is being built and what only needs a look.
 
-| Status      | Who sets it                                           | Means                                                                    |
-| ----------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
-| Draft       | whoever writes the issue                              | An idea that still needs clarifying.                                     |
-| Backlog     | whoever finishes the clarifying                       | Clear what to build, but not yet approved.                               |
-| Todo        | the maintainer, or Claude when it is sure (below)     | Approved: can be built now, without open questions.                      |
-| In progress | whoever opens the draft pull request with `Closes #…` | Being built.                                                             |
-| In review   | whoever marks the pull request ready for review       | The pull request is the review of the whole issue.                       |
-| Done        | GitHub, when the linked pull request is merged        | Built, merged and released through the channels (AGENTS.md, "Releases"). |
+| Status      | Means                                                       | Who sets it                                                                                                      |
+| ----------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Draft       | New, still being worked out (refinement). No pull requests. | Every new issue starts here.                                                                                     |
+| Backlog     | Approved and ready to build.                                | Collaborators only. When Thomas says "approved", "build it" or "to the backlog" in a thread, the thread sets it. |
+| Todo        | A thread has taken the issue over and plans it.             | The thread, when it takes it over.                                                                               |
+| In progress | Being built.                                                | The thread, when it opens the pull request as a draft with `Closes #n`.                                          |
+| In review   | Done, waits for CI or a review.                             | The thread, when it marks the pull request "Ready for review".                                                   |
+| Done        | Merged.                                                     | GitHub, on merge.                                                                                                |
+| Not planned | Dropped.                                                    | The maintainer, when closing.                                                                                    |
 
-Closing without doing it uses **Not planned** or **Duplicate**. GitHub does not reliably move the status by itself when a pull request is linked, so whoever does the step sets it, also Claude's sessions.
+GitHub does not reliably move the status by itself for pull requests made through the API, so the thread always sets it.
 
 ## Rules
 
-- **Todo is an approval.** An issue goes to Todo when the maintainer moves it there, or when Claude is certain that it can build it without questions: the need is clear, the persona and the way to test it are known, nothing waits on another decision. When in doubt, it stays in the backlog.
-- **Starting work** sets In progress before the first commit, so two sessions never build the same thing.
-- **A pull request names its issues,** by its branch name (`12-short-topic`, `33-34-two-issues`) and with `Closes #12` in its description, one keyword per issue. The keyword links the pull request, so GitHub closes the issue on merge (Done).
+- **A pull request names its issues** with `Closes #n` in its description, one keyword per issue, and its branch starts with their numbers (`12-short-topic`, `33-34-two-issues`). Every pull request is opened **as a draft** first.
 - **One pull request per issue is the rule;** small issues on the same topic may share one (AGENTS.md, "Commits and pull requests").
-- An issue that is only partly done by a merged pull request stays open and In progress, and the pull request says what is left.
+- An issue that a merged pull request does only in part stays open and In progress, and the pull request says what is left.
+- Two labels say why an approved issue still waits: `status:needs-decision` (a question for the maintainer, written in a comment) and `status:deferred` (put back on purpose).
 
-## Why a backlog issue waits
+## CI
 
-Two labels say why an issue stays in the backlog: `status:needs-decision` (waits for a decision by the maintainer, the question is in a comment) and `status:deferred` (put back on purpose, looked at again later). Neither goes to Todo until the maintainer lifts it.
+The reusable `node-ci.yml` starts with a light job **Issues**: it reads the issues linked with `Closes #n`. If one is still in Draft, it puts the pull request back to draft, says why in a comment and fails. All other jobs wait for it. With `checks-on-draft: false` (basis-app and CustosHome) the heavy jobs do not run on draft pull requests at all; they start with "Ready for review", so no run is wasted. The caller grants `issues: read` and `pull-requests: write` for this (template in the header of `node-ci.yml`).
+
+## From scripts and agents
+
+```sh
+gh api -X PATCH repos/<owner>/<repo>/issues/<n> -f status="Backlog"   # set
+gh api repos/<owner>/<repo>/issues/<n> --jq .status                    # read
+gh api repos/<owner>/<repo>/planning-statuses                          # allowed values
+```
+
+Setting Done or Not planned closes the issue; an open status on a closed issue reopens it, so read the issue first.
 
 ## Issue type
 
-Besides the labels every issue carries a GitHub **issue type**, set in the side bar:
-
-| Type      | For                                                    | Labels it goes with                        |
-| --------- | ------------------------------------------------------ | ------------------------------------------ |
-| `Feature` | a new capability for a persona                         | `type:feature`                             |
-| `Bug`     | something does not work as described, a security hole  | `type:bug`, `type:security` with severity  |
-| `Task`    | docs, build, CI, dependencies, hardening, housekeeping | `type:docs`, `type:chore`, `type:security` |
-
-The `type:*` labels stay for the finer split; the issue type is what GitHub filters and boards use.
-
-## From scripts
-
-The REST API reads and sets the status as `status` of an issue, by its name: `gh api -X PATCH repos/<owner>/<repo>/issues/12 -f status="In progress"`; read it with `--jq .status`. The names come from `gh api repos/<owner>/<repo>/planning-statuses`. Done or Not planned closes the issue; an open status on a closed issue reopens it, so read the issue first.
+Besides the labels every issue carries a GitHub **issue type**: `Feature` (a new capability for a persona, label `type:feature`), `Bug` (something does not work as described, a security hole with severity; `type:bug`, `type:security`) or `Task` (docs, build, CI, dependencies, hardening; `type:docs`, `type:chore`, `type:security`). The `type:*` labels stay for the finer split.

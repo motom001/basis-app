@@ -26,7 +26,7 @@ Diese Regeln gelten in jedem Repository der Familie. Jede App verweist aus ihrer
   - „Als <Persona> habe ich <Bedarf oder Problem>, damit ich <…>, und dabei ist mir <…> wichtig.“
   - „Als <Persona> wünsche ich mir <…>, damit ich <…>.“
 - **Immer taggen:** Persona, Art, Umfang (bei Fehlern auch Schwere), Meilenstein und den GitHub-Issue-Typ (`Feature`, `Bug`, `Task`). Die Familie teilt einen Label-Satz (`.github/labels.yml` der basis-app); die eigene Datei jeder App ergänzt ihre Personas und Pakete. `type`, `size`, `severity` und `status` behalten je ein Label, und ein wöchentliches Sammel-Issue listet, was fehlt (`docs/guides/ci.de.md`, „Labels“).
-- **Lebenslauf:** der Issue-Status von GitHub, keine Labels: Draft → Backlog → Todo (freigegeben) → In progress (Entwurfs-Pull-Request mit `Closes #12`) → In review (Pull Request bereit) → Done (Zusammenführen). Wer einen Schritt macht, setzt den Status, auch die Sitzungen von Claude; GitHub schließt nur beim Zusammenführen ([Lebenslauf eines Issues](docs/guides/issue-lifecycle.de.md)).
+- **Lebenslauf:** der Issue-Status von GitHub, keine Labels: Draft (neu, Refinement, keine Pull Requests) → Backlog (freigegeben; Collaborators, oder ein Thread, wenn Thomas dort „freigegeben“ sagt) → Todo (ein Thread hat es übernommen) → In progress (Entwurfs-Pull-Request mit `Closes #n`) → In review (bereit zur Prüfung) → Done (Merge) oder Not planned. Den Status setzt immer der Thread selbst ([Lebenslauf eines Issues](docs/guides/issue-lifecycle.de.md), [CONTRIBUTING.de.md](CONTRIBUTING.de.md)).
 
 ## Personas
 
@@ -55,7 +55,7 @@ Kein zusätzliches Geld. Die Repositories bleiben öffentlich, damit die GitHub-
 Alle Repositories der Familie teilen sich dieselben Runner. Ein Push, der viele Jobs startet, lässt alle warten, deshalb folgt die CI einem Job-Budget:
 
 - **Ein Gate.** Jedes Repository verlangt nur die Prüfungen, die sich immer melden: `CI / Gate` und `Title / Conventional Commits`. Ein übersprungener Job zählt als bestanden, so warten reine Doku-PRs nie ewig. Das Ruleset liegt als Code in `.github/rulesets/`.
-- **Entwürfe bekommen nur die schnellen Prüfungen.** Langsame Jobs (Browser-Engines, Benchmarks, Journeys, Vorschau-Images) laufen erst, wenn ein Pull Request „ready“ ist, das Label `preview` trägt, oder auf main.
+- **Entwürfe bekommen nur die schnellen Prüfungen.** Langsame Jobs (Browser-Engines, Benchmarks, Journeys, Vorschau-Images) laufen erst, wenn ein Pull Request „ready“ ist, das Label `preview` trägt, oder auf main. Wo ein Repository `checks-on-draft: false` setzt (Basis-App, CustosHome), laufen bei Entwürfen nur die Issue-Prüfung, alle anderen Jobs warten auf „Ready for review“; ein Pull Request, dessen Issue noch auf Draft steht, geht zurück in den Entwurf ([Lebenslauf eines Issues](docs/guides/issue-lifecycle.de.md), „CI“).
 - **Ein neuer Push bricht den alten Lauf ab.** Jeder Workflow hat `concurrency`, gruppiert nach PR-Nummer (`${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}`), mit `cancel-in-progress: true`, auch bei Label-Ereignissen. Nur das Veröffentlichen bricht nie ab.
 - **Gemeinsame Workflows, keine Kopien.** Die Apps rufen die wiederverwendbaren Workflows der basis-app auf (`node-ci.yml`, `pr-title.yml`, `registry.yml`), statt sie zu kopieren; ein CI-Fix wird einmal in der basis-app gemacht (`docs/guides/ci.de.md`).
 - **PR-Titel folgen Conventional Commits**, auch bei Dependabot (Präfix `chore` oder `ci`, gruppiert, 7 Tage Wartezeit, höchstens 3 offene Pull Requests).

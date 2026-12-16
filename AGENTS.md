@@ -26,7 +26,7 @@ These rules hold in every repository of the family. Each app links here from its
   - "As <persona> I have <need or problem>, so that I <…>, and what matters to me is <…>."
   - "As <persona> I wish for <…>, so that I <…>."
 - **Always tag:** persona, type, size (and severity for bugs), milestone, and the GitHub issue type (`Feature`, `Bug`, `Task`). The family shares one label set (basis-app's `.github/labels.yml`); each app's own file adds its personas and packages. `type`, `size`, `severity` and `status` keep one label each, and a weekly summary issue lists what is missing (`docs/guides/ci.md`, "Labels").
-- **Lifecycle:** GitHub's issue status, not labels: Draft → Backlog → Todo (approved) → In progress (draft pull request with `Closes #12`) → In review (pull request ready) → Done (merge). Whoever does a step sets the status, Claude's sessions too; GitHub only closes the issue on merge ([issue lifecycle](docs/guides/issue-lifecycle.md)).
+- **Lifecycle:** GitHub's issue status, not labels: Draft (new, refinement, no pull requests) → Backlog (approved; collaborators, or a thread when Thomas says "approved" there) → Todo (a thread took it over) → In progress (draft pull request with `Closes #n`) → In review (ready for review) → Done (merge) or Not planned. The thread always sets the status itself ([issue lifecycle](docs/guides/issue-lifecycle.md), [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Personas
 
@@ -55,7 +55,7 @@ No extra money. Repositories stay public so GitHub Actions minutes are free; kee
 All repositories of the family share the same runners. One push that starts many jobs makes everyone wait, so CI follows a job budget:
 
 - **One gate.** Every repository requires only the checks that always report: `CI / Gate` and `Title / Conventional Commits`. A skipped job counts as passed, so docs-only pull requests never wait forever. The ruleset lives as code in `.github/rulesets/`.
-- **Drafts get the fast checks only.** Slow jobs (browser engines, benchmarks, journeys, preview images) run when a pull request is ready, carries the label `preview`, or on main.
+- **Drafts get the fast checks only.** Slow jobs (browser engines, benchmarks, journeys, preview images) run when a pull request is ready, carries the label `preview`, or on main. Where a repository sets `checks-on-draft: false` (basis-app, CustosHome), drafts run only the issue check and every other job waits for "Ready for review"; a pull request whose issue is still in Draft goes back to draft ([issue lifecycle](docs/guides/issue-lifecycle.md), "CI").
 - **A new push cancels the old run.** Every workflow has `concurrency` grouped by pull request number (`${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}`) with `cancel-in-progress: true`, label events included. Only publishing never cancels.
 - **Shared workflows, no copies.** The apps call the reusable workflows of basis-app (`node-ci.yml`, `pr-title.yml`, `registry.yml`) instead of copying them; a CI fix is made once in basis-app (`docs/guides/ci.md`).
 - **Pull request titles follow Conventional Commits**, Dependabot too (prefix `chore` or `ci`, grouped, 7 days cooldown, at most 3 open pull requests).

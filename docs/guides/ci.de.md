@@ -25,12 +25,13 @@ wird ein CI-Fix einmal in der basis-app gemacht und erreicht jede App. Die Regel
 name: CI
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled]
   push:
     branches: [main]
 permissions:
   contents: read
-  pull-requests: read
+  issues: read # job Issues reads the linked issues
+  pull-requests: write # job Issues puts a pull request back to draft
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -41,6 +42,7 @@ jobs:
     with:
       command: npm run check # schnelle Prüfungen, bei jedem Push mit Code-Änderung
       slow-command: npm run e2e # optional: nur wenn „ready“, mit Label „preview“ oder auf main
+      checks-on-draft: false # schwere Jobs warten auf „Ready for review“ (Lebenslauf eines Issues)
 ```
 
 Eingaben: `node-version` (Standard `22`), `command` (Standard `npm run check`), `slow-command` (Standard
