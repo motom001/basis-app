@@ -27,8 +27,8 @@ import { browserFetch } from "../web/fetch.js";
 
 /**
  * Workbench → Rights (#198): the rights matrix of `@basis-app/server` (#197). Columns are the default for new
- * apps, every connected app, the roles and, on request, the people; rows are the systems with their groups and
- * tools as a tree. Each cell is a choice of level or "inherited"; a row or column header sets the whole row or
+ * AI assistants, every AI assistant, every API key (#321), roles where an app still shows them and, on request,
+ * the people; rows are the systems with their groups and tools as a tree. Each cell is a choice of level or "inherited"; a row or column header sets the whole row or
  * column. Changes are kept until the save bar saves them in one step.
  */
 export interface RightsPageProps {
@@ -243,12 +243,17 @@ export function RightsPage({
                       </span>
                     )}
                     {c.host && <span className="ba-rights__col-note">{c.host}</span>}
-                    {c.kind === "connection" && c.account && (
+                    {c.kind === "key" && c.keyLevel && (
+                      <span className="ba-rights__col-note">
+                        {t(`workbench.rights.column.key.${c.keyLevel}`, { tool: c.tool ?? "" })}
+                      </span>
+                    )}
+                    {(c.kind === "connection" || c.kind === "key") && c.account && (
                       <span className="ba-rights__col-note">
                         {t("workbench.rights.column.of", { name: c.account.name })}
                       </span>
                     )}
-                    {c.kind === "connection" && (
+                    {(c.kind === "connection" || c.kind === "key") && (
                       <span className="ba-rights__col-note">
                         {c.lastUsedAt
                           ? t("workbench.rights.column.used", { when: when(c.lastUsedAt) })
@@ -392,11 +397,13 @@ export function RightsPage({
 }
 
 /**
- * The levels a column offers. AI assistants lack "None" where read rules hide tools from them
+ * The levels a column offers. AI assistants and API keys lack "None" where read rules hide tools from them
  * (`connectionLevels`, ADR 0003 section 6): there the Read rules page decides what they see.
  */
 function levelsOf(answer: RightsAnswer, column: { readonly kind: string }): readonly Level[] {
-  return column.kind === "connection" || column.kind === "connection-default"
+  return column.kind === "connection" ||
+    column.kind === "connection-default" ||
+    column.kind === "key"
     ? (answer.connectionLevels ?? LEVELS)
     : LEVELS;
 }

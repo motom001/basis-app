@@ -12,7 +12,7 @@ const answer = (body: unknown, status = 200) =>
 
 describe("rights matrix", () => {
   it("inherits like the server: group, new-apps column, default", () => {
-    const [def, claude, other, person] = DEMO_RIGHTS.columns;
+    const [def, claude, other, dashboard, script] = DEMO_RIGHTS.columns;
     const row = (name: string) => DEMO_RIGHTS.rows.find((r) => r.name === name)!;
     expect(effectiveLevel(DEMO_RIGHTS, {}, claude!, row("docker.containers.restart"))).toBe(
       "confirm",
@@ -22,7 +22,21 @@ describe("rights matrix", () => {
     const changes = { "connection-default": { omada: "read" as const } };
     expect(effectiveLevel(DEMO_RIGHTS, changes, other!, row("omada.clients.list"))).toBe("read");
     expect(effectiveLevel(DEMO_RIGHTS, {}, def!, row("docker"))).toBe("read");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, person!, row("docker"))).toBeNull();
+    // API keys (#321): their own cells, else what the key allows.
+    expect(effectiveLevel(DEMO_RIGHTS, {}, dashboard!, row("omada.clients.list"))).toBe("none");
+    expect(effectiveLevel(DEMO_RIGHTS, {}, dashboard!, row("docker.images.list"))).toBe("read");
+    expect(effectiveLevel(DEMO_RIGHTS, {}, script!, row("docker.containers.restart"))).toBe("read");
+    expect(effectiveLevel(DEMO_RIGHTS, {}, script!, row("home-assistant.lights.turn_on"))).toBe(
+      "write",
+    );
+    const tool = { ...dashboard!, cap: "read" as const, tools: ["docker.containers.list"] };
+    expect(effectiveLevel(DEMO_RIGHTS, {}, tool, row("docker.containers"))).toBe("read");
+    expect(effectiveLevel(DEMO_RIGHTS, {}, tool, row("docker.images"))).toBe("none");
+    for (const c of DEMO_RIGHTS.columns)
+      for (const r of DEMO_RIGHTS.rows)
+        expect(effectiveLevel(DEMO_RIGHTS, {}, c, r)).toBe(
+          DEMO_RIGHTS.cells[c.key]![r.name]!.effective,
+        );
     expect(changeList(DEMO_RIGHTS, { "connection:demo-other": { docker: "none" } })).toEqual([]);
   });
 
@@ -48,6 +62,11 @@ describe("rights matrix", () => {
     );
     expect(await screen.findByRole("columnheader", { name: /Claude/ })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: /New apps/ })).toBeTruthy();
+    // One column per API key, none per role (#321).
+    expect(
+      screen.getByRole("columnheader", { name: /Wall dashboard.*API key · reads only/u }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: /Role/u })).toBeNull();
     expect(screen.queryByText("List containers")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open Docker" }));
     fireEvent.click(screen.getByRole("button", { name: "Open Containers" }));
@@ -70,7 +89,17 @@ describe("rights matrix", () => {
       row: "docker.containers.restart",
       level: "none",
     });
-    expect(sent.changes).toContainEqual({ column: "role:admin", row: "docker", level: "read" });
+    expect(sent.changes).toContainEqual({
+      column: "key:demo-dashboard",
+      row: "docker",
+      level: "read",
+    });
+    // "key:demo-script" already has docker = read: no change sent for it either.
+    expect(sent.changes).not.toContainEqual({
+      column: "key:demo-script",
+      row: "docker",
+      level: "read",
+    });
     // "connection-default" already has docker = read: no change sent for it.
     expect(sent.changes).not.toContainEqual({
       column: "connection-default",

@@ -26,7 +26,7 @@ import type { Account, Store } from "../store/types.js";
  * Groups (#197): a tool name is a path (`docker.containers.list`); a level set on `docker.containers` or `docker`
  * holds for every tool below it unless a deeper row has its own. Levels can also be set per connection (an OAuth
  * grant): own row, else the connection default (a column of its own), else `connectionDefault`. A connection
- * never gets more than its person.
+ * never gets more than its person. Per API key likewise (#321): its own row, else no further cap than its level.
  *
  * Read rules (ADR 0003): each system (the first part of a tool name, `docker`) may have a rule set that says
  * which connected app may read its tools at all: a standard, then rules from top to bottom (`@basis-app/rules`).
@@ -92,6 +92,9 @@ const ROLE_KEY = (role: string) => `rights.role.${role}`;
 const PERSON_KEY = (id: string) => `rights.person.${id}`;
 const CONNECTION_KEY = (id: string) => `rights.connection.${id}`;
 const CONNECTION_DEFAULT_KEY = "rights.connection-default";
+const KEY_KEY = (id: string) => `rights.key.${id}`;
+/** How an API key is named as an app (`Through.app`, read rules): `key:<id>`. */
+export const KEY_APP_PREFIX = "key:";
 /**
  * A tool or group name: dot-separated parts of a-z, 0-9, `_` and `-`. A part after the first may start with `@`:
  * the instance of a package (ADR 0004), as in `wallbox.@garage.status`.
@@ -126,12 +129,16 @@ export const READ_TESTS: Tests<ReadContext> = {
 /** The system a tool or group belongs to: `docker` for `docker.containers.list`. */
 export const systemOf = (name: string): string => name.split(".")[0]!;
 
-/** A column of the rights matrix: a role, a person, a connection, or the default of new connections. */
+/**
+ * A column of the rights matrix: a role, a person, a connection, the default of new connections, or an API key
+ * (#321). A key column may carry what the key itself allows (`cap`, `tools`), so the matrix shows it as inherited.
+ */
 export type RightsColumn =
   | { kind: "role"; id: string }
   | { kind: "person"; id: string }
   | { kind: "connection"; id: string }
-  | { kind: "connection-default" };
+  | { kind: "connection-default" }
+  | { kind: "key"; id: string; cap?: Level; tools?: readonly string[] };
 
 /** One row of the rights matrix: a group or a tool. */
 export interface MatrixRow {
@@ -156,7 +163,7 @@ export interface RightsMatrix {
   cells: Record<string, Record<string, MatrixCell>>;
 }
 
-/** `role:person`, `person:<id>`, `connection:<id>`, `connection-default`. */
+/** `role:person`, `person:<id>`, `connection:<id>`, `connection-default`, `key:<id>`. */
 export function columnKey(column: RightsColumn): string {
   return column.kind === "connection-default" ? column.kind : `${column.kind}:${column.id}`;
 }
@@ -165,7 +172,7 @@ export function columnKey(column: RightsColumn): string {
 export function columnOf(key: unknown): RightsColumn | null {
   if (key === "connection-default") return { kind: "connection-default" };
   if (typeof key !== "string") return null;
-  const m = /^(role|person|connection):([A-Za-z0-9_.-]{1,100})$/u.exec(key);
+  const m = /^(role|person|connection|key):([A-Za-z0-9_.-]{1,100})$/u.exec(key);
   return m ? ({ kind: m[1], id: m[2] } as RightsColumn) : null;
 }
 
@@ -280,6 +287,11 @@ export class Rights {
       level = lower(level, input.through.cap ?? this.scopeCap(input.through.scopes));
     if (input.through?.connection)
       level = lower(level, await this.connectionLevel(input.through.connection, tool.name));
+    else if (input.through?.app?.startsWith(KEY_APP_PREFIX))
+      level = lower(
+        level,
+        await this.keyLevel(input.through.app.slice(KEY_APP_PREFIX.length), tool.name),
+      );
     if (input.through?.tools && !input.through.tools.includes(tool.name)) return "deny";
     const app = input.through?.connection ?? input.through?.app;
     if (app && !(await this.mayRead(app, tool.name))) return "deny";
@@ -473,6 +485,11 @@ export class Rights {
     );
   }
 
+  /** The level of an API key for a row: its own, else `write` (no cap beyond the key's level and person). */
+  async keyLevel(key: string, name: string): Promise<Level> {
+    return lookUp(await this.table(KEY_KEY(key)), name) ?? "write";
+  }
+
   /** The stored levels of a column (row → level), for the matrix. Admins only. */
   async column(actor: Actor, column: RightsColumn): Promise<Record<string, Level>> {
     if (!isAdmin(actor)) throw new Forbidden();
@@ -489,6 +506,8 @@ export class Rights {
         return CONNECTION_KEY(column.id);
       case "connection-default":
         return CONNECTION_DEFAULT_KEY;
+      case "key":
+        return KEY_KEY(column.id);
     }
   }
 
@@ -508,7 +527,10 @@ export class Rights {
         if (actor.account?.id === c.column.id) throw new Refused("self");
         if (!(await this.store.accounts.get(c.column.id))) throw new Refused("not-found");
       }
-      const app = c.column.kind === "connection" || c.column.kind === "connection-default";
+      const app =
+        c.column.kind === "connection" ||
+        c.column.kind === "connection-default" ||
+        c.column.kind === "key";
       if (app && this.hideByRules && c.level === "none")
         throw new Refused("invalid", "Read rules hide tools from connected apps");
       if (app && (c.level === "write" || c.level === "confirm")) requireFresh(actor);
@@ -563,7 +585,15 @@ export class Rights {
       if (column.kind === "connection")
         fallback = (row) => lookUp(defaults, row.name) ?? this.connectionDefault;
       else if (column.kind === "connection-default") fallback = () => this.connectionDefault;
-      else {
+      else if (column.kind === "key") {
+        const { cap = "write", tools } = column;
+        fallback = (row) =>
+          tools && row.kind === "tool" && !tools.includes(row.name)
+            ? "none"
+            : tools && row.kind === "group" && !tools.some((t) => inPath(row.name, t))
+              ? "none"
+              : cap;
+      } else {
         let roleTable: Record<string, Level> = {};
         if (column.kind === "person") {
           const account = await this.store.accounts.get(column.id);
@@ -586,6 +616,11 @@ export class Rights {
   /** Forgets the levels of an ended connection. */
   async endConnection(connection: string): Promise<void> {
     await this.store.settings.set(CONNECTION_KEY(connection), {});
+  }
+
+  /** Forgets the levels of a revoked API key (#321). */
+  async endKey(key: string): Promise<void> {
+    await this.store.settings.set(KEY_KEY(key), {});
   }
 
   /** Sets the level of a role for a tool; null removes it (the tool's default applies). Admins only. */
