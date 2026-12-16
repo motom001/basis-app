@@ -23,7 +23,6 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -165,16 +164,20 @@ export function readConfig(dir: string): RegistryConfig {
  * shared packages, such as `@basis-app/ui/anchors.yaml`). A file name starting with `@` is looked up as a file of
  * an installed npm package.
  */
+/** A file of an installed npm package (`@scope/name/file`), looked up in node_modules from `dir` upwards. */
+function inNodeModules(dir: string, name: string): string {
+  for (let at = resolve(dir); ; at = dirname(at)) {
+    const file = join(at, "node_modules", name);
+    if (existsSync(file)) return file;
+    if (dirname(at) === at) throw new Error(`${name}: not found in node_modules`);
+  }
+}
+
 function anchorsOf(dir: string, v: unknown): Anchor[] {
   const file = (name: string) =>
     readAnchors(
       parseYaml(
-        readFileSync(
-          name.startsWith("@")
-            ? createRequire(resolve(dir, "registry.yaml")).resolve(name)
-            : resolve(dir, name),
-          "utf8",
-        ),
+        readFileSync(name.startsWith("@") ? inNodeModules(dir, name) : resolve(dir, name), "utf8"),
       ),
     );
   if (typeof v === "string") return file(v);
