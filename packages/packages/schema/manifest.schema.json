@@ -85,6 +85,13 @@
       "uniqueItems": true,
       "items": { "type": "string" }
     },
+    "goes_with": {
+      "type": "array",
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": { "type": "string" },
+      "description": "Packages this one goes well with; the overview suggests them to each other."
+    },
     "contents": {
       "type": "object",
       "additionalProperties": { "type": "string", "pattern": "^[^/].*\\.(ya?ml|json)$" }

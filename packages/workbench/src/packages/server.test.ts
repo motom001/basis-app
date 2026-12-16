@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Catalogues } from "@basis-app/packages";
 import { createPackagesServer, type PackagesServerOptions } from "./server.js";
 import {
   DEMO_CATALOGUES,
@@ -514,5 +515,45 @@ describe("packages server", () => {
     expect((await server.handle(post("/item/weather/action", { action: "x" })))?.status).toBe(404);
     expect((await server.handle(at("/item/weather/usage")))?.status).toBe(404);
     expect(await server.counter()).toBe(0);
+  });
+
+  it("suggests packages of the fetched official catalogue for the overview, never fetching one (#311)", async () => {
+    const request = new Request("http://demo.invalid/", { headers: { "accept-language": "de" } });
+    const none = setup();
+    expect(await none.server.overview.suggestions?.(request)).toEqual([]);
+    const catalogue = DEMO_CATALOGUES[0]!.catalogue!;
+    const seen: (readonly string[])[] = [];
+    const { server, calls } = setup({
+      catalogues: {
+        ...none.options.catalogues,
+        // What `Catalogues.suggest` of @basis-app/packages gives for the demo house.
+        suggest: ((o: { installed: readonly string[] }) => {
+          seen.push(o.installed);
+          const heating = catalogue.packages.find((p) => p.id === "heating")!;
+          return [{ package: heating, because: { kind: "goes-with", with: ["weather"] } }];
+        }) as Catalogues["suggest"],
+      },
+      hints: async () => [{ package: "nothing_known" }, { package: "weather" }],
+    });
+    const got = (await server.overview.suggestions?.(request)) ?? [];
+    expect(got).toEqual([
+      {
+        key: "suggest:heating",
+        area: "packages",
+        entry: "heating",
+        name: "Heating schedule",
+        description: "Warm rooms when you are home, cooler when you are not.",
+        de: {
+          name: "Heizplan",
+          description: "Warme Räume, wenn du zu Hause bist, kühlere, wenn nicht.",
+        },
+        because: {
+          key: "workbench.overview.suggestion.goes-with",
+          values: { names: "Wettervorhersage" },
+        },
+      },
+    ]);
+    expect(seen[0]).toContain("weather");
+    expect(calls.some((c) => c.startsWith("fetchAll"))).toBe(false);
   });
 });

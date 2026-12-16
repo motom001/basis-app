@@ -123,6 +123,45 @@ describe("Overview", () => {
     expect(screen.getByText("Test restore")).toBeTruthy();
   });
 
+  it("shows packages that may fit below the notices, and puts one away on 'Not now' (#311)", async () => {
+    const api = fakeApi({
+      suggestions: [
+        {
+          key: "suggest:heating",
+          area: "packages",
+          entry: "heating",
+          href: "/workbench/packages/heating",
+          name: "Heating schedule",
+          description: "Warm rooms when you are home.",
+          de: { name: "Heizplan", description: "Warme Räume, wenn du zu Hause bist." },
+          because: {
+            key: "workbench.overview.suggestion.goes-with",
+            values: { names: "Weather forecast" },
+          },
+        },
+      ],
+    });
+    render(<Page api={api} />);
+    const section = (await screen.findByRole("heading", { name: "Suggestions" })).closest(
+      "section",
+    ) as HTMLElement;
+    expect(within(section).getByText("Heating schedule")).toBeTruthy();
+    expect(within(section).getByText("Goes well with Weather forecast.")).toBeTruthy();
+    expect(within(section).getByRole("link", { name: "Have a look" }).getAttribute("href")).toBe(
+      "/workbench/packages/heating",
+    );
+    fireEvent.click(within(section).getByRole("button", { name: "Not now" }));
+    await waitFor(() => {
+      expect(api.done).toHaveBeenCalledWith("suggest:heating");
+    });
+  });
+
+  it("shows no suggestions where the server has none", async () => {
+    render(<Page api={fakeApi()} />);
+    await screen.findByText("1.2.0");
+    expect(screen.queryByRole("heading", { name: "Suggestions" })).toBeNull();
+  });
+
   it("accepts with a reason, folds it below, and can undo", async () => {
     const api = fakeApi();
     render(<Page api={api} />);

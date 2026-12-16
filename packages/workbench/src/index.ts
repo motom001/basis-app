@@ -63,6 +63,8 @@ export {
   type Text,
   type OverviewNotice,
   type OverviewCard,
+  type OverviewSuggestion,
+  type ShownSuggestion,
   type Acceptance,
   type Accepted,
   type Arranged,

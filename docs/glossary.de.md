@@ -8,7 +8,7 @@ Diese Seite entsteht aus [`glossary.yml`](glossary.yml) mit `node scripts/glossa
 
 **Verständlich** sagt, wie gut Sam und Lea ([Personas](personas.de.md)) das Wort ohne Hilfe verstehen: _Alltag_ sofort, _erklären_ mit einer Zeile in der Oberfläche, _Fachwort_ nur mit Erklärung oder nur für Entwickler.
 
-Stand: 2026-12-14
+Stand: 2026-12-16
 
 ## Grundbegriffe
 
@@ -44,8 +44,10 @@ Stand: 2026-12-14
 | <a id="wort-package"></a>**Paket** (Package) | Was man aus dem Katalog installiert, damit die App etwas Neues kann, etwa Docker, Philips Hue oder eine Wallbox. Es weiß, wie man eine Art von Gerät oder Dienst findet und anspricht; die Verbindungen sagen, welche. Einmal installiert, egal wie viele Geräte es gibt. Auch bekannt als: Integration, Plugin, Add-on, Erweiterung. → [Verbindung](#wort-connection), [Paketkatalog](#wort-catalogue), [Werkzeug](#wort-tool) | erklären | Sam, Assistent, Dana, Mo | System, Integration, Plugin, Add-on, Erweiterung | `InstalledPackage`, `@basis-app/packages` |
 | <a id="wort-package-runner"></a>**Paket-Läufer** (Package runner) | Der Teil der App, der den Code von Paketen ausführt, abgeschottet, mit Grenzen für Speicher und Zeit und nur mit den bei der Installation bestätigten Berechtigungen. → [Paket](#wort-package), [Systemkonto](#wort-service-account) | Fachwort | Dana, Mo | Plugin-Host |  |
 | <a id="wort-catalogue"></a>**Paketkatalog** (Catalogue) | Die Liste der Pakete, die die App installieren kann, gelesen aus einer Registry über HTTPS. Der offizielle steht vorn; ein Admin kann weitere Quellen hinzufügen. Auf der Seite Pakete reicht kurz „Katalog“ („Katalog abrufen“). Wie bei Ablago. Auch bekannt als: Katalog, Registry, App-Store. → [Paket](#wort-package), [Herausgeber](#wort-publisher) | Alltag | Sam, Dana, Mo | Store, Marktplatz | `catalogue`, `registry.yaml` |
+| <a id="wort-goes-with"></a>**Passt gut zu** (Goes well with) | Ein Paket nennt andere Pakete, mit denen es gut zusammenarbeitet. Wer eines davon nutzt, bekommt die anderen vorgeschlagen, und umgekehrt. → [Vorschläge](#wort-suggestion), [Paketkatalog](#wort-catalogue) | Alltag | Sam, Mo |  | `goes_with`, `goesWith` |
 | <a id="wort-connection"></a>**Verbindung** (Connection) | Ein Gerät oder Dienst, mit dem ein Paket spricht, mit eigenem Namen, eigener Adresse und eigenem Zugang, etwa die Wallbox „Garage“. Jedes installierte Paket hat mindestens eine; ein Paket, das mehrere erlaubt, zeigt „+ Verbindung“. Auch bekannt als: Instanz, Gerät, Anbindung. → [Paket](#wort-package), [Einstellungen](#wort-settings), [Geheimnis](#wort-secret), [Ausprobieren](#wort-test) | Alltag | Sam, Assistent, Dana | Instanz (in der Oberfläche), System, Konto (für ein Gerät) | `instance`, `PackageInstance`, `code.instances`, `<package>.@<instance>.<tool>` |
 | <a id="wort-trusted-certificate"></a>**Vertrautes Zertifikat** (Trusted certificate) | Ein Zertifikat, das ein Admin einmal anhand seines Fingerabdrucks bestätigt hat. Es gilt für jede Verbindung zu einer Adresse, die es nennt; ein Zertifikat für eine ganze Domain (`*.home.example`) wird also nur einmal bestätigt. Die Seite „Zertifikate“ unter Pakete listet sie. Auch bekannt als: Wildcard-Zertifikat, Platzhalter-Zertifikat, selbst signiertes Zertifikat, Zertifikatsausnahme. → [Verbindung](#wort-connection) | erklären | Sam | Gepinntes Zertifikat (in der Oberfläche), Ausnahme | `TrustedCertificate`, `trustedCertificates`, `CERTIFICATES_KEY`, `pins` |
+| <a id="wort-suggestion"></a>**Vorschläge** (Suggestions) | Pakete aus dem Paketkatalog, die noch nicht installiert sind, aber zu dem passen könnten, was hier läuft; sie stehen unter den Hinweisen der Übersicht, mit dem Grund. „Ansehen“ öffnet das Paket, „Nicht jetzt“ legt einen Vorschlag für immer weg. → [Paketkatalog](#wort-catalogue), [Passt gut zu](#wort-goes-with) | Alltag | Sam | Empfehlungen (dafür), Werbung | `OverviewSuggestion`, `suggestPackages`, `workbench.overview.suggestion` |
 
 ## Assistent und Rechte
 

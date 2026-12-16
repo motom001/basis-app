@@ -78,6 +78,11 @@ export interface CataloguePackage {
   publisher?: string;
   /** Earlier ids of this package. */
   replaces?: string[];
+  /**
+   * Packages this one goes well with (#311): the overview suggests them to whoever runs this one, and this one to
+   * whoever runs them. Ids only; they may live in another catalogue.
+   */
+  goesWith?: string[];
 }
 
 export interface Catalogue {
@@ -95,6 +100,7 @@ export interface Catalogue {
 export const REPLACES_MAX = 5;
 export const EXTENSION_GROUP_MAX = 40;
 export const RECOMMENDED_MAX = 20;
+export const GOES_WITH_MAX = 10;
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -214,6 +220,19 @@ export function readReplaces(v: unknown, id: string): string[] {
   return [...new Set(list as string[])];
 }
 
+/** Packages a package goes well with: valid ids other than its own, at most GOES_WITH_MAX; anything else counts as none. */
+export function readGoesWith(v: unknown, id: string): string[] {
+  if (v === undefined || v === null) return [];
+  const list = typeof v === "string" ? [v] : Array.isArray(v) ? v : null;
+  if (
+    !list ||
+    list.length > GOES_WITH_MAX ||
+    list.some((x) => typeof x !== "string" || !PACKAGE_ID.test(x) || x === id)
+  )
+    return [];
+  return [...new Set(list as string[])];
+}
+
 function readGermanTexts(v: unknown): Pick<CatalogueVersion, "de"> {
   if (!isObj(v)) return {};
   const readme = typeof v.readme === "string" ? v.readme : "";
@@ -285,6 +304,7 @@ export function readCatalogue(json: unknown): Catalogue {
     if (!newest) continue;
     const id = text(p.id);
     const replaces = readReplaces(pick(p, "replaces", "ersetzt"), id);
+    const goesWith = readGoesWith(p.goesWith ?? p.goes_with, id);
     const publisher = pick(p, "publisher", "herausgeber");
     const author = isObj(pick(p, "author", "autor")) ? (pick(p, "author", "autor") as Obj) : {};
     const current = text(pick(p, "current", "aktuell"));
@@ -300,6 +320,7 @@ export function readCatalogue(json: unknown): Catalogue {
       ...readDisplay(p),
       ...(isPublisher(publisher) ? { publisher } : {}),
       ...(replaces.length ? { replaces } : {}),
+      ...(goesWith.length ? { goesWith } : {}),
     });
   }
   const rec = pick(json, "recommended", "empfohlen");

@@ -7,6 +7,7 @@ import {
   type Accepted,
   type LiftCause,
   type OverviewNotice,
+  type ShownSuggestion,
   type Text,
 } from "../overview.js";
 import type { OverviewAnswer } from "../server/overview.js";
@@ -332,6 +333,9 @@ export function Overview({
               <p className="ba-notice ba-notice--good">{texts.t("workbench.overview.all-done")}</p>
             )}
           </section>
+          {answer.suggestions && answer.suggestions.length > 0 && (
+            <Suggestions list={answer.suggestions} state={state} texts={texts} />
+          )}
           {arranged.accepted.length > 0 && <AcceptedList state={state} texts={texts} />}
         </>
       )}
@@ -421,6 +425,51 @@ function NoticeRow({
         </span>
       )}
     </li>
+  );
+}
+
+/** Packages that may fit (#311): a few, calm, below the notices; "Not now" puts one away for good. */
+function Suggestions({
+  list,
+  state,
+  texts,
+}: {
+  readonly list: readonly ShownSuggestion[];
+  readonly state: OverviewState;
+  readonly texts: Texts;
+}) {
+  const german = texts.language.startsWith("de");
+  return (
+    <section className="ba-wb-suggestions" aria-labelledby="ba-wb-suggestions-title">
+      <h2 id="ba-wb-suggestions-title" className="ba-wb-notices__title">
+        {texts.t("workbench.overview.suggestions")}
+      </h2>
+      <p className="ba-wb-quiet">{texts.t("workbench.overview.suggestions-lead")}</p>
+      <ul className="ba-wb-notices__list">
+        {list.map((x) => {
+          const shown = german && x.de ? x.de : x;
+          return (
+            <li key={x.key} className="ba-wb-notice ba-wb-notice--suggestion">
+              <p className="ba-wb-notice__text">
+                <strong>{shown.name}</strong>
+                {shown.description ? ` · ${shown.description}` : ""}
+              </p>
+              <p className="ba-wb-quiet">{say(texts, x.because)}</p>
+              <span className="ba-button-row">
+                <a className="ba-button ba-button--small" href={x.href}>
+                  <span className="ba-button__label">
+                    {texts.t("workbench.overview.suggestion.look")}
+                  </span>
+                </a>
+                <Button kind="link" small onClick={() => void state.done(x.key)}>
+                  {texts.t("workbench.overview.suggestion.not-now")}
+                </Button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
