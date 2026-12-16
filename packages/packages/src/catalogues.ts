@@ -22,6 +22,7 @@ import {
   type VerifyResult,
 } from "./signature.js";
 import { packageTexts } from "./texts.js";
+import { suggestPackages, type PackageSuggestion, type SuggestOptions } from "./suggest.js";
 
 /** Store keys of this module. */
 export const SOURCES_KEY = "packages.sources";
@@ -348,6 +349,12 @@ export class Catalogues {
   officialCatalogue(): Catalogue | undefined {
     const k = this.cache.get(this.officialUrl);
     return k?.check.kind === "project" ? k.catalogue : undefined;
+  }
+
+  /** Packages that may fit (#311), from the official catalogue last fetched; none before a fetch. Fetches nothing. */
+  suggest<R = unknown>(options: SuggestOptions<R>): PackageSuggestion<R>[] {
+    const catalogue = this.officialCatalogue();
+    return catalogue ? suggestPackages(catalogue, options) : [];
   }
 
   private check(url: string, data: Uint8Array, catalogue: Catalogue): Promise<OriginCheck> {

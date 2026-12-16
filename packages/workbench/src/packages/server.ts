@@ -93,8 +93,8 @@ export interface PackagesServerOptions {
     Catalogues,
     "sources" | "addSource" | "confirmSourceKey" | "switchSource" | "removeSource" | "fetchAll"
   > &
-    /** The official catalogue last fetched; with it the overview suggests packages (#311). */
-    Partial<Pick<Catalogues, "officialCatalogue">>;
+    /** Packages of the official catalogue last fetched that may fit; with it the overview suggests them (#311). */
+    Partial<Pick<Catalogues, "suggest">>;
   /**
    * What the app knows of where it runs (#311), e.g. a system it found: packages that may fit, and why (a text of
    * the person's language). The overview names them first, before packages that go well with installed ones.
@@ -654,12 +654,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
     overview: {
       area,
       async suggestions(request) {
-        const catalogue = catalogues.officialCatalogue?.();
-        if (!catalogue) return [];
-        // Loaded only here: apps without packages never call it, and `@basis-app/packages` stays optional.
-        const { suggestPackages } = await import("@basis-app/packages");
-        // An older `@basis-app/packages` has no suggestions yet.
-        if (typeof suggestPackages !== "function") return [];
+        if (!catalogues.suggest) return [];
         const installed = await manager.installed();
         const german = (await (options.language ?? browserLanguage)(request)).startsWith("de");
         const nameOf = (id: string) => {
@@ -675,7 +670,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
                   values: { names: r.with.map(nameOf).join(", ") },
                 }
               : { key: "workbench.overview.suggestion.recommended" };
-        const found = suggestPackages(catalogue, {
+        const found = catalogues.suggest<Text>({
           installed: installed.flatMap((p) => [p.id, ...p.replaces]),
           hints: options.hints ? await options.hints(request) : [],
           max: SUGGESTIONS_OFFERED,

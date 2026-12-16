@@ -34,7 +34,7 @@ const { catalogue, check } = await catalogues.fetchCatalogue();
 
 ## Packages that may fit
 
-A package names the packages it goes well with in its manifest (`goes_with: [weather, heating]`, at most ten ids, not its own); the catalogue carries them as `goesWith`. `suggestPackages(catalogue, { installed, hints, dismissed })` picks from a catalogue the packages not installed yet that may fit, strongest reason first: a hint of the app (e.g. a system it found), a relation with an installed package (read in both directions), the catalogue's packages "for the start" while little is installed. Add-ons whose main package is missing and language packs are left out; nothing is fetched. The Workbench shows them on the overview (`createPackagesServer(…).overview`, #311).
+A package names the packages it goes well with in its manifest (`goes_with: [weather, heating]`, at most ten ids, not its own); the catalogue carries them as `goesWith`. `suggestPackages(catalogue, { installed, hints, dismissed })` picks from a catalogue the packages not installed yet that may fit, strongest reason first: a hint of the app (e.g. a system it found), a relation with an installed package (read in both directions), the catalogue's packages "for the start" while little is installed. Add-ons whose main package is missing and language packs are left out; nothing is fetched. `catalogues.suggest(options)` does the same with the official catalogue last fetched, and gives none before a fetch. The Workbench shows them on the overview (`createPackagesServer(…).overview`, #311).
 
 ## Publishers
 

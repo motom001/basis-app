@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Catalogues } from "@basis-app/packages";
 import { createPackagesServer, type PackagesServerOptions } from "./server.js";
 import {
   DEMO_CATALOGUES,
@@ -521,8 +522,17 @@ describe("packages server", () => {
     const none = setup();
     expect(await none.server.overview.suggestions?.(request)).toEqual([]);
     const catalogue = DEMO_CATALOGUES[0]!.catalogue!;
+    const seen: (readonly string[])[] = [];
     const { server, calls } = setup({
-      catalogues: { ...none.options.catalogues, officialCatalogue: () => catalogue },
+      catalogues: {
+        ...none.options.catalogues,
+        // What `Catalogues.suggest` of @basis-app/packages gives for the demo house.
+        suggest: ((o: { installed: readonly string[] }) => {
+          seen.push(o.installed);
+          const heating = catalogue.packages.find((p) => p.id === "heating")!;
+          return [{ package: heating, because: { kind: "goes-with", with: ["weather"] } }];
+        }) as Catalogues["suggest"],
+      },
       hints: async () => [{ package: "nothing_known" }, { package: "weather" }],
     });
     const got = (await server.overview.suggestions?.(request)) ?? [];
@@ -543,6 +553,7 @@ describe("packages server", () => {
         },
       },
     ]);
+    expect(seen[0]).toContain("weather");
     expect(calls.some((c) => c.startsWith("fetchAll"))).toBe(false);
   });
 });
