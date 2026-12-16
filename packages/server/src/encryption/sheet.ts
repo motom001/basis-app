@@ -91,6 +91,8 @@ export interface SheetData {
   /** The path of the emergency page, such as `/emergency`. */
   emergencyPath: string;
   code: string;
+  /** Trusted people (#350) under "Whom to ask?"; none: no such part. */
+  trusted?: readonly { name: string; email: string; note: string }[];
 }
 
 /** The paragraphs of the sheet (testable without PDF). */
@@ -133,8 +135,25 @@ export function sheetBlocks(d: SheetData): PdfBlock[] {
   blocks.push(
     { text: codeInGroups(d.code), font: "mono", size: 14, before: 6 },
     { text: t("sheetCodeHint"), size: 9, before: 4 },
-    { text: t("sheetFooter", { date: short }), size: 8, before: 30 },
   );
+  if (d.trusted?.length) {
+    // Small, so that ten people with their notes still fit on the one page.
+    blocks.push(
+      { text: t("sheetWhom"), font: "bold", size: 11, before: 8 },
+      { text: t("sheetWhomText"), size: 8, before: 1 },
+    );
+    for (const p of d.trusted)
+      blocks.push({
+        text: [`${p.name} · ${p.email}`, p.note].filter(Boolean).join(" – "),
+        size: 8,
+        before: 1,
+      });
+  }
+  blocks.push({
+    text: t("sheetFooter", { date: short }),
+    size: 8,
+    before: d.trusted?.length ? 4 : 30,
+  });
   return blocks;
 }
 

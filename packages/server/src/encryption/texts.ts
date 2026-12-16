@@ -67,6 +67,35 @@ const en = {
   sheetCodeHint:
     "Works once – afterwards you print a new emergency sheet. The key above never belongs in the browser.",
   sheetFooter: "Emergency sheet · {app} · {date}",
+  sheetWhom: "Whom to ask?",
+  sheetWhomText: "These people know that {app} exists and whom to ask:",
+  // Trusted people (#350)
+  trustedNameEmpty: "Please enter a name.",
+  trustedNameLong: "The name is too long: at most 60 characters.",
+  trustedNameLink: "A name must not contain “://”, “www.” or “@”.",
+  trustedEmail: "Please enter a valid e-mail address.",
+  trustedNoteLong: "The note is too long: at most 120 characters.",
+  trustedOwnName:
+    "Your name contains “://”, “www.” or “@” and would go into the mail like that. Change it first.",
+  trustedAppName:
+    "The name of {app} contains “://”, “www.” or “@” and would go into the mail like that.",
+  trustedMax: "At most {max} trusted people.",
+  trustedUnknown: "This trusted person is no longer there.",
+  trustedMailLimit:
+    "Today {max} mails to trusted people have gone out already. Please try again tomorrow.",
+  trustedBusy: "Someone else is changing the trusted people right now. Please try again.",
+  trustedMailHello: "Hello {name},",
+  trustedMailAddedSubject: "{by} has named you as a trusted person",
+  trustedMailAddedText:
+    "{by} has named you as a trusted person for {app}. {app} is a program that {by} uses.",
+  trustedMailNoAccess:
+    "This gives you no access, and there is nothing to do. If {by} needs help or something has happened, you are the one to ask: then talk to {by} or the family.",
+  trustedMailObject: "If you do not want to be named as a trusted person, tell {by}.",
+  trustedMailStranger:
+    "If you do not know {by}, someone has probably mistyped the address. Then you can ignore this mail.",
+  trustedMailRemovedSubject: "You are no longer a trusted person of {by}",
+  trustedMailRemovedText:
+    "{by} has removed you as a trusted person for {app}. There is nothing to do.",
   charZero: "zero",
   charCapitalO: "capital O",
   charSmallO: "small o",
@@ -163,6 +192,34 @@ const de: Record<TextKey, string> = {
   sheetCodeHint:
     "Gilt einmal – danach druckst du ein neues Notfallblatt. Der Schlüssel oben gehört nie in den Browser.",
   sheetFooter: "Notfallblatt · {app} · {date}",
+  sheetWhom: "Wen fragen?",
+  sheetWhomText: "Diese Personen wissen, dass es {app} gibt und wen man fragen kann:",
+  // Vertrauenspersonen (#350)
+  trustedNameEmpty: "Bitte gib einen Namen ein.",
+  trustedNameLong: "Der Name ist zu lang: höchstens 60 Zeichen.",
+  trustedNameLink: "Ein Name darf kein „://“, „www.“ oder „@“ enthalten.",
+  trustedEmail: "Bitte gib eine gültige E-Mail-Adresse ein.",
+  trustedNoteLong: "Die Notiz ist zu lang: höchstens 120 Zeichen.",
+  trustedOwnName:
+    "Dein Name enthält „://“, „www.“ oder „@“ und käme so in die Mail. Ändere ihn zuerst.",
+  trustedAppName: "Der Name von {app} enthält „://“, „www.“ oder „@“ und käme so in die Mail.",
+  trustedMax: "Höchstens {max} Vertrauenspersonen.",
+  trustedUnknown: "Diese Vertrauensperson gibt es nicht mehr.",
+  trustedMailLimit:
+    "Heute sind schon {max} Mails an Vertrauenspersonen verschickt worden. Bitte versuch es morgen wieder.",
+  trustedBusy: "Gerade ändert jemand anderes die Vertrauenspersonen. Bitte versuch es noch einmal.",
+  trustedMailHello: "Hallo {name},",
+  trustedMailAddedSubject: "{by} hat dich als Vertrauensperson eingetragen",
+  trustedMailAddedText:
+    "{by} hat dich als Vertrauensperson für {app} eingetragen. {app} ist ein Programm, das {by} nutzt.",
+  trustedMailNoAccess:
+    "Du hast dadurch keinen Zugang und musst nichts tun. Wenn {by} Hilfe braucht oder etwas passiert ist, bist du gemeint: Sprich dann mit {by} oder der Familie.",
+  trustedMailObject: "Möchtest du nicht als Vertrauensperson eingetragen sein, sag es {by}.",
+  trustedMailStranger:
+    "Kennst du {by} nicht, hat sich wohl jemand bei der Adresse vertippt. Dann kannst du diese Mail ignorieren.",
+  trustedMailRemovedSubject: "Du bist nicht mehr Vertrauensperson von {by}",
+  trustedMailRemovedText:
+    "{by} hat dich als Vertrauensperson für {app} ausgetragen. Du musst nichts tun.",
   charZero: "Null",
   charCapitalO: "groß O",
   charSmallO: "klein o",

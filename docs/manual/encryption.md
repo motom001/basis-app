@@ -65,10 +65,27 @@ Creating the key, downloading the sheet, changing the key and allowing the emerg
 2. its **fingerprint**,
 3. the **address** of the app,
 4. **Locked out?** – the **emergency code**: 28 characters in groups of four and the address with `/emergency`.
+5. **Whom to ask?** – the [trusted people](#trusted-people), when there are any.
 
 **Every sheet has a new emergency code.** Only a hash of it is stored; the code of an earlier sheet stops working at once. So always keep the sheet downloaded last. The page shows when and by whom it was last downloaded. Until a sheet for the current key has been downloaded – or after its code was used – a notice appears on the overview, and the automatic backup cannot be switched on.
 
 **Keeping it:** printed in a safe place or as a PDF in a password safe – separately from the device and not next to the backups. Whoever has the sheet can read the backups.
+
+## Trusted people
+
+People you trust, such as someone in the family, should know that the app exists and whom to ask when you cannot be reached. Add them as **trusted people** (at most 10): they stand on the emergency sheet under **Whom to ask?** with name, e-mail address and an optional note. They get **no account, no right and no link**.
+
+![Trusted people in the Workbench](../screenshots/workbench/trusted-people-en.png)
+
+![The emergency sheet with “Whom to ask?”](../screenshots/server/emergency-sheet-trusted.png)
+
+- **One short mail, without a link.** When you add someone, they get a plain-text mail: who added them, that the app exists, and to contact you if you cannot be reached. A changed address gets the mail anew; a removed person who had a mail gets a short note. The note never goes into a mail. Without e-mail sending the mail waits and goes out once sending is set up.
+- **At most 20 mails a day**, so the list cannot be used to send mail to strangers. Removing always works, over the limit without a mail.
+- Names and notes must not look like links (`://`, `www.`, `@` in a name).
+- **Changes need a fresh sign-in** and are in the log (`trusted-person.add`, `.change`, `.remove`, `.mail`) with a shortened address only.
+- After a change the page says the **sheet is out of date** until you download it again: print the new one and destroy the old.
+
+For apps: `new TrustedPeople({ settings, short: store.short, log, clock, app, mailer: () => mail.mailer() })`, given to `encryptionRoutes({ …, trustedPeople })`, serves `GET`/`POST /api/encryption/trusted-people` and `PUT`/`DELETE …/trusted-people/:id`, and puts them on the sheet. The Workbench shows them with `<TrustedPeople texts={…} />` (`@basis-app/workbench/trusted-people.css`). Call `trustedPeople.deliver()` once mail sending is set up, for the mails that wait.
 
 ## Getting back in with the emergency code
 

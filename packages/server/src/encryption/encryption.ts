@@ -516,7 +516,11 @@ export class Encryption {
    * Makes the emergency sheet (PDF) in the language of the person downloading it. Every sheet carries a new
    * emergency code; only its hash is stored, so the code of an earlier sheet stops working at once.
    */
-  async sheet(by: { id: string | null; name: string }, locale: Locale): Promise<Buffer> {
+  async sheet(
+    by: { id: string | null; name: string },
+    locale: Locale,
+    extra: { trusted?: readonly { name: string; email: string; note: string }[] } = {},
+  ): Promise<Buffer> {
     if (!this.ready || !this.current)
       throw new EncryptionError(409, this.state === "wrong" ? "keyMismatch" : "noKey", {
         app: this.app,
@@ -545,6 +549,7 @@ export class Encryption {
       address: String((await this.options.publicUrl?.()) ?? ""),
       emergencyPath: this.options.emergencyPath ?? "/emergency",
       code,
+      ...(extra.trusted?.length ? { trusted: extra.trusted } : {}),
     });
   }
 

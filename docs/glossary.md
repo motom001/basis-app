@@ -91,7 +91,7 @@ Updated: 2026-12-16
 | Word | Meaning | Plain | Meets | Not | Code |
 | --- | --- | --- | --- | --- | --- |
 | <a id="word-backup"></a>**Backup** (Sicherung) | A copy of all data of the app, encrypted, to restore from. "Backup off-site" sends it to a second place. → [Recycle bin](#word-recycle-bin) | everyday | Sam, Mo |  | `backup` |
-| <a id="word-emergency-sheet"></a>**Emergency sheet** (Notfallblatt) | A PDF with the key and instructions for restoring. → [Key](#word-key), [Restore](#word-restore) | everyday | Sam |  |  |
+| <a id="word-emergency-sheet"></a>**Emergency sheet** (Notfallblatt) | A PDF with the key and instructions for restoring. → [Key](#word-key), [Restore](#word-restore), [Trusted person](#word-trusted-person) | everyday | Sam |  |  |
 | <a id="word-key"></a>**Key** (Schlüssel) | The secret key that secrets and backups are encrypted with. It never lies in the database. The fixed name of a thing is its identifier. → [Emergency sheet](#word-emergency-sheet), [Backup](#word-backup), [Identifier](#word-identifier) | explain | Sam | Key (for an identifier) |  |
 | <a id="word-maintenance-mode"></a>**Maintenance mode** (Wartungsmodus) | A short, announced lock for users, for example during a restore. → [Restore](#word-restore) | explain | Sam, Lea |  |  |
 | <a id="word-recycle-bin"></a>**Recycle bin** (Papierkorb) | Where removed things wait before they are gone for good, so they can be brought back. → [Backup](#word-backup) | everyday | Sam, Lea | Trash, Deleted items | `recycle bin` |
@@ -102,6 +102,7 @@ Updated: 2026-12-16
 | <a id="word-storage"></a>**Storage** (Speicherplatz) | How full the data folders are, with thresholds for warnings (under System health). → [System health](#word-system-health) | everyday | Sam, Mo |  |  |
 | <a id="word-system-health"></a>**System health** (Systemzustand) | How the computer and the app are doing, such as load, memory and disk. "System" means the computer here, never a package. | everyday | Sam, Mo |  | `health` |
 | <a id="word-trial-restore"></a>**Trial restore** (Probe-Wiederherstellung) | Checks a backup without touching the real data. → [Backup](#word-backup), [Restore](#word-restore) | explain | Sam |  |  |
+| <a id="word-trusted-person"></a>**Trusted person** (Vertrauensperson) | Someone the admin trusts, such as family. Knows the app exists and stands on the emergency sheet under “Whom to ask?”, without an account, a right or a link. → [Emergency sheet](#word-emergency-sheet) | everyday | Sam | Emergency contact, Delegate | `TrustedPeople`, `TrustedPerson`, `trustedPeople` |
 
 ## Decisions
 
