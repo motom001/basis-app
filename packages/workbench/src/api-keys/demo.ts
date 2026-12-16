@@ -36,6 +36,7 @@ export function demoAllApiKeys(): AllApiKeysAnswer {
         prefix: "bas_key_Ol2k",
         level: "write",
         tool: null,
+        extras: ["passwords"],
         expiresAt: at(5),
         createdAt: at(60),
         lastUsedAt: null,

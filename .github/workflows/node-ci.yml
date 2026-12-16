@@ -28,8 +28,9 @@ name: Node CI
 #            and the pull request is ready, carries the label "preview", or on main. Drafts skip it.
 #   Audit    runs npm audit when code changed. Advisories in "audit-exceptions" are excepted until their end
 #            date, each with a reason; an exception that ran out fails, so it is looked at again.
-#   Lint     runs oxlint with the repository's .oxlintrc.json, or else the family's (basis-app/.oxlintrc.json):
+#   Lint     runs oxlint with the repository's .oxlintrc.json, or else the family's (@basis-app/tooling, oxlint.json):
 #            ESLint and typescript-eslint "recommended" plus React hooks. Findings appear at the lines of the pull request.
+#            A .oxlintrc.json that extends node_modules/@basis-app/tooling gets that package in the version of its lockfile.
 #   Licenses checks the licence of every package in package-lock.json (runtime and build) against the
 #            licences that fit Apache-2.0 (scripts/licenses.mjs, docs/guides/licenses.md) and writes the licence
 #            overview into the job summary. Exceptions in "license-exceptions", each with licence and reason.
@@ -246,7 +247,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Without its own .oxlintrc.json a repository gets the family's rules from basis-app.
+      # Without its own .oxlintrc.json a repository gets the family's rules from basis-app (@basis-app/tooling).
       - if: github.repository != 'motom001/basis-app' && hashFiles('.oxlintrc.json') == ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -254,17 +255,28 @@ jobs:
           ref: main
           path: .basis-app
           persist-credentials: false
-          sparse-checkout: .oxlintrc.json
+          sparse-checkout: packages/tooling/oxlint.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
+      # A .oxlintrc.json that extends the shared one needs @basis-app/tooling; only that package is installed,
+      # in the version of the lockfile, instead of all of them (a workspace link, as in basis-app, needs nothing).
+      - name: Shared configuration
+        if: hashFiles('.oxlintrc.json') != '' && hashFiles('package-lock.json') != ''
+        run: |
+          version=$(node -p 'require("./package-lock.json").packages?.["node_modules/@basis-app/tooling"]?.version ?? ""')
+          if [ -n "$version" ] && [ ! -e node_modules/@basis-app/tooling ]; then
+            npm install --prefix "$RUNNER_TEMP/tooling" --no-audit --no-fund --ignore-scripts "@basis-app/tooling@$version"
+            mkdir -p node_modules/@basis-app
+            ln -s "$RUNNER_TEMP/tooling/node_modules/@basis-app/tooling" node_modules/@basis-app/tooling
+          fi
       - name: oxlint
         env:
           VERSION: ${{ inputs.oxlint-version }}
         run: |
           config=.oxlintrc.json
-          [ -f "$config" ] || config=.basis-app/.oxlintrc.json
+          [ -f "$config" ] || config=.basis-app/packages/tooling/oxlint.json
           npx --yes "oxlint@$VERSION" --config "$config" --ignore-pattern ".basis-app/**" --format github --deny-warnings .
 
   licenses:

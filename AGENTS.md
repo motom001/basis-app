@@ -25,7 +25,7 @@ These rules hold in every repository of the family. Each app links here from its
 - **Body** in one of two forms:
   - "As <persona> I have <need or problem>, so that I <…>, and what matters to me is <…>."
   - "As <persona> I wish for <…>, so that I <…>."
-- **Always tag:** persona, type, size (and severity for bugs), milestone, and the GitHub issue type (`Feature`, `Bug`, `Task`). The labels of each app are defined as code in its `.github/labels.yml`.
+- **Always tag:** persona, type, size (and severity for bugs), milestone, and the GitHub issue type (`Feature`, `Bug`, `Task`). The family shares one label set (basis-app's `.github/labels.yml`); each app's own file adds its personas and packages. `type`, `size`, `severity` and `status` keep one label each, and a weekly summary issue lists what is missing (`docs/guides/ci.md`, "Labels").
 - **Lifecycle:** backlog (no status label) → `status:todo` (approved) → `status:in-progress` → `status:in-review` (pull request ready) → closed (done). Set `status:in-progress` when work starts; the rest moves by itself through the reusable workflow `issue-status.yml` ([issue lifecycle](docs/guides/issue-lifecycle.md)).
 
 ## Personas
@@ -60,7 +60,7 @@ All repositories of the family share the same runners. One push that starts many
 - **Shared workflows, no copies.** The apps call the reusable workflows of basis-app (`node-ci.yml`, `pr-title.yml`, `registry.yml`) instead of copying them; a CI fix is made once in basis-app (`docs/guides/ci.md`).
 - **Pull request titles follow Conventional Commits**, Dependabot too (prefix `chore` or `ci`, grouped, 7 days cooldown, at most 3 open pull requests).
 - **Audit exceptions run out.** `npm audit` fails on high advisories. One that does not apply goes into `.github/audit-exceptions.json` with a reason and an end date (`until`); when it runs out, CI fails until it is looked at again.
-- **Code is linted.** oxlint runs in `node-ci.yml` (job "Lint") with the family's `.oxlintrc.json` from basis-app, unless a repository brings its own; an exception in code names the rule and a reason (`docs/guides/ci.md`).
+- **Code is linted.** oxlint runs in `node-ci.yml` (job "Lint") with the family's rules from `@basis-app/tooling`, unless a repository brings its own `.oxlintrc.json` (which should only `extends` them); an exception in code names the rule and a reason (`docs/guides/ci.md`).
 - **Licences are checked.** Every package in `package-lock.json`, runtime and build, must carry a licence that fits Apache-2.0 (job "Licenses" of `node-ci.yml`); one that does not goes into `.github/license-exceptions.json` with its licence and a reason. Releases carry an SBOM (CycloneDX and SPDX) and a licence overview, images an SBOM attestation (`docs/guides/licenses.md`).
 - Every job has a `timeout-minutes`; actions are pinned to a commit.
 

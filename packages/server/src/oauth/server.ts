@@ -1,4 +1,4 @@
-import { type Actor, isAdmin, requireFresh } from "../accounts/accounts.js";
+import { type Actor, isAdmin, refuseSignedInAs, requireFresh } from "../accounts/accounts.js";
 import { type Clock, systemClock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
@@ -494,6 +494,8 @@ export class OAuthServer {
   /** A signed-in person in their browser; connections are never made through other connections. */
   private person(actor: Actor): Account {
     if (actor.account === null || actor.via !== "session") throw new Forbidden();
+    // Connected apps belong to the person, never to an admin signed in as them (#347).
+    refuseSignedInAs(actor);
     return actor.account;
   }
 
@@ -892,6 +894,7 @@ export class OAuthServer {
   /** The connected apps of the actor; admins may ask for everyone's (`all`). */
   async connections(actor: Actor, options: { all?: boolean } = {}): Promise<Connection[]> {
     const all = options.all === true;
+    refuseSignedInAs(actor);
     if (all && !isAdmin(actor)) throw new Forbidden();
     if (!all && actor.account === null) return [];
     const grants = await this.store.oauth.listGrants(all ? undefined : actor.account!.id);
@@ -922,6 +925,7 @@ export class OAuthServer {
 
   /** Ends a connection; its tokens stop working at once. Own connections, or any for an admin. */
   async disconnect(actor: Actor, id: string): Promise<void> {
+    refuseSignedInAs(actor);
     const grant = await this.store.oauth.getGrant(id);
     if (!grant) throw new Refused("not-found");
     if (!isAdmin(actor) && actor.account?.id !== grant.accountId) throw new Refused("not-found");

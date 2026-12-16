@@ -20,6 +20,7 @@ Straight to `main`, before the ruleset is active:
 - [ ] `AGENTS.md` and `AGENTS.de.md`: link to [basis-app/AGENTS.md](../AGENTS.md) and add only what is special to the repository.
 - [ ] `CLAUDE.md` as a link to `AGENTS.md` (`ln -s AGENTS.md CLAUDE.md`).
 - [ ] `.gitignore` (at least `node_modules/`, `dist/`, `coverage/`, `.env`).
+- [ ] For code: `@basis-app/tooling` as a dev dependency and thin `.oxlintrc.json`, `.prettierrc.json` and `tsconfig.json` that extend it ([CI guide](guides/ci.md#shared-configuration)).
 
 ## 3. Settings → General
 
@@ -62,7 +63,7 @@ Straight to `main`, before the ruleset is active:
 ## 7. Workflows and labels
 
 - [ ] `ci.yml` and the title check calling the reusable workflows of basis-app, as in the [CI guide](guides/ci.md); docs-only changes skip the code checks, the gate still reports.
-- [ ] `.github/labels.yml` (persona, type, size, severity, the app's areas) and the `labels.yml` workflow that syncs it; copy from basis-app and adapt.
+- [ ] `.github/labels.yml` with only the app's `persona:*` and `package:*` labels (the shared groups come from basis-app), and the callers `labels.yml` and `exclusive.yml` of the reusable label workflows ([CI guide](guides/ci.md#labels)).
 - [ ] Personas in the app's docs, milestones created.
 - [ ] Releases in the three channels `next`, `beta`, `latest` as soon as there is something to release (see [AGENTS.md](../AGENTS.md#releases)).
 - [ ] When publishing to npm: trusted publishing for the scope, no token in the secrets.

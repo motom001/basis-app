@@ -267,4 +267,103 @@ describe("API keys", () => {
     const en = noticeText("en", { event: "extended", account: sam, key }, "Ablago");
     expect(en.body).toContain("“Scanner” (one tool only)");
   });
+
+  describe("extra rights the app defines (#349)", () => {
+    const EXTRAS = [
+      {
+        id: "passwords",
+        title: { en: "Read passwords", de: "Passwörter lesen" },
+        levels: ["read", "write"] as const,
+      },
+      {
+        id: "counters.reset",
+        title: { en: "Reset", de: "Zurücksetzen" },
+        levels: ["tool"] as const,
+      },
+    ];
+    beforeEach(() => {
+      keys = new ApiKeys({
+        store,
+        clock: () => now,
+        narrowTools: NARROW,
+        extras: EXTRAS,
+        notify: (n) => void notices.push(n),
+        log: { record: (e) => void events.push(e.action) },
+      });
+    });
+
+    it("refuses an app that names an extra right twice or with a bad id", () => {
+      expect(() => new ApiKeys({ store, extras: [EXTRAS[0]!, EXTRAS[0]!] })).toThrow(
+        /named twice/u,
+      );
+      expect(() => new ApiKeys({ store, extras: [{ ...EXTRAS[0]!, id: "Pass words" }] })).toThrow(
+        /invalid/u,
+      );
+    });
+
+    it("stores what a key was given, and the key answers has()", async () => {
+      const { key, token } = await keys.create(fresh(sam), {
+        name: "Password export",
+        level: "read",
+        extras: ["passwords", "passwords"],
+      });
+      expect(key.extras).toEqual(["passwords"]);
+      const access = await keys.access(bearer(token));
+      expect(access?.ok && access.has("passwords")).toBe(true);
+      expect(access?.ok && access.has("counters.reset")).toBe(false);
+      expect(access?.ok && access.through.extras).toEqual(["passwords"]);
+      const plain = await keys.create(fresh(sam), { name: "Plain", level: "read" });
+      const other = await keys.access(bearer(plain.token));
+      expect(other?.ok && other.has("passwords")).toBe(false);
+      expect(other?.ok && other.through.extras).toBeUndefined();
+    });
+
+    it("refuses unknown extras and ones that do not fit the level", async () => {
+      const refused = async (input: object) =>
+        expect(keys.create(fresh(sam), { name: "K", ...input })).rejects.toMatchObject({
+          status: 422,
+          key: "unknownExtra",
+        });
+      await refused({ level: "read", extras: ["nope"] });
+      await refused({ level: "read", extras: "passwords" });
+      await refused({ level: "tool", tool: "counters.read", extras: ["passwords"] });
+      await refused({ level: "read", extras: ["counters.reset"] });
+    });
+
+    it("needs a fresh sign-in and sends the notice, also for a narrow tool", async () => {
+      await expect(
+        keys.create(stale(sam), {
+          name: "Reset",
+          level: "tool",
+          tool: "counters.read",
+          extras: ["counters.reset"],
+        }),
+      ).rejects.toThrow(NotFresh);
+      // The same narrow key without the extra needs neither.
+      await keys.create(stale(sam), { name: "Display", level: "tool", tool: "counters.read" });
+      expect(notices).toEqual([]);
+      const { key } = await keys.create(fresh(sam), {
+        name: "Reset",
+        level: "tool",
+        tool: "counters.read",
+        extras: ["counters.reset"],
+      });
+      expect(notices.map((n) => n.key.id)).toEqual([key.id]);
+      expect(noticeText("de", notices[0]!, "Demo", NARROW, EXTRAS).body).toContain(
+        "nur ein Werkzeug: Zähler + Zurücksetzen",
+      );
+    });
+
+    it("a right the app no longer names counts as not given", async () => {
+      const { token } = await keys.create(fresh(sam), {
+        name: "Export",
+        level: "read",
+        extras: ["passwords"],
+      });
+      const later = new ApiKeys({ store, clock: () => now });
+      const access = await later.access(bearer(token));
+      expect(access?.ok && access.has("passwords")).toBe(false);
+      expect(access?.ok && access.through.extras).toBeUndefined();
+    });
+  });
 });

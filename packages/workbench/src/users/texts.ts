@@ -103,6 +103,10 @@ export const usersEn = {
   "workbench.users.access.remove-text":
     "Only while the invitation was never taken up; after that lock instead.",
   "workbench.users.access.ask-remove": "Delete {name}?",
+  "workbench.users.sign-in-as.title": "Reproduce a problem",
+  "workbench.users.sign-in-as.text":
+    "See the app as {name} sees it, for up to an hour, without their password. Password, second factor, passkeys, API keys and connected apps stay closed. The log names you both, and {name} is told at the next sign-in.",
+  "workbench.users.sign-in-as.button": "Sign in as {name}",
   "workbench.users.saved": "Saved.",
   "workbench.users.done": "Done.",
   "workbench.users.item": "user",
@@ -300,6 +304,10 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.users.access.remove-text":
     "Nur solange die Einladung nie angenommen wurde; danach stattdessen sperren.",
   "workbench.users.access.ask-remove": "{name} löschen?",
+  "workbench.users.sign-in-as.title": "Fehler nachstellen",
+  "workbench.users.sign-in-as.text":
+    "Sieh die App bis zu einer Stunde so, wie {name} sie sieht, ohne das Passwort. Passwort, zweiter Faktor, Passkeys, API-Schlüssel und zugelassene KI-Assistenten bleiben zu. Das Protokoll nennt euch beide, und {name} erfährt es bei der nächsten Anmeldung.",
+  "workbench.users.sign-in-as.button": "Als {name} anmelden",
   "workbench.users.saved": "Gespeichert.",
   "workbench.users.done": "Erledigt.",
   "workbench.users.item": "Benutzer",

@@ -4,8 +4,10 @@
  *
  * - `GET    {prefix}`          own keys; `?all=1` (admins) everyone's, `?account=<id>` (admins) one person's,
  *                              then with `owners: { <account id>: { name } }` (#319)
- * - `GET    {prefix}/options`  `{ max, levels: [{ level, title, help }], tools: [{ name, title, writes }] }`
- * - `POST   {prefix}`          `{ name, level, tool?, expiresAt? }` → 201 `{ key, token }`; the token only now
+ * - `GET    {prefix}/options`  `{ max, levels: [{ level, title, help }], tools: [{ name, title, writes }],
+ *                              extras: [{ id, title, help, levels }] }` (extras: #349)
+ * - `POST   {prefix}`          `{ name, level, tool?, extras?, expiresAt? }` → 201 `{ key, token }`; the token only
+ *                              now; extra rights need a fresh sign-in
  * - `PATCH  {prefix}/:id`      `{ name?, expiresAt? }` rename or extend (own keys)
  * - `DELETE {prefix}/:id`      revoke (own keys; admins anyone's) → 204
  *
@@ -14,6 +16,7 @@
  */
 import type { Actor } from "../accounts/accounts.js";
 import { NotFresh } from "../errors.js";
+import { SignedInAs } from "../accounts/accounts.js";
 import { type ApiKeys, ApiKeyError, levelTitle } from "./api-keys.js";
 import { text } from "./texts.js";
 import { signInHeaders } from "../http/sign-in.js";
@@ -87,6 +90,12 @@ export function apiKeyRoutes(options: ApiKeyRoutesOptions) {
           title: de ? t.title.de : t.title.en,
           writes: t.writes === true,
         })),
+        extras: keys.extras.map((e) => ({
+          id: e.id,
+          title: de ? e.title.de : e.title.en,
+          help: e.help ? (de ? e.help.de : e.help.en) : "",
+          levels: e.levels,
+        })),
       });
     }
     const one = /^\/([^/]+)$/.exec(rest);
@@ -113,6 +122,8 @@ export function apiKeyRoutes(options: ApiKeyRoutesOptions) {
       } catch (error) {
         if (error instanceof NotFresh)
           return json({ error: text(locale, "freshSignIn"), code: "not-fresh" }, 403);
+        if (error instanceof SignedInAs)
+          return json({ error: text(locale, "signedInAs"), code: "signed-in-as" }, 403);
         if (!(error instanceof ApiKeyError)) throw error;
         return json(
           { error: text(locale, error.key, error.values), ...error.values },

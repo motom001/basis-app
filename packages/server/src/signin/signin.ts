@@ -1,4 +1,4 @@
-import { type Actor, endFreshness } from "../accounts/accounts.js";
+import { type Actor, endFreshness, refuseSignedInAs } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
@@ -98,6 +98,8 @@ export class PasswordSignIn {
     password: string,
     current?: string,
   ): Promise<void> {
+    // The password belongs to the person, never to an admin signed in as them (#347).
+    refuseSignedInAs(actor);
     const account = await this.store.accounts.get(accountId);
     if (!account) throw new Refused("not-found");
     const self = actor.account?.id === accountId;
@@ -126,6 +128,7 @@ export class PasswordSignIn {
   /** A person changes their own e-mail address, with their password (from Ablago). */
   async changeOwnEmail(actor: Actor, email: string, password: string): Promise<Account> {
     if (actor.account === null || actor.via !== "session") throw new Forbidden();
+    refuseSignedInAs(actor);
     const stored = await this.store.passwords.get(actor.account.id);
     if (!stored || !(await verifyPassword(password, stored.hash)).ok)
       throw new Refused("forbidden", "current");

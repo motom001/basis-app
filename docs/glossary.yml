@@ -443,7 +443,21 @@ terms:
     plain: technical
     meets: [sam, mo]
     code: [ApiKey, ApiKeyList, "key:<id>"]
-    related: [level, read-rule, caller]
+    related: [level, read-rule, caller, extra-right]
+  - id: extra-right
+    area: rights
+    en:
+      term: Extra right
+      meaning: A right of its own that an app names for API keys, such as "Read passwords", and that a key gets only when it is given on purpose while making it. Needs a fresh sign-in; AI assistants never have it.
+      avoid: [Permission flag, Scope (for this)]
+    de:
+      term: Zusätzliches Recht
+      meaning: Ein eigenes Recht, das eine App für API-Schlüssel nennt, etwa „Passwörter lesen“, und das ein Schlüssel nur bekommt, wenn es ihm beim Anlegen bewusst gegeben wird. Braucht eine frische Anmeldung; KI-Assistenten haben es nie.
+      avoid: [Sonderrecht, Scope (dafür)]
+    plain: explain
+    meets: [sam, dana]
+    code: [ApiKeyExtra, extras, "has()"]
+    related: [api-key, level]
   - id: call-log
     area: rights
     en:
@@ -1009,15 +1023,18 @@ terms:
         term: Reproduce a problem,
         meaning: 'An admin works for a while under someone else''s user account to see a fault. "Back to my own account" ends it.',
         avoid: [Impersonation],
+        others: [Sign in as …, Signed in as],
       }
     de:
       {
         term: Fehler nachstellen,
         meaning: "Ein Admin arbeitet vorübergehend unter dem Benutzerkonto eines anderen, um einen Fehler zu sehen. „Zurück zum eigenen Konto“ beendet es.",
         avoid: [Impersonation, Vertretung beenden],
+        others: [Als … anmelden, Angemeldet als],
       }
     plain: explain
-    meets: [sam]
+    meets: [sam, lea]
+    code: [SignInAs, signedInBy, /signin/as, /signin/back]
     related: [account]
 
   - id: setup-code

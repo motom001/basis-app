@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { accountRoutes } from "../account/routes.js";
 import { Accounts, type Actor } from "../accounts/accounts.js";
 import { AdminMode } from "../admin-mode/admin-mode.js";
-import { NotFresh, Refused } from "../errors.js";
+import { Forbidden, NotFresh, Refused } from "../errors.js";
 import type { RequestInfo } from "../http/node.js";
 import { AuditLog } from "../log/audit.js";
 import { cookieName } from "../pages/respond.js";
@@ -319,6 +319,15 @@ describe.each(stores)("%s store: password off and hint (#348)", (_name, open) =>
       expect(await off.setHint(me, { hint: "", current: PASSWORD }, check)).toBe("");
       expect(await off.hint(ada.id)).toBe("");
       expect(await actions("password.hint")).toHaveLength(2);
+    });
+
+    it("is never set by an admin signed in as the person (#347)", async () => {
+      const as = { ...me, signedInBy: { id: "admin-x", name: "Kim Demo" } } as Actor;
+      await expect(
+        off.setHint(as, { hint: "x", current: PASSWORD }, (id, p) => passwords.isCurrent(id, p)),
+      ).rejects.toMatchObject({ message: "signed-in-as" });
+      // No admin rights at all in such a session.
+      await expect(off.switchOff(as, { understood: true })).rejects.toThrow(Forbidden);
     });
 
     it("is shown after a wrong password only with the password alone", async () => {

@@ -178,4 +178,6 @@ export const MIGRATIONS: readonly string[] = [
      size INTEGER NOT NULL,
      body TEXT NOT NULL
    ) STRICT;`,
+  // 13: extra rights of an API key that the app defines (#349), a JSON list of ids
+  `ALTER TABLE api_keys ADD COLUMN extras TEXT NOT NULL DEFAULT '[]';`,
 ];

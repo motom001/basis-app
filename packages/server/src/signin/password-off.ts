@@ -1,5 +1,11 @@
 // After Ablago (motom001/dms), shared/src/schutzart.ts and server/src/konten/schutzart.ts (#1963, #1964).
-import { type Actor, endFreshness, isAdmin, requireFresh } from "../accounts/accounts.js";
+import {
+  type Actor,
+  endFreshness,
+  isAdmin,
+  refuseSignedInAs,
+  requireFresh,
+} from "../accounts/accounts.js";
 import type { AdminAreas } from "../accounts/admin-areas.js";
 import { type Clock, systemClock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
@@ -77,6 +83,8 @@ export interface PasswordOffOptions {
  * - A password hint (at most a short sentence) is kept per account, never one that gives the password away. The
  *   sign-in page shows it after a wrong password in the variant `none`.
  *
+ * Nothing of it can be changed while an admin is signed in as the person (#347, `SignedInAs`).
+ *
  * Every switch is logged (`signin.password-off`, `signin.password-on`).
  */
 export class PasswordOff {
@@ -144,6 +152,7 @@ export class PasswordOff {
   async switchOff(actor: Actor, input: { understood?: unknown }): Promise<PasswordOffStatus> {
     if (actor.account === null || !isAdmin(actor) || !(await this.full(actor)))
       throw new Forbidden();
+    refuseSignedInAs(actor);
     requireFresh(actor);
     if (input.understood !== true) throw new Refused("invalid", "understood");
     const active = await this.active();
@@ -167,6 +176,7 @@ export class PasswordOff {
     input: { password?: unknown; hint?: unknown },
   ): Promise<PasswordOffStatus> {
     if (actor.account === null || !isAdmin(actor)) throw new Forbidden();
+    refuseSignedInAs(actor);
     if (!(await this.isOff())) return this.status(actor);
     const me = actor.account;
     const password = typeof input.password === "string" ? input.password : "";
@@ -209,6 +219,8 @@ export class PasswordOff {
     check: (accountId: string, password: string) => Promise<boolean>,
   ): Promise<string> {
     if (actor.account === null || actor.via !== "session") throw new Forbidden();
+    // The hint belongs to the person: never set by an admin signed in as them (#347).
+    refuseSignedInAs(actor);
     const me = actor.account;
     const hint = cleanHint(input.hint);
     const current = typeof input.current === "string" ? input.current : "";

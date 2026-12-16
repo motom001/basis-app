@@ -7,9 +7,12 @@ import type { Rescue } from "../rescue/rescue.js";
 import type { PasswordLinks } from "../signin/links.js";
 import type { SignInFlow, SignInIdentifier } from "../signin/flow.js";
 import { NotFresh, Refused } from "../errors.js";
+import { refusal } from "../account/routes.js";
 import { Blocked } from "../signin/guard.js";
 import { HashBusy } from "../signin/password-hash.js";
 import type { Sessions } from "../signin/sessions.js";
+import type { SignInAs } from "../signin/sign-in-as.js";
+import { hashToken } from "../secrets.js";
 import { WeakPassword } from "../signin/signin.js";
 import { MIN_LENGTH } from "../signin/password-policy.js";
 import type { Account, Session } from "../store/types.js";
@@ -31,6 +34,8 @@ import { text as passkeyText } from "../passkeys/texts.js";
 import type { Oidc } from "../oidc/oidc.js";
 import { START_PATH, afterSignOut } from "../oidc/routes.js";
 import {
+  backCookie,
+  backCookieName,
   cookieName,
   localPath,
   normalBase,
@@ -58,7 +63,10 @@ export { normalBase, withinBase } from "./respond.js";
  *   POST     /account/apps      disconnect one
  *   GET/POST /rescue/<token>    set a password with a link from the emergency access (#18)
  *   GET/POST /password/<token>  set a password with an invitation or password link (#41)
- *   GET/POST /account/notices   after sign-in: a password link for this account was shown to an admin
+ *   GET/POST /account/notices   after sign-in: a password link for this account was shown to an admin, or an
+ *                               admin was signed in as the person (#347)
+ *   POST     /signin/as         with `signInAs`: an admin signs in as another person (`account`, `next`)
+ *   POST     /signin/back       "Back to my own account"
  *   GET/POST /account, /account/second-factor, /admin/accounts   with `account`: see `account-pages.ts`
  *   GET      /_basis/…          styles
  *
@@ -82,6 +90,12 @@ export interface PageOptions {
   links?: PasswordLinks;
   /** Where to go after sign-in when nothing else was asked for. Default `/`. */
   home?: string;
+  /**
+   * Sign in as another person (#347): `/signin/as` and `/signin/back` are served, every page shows "Signed in as
+   * ‹name› · Back to my own account" in such a session, the account list offers it, and the person sees a notice
+   * after their next sign-in.
+   */
+  signInAs?: SignInAs;
   /** Offer passkeys (#44) on the sign-in, code and confirm pages; the app serves `passkeyRoutes` too. */
   passkeys?: boolean;
   /**
@@ -121,12 +135,16 @@ export async function sessionOf(
   const found = await sessions.authenticate(readCookie(req, cookieName(info)));
   if (!found) return null;
   return {
-    ...found,
+    session: found.session,
+    account: found.account,
     actor: {
       account: found.account,
       via: "session",
       viaId: found.session.id,
-      fresh: sessions.isFresh(found.session),
+      // Signed in as another person (#347): never fresh, and the admin is named.
+      ...(found.signedInBy
+        ? { fresh: false, signedInBy: found.signedInBy }
+        : { fresh: sessions.isFresh(found.session) }),
     },
   };
 }
@@ -200,7 +218,7 @@ export function pageAssets(
 export function pageRoutes(
   options: PageOptions,
 ): (req: Request, info: RequestInfo) => Promise<Response | null> {
-  const { site, flow, sessions, oauth, rescue, links, provider } = options;
+  const { site, flow, sessions, oauth, rescue, links, provider, signInAs } = options;
   const home = options.home ?? "/";
   const b = normalBase(options.base);
   const identifier: SignInIdentifier = options.signIn?.identifier ?? "email";
@@ -238,9 +256,23 @@ export function pageRoutes(
         brand: brand !== null,
         logo: logo !== null,
         base: b,
+        signInAs: signInAs !== undefined,
         ...options.account,
       })
     : null;
+
+  /** "Signed in as ‹name› · Back to my own account" on top of every page of such a session (#347). */
+  const signedInAsBar = (locale: Locale, name: string) =>
+    html`<div class="bas-as" role="status">
+      <p>${t(locale, "as.bar", { name })}</p>
+      <form method="post" action="${b}/signin/back">
+        ${button(t(locale, "as.back"), "secondary")}
+      </form>
+    </div>`;
+  /** Unseen notices of both kinds after a sign-in (#41, #347). */
+  const hasNotices = async (accountId: string) =>
+    (links ? (await links.unseen(accountId)).length > 0 : false) ||
+    (signInAs ? (await signInAs.unseen(accountId)).length > 0 : false);
 
   const passkeyLink = (locale: Locale, href: string, key: "signin.button" | "fresh.button") =>
     options.passkeys
@@ -428,7 +460,7 @@ export function pageRoutes(
       const result = await run();
       if (result.status === "signed-in") {
         const cookie = { "Set-Cookie": sessionCookie(info, result.token, maxAge) };
-        if (links && (await links.unseen(result.account.id)).length > 0)
+        if (await hasNotices(result.account.id))
           return redirect(`${b}/account/notices?next=${encodeURIComponent(next)}`, cookie);
         return redirect(next, cookie);
       }
@@ -707,17 +739,36 @@ export function pageRoutes(
     : null;
 
   /** After sign-in: notices that a password link for this account was shown to an admin (#41). */
-  const noticePage = async (locale: Locale, accountId: string, next: string) => {
-    const list = links ? await links.unseen(accountId) : [];
+  const noticePage = async (
+    locale: Locale,
+    me: { account: Account; actor: Actor },
+    next: string,
+  ) => {
+    // An admin signed in as the person sees none of them, so that they stay for the person (#347).
+    const own = !me.actor.signedInBy;
+    const list = links && own ? await links.unseen(me.account.id) : [];
+    const as = signInAs && own ? await signInAs.unseen(me.account.id) : [];
     const when = (at: number) =>
       new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(at);
+    const title: TextKey =
+      list.length === 0 && as.length > 0 ? "as.notice.title" : "link.notice.title";
     return show(
       200,
       locale,
-      "link.notice.title",
-      html`<h1>${t(locale, "link.notice.title")}</h1>
-        ${list.map((n) => notice("warn", t(locale, "link.notice", { by: n.by, at: when(n.at) })))}
-        <p>${t(locale, "link.notice.lead")}</p>
+      title,
+      html`<h1>${t(locale, title)}</h1>
+        ${
+          list.length > 0
+            ? html`${list.map((n) => notice("warn", t(locale, "link.notice", { by: n.by, at: when(n.at) })))}
+                <p>${t(locale, "link.notice.lead")}</p>`
+            : ""
+        }
+        ${
+          as.length > 0
+            ? html`${as.map((n) => notice("warn", t(locale, "as.notice", { by: n.by, at: when(n.at) })))}
+                <p>${t(locale, "as.notice.lead")}</p>`
+            : ""
+        }
         <form method="post" action="${b}/account/notices">
           <input type="hidden" name="next" value="${next}" />
           <div class="ba-button-row">${button(t(locale, "link.notice.ok"), "primary")}</div>
@@ -728,6 +779,23 @@ export function pageRoutes(
   const assets = pageAssets({ base: b, ...(brand ? { brand } : {}), ...(logo ? { logo } : {}) });
 
   return async (req, info) => {
+    const seen: { bar?: Safe } = {};
+    const response = await handle(req, info, seen);
+    if (!seen.bar || !response?.headers.get("content-type")?.startsWith("text/html"))
+      return response;
+    // Every page of a session that signs in as another person carries the bar on top (#347).
+    const body = (await response.text()).replace(
+      '<body class="bas-page">',
+      `<body class="bas-page">${seen.bar.value}`,
+    );
+    return new Response(body, { status: response.status, headers: response.headers });
+  };
+
+  async function handle(
+    req: Request,
+    info: RequestInfo,
+    seen: { bar?: Safe },
+  ): Promise<Response | null> {
     const url = new URL(req.url);
     const path = withinBase(url.pathname, b);
     if (path === null) return null;
@@ -751,12 +819,14 @@ export function pageRoutes(
       "/oauth/consent",
       "/account/apps",
       "/account/notices",
+      ...(signInAs ? ["/signin/as", "/signin/back"] : []),
       ...(account ? ACCOUNT_PAGES : []),
     ];
     if (!pages.includes(path)) return null;
     if (method !== "GET" && method !== "POST") return new Response(null, { status: 405 });
     const me = await sessionOf(sessions, req, info);
     const locale = localeOf(req, me?.account);
+    if (me?.actor.signedInBy) seen.bar = signedInAsBar(locale, me.account.name);
     if (method === "POST" && !sameOrigin(req, info)) {
       return show(
         403,
@@ -828,6 +898,14 @@ export function pageRoutes(
     if (path === "/signout") {
       if (method !== "POST") return redirect(`${b}/signin`);
       if (me) await sessions.signOut(me.session);
+      // Signing out while signed in as another person signs the admin out too (#347).
+      if (me?.actor.signedInBy && signInAs) {
+        const record = await signInAs.of(me.session);
+        if (record) {
+          const own = await sessions.authenticate(readCookie(req, backCookieName(info)));
+          if (own?.session.id === record.adminSessionId) await sessions.signOut(own.session);
+        }
+      }
       if (provider) {
         const after = await afterSignOut(provider, req, {
           base: info.origin,
@@ -835,18 +913,64 @@ export function pageRoutes(
           signInPath: `${b}/signin`,
         });
         const headers = new Headers({ Location: after.location, "Cache-Control": "no-store" });
-        for (const c of [sessionCookie(info, "", 0), ...after.cookies])
+        const back =
+          readCookie(req, backCookieName(info)) === undefined ? [] : [backCookie(info, "", 0)];
+        for (const c of [sessionCookie(info, "", 0), ...back, ...after.cookies])
           headers.append("Set-Cookie", c);
         return new Response(null, { status: 303, headers });
       }
-      return redirect(`${b}/signin`, { "Set-Cookie": sessionCookie(info, "", 0) });
+      const headers = new Headers({ Location: `${b}/signin`, "Cache-Control": "no-store" });
+      headers.append("Set-Cookie", sessionCookie(info, "", 0));
+      if (readCookie(req, backCookieName(info)) !== undefined)
+        headers.append("Set-Cookie", backCookie(info, "", 0));
+      return new Response(null, { status: 303, headers });
+    }
+    if (path === "/signin/back" && signInAs) {
+      if (method !== "POST") return redirect(home);
+      return back(req, info, me?.session ?? null);
     }
 
     if (!me) {
       return redirect(`${b}/signin?next=${encodeURIComponent(b + path + url.search)}`);
     }
+    if (path === "/signin/as" && signInAs) {
+      if (method !== "POST") return redirect(home);
+      const form = await readForm(req);
+      const next = localPath(form.get("next"), home);
+      try {
+        const started = await signInAs.start(me.actor, form.get("account") ?? "", context, next);
+        const headers = new Headers({ Location: home, "Cache-Control": "no-store" });
+        headers.append("Set-Cookie", sessionCookie(info, started.token, maxAge));
+        headers.append(
+          "Set-Cookie",
+          backCookie(info, readCookie(req, cookieName(info)) ?? "", maxAge),
+        );
+        return new Response(null, { status: 303, headers });
+      } catch (error) {
+        if (error instanceof NotFresh) return freshSignIn(next, b);
+        if (!(error instanceof Refused)) throw error;
+        return show(
+          error.code === "not-found" ? 404 : 403,
+          locale,
+          "error.title",
+          html`<h1>${t(locale, "error.title")}</h1>
+            ${notice("bad", t(locale, "as.refused"))}
+            ${notice("info", t(locale, refusal(error)[1]))}
+            <p><a href="${next}">${t(locale, "as.back")}</a></p>`,
+        );
+      }
+    }
     if (account && ACCOUNT_PAGES.includes(path)) return account(req, info, path, me, locale);
     if (path === "/signin/fresh") {
+      // A session that signs in as another person is never fresh (#347).
+      if (me.actor.signedInBy)
+        return show(
+          403,
+          locale,
+          "fresh.title",
+          html`<h1>${t(locale, "fresh.title")}</h1>
+            ${notice("bad", t(locale, "api.signed-in-as"))}`,
+        );
       const form = method === "POST" ? await readForm(req) : null;
       const next = localPath(form ? form.get("next") : url.searchParams.get("next"), home);
       const via = provider ? await provider.button(locale) : null;
@@ -900,6 +1024,17 @@ export function pageRoutes(
         throw error;
       }
     }
+    // Connected apps belong to the person, never to an admin signed in as them (#347).
+    if (me.actor.signedInBy && (path === "/oauth/consent" || path === "/account/apps")) {
+      const title: TextKey = path === "/account/apps" ? "apps.title" : "consent.title";
+      return show(
+        403,
+        locale,
+        title,
+        html`<h1>${t(locale, title)}</h1>
+          ${notice("bad", t(locale, "api.signed-in-as"))}`,
+      );
+    }
     if (path === "/oauth/consent") {
       if (method === "GET") {
         const request = url.searchParams.get("request") ?? "";
@@ -948,10 +1083,11 @@ export function pageRoutes(
     }
     if (path === "/account/notices") {
       if (method === "GET") {
-        return noticePage(locale, me.account.id, localPath(url.searchParams.get("next"), home));
+        return noticePage(locale, me, localPath(url.searchParams.get("next"), home));
       }
       const form = await readForm(req);
-      await links?.markSeen(me.account.id);
+      if (!me.actor.signedInBy) await links?.markSeen(me.account.id);
+      await signInAs?.markSeen(me.actor, me.account.id);
       return redirect(localPath(form.get("next"), home));
     }
     // /account/apps
@@ -965,7 +1101,32 @@ export function pageRoutes(
       me.actor,
       app === undefined ? undefined : notice("good", t(locale, "apps.done", { app })),
     );
-  };
+  }
+
+  /**
+   * "Back to my own account" (#347): ends the session that signs in as another person and brings back the admin's
+   * own session from the second cookie, if it is still the one the record names. Otherwise both cookies go and
+   * the sign-in page shows.
+   */
+  async function back(req: Request, info: RequestInfo, session: Session | null): Promise<Response> {
+    const ended = session && signInAs ? await signInAs.back(session) : null;
+    const kept = readCookie(req, backCookieName(info));
+    const headers = new Headers({ "Cache-Control": "no-store" });
+    headers.append("Set-Cookie", backCookie(info, "", 0));
+    // Already over (its hour ran out): the admin's own session comes back if it still runs.
+    const own = !ended && kept ? await sessions.authenticate(kept) : null;
+    if (ended?.adminSession && kept && hashToken(kept) === ended.adminSession.tokenHash) {
+      headers.append("Set-Cookie", sessionCookie(info, kept, maxAge));
+      headers.set("Location", ended.back);
+    } else if (own && !own.signedInBy && kept) {
+      headers.append("Set-Cookie", sessionCookie(info, kept, maxAge));
+      headers.set("Location", home);
+    } else {
+      headers.append("Set-Cookie", sessionCookie(info, "", 0));
+      headers.set("Location", `${b}/signin`);
+    }
+    return new Response(null, { status: 303, headers });
+  }
 }
 
 /**

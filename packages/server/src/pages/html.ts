@@ -138,6 +138,9 @@ export const PAGES_CSS = `
 .bas-page { margin: 0; min-height: 100vh; display: grid; place-items: start center; background: var(--ba-ground, #f4f5f7); font-family: var(--ba-font, system-ui, sans-serif); color: var(--ba-ink, #1d2430); }
 .bas-box { width: min(440px, calc(100vw - 32px)); margin: 10vh 0 32px; display: flex; flex-direction: column; gap: 16px; }
 .bas-box--wide { width: min(720px, calc(100vw - 32px)); margin-top: 6vh; }
+.bas-as { position: sticky; top: 0; z-index: 1; box-sizing: border-box; width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 8px 16px; background: var(--ba-warn-soft, #faf0d9); color: var(--ba-warn, #835700); border-bottom: 1px solid currentColor; }
+.bas-as p { margin: 0; font-weight: 600; }
+.bas-as form { display: inline-flex; }
 .bas-box h2 { margin: 0; font-size: 1.125rem; }
 .bas-box section { display: flex; flex-direction: column; gap: 12px; }
 .bas-field select { font: inherit; padding: 8px 10px; border: 1px solid var(--ba-input-border, #868f9d); border-radius: var(--ba-radius, 6px); background: var(--ba-surface, #fff); color: inherit; }

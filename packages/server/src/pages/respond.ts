@@ -27,6 +27,19 @@ export function sessionCookie(info: RequestInfo, value: string, maxAgeSeconds: n
   return `${cookieName(info)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
 }
 
+/**
+ * While an admin is signed in as another person (#347), the admin's own session cookie waits in this one, so that
+ * "Back to my own account" brings it back. Same flags as the session cookie.
+ */
+export function backCookieName(info: RequestInfo): string {
+  return `${cookieName(info)}_back`;
+}
+
+export function backCookie(info: RequestInfo, value: string, maxAgeSeconds: number): string {
+  const secure = info.https ? "; Secure" : "";
+  return `${backCookieName(info)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
+}
+
 /** True when a form was sent from this site. */
 export function sameOrigin(req: Request, info: RequestInfo): boolean {
   const origin = req.headers.get("origin");

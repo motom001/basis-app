@@ -10,7 +10,13 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from "@simplewebauthn/server";
-import { type Actor, endFreshness, isAdmin, requireFresh } from "../accounts/accounts.js";
+import {
+  type Actor,
+  endFreshness,
+  isAdmin,
+  refuseSignedInAs,
+  requireFresh,
+} from "../accounts/accounts.js";
 import { type Clock, systemClock } from "../clock.js";
 import { Forbidden, Refused, type RefusalCode } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
@@ -228,6 +234,7 @@ export class Passkeys implements PasskeyStep {
 
   /** Passkeys of one's own account, or of anyone for an admin. */
   async list(actor: Actor, accountId: string, origin: string): Promise<PasskeyView[]> {
+    refuseSignedInAs(actor);
     if (actor.account?.id !== accountId && !isAdmin(actor)) throw new Forbidden();
     const rp = this.rp(origin);
     return (await this.store.passkeys.listByAccount(accountId)).map((p) => view(p, rp));
@@ -359,6 +366,7 @@ export class Passkeys implements PasskeyStep {
    * A person cannot remove the last passkey that fulfils a requirement of their role.
    */
   async remove(actor: Actor, accountId: string, id: string): Promise<void> {
+    refuseSignedInAs(actor);
     const self = actor.account?.id === accountId;
     if (!self && !isAdmin(actor)) throw new Forbidden();
     const all = await this.store.passkeys.listByAccount(accountId);
@@ -780,6 +788,8 @@ function transports(p: StoredPasskey): AuthenticatorTransport[] {
 
 function own(actor: Actor): Account {
   if (!actor.account || actor.via !== "session") throw new Forbidden();
+  // Passkeys belong to the person, never to an admin signed in as them (#347).
+  refuseSignedInAs(actor);
   return actor.account;
 }
 

@@ -21,6 +21,14 @@ describe("API key routes", () => {
     const keys = new ApiKeys({
       store,
       narrowTools: [{ name: "counters.read", title: { en: "Counters", de: "Zähler" } }],
+      extras: [
+        {
+          id: "passwords",
+          title: { en: "Read passwords", de: "Passwörter lesen" },
+          help: { en: "Password fields in plain text.", de: "Passwortfelder im Klartext." },
+          levels: ["read"],
+        },
+      ],
     });
     routes = apiKeyRoutes({ keys, authenticate: async () => actor });
     actor = { account: sam, via: "session", viaId: "s1", fresh: true };
@@ -78,7 +86,30 @@ describe("API key routes", () => {
       max: 50,
       levels: [{ level: "read", title: "nur lesen" }, { level: "write" }, { level: "tool" }],
       tools: [{ name: "counters.read", title: "Zähler", writes: false }],
+      extras: [
+        {
+          id: "passwords",
+          title: "Passwörter lesen",
+          help: "Passwortfelder im Klartext.",
+          levels: ["read"],
+        },
+      ],
     });
+  });
+
+  it("makes a key with an extra right (#349)", async () => {
+    const made = await call("POST", "/api/keys", {
+      name: "Export",
+      level: "read",
+      extras: ["passwords"],
+    });
+    expect(made).toMatchObject({ status: 201, body: { key: { extras: ["passwords"] } } });
+    const wrong = await call("POST", "/api/keys", {
+      name: "W",
+      level: "write",
+      extras: ["passwords"],
+    });
+    expect(wrong?.status).toBe(422);
   });
 
   it("lets admins list everyone's keys", async () => {

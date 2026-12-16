@@ -16,7 +16,7 @@ Two labels stay apart, in the backlog only: `status:needs-decision` marks an iss
 
 ## Rules
 
-- **At most one** of `status:todo`, `status:in-progress` and `status:in-review` at a time. The workflow removes the others when it sets one.
+- **At most one** status label at a time: `status` is an exclusive group. The workflow removes the others when it sets one, and `labels-exclusive.yml` removes the older one when somebody adds a second (CI guide, "Labels").
 - **To do is an approval.** An issue goes to "To do" when the maintainer moves it there, or when Claude is certain that it can build it without questions: the need is clear, the persona and the way to test it are known, nothing waits on another decision. When in doubt, it stays in the backlog, with `status:needs-decision` and the open question in a comment.
 - **Starting work** sets `status:in-progress` before the first commit, so two sessions never build the same thing.
 - **A pull request names its issues,** by its branch name (`12-short-topic`, `33-34-two-issues`) and with `Closes #12` in its description, one keyword per issue. Only `Closes` (or `Fixes`, `Resolves`) closes the issue on merge.

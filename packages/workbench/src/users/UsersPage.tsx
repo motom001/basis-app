@@ -657,6 +657,11 @@ export interface UserDetailProps {
   readonly narrow?: boolean;
   /** After deleting: back to the list. */
   readonly onRemoved?: () => void;
+  /**
+   * Sign in as another person (#347, glossary: reproduce a problem): the form action of the server's
+   * `/signin/as` (`pageRoutes` with `signInAs`). Without it the page offers nothing.
+   */
+  readonly signInAs?: string;
 }
 
 export function UserDetail(props: UserDetailProps) {
@@ -676,6 +681,7 @@ function UserPage({
   viewerManagesAll,
   narrow,
   onRemoved,
+  signInAs,
 }: UserDetailProps & { u: UserRow }) {
   const t = texts.t;
   const api = users.api;
@@ -1010,6 +1016,32 @@ function UserPage({
                   {t("workbench.users.access.remove")}
                 </Button>
               </ButtonRow>
+            </>
+          )}
+          {signInAs && viewerManagesAll && u.role !== "admin" && !u.locked && (
+            <>
+              <h3 className="ba-users__h">{t("workbench.users.sign-in-as.title")}</h3>
+              <p className="ba-users__quiet">
+                {t("workbench.users.sign-in-as.text", { name: u.name || u.email })}
+              </p>
+              {/* A real form: the server sets the cookies and the whole app opens as this person. */}
+              <form method="post" action={signInAs}>
+                <input type="hidden" name="account" value={u.id} />
+                <input
+                  type="hidden"
+                  name="next"
+                  value={
+                    typeof window === "undefined"
+                      ? "/workbench/users"
+                      : `${window.location.pathname}${window.location.search}`
+                  }
+                />
+                <ButtonRow>
+                  <Button small type="submit">
+                    {t("workbench.users.sign-in-as.button", { name: u.name || u.email })}
+                  </Button>
+                </ButtonRow>
+              </form>
             </>
           )}
         </Section>
