@@ -23,7 +23,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run typecheck && npm test && npm run build",
-    "lint": "oxlint --deny-warnings"
+    "lint": "oxlint --deny-warnings",
+    "demo": "npm run build -w packages/rules -w packages/ui -w packages/server && npm start -w examples/demo"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.0",

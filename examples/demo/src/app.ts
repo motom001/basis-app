@@ -7,6 +7,7 @@ import {
   OAuthServer,
   PasswordLinks,
   PasswordSignIn,
+  type RequestInfo,
   Rescue,
   Rights,
   SecondFactor,
@@ -16,6 +17,7 @@ import {
   SignInGuard,
   type Store,
   chain,
+  logRoutes,
   mcpRoutes,
   oauthRoutes,
   pageRoutes,
@@ -24,8 +26,8 @@ import {
 
 /**
  * A demo pantry with an MCP endpoint (#29), made-up data only. Everything an app needs from
- * `@basis-app/server` is in this file: accounts, sign-in pages, OAuth for connectors, rights per tool, and a
- * tool that changes something only after confirmation.
+ * `@basis-app/server` is in this file: accounts, sign-in pages, OAuth for connectors, rights per tool, a
+ * tool that changes something only after confirmation, and the log.
  */
 
 export interface PantryItem {
@@ -43,6 +45,7 @@ export interface Demo {
   handler: Handler;
   accounts: Accounts;
   password: PasswordSignIn;
+  secondFactor: SecondFactor;
   oauth: OAuthServer;
   rights: Rights;
   log: AuditLog;
@@ -157,6 +160,21 @@ export function createDemo(options: {
     server: { name: "demo-pantry", version: "0.0.0" },
   });
 
+  // The log as JSON for the signed-in person (admins see every entry): `/api/log?action=tool.call` shows the
+  // preview and the confirmed run of `add_to_pantry`.
+  const infos = new WeakMap<Request, RequestInfo>();
+  const logApi = logRoutes({
+    log,
+    authenticate: async (req) => {
+      const info = infos.get(req);
+      return info ? ((await sessionOf(sessions, req, info))?.actor ?? null) : null;
+    },
+  });
+  const logs: Handler = async (req, info) => {
+    infos.set(req, info);
+    return (await logApi(req)) ?? null;
+  };
+
   const home: Handler = async (req, info) => {
     if (new URL(req.url).pathname !== "/") return null;
     const me = await sessionOf(sessions, req, info);
@@ -168,6 +186,7 @@ export function createDemo(options: {
     handler: chain(
       oauthRoutes(oauth),
       mcp,
+      logs,
       pageRoutes({
         site: "Demo pantry",
         flow,
@@ -183,6 +202,7 @@ export function createDemo(options: {
     ),
     accounts,
     password,
+    secondFactor,
     oauth,
     rights,
     log,

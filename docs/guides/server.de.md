@@ -411,7 +411,7 @@ docker exec pantry cat /data/RESCUE
 
 **Neue KI-Assistenten anlernen (#299).** Wie beim Anlernen eines Zigbee-Geräts wird ein neuer KI-Assistent nur angenommen, solange ein Admin das Anlernen geöffnet hat: Werkbank → KI-Assistenten → „Neuen KI-Assistenten 2 Minuten lang zulassen“ (`PUT /api/assistants/pairing` mit `{ "open": true }`, frische Anmeldung). Ein Countdown zeigt die verbleibende Zeit; das Anlernen schließt nach der ersten neuen Zulassung oder wenn die Zeit um ist, und das Protokoll hält Öffnen, Schließen und die angelernte App fest. Solange es geschlossen ist, sagt die Zustimmungsseite das und bietet kein „Erlauben“. Wie bisher bleibt: Ein KI-Assistent, den die Person schon zugelassen hat (dieselbe App, dieselbe Rücksprungadresse, auch wenn Claude sich neu anmeldet), und einer, den ein Admin eingerichtet hat, verbinden sich jederzeit wieder. Eine App ohne den Werkbank-Bereich gibt dem `OAuthServer` `pairing: "open"` mit und nimmt jeden KI-Assistenten an, wie die Demo; `oauth.openPairing(actor, seconds)` und `oauth.closePairing(actor)` dienen einem eigenen Schalter der App.
 
-Schritt für Schritt mit der Demo: [`examples/demo/README.de.md`](../../examples/demo/README.de.md).
+Schritt für Schritt mit der Demo (`npm run demo`, dann der Tunnel; danach zeigt `/api/log?action=tool.call` die Vorschau und die bestätigte Ausführung): [`examples/demo/README.de.md`](../../examples/demo/README.de.md).
 
 **Weboberfläche nur im lokalen Netz (#301).** Ein Admin kann die Weboberfläche zu Hause lassen, während KI-Assistenten die App von außen erreichen. Der Wächter kommt zuerst, die Route der Einstellung irgendwohin:
 
