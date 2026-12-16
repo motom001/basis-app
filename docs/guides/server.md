@@ -193,7 +193,7 @@ import { AdminMode, PasswordOff } from "@basis-app/server";
 
 const passwordOff = new PasswordOff({ store, log, clock, adminAreas });
 flow.passwordOff = passwordOff; // the sign-in page, the confirm page and the hint
-accounts.beforeNewActive(() => passwordOff.refuseWhileOff()); // no second account while it is off
+accounts.beforeNewActive((actor) => passwordOff.refuseWhileOff(actor)); // no second account while it is off
 password.onNewPassword((id, p) => passwordOff.afterNewPassword(id, p)); // a hint that gives it away goes
 const adminMode = new AdminMode({ short: store.short, accounts: store.accounts, log, passwordOff });
 // and `passwordOff` in `accountRoutes({ … })`: /api/account/password-off and /api/account/password-hint

@@ -48,7 +48,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export class Accounts {
   private readonly ended: AccessEnded[] = [];
-  private readonly newActive: Array<() => Promise<void>> = [];
+  private readonly newActive: Array<(actor: Actor) => Promise<void>> = [];
 
   constructor(
     private readonly store: Store,
@@ -65,7 +65,7 @@ export class Accounts {
    * Registers a check that runs before an account becomes active (created or unlocked) and may refuse it by
    * throwing, for example `PasswordOff.refuseWhileOff` (#348).
    */
-  beforeNewActive(check: () => Promise<void>): void {
+  beforeNewActive(check: (actor: Actor) => Promise<void>): void {
     this.newActive.push(check);
   }
 
@@ -88,7 +88,7 @@ export class Accounts {
     const name = input.name.trim();
     if (!EMAIL.test(email) || email.length > 254) throw new Refused("invalid", "email");
     if (!name || name.length > 200) throw new Refused("invalid", "name");
-    for (const check of this.newActive) await check();
+    for (const check of this.newActive) await check(actor);
     try {
       const account = await this.store.accounts.create(
         {
@@ -167,7 +167,7 @@ export class Accounts {
   async unlock(actor: Actor, id: string): Promise<Account> {
     const current = await this.manageable(actor, id);
     if (!current.locked) return current;
-    for (const check of this.newActive) await check();
+    for (const check of this.newActive) await check(actor);
     const updated = (await this.store.accounts.update(id, { locked: false }, this.clock()))!;
     await this.record(actor, "account.unlock", id, {});
     return updated;

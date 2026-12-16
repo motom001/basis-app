@@ -90,7 +90,7 @@ describe.each(stores)("%s store: password off and hint (#348)", (_name, open) =>
     );
     off = new PasswordOff({ store, log, clock });
     flow.passwordOff = off;
-    accounts.beforeNewActive(() => off.refuseWhileOff());
+    accounts.beforeNewActive((actor) => off.refuseWhileOff(actor));
     passwords.onNewPassword((id, p) => off.afterNewPassword(id, p));
     ada = await accounts.create(system, {
       email: "ada@example.org",
@@ -159,6 +159,16 @@ describe.each(stores)("%s store: password off and hint (#348)", (_name, open) =>
       ).rejects.toMatchObject({ code: "conflict", message: "password-off" });
       await expect(accounts.unlock(me, bo.id)).rejects.toMatchObject({ message: "password-off" });
       expect(await off.isOff()).toBe(true);
+    });
+
+    it("never stops the emergency access, whose admin switches the password on", async () => {
+      await off.switchOff(me, { understood: true });
+      const rescueAdmin = await accounts.create(
+        { account: null, via: "rescue", viaId: null },
+        { email: "rescue@example.org", name: "Emergency admin", role: "admin" },
+      );
+      expect(rescueAdmin.role).toBe("admin");
+      expect(await off.isOff()).toBe(false);
     });
 
     it("counts as on again at once when a second account comes in another way", async () => {

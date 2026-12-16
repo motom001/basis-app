@@ -183,8 +183,12 @@ export class PasswordOff {
     return this.status(actor);
   }
 
-  /** For `Accounts.beforeNewActive`: no second active account while the password is off. */
-  async refuseWhileOff(): Promise<void> {
+  /**
+   * For `Accounts.beforeNewActive`: no second active account while the password is off. The emergency access
+   * (`via: "rescue"`) is never stopped; its new admin switches the password on again (`soleAccount`).
+   */
+  async refuseWhileOff(actor?: Actor): Promise<void> {
+    if (actor?.via === "rescue") return;
     if (await this.isOff()) throw new Refused("conflict", "password-off");
   }
 

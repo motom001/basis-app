@@ -193,7 +193,7 @@ import { AdminMode, PasswordOff } from "@basis-app/server";
 
 const passwordOff = new PasswordOff({ store, log, clock, adminAreas });
 flow.passwordOff = passwordOff; // Anmeldeseite, Bestätigungsseite und Hinweis
-accounts.beforeNewActive(() => passwordOff.refuseWhileOff()); // kein zweites Konto, solange es aus ist
+accounts.beforeNewActive((actor) => passwordOff.refuseWhileOff(actor)); // kein zweites Konto, solange es aus ist
 password.onNewPassword((id, p) => passwordOff.afterNewPassword(id, p)); // ein verräterischer Hinweis fällt weg
 const adminMode = new AdminMode({ short: store.short, accounts: store.accounts, log, passwordOff });
 // und `passwordOff` in `accountRoutes({ … })`: /api/account/password-off und /api/account/password-hint
