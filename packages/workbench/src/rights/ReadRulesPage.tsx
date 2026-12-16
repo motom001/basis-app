@@ -339,6 +339,17 @@ export function ReadRulesPage({
       </Tag>
     );
   const isTool = (name: string) => rows.some((r) => r.name === name && r.kind === "tool");
+  /**
+   * A rule that names a connection removed since (ADR 0004, `wallbox.@garage…`) stays, marked "connection
+   * removed": the matrix no longer has its group.
+   */
+  const connectionGone = (name: string) => {
+    const parts = name.split(".");
+    const at = parts.findIndex((p, i) => i > 0 && p.startsWith("@"));
+    if (at < 0 || rows.length === 0) return false;
+    const group = parts.slice(0, at + 1).join(".");
+    return !rows.some((r) => r.name === group || r.name.startsWith(`${group}.`));
+  };
   const conditionText = (c: Condition) => {
     const not = c.not ? `${t("workbench.read-rules.not")} ` : "";
     if (c.kind === "app")
@@ -346,7 +357,9 @@ export function ReadRulesPage({
     if (c.kind === "tool")
       return t(`workbench.read-rules.kind.tool${isTool(c.value) ? ".is" : ""}.says`, {
         not,
-        value: titleOf(c.value),
+        value: connectionGone(c.value)
+          ? t("workbench.read-rules.connection-removed", { value: c.value })
+          : titleOf(c.value),
       });
     return t("workbench.read-rules.kind.unknown.says", { kind: c.kind, not, value: c.value });
   };

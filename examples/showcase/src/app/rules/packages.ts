@@ -25,11 +25,14 @@ export const SYSTEM_PACKAGES: readonly Installed[] = [
     "Home Assistant",
     "Licht und Klima aus Home Assistant.",
   ),
-  system(
-    "wallbox",
-    "Demo wallbox",
-    "Demo-Wallbox",
-    "Zustand und Ladevorgänge der Wallboxen, je Gerät eine Instanz.",
-  ),
+  {
+    ...system(
+      "wallbox",
+      "Demo wallbox",
+      "Demo-Wallbox",
+      "Zustand und Ladevorgänge der Wallboxen, je Gerät eine Verbindung.",
+    ),
+    instances: "many",
+  },
   system("omada", "Omada network", "Omada-Netzwerk", "Geräte und WLAN des Omada-Controllers."),
 ];
