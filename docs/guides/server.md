@@ -402,6 +402,7 @@ docker exec pantry cat /data/RESCUE
 - Nothing is reachable over HTTP without the link.
 - `rescue.open(actor)` lists emergency admins that are still active and still carry their given name. Show them to admins as a red notice until someone renames, locks or deletes the account.
 - An app with a console of its own can call `rescue.issue()` (or `rescue.issue("admin@example.org")`) and print the link instead of using the file.
+- **The word and the place of an earlier version (#351).** An app that moves to the package keeps what its own manual printed: `keywords: ["NOTFALLZUGANG"]` takes that word too (any case, with or without an address), and `alsoIn: keyDir` also looks for a `RESCUE` file in that folder, for example next to the earlier key file. The answer goes into the file that asked. A file with an unknown word is logged as before (`rescue.file`, `reason: "unknown-keyword"`) and gets a note which words work; the note deletes itself after 15 minutes like a link.
 
 ## 10. Connect in claude.ai
 

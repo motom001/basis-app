@@ -401,6 +401,7 @@ docker exec pantry cat /data/RESCUE
 - Ohne den Link ist über HTTP nichts erreichbar.
 - `rescue.open(actor)` listet Notfall-Admins, die noch aktiv sind und noch ihren vergebenen Namen tragen. Zeig sie Admins als roten Hinweis, bis jemand das Konto umbenennt, sperrt oder löscht.
 - Eine App mit eigener Konsole kann stattdessen `rescue.issue()` (oder `rescue.issue("admin@example.org")`) aufrufen und den Link ausgeben.
+- **Das Wort und der Ort einer früheren Version (#351).** Eine App, die auf das Paket umzieht, behält, was ihr eigenes Handbuch gedruckt hat: `keywords: ["NOTFALLZUGANG"]` nimmt auch dieses Wort (in beliebiger Schreibung, mit oder ohne Adresse), und `alsoIn: schluesselOrdner` sucht eine Datei `RESCUE` auch in diesem Ordner, etwa neben der früheren Schlüsseldatei. Die Antwort steht in der Datei, die gefragt hat. Eine Datei mit einem unbekannten Wort wird wie bisher protokolliert (`rescue.file`, `reason: "unknown-keyword"`) und bekommt einen Hinweis, welche Wörter gelten; der Hinweis löscht sich nach 15 Minuten wie ein Link.
 
 ## 10. In claude.ai verbinden
 

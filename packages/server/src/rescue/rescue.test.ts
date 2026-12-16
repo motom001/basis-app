@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { readFile, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -199,6 +199,85 @@ describe.each(stores)("%s store: emergency access", (_name, open) => {
     expect((await store.log.query({ action: "rescue.link" }))[0]!.result).toBe("refused");
     await touch(now - 16 * 60_000);
     expect(await rescue.check()).toBe("deleted");
+  });
+
+  describe("words and a folder of the app's earlier version (#351)", () => {
+    let older: string;
+    let again: Rescue;
+    beforeEach(() => {
+      older = join(dir, "keys");
+      mkdirSync(older);
+      again = new Rescue({
+        store,
+        log,
+        clock: () => now,
+        accounts,
+        passwords: password,
+        secondFactor: factor,
+        file,
+        publicUrl: SITE,
+        keywords: ["NOTFALLZUGANG"],
+        alsoIn: older,
+      });
+    });
+
+    it("takes the earlier word, in any case, with or without an address", async () => {
+      await writeFile(file, "Notfallzugang\n");
+      expect(await again.check()).toBe("created");
+      expect(await linkIn()).toMatch(/\/rescue\/bas_rs_/u);
+      await writeFile(file, "NOTFALLZUGANG ada@example.org\n");
+      expect(await again.check()).toBe("created");
+      expect(await again.peek(tokenOf(await linkIn())))?.toMatchObject({ id: ada.id });
+      // The default service knows only its own word.
+      await writeFile(file, "NOTFALLZUGANG\n");
+      expect(await rescue.check()).toBe("reported");
+    });
+
+    it("answers in the file of the earlier folder", async () => {
+      const there = join(older, "RESCUE");
+      await writeFile(there, "NOTFALLZUGANG\n");
+      expect(await again.check()).toBe("created");
+      const content = await readFile(there, "utf8");
+      expect(content.startsWith(RESCUE_HEADER)).toBe(true);
+      expect(content).toMatch(/https:\/\/demo\.example\/rescue\/bas_rs_/u);
+      expect((await stat(there)).mode & 0o777).toBe(0o600);
+      await expect(stat(file)).rejects.toThrow();
+      await utimes(there, (now - 16 * 60_000) / 1000, (now - 16 * 60_000) / 1000);
+      expect(await again.check()).toBe("deleted");
+      expect(await again.check()).toBe("nothing");
+    });
+
+    it("says which words work for an unknown word, logged as before", async () => {
+      await writeFile(file, "NOTFALL\n");
+      expect(await again.check()).toBe("reported");
+      const content = await readFile(file, "utf8");
+      expect(content.startsWith(RESCUE_HEADER)).toBe(true);
+      expect(content).toContain("Words that work: EMERGENCY_ACCESS, NOTFALLZUGANG.");
+      expect(await linkIn()).toBe("");
+      const [entry] = await store.log.query({ action: "rescue.file" });
+      expect(entry).toMatchObject({ result: "refused", details: { reason: "unknown-keyword" } });
+      expect((await store.accounts.list()).length).toBe(2);
+      // The note deletes itself like a link.
+      await touch(now - 16 * 60_000);
+      expect(await again.check()).toBe("deleted");
+    });
+
+    it("refuses a keyword that could not be written in the file", () => {
+      expect(
+        () =>
+          new Rescue({
+            store,
+            log,
+            clock: () => now,
+            accounts,
+            passwords: password,
+            secondFactor: factor,
+            file,
+            publicUrl: SITE,
+            keywords: ["TWO WORDS"],
+          }),
+      ).toThrow(/only letters/u);
+    });
   });
 
   it("keeps going when telling the admins fails", async () => {
