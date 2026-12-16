@@ -22,6 +22,7 @@ export * from "./signature.js";
 export * from "./fetch.js";
 export * from "./publisher.js";
 export * from "./catalogues.js";
+export * from "./suggest.js";
 export { packageTexts, TEXTS_DE, TEXTS_EN } from "./texts.js";
 export { memoryLogger, memoryStore, type LogLine } from "./memory.js";
 export {

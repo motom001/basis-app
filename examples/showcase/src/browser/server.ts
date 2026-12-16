@@ -44,6 +44,7 @@ import {
   demoToolAnswer,
   demoAiAssistants,
   demoPackagesFetcher,
+  demoSuggestions,
   demoUsersHandler,
 } from "@basis-app/workbench/demo";
 import type { AreaList, BackupAnswer, BackupOffsiteAnswer } from "@basis-app/workbench";
@@ -281,6 +282,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       },
       errors.overview,
       backup.overview,
+      // Packages that may fit (#311); an app passes `createPackagesServer(…).overview`.
+      { area: "packages", suggestions: async (request) => demoSuggestions(await german(request)) },
     ],
     rules: [
       rule("*", "/api/rooms*", "rooms"),

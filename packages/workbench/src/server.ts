@@ -42,8 +42,21 @@ export {
   type AppInfo,
   type OverviewSource,
 } from "./ports.js";
-export { createOverview, OverviewError, type OverviewAnswer } from "./server/overview.js";
-export type { OverviewNotice, OverviewCard, Accepted, Acceptance, Level } from "./overview.js";
+export {
+  createOverview,
+  OverviewError,
+  SUGGESTIONS_SHOWN,
+  type OverviewAnswer,
+} from "./server/overview.js";
+export type {
+  OverviewNotice,
+  OverviewCard,
+  OverviewSuggestion,
+  ShownSuggestion,
+  Accepted,
+  Acceptance,
+  Level,
+} from "./overview.js";
 export { createViews, ViewError } from "./server/customise.js";
 export type { InstallationView, OwnView, ViewAnswer } from "./customise.js";
 export { manualHref, safeLink, type HelpInfo, type HelpMode } from "./help.js";

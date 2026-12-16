@@ -13,6 +13,7 @@ import {
   type LiftCause,
   type OverviewCard,
   type OverviewNotice,
+  type ShownSuggestion,
 } from "../overview.js";
 import type { AppInfo, Logger, OverviewSource, Store } from "../ports.js";
 
@@ -26,7 +27,12 @@ export interface OverviewAnswer {
   readonly cards: readonly OverviewCard[];
   readonly notices: readonly OverviewNotice[];
   readonly accepted: Accepted;
+  /** Things that may fit (#311), at most `SUGGESTIONS_SHOWN`; missing from servers before it. */
+  readonly suggestions?: readonly ShownSuggestion[];
 }
+
+/** At most this many suggestions stand on the overview, so that it stays calm. */
+export const SUGGESTIONS_SHOWN = 3;
 
 export class OverviewError extends Error {
   constructor(
@@ -126,27 +132,35 @@ export function createOverview(options: OverviewOptions) {
         return [];
       }
     };
-    const [notices, cards] = await Promise.all([
+    const [notices, cards, suggested] = await Promise.all([
       Promise.all(mine.map((s) => ask(s, s.notices))),
       Promise.all(mine.map((s) => ask(s, s.cards))),
+      Promise.all(mine.map((s) => ask(s, s.suggestions))),
     ]);
     const gone = new Set(await done());
+    const fresh = (key: string) => NOTICE_KEY.test(key) && !gone.has(key);
+    const seen = new Set<string>();
+    const suggestions: ShownSuggestion[] = [];
+    for (const x of suggested.flat()) {
+      if (!fresh(x.key) || seen.has(x.key) || suggestions.length >= SUGGESTIONS_SHOWN) continue;
+      seen.add(x.key);
+      suggestions.push({ ...x, href: areas.href(x.area, x.entry) });
+    }
     return {
-      notices: [...notices.flat(), ...failed].filter(
-        (n) => NOTICE_KEY.test(n.key) && !gone.has(n.key),
-      ),
+      notices: [...notices.flat(), ...failed].filter((n) => fresh(n.key)),
       cards: [...(await versionCard()), ...cards.flat()],
+      suggestions,
     };
   }
 
   return {
     async load(request: Request, managed: readonly string[] | null): Promise<OverviewAnswer> {
-      const { notices, cards } = await collect(request, managed);
+      const { notices, cards, suggestions } = await collect(request, managed);
       const all = await accepted();
       const keys = new Set(notices.map((n) => n.key));
       // Only acceptances of notices the person may see; the rest stays stored.
       const visible = Object.fromEntries(Object.entries(all).filter(([k]) => keys.has(k)));
-      return { checkedAt: now().toISOString(), cards, notices, accepted: visible };
+      return { checkedAt: now().toISOString(), cards, notices, accepted: visible, suggestions };
     },
 
     /** "Acknowledge": only a notice the person sees now, never a red one. */
@@ -213,7 +227,7 @@ export function createOverview(options: OverviewOptions) {
       return all;
     },
 
-    /** "No, thanks" or "Read": the notice does not come back. */
+    /** "No, thanks" or "Read": the notice does not come back; "Not now" puts a suggestion away the same way. */
     async done(
       request: Request,
       managed: readonly string[] | null,
@@ -222,11 +236,13 @@ export function createOverview(options: OverviewOptions) {
     ): Promise<void> {
       if (typeof input.key !== "string" || !NOTICE_KEY.test(input.key))
         throw new OverviewError(400, "invalid");
-      const { notices } = await collect(request, managed);
+      const { notices, suggestions } = await collect(request, managed);
       const notice = notices.find((n) => n.key === input.key);
-      if (!notice?.done) throw new OverviewError(404, "unknown-notice");
-      await store.set(DONE, [...(await done()), notice.key]);
-      logger.info("Overview notice done", { notice: notice.key, by });
+      const suggestion = suggestions.find((n) => n.key === input.key);
+      if (!notice?.done && !suggestion) throw new OverviewError(404, "unknown-notice");
+      await store.set(DONE, [...(await done()), input.key]);
+      if (suggestion) logger.info("Overview suggestion put away", { suggestion: input.key, by });
+      else logger.info("Overview notice done", { notice: input.key, by });
     },
   };
 }

@@ -32,6 +32,7 @@ export {
   DEMO_RESULT,
   DEMO_SOURCES,
   demoPackagesFetcher,
+  demoSuggestions,
 } from "./packages/demo.js";
 export { DEMO_DETAILS, DEMO_REPORTS, DEMO_MY_REPORTS, DEMO_NAMES } from "./report/demo.js";
 export { DEMO_SERVICES } from "./services/demo.js";

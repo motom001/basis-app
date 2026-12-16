@@ -64,6 +64,30 @@ export interface OverviewCard {
   readonly tone?: "good" | "warn" | "bad";
 }
 
+/**
+ * Something the installation does not use yet that may fit (#311), e.g. a package of the catalogue that goes well
+ * with what runs here. The overview shows a few below the notices; "Not now" puts one away for good.
+ */
+export interface OverviewSuggestion {
+  /** Fixed key as for notices, e.g. `suggest:weather`. */
+  readonly key: string;
+  /** The area it belongs to: only people who manage it see it. */
+  readonly area: string;
+  /** The entry of the area to look at it more closely (e.g. the package id); the server makes the link. */
+  readonly entry?: string;
+  /** Name and description as they come (e.g. from the catalogue), with the German ones where there. */
+  readonly name: string;
+  readonly description: string;
+  readonly de?: { readonly name: string; readonly description: string };
+  /** Why it may fit, in the person's language. */
+  readonly because: Text;
+}
+
+/** A suggestion as the overview shows it, with the way there. */
+export interface ShownSuggestion extends OverviewSuggestion {
+  readonly href: string;
+}
+
 /** Stored per accepted notice. */
 export interface Acceptance {
   readonly level: Level;

@@ -23,6 +23,7 @@ import type {
   Source,
   UpdateSearch,
 } from "./packages.js";
+import type { OverviewSuggestion } from "../overview.js";
 
 export const DEMO_CATALOGUE_URL = "https://packages.demo.invalid/catalogue.json";
 export const DEMO_OWN_CATALOGUE_URL = "https://garden-club.demo.invalid/catalogue.json";
@@ -318,6 +319,7 @@ export const DEMO_CATALOGUE_PACKAGES: readonly CataloguePackage[] = [
     current: "1.0.0",
     publisher: PUBLISHER,
     categories: ["home"],
+    goesWith: ["weather"],
     versions: [
       version("1.0.0", {
         code: true,
@@ -1180,4 +1182,26 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
       return answer({ installed: null, history: [], state: null, data: [] });
     return answer({ error: "not-found" }, 404);
   };
+}
+
+/**
+ * The overview's suggestions in the demo house (#311), as `createPackagesServer(…).overview` gives them once the
+ * catalogue is fetched: the heating schedule goes well with the installed weather forecast.
+ */
+export function demoSuggestions(german = false): OverviewSuggestion[] {
+  const heating = DEMO_CATALOGUE_PACKAGES.find((p) => p.id === "heating")!;
+  return [
+    {
+      key: "suggest:heating",
+      area: "packages",
+      entry: heating.id,
+      name: heating.name,
+      description: heating.description,
+      ...(heating.de ? { de: heating.de } : {}),
+      because: {
+        key: "workbench.overview.suggestion.goes-with",
+        values: { names: german ? "Wettervorhersage" : "Weather forecast" },
+      },
+    },
+  ];
 }

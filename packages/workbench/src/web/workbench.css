@@ -275,6 +275,19 @@
   margin: 24px 0;
 }
 
+/* Packages that may fit (#311): below the notices, quieter than them. */
+.ba-wb-suggestions {
+  margin: 24px 0 0;
+}
+
+.ba-wb-suggestions > .ba-wb-quiet {
+  margin: 0 0 8px;
+}
+
+.ba-wb-notice--suggestion {
+  border-left-color: var(--ba-line-strong);
+}
+
 .ba-wb-accepted > ul {
   margin-top: 8px;
 }

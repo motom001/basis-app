@@ -32,6 +32,10 @@ const { catalogue, check } = await catalogues.fetchCatalogue();
 - Further catalogues are added by address. If one publishes `catalogue.key`, the admin confirms its fingerprint first. A new key counts only when `catalogue.key.sig` signs it with the previous key; otherwise the catalogue is locked until an admin confirms the new key.
 - A signed catalogue older than the newest one seen from the same address is refused.
 
+## Packages that may fit
+
+A package names the packages it goes well with in its manifest (`goes_with: [weather, heating]`, at most ten ids, not its own); the catalogue carries them as `goesWith`. `suggestPackages(catalogue, { installed, hints, dismissed })` picks from a catalogue the packages not installed yet that may fit, strongest reason first: a hint of the app (e.g. a system it found), a relation with an installed package (read in both directions), the catalogue's packages "for the start" while little is installed. Add-ons whose main package is missing and language packs are left out; nothing is fetched. The Workbench shows them on the overview (`createPackagesServer(…).overview`, #311).
+
 ## Publishers
 
 - An installed package is never replaced by one with the same id from another publisher.

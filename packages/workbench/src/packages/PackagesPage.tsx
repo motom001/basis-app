@@ -895,6 +895,19 @@ function PackageDetail({
       <>
         <PageHead title={id} texts={texts} />
         <p className="ba-pk__quiet">{t("workbench.packages.unknown")}</p>
+        {/* Opened from a suggestion of the overview (#311): the catalogue is one click away. */}
+        {!view.catalogues && (
+          <ButtonRow>
+            <Button
+              small
+              busy={view.busy === "fetch"}
+              busyText={t("workbench.packages.fetching")}
+              onClick={() => void view.fetchCatalogues(true)}
+            >
+              {t("workbench.packages.fetch")}
+            </Button>
+          </ButtonRow>
+        )}
       </>
     );
 

@@ -5,7 +5,7 @@
  * schema/manifest.schema.json. Schema: `schema/manifest.schema.json`.
  */
 import { parse as parseYaml } from "yaml";
-import { readExtension, readReplaces, type Extension } from "./catalogue.js";
+import { readExtension, readGoesWith, readReplaces, type Extension } from "./catalogue.js";
 import { PACKAGE_ID, RANGE, VERSION, isPublisher, mainPackage } from "./ids.js";
 import { readInstances, readSettings, type SettingField } from "./runner/settings.js";
 
@@ -44,6 +44,8 @@ export interface Manifest {
   dependencies: Record<string, string>;
   extends?: Extension;
   replaces?: string[];
+  /** Packages this one goes well with (`goes_with`, #311); the overview suggests them to each other. */
+  goesWith?: string[];
   /** Content kind → path of its file in the package. */
   contents: Record<string, string>;
   /** The code section, read by `readCode` of the runner (raw here). */
@@ -145,6 +147,9 @@ export function readManifest(
   const replRaw = g("replaces", "ersetzt");
   const replaces = readReplaces(replRaw, id);
   if (replRaw !== undefined && !replaces.length) p("manifest.replaces");
+  const goesRaw = german ? undefined : m.goes_with;
+  const goesWith = readGoesWith(goesRaw, id);
+  if (goesRaw !== undefined && !goesWith.length) p("manifest.goesWith");
   const cats = g("categories", "kategorien");
   if (
     cats !== undefined &&
@@ -213,6 +218,7 @@ export function readManifest(
       dependencies,
       ...(ext ? { extends: ext } : {}),
       ...(replaces.length ? { replaces } : {}),
+      ...(goesWith.length ? { goesWith } : {}),
       contents,
       ...(m.code !== undefined ? { code: m.code } : {}),
       ...(settings?.length ? { settings } : {}),

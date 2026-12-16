@@ -61,6 +61,10 @@ createWorkbenchServer({
 - A person sees only notices and cards of areas they may manage; the version card everyone. A source that fails becomes a yellow notice instead of breaking the overview.
 - "Acknowledge" (with an optional reason) keeps a yellow notice or a note below under "Knowingly accepted", stored with who and when, and can be undone ("Undo", "Show again"). Red notices cannot be accepted. An accepted notice comes back when it gets worse, or when it was fixed and appears again.
 - A notice with `done` is a question ("No, thanks") and goes away for good.
+- **Suggestions** (#311): below the notices, at most three things that may fit, each with its reason, "Have a look" and "Not now" (puts it away for good, like `done`). A source gives them with `suggestions()`. The packages bring one: pass `packages.overview` from `createPackagesServer` among the sources, and it suggests packages of the official catalogue last fetched (never fetching one) that go well with the installed ones (`goes_with` in the manifest). With `hints: async (request) => [{ package: "heating", reason: { key: "app.found.thermostat" } }]` the app names packages it has reasons for itself, e.g. what it found in the network; they come first.
+
+![Suggestions below the notices](../../docs/screenshots/workbench/overview-suggestions-de.png)
+
 - **Reload** checks every card again ("Checking …") and shows the time of the last check; the overview also reloads when the person comes back to the tab.
 
 In the browser: `const overview = useOverview(overviewApi())`, then `<Overview state={overview} texts={texts} />` as the overview's content, and `notices={overview.notices}` on `<Workbench>` for the yellow counts in the navigation.

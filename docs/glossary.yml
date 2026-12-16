@@ -25,7 +25,7 @@
 # says something different for the same thing, the app wins for that app, and its glossary says so.
 # A new word comes here with the pull request that brings it to a screen.
 
-updated: "2026-12-14"
+updated: "2026-12-16"
 
 terms:
   # ---------- Basics ----------
@@ -177,6 +177,34 @@ terms:
     meets: [sam, dana, mo]
     code: [catalogue, registry.yaml]
     related: [package, publisher]
+
+  - id: suggestion
+    area: packages
+    en:
+      term: Suggestions
+      meaning: Packages of the catalogue that are not installed yet but may fit what runs here, shown below the notices of the overview with the reason. "Have a look" opens the package; "Not now" puts a suggestion away for good.
+      avoid: [Recommendations (for these), Ads]
+    de:
+      term: Vorschläge
+      meaning: Pakete aus dem Paketkatalog, die noch nicht installiert sind, aber zu dem passen könnten, was hier läuft; sie stehen unter den Hinweisen der Übersicht, mit dem Grund. „Ansehen“ öffnet das Paket, „Nicht jetzt“ legt einen Vorschlag für immer weg.
+      avoid: [Empfehlungen (dafür), Werbung]
+    plain: everyday
+    meets: [sam]
+    code: [OverviewSuggestion, suggestPackages, "workbench.overview.suggestion"]
+    related: [catalogue, goes-with]
+
+  - id: goes-with
+    area: packages
+    en:
+      term: Goes well with
+      meaning: A package names other packages it works well together with. Whoever runs one gets the others suggested, and the other way round.
+    de:
+      term: Passt gut zu
+      meaning: Ein Paket nennt andere Pakete, mit denen es gut zusammenarbeitet. Wer eines davon nutzt, bekommt die anderen vorgeschlagen, und umgekehrt.
+    plain: everyday
+    meets: [sam, mo]
+    code: [goes_with, goesWith]
+    related: [suggestion, catalogue]
 
   - id: new-version
     area: packages

@@ -515,4 +515,34 @@ describe("packages server", () => {
     expect((await server.handle(at("/item/weather/usage")))?.status).toBe(404);
     expect(await server.counter()).toBe(0);
   });
+
+  it("suggests packages of the fetched official catalogue for the overview, never fetching one (#311)", async () => {
+    const request = new Request("http://demo.invalid/", { headers: { "accept-language": "de" } });
+    const none = setup();
+    expect(await none.server.overview.suggestions?.(request)).toEqual([]);
+    const catalogue = DEMO_CATALOGUES[0]!.catalogue!;
+    const { server, calls } = setup({
+      catalogues: { ...none.options.catalogues, officialCatalogue: () => catalogue },
+      hints: async () => [{ package: "nothing_known" }, { package: "weather" }],
+    });
+    const got = (await server.overview.suggestions?.(request)) ?? [];
+    expect(got).toEqual([
+      {
+        key: "suggest:heating",
+        area: "packages",
+        entry: "heating",
+        name: "Heating schedule",
+        description: "Warm rooms when you are home, cooler when you are not.",
+        de: {
+          name: "Heizplan",
+          description: "Warme Räume, wenn du zu Hause bist, kühlere, wenn nicht.",
+        },
+        because: {
+          key: "workbench.overview.suggestion.goes-with",
+          values: { names: "Wettervorhersage" },
+        },
+      },
+    ]);
+    expect(calls.some((c) => c.startsWith("fetchAll"))).toBe(false);
+  });
 });

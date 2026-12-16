@@ -42,6 +42,15 @@ describe("manifest", () => {
     expect(withCode.problems.map((p) => p.key)).toEqual(["manifest.settingsWithCode"]);
   });
 
+  it("reads the packages it goes well with (#311)", () => {
+    expect(
+      readManifest({ ...good, goes_with: ["weather", "pond"] }, ["plants"]).manifest?.goesWith,
+    ).toEqual(["weather", "pond"]);
+    expect(
+      readManifest({ ...good, goes_with: ["garden"] }, ["plants"]).problems.map((p) => p.key),
+    ).toEqual(["manifest.goesWith"]);
+  });
+
   it("names every problem at once", () => {
     const r = readManifest({
       ...good,
