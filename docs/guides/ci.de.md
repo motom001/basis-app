@@ -59,7 +59,7 @@ das Audit fehl, bis jemand wieder hinschaut:
 ```
 
 `lint` (Standard `true`) und `oxlint-version` steuern den Lint-Job: [oxlint](https://oxc.rs) mit der
-`.oxlintrc.json` des Repositorys, sonst der der Familie aus der basis-app (`.oxlintrc.json` in deren Wurzel). Befunde
+`.oxlintrc.json` des Repositorys, sonst der der Familie aus `@basis-app/tooling` (siehe „Gemeinsame Konfiguration“ unten). Befunde
 erscheinen an den Zeilen des Pull Requests; auch Warnungen schlagen fehl. Die Regeln der Familie: die Kategorie
 `correctness` (ESLint und typescript-eslint „recommended“ und React Hooks), dazu `prefer-const`, `eqeqeq`, `no-var`,
 `no-explicit-any` (nicht in Tests) und `consistent-type-imports`. Bewusst aus: die Regeln für den React Compiler (wir
@@ -82,6 +82,59 @@ tragen, die zu Apache-2.0 passt. Siehe [Lizenzen, SBOM und Lizenzübersicht](lic
 
 Das Gate meldet sich immer. Hat sich nur Doku geändert, werden die Prüfungen übersprungen und das Gate ist
 bestanden. Schlägt eine Prüfung fehl oder wird sie abgebrochen, schlägt das Gate fehl.
+
+## Gemeinsame Konfiguration
+
+Das Paket `@basis-app/tooling` enthält die Konfiguration der Familie. Eine App behält nur schlanke Dateien, die
+darauf aufbauen (`extends`), so erreicht eine strengere Regel jede App über eine neue Version (Dependabot bringt
+sie wie jedes andere Paket).
+
+```sh
+npm install --save-dev @basis-app/tooling
+```
+
+| Werkzeug           | Datei der App             | Inhalt                                                                                    |
+| ------------------ | ------------------------- | ----------------------------------------------------------------------------------------- |
+| oxlint             | `.oxlintrc.json`          | `{ "extends": ["./node_modules/@basis-app/tooling/oxlint.json"] }`                        |
+| Prettier           | `.prettierrc.json`        | `"@basis-app/tooling/prettier"` (100 Zeichen, doppelte Anführungszeichen)                 |
+| TypeScript         | `tsconfig.json`           | `{ "extends": "@basis-app/tooling/tsconfig.base.json", "include": ["src"] }`              |
+| Vitest             | `vitest.config.ts`        | `testDefaults` oder `project(name, config)` aus `@basis-app/tooling/vitest`               |
+| knip               | `knip.config.ts`          | `export default { ...base, entry: [...] }` mit `base` aus `@basis-app/tooling/knip.json`  |
+| dependency-cruiser | `.dependency-cruiser.cjs` | `extends: "@basis-app/tooling/dependency-cruiser"`, dazu die Schichten der App (optional) |
+| gitleaks           | `.gitleaks.toml`          | `[extend]` mit `path = "node_modules/@basis-app/tooling/gitleaks.toml"`                   |
+
+Die TypeScript-Basis ist `strict` mit `noUncheckedIndexedAccess` und `exactOptionalPropertyTypes`. `extends` von
+oxlint nimmt einen Pfad, keinen Paketnamen, daher `./node_modules/...`. Der Lint-Job von `node-ci.yml` installiert
+genau dieses Paket in der Version der Lockfile, wenn die `.oxlintrc.json` der App darauf aufbaut; eine App ohne
+`.oxlintrc.json` bekommt die neuesten Regeln aus `main` der basis-app. Die basis-app selbst nutzt dieselben Dateien:
+ihre `.oxlintrc.json`, `.prettierrc.json` und `tsconfig.base.json` in der Wurzel bauen auf `packages/tooling` auf.
+
+**Eine Regel übersteuern.** Die eigene Datei der App nennt die Regel und den Grund, direkt an der Regel, und das
+Paket bleibt, wie es ist. Gilt der Grund für jede App, wird stattdessen das Paket geändert.
+
+```jsonc
+// .oxlintrc.json
+{
+  "extends": ["./node_modules/@basis-app/tooling/oxlint.json"],
+  "rules": {
+    // Aus, bis der alte Import ersetzt ist (#123): Er liest CSV-Zeilen ohne Typen.
+    "typescript/no-explicit-any": "off",
+  },
+}
+```
+
+```jsonc
+// tsconfig.json
+{
+  "extends": "@basis-app/tooling/tsconfig.base.json",
+  "compilerOptions": {
+    // Aus, bis die Ordner einer nach dem anderen umgestellt sind (#456).
+    "noUncheckedIndexedAccess": false,
+  },
+}
+```
+
+Eine einzelne Stelle im Code wird im Code selbst ausgenommen: `// oxlint-disable-next-line regel -- warum`.
 
 ## PR-Titel
 
