@@ -2,6 +2,7 @@ import type { Clock } from "../clock.js";
 import type { Account, LogEntry, LogInput, LogQuery, Store } from "../store/types.js";
 import { Forbidden } from "../errors.js";
 import { verifyChain } from "./chain.js";
+import { SIGN_IN_AS_KIND } from "../signin/sessions.js";
 
 /**
  * The log of who did what (#27): every service writes here. Entries can only be added; an admin can trim old
@@ -13,9 +14,18 @@ export class AuditLog {
     private readonly clock: Clock,
   ) {}
 
-  /** Adds an entry now. Never put secrets into `details`. */
-  record(entry: Omit<LogInput, "at">): Promise<LogEntry> {
-    return this.store.log.append({ ...entry, at: this.clock() });
+  /**
+   * Adds an entry now. Never put secrets into `details`. An entry from a session in which an admin is signed in as
+   * another person (#347) names the admin too: `details.signedInBy` is the admin's account id.
+   */
+  async record(entry: Omit<LogInput, "at">): Promise<LogEntry> {
+    let details = entry.details;
+    if (entry.via === "session" && entry.viaId) {
+      const as = await this.store.short.get(SIGN_IN_AS_KIND, entry.viaId);
+      const adminId = (as?.value as { adminId?: string } | undefined)?.adminId;
+      if (adminId) details = { ...details, signedInBy: adminId };
+    }
+    return this.store.log.append({ ...entry, details, at: this.clock() });
   }
 
   /** Admins read every entry; everyone else only the entries where they acted. Newest first. */

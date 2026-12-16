@@ -13,6 +13,7 @@ import {
   SecondFactor,
   ServiceAccounts,
   Sessions,
+  SignInAs,
   SignInFlow,
   SignInGuard,
   accountRoutes,
@@ -79,6 +80,8 @@ accounts.onAccessEnded((id) => sessions.endAccount(id));
 // No mail here: an admin passes invitation and password links on by hand.
 const links = new PasswordLinks({ store, log, clock, passwords, publicUrl });
 const adminAreas = new AdminAreas(store, log, clock);
+// Workbench → Users → a person → Access: "Sign in as …" for up to an hour, visibly and logged (#347).
+const signInAs = new SignInAs({ store, log, clock, sessions, adminAreas });
 const absences = new Absences(store, log, clock);
 const serviceAccounts = new ServiceAccounts({
   store,
@@ -103,6 +106,7 @@ const accountApi = accountRoutes({
   authenticate,
   adminAreas,
   absences,
+  signInAs,
   clock,
 });
 const serviceApi = serviceAccountRoutes({ accounts: serviceAccounts, authenticate, log });
@@ -155,6 +159,7 @@ const handler: Handler = async (request, info) => {
       flow,
       sessions,
       links,
+      signInAs,
       home: "/workbench/users",
       account: { accounts, passwords, secondFactor },
     }),

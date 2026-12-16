@@ -13,6 +13,7 @@ import {
   SecondFactor,
   type ServerKey,
   Sessions,
+  SignInAs,
   SignInFlow,
   SignInGuard,
   type Store,
@@ -103,6 +104,8 @@ export function createDemo(options: {
 
   // No mail in the demo: an admin passes invitation and password links on by hand.
   const links = new PasswordLinks({ store, log, clock, passwords: password, publicUrl: issuer });
+  // An admin may sign in as another person for up to an hour, visibly and logged (#347).
+  const signInAs = new SignInAs({ store, log, clock, sessions });
 
   const rights = new Rights(store, log, clock);
   const confirmations = new Confirmations(store, log, clock, rights);
@@ -193,6 +196,7 @@ export function createDemo(options: {
         sessions,
         oauth,
         links,
+        signInAs,
         home: "/account",
         account: { accounts, passwords: password, secondFactor },
         brand: { accent: "#2f6f4f" },

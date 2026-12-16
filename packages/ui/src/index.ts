@@ -92,6 +92,7 @@ export {
   APP_BAR_TEXTS_EN,
   AdminModeBar,
   AppBar,
+  SignedInAsBar,
   minutesLeft as adminMinutesLeft,
   type AccountMenuItem,
   type AppBarAccount,

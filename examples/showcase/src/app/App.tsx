@@ -456,6 +456,7 @@ export function App({
                 viewerManagesAll={session?.managesAll ?? true}
                 narrow={narrow}
                 onRemoved={() => router.go(href("users"))}
+                {...(session ? { signInAs: "/signin/as" } : {})}
               />
             ) : (
               <UsersLead texts={texts} narrow={narrow}>

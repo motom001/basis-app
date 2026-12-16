@@ -26,6 +26,18 @@ export interface AccountAnswer {
   /** An admin made a password link for this account (#41). */
   readonly notices: readonly { readonly at: number; readonly by: string; readonly seen: boolean }[];
   readonly fresh: boolean;
+  /** An admin is signed in as this person right now (#347): who, since and until when. */
+  readonly signedInAs?: {
+    readonly by: string;
+    readonly since: number;
+    readonly until: number;
+  } | null;
+  /** An admin was signed in as this person (#347), not yet seen. */
+  readonly signInAsNotices?: readonly {
+    readonly at: number;
+    readonly by: string;
+    readonly seen: boolean;
+  }[];
 }
 
 export interface SessionLine {
