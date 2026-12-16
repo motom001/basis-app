@@ -230,3 +230,13 @@
     display: none;
   }
 }
+
+/* Extra rights of a new API key (#349). */
+.ba-acc-form__extras {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}

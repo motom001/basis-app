@@ -346,6 +346,7 @@ export {
   systemOf,
   type ReadRight,
   type ReadContext,
+  hasExtra,
 } from "./rights/rights.js";
 export {
   rightsRoutes,
@@ -445,12 +446,14 @@ export {
   apiKeyApp,
   apiKeyRefusal,
   authenticateApiKey,
+  extraTitles as apiKeyExtraTitles,
   levelTitle as apiKeyLevelTitle,
   noticeText as apiKeyNoticeText,
   type ApiKeyAccess,
   type ApiKeyChange,
   type ApiKeyDenied,
   type ApiKeyEventLog,
+  type ApiKeyExtra,
   type ApiKeyNotice,
   type ApiKeysOptions,
   type NarrowTool,
