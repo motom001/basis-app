@@ -1,0 +1,24 @@
+name: Status
+
+# basis-app's own issue lifecycle, through the reusable workflow the apps call (issue-status.yml).
+# pull_request_target runs with the labels of main and checks out no code, so pull requests from
+# forks move the status of their issues too.
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, converted_to_draft, closed]
+  issues:
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  status:
+    name: Issue status
+    permissions:
+      issues: write
+      pull-requests: read
+    uses: ./.github/workflows/issue-status.yml

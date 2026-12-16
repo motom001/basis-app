@@ -93,6 +93,12 @@ jobs:
     uses: motom001/basis-app/.github/workflows/pr-title.yml@main
 ```
 
+## Issue-Status
+
+`.github/workflows/status.yml` in der App schiebt die Status-Labels ihrer Issues
+([Lebenslauf eines Issues](issue-lifecycle.de.md)); die Vorlage steht im Kopf von `issue-status.yml`. Sein Job
+gehört nicht zum Gate.
+
 ## Ruleset
 
 `.github/rulesets/main.json` aus der basis-app in die App kopieren und wie in
