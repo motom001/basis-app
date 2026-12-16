@@ -62,6 +62,32 @@ describe("read rules (ADR 0003)", () => {
     expect(await screen.findByText("The rules are saved.")).toBeTruthy();
   });
 
+  it("marks a rule that names a connection removed since (ADR 0004)", async () => {
+    const demo = demoReadRules();
+    const rules = {
+      ...demo,
+      docker: {
+        ...demo.docker!,
+        rules: [
+          ...demo.docker!.rules,
+          {
+            id: "r9",
+            name: "Old host",
+            when: [{ kind: "tool", value: "docker.@old.containers" }],
+            does: { R: "deny" as const },
+          },
+        ],
+      },
+    };
+    render(
+      <ReadRulesPage texts={createTexts("en")} fetcher={async () => answer({ ...DEMO, rules })} />,
+    );
+    expect(
+      await screen.findByText("If tool in docker.@old.containers (connection removed) → −R"),
+    ).toBeTruthy();
+    expect(screen.queryByText(/If tool in Containers \(connection removed\)/u)).toBeNull();
+  });
+
   it("shows API keys as apps beside the AI assistants (#321)", async () => {
     render(
       <ReadRulesPage

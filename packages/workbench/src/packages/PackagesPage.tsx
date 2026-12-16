@@ -1258,7 +1258,7 @@ function PackageDetail({
           />
         )}
         {open === "history" && item && (
-          <PackageHistory view={view} texts={texts} id={id} item={item} />
+          <PackageHistory view={view} texts={texts} id={id} item={item} many={many} />
         )}
       </TabPanel>
     </>
@@ -1362,23 +1362,44 @@ const seconds = (ms: number, language: string) =>
 const number = (n: number, language: string) =>
   new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(n);
 
-/** History tab (#175, #177): usage over a period, then every entry with search and "Only show errors". */
+/**
+ * History tab (#175, #177): usage over a period, then every entry with search and "Only show errors". A package with
+ * several connections (ADR 0004) names the connection of each entry and can show those of one connection only.
+ */
 function PackageHistory({
   view,
   texts,
   id,
   item,
+  many = false,
 }: {
   view: PackagesView;
   texts: Texts;
   id: string;
   item: PackageItemAnswer;
+  many?: boolean;
 }) {
   const t = texts.t;
   const lang = texts.language;
   const ids = useId();
   const [search, setSearch] = useState("");
   const [onlyErrors, setOnlyErrors] = useState(false);
+  const [connection, setConnection] = useState("");
+  const [known, setKnown] = useState<readonly PackageInstance[]>([]);
+  const { call } = view;
+  useEffect(() => {
+    if (!many) return;
+    let on = true;
+    call<PackageInstance[]>(`/item/${encodeURIComponent(id)}/instances`).then(
+      (list) => {
+        if (on) setKnown(list);
+      },
+      () => undefined,
+    );
+    return () => {
+      on = false;
+    };
+  }, [call, id, many]);
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
   const entries = useMemo<TimelineEntry[]>(
     () =>
@@ -1404,14 +1425,30 @@ function PackageHistory({
         : e.line.kind === "test"
           ? t("workbench.packages.log.test")
           : e.line.text;
+  const instanceOf = (e: TimelineEntry) =>
+    e.kind === "line" ? e.line.instance : e.change.instance;
+  // Connections by id: those there are now, then those only the history still names (removed ones).
+  const connections = new Map(known.map((i) => [i.id, i.name]));
+  if (many)
+    for (const e of entries) {
+      const instance = instanceOf(e);
+      if (instance && !connections.has(instance)) connections.set(instance, instance);
+    }
+  const connectionName = (instance: string | undefined) =>
+    instance ? (connections.get(instance) ?? instance) : null;
   const needle = search.trim().toLowerCase();
   const shown = entries
     .map((e, i) => ({ e, i }))
+    .filter(({ e }) => !connection || instanceOf(e) === connection)
     .filter(({ e }) => !onlyErrors || (e.kind === "line" && lineFailed(e.line)))
     .filter(
       ({ e }) =>
         !needle ||
-        [titleOf(e), e.kind === "line" ? `${e.line.error ?? ""} ${e.line.item ?? ""}` : e.change.by]
+        [
+          titleOf(e),
+          e.kind === "line" ? `${e.line.error ?? ""} ${e.line.item ?? ""}` : e.change.by,
+          (many && connectionName(instanceOf(e))) || "",
+        ]
           .join(" ")
           .toLowerCase()
           .includes(needle),
@@ -1449,6 +1486,22 @@ function PackageHistory({
             />{" "}
             {t("workbench.packages.log.only-errors")}
           </label>
+          {connections.size > 1 && (
+            <select
+              aria-label={t("workbench.packages.log.connection")}
+              value={connection}
+              onChange={(e) => {
+                setConnection(e.currentTarget.value);
+              }}
+            >
+              <option value="">{t("workbench.packages.log.connection.all")}</option>
+              {[...connections].map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         {shown.length === 0 ? (
           <p className="ba-pk__quiet">
@@ -1467,6 +1520,9 @@ function PackageHistory({
                 <>
                   <time dateTime={e.at}>{dateTime(e.at, lang)}</time>{" "}
                   <span className="ba-pk-log__title">{titleOf(e)}</span>{" "}
+                  {many && instanceOf(e) && (
+                    <span className="ba-pk__quiet">· {connectionName(instanceOf(e))} </span>
+                  )}
                   {failed && (
                     <Tag tone={line?.kind === "log" ? "warn" : "bad"} small>
                       {t(
