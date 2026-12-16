@@ -1,0 +1,60 @@
+name: Exclusive labels
+
+# Reusable workflow that keeps only one label of an exclusive group (type, size, severity, status …,
+# marked "exclusive: true" in .github/labels.yml) on an issue or pull request: the label put on last stays,
+# the others of its group go. It checks out no pull request code: the groups come from basis-app and
+# from the repository's own file on its default branch. Its token starts no further run, so the labels it
+# removes cause no loop.
+#
+# An app calls it from its .github/workflows/exclusive.yml:
+#
+#   on:
+#     issues:
+#       types: [labeled]
+#     pull_request_target:
+#       types: [labeled]
+#   permissions: {}
+#   concurrency:
+#     group: ${{ github.workflow }}-${{ github.event.issue.number || github.event.pull_request.number }}
+#     cancel-in-progress: true
+#   jobs:
+#     exclusive:
+#       name: Exclusive labels
+#       permissions:
+#         contents: read
+#         issues: write
+#         pull-requests: write
+#       uses: motom001/basis-app/.github/workflows/labels-exclusive.yml@main
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  exclusive:
+    name: One label per group
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: motom001/basis-app
+          ref: main
+          path: basis
+          sparse-checkout: |
+            .github/labels.yml
+            scripts/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Remove the older labels of each exclusive group
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number || github.event.pull_request.number }}
+          LABEL: ${{ github.event.label.name }}
+        run: node basis/scripts/exclusive-labels.mjs --shared basis/.github/labels.yml
