@@ -89,6 +89,12 @@ export const accountEn = {
   "workbench.account.password-again": "New password again",
   "workbench.account.password-lead": "Every other sign-in ends; this device stays signed in.",
   "workbench.account.password-change": "Change password",
+  "workbench.account.hint": "Password hint",
+  "workbench.account.hint-lead":
+    "One short sentence that reminds you of your password, never the password itself. The sign-in page shows it after a wrong password when it asks for the password only. Leave it empty to remove it.",
+  "workbench.account.hint-save": "Save hint",
+  "workbench.account.hint-saved": "The password hint is saved.",
+  "workbench.account.hint-removed": "The password hint is removed.",
   "workbench.account.password-differs": "The two new passwords differ.",
   "workbench.account.password-changed_one": "Password changed. {count} other sign-in ended.",
   "workbench.account.password-changed_other": "Password changed. {count} other sign-ins ended.",
@@ -263,6 +269,12 @@ export const accountDe: Record<keyof typeof accountEn, string> = {
   "workbench.account.password-lead":
     "Alle anderen Anmeldungen enden; dieses Gerät bleibt angemeldet.",
   "workbench.account.password-change": "Passwort ändern",
+  "workbench.account.hint": "Passworthinweis",
+  "workbench.account.hint-lead":
+    "Ein kurzer Satz, der dich an dein Passwort erinnert, nie das Passwort selbst. Die Anmeldeseite zeigt ihn nach einem falschen Passwort, wenn sie nur nach dem Passwort fragt. Leer lassen entfernt ihn.",
+  "workbench.account.hint-save": "Hinweis speichern",
+  "workbench.account.hint-saved": "Der Passworthinweis ist gespeichert.",
+  "workbench.account.hint-removed": "Der Passworthinweis ist entfernt.",
   "workbench.account.password-differs": "Die beiden neuen Passwörter sind verschieden.",
   "workbench.account.password-changed_one":
     "Passwort geändert. {count} andere Anmeldung wurde beendet.",

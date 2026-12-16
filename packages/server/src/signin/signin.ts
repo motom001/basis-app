@@ -28,6 +28,8 @@ export type PasswordResult = { ok: true; account: Account } | { ok: false };
  * wrong passwords all take one hash run and give the same answer.
  */
 export class PasswordSignIn {
+  private readonly newPassword: Array<(accountId: string, password: string) => Promise<void>> = [];
+
   constructor(
     private readonly store: Store,
     private readonly log: AuditLog,
@@ -66,6 +68,20 @@ export class PasswordSignIn {
     return { ok: true, account };
   }
 
+  /**
+   * Registers a listener for every new password set through `setPassword`, for example
+   * `PasswordOff.afterNewPassword`, which drops a hint that gives the new password away (#348).
+   */
+  onNewPassword(listener: (accountId: string, password: string) => Promise<void>): void {
+    this.newPassword.push(listener);
+  }
+
+  /** Is `password` the account's current password? Logs nothing and counts nothing: for a check inside a signed-in action. */
+  async isCurrent(accountId: string, password: string): Promise<boolean> {
+    const stored = await this.store.passwords.get(accountId);
+    return stored !== null && (await verifyPassword(password.slice(0, 1024), stored.hash)).ok;
+  }
+
   /** Does the account have a password at all (or only sign-in through a provider, later)? */
   async hasPassword(accountId: string): Promise<boolean> {
     return (await this.store.passwords.get(accountId)) !== null;
@@ -95,6 +111,7 @@ export class PasswordSignIn {
     if (problem) throw new WeakPassword(problem);
     await this.store.passwords.set(accountId, await hashPassword(password), this.clock());
     await endFreshness(this.store, accountId, self ? actor.viaId : null);
+    for (const listener of this.newPassword) await listener(accountId, password);
     await this.log.record({
       actor: actor.account?.id ?? null,
       via: actor.via,

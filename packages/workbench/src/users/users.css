@@ -186,3 +186,27 @@
   padding: 0 4px;
   font-weight: 600;
 }
+
+/* The password switched off on purpose (PasswordOffSetting.tsx, #348). */
+.ba-password-off {
+  max-width: 720px;
+  margin-top: 24px;
+}
+
+.ba-password-off__form {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+  margin-top: 12px;
+}
+
+.ba-password-off__form input[type="password"],
+.ba-password-off__form input[type="text"] {
+  min-width: 0;
+  padding: 6px 9px;
+  font: inherit;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+}

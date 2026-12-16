@@ -109,6 +109,17 @@ const en = {
   "api.last-admin": "There must always be one active admin.",
   "api.self": "You cannot do this with your own account.",
   "api.in-use": "This account has already been used. Lock it instead.",
+  "signin.off.lead":
+    "The password of {app} is switched off: anyone who reaches this page is signed in as {name}.",
+  "signin.off.submit": "Continue as {name}",
+  "signin.hint": "Your password hint: {hint}",
+  "fresh.off.lead": "The password is switched off. Confirm with one click that you want to go on.",
+  "api.one-account": "The password can only be switched off while you are the only active account.",
+  "api.password-off":
+    "The password is switched off. Switch it on again first, then add another account.",
+  "api.hint": "The password hint is too long: one short sentence, at most 120 characters.",
+  "api.hint-reveals": "The password hint must not contain the password.",
+  "api.understood": "Please confirm that you have read the warning.",
   "error.title": "Something went wrong",
   "error.notfound": "This page does not exist.",
 } as const;
@@ -228,6 +239,19 @@ const de: Record<TextKey, string> = {
   "api.last-admin": "Es muss immer einen aktiven Admin geben.",
   "api.self": "Das geht nicht mit deinem eigenen Konto.",
   "api.in-use": "Dieses Konto wurde schon benutzt. Sperre es stattdessen.",
+  "signin.off.lead":
+    "Das Passwort von {app} ist abgeschaltet: Wer diese Seite erreicht, ist als {name} angemeldet.",
+  "signin.off.submit": "Weiter als {name}",
+  "signin.hint": "Dein Passworthinweis: {hint}",
+  "fresh.off.lead":
+    "Das Passwort ist abgeschaltet. Bestätige mit einem Klick, dass du weitermachen willst.",
+  "api.one-account":
+    "Das Passwort lässt sich nur abschalten, solange du das einzige aktive Konto bist.",
+  "api.password-off":
+    "Das Passwort ist abgeschaltet. Schalte es zuerst wieder ein, dann lege ein weiteres Konto an.",
+  "api.hint": "Der Passworthinweis ist zu lang: ein kurzer Satz, höchstens 120 Zeichen.",
+  "api.hint-reveals": "Der Passworthinweis darf das Passwort nicht enthalten.",
+  "api.understood": "Bitte bestätige, dass du die Warnung gelesen hast.",
   "error.title": "Etwas ist schiefgegangen",
   "error.notfound": "Diese Seite gibt es nicht.",
 };

@@ -43,6 +43,11 @@ export interface AdminModeOptions {
    * re-entry off, so that every switch-on needs a fresh sign-in.
    */
   endOfDay?(now: number): number;
+  /**
+   * The password switched off on purpose (#348, `PasswordOff`): while it is off, the mode starts with one click,
+   * without a fresh sign-in (as in Ablago). It still ends after the idle time and is logged.
+   */
+  passwordOff?: { isOff(): Promise<boolean> };
 }
 
 /** What the mode remembers per session. */
@@ -82,7 +87,7 @@ export interface OtherAdmin {
   since: number;
 }
 
-export type SwitchOnHow = "fresh" | "again";
+export type SwitchOnHow = "fresh" | "again" | "password-off";
 
 /**
  * Admin mode (#43): admins work day to day with the rights of a person and switch admin rights on only when
@@ -103,6 +108,7 @@ export class AdminMode {
   private readonly idleMs: number;
   private readonly actingForHook: AdminModeOptions["actingFor"];
   private readonly endOfDay: (now: number) => number;
+  private readonly passwordOff: AdminModeOptions["passwordOff"];
 
   constructor(options: AdminModeOptions) {
     this.short = options.short;
@@ -113,6 +119,7 @@ export class AdminMode {
     this.idleMs = this.minutes * MINUTE;
     this.actingForHook = options.actingFor;
     this.endOfDay = options.endOfDay ?? localMidnight;
+    this.passwordOff = options.passwordOff;
   }
 
   /**
@@ -155,7 +162,10 @@ export class AdminMode {
       until,
       minutesLeft: until === null ? null : Math.max(Math.ceil((until - now) / MINUTE), 0),
       oneClick:
-        may && ((actor.account !== null && actor.fresh === true) || (await this.today(actor))),
+        may &&
+        ((actor.account !== null && actor.fresh === true) ||
+          (await this.today(actor)) ||
+          (await this.withoutPassword())),
       minutes: this.minutes,
     };
   }
@@ -176,6 +186,7 @@ export class AdminMode {
     let how: SwitchOnHow;
     if (actor.fresh === true) how = "fresh";
     else if (await this.today(actor)) how = "again";
+    else if (await this.withoutPassword()) how = "password-off";
     else {
       requireFresh(actor);
       how = "fresh";
@@ -281,6 +292,11 @@ export class AdminMode {
       Boolean(actor.viaId) &&
       !(await this.actingFor(actor))
     );
+  }
+
+  /** Is the password switched off (#348)? Then switching on needs no fresh sign-in. */
+  private async withoutPassword(): Promise<boolean> {
+    return Boolean(this.passwordOff && (await this.passwordOff.isOff()));
   }
 
   private async actingFor(actor: Actor): Promise<boolean> {

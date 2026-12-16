@@ -27,6 +27,8 @@ export const DEMO_ACCOUNT: AccountAnswer = {
   secondFactor: { enabled: true, since: day(2), recoveryCodesLeft: 9 },
   notices: [],
   fresh: false,
+  passwordHint: "The song from the summer holiday",
+  passwordOff: false,
 };
 
 export const DEMO_SESSIONS: readonly SessionLine[] = [
@@ -134,6 +136,10 @@ export function demoAccountFetcher(calls: string[] = []): typeof fetch {
           : answer({ error: "The password is not right.", code: "invalid" }, 400);
       case "POST /api/account/password":
         return answer({ ended: 1 });
+      case "PUT /api/account/password-hint":
+        return body.current === "right"
+          ? answer({ hint: String(body.hint ?? "").trim() })
+          : answer({ error: "The current password is not right.", code: "forbidden" }, 403);
       case "GET /api/account/sessions":
         return answer({ sessions: DEMO_SESSIONS });
       case "DELETE /api/account/sessions/s2":

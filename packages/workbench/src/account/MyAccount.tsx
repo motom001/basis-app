@@ -493,7 +493,16 @@ function accountGroups({
       items: [
         item(
           "password",
-          when((a) => <PasswordPart {...shared} hasPassword={a.hasPassword} reload={reload} />),
+          when((a) => (
+            <PasswordPart
+              {...shared}
+              hasPassword={a.hasPassword}
+              reload={reload}
+              {...(a.passwordHint !== undefined
+                ? { hint: a.passwordHint, off: a.passwordOff === true }
+                : {})}
+            />
+          )),
           answer && !answer.hasPassword ? t("workbench.account.password-set") : undefined,
         ),
         item("passkeys", <PasskeysPart {...shared} />),
@@ -825,7 +834,16 @@ function PasswordPart({
   fail,
   hasPassword,
   reload,
-}: Shared & { hasPassword: boolean; reload: () => Promise<void> }) {
+  hint,
+  off = false,
+}: Shared & {
+  hasPassword: boolean;
+  reload: () => Promise<void>;
+  /** One's own password hint (#348); undefined when the app keeps none. */
+  hint?: string;
+  /** The password is switched off: the hint needs no current password then. */
+  off?: boolean;
+}) {
   const t = texts.t;
   const ids = useId();
   const [current, setCurrent] = useState("");
@@ -903,7 +921,94 @@ function PasswordPart({
         </div>
         <Said said={said} />
       </form>
+      {hint !== undefined && (
+        <HintForm
+          texts={texts}
+          call={call}
+          api={api}
+          fail={fail}
+          hint={hint}
+          off={off}
+          reload={reload}
+        />
+      )}
     </>
+  );
+}
+
+/** The password hint (#348): one short sentence, shown on the sign-in page after a wrong password. */
+function HintForm({
+  texts,
+  call,
+  api,
+  fail,
+  hint,
+  off,
+  reload,
+}: Pick<Shared, "texts" | "call" | "api" | "fail"> & {
+  hint: string;
+  off: boolean;
+  reload: () => Promise<void>;
+}) {
+  const t = texts.t;
+  const ids = useId();
+  const [value, setValue] = useState(hint);
+  const [current, setCurrent] = useState("");
+  const [said, setSaid] = useState<Said>(null);
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      const done = await call<{ hint: string }>(`${api.account}/password-hint`, {
+        method: "PUT",
+        body: JSON.stringify({ hint: value, ...(off ? {} : { current }) }),
+      });
+      setValue(done.hint);
+      setCurrent("");
+      setSaid({
+        tone: "good",
+        text: t(done.hint ? "workbench.account.hint-saved" : "workbench.account.hint-removed"),
+      });
+      await reload();
+    } catch (error) {
+      setSaid({ tone: "bad", text: fail(error) });
+    }
+  };
+  return (
+    <form className="ba-acc-form" onSubmit={(e) => void save(e)}>
+      <label htmlFor={`${ids}-hint`}>{t("workbench.account.hint")}</label>
+      <input
+        id={`${ids}-hint`}
+        type="text"
+        maxLength={120}
+        autoComplete="off"
+        value={value}
+        onChange={(e) => {
+          setValue(e.currentTarget.value);
+        }}
+      />
+      {!off && (
+        <>
+          <label htmlFor={`${ids}-hint-current`}>{t("workbench.account.password-current")}</label>
+          <input
+            id={`${ids}-hint-current`}
+            type="password"
+            required
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => {
+              setCurrent(e.currentTarget.value);
+            }}
+          />
+        </>
+      )}
+      <p className="ba-acc__quiet">{t("workbench.account.hint-lead")}</p>
+      <div>
+        <Button type="submit" small>
+          {t("workbench.account.hint-save")}
+        </Button>
+      </div>
+      <Said said={said} />
+    </form>
   );
 }
 

@@ -184,6 +184,31 @@ In every variant a password manager still finds a user name (with `none` a hidde
 ![Sign in with user name](../screenshots/server/signin-username.png)
 ![Sign in with the password only](../screenshots/server/signin-none.png)
 
+## 4b. Switch the password off, and the password hint
+
+For an app with one person at home (Ablago's protection level `ohne`): the person may switch the password off on purpose, and every person may keep a password hint.
+
+```ts
+import { AdminMode, PasswordOff } from "@basis-app/server";
+
+const passwordOff = new PasswordOff({ store, log, clock, adminAreas });
+flow.passwordOff = passwordOff; // the sign-in page, the confirm page and the hint
+accounts.beforeNewActive(() => passwordOff.refuseWhileOff()); // no second account while it is off
+password.onNewPassword((id, p) => passwordOff.afterNewPassword(id, p)); // a hint that gives it away goes
+const adminMode = new AdminMode({ short: store.short, accounts: store.accounts, log, passwordOff });
+// and `passwordOff` in `accountRoutes({ … })`: /api/account/password-off and /api/account/password-hint
+```
+
+- **Off only with one person.** An admin with full administration switches it off after a fresh sign-in, after reading the warning, and only while their account is the only active one (`Refused("conflict", "one-account")`). While it is off, creating or unlocking a second account is refused (`password-off`); should one come into being anyway (the emergency access, a sign-in provider), the password counts as on again at once.
+- **While it is off** the sign-in page shows one button ("Continue as <name>") and signs in that account. Sign-in protection with its waiting times, a second factor or passkey that is set up, the confirmation before big steps (section 7) and "web interface from the local network only" (#301) still hold; API keys and AI connections are not touched. "Confirm it is you" (`/signin/fresh`) is one click, and the admin mode starts without a fresh sign-in (`how: "password-off"`), as in Ablago.
+- **Switching it on again** needs a new password (and takes a hint); every other session of the account ends.
+- **The hint** is one short sentence (at most `PASSWORD_HINT_MAX`, 120 characters), set with the current password and refused when it contains the password. The sign-in page shows it after a wrong password in the variant `none` only, where the account is known without anyone typing it.
+- The log has `signin.password-off`, `signin.password-on` (with `reason: "accounts"` when it went on by itself), `signin.password` and `signin.fresh` with `how: "password-off"`, and `password.hint`.
+- The Workbench shows the switch with `PasswordOffSetting` (a red notice while it is off) and the hint under "My account" → "Password".
+
+![Sign-in while the password is off](../screenshots/server/signin-off.png)
+![The password hint after a wrong password](../screenshots/server/signin-hint.png)
+
 ## 5. Serve MCP tools
 
 Describe each tool once; `mcpRoutes` does the rest: sign-in through the OAuth server, a tool list that shows only what the person and the connection may use, the input checked against its JSON Schema, write tools through the confirmation (section 7), and every call in the log.

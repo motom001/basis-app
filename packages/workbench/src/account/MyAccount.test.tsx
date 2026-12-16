@@ -63,6 +63,28 @@ describe("my account", () => {
     expect(picked).toEqual(["account/email", "security/", "absence/", "about/"]);
   });
 
+  it("keeps a password hint with the current password (#348)", async () => {
+    const calls: string[] = [];
+    render(
+      <MyAccount
+        texts={createTexts("en")}
+        section="security"
+        fetcher={demoAccountFetcher(calls)}
+      />,
+    );
+    const hint = (await screen.findByLabelText("Password hint")) as HTMLInputElement;
+    expect(hint.value).toBe("The song from the summer holiday");
+    fireEvent.change(hint, { target: { value: "The dog's name" } });
+    const current = screen.getAllByLabelText("Current password").at(-1)!;
+    fireEvent.change(current, { target: { value: "wrong" } });
+    await click("Save hint");
+    expect(screen.getByText("The current password is not right.")).toBeTruthy();
+    fireEvent.change(current, { target: { value: "right" } });
+    await click("Save hint");
+    expect(screen.getByText("The password hint is saved.")).toBeTruthy();
+    expect(calls).toContain("PUT /api/account/password-hint");
+  });
+
   it("leaves out what the app does not serve", async () => {
     render(
       <MyAccount

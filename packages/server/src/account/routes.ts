@@ -21,6 +21,11 @@
  * - `GET    {prefix}/apps`, `DELETE {prefix}/apps/:id`   connected apps (#24)
  * - `GET    {prefix}/absence`, `PUT {prefix}/absence`   `{ on, from, to, deputyId }` (with `absences`)
  * - `POST   {prefix}/notices/seen`              password-link notices (#41) confirmed
+ * - `PUT    {prefix}/password-hint`             `{ hint, current }` → `{ hint }` (with `passwordOff`, #348)
+ * - `GET    {prefix}/password-off`              `PasswordOffStatus` (admins, with `passwordOff`, #348)
+ * - `PUT    {prefix}/password-off`              `{ off: true, understood: true }` (full administration, fresh
+ *                                               sign-in, the only active account) or `{ off: false, password,
+ *                                               hint? }` (a new password; every other session ends)
  *
  * Accounts (`{adminPrefix}`, default `/api/accounts`, admins only):
  *
@@ -48,6 +53,7 @@ import { type Clock, systemClock } from "../clock.js";
 import { Forbidden, NotFresh, Refused } from "../errors.js";
 import type { OAuthServer } from "../oauth/server.js";
 import type { PasswordLinks } from "../signin/links.js";
+import type { PasswordOff } from "../signin/password-off.js";
 import type { SecondFactor } from "../signin/second-factor.js";
 import type { Sessions } from "../signin/sessions.js";
 import { type PasswordSignIn, WeakPassword } from "../signin/signin.js";
@@ -70,6 +76,11 @@ export interface AccountRoutesOptions {
   adminAreas?: AdminAreas;
   /** Absence with a deputy (#174); without it `absence` is not served. */
   absences?: Absences;
+  /**
+   * The password switched off on purpose and the password hint (#348). Without it neither is served, and the
+   * account answer carries no `passwordHint`.
+   */
+  passwordOff?: PasswordOff;
   /** For "active now"; default `Date.now`. */
   clock?: Clock;
   /** Default `/api/account`. */
@@ -148,8 +159,18 @@ export function accountRoutes(
 ): (request: Request) => Promise<Response | undefined> {
   const prefix = (options.prefix ?? "/api/account").replace(/\/+$/u, "");
   const adminPrefix = (options.adminPrefix ?? "/api/accounts").replace(/\/+$/u, "");
-  const { store, accounts, passwords, sessions, secondFactor, oauth, links, adminAreas, absences } =
-    options;
+  const {
+    store,
+    accounts,
+    passwords,
+    sessions,
+    secondFactor,
+    oauth,
+    links,
+    adminAreas,
+    absences,
+    passwordOff,
+  } = options;
   const clock = options.clock ?? systemClock;
   const areasOf = async (a: Account) =>
     adminAreas ? adminAreas.of(a) : a.role === "admin" && !a.locked ? null : [];
@@ -176,6 +197,12 @@ export function accountRoutes(
           notices: links ? await links.unseen(me.id) : [],
           fresh: actor.fresh === true,
           adminAreas: await areasOf(me),
+          ...(passwordOff
+            ? {
+                passwordHint: await passwordOff.hint(me.id),
+                passwordOff: await passwordOff.isOff(),
+              }
+            : {}),
         });
       }
       if (m === "PATCH") {
@@ -260,6 +287,23 @@ export function accountRoutes(
     if (oneApp && m === "DELETE" && oauth) {
       await oauth.disconnect(actor, decodeURIComponent(oneApp[1]!));
       return new Response(null, { status: 204 });
+    }
+    if (rest === "/password-hint" && m === "PUT" && passwordOff) {
+      const b = await body(request);
+      return json({
+        hint: await passwordOff.setHint(actor, { hint: b.hint, current: b.current }, (id, p) =>
+          passwords.isCurrent(id, p),
+        ),
+      });
+    }
+    if (rest === "/password-off" && passwordOff) {
+      if (m === "GET") return json(await passwordOff.status(actor));
+      if (m === "PUT") {
+        const b = await body(request);
+        if (b.off === true) return json(await passwordOff.switchOff(actor, b));
+        if (b.off === false) return json(await passwordOff.switchOn(actor, b));
+        throw new Problem(400, "invalid", "api.invalid");
+      }
     }
     if (rest === "/notices/seen" && m === "POST") {
       await body(request);
@@ -428,6 +472,11 @@ export function refusal(error: Refused): [number, TextKey] {
     "full-admin": [403, "api.full-admin"],
     "not-admin": [400, "api.not-admin"],
     absence: [400, "api.absence"],
+    "one-account": [409, "api.one-account"],
+    "password-off": [409, "api.password-off"],
+    hint: [400, "api.hint"],
+    "hint-reveals": [400, "api.hint-reveals"],
+    understood: [400, "api.understood"],
   };
   const reason = byReason[error.message];
   if (reason) return reason;

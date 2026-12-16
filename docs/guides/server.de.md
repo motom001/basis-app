@@ -184,6 +184,31 @@ In jeder Variante findet ein Passwortmanager weiter einen Benutzernamen (bei `no
 ![Anmelden mit Benutzername](../screenshots/server/signin-username.de.png)
 ![Anmelden nur mit Passwort](../screenshots/server/signin-none.de.png)
 
+## 4b. Passwort abschalten und der Passworthinweis
+
+Für eine App mit einer Person zu Hause (Ablagos Schutzart `ohne`): Die Person darf das Passwort bewusst abschalten, und jede Person darf einen Passworthinweis behalten.
+
+```ts
+import { AdminMode, PasswordOff } from "@basis-app/server";
+
+const passwordOff = new PasswordOff({ store, log, clock, adminAreas });
+flow.passwordOff = passwordOff; // Anmeldeseite, Bestätigungsseite und Hinweis
+accounts.beforeNewActive(() => passwordOff.refuseWhileOff()); // kein zweites Konto, solange es aus ist
+password.onNewPassword((id, p) => passwordOff.afterNewPassword(id, p)); // ein verräterischer Hinweis fällt weg
+const adminMode = new AdminMode({ short: store.short, accounts: store.accounts, log, passwordOff });
+// und `passwordOff` in `accountRoutes({ … })`: /api/account/password-off und /api/account/password-hint
+```
+
+- **Aus nur mit einer Person.** Ein Admin mit gesamter Verwaltung schaltet es nach einer frischen Anmeldung ab, nachdem er die Warnung gelesen hat, und nur, solange sein Konto das einzige aktive ist (`Refused("conflict", "one-account")`). Solange es aus ist, wird das Anlegen oder Entsperren eines zweiten Kontos abgelehnt (`password-off`); entsteht trotzdem eins (Notfallzugang, Anmeldedienst), gilt das Passwort sofort wieder.
+- **Solange es aus ist,** zeigt die Anmeldeseite einen Knopf („Weiter als <Name>“) und meldet dieses Konto an. Der Anmeldeschutz mit seinen Wartezeiten, ein eingerichteter zweiter Faktor oder Passkey, die Bestätigung vor großen Schritten (Abschnitt 7) und „Weboberfläche nur im lokalen Netz“ (#301) gelten weiter; API-Schlüssel und KI-Verbindungen bleiben unberührt. „Bestätige, dass du es bist“ (`/signin/fresh`) ist ein Klick, und der Verwaltungsmodus beginnt ohne frische Anmeldung (`how: "password-off"`), wie in Ablago.
+- **Zum Wiedereinschalten** braucht es ein neues Passwort (ein Hinweis kann mit); alle anderen Sitzungen des Kontos enden.
+- **Der Hinweis** ist ein kurzer Satz (höchstens `PASSWORD_HINT_MAX`, 120 Zeichen), gesetzt mit dem aktuellen Passwort und abgelehnt, wenn er das Passwort enthält. Die Anmeldeseite zeigt ihn nach einem falschen Passwort nur in der Variante `none`, wo das Konto bekannt ist, ohne dass jemand es eintippt.
+- Das Protokoll hat `signin.password-off`, `signin.password-on` (mit `reason: "accounts"`, wenn es von selbst wieder anging), `signin.password` und `signin.fresh` mit `how: "password-off"` sowie `password.hint`.
+- Die Werkbank zeigt den Schalter mit `PasswordOffSetting` (ein roter Hinweis, solange es aus ist) und den Hinweis unter „Mein Konto“ → „Passwort“.
+
+![Anmelden bei abgeschaltetem Passwort](../screenshots/server/signin-off.de.png)
+![Der Passworthinweis nach einem falschen Passwort](../screenshots/server/signin-hint.de.png)
+
 ## 5. MCP-Werkzeuge anbieten
 
 Jedes Werkzeug wird einmal beschrieben; `mcpRoutes` erledigt den Rest: Anmeldung über den OAuth-Server, eine Werkzeugliste nur mit dem, was Person und Verbindung benutzen dürfen, die Eingabe gegen ihr JSON Schema geprüft, schreibende Werkzeuge über die Bestätigung (Abschnitt 7) und jeder Aufruf im Protokoll.
