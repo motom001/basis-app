@@ -2,7 +2,7 @@
 
 `@basis-app/server` gibt einer App Konten, Anmeldung mit zweitem Faktor, Sitzungen, Anmeldeschutz, einen OAuth-2.1-Server für MCP-Connectoren wie Claude, Berechtigungen pro Person und Werkzeug, Bestätigung vor Änderungen und ein Protokoll, wer was getan hat. Das Paket hängt an keinem Framework: Handler nehmen einen Web-`Request` und geben eine `Response` zurück. Die Entscheidungen dahinter stehen in [ADR 0001](../adr/0001-server-technology.de.md).
 
-[English](server.md) · Lauffähiges Beispiel: [`examples/demo`](../../examples/demo)
+[English](server.md) · Lauffähiges Beispiel: [`examples/demo`](../../examples/demo) · Eine bestehende App umziehen: [Ablago](../migration/ablago.de.md), [DomusVox](../migration/domusvox.de.md)
 
 Alle Namen und Adressen unten sind ausgedacht.
 
