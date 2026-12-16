@@ -294,7 +294,7 @@ await rights.setMany(me.actor, [
 const matrix = await rights.matrix(me.actor, columns); // rows as a tree, cells with set and effective level
 ```
 
-`rightsRoutes({ rights, oauth, store, authenticate })` serves the matrix as JSON under `/api/rights` (GET; PUT `{ changes: [{ column, row, level }] }`) for the Workbench page (#198). Columns: new connections, every open connection with app, person and last use, the roles, and with `?people=1` the people. Giving an app a writing level needs a fresh sign-in. A connection that is ended and made again is a new connection and starts with the default; call `rights.endConnection(id)` to drop the levels of an ended one.
+`rightsRoutes({ rights, oauth, store, authenticate })` serves the matrix as JSON under `/api/rights` (GET; PUT `{ changes: [{ column, row, level }] }`) for the Workbench page (#198). Columns: new connections, every open connection with app, person and last use, with `apiKeys` every API key (#321), the roles only where `roles` names them (none by default, #321), and with `?people=1` the people. An API key's column cuts it down further than its level (`through.app` `key:<id>`; its own row, else no extra cap); `rights.endKey(id)` drops the levels of a revoked key. Giving an app or a key a writing level needs a fresh sign-in. A connection that is ended and made again is a new connection and starts with the default; call `rights.endConnection(id)` to drop the levels of an ended one.
 
 ## 7. Confirmation before a change
 

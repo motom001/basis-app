@@ -420,11 +420,11 @@ terms:
     area: rights
     en:
       term: API key
-      meaning: Lets a script or a program use the REST API in the name of the person who made it, at a level (read, read and write, one tool) and maybe until an end. Each person makes their own under My account; admins see all under API keys and can revoke one.
+      meaning: Lets a script or a program use the REST API in the name of the person who made it, at a level (read, read and write, one tool) and maybe until an end. Each person makes their own under My account; admins see all under API keys and can revoke one. Under Rights each key has a column of its own that can cut it down further.
       avoid: [Token (for this), Access key]
     de:
       term: API-Schlüssel
-      meaning: Lässt ein Skript oder ein Programm die REST-API im Namen der Person nutzen, die ihn angelegt hat, auf einer Stufe (Lesen, Lesen und Schreiben, ein Werkzeug) und vielleicht bis zu einem Ende. Jede Person legt ihre eigenen unter Mein Konto an; Admins sehen alle unter API-Schlüssel und können einen widerrufen.
+      meaning: Lässt ein Skript oder ein Programm die REST-API im Namen der Person nutzen, die ihn angelegt hat, auf einer Stufe (Lesen, Lesen und Schreiben, ein Werkzeug) und vielleicht bis zu einem Ende. Jede Person legt ihre eigenen unter Mein Konto an; Admins sehen alle unter API-Schlüssel und können einen widerrufen. Unter Berechtigungen hat jeder Schlüssel eine eigene Spalte, die ihn weiter beschneiden kann.
       avoid: [Token (dafür), Zugangsschlüssel]
     plain: technical
     meets: [sam, mo]

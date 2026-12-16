@@ -47,9 +47,12 @@ const SET: Record<string, Record<string, Level>> = {
   "connection-default": { docker: "read", "home-assistant": "read", omada: "none" },
   "connection:demo-claude": { "docker.containers": "confirm", omada: "read" },
   "connection:demo-other": { docker: "none" },
-  "role:person": {},
-  "role:admin": {},
+  "key:demo-dashboard": { omada: "none" },
+  "key:demo-script": { docker: "read" },
 };
+
+/** What each made-up API key allows before its own cells (#321). */
+const KEY_CAP: Record<string, Level> = { "key:demo-dashboard": "read", "key:demo-script": "write" };
 
 /** Cells computed like the server does, so the demo stays consistent. */
 function cells(): Record<string, Record<string, MatrixCell>> {
@@ -70,7 +73,7 @@ function cells(): Record<string, Record<string, MatrixCell>> {
         ? (look("connection-default", row.name) ?? "read")
         : column === "connection-default"
           ? "read"
-          : (row.default ?? null);
+          : (KEY_CAP[column] ?? row.default ?? null);
       out[column][row.name] = { set: SET[column]?.[row.name] ?? null, effective: own ?? fallback };
     }
   }
@@ -103,10 +106,44 @@ export const DEMO_RIGHTS: RightsAnswer = {
       createdAt: Date.UTC(2026, 11, 10, 9),
       lastUsedAt: null,
     },
-    { key: "role:person", kind: "role", title: "person" },
-    { key: "role:admin", kind: "role", title: "admin" },
+    {
+      key: "key:demo-dashboard",
+      kind: "key",
+      title: "Wall dashboard",
+      account: { id: "demo-alex", name: "Alex Demo" },
+      keyLevel: "read",
+      tool: null,
+      expiresAt: null,
+      createdAt: Date.UTC(2026, 10, 20, 9),
+      lastUsedAt: Date.UTC(2026, 11, 12, 19, 5),
+      cap: "read",
+    },
+    {
+      key: "key:demo-script",
+      kind: "key",
+      title: "Backup script",
+      account: { id: "demo-alex", name: "Alex Demo" },
+      keyLevel: "write",
+      tool: null,
+      expiresAt: Date.UTC(2027, 2, 1),
+      createdAt: Date.UTC(2026, 11, 2, 9),
+      lastUsedAt: null,
+      cap: "write",
+    },
   ],
   cells: cells(),
+  keys: [
+    {
+      id: "key:demo-dashboard",
+      title: "Wall dashboard",
+      account: { id: "demo-alex", name: "Alex Demo" },
+    },
+    {
+      id: "key:demo-script",
+      title: "Backup script",
+      account: { id: "demo-alex", name: "Alex Demo" },
+    },
+  ],
 };
 
 type DemoRules = NonNullable<RightsAnswer["rules"]>;

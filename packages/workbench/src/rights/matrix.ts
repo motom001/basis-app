@@ -19,7 +19,7 @@ export interface MatrixRow {
 
 export interface MatrixColumn {
   key: string;
-  kind: "role" | "person" | "connection" | "connection-default";
+  kind: "role" | "person" | "connection" | "connection-default" | "key";
   title: string;
   host?: string;
   account?: { id: string; name: string };
@@ -27,6 +27,13 @@ export interface MatrixColumn {
   scopes?: string[];
   createdAt?: number;
   lastUsedAt?: number | null;
+  /** API keys (#321): the key's own level, and for `tool` its one tool. */
+  keyLevel?: "read" | "write" | "tool";
+  tool?: string | null;
+  expiresAt?: number | null;
+  /** API keys: the most the key allows before its own cells; with `tools` only those tools. */
+  cap?: Level;
+  tools?: readonly string[];
 }
 
 export interface MatrixCell {
@@ -86,6 +93,15 @@ export function effectiveLevel(
       return lookUp(answer, changes, "connection-default", row.name) ?? answer.connectionDefault;
     case "connection-default":
       return answer.connectionDefault;
+    case "key": {
+      const tools = column.tools;
+      const outside =
+        tools &&
+        (row.kind === "tool"
+          ? !tools.includes(row.name)
+          : !tools.some((t) => t === row.name || t.startsWith(`${row.name}.`)));
+      return outside ? "none" : (column.cap ?? "write");
+    }
     case "role":
       return row.default ?? null;
     case "person":
