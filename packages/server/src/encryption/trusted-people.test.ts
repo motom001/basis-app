@@ -141,6 +141,11 @@ describe.each(stores)("%s store: trusted people (#350)", (_name, open) => {
         TrustedPeopleError,
       );
     await expect(people.list({ account: lea, via: "session", viaId: "s2" })).rejects.toThrow();
+    // An admin signed in as someone else (#347) is no admin there.
+    const signedInBy = { id: "admin-2", name: "Lea Demo" };
+    await expect(
+      people.add({ account: sam, via: "session", viaId: "s3", signedInBy }, lena),
+    ).rejects.toMatchObject({ status: 403 });
   });
 
   it("refuses link-like names, also the admin's own, and keeps at most 10", async () => {
