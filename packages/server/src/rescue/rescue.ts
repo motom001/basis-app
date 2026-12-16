@@ -1,4 +1,5 @@
 import { chmod, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { type Accounts, type Actor, isAdmin } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { Refused } from "../errors.js";
@@ -52,6 +53,16 @@ export interface RescueOptions {
   secondFactor: SecondFactor;
   /** Full path of the `RESCUE` file, usually in the data folder next to the server key. */
   file: string;
+  /**
+   * Further words that ask for emergency access besides `EMERGENCY_ACCESS` (#351), for example the word an
+   * app's earlier version printed in its manual: `["NOTFALLZUGANG"]`. Case does not matter.
+   */
+  keywords?: readonly string[];
+  /**
+   * A second folder to look in for a file of the same name (#351), for example where the app's earlier version
+   * kept it (next to its key file). The answer goes into the file that asked.
+   */
+  alsoIn?: string;
   /** The public address of the app, such as `https://dms.example.org`; links lead to `<url>/rescue/<token>`. */
   publicUrl: string;
   /**
@@ -96,9 +107,21 @@ interface HistoryEntry {
  */
 export class Rescue {
   private timer: ReturnType<typeof setInterval> | undefined;
-  private lastReported = "";
+  private readonly lastReported = new Map<string, string>();
+  /** Every word that asks for emergency access, upper case; the first is `RESCUE_KEYWORD`. */
+  private readonly words: readonly string[];
+  /** The files looked at: `file`, and the same name in `alsoIn`. */
+  private readonly files: readonly string[];
 
-  constructor(private readonly options: RescueOptions) {}
+  constructor(private readonly options: RescueOptions) {
+    const words = [RESCUE_KEYWORD, ...(options.keywords ?? [])].map((w) => w.trim().toUpperCase());
+    for (const word of words)
+      if (!/^[A-Z][A-Z0-9_]*$/u.test(word))
+        throw new Error(`Rescue keyword "${word}": only letters, digits and _`);
+    this.words = [...new Set(words)];
+    const other = options.alsoIn ? join(options.alsoIn, basename(options.file)) : null;
+    this.files = other && other !== options.file ? [options.file, other] : [options.file];
+  }
 
   /** Makes a one-time link: for the active admin with this address, or for a new emergency admin. */
   async issue(email?: string): Promise<RescueLink> {
@@ -188,17 +211,28 @@ export class Rescue {
   }
 
   /**
-   * Looks at the `RESCUE` file once. With the keyword: a link goes into the file (`created`, or `refused` with
-   * a reason when the address is no active admin). A file this class wrote: deleted after
-   * {@link RESCUE_MINUTES} minutes (`deleted`), else `waiting`. Any other file is logged once (`reported`).
+   * Looks at the `RESCUE` file once (and at the one in `alsoIn`). With a keyword: a link goes into the file
+   * (`created`, or `refused` with a reason when the address is no active admin). A file this class wrote:
+   * deleted after {@link RESCUE_MINUTES} minutes (`deleted`), else `waiting`. Any other file is logged once
+   * (`reported`); one with an unknown word gets a note which words work. With two files, the first that is
+   * there counts for the answer.
    */
   async check(): Promise<RescueCheck> {
-    const { file, clock } = this.options;
+    let result: RescueCheck = "nothing";
+    for (const file of this.files) {
+      const one = await this.checkFile(file);
+      if (result === "nothing") result = one;
+    }
+    return result;
+  }
+
+  private async checkFile(file: string): Promise<RescueCheck> {
+    const { clock } = this.options;
     let content: string;
     let info: Awaited<ReturnType<typeof stat>>;
     try {
       info = await stat(file);
-      if (!info.isFile() || info.size > 4096) return this.report(info);
+      if (!info.isFile() || info.size > 4096) return this.report(file, info);
       content = await readFile(file, "utf8");
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return "nothing";
@@ -210,12 +244,31 @@ export class Rescue {
       await rm(file, { force: true });
       return "deleted";
     }
-    const [word, email, ...rest] = (lines[0] ?? "").trim().split(/\s+/u);
-    if (word?.toUpperCase() !== RESCUE_KEYWORD || rest.length > 0) return this.report(info);
+    const [word = "", email, ...rest] = (lines[0] ?? "").trim().split(/\s+/u);
     const at = new Date(clock()).toISOString();
+    if (!this.words.includes(word.toUpperCase()) || rest.length > 0) {
+      // Looks like an attempt with a word this app does not know: say which ones work (#351).
+      const attempt =
+        rest.length === 0 &&
+        /^[A-Za-z][A-Za-z0-9_]*$/u.test(word) &&
+        (!email || email.includes("@"));
+      const reported = await this.report(file, info, attempt ? "unknown-keyword" : "no-keyword");
+      if (attempt && reported === "reported")
+        await this.write(file, [
+          RESCUE_HEADER,
+          `Created: ${at}`,
+          "",
+          `The word ${word} does not ask for emergency access here.`,
+          `Words that work: ${this.words.join(", ")}.`,
+          `Write ${RESCUE_KEYWORD} alone to create a new admin, or followed by the address of an admin.`,
+          "",
+          "This file deletes itself after 15 minutes.",
+        ]);
+      return reported;
+    }
     try {
       const made = await this.issue(email);
-      await this.write([
+      await this.write(file, [
         RESCUE_HEADER,
         `Created: ${at}`,
         `Valid until: ${new Date(made.expiresAt).toISOString()}`,
@@ -229,7 +282,7 @@ export class Rescue {
       return "created";
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
-      await this.write([
+      await this.write(file, [
         RESCUE_HEADER,
         `Created: ${at}`,
         "",
@@ -261,17 +314,24 @@ export class Rescue {
     this.timer = undefined;
   }
 
-  private async report(info: { mtimeMs: number; size: number }): Promise<RescueCheck> {
+  private async report(
+    file: string,
+    info: { mtimeMs: number; size: number },
+    reason: "no-keyword" | "unknown-keyword" = "no-keyword",
+  ): Promise<RescueCheck> {
     const key = `${info.mtimeMs}:${info.size}`;
-    if (key === this.lastReported) return "waiting";
-    this.lastReported = key;
-    await this.record("rescue.file", null, "refused", { reason: "no-keyword" });
+    if (key === this.lastReported.get(file)) return "waiting";
+    this.lastReported.set(file, key);
+    await this.record("rescue.file", null, "refused", {
+      reason,
+      ...(file === this.options.file ? {} : { file: "also-in" }),
+    });
     return "reported";
   }
 
-  private async write(lines: string[]): Promise<void> {
-    await writeFile(this.options.file, `${lines.join("\n")}\n`, { mode: 0o600 });
-    await chmod(this.options.file, 0o600);
+  private async write(file: string, lines: string[]): Promise<void> {
+    await writeFile(file, `${lines.join("\n")}\n`, { mode: 0o600 });
+    await chmod(file, 0o600);
   }
 
   private async tell(event: RescueEvent): Promise<void> {

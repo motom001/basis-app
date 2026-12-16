@@ -1,0 +1,24 @@
+name: Exclusive labels
+
+# basis-app's own issues and pull requests keep one label per exclusive group, through the reusable
+# workflow the apps call (labels-exclusive.yml). pull_request_target checks out no code here.
+on:
+  issues:
+    types: [labeled]
+  pull_request_target:
+    types: [labeled]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  exclusive:
+    name: Exclusive labels
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/labels-exclusive.yml

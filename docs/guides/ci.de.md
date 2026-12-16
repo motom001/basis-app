@@ -6,13 +6,16 @@ Die basis-app stellt wiederverwendbare Workflows bereit. Eine App ruft sie auf, 
 wird ein CI-Fix einmal in der basis-app gemacht und erreicht jede App. Die Regeln dahinter stehen in
 `AGENTS.de.md`, Abschnitt „CI“.
 
-| Workflow                                               | Was er tut                                                                                                 | Pflichtprüfung                 |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `motom001/basis-app/.github/workflows/node-ci.yml`     | Erkennt, was sich geändert hat, führt schnelle und langsame Prüfungen aus, meldet ein Gate                 | `CI / Gate`                    |
-| `motom001/basis-app/.github/workflows/pr-title.yml`    | Prüft den PR-Titel nach Conventional Commits                                                               | `Title / Conventional Commits` |
-| `motom001/basis-app/.github/workflows/registry.yml`    | Prüft, baut, signiert und veröffentlicht eine Paket-Registry (siehe Kommentare darin)                      | keine                          |
-| `motom001/basis-app/.github/workflows/image.yml`       | Baut das Container-Image der App; auf main nach ghcr.io als `next`                                         | keine                          |
-| `motom001/basis-app/.github/workflows/codeql-scan.yml` | Code Scanning mit CodeQL (JavaScript/TypeScript und Workflows); Vorlage zum Aufrufen in seinen Kommentaren | keine                          |
+| Workflow                                                    | Was er tut                                                                                                 | Pflichtprüfung                 |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `motom001/basis-app/.github/workflows/node-ci.yml`          | Erkennt, was sich geändert hat, führt schnelle und langsame Prüfungen aus, meldet ein Gate                 | `CI / Gate`                    |
+| `motom001/basis-app/.github/workflows/pr-title.yml`         | Prüft den PR-Titel nach Conventional Commits                                                               | `Title / Conventional Commits` |
+| `motom001/basis-app/.github/workflows/registry.yml`         | Prüft, baut, signiert und veröffentlicht eine Paket-Registry (siehe Kommentare darin)                      | keine                          |
+| `motom001/basis-app/.github/workflows/image.yml`            | Baut das Container-Image der App; auf main nach ghcr.io als `next`                                         | keine                          |
+| `motom001/basis-app/.github/workflows/codeql-scan.yml`      | Code Scanning mit CodeQL (JavaScript/TypeScript und Workflows); Vorlage zum Aufrufen in seinen Kommentaren | keine                          |
+| `motom001/basis-app/.github/workflows/labels-sync.yml`      | Gleicht die gemeinsamen Labels der Familie und die eigenen der App mit GitHub ab                           | keine                          |
+| `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Lässt an einem Issue nur ein Label je exklusiver Gruppe (type, size, severity, status)                     | keine                          |
+| `motom001/basis-app/.github/workflows/labels-report.yml`    | Wöchentlich: ein Sammel-Issue mit allen offenen Issues ohne Persona, Art, Umfang oder Meilenstein          | keine                          |
 
 ## CI mit Gate
 
@@ -59,7 +62,7 @@ das Audit fehl, bis jemand wieder hinschaut:
 ```
 
 `lint` (Standard `true`) und `oxlint-version` steuern den Lint-Job: [oxlint](https://oxc.rs) mit der
-`.oxlintrc.json` des Repositorys, sonst der der Familie aus der basis-app (`.oxlintrc.json` in deren Wurzel). Befunde
+`.oxlintrc.json` des Repositorys, sonst der der Familie aus `@basis-app/tooling` (siehe „Gemeinsame Konfiguration“ unten). Befunde
 erscheinen an den Zeilen des Pull Requests; auch Warnungen schlagen fehl. Die Regeln der Familie: die Kategorie
 `correctness` (ESLint und typescript-eslint „recommended“ und React Hooks), dazu `prefer-const`, `eqeqeq`, `no-var`,
 `no-explicit-any` (nicht in Tests) und `consistent-type-imports`. Bewusst aus: die Regeln für den React Compiler (wir
@@ -73,6 +76,59 @@ tragen, die zu Apache-2.0 passt. Siehe [Lizenzen, SBOM und Lizenzübersicht](lic
 
 Das Gate meldet sich immer. Hat sich nur Doku geändert, werden die Prüfungen übersprungen und das Gate ist
 bestanden. Schlägt eine Prüfung fehl oder wird sie abgebrochen, schlägt das Gate fehl.
+
+## Gemeinsame Konfiguration
+
+Das Paket `@basis-app/tooling` enthält die Konfiguration der Familie. Eine App behält nur schlanke Dateien, die
+darauf aufbauen (`extends`), so erreicht eine strengere Regel jede App über eine neue Version (Dependabot bringt
+sie wie jedes andere Paket).
+
+```sh
+npm install --save-dev @basis-app/tooling
+```
+
+| Werkzeug           | Datei der App             | Inhalt                                                                                    |
+| ------------------ | ------------------------- | ----------------------------------------------------------------------------------------- |
+| oxlint             | `.oxlintrc.json`          | `{ "extends": ["./node_modules/@basis-app/tooling/oxlint.json"] }`                        |
+| Prettier           | `.prettierrc.json`        | `"@basis-app/tooling/prettier"` (100 Zeichen, doppelte Anführungszeichen)                 |
+| TypeScript         | `tsconfig.json`           | `{ "extends": "@basis-app/tooling/tsconfig.base.json", "include": ["src"] }`              |
+| Vitest             | `vitest.config.ts`        | `testDefaults` oder `project(name, config)` aus `@basis-app/tooling/vitest`               |
+| knip               | `knip.config.ts`          | `export default { ...base, entry: [...] }` mit `base` aus `@basis-app/tooling/knip.json`  |
+| dependency-cruiser | `.dependency-cruiser.cjs` | `extends: "@basis-app/tooling/dependency-cruiser"`, dazu die Schichten der App (optional) |
+| gitleaks           | `.gitleaks.toml`          | `[extend]` mit `path = "node_modules/@basis-app/tooling/gitleaks.toml"`                   |
+
+Die TypeScript-Basis ist `strict` mit `noUncheckedIndexedAccess` und `exactOptionalPropertyTypes`. `extends` von
+oxlint nimmt einen Pfad, keinen Paketnamen, daher `./node_modules/...`. Der Lint-Job von `node-ci.yml` installiert
+genau dieses Paket in der Version der Lockfile, wenn die `.oxlintrc.json` der App darauf aufbaut; eine App ohne
+`.oxlintrc.json` bekommt die neuesten Regeln aus `main` der basis-app. Die basis-app selbst nutzt dieselben Dateien:
+ihre `.oxlintrc.json`, `.prettierrc.json` und `tsconfig.base.json` in der Wurzel bauen auf `packages/tooling` auf.
+
+**Eine Regel übersteuern.** Die eigene Datei der App nennt die Regel und den Grund, direkt an der Regel, und das
+Paket bleibt, wie es ist. Gilt der Grund für jede App, wird stattdessen das Paket geändert.
+
+```jsonc
+// .oxlintrc.json
+{
+  "extends": ["./node_modules/@basis-app/tooling/oxlint.json"],
+  "rules": {
+    // Aus, bis der alte Import ersetzt ist (#123): Er liest CSV-Zeilen ohne Typen.
+    "typescript/no-explicit-any": "off",
+  },
+}
+```
+
+```jsonc
+// tsconfig.json
+{
+  "extends": "@basis-app/tooling/tsconfig.base.json",
+  "compilerOptions": {
+    // Aus, bis die Ordner einer nach dem anderen umgestellt sind (#456).
+    "noUncheckedIndexedAccess": false,
+  },
+}
+```
+
+Eine einzelne Stelle im Code wird im Code selbst ausgenommen: `// oxlint-disable-next-line regel -- warum`.
 
 ## Image
 
@@ -128,6 +184,32 @@ jobs:
 `.github/workflows/status.yml` in der App schiebt die Status-Labels ihrer Issues
 ([Lebenslauf eines Issues](issue-lifecycle.de.md)); die Vorlage steht im Kopf von `issue-status.yml`. Sein Job
 gehört nicht zum Gate.
+
+## Labels
+
+Ein Label-Satz für die Familie: die `.github/labels.yml` der basis-app enthält die gemeinsamen Gruppen (`type`,
+`size`, `severity`, `status`); die eigene `.github/labels.yml` einer App enthält nur ihre `persona:*`- und
+`package:*`-Labels und eigene Gruppen. Eine Gruppe steht einmal in der Datei, vor ihren Labels:
+
+```yaml
+- { group: "size", exclusive: true, required: true }
+- { name: "size:S", color: "e6f4ea", description: "Up to about a day" }
+```
+
+`exclusive` heißt, ein Issue behält nur das zuletzt gesetzte Label, `required`, dass die Wochenliste offene Issues
+ohne eines nennt, `own`, dass jedes Repository seine eigenen Labels der Gruppe führt (`persona`, `package`). Eine
+App benennt ihre alten Labels nur über Aliase in die gemeinsamen um, so behalten ihre Issues sie:
+`- {name: "type:feature", aliases: ["Feature"]}`.
+
+Drei wiederverwendbare Workflows nutzen die Dateien; keiner gehört zum Gate:
+
+- `labels-sync.yml` gleicht beide Dateien mit GitHub ab (auf Pull Requests nur zur Probe), `labels-report.yml`
+  pflegt ein Sammel-Issue „Issues with missing labels“, wöchentlich bearbeitet und geschlossen, wenn nichts fehlt.
+  Ein Aufrufer, `.github/workflows/labels.yml`, startet beide: bei einem Push, der die Labels ändert, und am
+  Montagmorgen (Vorlage im Kopf von `labels-sync.yml`).
+- `labels-exclusive.yml` läuft, wenn ein Issue oder Pull Request ein Label bekommt, und nimmt die älteren Labels
+  seiner Gruppe weg. Er checkt keinen Code des Pull Requests aus; sein Token startet keinen weiteren Lauf.
+  Aufrufer `.github/workflows/exclusive.yml`, Vorlage im Kopf von `labels-exclusive.yml`.
 
 ## Ruleset
 

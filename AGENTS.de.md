@@ -25,7 +25,7 @@ Diese Regeln gelten in jedem Repository der Familie. Jede App verweist aus ihrer
 - **Inhalt** in einer von zwei Formen:
   - „Als <Persona> habe ich <Bedarf oder Problem>, damit ich <…>, und dabei ist mir <…> wichtig.“
   - „Als <Persona> wünsche ich mir <…>, damit ich <…>.“
-- **Immer taggen:** Persona, Art, Umfang (bei Fehlern auch Schwere), Meilenstein und den GitHub-Issue-Typ (`Feature`, `Bug`, `Task`). Die Labels jeder App stehen als Code in ihrer `.github/labels.yml`.
+- **Immer taggen:** Persona, Art, Umfang (bei Fehlern auch Schwere), Meilenstein und den GitHub-Issue-Typ (`Feature`, `Bug`, `Task`). Die Familie teilt einen Label-Satz (`.github/labels.yml` der basis-app); die eigene Datei jeder App ergänzt ihre Personas und Pakete. `type`, `size`, `severity` und `status` behalten je ein Label, und ein wöchentliches Sammel-Issue listet, was fehlt (`docs/guides/ci.de.md`, „Labels“).
 - **Lebenslauf:** Backlog (ohne Status-Label) → `status:todo` (freigegeben) → `status:in-progress` → `status:in-review` (Pull Request bereit) → geschlossen (erledigt). `status:in-progress` setzt, wer die Arbeit beginnt; den Rest schiebt der wiederverwendbare Workflow `issue-status.yml` ([Lebenslauf eines Issues](docs/guides/issue-lifecycle.de.md)).
 
 ## Personas
@@ -60,7 +60,7 @@ Alle Repositories der Familie teilen sich dieselben Runner. Ein Push, der viele 
 - **Gemeinsame Workflows, keine Kopien.** Die Apps rufen die wiederverwendbaren Workflows der basis-app auf (`node-ci.yml`, `pr-title.yml`, `registry.yml`), statt sie zu kopieren; ein CI-Fix wird einmal in der basis-app gemacht (`docs/guides/ci.de.md`).
 - **PR-Titel folgen Conventional Commits**, auch bei Dependabot (Präfix `chore` oder `ci`, gruppiert, 7 Tage Wartezeit, höchstens 3 offene Pull Requests).
 - **Audit-Ausnahmen laufen ab.** `npm audit` schlägt bei hohen Meldungen fehl. Eine Meldung, die nicht zutrifft, kommt mit Begründung und Enddatum (`until`) in `.github/audit-exceptions.json`; läuft sie ab, schlägt die CI fehl, bis jemand wieder hinschaut.
-- **Code wird gelintet.** oxlint läuft in `node-ci.yml` (Job „Lint“) mit der `.oxlintrc.json` der Familie aus der basis-app, sofern ein Repository keine eigene mitbringt; eine Ausnahme im Code nennt Regel und Grund (`docs/guides/ci.de.md`).
+- **Code wird gelintet.** oxlint läuft in `node-ci.yml` (Job „Lint“) mit den Regeln der Familie aus `@basis-app/tooling`, sofern ein Repository keine eigene `.oxlintrc.json` mitbringt (die nur darauf aufbauen soll, `extends`); eine Ausnahme im Code nennt Regel und Grund (`docs/guides/ci.de.md`).
 - **Lizenzen werden geprüft.** Jedes Paket in `package-lock.json`, für Laufzeit und Build, muss eine Lizenz tragen, die zu Apache-2.0 passt (Job „Licenses“ in `node-ci.yml`); eines, das nicht passt, kommt mit seiner Lizenz und einer Begründung in `.github/license-exceptions.json`. Releases tragen eine SBOM (CycloneDX und SPDX) und eine Lizenzübersicht, Images eine SBOM-Attestierung (`docs/guides/licenses.de.md`).
 - Jeder Job hat ein `timeout-minutes`; Actions sind auf einen Commit festgelegt.
 

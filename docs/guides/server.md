@@ -296,6 +296,8 @@ const matrix = await rights.matrix(me.actor, columns); // rows as a tree, cells 
 
 `rightsRoutes({ rights, oauth, store, authenticate })` serves the matrix as JSON under `/api/rights` (GET; PUT `{ changes: [{ column, row, level }] }`) for the Workbench page (#198). Columns: new connections, every open connection with app, person and last use, with `apiKeys` every API key (#321), the roles only where `roles` names them (none by default, #321), and with `?people=1` the people. An API key's column cuts it down further than its level (`through.app` `key:<id>`; its own row, else no extra cap); `rights.endKey(id)` drops the levels of a revoked key. Giving an app or a key a writing level needs a fresh sign-in. A connection that is ended and made again is a new connection and starts with the default; call `rights.endConnection(id)` to drop the levels of an ended one.
 
+**Extra rights of API keys (#349).** An app may name rights of its own that a key is given on purpose, such as Ablago's "read passwords": `new ApiKeys({ …, extras: [{ id: "passwords", title: { en: "Read passwords", de: "Passwörter lesen" }, help: { en: …, de: … }, levels: ["read", "write"] }] })`. A key stores the ids it was given when it was made (`POST /api/keys` `{ …, extras: ["passwords"] }`, listed in `GET /api/keys/options`); giving one needs a fresh sign-in and sends the notice of a key that reads more (`noticeText(…, extras)`). The app asks `access.has("passwords")` (`ApiKeys.access`), and a tool asks `context.has?.("passwords")`: true for the person in the browser and for a key that was given it, false for every other key and for AI connections, over REST and MCP alike (`hasExtra(through, id)`). A right the app no longer names counts as not given.
+
 ## 7. Confirmation before a change
 
 ```ts
@@ -359,6 +361,29 @@ Steps that need a fresh sign-in lead to `/signin/fresh` and back; the person the
 ![Recovery codes](../screenshots/server/recovery-codes.png)
 ![Accounts](../screenshots/server/accounts.png)
 
+## 8c. Sign in as another person
+
+An admin with full administration can sign in as another person for up to an hour, to see and fix what that person sees without ever asking for their password (#347; glossary: "Reproduce a problem"). Ablago calls it "Vertretung".
+
+```ts
+import { SignInAs } from "@basis-app/server";
+
+const signInAs = new SignInAs({ store, log, clock, sessions, adminAreas }); // adminAreas optional
+pageRoutes({ …, signInAs }); // serves /signin/as and /signin/back, shows the bar, offers it in /admin/accounts
+accountRoutes({ …, signInAs }); // GET /api/account names `signedInAs` and `signInAsNotices`
+```
+
+- **Who, from where.** Only an admin with full administration, from their own session with a fresh sign-in, starts it: a form `POST /signin/as` with `account` and `next` (the Workbench's user page: `<UserDetail signInAs="/signin/as" … />`). Never for another admin, a locked account or oneself. AI connections and API keys can never start it, and such a session can never start another.
+- **The session knows both.** A new session of the person (`bas_as_…`) starts beside the admin's own, which stays and waits in a second cookie. `sessionOf` gives the actor `signedInBy: { id, name }`. Every page of `pageRoutes` shows "Signed in as ‹name› · Back to my own account"; the app's own pages show it with `account.signedInAs` of the `AppBar` (or `SignedInAsBar`) of `@basis-app/ui`. `POST /signin/back` ends it and brings the admin's own session back; signing out ends both.
+- **Nothing sensitive.** In such a session the password, the e-mail address, the second factor, passkeys, API keys, connected apps, the emergency sheet, admin rights and the admin mode answer 403 with a plain sentence (`code: "signed-in-as"`, `SignedInAs`); it is never fresh and never an admin. An app's own sensitive routes call `refuseSignedInAs(actor)`.
+- **Logged.** Starting and ending are logged (`signin.as`, `signin.as.end`), and every entry from such a session names the admin as `details.signedInBy`.
+- **The person is told.** After their next sign-in the person sees "‹admin› was signed in as you on ‹date›" (`/account/notices`, the Workbench's "My account"), until they confirm it; the admin cannot confirm it for them.
+- **It ends by itself** after an hour (`maxMs`), when the admin's own session ends, when the admin is locked, deleted or loses full administration, and when the person becomes an admin. A session whose record is gone fails closed.
+
+![Signed in as another person: the bar on every page](../screenshots/server/sign-in-as.png)
+![The notice at the person's next sign-in](../screenshots/server/sign-in-as-notice.png)
+![Workbench: Users → a person → Access → Reproduce a problem](../screenshots/workbench/users-sign-in-as-en.png)
+
 ## 9. Emergency access
 
 When no admin can sign in, access is opened locally only (ADR 0001, decision 9). Whoever can write into the data folder puts a file `RESCUE` there; the server checks it every 30 seconds.
@@ -402,6 +427,7 @@ docker exec pantry cat /data/RESCUE
 - Nothing is reachable over HTTP without the link.
 - `rescue.open(actor)` lists emergency admins that are still active and still carry their given name. Show them to admins as a red notice until someone renames, locks or deletes the account.
 - An app with a console of its own can call `rescue.issue()` (or `rescue.issue("admin@example.org")`) and print the link instead of using the file.
+- **The word and the place of an earlier version (#351).** An app that moves to the package keeps what its own manual printed: `keywords: ["NOTFALLZUGANG"]` takes that word too (any case, with or without an address), and `alsoIn: keyDir` also looks for a `RESCUE` file in that folder, for example next to the earlier key file. The answer goes into the file that asked. A file with an unknown word is logged as before (`rescue.file`, `reason: "unknown-keyword"`) and gets a note which words work; the note deletes itself after 15 minutes like a link.
 
 ## 10. Connect in claude.ai
 

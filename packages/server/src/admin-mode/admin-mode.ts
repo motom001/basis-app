@@ -35,7 +35,8 @@ export interface AdminModeOptions {
   minutes?: number;
   /**
    * Hook for "sign in as" (Ablago: Vertretung): true when the session works on behalf of another person. Then
-   * there is never an admin mode. The package has no such feature yet; an app that adds one passes it here.
+   * there is never an admin mode. The package's own `SignInAs` (#347) counts always; an app with its own passes
+   * it here.
    */
   actingFor?(actor: Actor): boolean | Promise<boolean>;
   /**
@@ -284,6 +285,8 @@ export class AdminMode {
   }
 
   private async actingFor(actor: Actor): Promise<boolean> {
+    // Signed in as another person (#347): never an admin mode.
+    if (actor.account !== null && actor.signedInBy) return true;
     return Boolean(this.actingForHook && (await this.actingForHook(actor)));
   }
 

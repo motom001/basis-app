@@ -69,6 +69,16 @@ export interface Through {
   app?: string;
   /** Only these tools; every other is denied (API keys of the level `tool`, #45). */
   tools?: readonly string[];
+  /** The extra rights an API key was given (#349); other callers through something have none. */
+  extras?: readonly string[];
+}
+
+/**
+ * Does the caller carry this extra right of an API key (#349)? The person in the browser (`through: null`)
+ * always, an API key only when it was given it, an AI connection never.
+ */
+export function hasExtra(through: Through | null, extra: string): boolean {
+  return through === null || (through.extras ?? []).includes(extra);
 }
 
 /** Title of a group of tools (`docker`, `docker.containers`) for the rights matrix. */

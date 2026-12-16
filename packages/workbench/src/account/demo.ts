@@ -88,6 +88,17 @@ export const DEMO_KEYS: { max: number; keys: ApiKeyLine[] } = {
       createdAt: day(5),
       lastUsedAt: day(12, 7),
     },
+    {
+      id: "k2",
+      name: "Password export",
+      prefix: "bas_key_Qp7v",
+      level: "read",
+      tool: null,
+      extras: ["passwords"],
+      expiresAt: day(20),
+      createdAt: day(8),
+      lastUsedAt: null,
+    },
   ],
 };
 
@@ -99,6 +110,14 @@ export const DEMO_KEY_OPTIONS: ApiKeyOptions = {
     { level: "tool", title: "One tool", help: "Only the one tool you pick." },
   ],
   tools: [{ name: "rooms.list", title: "List the rooms", writes: false }],
+  extras: [
+    {
+      id: "passwords",
+      title: "Read passwords",
+      help: "Password fields come back in plain text.",
+      levels: ["read", "write"],
+    },
+  ],
 };
 
 export const DEMO_APPS: readonly ConnectedApp[] = [
@@ -153,7 +172,9 @@ export function demoAccountFetcher(calls: string[] = []): typeof fetch {
       case "GET /api/keys/options":
         return answer(DEMO_KEY_OPTIONS);
       case "POST /api/keys":
-        return answer({ error: "not-fresh", code: "not-fresh" }, 403);
+        return body.name === "Allowed"
+          ? answer({ key: { ...DEMO_KEYS.keys[0], id: "k3", ...body }, token: "bas_key_demo" }, 201)
+          : answer({ error: "not-fresh", code: "not-fresh" }, 403);
       default:
         return answer({ error: "not-found", code: "not-found" }, 404);
     }
