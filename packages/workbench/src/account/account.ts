@@ -83,6 +83,8 @@ export interface ApiKeyLine {
   readonly prefix: string;
   readonly level: string;
   readonly tool: string | null;
+  /** Extra rights the app defines that the key was given (#349), for example `passwords`. */
+  readonly extras?: readonly string[];
   readonly expiresAt: number | null;
   readonly createdAt: number;
   readonly lastUsedAt: number | null;
@@ -101,6 +103,29 @@ export interface ApiKeyOptions {
     readonly title: string;
     readonly writes: boolean;
   }[];
+  /** Extra rights the app defines (#349), each for some levels. */
+  readonly extras?: readonly ApiKeyExtraOption[];
+}
+
+/** An extra right a key may be given (#349), as `GET /api/keys/options` names it. */
+export interface ApiKeyExtraOption {
+  readonly id: string;
+  readonly title: string;
+  readonly help: string;
+  readonly levels: readonly string[];
+}
+
+/** What a key may do, in the words of the server's options: level, its tool, and extra rights (#349). */
+export function keyAbility(key: ApiKeyLine, options: ApiKeyOptions | null): string {
+  const level = options?.levels.find((l) => l.level === key.level)?.title ?? key.level;
+  const tool =
+    key.level === "tool" && key.tool
+      ? (options?.tools.find((t) => t.name === key.tool)?.title ?? key.tool)
+      : "";
+  const extras = (key.extras ?? [])
+    .map((id) => options?.extras?.find((e) => e.id === id)?.title ?? id)
+    .join(", ");
+  return `${tool ? `${level}: ${tool}` : level}${extras ? ` + ${extras}` : ""}`;
 }
 
 /** Where the routes are; defaults as `@basis-app/server` mounts them. */

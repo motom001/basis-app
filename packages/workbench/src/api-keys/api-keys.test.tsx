@@ -58,7 +58,7 @@ describe("API keys for admins (#319)", () => {
     expect(
       filterKeys(result.current.keys!, result.current.owners, "anna").map((k) => k.id),
     ).toEqual(["key-dashboard"]);
-    expect(levelOf(result.current.keys![2]!, null)).toBe("write");
+    expect(levelOf(result.current.keys![2]!, null)).toBe("write + passwords");
   });
 
   it("revokes a key after asking once more, and asks for a fresh sign-in when needed", async () => {

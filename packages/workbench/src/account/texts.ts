@@ -150,6 +150,7 @@ export const accountEn = {
   "workbench.account.key-name-example": "e.g. Office scanner",
   "workbench.account.key-level": "What it may do",
   "workbench.account.key-tool": "Tool",
+  "workbench.account.key-extras": "Extra rights",
   "workbench.account.key-until-label": "Valid until (optional)",
   "workbench.account.key-fresh": "Making a key asks you to confirm it is you. It is logged.",
   "workbench.account.key-create": "Make a key",
@@ -328,6 +329,7 @@ export const accountDe: Record<keyof typeof accountEn, string> = {
   "workbench.account.key-name-example": "z. B. Scanner im Büro",
   "workbench.account.key-level": "Was er darf",
   "workbench.account.key-tool": "Werkzeug",
+  "workbench.account.key-extras": "Zusätzliche Rechte",
   "workbench.account.key-until-label": "Gültig bis (optional)",
   "workbench.account.key-fresh":
     "Beim Anlegen bestätigst du, dass du es bist. Es wird protokolliert.",
