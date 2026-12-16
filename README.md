@@ -14,6 +14,7 @@ This is not a template repository. Nothing is copied; every app depends on the p
 
 - **Showcase:** an app built on basis-app that runs entirely in your browser, with made-up data: <https://motom001.github.io/basis-app/>. As a Docker image with real sign-in and users: `docker run --rm -p 8080:8080 -v showcase-data:/data ghcr.io/motom001/basis-app-showcase:next`. More in [`examples/showcase`](examples/showcase/README.md).
 - **Manual:** [Build an app on basis-app](docs/guides/build-an-app.md), step by step from an empty app to the Workbench, your own areas and the standard ones.
+- **All docs at a glance:** [`docs/`](docs/README.md), with a short overview per folder (decisions, guides, manual, screenshots).
 - **With accounts and an AI connector:** the [demo pantry](examples/demo/README.md), also as a Docker image.
 
 ## Packages
