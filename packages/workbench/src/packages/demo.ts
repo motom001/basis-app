@@ -115,6 +115,16 @@ export const DEMO_INSTALLED: readonly InstalledPackage[] = [
           example: "https://station.example",
         },
         {
+          key: "sensors",
+          name: "Networks of the sensors",
+          nameDe: "Netze der Sensoren",
+          type: "ranges",
+          help: "Private ranges in which the package looks for sensors, separated by commas.",
+          helpDe:
+            "Private Bereiche, in denen das Paket nach Sensoren sucht, durch Kommas getrennt.",
+          example: "192.168.1.0/24",
+        },
+        {
           key: "api_key",
           name: "Key of the weather service",
           nameDe: "Schlüssel des Wetterdienstes",
@@ -540,6 +550,7 @@ export const DEMO_SETTINGS: PackageSettings = {
     days: 3,
     frost: true,
     station: "https://station.example",
+    sensors: "192.168.10.0/24, 192.168.21.0/24",
   },
   secretsSet: ["api_key"],
   saved: at(9, 10),
