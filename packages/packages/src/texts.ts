@@ -69,6 +69,7 @@ export const TEXTS_EN: Record<string, string> = {
   "code.toolTexts": "code.tools: the tool {tool} needs title, de.title and description.",
   "code.toolKind": "code.tools: kind of {tool} must be read or write.",
   "code.toolLevel": "code.tools: level of {tool} must be none, read, confirm or write.",
+  "code.toolAssistant": "code.tools: assistant of {tool} must be none, read or confirm.",
   "code.toolInput":
     "code.tools: input of {tool} must be a JSON Schema of type object, at most {max} characters.",
   "code.toolConfirmation":
@@ -304,6 +305,7 @@ export const TEXTS_DE: Record<string, string> = {
   "code.toolTexts": "code.tools: Das Werkzeug {tool} braucht title, de.title und description.",
   "code.toolKind": "code.tools: kind von {tool} muss read oder write sein.",
   "code.toolLevel": "code.tools: level von {tool} muss none, read, confirm oder write sein.",
+  "code.toolAssistant": "code.tools: assistant von {tool} muss none, read oder confirm sein.",
   "code.toolInput":
     "code.tools: input von {tool} muss ein JSON Schema vom Typ object sein, höchstens {max} Zeichen.",
   "code.toolConfirmation":

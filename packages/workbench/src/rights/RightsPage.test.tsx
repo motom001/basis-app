@@ -18,9 +18,9 @@ describe("rights matrix", () => {
       "confirm",
     );
     expect(effectiveLevel(DEMO_RIGHTS, {}, other!, row("docker.images.list"))).toBe("none");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, other!, row("omada.clients.list"))).toBe("none");
-    const changes = { "connection-default": { omada: "read" as const } };
-    expect(effectiveLevel(DEMO_RIGHTS, changes, other!, row("omada.clients.list"))).toBe("read");
+    expect(effectiveLevel(DEMO_RIGHTS, {}, other!, row("omada.clients.list"))).toBe("read");
+    const changes = { "connection-default": { omada: "none" as const } };
+    expect(effectiveLevel(DEMO_RIGHTS, changes, other!, row("omada.clients.list"))).toBe("none");
     expect(effectiveLevel(DEMO_RIGHTS, {}, def!, row("docker"))).toBe("read");
     // API keys (#321): their own cells, else what the key allows.
     expect(effectiveLevel(DEMO_RIGHTS, {}, dashboard!, row("omada.clients.list"))).toBe("none");
@@ -32,6 +32,16 @@ describe("rights matrix", () => {
     const tool = { ...dashboard!, cap: "read" as const, tools: ["docker.containers.list"] };
     expect(effectiveLevel(DEMO_RIGHTS, {}, tool, row("docker.containers"))).toBe("read");
     expect(effectiveLevel(DEMO_RIGHTS, {}, tool, row("docker.images"))).toBe("none");
+    // A tool locked for AI assistants (#344): their columns inherit "none" until its own row allows it.
+    const scan = row("omada.clients.scan");
+    expect(effectiveLevel(DEMO_RIGHTS, {}, other!, scan)).toBe("none");
+    expect(effectiveLevel(DEMO_RIGHTS, {}, def!, scan)).toBe("none");
+    expect(effectiveLevel(DEMO_RIGHTS, {}, claude!, scan)).toBe("read");
+    expect(effectiveLevel(DEMO_RIGHTS, {}, script!, scan)).toBe("write");
+    const lifted = { "connection-default": { "omada.clients.scan": "read" as const } };
+    expect(effectiveLevel(DEMO_RIGHTS, lifted, other!, scan)).toBe("read");
+    const group = { "connection:demo-other": { omada: "write" as const } };
+    expect(effectiveLevel(DEMO_RIGHTS, group, other!, scan)).toBe("none");
     for (const c of DEMO_RIGHTS.columns)
       for (const r of DEMO_RIGHTS.rows)
         expect(effectiveLevel(DEMO_RIGHTS, {}, c, r)).toBe(

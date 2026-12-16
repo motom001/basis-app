@@ -513,3 +513,9 @@
   outline: 2px solid var(--ba-accent);
   outline-offset: 2px;
 }
+
+/* A tool locked for AI assistants until allowed (#344). */
+.ba-rights__kind--locked {
+  color: var(--ba-warn);
+  font-style: italic;
+}

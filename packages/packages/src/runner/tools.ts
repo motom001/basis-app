@@ -19,6 +19,9 @@ const NAME = /^[a-z][a-z0-9_]{0,39}(\.[a-z][a-z0-9_]{0,39}){0,2}$/;
 
 export type ToolLevel = "none" | "read" | "confirm" | "write";
 const LEVELS: readonly ToolLevel[] = ["none", "read", "confirm", "write"];
+/** The default levels a tool may set for AI assistants (#344): never more than "after confirmation". */
+export type AssistantLevel = "none" | "read" | "confirm";
+const ASSISTANT_LEVELS: readonly AssistantLevel[] = ["none", "read", "confirm"];
 
 /** JSON Schema of an object, the input of a tool. */
 export interface ToolInputSchema {
@@ -39,6 +42,11 @@ export interface PackageTool {
   kind: "read" | "write";
   /** Default level when no role or person sets one. */
   level?: ToolLevel;
+  /**
+   * Default level when an AI assistant calls the tool (#344), for tools that reach far (a network scan): it holds
+   * until an admin sets the tool's own row in the assistant's column. Without it, the default of people holds.
+   */
+  assistant?: AssistantLevel;
   input?: ToolInputSchema;
 }
 
@@ -88,6 +96,11 @@ export function readTools(x: unknown, problems: CodeProblem[]): PackageTool[] {
       fail("code.toolLevel");
       continue;
     }
+    const assistant = o.assistant;
+    if (assistant !== undefined && !ASSISTANT_LEVELS.includes(assistant as AssistantLevel)) {
+      fail("code.toolAssistant");
+      continue;
+    }
     let input: ToolInputSchema | undefined;
     if (o.input !== undefined) {
       const i = o.input as Record<string, unknown> | null;
@@ -117,6 +130,7 @@ export function readTools(x: unknown, problems: CodeProblem[]): PackageTool[] {
       description,
       kind,
       ...(level !== undefined ? { level: level as ToolLevel } : {}),
+      ...(assistant !== undefined ? { assistant: assistant as AssistantLevel } : {}),
       ...(input ? { input } : {}),
     });
   }

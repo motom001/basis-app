@@ -34,6 +34,15 @@ const ROWS: MatrixRow[] = [
   group("omada", "Omada network", "Omada-Netzwerk"),
   group("omada.clients", "Devices", "Geräte"),
   tool("omada.clients.list", "List devices", "Geräte auflisten"),
+  // Reaches far: locked for AI assistants until allowed (#344); Claude may already.
+  {
+    ...tool(
+      "omada.clients.scan",
+      "Search the network for devices",
+      "Netzwerk nach Geräten durchsuchen",
+    ),
+    assistant: "none" as const,
+  },
 ].map((r) => {
   const parts = r.name.split(".");
   return {
@@ -44,8 +53,12 @@ const ROWS: MatrixRow[] = [
 });
 
 const SET: Record<string, Record<string, Level>> = {
-  "connection-default": { docker: "read", "home-assistant": "read", omada: "none" },
-  "connection:demo-claude": { "docker.containers": "confirm", omada: "read" },
+  "connection-default": { docker: "read", "home-assistant": "read", omada: "read" },
+  "connection:demo-claude": {
+    "docker.containers": "confirm",
+    omada: "read",
+    "omada.clients.scan": "read",
+  },
   "connection:demo-other": { docker: "none" },
   "key:demo-dashboard": { omada: "none" },
   "key:demo-script": { docker: "read" },
@@ -65,16 +78,26 @@ function cells(): Record<string, Record<string, MatrixCell>> {
     return null;
   };
   const out: Record<string, Record<string, MatrixCell>> = {};
+  const rank = ["none", "read", "confirm", "write"];
   for (const column of Object.keys(SET)) {
     out[column] = {};
+    const assistant = column.startsWith("connection");
     for (const row of ROWS) {
+      const set = SET[column]?.[row.name] ?? null;
       const own = look(column, row.name);
+      const lifted =
+        column.startsWith("connection:") && !own && !!SET["connection-default"]?.[row.name];
       const fallback = column.startsWith("connection:")
         ? (look("connection-default", row.name) ?? "read")
         : column === "connection-default"
           ? "read"
           : (KEY_CAP[column] ?? row.default ?? null);
-      out[column][row.name] = { set: SET[column]?.[row.name] ?? null, effective: own ?? fallback };
+      let effective = own ?? fallback;
+      // Locked for AI assistants (#344): their columns inherit at most the tool's level for them.
+      if (assistant && !set && !lifted && row.assistant && effective)
+        effective =
+          rank.indexOf(row.assistant) < rank.indexOf(effective) ? row.assistant : effective;
+      out[column][row.name] = { set, effective };
     }
   }
   return out;

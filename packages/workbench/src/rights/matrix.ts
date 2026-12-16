@@ -15,6 +15,8 @@ export interface MatrixRow {
   title: { en: string; de: string };
   toolKind?: "read" | "write";
   default?: Level;
+  /** Locked for AI assistants until allowed (#344): their default level for this tool. */
+  assistant?: Level;
 }
 
 export interface MatrixColumn {
@@ -79,20 +81,35 @@ function lookUp(answer: RightsAnswer, changes: Changes, column: string, row: str
   return null;
 }
 
-/** The level that holds in a cell: set here, inherited from a group, or from the column's fallback. */
+const RANK: Record<Level, number> = { none: 0, read: 1, confirm: 2, write: 3 };
+const lower = (a: Level, b: Level) => (RANK[a] <= RANK[b] ? a : b);
+
+/**
+ * The level that holds in a cell: set here, inherited from a group, or from the column's fallback. In the columns
+ * of AI assistants, a tool locked for them (#344) caps what is inherited; its own row lifts it, in the column
+ * itself or (for an AI assistant that says nothing on it) in the column of new ones.
+ */
 export function effectiveLevel(
   answer: RightsAnswer,
   changes: Changes,
   column: MatrixColumn,
   row: MatrixRow,
 ): Level | null {
+  const exact = setLevel(answer, changes, column.key, row.name);
+  if (exact) return exact;
   const own = lookUp(answer, changes, column.key, row.name);
-  if (own) return own;
+  const lock = row.assistant;
+  const capped = (level: Level) => (lock ? lower(level, lock) : level);
+  if (own)
+    return column.kind === "connection" || column.kind === "connection-default" ? capped(own) : own;
   switch (column.kind) {
     case "connection":
-      return lookUp(answer, changes, "connection-default", row.name) ?? answer.connectionDefault;
+      return (
+        setLevel(answer, changes, "connection-default", row.name) ??
+        capped(lookUp(answer, changes, "connection-default", row.name) ?? answer.connectionDefault)
+      );
     case "connection-default":
-      return answer.connectionDefault;
+      return capped(answer.connectionDefault);
     case "key": {
       const tools = column.tools;
       const outside =

@@ -180,6 +180,7 @@ export {
   type PackageTool,
   type ToolAnswer,
   type ToolInputSchema,
+  type AssistantLevel,
   type ToolLevel,
   type ToolTarget,
 } from "./runner/tools.js";

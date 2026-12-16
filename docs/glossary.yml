@@ -416,6 +416,20 @@ terms:
     meets: [sam, dana, mo]
     code: [CallerKind]
     related: [call]
+  - id: assistant-lock
+    area: rights
+    en:
+      term: Locked for AI assistants
+      meaning: A tool that reaches far, such as a network scan, can be locked by its package for AI assistants until an admin allows it per AI assistant under Rights. People can still use it in the browser.
+      avoid: [Blocked (that is a read rule from a call)]
+    de:
+      term: Für KI-Assistenten gesperrt
+      meaning: Ein Werkzeug, das weit reicht, etwa ein Netzwerk-Scan, kann sein Paket für KI-Assistenten sperren, bis ein Admin es unter Berechtigungen je KI-Assistent erlaubt. Menschen können es im Browser weiter benutzen.
+      avoid: [Blockiert]
+    plain: everyday
+    meets: [sam, assistant]
+    code: ["assistant (code.tools)", "ToolInfo.assistant"]
+    related: [ai-assistant, rights, block]
   - id: api-key
     area: rights
     en:

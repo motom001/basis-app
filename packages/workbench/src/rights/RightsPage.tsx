@@ -312,6 +312,14 @@ export function RightsPage({
                               {t(`workbench.rights.kind.${row.toolKind}`)}
                             </span>
                           )}
+                          {row.assistant && (
+                            <span
+                              className="ba-rights__kind ba-rights__kind--locked"
+                              title={t("workbench.rights.locked.title")}
+                            >
+                              {t("workbench.rights.locked")}
+                            </span>
+                          )}
                         </span>
                       </span>
                       {row.kind === "group" && (

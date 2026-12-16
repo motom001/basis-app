@@ -220,6 +220,8 @@ export interface PackageToolHandle {
   description: string;
   kind: "read" | "write";
   level?: PackageTool["level"];
+  /** Default level for AI assistants (#344); pass it on to `McpTool.assistant`. */
+  assistant?: PackageTool["assistant"];
   inputSchema?: PackageTool["input"];
   /**
    * The instances of a package with several (ADR 0004). The input schema then has `instance` with their ids;
@@ -491,6 +493,7 @@ export class PackageRunner {
           description: tool.description,
           kind: tool.kind,
           ...(tool.level ? { level: tool.level } : {}),
+          ...(tool.assistant ? { assistant: tool.assistant } : {}),
           ...(schema ? { inputSchema: schema } : {}),
           ...(instances ? { instances } : {}),
           run: (input, context) =>

@@ -27,6 +27,8 @@ import type { Account, Store } from "../store/types.js";
  * holds for every tool below it unless a deeper row has its own. Levels can also be set per connection (an OAuth
  * grant): own row, else the connection default (a column of its own), else `connectionDefault`. A connection
  * never gets more than its person. Per API key likewise (#321): its own row, else no further cap than its level.
+ * A tool may lock itself for AI assistants (`assistant`, #344): what a connection inherits for it is capped by
+ * that level; only the tool's own row lifts it, in the connection's column or in the column of new ones.
  *
  * Read rules (ADR 0003): each system (the first part of a tool name, `docker`) may have a rule set that says
  * which connected app may read its tools at all: a standard, then rules from top to bottom (`@basis-app/rules`).
@@ -45,6 +47,13 @@ export interface ToolInfo {
   kind: "read" | "write";
   /** Level when neither the role nor the person has one. Default: `read` for read tools, `confirm` else. */
   level?: Level;
+  /**
+   * Default for AI assistants (#344): caps what a connection inherits for this tool (from a group, the column of
+   * new AI assistants or `connectionDefault`) until an admin sets the tool's own row in that connection's column
+   * (or in the column of new AI assistants).
+   * A network scan says `none`: locked for AI assistants until allowed, while people still use it in the browser.
+   */
+  assistant?: Level;
 }
 
 export type Decision = "allow" | "confirm" | "deny";
@@ -150,6 +159,8 @@ export interface MatrixRow {
   toolKind?: "read" | "write";
   /** The tool's own default level. */
   default?: Level;
+  /** The tool's default for AI assistants, where it locks itself (#344). */
+  assistant?: Level;
 }
 
 export interface MatrixCell {
@@ -476,13 +487,21 @@ export class Rights {
     return changed;
   }
 
-  /** The level of a connection for a row: its own, else the connection default, else `connectionDefault`. */
+  /**
+   * The level of a connection for a row: its own, else the connection default, else `connectionDefault`. A tool
+   * locked for AI assistants (#344) caps what is inherited from a group or `connectionDefault`; only the tool's own
+   * row lifts it, in this connection's column or, where that column says nothing, in the column of new ones.
+   */
   async connectionLevel(connection: string, name: string): Promise<Level> {
-    return (
-      lookUp(await this.table(CONNECTION_KEY(connection)), name) ??
-      lookUp(await this.table(CONNECTION_DEFAULT_KEY), name) ??
-      this.connectionDefault
-    );
+    const lock = this.tools.get(name)?.assistant;
+    const capped = (level: Level) => (lock ? lower(level, lock) : level);
+    const own = await this.table(CONNECTION_KEY(connection));
+    if (own[name]) return own[name];
+    const fromGroup = lookUp(own, name);
+    if (fromGroup) return capped(fromGroup);
+    const defaults = await this.table(CONNECTION_DEFAULT_KEY);
+    if (defaults[name]) return defaults[name];
+    return capped(lookUp(defaults, name) ?? this.connectionDefault);
   }
 
   /** The level of an API key for a row: its own, else `write` (no cap beyond the key's level and person). */
@@ -573,6 +592,7 @@ export class Rights {
           ? {
               toolKind: tool.kind,
               default: tool.level ?? (tool.kind === "read" ? "read" : "confirm"),
+              ...(tool.assistant ? { assistant: tool.assistant } : {}),
             }
           : {}),
       };
@@ -602,12 +622,23 @@ export class Rights {
         }
         fallback = (row) => lookUp(roleTable, row.name) ?? row.default ?? null;
       }
+      const app = column.kind === "connection" || column.kind === "connection-default";
       const out: Record<string, MatrixCell> = {};
-      for (const row of rows)
+      for (const row of rows) {
+        const set = own[row.name] ?? null;
+        const inherited = lookUp(own, row.name) ?? fallback(row);
+        // A tool locked for AI assistants (#344) caps what their columns inherit; its own row lifts it, here or
+        // (for a connection that says nothing on it) in the column of new ones.
+        const lifted =
+          column.kind === "connection" && !lookUp(own, row.name) && !!defaults[row.name];
         out[row.name] = {
-          set: own[row.name] ?? null,
-          effective: lookUp(own, row.name) ?? fallback(row),
+          set,
+          effective:
+            app && !set && !lifted && row.assistant && inherited
+              ? lower(inherited, row.assistant)
+              : inherited,
         };
+      }
       cells[columnKey(column)] = out;
     }
     return { rows, cells };

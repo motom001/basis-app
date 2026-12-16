@@ -2500,12 +2500,22 @@ function CodeRights({
   code: NonNullable<InstalledPackage["code"]>;
 }) {
   const t = texts.t;
+  const de = texts.language.split("-")[0] === "de";
+  const locked = (code.tools ?? []).filter((x) => x.assistant);
   const lines = [
     ...code.rights.map((r) => t("workbench.packages.right.right", { name: r })),
     ...code.network.map((n) => t("workbench.packages.right.network", { name: n })),
     ...code.addresses.map((n) => t("workbench.packages.right.address", { name: n })),
     ...code.events.map((n) => t("workbench.packages.right.event", { name: n })),
     ...(code.actions ? [t("workbench.packages.right.actions")] : []),
+    // Tools locked for AI assistants until an admin allows them (#344).
+    ...(locked.length
+      ? [
+          t("workbench.packages.right.locked", {
+            names: locked.map((x) => (de ? x.titleDe : x.title)).join(", "),
+          }),
+        ]
+      : []),
   ];
   return (
     <section aria-labelledby="pk-rights">
@@ -2762,7 +2772,8 @@ function MayDo({ texts, code }: { texts: Texts; code: PlanCode }) {
   const t = texts.t;
   const de = texts.language.split("-")[0] === "de";
   const name = (r: MayPoint) => (de ? (r.nameDe ?? r.name) : r.name) ?? r.key;
-  const reads = code.rights.filter((r) => r.kind === "tool" && r.tool !== "write");
+  const reads = code.rights.filter((r) => r.kind === "tool" && r.tool !== "write" && !r.assistant);
+  const locked = code.rights.filter((r) => r.kind === "tool" && r.assistant);
   const lines: { key: string; text: string; new: boolean; changes?: boolean }[] = [];
   for (const fresh of [false, true]) {
     const group = reads.filter((r) => r.new === fresh);
@@ -2788,6 +2799,13 @@ function MayDo({ texts, code }: { texts: Texts; code: PlanCode }) {
     else if (r.kind === "actions") line(t("workbench.packages.preview.may-actions"));
     else line(r.text);
   }
+  // Tools that reach far stay locked for AI assistants until an admin allows them (#344).
+  if (locked.length)
+    lines.push({
+      key: "locked",
+      text: t("workbench.packages.preview.may-locked", { names: locked.map(name).join(", ") }),
+      new: locked.some((r) => r.new),
+    });
   return (
     <>
       <h3 className="ba-pk-item__sub">{t("workbench.packages.preview.may")}</h3>
