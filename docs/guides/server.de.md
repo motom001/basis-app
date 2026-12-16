@@ -295,6 +295,8 @@ const matrix = await rights.matrix(me.actor, columns); // Zeilen als Baum, Zelle
 
 `rightsRoutes({ rights, oauth, store, authenticate })` liefert die Matrix als JSON unter `/api/rights` (GET; PUT `{ changes: [{ column, row, level }] }`) für die Seite in der Werkbank (#198). Spalten: neue Verbindungen, jede offene Verbindung mit App, Person und letzter Nutzung, mit `apiKeys` jeder API-Schlüssel (#321), die Rollen nur, wo `roles` sie nennt (standardmäßig keine, #321), und mit `?people=1` die Personen. Die Spalte eines API-Schlüssels beschneidet ihn weiter als seine Stufe (`through.app` `key:<id>`; die eigene Zeile, sonst keine zusätzliche Grenze); `rights.endKey(id)` verwirft die Stufen eines widerrufenen Schlüssels. Einer App oder einem Schlüssel eine schreibende Stufe zu geben, braucht eine frische Anmeldung. Eine beendete und neu hergestellte Verbindung ist eine neue Verbindung und startet mit dem Standard; `rights.endConnection(id)` verwirft die Stufen einer beendeten.
 
+**Zusätzliche Rechte von API-Schlüsseln (#349).** Eine App darf eigene Rechte nennen, die ein Schlüssel bewusst bekommt, etwa Ablagos „Passwörter lesen“: `new ApiKeys({ …, extras: [{ id: "passwords", title: { en: "Read passwords", de: "Passwörter lesen" }, help: { en: …, de: … }, levels: ["read", "write"] }] })`. Ein Schlüssel speichert die Ids, die er beim Anlegen bekam (`POST /api/keys` `{ …, extras: ["passwords"] }`, aufgeführt in `GET /api/keys/options`); eines zu geben braucht eine frische Anmeldung und schickt den Hinweis wie bei einem Schlüssel, der mehr liest (`noticeText(…, extras)`). Die App fragt `access.has("passwords")` (`ApiKeys.access`), ein Werkzeug `context.has?.("passwords")`: wahr für die Person im Browser und für einen Schlüssel, der es bekam, falsch für jeden anderen Schlüssel und für KI-Verbindungen, über REST wie über MCP (`hasExtra(through, id)`). Ein Recht, das die App nicht mehr nennt, gilt als nicht gegeben.
+
 ## 7. Bestätigung vor einer Änderung
 
 ```ts
@@ -358,6 +360,29 @@ Schritte, die eine frische Anmeldung brauchen, führen über `/signin/fresh` und
 ![Wiederherstellungscodes](../screenshots/server/recovery-codes.de.png)
 ![Konten](../screenshots/server/accounts.de.png)
 
+## 8c. Als andere Person anmelden
+
+Ein Admin mit der gesamten Verwaltung kann sich bis zu einer Stunde als eine andere Person anmelden, um zu sehen und zu beheben, was diese Person sieht, ohne je nach ihrem Passwort zu fragen (#347; Glossar: „Fehler nachstellen“). Ablago nennt es „Vertretung“.
+
+```ts
+import { SignInAs } from "@basis-app/server";
+
+const signInAs = new SignInAs({ store, log, clock, sessions, adminAreas }); // adminAreas optional
+pageRoutes({ …, signInAs }); // bedient /signin/as und /signin/back, zeigt den Balken, bietet es in /admin/accounts an
+accountRoutes({ …, signInAs }); // GET /api/account nennt `signedInAs` und `signInAsNotices`
+```
+
+- **Wer, von wo.** Nur ein Admin mit der gesamten Verwaltung startet es, aus der eigenen Sitzung und frisch angemeldet: ein Formular `POST /signin/as` mit `account` und `next` (die Benutzerseite der Workbench: `<UserDetail signInAs="/signin/as" … />`). Nie für einen anderen Admin, ein gesperrtes Konto oder sich selbst. KI-Verbindungen und API-Schlüssel können es nie starten, und so eine Sitzung startet keine weitere.
+- **Die Sitzung kennt beide.** Eine neue Sitzung der Person (`bas_as_…`) beginnt neben der des Admins, die bleibt und in einem zweiten Cookie wartet. `sessionOf` gibt dem Akteur `signedInBy: { id, name }`. Jede Seite von `pageRoutes` zeigt „Angemeldet als ‹Name› · Zurück zum eigenen Konto“; die eigenen Seiten der App zeigen es mit `account.signedInAs` der `AppBar` (oder `SignedInAsBar`) aus `@basis-app/ui`. `POST /signin/back` beendet es und bringt die eigene Sitzung des Admins zurück; Abmelden beendet beide.
+- **Nichts Heikles.** In so einer Sitzung antworten Passwort, E-Mail-Adresse, zweiter Faktor, Passkeys, API-Schlüssel, zugelassene KI-Assistenten, Notfallblatt, Verwaltungsrechte und Verwaltungsmodus mit 403 und einem klaren Satz (`code: "signed-in-as"`, `SignedInAs`); sie ist nie frisch und nie Admin. Eigene heikle Routen einer App rufen `refuseSignedInAs(actor)`.
+- **Protokolliert.** Beginn und Ende stehen im Protokoll (`signin.as`, `signin.as.end`), und jeder Eintrag aus so einer Sitzung nennt den Admin als `details.signedInBy`.
+- **Die Person erfährt es.** Nach ihrer nächsten Anmeldung sieht die Person „‹Admin› war am ‹Datum› als du angemeldet“ (`/account/notices`, „Mein Konto“ der Workbench), bis sie es bestätigt; der Admin kann das nicht für sie tun.
+- **Es endet von selbst** nach einer Stunde (`maxMs`), wenn die eigene Sitzung des Admins endet, wenn der Admin gesperrt, gelöscht wird oder die gesamte Verwaltung verliert, und wenn die Person Admin wird. Eine Sitzung ohne ihren Eintrag gilt nicht (sicher geschlossen).
+
+![Als andere Person angemeldet: der Balken auf jeder Seite](../screenshots/server/sign-in-as.de.png)
+![Der Hinweis bei der nächsten Anmeldung der Person](../screenshots/server/sign-in-as-notice.de.png)
+![Werkbank: Benutzer → eine Person → Zugang → Fehler nachstellen](../screenshots/workbench/users-sign-in-as-de.png)
+
 ## 9. Notfallzugang
 
 Wenn sich kein Admin mehr anmelden kann, öffnet sich der Zugang nur lokal (ADR 0001, Entscheidung 9). Wer in den Datenordner schreiben kann, legt dort eine Datei `RESCUE` an; der Server schaut alle 30 Sekunden nach.
@@ -401,6 +426,7 @@ docker exec pantry cat /data/RESCUE
 - Ohne den Link ist über HTTP nichts erreichbar.
 - `rescue.open(actor)` listet Notfall-Admins, die noch aktiv sind und noch ihren vergebenen Namen tragen. Zeig sie Admins als roten Hinweis, bis jemand das Konto umbenennt, sperrt oder löscht.
 - Eine App mit eigener Konsole kann stattdessen `rescue.issue()` (oder `rescue.issue("admin@example.org")`) aufrufen und den Link ausgeben.
+- **Das Wort und der Ort einer früheren Version (#351).** Eine App, die auf das Paket umzieht, behält, was ihr eigenes Handbuch gedruckt hat: `keywords: ["NOTFALLZUGANG"]` nimmt auch dieses Wort (in beliebiger Schreibung, mit oder ohne Adresse), und `alsoIn: schluesselOrdner` sucht eine Datei `RESCUE` auch in diesem Ordner, etwa neben der früheren Schlüsseldatei. Die Antwort steht in der Datei, die gefragt hat. Eine Datei mit einem unbekannten Wort wird wie bisher protokolliert (`rescue.file`, `reason: "unknown-keyword"`) und bekommt einen Hinweis, welche Wörter gelten; der Hinweis löscht sich nach 15 Minuten wie ein Link.
 
 ## 10. In claude.ai verbinden
 
@@ -522,18 +548,18 @@ await importAccounts(store, serverKey, data, { log: new AuditLog(store, clock) }
 
 Die erste Zuordnung, aus Ablagos Speicher (`motom001/dms`, Pfade unter `server/src/`). Der Wechsel geschieht in einer Version, mit einer Sicherung davor: importieren, dann die Routen des Pakets ausliefern, dann Ablagos eigene entfernen.
 
-| `ImportedAccount`               | Ablago                                                                                                                                                                                                        |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`, `email`, `name`, `locale` | `benutzer`: id (UUID), E-Mail (Adressen auf `.invalid` gehen durch), Name, `sprache`                                                                                                                          |
-| `role`, `adminAreas`            | `verwaltung`: mit dem gesamten Bereich → `admin`, `null`; mit einigen Bereichen → `admin` mit dieser Liste; leer → `person`                                                                                   |
-| `locked`                        | `aktiv = false`                                                                                                                                                                                               |
-| `passwordHash`                  | `scrypt$N$r$p$salt$hash`, wie gespeichert                                                                                                                                                                     |
-| `totp`                          | Einstellung `zweifaktor_<id>`: `geheimnis`, mit Ablagos Schlüssel entschlüsselt (`dms1$…`), ist der base32-Text; `seit` → `confirmedAt`; `letzterSchritt` → `lastStep`                                        |
-| `recoveryCodeHashes`            | `codes` derselben Einstellung, wie gespeichert (derselbe SHA-256 des bereinigten Codes)                                                                                                                       |
-| `passkeys`                      | Einstellung `passkeys_<id>`: `nr` → `id`, `id` → `credentialId`, `oeffentlich` → `publicKey`, `zaehler` → `counter`, `mehrgeraete` → `multiDevice`, der Rest nach Namen                                       |
-| `apiKeys`                       | Tabelle `api_schluessel`: `hash`, `praefix` → `prefix`; `recht` `lesen` → `read`, `schreiben` → `write`, `zaehler` und `betrieb` → `tool` mit Ablagos zwei schmalen Werkzeugen; `passwoerter` wartet auf #349 |
-| `absence`                       | `setzeAbwesenheit`: an, von, bis, Vertretung                                                                                                                                                                  |
-| `emergencySheet`                | der Notfallcode (`konten/notfall.ts`): sein scrypt-Hash und Datum; `fingerprint` von Ablagos Schlüsseldatei (dieselbe Datei wird gelesen)                                                                     |
-| `secondFactorRequirement`       | `zweifaktor_pflicht` `{ admin, mitglied }` → `{ admin, person }` mit Datum                                                                                                                                    |
+| `ImportedAccount`               | Ablago                                                                                                                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`, `email`, `name`, `locale` | `benutzer`: id (UUID), E-Mail (Adressen auf `.invalid` gehen durch), Name, `sprache`                                                                                                                                                                               |
+| `role`, `adminAreas`            | `verwaltung`: mit dem gesamten Bereich → `admin`, `null`; mit einigen Bereichen → `admin` mit dieser Liste; leer → `person`                                                                                                                                        |
+| `locked`                        | `aktiv = false`                                                                                                                                                                                                                                                    |
+| `passwordHash`                  | `scrypt$N$r$p$salt$hash`, wie gespeichert                                                                                                                                                                                                                          |
+| `totp`                          | Einstellung `zweifaktor_<id>`: `geheimnis`, mit Ablagos Schlüssel entschlüsselt (`dms1$…`), ist der base32-Text; `seit` → `confirmedAt`; `letzterSchritt` → `lastStep`                                                                                             |
+| `recoveryCodeHashes`            | `codes` derselben Einstellung, wie gespeichert (derselbe SHA-256 des bereinigten Codes)                                                                                                                                                                            |
+| `passkeys`                      | Einstellung `passkeys_<id>`: `nr` → `id`, `id` → `credentialId`, `oeffentlich` → `publicKey`, `zaehler` → `counter`, `mehrgeraete` → `multiDevice`, der Rest nach Namen                                                                                            |
+| `apiKeys`                       | Tabelle `api_schluessel`: `hash`, `praefix` → `prefix`; `recht` `lesen` → `read`, `schreiben` → `write`, `zaehler` und `betrieb` → `tool` mit Ablagos zwei schmalen Werkzeugen; `passwoerter` → `extras: ["passwords"]` mit diesem Zusatzrecht in `ApiKeys` (#349) |
+| `absence`                       | `setzeAbwesenheit`: an, von, bis, Vertretung                                                                                                                                                                                                                       |
+| `emergencySheet`                | der Notfallcode (`konten/notfall.ts`): sein scrypt-Hash und Datum; `fingerprint` von Ablagos Schlüsseldatei (dieselbe Datei wird gelesen)                                                                                                                          |
+| `secondFactorRequirement`       | `zweifaktor_pflicht` `{ admin, mitglied }` → `{ admin, person }` mit Datum                                                                                                                                                                                         |
 
 Danach `new ApiKeys({ …, earlierPrefixes: ["dms_"] })` und `new Encryption({ …, earlierCheckWords: ["Ablago"] })`.

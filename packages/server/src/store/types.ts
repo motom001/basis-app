@@ -452,6 +452,11 @@ export interface ApiKey {
   level: ApiKeyLevel;
   /** For the level `tool`: the one tool the key may use; null otherwise. */
   tool: string | null;
+  /**
+   * Extra rights the app defines that this key was given (#349), for example `passwords` (Ablago: read password
+   * fields in plain text), sorted. Fixed when the key is made.
+   */
+  extras: string[];
   /** End in milliseconds; null = no end. */
   expiresAt: number | null;
   createdAt: number;

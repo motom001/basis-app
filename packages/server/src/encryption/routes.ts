@@ -82,6 +82,8 @@ export function encryptionRoutes(
     const actor = await options.authenticate(request);
     const locale = localeFor(request, actor);
     if (!actor) return error(401, "signInRequired", locale);
+    // The emergency sheet never opens while an admin is signed in as another person (#347).
+    if (actor.account !== null && actor.signedInBy) return error(403, "signedInAs", locale);
     if (!isAdmin(actor)) return error(403, "adminsOnly", locale);
     const actorId = actor.account?.id ?? null;
 

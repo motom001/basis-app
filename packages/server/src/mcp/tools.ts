@@ -32,6 +32,11 @@ export interface McpToolContext {
    * Missing: the tool may ask none.
    */
   may?: (tool: string) => Promise<Decision>;
+  /**
+   * Does the caller carry an extra right the app defines for API keys (#349), for example `passwords`? The person
+   * in the browser always, an API key only when it was given it, an AI connection never. Missing: never.
+   */
+  has?: (extra: string) => boolean;
 }
 
 export interface McpTool<I extends Record<string, unknown> = Record<string, unknown>> {

@@ -26,6 +26,7 @@ const en = {
   invalidLevel:
     "Permission: “read” (read only), “write” (read and write) or “tool” (one tool only).",
   unknownTool: "A key of the level “one tool only” needs one of the offered tools.",
+  unknownExtra: "This extra right does not exist or does not fit the key's level.",
   invalidExpiry: "The expiry date isn’t a valid date.",
   expiryPast: "The expiry date is in the past.",
   tooMany: "At most {max} keys per user.",
@@ -38,6 +39,7 @@ const en = {
   toolOnlyKey: "This API key may only use “{tool}”.",
   sessionOnly: "API keys are managed in the browser, not with an API key.",
   freshSignIn: "Please sign in again to confirm this.",
+  signedInAs: "Not while you are signed in as another person. Go back to your own account first.",
   signInRequired: "Please sign in.",
   adminOnly: "Only administrators may do this.",
   invalidRequest: "The request is invalid.",
@@ -71,6 +73,8 @@ const de: Record<keyof typeof en, string> = {
   invalidLevel:
     "Berechtigung: „read“ (nur lesen), „write“ (lesen und schreiben) oder „tool“ (nur ein Werkzeug).",
   unknownTool: "Ein Schlüssel „nur ein Werkzeug“ braucht eines der angebotenen Werkzeuge.",
+  unknownExtra:
+    "Dieses zusätzliche Recht gibt es nicht, oder es passt nicht zur Stufe des Schlüssels.",
   invalidExpiry: "Ablaufdatum ist kein gültiges Datum.",
   expiryPast: "Das Ablaufdatum liegt in der Vergangenheit.",
   tooMany: "Höchstens {max} Schlüssel je Benutzer.",
@@ -83,6 +87,8 @@ const de: Record<keyof typeof en, string> = {
   toolOnlyKey: "Dieser API-Schlüssel darf nur „{tool}“ nutzen.",
   sessionOnly: "API-Schlüssel verwaltest du im Browser, nicht mit einem API-Schlüssel.",
   freshSignIn: "Bitte melde dich zur Bestätigung erneut an.",
+  signedInAs:
+    "Nicht, solange du als eine andere Person angemeldet bist. Geh zuerst zurück zum eigenen Konto.",
   signInRequired: "Bitte melde dich an.",
   adminOnly: "Das dürfen nur Administratoren.",
   invalidRequest: "Die Anfrage ist ungültig.",

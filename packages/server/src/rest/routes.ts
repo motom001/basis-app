@@ -15,7 +15,7 @@ import {
   TOOL_STEPS_MAX,
   ToolRunFailed,
 } from "../rights/confirm.js";
-import type { Rights, Through } from "../rights/rights.js";
+import { type Rights, type Through, hasExtra } from "../rights/rights.js";
 import type { Account } from "../store/types.js";
 import {
   type Lang,
@@ -278,6 +278,7 @@ export function restRoutes(options: RestRoutesOptions): Handler {
       scopes: caller.through?.scopes ?? [],
       may: (tool: string) =>
         rights.authorize({ account: caller.account, tool, through: caller.through }),
+      has: (extra: string) => hasExtra(caller.through, extra),
     };
     try {
       const result = await confirmations.run<string, McpToolResult>({

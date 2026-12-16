@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { ApiKeyLine, ApiKeyOptions } from "../account/account.js";
+import { type ApiKeyLine, type ApiKeyOptions, keyAbility } from "../account/account.js";
 import { browserFetch } from "../web/fetch.js";
 
 /**
@@ -37,10 +37,7 @@ export const expired = (key: ApiKeyLine, now: number) =>
 
 /** What the key may do, in the words of the server's options. */
 export function levelOf(key: ApiKeyLine, options: ApiKeyOptions | null): string {
-  const level = options?.levels.find((l) => l.level === key.level)?.title ?? key.level;
-  if (key.level !== "tool" || !key.tool) return level;
-  const tool = options?.tools.find((t) => t.name === key.tool)?.title ?? key.tool;
-  return `${level}: ${tool}`;
+  return keyAbility(key, options);
 }
 
 /** Filters by words in name, owner, prefix or tool. */

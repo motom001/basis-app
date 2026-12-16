@@ -89,6 +89,8 @@ export interface ImportedApiKey {
   level: ApiKeyLevel;
   /** For the level `tool`: the one narrow tool. */
   tool?: string | null;
+  /** Extra rights the app defines (#349, `ApiKeysOptions.extras`), by id; Ablago: "read passwords". */
+  extras?: readonly string[];
   expiresAt?: number | null;
   createdAt: number;
   lastUsedAt?: number | null;
@@ -411,7 +413,12 @@ function prepare(key: ServerKey, data: ImportData, now: number, sealSecrets: boo
         !time(k.createdAt) ||
         !timeOrNull(k.expiresAt) ||
         !timeOrNull(k.lastUsedAt) ||
-        (k.level === "tool") !== (typeof k.tool === "string" && k.tool.length > 0)
+        (k.level === "tool") !== (typeof k.tool === "string" && k.tool.length > 0) ||
+        !(
+          k.extras === undefined ||
+          (Array.isArray(k.extras) &&
+            k.extras.every((e) => typeof e === "string" && /^[a-z0-9][a-z0-9.-]{0,63}$/u.test(e)))
+        )
       ) {
         problem("invalid-api-key", field);
         return;
@@ -426,6 +433,7 @@ function prepare(key: ServerKey, data: ImportData, now: number, sealSecrets: boo
           prefix: k.prefix,
           level: k.level,
           tool: k.level === "tool" ? k.tool! : null,
+          extras: [...new Set(k.extras ?? [])].sort(),
           expiresAt: k.expiresAt ?? null,
           createdAt: k.createdAt,
           lastUsedAt: k.lastUsedAt ?? null,

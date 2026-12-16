@@ -87,6 +87,7 @@ function data(): ImportData & { accounts: ImportedAccount[] } {
           hash: hashToken(API_TOKEN),
           prefix: "dms_made-u…",
           level: "write",
+          extras: ["passwords"],
           expiresAt: NOW + 30 * DAY,
           createdAt: NOW - 20 * DAY,
           lastUsedAt: NOW - 3 * DAY,
@@ -229,7 +230,13 @@ describe.each(stores)("%s store: importAccounts", (_name, open) => {
     expect(access).toMatchObject({
       ok: true,
       account: { id: ADA },
-      key: { name: "Scanner", level: "write", prefix: "dms_made-u…", createdAt: NOW - 20 * DAY },
+      key: {
+        name: "Scanner",
+        level: "write",
+        prefix: "dms_made-u…",
+        extras: ["passwords"],
+        createdAt: NOW - 20 * DAY,
+      },
       actor: { via: "api" },
     });
     expect((await store.apiKeys.list(ADA)).map((k) => k.level).sort()).toEqual(["tool", "write"]);
@@ -337,6 +344,7 @@ describe("sqlite store: import transaction", () => {
         prefix: "x…",
         level: "read" as const,
         tool: null,
+        extras: [],
         expiresAt: null,
         createdAt: NOW,
         lastUsedAt: null,

@@ -18,3 +18,6 @@
 - anchor: adminbar
   description: The bar of the admin mode, above the app bar
   phone: true
+- anchor: asbar
+  description: The bar "Signed in as ‹name› · Back to my own account" while an admin is signed in as another person, above the app bar
+  phone: true

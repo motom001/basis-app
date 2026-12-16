@@ -61,8 +61,8 @@ export function sqliteImportRepo(db: DatabaseSync): ImportRepo {
             p.lastUsedAt,
           );
         const apiKey = db.prepare(
-          `INSERT INTO api_keys (id, account_id, name, prefix, hash, level, tool, expires_at, created_at, last_used_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO api_keys (id, account_id, name, prefix, hash, level, tool, extras, expires_at, created_at,
+             last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         );
         for (const { key: k, hash } of batch.apiKeys)
           apiKey.run(
@@ -73,6 +73,7 @@ export function sqliteImportRepo(db: DatabaseSync): ImportRepo {
             hash,
             k.level,
             k.tool,
+            JSON.stringify(k.extras ?? []),
             k.expiresAt,
             k.createdAt,
             k.lastUsedAt,
