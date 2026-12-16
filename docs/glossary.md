@@ -92,6 +92,7 @@ Updated: 2026-12-16
 | Word | Meaning | Plain | Meets | Not | Code |
 | --- | --- | --- | --- | --- | --- |
 | <a id="word-backup"></a>**Backup** (Sicherung) | A copy of all data of the app, encrypted, to restore from. "Backup off-site" sends it to a second place. → [Recycle bin](#word-recycle-bin) | everyday | Sam, Mo |  | `backup` |
+| <a id="word-data-folder"></a>**Data folder** (Datenordner) | The folder the app keeps its database and files in, mounted into the container. The app must be allowed to write it; otherwise the start page says how to fix that. Also known as: Volume, Data directory. → [Setup code](#word-setup-code) | explain | Sam, Mo |  | `startContainer`, `startAsDataOwner`, `data-not-writable` |
 | <a id="word-emergency-sheet"></a>**Emergency sheet** (Notfallblatt) | A PDF with the key and instructions for restoring. → [Key](#word-key), [Restore](#word-restore) | everyday | Sam |  |  |
 | <a id="word-key"></a>**Key** (Schlüssel) | The secret key that secrets and backups are encrypted with. It never lies in the database. The fixed name of a thing is its identifier. → [Emergency sheet](#word-emergency-sheet), [Backup](#word-backup), [Identifier](#word-identifier) | explain | Sam | Key (for an identifier) |  |
 | <a id="word-maintenance-mode"></a>**Maintenance mode** (Wartungsmodus) | A short, announced lock for users, for example during a restore. → [Restore](#word-restore) | explain | Sam, Lea |  |  |

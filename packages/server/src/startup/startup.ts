@@ -1,4 +1,5 @@
 // From Ablago (motom001/dms), server/src/einrichtung/startmodus.ts and startfehler.ts (#802).
+import { START_PROBLEMS_HELP, type StartProblem, problemText, startProblemOf } from "./problems.js";
 import { type Locale, type TextKey, localeOf, text } from "./texts.js";
 
 /**
@@ -16,6 +17,9 @@ import { type Locale, type TextKey, localeOf, text } from "./texts.js";
  *
  * When the start fails the page says in which step, in plain words. The technical message may
  * hold values from the database, so it goes only to the log (`onError`), never to the page.
+ * A problem the page knows (#388: data folder not writable, cannot leave root, disk full,
+ * database not reachable, see `problems.ts`) is explained instead: what happened, what to do,
+ * the folder and ids it needs, and a link to the help page.
  */
 
 /** A step of the start. Built in: prepare, database, migrations, services; an app adds its own. */
@@ -38,6 +42,8 @@ export interface StartupStatus {
   progress: { done: number; total: number } | null;
   /** Seconds since the start began. */
   seconds: number;
+  /** The code of a known start problem (#388), e.g. `data-not-writable`; only when there is one. */
+  problem?: string;
 }
 
 export interface StartupOptions {
@@ -51,8 +57,15 @@ export interface StartupOptions {
   clock?: () => number;
   /** When the start began (ms), e.g. from the container's entry script; default now. */
   since?: number;
-  /** Seconds until the page reloads; default 3 (30 after a failure). */
+  /** Seconds until the page reloads; default 3. */
   reloadSeconds?: number;
+  /** Seconds until the page reloads after a failure; default 30. */
+  failedReloadSeconds?: number;
+  /**
+   * The help page of start problems per language; the problem's code is added as anchor
+   * (`#data-not-writable`, `#other`). Default: basis-app's manual. `null` shows no link.
+   */
+  helpUrl?: Partial<Record<Locale, string>> | null;
   /** Path of the status; default `/api/status`. */
   statusPath?: string;
   /** Paths of the machine interface that answer 503 JSON; default `/api/`, `/mcp`, `/.well-known/`, `/oauth/`. */
@@ -71,7 +84,7 @@ export const RELOAD_SECONDS = 3;
 export const FAILED_RELOAD_SECONDS = 30;
 export const RETRY_AFTER_SECONDS = 5;
 
-const BUILT_IN = new Set(["prepare", "database", "migrations", "services"]);
+const BUILT_IN = new Set(["prepare", "database", "migrations", "services", "data"]);
 
 const ESC: Record<string, string> = {
   "&": "&amp;",
@@ -90,6 +103,7 @@ export class Startup {
   private current: string;
   private progressNow: { done: number; total: number } | null = null;
   private stateNow: StartupState = "starting";
+  private problemNow: StartProblem | null = null;
   readonly since: number;
 
   constructor(private readonly options: StartupOptions = {}) {
@@ -105,6 +119,11 @@ export class Startup {
 
   get state(): StartupState {
     return this.stateNow;
+  }
+
+  /** The known problem of a failed start, if the page can explain it. */
+  get problem(): StartProblem | null {
+    return this.problemNow;
   }
 
   /** The next step; unknown keys are added at the end. Ignored after a failure. */
@@ -124,7 +143,15 @@ export class Startup {
   fail(error: unknown): void {
     if (this.stateNow !== "starting") return;
     this.stateNow = "failed";
+    this.problemNow = startProblemOf(error);
     this.options.onError?.(error, this.current);
+  }
+
+  /** Try again after a failure (#388): back to "starting" in the same step, the problem is gone. */
+  retry(): void {
+    if (this.stateNow !== "failed") return;
+    this.stateNow = "starting";
+    this.problemNow = null;
   }
 
   /** The app is ready; the early server hands over (see `listenEarly`). */
@@ -140,6 +167,7 @@ export class Startup {
       step: this.current,
       progress: this.progressNow ? { ...this.progressNow } : null,
       seconds: Math.max(0, Math.round((this.now() - this.since) / 1000)),
+      ...(this.problemNow ? { problem: this.problemNow.code } : {}),
     };
   }
 
@@ -155,6 +183,18 @@ export class Startup {
     return this.options.appName ?? text(locale, "appFallback");
   }
 
+  private failedReload(): number {
+    return this.options.failedReloadSeconds ?? FAILED_RELOAD_SECONDS;
+  }
+
+  /** The help page for the current problem (or `#other`), or null. */
+  helpLink(locale: Locale): string | null {
+    if (this.options.helpUrl === null) return null;
+    const base =
+      this.options.helpUrl?.[locale] ?? this.options.helpUrl?.en ?? START_PROBLEMS_HELP[locale];
+    return `${base}#${this.problemNow?.code ?? "other"}`;
+  }
+
   private duration(locale: Locale): string {
     const s = this.status().seconds;
     return s < 120
@@ -166,7 +206,7 @@ export class Startup {
   page(locale: Locale = "en"): string {
     const failed = this.stateNow === "failed";
     const app = this.app(locale);
-    const reload = failed ? FAILED_RELOAD_SECONDS : (this.options.reloadSeconds ?? RELOAD_SECONDS);
+    const reload = failed ? this.failedReload() : (this.options.reloadSeconds ?? RELOAD_SECONDS);
     const index = this.steps.findIndex((s) => s.key === this.current);
     const items = this.steps
       .map((s, i) => {
@@ -186,10 +226,26 @@ export class Startup {
         return `<li class="${kind}"${i === index ? ' aria-current="step"' : ""}><span class="mark" aria-hidden="true"></span><span class="title">${esc(this.stepTitle(s.key, locale))}${p}</span>${label ? `<span class="ba-sr"> (${esc(label)})</span>` : ""}</li>`;
       })
       .join("");
-    const title = text(locale, failed ? "failedTitle" : "title", { app });
-    const lead = failed
-      ? text(locale, "failedLead", { step: this.stepTitle(this.current, locale) })
-      : text(locale, "lead", { app });
+    const problem = failed && this.problemNow ? problemText(this.problemNow, locale, app) : null;
+    const title = problem?.title ?? text(locale, failed ? "failedTitle" : "title", { app });
+    const lead =
+      problem?.what ??
+      (failed
+        ? text(locale, "failedLead", { step: this.stepTitle(this.current, locale) })
+        : text(locale, "lead", { app }));
+    const help = failed ? this.helpLink(locale) : null;
+    const todo = problem
+      ? `<h2>${esc(text(locale, "todo"))}</h2>
+<ol class="todo">${problem.steps.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`
+      : `<ol aria-label="${esc(text(locale, "stepsLabel"))}">${items}</ol>`;
+    const more = help
+      ? `<p class="help"><a href="${esc(help)}" rel="noopener noreferrer" target="_blank">${esc(text(locale, "help"))}</a></p>`
+      : "";
+    // Without the right to switch users only a new start of the container helps.
+    const again =
+      failed && this.problemNow?.code !== "cannot-leave-root"
+        ? `<p class="since">${esc(text(locale, "checksAgain", { count: reload }))}</p>`
+        : "";
     return `<!doctype html>
 <html lang="${locale}">
 <head>
@@ -204,7 +260,9 @@ export class Startup {
 <main class="${failed ? "failed" : "starting"}" role="${failed ? "alert" : "status"}">
 <h1>${esc(title)}</h1>
 <p>${esc(lead)}</p>
-<ol aria-label="${esc(text(locale, "stepsLabel"))}">${items}</ol>
+${todo}
+${more}
+${again}
 <p class="since">${esc(text(locale, "running", { time: this.duration(locale) }))}</p>
 </main>
 </body>
@@ -218,7 +276,7 @@ export class Startup {
     const method = request.method.toUpperCase();
     const locale = localeOf(request);
     const failed = this.stateNow === "failed";
-    const retry = String(failed ? FAILED_RELOAD_SECONDS : RETRY_AFTER_SECONDS);
+    const retry = String(failed ? this.failedReload() : RETRY_AFTER_SECONDS);
     if (path === this.statusPath) return json(this.status(), retry);
     const isApi =
       this.apiPrefixes.some((p) => path === p.replace(/\/$/, "") || path.startsWith(p)) ||
@@ -232,6 +290,9 @@ export class Startup {
           error: text(locale, failed ? "apiFailed" : "apiStarting", { app: this.app(locale) }),
           starting: true,
           state: this.stateNow,
+          ...(this.problemNow
+            ? { problem: this.problemNow.code, help: this.helpLink(locale) }
+            : {}),
         },
         retry,
       );
@@ -280,7 +341,12 @@ li.failed .mark{background:var(--bad);border-color:var(--bad)}
 li.next{color:var(--m)}
 li.now,li.failed{font-weight:600}
 .progress{font-weight:400;color:var(--m)}
-.since{margin:0;font-size:.8125rem}
+.since{margin:0 0 4px;font-size:.8125rem}
+h2{margin:0 0 8px;font-size:1rem}
+ol.todo{list-style:decimal;padding-left:1.25rem}
+ol.todo li{display:list-item;padding:4px 0;overflow-wrap:anywhere}
+.help a{color:var(--a);font-weight:600}
+main.failed{border-left:4px solid var(--bad)}
 .ba-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @keyframes turn{to{transform:translateY(1px) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){li.now .mark{animation:none;border-top-color:var(--a)}}
