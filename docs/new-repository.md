@@ -20,6 +20,7 @@ Straight to `main`, before the ruleset is active:
 - [ ] `AGENTS.md` and `AGENTS.de.md`: link to [basis-app/AGENTS.md](../AGENTS.md) and add only what is special to the repository.
 - [ ] `CLAUDE.md` as a link to `AGENTS.md` (`ln -s AGENTS.md CLAUDE.md`).
 - [ ] `.gitignore` (at least `node_modules/`, `dist/`, `coverage/`, `.env`).
+- [ ] For code: `@basis-app/tooling` as a dev dependency and thin `.oxlintrc.json`, `.prettierrc.json` and `tsconfig.json` that extend it ([CI guide](guides/ci.md#shared-configuration)).
 
 ## 3. Settings → General
 

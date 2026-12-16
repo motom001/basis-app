@@ -1,0 +1,21 @@
+# The family's base for gitleaks: its default rules, without the files that only hold hashes.
+# An app's .gitleaks.toml extends it and adds its own rules or allowlists:
+#
+#   [extend]
+#   path = "node_modules/@basis-app/tooling/gitleaks.toml"
+#
+# Never allow a real secret here; a made-up one in a test or example goes into the app's own file
+# with a comment why.
+
+title = "basis-app family"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Lockfiles and build output hold hashes and bundled code, no secrets of ours."
+paths = [
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)dist/''',
+  '''(^|/)coverage/''',
+]
