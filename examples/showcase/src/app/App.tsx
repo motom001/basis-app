@@ -436,7 +436,16 @@ export function App({
                 onClose={() => router.go(href("users"))}
               />
             ) : entry && isSystemEntry(entry) ? (
-              <ServiceAccountDetail texts={texts} users={users} entry={entry} narrow={narrow} />
+              <ServiceAccountDetail
+                texts={texts}
+                users={users}
+                entry={entry}
+                narrow={narrow}
+                hrefOf={(e) => href("users", e)}
+                rightsHref={href("rights")}
+                assistantHref={(id) => href("ai-assistants", id)}
+                onRemoved={() => router.go(href("users"))}
+              />
             ) : entry ? (
               <UserDetail
                 texts={texts}
