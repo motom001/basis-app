@@ -52,7 +52,7 @@ describe("labels", () => {
     const names = merged.labels.map((l) => l.name);
     expect(names).toContain("persona:anna");
     expect(names).toContain("package:scanner");
-    expect(names).toContain("status:todo");
+    expect(names).toContain("status:deferred");
     expect(names).not.toContain("persona:dana");
     expect(names).not.toContain("package:ui");
     const feature = merged.labels.find((l) => l.name === "type:feature");
@@ -97,10 +97,10 @@ describe("labels", () => {
     expect(
       exclusiveRemovals(
         groups,
-        ["status:in-progress", "status:in-review", "type:bug", "type:chore"],
-        ["type:chore", "status:in-progress", "type:bug", "status:in-review"],
+        ["status:deferred", "status:needs-decision", "type:bug", "type:chore"],
+        ["type:chore", "status:deferred", "type:bug", "status:needs-decision"],
       ).sort(),
-    ).toEqual(["status:in-progress", "type:chore"]);
+    ).toEqual(["status:deferred", "type:chore"]);
   });
 
   it("names what an issue lacks", () => {

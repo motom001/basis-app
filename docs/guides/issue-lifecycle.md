@@ -2,26 +2,29 @@
 
 **English** · [Deutsch](issue-lifecycle.de.md)
 
-Every issue in every repository of the family goes through the same five steps. The step shows as a label, so anybody sees at a glance what is waiting, what is being built and what only needs a look.
+Every issue in every repository of the family goes through the same steps. The step is GitHub's own **issue status**, shown next to the title of the issue and as columns of the repository board, so anybody sees at a glance what is waiting, what is being built and what only needs a look.
 
-| Step        | Shown as              | Who moves it there                                     | Means                                                                    |
-| ----------- | --------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Backlog     | open, no status label | whoever writes the issue                               | Wanted, but not yet approved or not yet clear enough to build.           |
-| To do       | `status:todo`         | the maintainer, or Claude when it is sure (below)      | Approved: can be built now, without open questions.                      |
-| In progress | `status:in-progress`  | whoever starts the work, by hand; a draft pull request | Being built.                                                             |
-| In review   | `status:in-review`    | automatic, when a pull request is ready for review     | The pull request is the review of the whole issue.                       |
-| Done        | closed                | automatic, when the pull request is merged             | Built, merged and released through the channels (AGENTS.md, "Releases"). |
+| Status      | Who sets it                                                               | Means                                                                    |
+| ----------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Backlog     | whoever writes the issue (the default)                                    | Wanted, but not yet approved or not yet clear enough to build.           |
+| Todo        | the maintainer, or Claude when it is sure (below)                         | Approved: can be built now, without open questions.                      |
+| In progress | whoever starts the work, by hand; GitHub, for a linked draft pull request | Being built.                                                             |
+| In review   | GitHub, when a linked pull request is ready for review                    | The pull request is the review of the whole issue.                       |
+| Done        | GitHub, when the linked pull request is merged                            | Built, merged and released through the channels (AGENTS.md, "Releases"). |
 
-Two labels stay apart, in the backlog only: `status:needs-decision` marks an issue that waits for a decision by the maintainer, `status:deferred` one that is put back on purpose and looked at again later. Neither goes to "To do" until the maintainer lifts it.
+Closing without doing it uses **Not planned** or **Duplicate**. **Draft** is an issue that is not written to the end yet.
 
 ## Rules
 
-- **At most one** status label at a time: `status` is an exclusive group. The workflow removes the others when it sets one, and `labels-exclusive.yml` removes the older one when somebody adds a second (CI guide, "Labels").
-- **To do is an approval.** An issue goes to "To do" when the maintainer moves it there, or when Claude is certain that it can build it without questions: the need is clear, the persona and the way to test it are known, nothing waits on another decision. When in doubt, it stays in the backlog, with `status:needs-decision` and the open question in a comment.
-- **Starting work** sets `status:in-progress` before the first commit, so two sessions never build the same thing.
-- **A pull request names its issues,** by its branch name (`12-short-topic`, `33-34-two-issues`) and with `Closes #12` in its description, one keyword per issue. Only `Closes` (or `Fixes`, `Resolves`) closes the issue on merge.
+- **Todo is an approval.** An issue goes to Todo when the maintainer moves it there, or when Claude is certain that it can build it without questions: the need is clear, the persona and the way to test it are known, nothing waits on another decision. When in doubt, it stays in the backlog.
+- **Starting work** sets In progress before the first commit, so two sessions never build the same thing.
+- **A pull request names its issues,** by its branch name (`12-short-topic`, `33-34-two-issues`) and with `Closes #12` in its description, one keyword per issue. The keyword links the pull request, so GitHub moves the status and closes the issue on merge.
 - **One pull request per issue is the rule;** small issues on the same topic may share one (AGENTS.md, "Commits and pull requests").
-- An issue that is only partly done by a merged pull request stays open with `status:in-progress`, and the pull request says what is left.
+- An issue that is only partly done by a merged pull request stays open and In progress, and the pull request says what is left.
+
+## Why a backlog issue waits
+
+Two labels say why an issue stays in the backlog: `status:needs-decision` (waits for a decision by the maintainer, the question is in a comment) and `status:deferred` (put back on purpose, looked at again later). Neither goes to Todo until the maintainer lifts it.
 
 ## Issue type
 
@@ -35,15 +38,6 @@ Besides the labels every issue carries a GitHub **issue type**, set in the side 
 
 The `type:*` labels stay for the finer split; the issue type is what GitHub filters and boards use.
 
-## Automatic steps
+## From scripts
 
-The reusable workflow `.github/workflows/issue-status.yml` moves the labels; each repository calls it from a small `status.yml` (template in the file's header):
-
-| Event                                            | Issues named by the pull request become |
-| ------------------------------------------------ | --------------------------------------- |
-| draft pull request opened, or converted to draft | `status:in-progress`                    |
-| pull request opened or marked ready for review   | `status:in-review`                      |
-| pull request closed without merge                | `status:todo`                           |
-| issue closed (by the merge or by hand)           | no status label: done                   |
-
-The labels themselves are code in each repository's `.github/labels.yml`.
+The REST API reads and sets the status as `status` of an issue, by its name: `gh api -X PATCH repos/<owner>/<repo>/issues/12 -f status="In progress"`. Done or Not planned closes the issue; an open status on a closed issue reopens it, so read the issue first.

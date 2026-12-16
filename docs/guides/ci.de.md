@@ -149,12 +149,6 @@ jobs:
     uses: motom001/basis-app/.github/workflows/pr-title.yml@main
 ```
 
-## Issue-Status
-
-`.github/workflows/status.yml` in der App schiebt die Status-Labels ihrer Issues
-([Lebenslauf eines Issues](issue-lifecycle.de.md)); die Vorlage steht im Kopf von `issue-status.yml`. Sein Job
-gehört nicht zum Gate.
-
 ## Labels
 
 Ein Label-Satz für die Familie: die `.github/labels.yml` der basis-app enthält die gemeinsamen Gruppen (`type`,

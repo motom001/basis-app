@@ -26,7 +26,7 @@ Diese Regeln gelten in jedem Repository der Familie. Jede App verweist aus ihrer
   - „Als <Persona> habe ich <Bedarf oder Problem>, damit ich <…>, und dabei ist mir <…> wichtig.“
   - „Als <Persona> wünsche ich mir <…>, damit ich <…>.“
 - **Immer taggen:** Persona, Art, Umfang (bei Fehlern auch Schwere), Meilenstein und den GitHub-Issue-Typ (`Feature`, `Bug`, `Task`). Die Familie teilt einen Label-Satz (`.github/labels.yml` der basis-app); die eigene Datei jeder App ergänzt ihre Personas und Pakete. `type`, `size`, `severity` und `status` behalten je ein Label, und ein wöchentliches Sammel-Issue listet, was fehlt (`docs/guides/ci.de.md`, „Labels“).
-- **Lebenslauf:** Backlog (ohne Status-Label) → `status:todo` (freigegeben) → `status:in-progress` → `status:in-review` (Pull Request bereit) → geschlossen (erledigt). `status:in-progress` setzt, wer die Arbeit beginnt; den Rest schiebt der wiederverwendbare Workflow `issue-status.yml` ([Lebenslauf eines Issues](docs/guides/issue-lifecycle.de.md)).
+- **Lebenslauf:** der Issue-Status von GitHub, keine Labels: Backlog → Todo (freigegeben) → In progress → In review (Pull Request bereit) → Done. In progress setzt, wer die Arbeit beginnt; GitHub schiebt weiter, sobald ein Pull Request verknüpft ist (`Closes #12`), und schließt beim Zusammenführen ([Lebenslauf eines Issues](docs/guides/issue-lifecycle.de.md)).
 
 ## Personas
 
