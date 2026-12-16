@@ -157,6 +157,9 @@ export function freshSignIn(next: string, base = ""): Response {
   return redirect(`${base}/signin/fresh?next=${encodeURIComponent(localPath(next, "/"))}`);
 }
 
+/** How a page names an account: its name, else its e-mail address. */
+const nameOf = (account: Account) => account.name || account.email;
+
 let uiCss: Map<string, string> | undefined;
 async function uiStyle(name: string): Promise<string | null> {
   if (!["tokens.css", "parts.css"].includes(name)) return null;
@@ -348,6 +351,19 @@ export function pageRoutes(
       whoField(locale, identifier === "none" ? await flow.identify("", "none", soleAccount) : ""),
     );
 
+  /** While the password is switched off (#348): one button signs in the one account. */
+  const offPage = (locale: Locale, next: string, name: string, message?: Safe) =>
+    html`<h1>${t(locale, "signin.title")}</h1>
+      ${notice("bad", t(locale, "signin.off.lead", { app: site, name }))} ${message}
+      <form method="post" action="${b}/signin">
+        <input type="hidden" name="next" value="${next}" />
+        <div class="ba-button-row">
+          ${button(t(locale, "signin.off.submit", { name }), "primary")}
+        </div>
+      </form>`;
+  /** The one account while the password is off, else null. */
+  const offAccount = async () => (flow.passwordOff ? flow.passwordOff.soleAccount() : null);
+
   const codeForm = (locale: Locale, pending: string, next: string, message?: Safe) =>
     html`<h1>${t(locale, "signin.code.title")}</h1>
       <p class="bas-muted">${t(locale, "signin.code.lead")}</p>
@@ -438,6 +454,7 @@ export function pageRoutes(
     run: () => ReturnType<SignInFlow["withPassword"]>,
     again: (message: Safe) => Safe | Promise<Safe>,
     refused: TextKey = refusedKey,
+    hint?: () => Promise<string>,
   ): Promise<Response> => {
     try {
       const result = await run();
@@ -450,11 +467,18 @@ export function pageRoutes(
       if (result.status === "second-factor") {
         return show(200, locale, "signin.code.title", codeForm(locale, result.pending, next));
       }
-      const why =
-        result.status === "refused" && result.reason === "provider-only"
-          ? "signin.provider-only"
-          : refused;
-      return show(401, locale, "signin.title", await again(notice("bad", t(locale, why))));
+      const providerOnly = result.status === "refused" && result.reason === "provider-only";
+      const why = providerOnly ? "signin.provider-only" : refused;
+      // The password hint (#348): only after a wrong password, never for a provider-only refusal.
+      const shown = !providerOnly && hint ? await hint() : "";
+      return show(
+        401,
+        locale,
+        "signin.title",
+        await again(
+          html`${notice("bad", t(locale, why))}${shown ? notice("info", t(locale, "signin.hint", { hint: shown })) : ""}`,
+        ),
+      );
     } catch (error) {
       if (error instanceof Blocked) {
         const message =
@@ -818,22 +842,39 @@ export function pageRoutes(
       if (method === "GET") {
         const next = localPath(url.searchParams.get("next"), home);
         if (me) return redirect(next);
+        const sole = await offAccount();
+        if (sole) return show(200, locale, "signin.title", offPage(locale, next, nameOf(sole)));
         return show(200, locale, "signin.title", await signInPage(locale, next));
       }
       const form = await readForm(req);
       const next = localPath(form.get("next"), home);
+      const sole = await offAccount();
+      if (sole)
+        return step(
+          locale,
+          info,
+          next,
+          () => flow.withoutPassword(context),
+          (m) => offPage(locale, next, nameOf(sole), m),
+        );
+      let who = "";
       return step(
         locale,
         info,
         next,
-        async () =>
-          flow.withPassword(
-            await flow.identify(form.get("email") ?? "", identifier, soleAccount),
+        async () => {
+          who = await flow.identify(form.get("email") ?? "", identifier, soleAccount);
+          return flow.withPassword(
+            who,
             form.get("password") ?? "",
             context,
             provider ? { passwordAllowed: (account) => provider.passwordAllowed(account) } : {},
-          ),
+          );
+        },
         (m) => signInPage(locale, next, m),
+        refusedKey,
+        // Only with the password alone (`none`): there the account is known without anyone typing it.
+        identifier === "none" ? () => flow.passwordHint(who) : undefined,
       );
     }
     if (path === "/signin/code") {
@@ -940,6 +981,21 @@ export function pageRoutes(
         code: await flow.needsCode(me.account.id),
         via,
       };
+      // The password is switched off (#348): one click confirms.
+      if ((await offAccount())?.id === me.account.id) {
+        if (form && (await flow.confirmWithoutPassword(me.session, context))) return redirect(next);
+        return show(
+          200,
+          locale,
+          "fresh.title",
+          html`<h1>${t(locale, "fresh.title")}</h1>
+            <p class="bas-muted">${t(locale, "fresh.off.lead")}</p>
+            <form method="post" action="${b}/signin/fresh">
+              <input type="hidden" name="next" value="${next}" />
+              <div class="ba-button-row">${button(t(locale, "fresh.submit"), "primary")}</div>
+            </form>`,
+        );
+      }
       if (!form) return show(200, locale, "fresh.title", freshForm(locale, next, ways));
       const again = (status: number, key: TextKey, vars?: Record<string, number>, headers = {}) =>
         show(

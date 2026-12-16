@@ -98,6 +98,15 @@ export {
   type SetupStart,
 } from "./signin/second-factor.js";
 export { SignInFlow, type SignInStep } from "./signin/flow.js";
+// the password switched off on purpose, and the password hint (#348)
+export {
+  PASSWORD_HINT_MAX,
+  PasswordOff,
+  cleanHint,
+  hintRevealsPassword,
+  type PasswordOffOptions,
+  type PasswordOffStatus,
+} from "./signin/password-off.js";
 export {
   ACCOUNT_OVERALL,
   Blocked,

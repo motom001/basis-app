@@ -921,6 +921,42 @@ terms:
     meets: [sam, lea]
     related: [two-factor, account]
 
+  - id: password-off
+    area: accounts
+    en:
+      {
+        term: Switch the password off,
+        meaning: "For an app with one person at home: the sign-in page lets anyone in with one click, as that person. Only while exactly one account is active; switching it on again asks for a new password.",
+        avoid: [Password-free mode, No authentication],
+      }
+    de:
+      {
+        term: Passwort abschalten,
+        meaning: "Für eine App mit einer Person zu Hause: Die Anmeldeseite lässt jeden mit einem Klick hinein, als diese Person. Nur, solange genau ein Konto aktiv ist; zum Wiedereinschalten braucht es ein neues Passwort.",
+        avoid: [Ohne Anmeldung, Schutzart ohne],
+      }
+    plain: everyday
+    meets: [sam, lea]
+    code: [PasswordOff]
+    related: [password-hint, account]
+
+  - id: password-hint
+    area: accounts
+    en:
+      {
+        term: Password hint,
+        meaning: "One short sentence that reminds a person of their password, never the password itself. The sign-in page shows it after a wrong password when it asks for the password only.",
+      }
+    de:
+      {
+        term: Passworthinweis,
+        meaning: "Ein kurzer Satz, der eine Person an ihr Passwort erinnert, nie das Passwort selbst. Die Anmeldeseite zeigt ihn nach einem falschen Passwort, wenn sie nur nach dem Passwort fragt.",
+        avoid: [Kennworthinweis, Merkhilfe],
+      }
+    plain: everyday
+    meets: [sam, lea]
+    related: [password-off, account]
+
   - id: pairing
     area: accounts
     en:
