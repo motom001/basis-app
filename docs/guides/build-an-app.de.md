@@ -235,7 +235,7 @@ const manual = mkdocsManual({ base: "/help/user/", name: "Benutzerhandbuch" });
 
 - **Handbuch** sucht ohne Netz im Suchverzeichnis des Handbuchs: `mkdocsManual` liest das `search/search_index.json`, das mkdocs baut; ohne mkdocs teilt `manualFromMarkdown` Markdown-Seiten an ihren Überschriften.
 - **Fragen** ist nur ein Anschluss: basis-app bringt keinen KI-Dienst mit. `ask.ask(frage, vorher, signal)` liefert `{ text, sources, example }`; DomusVox kann seinen KI-Anschluss einstecken, laserlog eine Suche nach Werten. Ohne `ask` ist der Reiter ausgeblendet.
-- Rundgänge und Tipps können mit den Ankern `assistant`, `assistant.tips`, `assistant.manual` und `assistant.ask` ins Fenster zeigen.
+- Rundgänge und Tipps können mit den Ankern `assistant`, `assistant.tips`, `assistant.manual` und `assistant.ask` ins Fenster zeigen. Diese und die Anker der App-Leiste stehen in `@basis-app/workbench/anchors.yaml` und `@basis-app/ui/anchors.yaml`; die Registry der App nennt sie unter `anchors` in `registry.yaml`, neben der eigenen Liste der App.
 
 Die Vorführung zeigt alle drei Reiter; ihr Reiter „Fragen“ antwortet aus der Handbuchsuche und kennzeichnet jede Antwort als Beispiel.
 

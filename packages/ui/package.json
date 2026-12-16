@@ -11,13 +11,15 @@
   },
   "files": [
     "dist",
-    "src/**/*.css"
+    "src/**/*.css",
+    "anchors.yaml"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./anchors.yaml": "./anchors.yaml",
     "./tokens.css": "./src/tokens.css",
     "./three-columns.css": "./src/three-columns/three-columns.css",
     "./parts.css": "./src/parts/parts.css",

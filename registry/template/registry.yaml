@@ -14,7 +14,9 @@ no_update: []
 # Categories a package may use (manifest: categories), with English and German names.
 categories:
   - { key: examples, en: Examples, de: Beispiele }
-# Anchor points of the app's UI, exported by the app; tours and tips may only point at these.
+# Anchor points of the app's UI, exported by the app; tours and tips may only point at these. A file or a list of
+# files that add up; a name starting with @ is a file of an installed npm package, e.g. the anchors of the shared
+# parts: [anchors.yaml, "@basis-app/ui/anchors.yaml", "@basis-app/workbench/anchors.yaml"].
 anchors: anchors.yaml
 # Events and rights the app offers to package code (key: name); package code may only use these.
 code:
