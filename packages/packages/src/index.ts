@@ -171,6 +171,14 @@ export {
   type SettingProblem,
 } from "./runner/settings.js";
 export {
+  checkRange,
+  checkRanges,
+  rangeEntries,
+  type RangeCheck,
+  type RangeInfo,
+  type RangeProblem,
+} from "./runner/ranges.js";
+export {
   readTools,
   toolAnswer,
   toolSync,

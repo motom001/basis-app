@@ -285,7 +285,9 @@ describe("tools of a package with several instances", () => {
     const { runner, asked } = withInstances();
     await runner.load([wallbox(TWO)]);
     const r = await runner.checkConnection("wallbox", "carport");
-    expect(r).toMatchObject({ ok: true, tool: "containers.list" });
+    expect(r).toMatchObject({ ok: true, tool: "containers.list", input: { instance: "carport" } });
+    // What came back is shown too: the tool's text, not only that it answered.
+    expect(r.answer).toContain("http://192.0.2.22");
     expect(asked).toEqual(["carport"]);
     expect(runner.states()[0]!.history.at(-1)).toMatchObject({ kind: "call", instance: "carport" });
     expect(await runner.checkConnection("wallbox", "attic")).toMatchObject({

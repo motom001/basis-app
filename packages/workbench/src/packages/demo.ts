@@ -1043,7 +1043,15 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
     }
     // "Test connection": the weather answers, the carport wallbox is switched off.
     if (rest === "/item/weather/check" && method === "POST")
-      return answer({ ok: true, ms: 140, tool: "forecast" });
+      return answer({
+        ok: true,
+        ms: 140,
+        tool: "forecast",
+        input: {},
+        answer: "Musterstadt, 3 days: 4 °C / −2 °C cloudy, 6 °C / 1 °C rain, 5 °C / 0 °C sun.",
+        log: ["asked the station for 3 days"],
+        net: [{ method: "GET", host: "weather.demo.invalid", status: 200, count: 1 }],
+      });
     const check = /^\/item\/wallbox\/instances\/([a-z][a-z0-9_]*)\/check$/u.exec(rest);
     if (check && method === "POST")
       return answer(
