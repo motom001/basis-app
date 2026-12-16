@@ -26,7 +26,7 @@ These rules hold in every repository of the family. Each app links here from its
   - "As <persona> I have <need or problem>, so that I <…>, and what matters to me is <…>."
   - "As <persona> I wish for <…>, so that I <…>."
 - **Always tag:** persona, type, size (and severity for bugs), milestone, and the GitHub issue type (`Feature`, `Bug`, `Task`). The family shares one label set (basis-app's `.github/labels.yml`); each app's own file adds its personas and packages. `type`, `size`, `severity` and `status` keep one label each, and a weekly summary issue lists what is missing (`docs/guides/ci.md`, "Labels").
-- **Lifecycle:** GitHub's issue status, not labels: Backlog → Todo (approved) → In progress → In review (pull request ready) → Done. Set In progress when work starts; GitHub moves it on when a pull request is linked (`Closes #12`) and closes it on merge ([issue lifecycle](docs/guides/issue-lifecycle.md)).
+- **Lifecycle:** GitHub's issue status, not labels: Draft → Backlog → Todo (approved) → In progress (draft pull request with `Closes #12`) → In review (pull request ready) → Done (merge). Whoever does a step sets the status, Claude's sessions too; GitHub only closes the issue on merge ([issue lifecycle](docs/guides/issue-lifecycle.md)).
 
 ## Personas
 
