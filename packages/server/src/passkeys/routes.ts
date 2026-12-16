@@ -1,5 +1,5 @@
 // From Ablago (motom001/dms), server/src/anmeldung/anmeldung.routen.ts and server/src/konten/passkeys.ts.
-import { type Actor, isAdmin } from "../accounts/accounts.js";
+import { type Actor, SignedInAs, isAdmin } from "../accounts/accounts.js";
 import { NotFresh, Refused } from "../errors.js";
 import type { Handler, RequestInfo } from "../http/node.js";
 import { ASSETS, type Safe, button, html, layout, notice } from "../pages/html.js";
@@ -186,6 +186,8 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
     }
     if (error instanceof NotFresh)
       return json(403, { error: "not-fresh", message: t(locale, "error.not-fresh") });
+    if (error instanceof SignedInAs)
+      return json(403, { error: "signed-in-as", message: t(locale, "error.signed-in-as") });
     if (error instanceof Refused) {
       const status = STATUS[error.code] ?? 400;
       return json(status, {

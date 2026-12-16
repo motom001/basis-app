@@ -359,6 +359,29 @@ Steps that need a fresh sign-in lead to `/signin/fresh` and back; the person the
 ![Recovery codes](../screenshots/server/recovery-codes.png)
 ![Accounts](../screenshots/server/accounts.png)
 
+## 8c. Sign in as another person
+
+An admin with full administration can sign in as another person for up to an hour, to see and fix what that person sees without ever asking for their password (#347; glossary: "Reproduce a problem"). Ablago calls it "Vertretung".
+
+```ts
+import { SignInAs } from "@basis-app/server";
+
+const signInAs = new SignInAs({ store, log, clock, sessions, adminAreas }); // adminAreas optional
+pageRoutes({ …, signInAs }); // serves /signin/as and /signin/back, shows the bar, offers it in /admin/accounts
+accountRoutes({ …, signInAs }); // GET /api/account names `signedInAs` and `signInAsNotices`
+```
+
+- **Who, from where.** Only an admin with full administration, from their own session with a fresh sign-in, starts it: a form `POST /signin/as` with `account` and `next` (the Workbench's user page: `<UserDetail signInAs="/signin/as" … />`). Never for another admin, a locked account or oneself. AI connections and API keys can never start it, and such a session can never start another.
+- **The session knows both.** A new session of the person (`bas_as_…`) starts beside the admin's own, which stays and waits in a second cookie. `sessionOf` gives the actor `signedInBy: { id, name }`. Every page of `pageRoutes` shows "Signed in as ‹name› · Back to my own account"; the app's own pages show it with `account.signedInAs` of the `AppBar` (or `SignedInAsBar`) of `@basis-app/ui`. `POST /signin/back` ends it and brings the admin's own session back; signing out ends both.
+- **Nothing sensitive.** In such a session the password, the e-mail address, the second factor, passkeys, API keys, connected apps, the emergency sheet, admin rights and the admin mode answer 403 with a plain sentence (`code: "signed-in-as"`, `SignedInAs`); it is never fresh and never an admin. An app's own sensitive routes call `refuseSignedInAs(actor)`.
+- **Logged.** Starting and ending are logged (`signin.as`, `signin.as.end`), and every entry from such a session names the admin as `details.signedInBy`.
+- **The person is told.** After their next sign-in the person sees "‹admin› was signed in as you on ‹date›" (`/account/notices`, the Workbench's "My account"), until they confirm it; the admin cannot confirm it for them.
+- **It ends by itself** after an hour (`maxMs`), when the admin's own session ends, when the admin is locked, deleted or loses full administration, and when the person becomes an admin. A session whose record is gone fails closed.
+
+![Signed in as another person: the bar on every page](../screenshots/server/sign-in-as.png)
+![The notice at the person's next sign-in](../screenshots/server/sign-in-as-notice.png)
+![Workbench: Users → a person → Access → Reproduce a problem](../screenshots/workbench/users-sign-in-as-en.png)
+
 ## 9. Emergency access
 
 When no admin can sign in, access is opened locally only (ADR 0001, decision 9). Whoever can write into the data folder puts a file `RESCUE` there; the server checks it every 30 seconds.

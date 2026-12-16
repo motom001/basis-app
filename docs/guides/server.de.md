@@ -358,6 +358,29 @@ Schritte, die eine frische Anmeldung brauchen, führen über `/signin/fresh` und
 ![Wiederherstellungscodes](../screenshots/server/recovery-codes.de.png)
 ![Konten](../screenshots/server/accounts.de.png)
 
+## 8c. Als andere Person anmelden
+
+Ein Admin mit der gesamten Verwaltung kann sich bis zu einer Stunde als eine andere Person anmelden, um zu sehen und zu beheben, was diese Person sieht, ohne je nach ihrem Passwort zu fragen (#347; Glossar: „Fehler nachstellen“). Ablago nennt es „Vertretung“.
+
+```ts
+import { SignInAs } from "@basis-app/server";
+
+const signInAs = new SignInAs({ store, log, clock, sessions, adminAreas }); // adminAreas optional
+pageRoutes({ …, signInAs }); // bedient /signin/as und /signin/back, zeigt den Balken, bietet es in /admin/accounts an
+accountRoutes({ …, signInAs }); // GET /api/account nennt `signedInAs` und `signInAsNotices`
+```
+
+- **Wer, von wo.** Nur ein Admin mit der gesamten Verwaltung startet es, aus der eigenen Sitzung und frisch angemeldet: ein Formular `POST /signin/as` mit `account` und `next` (die Benutzerseite der Workbench: `<UserDetail signInAs="/signin/as" … />`). Nie für einen anderen Admin, ein gesperrtes Konto oder sich selbst. KI-Verbindungen und API-Schlüssel können es nie starten, und so eine Sitzung startet keine weitere.
+- **Die Sitzung kennt beide.** Eine neue Sitzung der Person (`bas_as_…`) beginnt neben der des Admins, die bleibt und in einem zweiten Cookie wartet. `sessionOf` gibt dem Akteur `signedInBy: { id, name }`. Jede Seite von `pageRoutes` zeigt „Angemeldet als ‹Name› · Zurück zum eigenen Konto“; die eigenen Seiten der App zeigen es mit `account.signedInAs` der `AppBar` (oder `SignedInAsBar`) aus `@basis-app/ui`. `POST /signin/back` beendet es und bringt die eigene Sitzung des Admins zurück; Abmelden beendet beide.
+- **Nichts Heikles.** In so einer Sitzung antworten Passwort, E-Mail-Adresse, zweiter Faktor, Passkeys, API-Schlüssel, zugelassene KI-Assistenten, Notfallblatt, Verwaltungsrechte und Verwaltungsmodus mit 403 und einem klaren Satz (`code: "signed-in-as"`, `SignedInAs`); sie ist nie frisch und nie Admin. Eigene heikle Routen einer App rufen `refuseSignedInAs(actor)`.
+- **Protokolliert.** Beginn und Ende stehen im Protokoll (`signin.as`, `signin.as.end`), und jeder Eintrag aus so einer Sitzung nennt den Admin als `details.signedInBy`.
+- **Die Person erfährt es.** Nach ihrer nächsten Anmeldung sieht die Person „‹Admin› war am ‹Datum› als du angemeldet“ (`/account/notices`, „Mein Konto“ der Workbench), bis sie es bestätigt; der Admin kann das nicht für sie tun.
+- **Es endet von selbst** nach einer Stunde (`maxMs`), wenn die eigene Sitzung des Admins endet, wenn der Admin gesperrt, gelöscht wird oder die gesamte Verwaltung verliert, und wenn die Person Admin wird. Eine Sitzung ohne ihren Eintrag gilt nicht (sicher geschlossen).
+
+![Als andere Person angemeldet: der Balken auf jeder Seite](../screenshots/server/sign-in-as.de.png)
+![Der Hinweis bei der nächsten Anmeldung der Person](../screenshots/server/sign-in-as-notice.de.png)
+![Werkbank: Benutzer → eine Person → Zugang → Fehler nachstellen](../screenshots/workbench/users-sign-in-as-de.png)
+
 ## 9. Notfallzugang
 
 Wenn sich kein Admin mehr anmelden kann, öffnet sich der Zugang nur lokal (ADR 0001, Entscheidung 9). Wer in den Datenordner schreiben kann, legt dort eine Datei `RESCUE` an; der Server schaut alle 30 Sekunden nach.

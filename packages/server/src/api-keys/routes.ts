@@ -14,6 +14,7 @@
  */
 import type { Actor } from "../accounts/accounts.js";
 import { NotFresh } from "../errors.js";
+import { SignedInAs } from "../accounts/accounts.js";
 import { type ApiKeys, ApiKeyError, levelTitle } from "./api-keys.js";
 import { text } from "./texts.js";
 import { signInHeaders } from "../http/sign-in.js";
@@ -113,6 +114,8 @@ export function apiKeyRoutes(options: ApiKeyRoutesOptions) {
       } catch (error) {
         if (error instanceof NotFresh)
           return json({ error: text(locale, "freshSignIn"), code: "not-fresh" }, 403);
+        if (error instanceof SignedInAs)
+          return json({ error: text(locale, "signedInAs"), code: "signed-in-as" }, 403);
         if (!(error instanceof ApiKeyError)) throw error;
         return json(
           { error: text(locale, error.key, error.values), ...error.values },

@@ -69,6 +69,12 @@ export interface AppBarAccount {
   readonly items?: readonly AccountMenuItem[];
   /** "Sign out"; left out when the app cannot sign out (e.g. a single-user app). */
   signOut?(): void;
+  /**
+   * An admin is signed in as this person (#347, `signedInAs` of `GET /api/account`): the bar shows
+   * "Signed in as ‹name› · Back to my own account" above everything. `back` is the form action of
+   * the server's `/signin/back`.
+   */
+  readonly signedInAs?: { readonly name: string; readonly back: string };
 }
 
 export interface AppBarTexts {
@@ -90,6 +96,9 @@ export interface AppBarTexts {
   readonly adminLine: string;
   /** `{minutes}` stands for the minutes until the mode ends by itself. */
   readonly adminMinutesLeft: string;
+  /** `{name}` stands for the person an admin is signed in as (#347). */
+  readonly signedInAs: string;
+  readonly backToOwn: string;
 }
 
 export const APP_BAR_TEXTS_EN: AppBarTexts = {
@@ -107,6 +116,8 @@ export const APP_BAR_TEXTS_EN: AppBarTexts = {
   adminTitle: "You are administering {app}.",
   adminLine: "Administration",
   adminMinutesLeft: "{minutes} min left",
+  signedInAs: "Signed in as {name}",
+  backToOwn: "Back to my own account",
 };
 
 export const APP_BAR_TEXTS_DE: AppBarTexts = {
@@ -124,6 +135,8 @@ export const APP_BAR_TEXTS_DE: AppBarTexts = {
   adminTitle: "Du verwaltest gerade {app}.",
   adminLine: "Verwaltung",
   adminMinutesLeft: "noch {minutes} Min.",
+  signedInAs: "Angemeldet als {name}",
+  backToOwn: "Zurück zum eigenen Konto",
 };
 
 const fill = (text: string, values: Record<string, string | number>) =>
@@ -160,7 +173,7 @@ export function AppBar({
   account,
   texts,
 }: AppBarProps) {
-  return (
+  const header = (
     <header className="ba-appbar" data-anchor="appbar">
       <a className="ba-appbar__brand" href={home} title={texts.home} data-anchor="appbar.home">
         {brand}
@@ -188,6 +201,42 @@ export function AppBar({
         </div>
       )}
     </header>
+  );
+  if (!account?.signedInAs) return header;
+  return (
+    <>
+      <SignedInAsBar name={account.signedInAs.name} back={account.signedInAs.back} texts={texts} />
+      {header}
+    </>
+  );
+}
+
+/**
+ * "Signed in as ‹name› · Back to my own account" (#347): on every page while an admin is signed in
+ * as another person. The app bar shows it by itself with `account.signedInAs`; a page without the
+ * app bar puts it on top. "Back" is a real form, so the server can set the cookies.
+ */
+export function SignedInAsBar({
+  name,
+  back,
+  texts,
+}: {
+  readonly name: string;
+  /** Form action of the server's `/signin/back`. */
+  readonly back: string;
+  readonly texts: Pick<AppBarTexts, "signedInAs" | "backToOwn">;
+}) {
+  return (
+    <section className="ba-asbar" aria-label={fill(texts.signedInAs, { name })} data-anchor="asbar">
+      <p role="status">
+        <strong>{fill(texts.signedInAs, { name })}</strong>
+      </p>
+      <form method="post" action={back}>
+        <button type="submit" className="ba-button ba-button--small">
+          {texts.backToOwn}
+        </button>
+      </form>
+    </section>
   );
 }
 

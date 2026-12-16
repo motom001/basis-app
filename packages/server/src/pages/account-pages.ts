@@ -42,6 +42,8 @@ export interface AccountPagesOptions extends AccountPageServices {
   logo?: boolean;
   /** The path the pages are served under (#160), e.g. `/auth`; default none. */
   base?: string;
+  /** Offer "Sign in as" in the account list (#347); `pageRoutes` serves `/signin/as` then. */
+  signInAs?: boolean;
 }
 
 export const ACCOUNT_PAGES = ["/account", "/account/second-factor", "/admin/accounts"];
@@ -593,6 +595,15 @@ export function accountPages(
                           : ""
                       }
                       ${second ? act(account.id, "reset", a(locale, "admin.reset")) : ""}
+                      ${
+                        options.signInAs && account.role !== "admin" && !account.locked
+                          ? html`<form method="post" action="${b}/signin/as">
+                              <input type="hidden" name="account" value="${account.id}" />
+                              <input type="hidden" name="next" value="${b}/admin/accounts" />
+                              ${button(a(locale, "admin.sign-in-as", { name: account.name }))}
+                            </form>`
+                          : ""
+                      }
                     </div>`
               }
             </li>`;

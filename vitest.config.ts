@@ -1,94 +1,43 @@
 import { fileURLToPath } from "node:url";
+import { project } from "@basis-app/tooling/vitest";
 import { defineConfig } from "vitest/config";
+
+const source = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
   test: {
     projects: [
-      {
-        test: {
-          name: "ui",
-          globals: true,
-          environment: "jsdom",
-          include: ["packages/ui/src/**/*.test.ts?(x)"],
-        },
-      },
-      {
-        test: {
-          name: "rules",
-          globals: true,
-          environment: "node",
-          include: ["packages/rules/src/**/*.test.ts"],
-        },
-      },
-      {
+      project("ui", {
+        test: { environment: "jsdom", include: ["packages/ui/src/**/*.test.ts?(x)"] },
+      }),
+      project("rules", { test: { include: ["packages/rules/src/**/*.test.ts"] } }),
+      project("server", {
+        resolve: { alias: { "@basis-app/rules": source("packages/rules/src/index.ts") } },
+        test: { include: ["packages/server/src/**/*.test.ts"] },
+      }),
+      project("packages", { test: { include: ["packages/packages/src/**/*.test.ts"] } }),
+      // The Workbench tests against the sources of @basis-app/ui, so no build is needed first.
+      project("workbench", {
         resolve: {
           alias: {
-            "@basis-app/rules": fileURLToPath(
-              new URL("packages/rules/src/index.ts", import.meta.url),
-            ),
+            "@basis-app/ui": source("packages/ui/src/index.ts"),
+            "@basis-app/rules": source("packages/rules/src/index.ts"),
+            "@basis-app/packages/registry": source("packages/packages/src/registry/index.ts"),
           },
         },
-        test: {
-          name: "server",
-          globals: true,
-          environment: "node",
-          include: ["packages/server/src/**/*.test.ts"],
-        },
-      },
-      {
-        test: {
-          name: "packages",
-          globals: true,
-          environment: "node",
-          include: ["packages/packages/src/**/*.test.ts"],
-        },
-      },
-      {
-        // The Workbench tests against the sources of @basis-app/ui, so no build is needed first.
+        test: { environment: "jsdom", include: ["packages/workbench/src/**/*.test.ts?(x)"] },
+      }),
+      project("demo", {
         resolve: {
           alias: {
-            "@basis-app/ui": fileURLToPath(new URL("packages/ui/src/index.ts", import.meta.url)),
-            "@basis-app/rules": fileURLToPath(
-              new URL("packages/rules/src/index.ts", import.meta.url),
-            ),
-            "@basis-app/packages/registry": fileURLToPath(
-              new URL("packages/packages/src/registry/index.ts", import.meta.url),
-            ),
+            "@basis-app/server": source("./packages/server/src/index.ts"),
+            "@basis-app/rules": source("packages/rules/src/index.ts"),
           },
         },
-        test: {
-          name: "workbench",
-          globals: true,
-          environment: "jsdom",
-          include: ["packages/workbench/src/**/*.test.ts?(x)"],
-        },
-      },
-      {
-        resolve: {
-          alias: {
-            "@basis-app/server": fileURLToPath(
-              new URL("./packages/server/src/index.ts", import.meta.url),
-            ),
-            "@basis-app/rules": fileURLToPath(
-              new URL("packages/rules/src/index.ts", import.meta.url),
-            ),
-          },
-        },
-        test: {
-          name: "demo",
-          globals: true,
-          environment: "node",
-          include: ["examples/demo/src/**/*.test.ts"],
-        },
-      },
-      {
-        test: {
-          name: "scripts",
-          globals: true,
-          environment: "node",
-          include: ["scripts/**/*.test.mjs"],
-        },
-      },
+        test: { include: ["examples/demo/src/**/*.test.ts"] },
+      }),
+      project("scripts", { test: { include: ["scripts/**/*.test.mjs"] } }),
+      project("tooling", { test: { include: ["packages/tooling/test/**/*.test.mjs"] } }),
       // The showcase brings its own config: sources of the packages, stand-ins for node:*.
       "examples/showcase/vite.config.ts",
     ],

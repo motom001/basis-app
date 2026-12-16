@@ -1,0 +1,30 @@
+# @basis-app/tooling
+
+The shared configuration of the family (Ablago, DomusVox, laserlog, CustosHome and basis-app itself). An app
+keeps only thin files that extend these, so a stricter rule reaches every app through a new version of this
+package. How to use it and how an app overrides one rule: [CI for an app of the family](../../docs/guides/ci.md),
+section "Shared configuration".
+
+```sh
+npm install --save-dev @basis-app/tooling
+```
+
+| File                     | For                | The app's own file                                                                   |
+| ------------------------ | ------------------ | ------------------------------------------------------------------------------------ |
+| `oxlint.json`            | oxlint             | `.oxlintrc.json`: `{ "extends": ["./node_modules/@basis-app/tooling/oxlint.json"] }` |
+| `prettier.json`          | Prettier           | `.prettierrc.json`: `"@basis-app/tooling/prettier"`                                  |
+| `tsconfig.base.json`     | TypeScript         | `tsconfig.json`: `{ "extends": "@basis-app/tooling/tsconfig.base.json" }`            |
+| `vitest.js`              | Vitest             | `vitest.config.ts`: `testDefaults` and `project()` from `@basis-app/tooling/vitest`  |
+| `knip.json`              | knip               | `knip.config.ts`: spreads `@basis-app/tooling/knip.json`                             |
+| `dependency-cruiser.cjs` | dependency-cruiser | `.dependency-cruiser.cjs`: `extends: "@basis-app/tooling/dependency-cruiser"`        |
+| `gitleaks.toml`          | gitleaks           | `.gitleaks.toml`: `[extend] path = "node_modules/@basis-app/tooling/gitleaks.toml"`  |
+
+- **oxlint:** the `correctness` category, React hooks, `prefer-const`, `eqeqeq`, `no-var`, `no-explicit-any`
+  (not in tests) and `consistent-type-imports`.
+- **Prettier:** 100 characters, double quotes.
+- **TypeScript:** `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`.
+- **Vitest:** globals and Node by default; `project(name, config)` for one project of several.
+- **knip** (dead code and unused packages) and **gitleaks** (secrets) are bases that the shared workflow
+  `node-ci.yml` will use; **dependency-cruiser** (layers) is optional, for apps that have grown.
+
+No code runs at install; the package holds only configuration.

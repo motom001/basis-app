@@ -14,7 +14,7 @@
  *
  * Use: header `Authorization: Bearer bas_key_…`.
  */
-import { type Actor, isAdmin, requireFresh } from "../accounts/accounts.js";
+import { type Actor, isAdmin, refuseSignedInAs, requireFresh } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { bearerOf } from "../oauth/http.js";
 import type { Level, Through } from "../rights/rights.js";
@@ -137,6 +137,8 @@ export class ApiKeys {
    * managed in the browser, never with a key.
    */
   async list(actor: Actor, options: { all?: boolean; accountId?: string } = {}): Promise<ApiKey[]> {
+    // API keys belong to the person, never to an admin signed in as them (#347).
+    refuseSignedInAs(actor);
     this.browserOnly(actor);
     const own = actor.account?.id;
     if (options.all || (options.accountId !== undefined && options.accountId !== own)) {
@@ -161,6 +163,7 @@ export class ApiKeys {
 
   /** Makes a key for the actor. Returns the key itself (`token`) – this one time only. */
   async create(actor: Actor, input: NewApiKeyInput): Promise<{ key: ApiKey; token: string }> {
+    refuseSignedInAs(actor);
     this.browserOnly(actor);
     const account = actor.account;
     if (!account) throw new ApiKeyError(403, "sessionOnly");
@@ -194,6 +197,7 @@ export class ApiKeys {
    * needs a fresh sign-in and notifies the person; an earlier end never does.
    */
   async update(actor: Actor, id: string, change: ApiKeyChange): Promise<ApiKey> {
+    refuseSignedInAs(actor);
     this.browserOnly(actor);
     const current = await this.own(actor, id);
     const patch: { name?: string; expiresAt?: number | null } = {};
@@ -218,6 +222,7 @@ export class ApiKeys {
 
   /** Deletes a key: its owner, or an admin anyone's. */
   async revoke(actor: Actor, id: string): Promise<void> {
+    refuseSignedInAs(actor);
     this.browserOnly(actor);
     const key = await this.store.apiKeys.get(id);
     const mine = key !== null && actor.account !== null && key.accountId === actor.account.id;

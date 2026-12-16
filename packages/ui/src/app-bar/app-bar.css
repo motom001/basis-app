@@ -251,6 +251,32 @@
 }
 
 /* The admin mode (#819, #1252): red in the work area, a quiet line in the Workbench. */
+/* Signed in as another person (#347): on every page, above the app bar. */
+.ba-asbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 8px max(16px, env(safe-area-inset-left));
+  color: var(--ba-warn);
+  font-family: var(--ba-font);
+  font-size: 0.875rem;
+  background: var(--ba-warn-soft);
+  border-bottom: 1px solid var(--ba-warn);
+}
+
+.ba-asbar p {
+  margin: 0;
+}
+
+.ba-asbar form {
+  display: inline-flex;
+}
+
 .ba-adminbar {
   display: flex;
   flex-wrap: wrap;

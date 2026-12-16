@@ -52,9 +52,12 @@ export { sqliteRequestDetails } from "./store/requests-sqlite.js";
 export { Forbidden, NotFresh, Refused, type RefusalCode } from "./errors.js";
 export {
   Accounts,
+  SignedInAs,
   endFreshness,
+  refuseSignedInAs,
   requireFresh,
   type Actor,
+  type SignedInBy,
   type NewAccountInput,
   type AccountChange,
 } from "./accounts/accounts.js";
@@ -72,11 +75,19 @@ export {
 } from "./signin/password-policy.js";
 export { PasswordSignIn, WeakPassword, type PasswordResult } from "./signin/signin.js";
 export {
+  SIGN_IN_AS_PREFIX,
   Sessions,
   shortenAddress,
   type RequestContext,
   type SessionOptions,
+  type SignInAsRecord,
 } from "./signin/sessions.js";
+export {
+  SIGN_IN_AS_MS,
+  SignInAs,
+  type SignInAsNotice,
+  type SignInAsOptions,
+} from "./signin/sign-in-as.js";
 export { loadServerKey, seal, unseal, type ServerKey } from "./seal.js";
 export {
   SecondFactor,

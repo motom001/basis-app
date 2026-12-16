@@ -636,6 +636,23 @@ function AccountPart({
           </Button>
         </Notice>
       )}
+      {show === "name" && (answer.signInAsNotices ?? []).length > 0 && (
+        <Notice tone="warn">
+          {t("workbench.account.sign-in-as-notice", {
+            by: answer.signInAsNotices?.[0]?.by ?? "",
+            date: when(answer.signInAsNotices?.[0]?.at, texts.language),
+          })}{" "}
+          <Button
+            small
+            kind="link"
+            onClick={() => {
+              void call(`${api.account}/notices/seen`, post()).then(reload, () => undefined);
+            }}
+          >
+            {t("workbench.account.seen")}
+          </Button>
+        </Notice>
+      )}
       {show === "name" && (
         <form className="ba-acc-form" onSubmit={(e) => void saveName(e)}>
           <label htmlFor={`${ids}-name`}>{t("workbench.account.name")}</label>

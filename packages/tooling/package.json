@@ -1,0 +1,36 @@
+{
+  "name": "@basis-app/tooling",
+  "version": "0.0.0",
+  "description": "The family's shared configuration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser and gitleaks",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/basis-app.git",
+    "directory": "packages/tooling"
+  },
+  "files": [
+    "oxlint.json",
+    "prettier.json",
+    "tsconfig.base.json",
+    "vitest.js",
+    "vitest.d.ts",
+    "knip.json",
+    "dependency-cruiser.cjs",
+    "gitleaks.toml"
+  ],
+  "exports": {
+    "./oxlint.json": "./oxlint.json",
+    "./prettier": "./prettier.json",
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./vitest": {
+      "types": "./vitest.d.ts",
+      "default": "./vitest.js"
+    },
+    "./knip.json": "./knip.json",
+    "./dependency-cruiser": "./dependency-cruiser.cjs",
+    "./gitleaks.toml": "./gitleaks.toml",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false
+}
