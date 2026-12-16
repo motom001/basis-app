@@ -5,13 +5,16 @@
 basis-app provides reusable workflows. An app calls them instead of copying them, so a CI fix is made once
 in basis-app and reaches every app. The rules behind them are in `AGENTS.md`, section "CI".
 
-| Workflow                                               | What it does                                                                                   | Required check                 |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------ |
-| `motom001/basis-app/.github/workflows/node-ci.yml`     | Finds out what changed, runs fast and slow checks, reports one gate                            | `CI / Gate`                    |
-| `motom001/basis-app/.github/workflows/pr-title.yml`    | Checks the pull request title against Conventional Commits                                     | `Title / Conventional Commits` |
-| `motom001/basis-app/.github/workflows/registry.yml`    | Checks, builds, signs and publishes a package registry (see its comments)                      | none                           |
-| `motom001/basis-app/.github/workflows/image.yml`       | Builds the app's container image; on main pushes it to ghcr.io as `next`                       | none                           |
-| `motom001/basis-app/.github/workflows/codeql-scan.yml` | Code scanning with CodeQL (JavaScript/TypeScript and workflows); call template in its comments | none                           |
+| Workflow                                                    | What it does                                                                                   | Required check                 |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------ |
+| `motom001/basis-app/.github/workflows/node-ci.yml`          | Finds out what changed, runs fast and slow checks, reports one gate                            | `CI / Gate`                    |
+| `motom001/basis-app/.github/workflows/pr-title.yml`         | Checks the pull request title against Conventional Commits                                     | `Title / Conventional Commits` |
+| `motom001/basis-app/.github/workflows/registry.yml`         | Checks, builds, signs and publishes a package registry (see its comments)                      | none                           |
+| `motom001/basis-app/.github/workflows/image.yml`            | Builds the app's container image; on main pushes it to ghcr.io as `next`                       | none                           |
+| `motom001/basis-app/.github/workflows/codeql-scan.yml`      | Code scanning with CodeQL (JavaScript/TypeScript and workflows); call template in its comments | none                           |
+| `motom001/basis-app/.github/workflows/labels-sync.yml`      | Syncs the family's shared labels and the app's own to GitHub                                   | none                           |
+| `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Keeps one label per exclusive group (type, size, severity, status) on an issue                 | none                           |
+| `motom001/basis-app/.github/workflows/labels-report.yml`    | Weekly: one summary issue listing open issues without persona, type, size or milestone         | none                           |
 
 ## CI with a gate
 
@@ -157,6 +160,32 @@ jobs:
 `.github/workflows/status.yml` in the app moves the status labels of its issues
 ([issue lifecycle](issue-lifecycle.md)); the template is in the header of `issue-status.yml`. Its job is not
 part of the gate.
+
+## Labels
+
+One label set for the family: basis-app's `.github/labels.yml` holds the shared groups (`type`, `size`,
+`severity`, `status`); an app's own `.github/labels.yml` holds only its `persona:*` and `package:*` labels and
+groups of its own. A group is declared once in the file, before its labels:
+
+```yaml
+- { group: "size", exclusive: true, required: true }
+- { name: "size:S", color: "e6f4ea", description: "Up to about a day" }
+```
+
+`exclusive` means an issue keeps only the label put on last, `required` that the weekly list names open issues
+without one, `own` that every repository lists its own labels of the group (`persona`, `package`). An app renames
+its old labels into the shared ones with aliases only, so its issues keep them:
+`- {name: "type:feature", aliases: ["Feature"]}`.
+
+Three reusable workflows use the files; none is part of the gate:
+
+- `labels-sync.yml` syncs both files to GitHub (dry run on pull requests), `labels-report.yml` keeps one summary
+  issue "Issues with missing labels", edited weekly and closed when nothing is missing. One caller,
+  `.github/workflows/labels.yml`, runs both: on a push that changes the labels and on Monday morning (template in
+  the header of `labels-sync.yml`).
+- `labels-exclusive.yml` runs when a label is added to an issue or pull request and removes the older labels of
+  its group. It checks out no pull request code; its token starts no further run. Caller
+  `.github/workflows/exclusive.yml`, template in the header of `labels-exclusive.yml`.
 
 ## Ruleset
 

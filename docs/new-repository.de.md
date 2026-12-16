@@ -63,7 +63,7 @@ Direkt auf `main`, bevor das Ruleset aktiv ist:
 ## 7. Workflows und Labels
 
 - [ ] `ci.yml` und die Titel-Prüfung rufen die wiederverwendbaren Workflows von basis-app auf, wie in der [CI-Anleitung](guides/ci.de.md); reine Doku-Änderungen überspringen die Code-Prüfungen, das Gate meldet sich trotzdem.
-- [ ] `.github/labels.yml` (Persona, Art, Größe, Schwere, Bereiche der App) und der Workflow `labels.yml`, der es abgleicht; aus basis-app kopieren und anpassen.
+- [ ] `.github/labels.yml` nur mit den `persona:*`- und `package:*`-Labels der App (die gemeinsamen Gruppen kommen aus basis-app) und die Aufrufer `labels.yml` und `exclusive.yml` der wiederverwendbaren Label-Workflows ([CI-Anleitung](guides/ci.de.md#labels)).
 - [ ] Personas in der Doku der App, Meilensteine angelegt.
 - [ ] Releases in den drei Kanälen `next`, `beta`, `latest`, sobald es etwas zu veröffentlichen gibt (siehe [AGENTS.de.md](../AGENTS.de.md)).
 - [ ] Beim Veröffentlichen auf npm: Trusted Publishing für den Scope, kein Token in den Secrets.

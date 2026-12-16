@@ -1,0 +1,78 @@
+name: Label sync
+
+# Reusable workflow that syncs a repository's labels: the shared groups of basis-app's
+# .github/labels.yml plus the repository's own .github/labels.yml (persona:*, package:* and groups of its
+# own). Creates missing labels, updates colour and description, renames labels named under "aliases".
+# On pull requests it only shows what it would change. See docs/guides/ci.md, "Labels".
+#
+# An app calls it from its .github/workflows/labels.yml, together with the weekly list (labels-report.yml):
+#
+#   on:
+#     push:
+#       branches: [main]
+#       paths: [.github/labels.yml]
+#     pull_request:
+#       paths: [.github/labels.yml]
+#     schedule:
+#       - cron: "0 5 * * 1" # Monday morning: shared changes arrive, the list is written
+#     workflow_dispatch:
+#   permissions: {}
+#   concurrency:
+#     group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+#     cancel-in-progress: true
+#   jobs:
+#     sync:
+#       name: Labels
+#       permissions:
+#         contents: read
+#         issues: write
+#       uses: motom001/basis-app/.github/workflows/labels-sync.yml@main
+#     report:
+#       name: Report
+#       if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+#       permissions:
+#         contents: read
+#         issues: write
+#       uses: motom001/basis-app/.github/workflows/labels-report.yml@main
+
+on:
+  workflow_call:
+    inputs:
+      basis-ref:
+        description: The ref of basis-app whose shared labels and scripts are used.
+        type: string
+        default: main
+
+permissions: {}
+
+jobs:
+  sync:
+    name: Sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: own
+          sparse-checkout: .github/labels.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: motom001/basis-app
+          ref: ${{ inputs.basis-ref }}
+          path: basis
+          sparse-checkout: |
+            .github/labels.yml
+            scripts/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Sync (dry run on pull requests)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DRY_RUN: ${{ github.event_name == 'pull_request' && '--dry-run' || '' }}
+        run: node basis/scripts/sync-labels.mjs --own own/.github/labels.yml --shared basis/.github/labels.yml $DRY_RUN
