@@ -14,13 +14,15 @@
   },
   "files": [
     "dist",
-    "src/**/*.css"
+    "src/**/*.css",
+    "anchors.yaml"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./anchors.yaml": "./anchors.yaml",
     "./server": {
       "types": "./dist/server.d.ts",
       "import": "./dist/server.js"

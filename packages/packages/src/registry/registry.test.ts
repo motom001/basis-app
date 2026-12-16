@@ -54,6 +54,27 @@ const keyPair = () => {
   };
 };
 
+describe("anchors", () => {
+  it("adds up several lists, also one of an installed npm package", () => {
+    // Inside the repository, so `@basis-app/ui` resolves through its node_modules.
+    const root = mkdtempSync(
+      new URL("../../../../node_modules/.registry-anchors-", import.meta.url).pathname,
+    );
+    dirs.push(root);
+    writeFileSync(join(root, "own.yaml"), "- anchor: rooms.list\n  page: /rooms\n");
+    writeFileSync(
+      join(root, "registry.yaml"),
+      "anchors: [own.yaml, '@basis-app/ui/anchors.yaml', '@basis-app/workbench/anchors.yaml']\n",
+    );
+    const names = readConfig(root).anchors.map((a) => a.anchor);
+    expect(names).toContain("rooms.list");
+    expect(names).toContain("appbar.search");
+    expect(names).toContain("assistant.tips");
+    writeFileSync(join(root, "registry.yaml"), "anchors: [{ anchor: menu }]\n");
+    expect(readConfig(root).anchors).toEqual([{ anchor: "menu" }]);
+  });
+});
+
 describe("check", () => {
   it("accepts the template as a template, but not with its placeholders as a package", () => {
     const t = join(TEMPLATE, "packages/my_package");

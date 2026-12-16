@@ -1,0 +1,16 @@
+# Anchor points of @basis-app/workbench for tours and tips (`data-anchor="<anchor>"`), read by `basis-registry`.
+# An app lists this file under `anchors` in its registry.yaml, next to its own list.
+- anchor: assistant
+  description: The button of the assistant, bottom right
+  phone: true
+- anchor: assistant.ask
+  description: The assistant, open on the tab Ask
+  phone: true
+- anchor: assistant.tips
+  description: The assistant, open on the tab Tips
+  phone: true
+- anchor: assistant.manual
+  description: The assistant, open on the tab Manual
+  phone: true
+- anchor: discover.tip
+  description: The tip of the day in the tab Tips of the assistant
