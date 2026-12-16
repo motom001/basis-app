@@ -12,7 +12,7 @@ Every issue in every repository of the family goes through the same five steps. 
 | In review   | `status:in-review`    | automatic, when a pull request is ready for review     | The pull request is the review of the whole issue.                       |
 | Done        | closed                | automatic, when the pull request is merged             | Built, merged and released through the channels (AGENTS.md, "Releases"). |
 
-`status:needs-decision` stays apart: it marks an issue that waits for a decision by the maintainer, in any step before "In progress".
+Two labels stay apart, in the backlog only: `status:needs-decision` marks an issue that waits for a decision by the maintainer, `status:deferred` one that is put back on purpose and looked at again later. Neither goes to "To do" until the maintainer lifts it.
 
 ## Rules
 

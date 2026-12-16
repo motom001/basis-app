@@ -12,7 +12,7 @@ Jedes Issue in jedem Repository der Familie geht durch dieselben fünf Schritte.
 | In Prüfung | `status:in-review`       | automatisch, sobald ein Pull Request zur Prüfung bereit ist | Der Pull Request ist die Prüfung des ganzen Issues.                                 |
 | Erledigt   | geschlossen              | automatisch, wenn der Pull Request zusammengeführt wird     | Gebaut, zusammengeführt und über die Kanäle veröffentlicht (AGENTS.md, „Releases“). |
 
-`status:needs-decision` steht für sich: Es markiert ein Issue, das auf eine Entscheidung des Maintainers wartet, in jedem Schritt vor „In Arbeit“.
+Zwei Labels stehen für sich, nur im Backlog: `status:needs-decision` markiert ein Issue, das auf eine Entscheidung des Maintainers wartet, `status:deferred` eines, das bewusst zurückgestellt ist und später wieder angesehen wird. Keines kommt auf „To do“, bevor der Maintainer es aufhebt.
 
 ## Regeln
 
