@@ -395,6 +395,31 @@ export interface Store {
   readonly apiKeys: ApiKeyRepo;
   /** Details of the request log on the disk (#338); the SQLite store has them. */
   readonly requests?: RequestDetailsRepo;
+  /** Takes over the accounts of an app's own store at once (#346); both built-in stores have it. */
+  readonly imports?: ImportRepo;
+}
+
+/**
+ * Everything an import writes (#346), already checked and in the store's own form: accounts with their times,
+ * password hashes, second factors (secret sealed), recovery code hashes, passkeys, API key hashes and settings.
+ */
+export interface ImportBatch {
+  accounts: Account[];
+  passwords: { accountId: string; hash: string; updatedAt: number }[];
+  totp: { accountId: string; sealedSecret: string; confirmedAt: number; lastStep: number | null }[];
+  recovery: { accountId: string; codeHashes: string[]; createdAt: number }[];
+  passkeys: StoredPasskey[];
+  apiKeys: { key: ApiKey; hash: string }[];
+  /** Settings of the package, such as admin areas and absences, by key. */
+  settings: { key: string; value: unknown }[];
+}
+
+export interface ImportRepo {
+  /**
+   * Writes the whole batch in one transaction, only into a store without accounts: throws
+   * `StoreConflict("accounts")` when there is one already, and writes nothing when any row fails.
+   */
+  importAll(batch: ImportBatch): Promise<void>;
 }
 
 /** A unique value (such as an e-mail address) is already taken. */

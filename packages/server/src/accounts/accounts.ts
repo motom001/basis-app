@@ -38,7 +38,8 @@ export type AccountChange = Partial<Pick<Account, "email" | "name" | "role" | "l
 /** Called when an account loses access (locked or deleted), so that sessions and connections end at once. */
 export type AccessEnded = (accountId: string) => Promise<void>;
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** The check of an e-mail address; addresses ending in `.invalid` (accounts without mail) pass. */
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Accounts and roles (#14). Admins manage every account; a person changes only their own name and language.

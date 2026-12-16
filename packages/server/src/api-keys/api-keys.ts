@@ -65,6 +65,12 @@ export interface ApiKeysOptions {
   narrowTools?: readonly NarrowTool[];
   /** Default 50. */
   max?: number;
+  /**
+   * Prefixes of keys from the app's earlier version that keep working after an import (#346), for example
+   * Ablago's `dms_`. Only their hash is looked up, as for `bas_key_`; new keys always get `bas_key_`. A prefix
+   * starting with `bas_` is refused, so that the package's own tokens never pass for an API key.
+   */
+  earlierPrefixes?: readonly string[];
 }
 
 export interface NewApiKeyInput {
@@ -119,12 +125,23 @@ export class ApiKeys {
   private readonly clock: Clock;
   readonly max: number;
   readonly narrowTools: readonly NarrowTool[];
+  /** `bas_key_` and the prefixes of the earlier version (`earlierPrefixes`). */
+  readonly prefixes: readonly string[];
 
   constructor(private readonly options: ApiKeysOptions) {
     this.store = options.store;
     this.clock = options.clock ?? Date.now;
     this.max = options.max ?? MAX_API_KEYS;
     this.narrowTools = options.narrowTools ?? [];
+    for (const p of options.earlierPrefixes ?? [])
+      if (!/^[A-Za-z0-9]{2,}_$/u.test(p) || p.startsWith("bas_"))
+        throw new Error(`Not a usable earlier prefix for API keys: ${p}`);
+    this.prefixes = [API_KEY_PREFIX, ...(options.earlierPrefixes ?? [])];
+  }
+
+  /** Does this bearer token look like an API key of this app (any prefix it accepts)? */
+  isApiKey(token: string): boolean {
+    return this.prefixes.some((p) => token.startsWith(p));
   }
 
   /** The levels offered here: `tool` only when the app offers narrow tools. */
@@ -239,13 +256,13 @@ export class ApiKeys {
   }
 
   /**
-   * Checks the key in `Authorization: Bearer bas_key_…`. Null when the request carries no API key (another
+   * Checks the key in `Authorization: Bearer bas_key_…` (or an earlier prefix, `earlierPrefixes`). Null when the request carries no API key (another
    * bearer or none), so that other ways of signing in can try; otherwise access or the reason for a 401.
    */
   async access(request: Request): Promise<ApiKeyAccess | ApiKeyDenied | null> {
     const token = bearerOf(request);
     if (token === null) return null;
-    if (!token.startsWith(API_KEY_PREFIX)) return null;
+    if (!this.isApiKey(token)) return null;
     const key = await this.store.apiKeys.findByHash(hashToken(token));
     if (!key) return { ok: false, reason: "invalidKey" };
     const now = this.clock();

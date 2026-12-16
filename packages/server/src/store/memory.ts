@@ -8,6 +8,7 @@ import { memoryShortState } from "./short-memory.js";
 import { memoryServiceAccountRepo } from "../service-accounts/memory.js";
 import {
   type Account,
+  type ImportRepo,
   type AccountPatch,
   type AccountRepo,
   type LogEntry,
@@ -191,7 +192,34 @@ export function memoryStore(options: { clock?: Clock } = {}): Store {
   const apiKeys = memoryApiKeyRepo((id) => accounts.has(id));
   const passkeys = memoryPasskeyRepo((id) => accounts.has(id));
 
+  // Memory: the batch was checked before, so nothing fails half-way; the check for accounts and the writes
+  // run without waiting in between.
+  const imports: ImportRepo = {
+    async importAll(batch) {
+      if (accounts.size > 0) throw new StoreConflict("accounts");
+      const emails = new Set(batch.accounts.map((a) => normalizeEmail(a.email)));
+      if (emails.size !== batch.accounts.length) throw new StoreConflict("email");
+      for (const a of batch.accounts) accounts.set(a.id, { ...a, email: normalizeEmail(a.email) });
+      for (const p of batch.passwords)
+        passwords.set(p.accountId, { hash: p.hash, updatedAt: p.updatedAt });
+      const writes: Promise<unknown>[] = [];
+      for (const t of batch.totp) {
+        writes.push(auth.totp.putDraft(t.accountId, t.sealedSecret, 0));
+        writes.push(
+          auth.totp.confirmDraft(t.accountId, t.sealedSecret, t.lastStep ?? -1, t.confirmedAt),
+        );
+      }
+      for (const r of batch.recovery)
+        writes.push(auth.recovery.replace(r.accountId, r.codeHashes, r.createdAt));
+      for (const p of batch.passkeys) writes.push(passkeys.repo.add(p, Infinity));
+      for (const k of batch.apiKeys) writes.push(apiKeys.repo.create(k.key, k.hash, Infinity));
+      for (const s of batch.settings) writes.push(auth.settings.set(s.key, s.value));
+      await Promise.all(writes);
+    },
+  };
+
   return {
+    imports,
     accounts: repo,
     oauth: oauth.repo,
     short: memoryShortState(clock),

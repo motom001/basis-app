@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, scryptSync } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -312,5 +312,37 @@ describe("Encryption", () => {
 
     await e.changeKey(null);
     expect(await e.emergencySheetDownloaded()).toBe(false);
+  });
+
+  it("checks an emergency code taken over as an scrypt hash (#346) until it is used or a new sheet is made", async () => {
+    const e = make();
+    await e.load();
+    // Made up, in the form an earlier version (Ablago) stored it: scrypt$N$r$p$salt$hash.
+    const code = "23456789ABCDEFGHJKLMNPQRSTUV";
+    const salt = randomBytes(16);
+    const hash = scryptSync(code, salt, 64, { N: 1024, r: 8, p: 1 });
+    const codeHash = ["scrypt", 1024, 8, 1, salt.toString("base64"), hash.toString("base64")].join(
+      "$",
+    );
+    await settings.set(ENCRYPTION_KEYS.sheet, {
+      fingerprint: e.fingerprint,
+      at: now,
+      by: "Ada",
+      byId: null,
+      codeHash,
+      codeUsedAt: null,
+    });
+    expect(await e.emergencySheetDownloaded()).toBe(true);
+    expect(await e.emergencyCodeFits("2345-6789-abcd-efgh-jklm-npqr-stuv")).toBe(true);
+    expect(await e.emergencyCodeFits("2345-6789-ABCD-EFGH-JKLM-NPQR-STUW")).toBe(false);
+    expect(await e.emergencyCodeFits("not a code")).toBe(false);
+    await e.emergencyCodeUsed();
+    expect(await e.emergencyCodeFits(code)).toBe(false);
+    await settings.set(ENCRYPTION_KEYS.sheet, {
+      ...(await settings.get<Record<string, unknown>>(ENCRYPTION_KEYS.sheet)),
+      codeUsedAt: null,
+    });
+    await e.sheet({ id: "a1", name: "Ada" }, "en");
+    expect(await e.emergencyCodeFits(code)).toBe(false);
   });
 });
