@@ -298,6 +298,13 @@
   border-radius: 6px;
 }
 
+.ba-pk-log-tools select {
+  padding: 6px 10px;
+  font: inherit;
+  border: 1px solid var(--ba-input-border);
+  border-radius: 6px;
+}
+
 /* No bullets: each entry is a row, calls open with the arrow of the Disclosure. */
 .ba-pk-log {
   margin: 0;
