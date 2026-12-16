@@ -7,7 +7,8 @@
 #   - exactly one size:*       how big
 #   - severity:*               how bad (bugs and security only)
 #   - a milestone              which goal it serves
-# Recommended in addition: package:*.
+# Recommended in addition: package:*. The issue type (Task, Bug, Feature) is set as well.
+# Status labels follow the lifecycle in docs/guides/issue-lifecycle.md.
 #
 # One entry per line, in this flow form. "aliases" renames an existing label instead of creating a second one.
 
@@ -44,4 +45,10 @@
 - { name: "package:repo", color: "bfdadc", description: "Repository, CI, releases" }
 
 # Status
+# Status: where an open issue stands in its lifecycle (docs/guides/issue-lifecycle.md).
+# No status label means backlog; a closed issue is done. At most one of todo, in-progress, in-review.
+- {name: "status:todo", color: "c2e0c6", description: "Approved: can be built now, without open questions"}
+- {name: "status:in-progress", color: "fbca04", description: "Being built; a draft pull request may exist"}
+- {name: "status:in-review", color: "5319e7", description: "A pull request ready for review closes it"}
+- {name: "status:deferred", color: "d4c5f9", description: "Put back on purpose: not now, looked at again later"}
 - {name: "status:needs-decision", color: "d93f0b", description: "Waits for a decision by the maintainer"}

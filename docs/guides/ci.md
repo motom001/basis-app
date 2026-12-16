@@ -100,6 +100,12 @@ jobs:
     uses: motom001/basis-app/.github/workflows/pr-title.yml@main
 ```
 
+## Issue status
+
+`.github/workflows/status.yml` in the app moves the status labels of its issues
+([issue lifecycle](issue-lifecycle.md)); the template is in the header of `issue-status.yml`. Its job is not
+part of the gate.
+
 ## Ruleset
 
 Copy `.github/rulesets/main.json` from basis-app into the app and apply it as described in
