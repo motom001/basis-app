@@ -21,7 +21,7 @@ name: CodeQL scan
 #   jobs:
 #     codeql:
 #       name: CodeQL
-#       uses: motom001/basis-app/.github/workflows/codeql-scan.yml@main
+#       uses: motom001/basis-app/.github/workflows/codeql-scan.yml@<commit> # workflows/v1.2.0
 #       permissions:
 #         actions: read
 #         contents: read

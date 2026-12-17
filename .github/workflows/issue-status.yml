@@ -29,7 +29,7 @@ name: Issue status
 #       permissions:
 #         issues: write
 #         pull-requests: read
-#       uses: motom001/basis-app/.github/workflows/issue-status.yml@main
+#       uses: motom001/basis-app/.github/workflows/issue-status.yml@<commit> # workflows/v1.2.0
 
 on:
   workflow_call:

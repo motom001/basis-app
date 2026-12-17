@@ -10,6 +10,9 @@ name: Release
 # would wait forever. The secret RELEASE_TOKEN is a fine-grained token of the maintainer for this
 # repository only (contents and pull requests: read and write). See docs/guides/ci.md, "Releases".
 #
+# The reusable workflows are released too, as the component "workflows" at the path "." (tag
+# workflows/v1.2.0): the apps pin that release (docs/guides/ci.md, "Pinned workflows").
+#
 # Each release gets its software bill of materials (SBOM, CycloneDX and SPDX) and its licence overview
 # attached: what the package ships at runtime, with which licence (docs/guides/licenses.md).
 on:
@@ -71,6 +74,8 @@ jobs:
           npm pkg set version=0.0.0
           mkdir -p "$RUNNER_TEMP/sbom"
           for path in $(jq -r '.paths_released | fromjson | .[]' <<<"$OUTPUTS"); do
+            # "." is the release of the reusable workflows (tag workflows/v…): no npm package, no SBOM.
+            [ "$path" = "." ] && continue
             tag=$(jq -r --arg k "$path--tag_name" '.[$k]' <<<"$OUTPUTS")
             name=$(jq -r .name "$path/package.json")
             file="$RUNNER_TEMP/sbom/${name#@basis-app/}"
