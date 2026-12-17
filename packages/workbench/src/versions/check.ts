@@ -12,7 +12,11 @@ import { compareVersions, type BuildInfo, type Comparison, type RuntimeInfo } fr
  * GitHub's registry shows the package under the repository; other registries are tried as https.
  */
 export function imagePage(image: string | undefined, repository?: string): string {
-  const name = image?.replace(/@.*$|:[^/]*$/u, "");
+  // Without digest (`@sha256:…`) and tag (`:next`); a registry port (`host:5000/…`) stays.
+  const plain = image?.split("@")[0] ?? "";
+  const slash = plain.lastIndexOf("/");
+  const colon = plain.lastIndexOf(":");
+  const name = colon > slash ? plain.slice(0, colon) : plain;
   if (!name) return repository ? `https://github.com/${repository}` : "";
   const ghcr = /^ghcr\.io\/([^/]+)\/(.+)$/u.exec(name);
   if (ghcr) {
