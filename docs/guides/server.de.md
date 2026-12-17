@@ -486,14 +486,15 @@ In der Werkbank schaltet `<WebAccessSetting texts={texts} />` (`@basis-app/workb
 
 ## 11. Container-Start
 
-Die App läuft als der Benutzer, der ihren Datenordner schreiben darf, nie als root (#238). Das Image startet als root (kein `USER`), und die Startdatei ruft `startAsDataOwner`, bevor sie die App lädt:
+Die App läuft als der Benutzer, der ihren Datenordner schreiben darf, nie als root (#238). Das Image startet als root (kein `USER`), und die Startdatei ruft `startContainer`, bevor sie die App lädt:
 
 ```ts
-import { startAsDataOwner } from "@basis-app/server";
+import { startContainer } from "@basis-app/server";
 
-startAsDataOwner({
+await startContainer({
   app: "CustosHome",
   dir: process.env.CUSTOSHOME_DATA_DIR ?? "/data",
+  port: Number(process.env.CUSTOSHOME_PORT ?? 8080),
   sockets: [process.env.CUSTOSHOME_DOCKER_SOCKET ?? "/var/run/docker.sock"],
 });
 await import("./main.ts");
@@ -502,6 +503,10 @@ await import("./main.ts");
 - Ein Datenordner eines normalen Benutzers (zum Beispiel eines NAS-Benutzers) wird als dieser Benutzer genutzt; nichts wird geändert.
 - Ein Ordner von root, als Benutzer oder Gruppe, oder ein fehlender wird angelegt, und was root gehört, geht an den Benutzer des Images (`node`, 1000:1000).
 - Jeder gemountete Socket in `sockets` bringt seine Gruppe mit, ausgelesen am Socket; nie die Gruppe root.
-- Dann wird root endgültig abgegeben, und eine Schreibprobe läuft. Scheitert sie, nennt der Fehler den Ordner, beide IDs und die Abhilfe (`sudo chown -R 1000:1000 …`); zeig ihn auf der Startseite und beende nach einer Weile, damit der Container neu startet.
+- Dann wird root endgültig abgegeben, und eine Schreibprobe läuft.
+
+Der Container hält nie einfach an (#388). Ist der Ordner nicht beschreibbar, öffnet `startContainer` den Port der App mit der Startseite: Sie nennt den Ordner, beide IDs und die Abhilfe (`sudo chown -R 1000:1000 …`), verlinkt die [Hilfeseite](../manual/start-problems.de.md) und prüft alle 10 Sekunden erneut. Sobald der Ordner beschreibbar ist, gibt sie den Port frei und kehrt zurück, und die App startet ohne Neustart. Kann root nicht abgegeben werden (kein `SETUID`/`SETGID`), nennt die Seite die Zeilen, die die Compose-Datei braucht, und die App wird nie geladen, sodass nichts von ihr als root läuft. `startAsDataOwner` allein tut dasselbe ohne Seite und wirft das Problem.
+
+Dieselbe Erklärung gilt im eigenen Start der App: `startup.fail(error)` erkennt ein `StartProblem` und die üblichen Node.js-Fehler (`EACCES`/`EPERM`/`EROFS` mit Pfad, `ENOSPC`, `ECONNREFUSED` …, siehe `startProblemOf`) und zeigt den Text des Problems in der Sprache des Browsers mit einem Link auf seinen Abschnitt der Hilfeseite (`helpUrl` setzt eine eigene Seite der App, `null` keine). `/api/status` und die 503-Antworten tragen `problem` mit seinem Code. `startup.retry()` geht für eine App, die es erneut versucht, zurück auf „startet“. Andere Fehler zeigen weiter nur den Schritt; ihre Meldung geht nur ins Protokoll.
 
 In der Compose-Datei: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Ohne root gestartet (`docker run --user`, außerhalb eines Containers) läuft nur die Schreibprobe.

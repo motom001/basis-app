@@ -1052,6 +1052,25 @@ terms:
     plain: explain
     meets: [sam, mo]
 
+  - id: data-folder
+    area: operations
+    en:
+      {
+        term: Data folder,
+        meaning: "The folder the app keeps its database and files in, mounted into the container. The app must be allowed to write it; otherwise the start page says how to fix that.",
+        others: [Volume, Data directory],
+      }
+    de:
+      {
+        term: Datenordner,
+        meaning: "Der Ordner, in dem die App ihre Datenbank und Dateien ablegt, in den Container eingebunden. Die App muss ihn beschreiben dürfen; sonst sagt die Startseite, wie das zu beheben ist.",
+        others: [Volume, Datenverzeichnis],
+      }
+    plain: explain
+    meets: [sam, mo]
+    code: [startContainer, startAsDataOwner, data-not-writable]
+    related: [setup-code]
+
   - id: key
     area: operations
     en:

@@ -682,6 +682,8 @@ export {
 } from "./startup/early.js";
 export {
   NODE_IMAGE_USER,
+  cannotLeaveRoot,
+  dropRoot,
   checkDataWritable,
   chooseDataOwner,
   dataNotWritable,
@@ -692,6 +694,19 @@ export {
   type ProcessUser,
   type StartAsDataOwnerOptions,
 } from "./startup/data-owner.js";
+export { startContainer, type StartContainerOptions } from "./startup/container-start.js";
+export {
+  START_PROBLEMS_HELP,
+  StartProblem,
+  folderFacts,
+  isStartProblem,
+  problemText,
+  problemTexts,
+  startProblemOf,
+  type StartProblemCode,
+  type StartProblemFacts,
+  type StartProblemText,
+} from "./startup/problems.js";
 // the setup code of the first start, from Ablago
 export {
   SETUP_CODE_FILE,

@@ -487,14 +487,15 @@ In the Workbench, `<WebAccessSetting texts={texts} />` (`@basis-app/workbench/we
 
 ## 11. Container start
 
-Run the app as the user that may write its data folder, never as root (#238). The image starts as root (no `USER`), and the start file calls `startAsDataOwner` before it imports the app:
+Run the app as the user that may write its data folder, never as root (#238). The image starts as root (no `USER`), and the start file calls `startContainer` before it imports the app:
 
 ```ts
-import { startAsDataOwner } from "@basis-app/server";
+import { startContainer } from "@basis-app/server";
 
-startAsDataOwner({
+await startContainer({
   app: "CustosHome",
   dir: process.env.CUSTOSHOME_DATA_DIR ?? "/data",
+  port: Number(process.env.CUSTOSHOME_PORT ?? 8080),
   sockets: [process.env.CUSTOSHOME_DOCKER_SOCKET ?? "/var/run/docker.sock"],
 });
 await import("./main.ts");
@@ -503,7 +504,11 @@ await import("./main.ts");
 - A data folder of a normal user (a NAS user, for example) is used as that user; nothing is changed.
 - A folder of root, by user or by group, or a missing one is created, and what belongs to root goes to the image's user (`node`, 1000:1000).
 - Each mounted socket in `sockets` adds its group, read from the socket; group root never.
-- Then root is dropped for good, and a write test runs. If it fails, the error names the folder, both ids and the fix (`sudo chown -R 1000:1000 …`); show it on the start page and end after a while, so the container restarts.
+- Then root is dropped for good, and a write test runs.
+
+The container never just stops (#388). When the folder cannot be written, `startContainer` opens the app's port with the start page: it names the folder, both ids and the fix (`sudo chown -R 1000:1000 …`), links the [help page](../manual/start-problems.md) and checks again every 10 seconds. Once the folder can be written, it frees the port and returns, and the app starts without a restart. When root cannot be dropped (no `SETUID`/`SETGID`), the page names the lines the compose file needs and the app is never imported, so nothing of it runs as root. `startAsDataOwner` alone does the same without the page and throws the problem.
+
+The same explanation works during the app's own start: `startup.fail(error)` recognises a `StartProblem` and the usual Node.js errors (`EACCES`/`EPERM`/`EROFS` with a path, `ENOSPC`, `ECONNREFUSED` …, see `startProblemOf`) and shows the problem's text in the browser's language with a link to its section of the help page (`helpUrl` sets an app's own page, `null` none). `/api/status` and the 503 answers carry `problem` with its code. `startup.retry()` goes back to "starting" for an app that tries again. Other errors still show only the step; their message goes only to the log.
 
 In the compose file: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Started without root (`docker run --user`, outside a container) only the write test runs.
 

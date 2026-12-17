@@ -93,6 +93,7 @@ Stand: 2026-12-16
 
 | Wort | Bedeutung | Verständlich | Begegnet | Nicht | Code |
 | --- | --- | --- | --- | --- | --- |
+| <a id="wort-data-folder"></a>**Datenordner** (Data folder) | Der Ordner, in dem die App ihre Datenbank und Dateien ablegt, in den Container eingebunden. Die App muss ihn beschreiben dürfen; sonst sagt die Startseite, wie das zu beheben ist. Auch bekannt als: Volume, Datenverzeichnis. → [Einrichtungscode](#wort-setup-code) | erklären | Sam, Mo |  | `startContainer`, `startAsDataOwner`, `data-not-writable` |
 | <a id="wort-setup-code"></a>**Einrichtungscode** (Setup code) | Der Code aus dem Protokoll des Containers (und der Datei SETUP_CODE), der den ersten Start freischaltet. | erklären | Sam, Mo |  |  |
 | <a id="wort-saved-version"></a>**Fassung** (Saved version) | Ein gespeicherter Stand eines Eintrags der Werkbank, etwa der Einstellungen einer Verbindung, mit Zeitpunkt und wer gespeichert hat; eine frühere lässt sich zurückholen. → [Verlauf](#wort-history), [Einstellungen](#wort-settings) | erklären | Sam | Version (für Einstellungen), Revision, Änderungsverlauf |  |
 | <a id="wort-reported-errors"></a>**Gemeldete Fehler** (Reported errors) | Fehler, die Menschen über „Fehler melden“ eingereicht haben. → [Protokoll](#wort-log) | Alltag | Sam, Mo | Fehlermeldungen (dafür) |  |
