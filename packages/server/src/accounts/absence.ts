@@ -28,7 +28,8 @@ export const NO_ABSENCE: Absence = Object.freeze({
 /** A chain of deputies is followed this many steps at most. */
 export const DEPUTY_STEPS = 3;
 
-const KEY = (accountId: string) => `account.absence.${accountId}`;
+/** The setting that holds a person's absence (also written by the import, #346). */
+export const absenceKey = (accountId: string) => `account.absence.${accountId}`;
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** Does the absence hold on this day (`YYYY-MM-DD`)? */
@@ -46,7 +47,7 @@ export class Absences {
   ) {}
 
   async get(accountId: string): Promise<Absence> {
-    return (await this.store.settings.get<Absence>(KEY(accountId))) ?? NO_ABSENCE;
+    return (await this.store.settings.get<Absence>(absenceKey(accountId))) ?? NO_ABSENCE;
   }
 
   /** Sets one's own absence, or anyone's as an admin. */
@@ -54,7 +55,7 @@ export class Absences {
     if (actor.account?.id !== accountId && !isAdmin(actor)) throw new Forbidden();
     if (!(await this.store.accounts.get(accountId))) throw new Refused("not-found");
     const absence = await this.check(accountId, input);
-    await this.store.settings.set(KEY(accountId), absence);
+    await this.store.settings.set(absenceKey(accountId), absence);
     await this.log.record({
       actor: actor.account?.id ?? null,
       via: actor.via,

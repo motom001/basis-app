@@ -15,7 +15,8 @@ import { type Actor, isAdmin, requireFresh } from "./accounts.js";
  */
 export type AdminAreasValue = readonly string[] | null;
 
-const KEY = (accountId: string) => `account.admin-areas.${accountId}`;
+/** The setting that holds an admin's areas (also written by the import, #346). */
+export const adminAreasKey = (accountId: string) => `account.admin-areas.${accountId}`;
 const AREA = /^[a-z0-9][a-z0-9.-]{0,63}$/u;
 
 export class AdminAreas {
@@ -28,7 +29,7 @@ export class AdminAreas {
   /** What this account may manage: `null` = everything, `[]` = nothing. */
   async of(account: Account): Promise<AdminAreasValue> {
     if (account.role !== "admin" || account.locked) return [];
-    return (await this.store.settings.get<string[]>(KEY(account.id))) ?? null;
+    return (await this.store.settings.get<string[]>(adminAreasKey(account.id))) ?? null;
   }
 
   /**
@@ -63,9 +64,9 @@ export class AdminAreas {
     if (!account) throw new Refused("not-found");
     if (account.role !== "admin") throw new Refused("invalid", "not-admin");
     const clean = cleanAreas(areas);
-    const before = (await this.store.settings.get<string[]>(KEY(accountId))) ?? null;
+    const before = (await this.store.settings.get<string[]>(adminAreasKey(accountId))) ?? null;
     if (same(before, clean)) return clean;
-    await this.store.settings.set(KEY(accountId), clean);
+    await this.store.settings.set(adminAreasKey(accountId), clean);
     await this.log.record({
       actor: actor.account?.id ?? null,
       via: actor.via,

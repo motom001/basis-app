@@ -531,3 +531,86 @@ if (setupCode.check(form.get("code")) === "ok") {
 ```
 
 Spaces, dashes and lower case in the typed code do not matter. The page says where the code stands: the log of the container and the file `SETUP_CODE` in the data folder.
+
+## 13. Take over accounts from an app's own store
+
+An app that kept its own accounts moves them into the package once, before it serves the package's routes (#346). Nobody sets a new password, sets up a new second factor or hands out a new key. The app reads its own store and hands the data over in one generic form; the package knows no app.
+
+```ts
+import { AuditLog, importAccounts, keyFingerprint } from "@basis-app/server";
+
+const data = {
+  source: "ablago", // for the log
+  accounts: [
+    {
+      id: "…", // kept, so that everything the app keys by person still fits
+      email: "ada@example.org",
+      name: "Ada",
+      role: "admin",
+      adminAreas: null, // null = full administration, or a list of Workbench areas
+      locale: "de",
+      locked: false,
+      createdAt,
+      updatedAt,
+      lastSignInAt,
+      passwordHash: "scrypt$16384$8$5$…$…", // or Argon2id (PHC)
+      totp: { secret: "JBSW…", confirmedAt, lastStep }, // in plain, base32 or bytes; sealed here
+      recoveryCodeHashes: ["…"], // SHA-256 hex of each unused code, upper case without separators
+      passkeys: [
+        {
+          credentialId,
+          publicKey,
+          counter,
+          name,
+          rpId,
+          transports,
+          multiDevice,
+          createdAt,
+          lastUsedAt,
+        },
+      ],
+      apiKeys: [
+        { name, hash, prefix: "dms_AbC123…", level: "read", expiresAt, createdAt, lastUsedAt },
+      ],
+      absence: { on: false, from: null, to: null, deputyId: null },
+    },
+  ],
+  emergencySheet: { codeHash, fingerprint: keyFingerprint(key), at, by: "Ada" },
+  secondFactorRequirement: { required: { admin: true, person: false }, since: { admin: at } },
+};
+
+const check = await importAccounts(store, serverKey, data, { dryRun: true });
+// check.counts: accounts, passwords, scryptPasswords, secondFactors, recoveryCodes, passkeys, apiKeys …
+// check.problems: [{ code: "duplicate-email", account: "…", field: "email" }, …] – never a value
+await importAccounts(store, serverKey, data, { log: new AuditLog(store, clock) });
+```
+
+- **Once, all or nothing.** It runs only on a store without accounts and writes everything in one transaction (`store.imports`, both built-in stores have it). Any problem refuses the whole import with `ImportRefused` (its `report` names the problems); nothing is written then.
+- **A dry run** (`dryRun: true`) checks everything and writes nothing: an e-mail address twice, an id twice, a hash it cannot check (only Argon2id and scrypt are accepted), an unknown API key level, a `tool` key without its tool, a recovery code without a second factor, a deputy who is not imported, a broken passkey.
+- **The log** gets one entry `accounts.import` (`via: "system"`) with the source and the counts, never a hash, secret or code.
+- **Passwords** are copied as they are. scrypt hashes are checked and rehashed to Argon2id at the next sign-in.
+- **The second factor**: the secret comes in plain and is sealed with the server key that `SecondFactor` uses; with the last used time step, a code used before the move does not count again. Recovery codes are hashed the same way as by `SecondFactor` and are copied as they are.
+- **Passkeys** keep working while the address (`rpId`) stays the same.
+- **API keys** keep their hash and visible start. Give `ApiKeys` the earlier prefix, so the keys are accepted: `new ApiKeys({ store, earlierPrefixes: ["dms_"] })`. New keys get `bas_key_`. A prefix starting with `bas_` is refused.
+- **The emergency sheet** keeps working: the hash of its code may be SHA-256 or scrypt (`scrypt$N$r$p$salt$hash`), and `Encryption` checks either until the code is used or a new sheet is printed. Pass `store.settings` as the `settings` of `Encryption`, so that it finds the record; `fingerprint` is that of the key on the sheet, so the sheet counts as current only if the key file stays the same.
+- **Not carried over:** sessions (everyone signs in once after the update; say so in the release notes), open invitation and reset links (send them again), service accounts, the settings of a sign-in provider, the app's own log.
+
+### Ablago
+
+The first mapping, from Ablago's store (`motom001/dms`, paths under `server/src/`). Do the switch in one release, with a backup before it: import, then serve the package's routes, then remove Ablago's own.
+
+| `ImportedAccount`               | Ablago                                                                                                                                                                                                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `email`, `name`, `locale` | `benutzer`: id (UUID), e-mail (addresses ending in `.invalid` pass), name, `sprache`                                                                                                                                                                      |
+| `role`, `adminAreas`            | `verwaltung`: with the full area → `admin`, `null`; with some areas → `admin` with that list; empty → `person`                                                                                                                                            |
+| `locked`                        | `aktiv = false`                                                                                                                                                                                                                                           |
+| `passwordHash`                  | `scrypt$N$r$p$salt$hash` as stored                                                                                                                                                                                                                        |
+| `totp`                          | setting `zweifaktor_<id>`: `geheimnis` decrypted with Ablago's key (`dms1$…`) gives the base32 text; `seit` → `confirmedAt`; `letzterSchritt` → `lastStep`                                                                                                |
+| `recoveryCodeHashes`            | `codes` of the same setting, as stored (the same SHA-256 of the cleaned code)                                                                                                                                                                             |
+| `passkeys`                      | setting `passkeys_<id>`: `nr` → `id`, `id` → `credentialId`, `oeffentlich` → `publicKey`, `zaehler` → `counter`, `mehrgeraete` → `multiDevice`, the rest by name                                                                                          |
+| `apiKeys`                       | table `api_schluessel`: `hash`, `praefix` → `prefix`; `recht` `lesen` → `read`, `schreiben` → `write`, `zaehler` and `betrieb` → `tool` with Ablago's two narrow tools; `passwoerter` → `extras: ["passwords"]` with that extra right in `ApiKeys` (#349) |
+| `absence`                       | `setzeAbwesenheit`: on, from, to, deputy                                                                                                                                                                                                                  |
+| `emergencySheet`                | the emergency code (`konten/notfall.ts`): its scrypt hash and date; `fingerprint` of Ablago's key file (the same file is read)                                                                                                                            |
+| `secondFactorRequirement`       | `zweifaktor_pflicht` `{ admin, mitglied }` → `{ admin, person }` with its date                                                                                                                                                                            |
+
+Then `new ApiKeys({ …, earlierPrefixes: ["dms_"] })` and `new Encryption({ …, earlierCheckWords: ["Ablago"] })`.

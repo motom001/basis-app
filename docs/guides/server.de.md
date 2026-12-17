@@ -510,3 +510,86 @@ Der Container hält nie einfach an (#388). Ist der Ordner nicht beschreibbar, ö
 Dieselbe Erklärung gilt im eigenen Start der App: `startup.fail(error)` erkennt ein `StartProblem` und die üblichen Node.js-Fehler (`EACCES`/`EPERM`/`EROFS` mit Pfad, `ENOSPC`, `ECONNREFUSED` …, siehe `startProblemOf`) und zeigt den Text des Problems in der Sprache des Browsers mit einem Link auf seinen Abschnitt der Hilfeseite (`helpUrl` setzt eine eigene Seite der App, `null` keine). `/api/status` und die 503-Antworten tragen `problem` mit seinem Code. `startup.retry()` geht für eine App, die es erneut versucht, zurück auf „startet“. Andere Fehler zeigen weiter nur den Schritt; ihre Meldung geht nur ins Protokoll.
 
 In der Compose-Datei: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Ohne root gestartet (`docker run --user`, außerhalb eines Containers) läuft nur die Schreibprobe.
+
+## 13. Konten aus dem eigenen Speicher einer App übernehmen
+
+Eine App, die ihre Konten bisher selbst gehalten hat, übernimmt sie einmal in das Paket, bevor sie dessen Routen ausliefert (#346). Niemand setzt ein neues Passwort, richtet einen neuen zweiten Faktor ein oder verteilt einen neuen Schlüssel. Die App liest ihren eigenen Speicher und übergibt die Daten in einer allgemeinen Form; das Paket kennt keine App.
+
+```ts
+import { AuditLog, importAccounts, keyFingerprint } from "@basis-app/server";
+
+const data = {
+  source: "ablago", // fürs Protokoll
+  accounts: [
+    {
+      id: "…", // bleibt, damit alles, was die App je Person führt, weiter passt
+      email: "ada@example.org",
+      name: "Ada",
+      role: "admin",
+      adminAreas: null, // null = gesamte Verwaltung, oder eine Liste von Workbench-Bereichen
+      locale: "de",
+      locked: false,
+      createdAt,
+      updatedAt,
+      lastSignInAt,
+      passwordHash: "scrypt$16384$8$5$…$…", // oder Argon2id (PHC)
+      totp: { secret: "JBSW…", confirmedAt, lastStep }, // im Klartext, base32 oder Bytes; hier versiegelt
+      recoveryCodeHashes: ["…"], // SHA-256 (hex) jedes unbenutzten Codes, groß, ohne Trennzeichen
+      passkeys: [
+        {
+          credentialId,
+          publicKey,
+          counter,
+          name,
+          rpId,
+          transports,
+          multiDevice,
+          createdAt,
+          lastUsedAt,
+        },
+      ],
+      apiKeys: [
+        { name, hash, prefix: "dms_AbC123…", level: "read", expiresAt, createdAt, lastUsedAt },
+      ],
+      absence: { on: false, from: null, to: null, deputyId: null },
+    },
+  ],
+  emergencySheet: { codeHash, fingerprint: keyFingerprint(key), at, by: "Ada" },
+  secondFactorRequirement: { required: { admin: true, person: false }, since: { admin: at } },
+};
+
+const check = await importAccounts(store, serverKey, data, { dryRun: true });
+// check.counts: accounts, passwords, scryptPasswords, secondFactors, recoveryCodes, passkeys, apiKeys …
+// check.problems: [{ code: "duplicate-email", account: "…", field: "email" }, …] – nie ein Wert
+await importAccounts(store, serverKey, data, { log: new AuditLog(store, clock) });
+```
+
+- **Einmal, ganz oder gar nicht.** Der Import läuft nur auf einem Speicher ohne Konten und schreibt alles in einer Transaktion (`store.imports`, beide eingebauten Speicher haben es). Jedes Problem weist den ganzen Import mit `ImportRefused` ab (sein `report` nennt die Probleme); geschrieben wird dann nichts.
+- **Ein Probelauf** (`dryRun: true`) prüft alles und schreibt nichts: eine E-Mail-Adresse doppelt, eine Kennung doppelt, ein Hash, den das Paket nicht prüfen kann (nur Argon2id und scrypt), eine unbekannte Stufe eines API-Schlüssels, ein `tool`-Schlüssel ohne sein Werkzeug, ein Wiederherstellungscode ohne zweiten Faktor, eine Vertretung, die nicht mit übernommen wird, ein kaputter Passkey.
+- **Das Protokoll** bekommt einen Eintrag `accounts.import` (`via: "system"`) mit der Quelle und den Zahlen, nie einen Hash, ein Geheimnis oder einen Code.
+- **Passwörter** werden übernommen, wie sie sind. scrypt-Hashes werden geprüft und bei der nächsten Anmeldung zu Argon2id.
+- **Der zweite Faktor**: Das Geheimnis kommt im Klartext und wird mit dem Serverschlüssel versiegelt, den `SecondFactor` nutzt; mit dem zuletzt benutzten Zeitschritt zählt ein Code von vor dem Umzug nicht noch einmal. Wiederherstellungscodes werden wie von `SecondFactor` gehasht und so übernommen.
+- **Passkeys** gelten weiter, solange die Adresse (`rpId`) gleich bleibt.
+- **API-Schlüssel** behalten ihren Hash und ihren sichtbaren Anfang. `ApiKeys` bekommt den früheren Präfix, damit sie angenommen werden: `new ApiKeys({ store, earlierPrefixes: ["dms_"] })`. Neue Schlüssel bekommen `bas_key_`. Ein Präfix, der mit `bas_` beginnt, wird abgewiesen.
+- **Das Notfallblatt** gilt weiter: Der Hash seines Codes darf SHA-256 oder scrypt sein (`scrypt$N$r$p$salt$hash`), und `Encryption` prüft beides, bis der Code benutzt oder ein neues Blatt gedruckt ist. Gib `Encryption` `store.settings` als `settings`, damit es den Eintrag findet; `fingerprint` ist der des Schlüssels auf dem Blatt, das Blatt gilt also nur als aktuell, solange die Schlüsseldatei dieselbe bleibt.
+- **Nicht übernommen:** Sitzungen (alle melden sich nach dem Update einmal neu an; in den Versionshinweisen sagen), offene Einladungs- und Rücksetzlinks (neu schicken), Dienstkonten, die Einstellungen eines Anmeldeanbieters, das eigene Protokoll der App.
+
+### Ablago
+
+Die erste Zuordnung, aus Ablagos Speicher (`motom001/dms`, Pfade unter `server/src/`). Der Wechsel geschieht in einer Version, mit einer Sicherung davor: importieren, dann die Routen des Pakets ausliefern, dann Ablagos eigene entfernen.
+
+| `ImportedAccount`               | Ablago                                                                                                                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`, `email`, `name`, `locale` | `benutzer`: id (UUID), E-Mail (Adressen auf `.invalid` gehen durch), Name, `sprache`                                                                                                                                                                               |
+| `role`, `adminAreas`            | `verwaltung`: mit dem gesamten Bereich → `admin`, `null`; mit einigen Bereichen → `admin` mit dieser Liste; leer → `person`                                                                                                                                        |
+| `locked`                        | `aktiv = false`                                                                                                                                                                                                                                                    |
+| `passwordHash`                  | `scrypt$N$r$p$salt$hash`, wie gespeichert                                                                                                                                                                                                                          |
+| `totp`                          | Einstellung `zweifaktor_<id>`: `geheimnis`, mit Ablagos Schlüssel entschlüsselt (`dms1$…`), ist der base32-Text; `seit` → `confirmedAt`; `letzterSchritt` → `lastStep`                                                                                             |
+| `recoveryCodeHashes`            | `codes` derselben Einstellung, wie gespeichert (derselbe SHA-256 des bereinigten Codes)                                                                                                                                                                            |
+| `passkeys`                      | Einstellung `passkeys_<id>`: `nr` → `id`, `id` → `credentialId`, `oeffentlich` → `publicKey`, `zaehler` → `counter`, `mehrgeraete` → `multiDevice`, der Rest nach Namen                                                                                            |
+| `apiKeys`                       | Tabelle `api_schluessel`: `hash`, `praefix` → `prefix`; `recht` `lesen` → `read`, `schreiben` → `write`, `zaehler` und `betrieb` → `tool` mit Ablagos zwei schmalen Werkzeugen; `passwoerter` → `extras: ["passwords"]` mit diesem Zusatzrecht in `ApiKeys` (#349) |
+| `absence`                       | `setzeAbwesenheit`: an, von, bis, Vertretung                                                                                                                                                                                                                       |
+| `emergencySheet`                | der Notfallcode (`konten/notfall.ts`): sein scrypt-Hash und Datum; `fingerprint` von Ablagos Schlüsseldatei (dieselbe Datei wird gelesen)                                                                                                                          |
+| `secondFactorRequirement`       | `zweifaktor_pflicht` `{ admin, mitglied }` → `{ admin, person }` mit Datum                                                                                                                                                                                         |
+
+Danach `new ApiKeys({ …, earlierPrefixes: ["dms_"] })` und `new Encryption({ …, earlierCheckWords: ["Ablago"] })`.
