@@ -62,12 +62,13 @@ of their own, because the cooldown would hold Dependabot back for 7 days.
 name: CI
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled]
   push:
     branches: [main]
 permissions:
   contents: read
-  pull-requests: read
+  issues: read # job Issues reads the linked issues
+  pull-requests: write # job Issues puts a pull request back to draft
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -78,6 +79,7 @@ jobs:
     with:
       command: npm run check # fast checks, every push that changes code
       slow-command: npm run e2e # optional: only when ready, with the label "preview", or on main
+      checks-on-draft: false # heavy jobs wait for "Ready for review" (issue lifecycle)
 ```
 
 Inputs: `node-version` (default `22`), `command` (default `npm run check`), `slow-command` (default none) and
@@ -223,12 +225,6 @@ jobs:
     name: Title
     uses: motom001/basis-app/.github/workflows/pr-title.yml@<commit> # workflows/v1.2.0
 ```
-
-## Issue status
-
-`.github/workflows/status.yml` in the app moves the status labels of its issues
-([issue lifecycle](issue-lifecycle.md)); the template is in the header of `issue-status.yml`. Its job is not
-part of the gate.
 
 ## Labels
 

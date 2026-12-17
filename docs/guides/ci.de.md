@@ -65,12 +65,13 @@ dann sofort in einem eigenen Pull Request an, weil die Wartezeit Dependabot 7 Ta
 name: CI
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled]
   push:
     branches: [main]
 permissions:
   contents: read
-  pull-requests: read
+  issues: read # job Issues reads the linked issues
+  pull-requests: write # job Issues puts a pull request back to draft
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -81,6 +82,7 @@ jobs:
     with:
       command: npm run check # schnelle Prüfungen, bei jedem Push mit Code-Änderung
       slow-command: npm run e2e # optional: nur wenn „ready“, mit Label „preview“ oder auf main
+      checks-on-draft: false # schwere Jobs warten auf „Ready for review“ (Lebenslauf eines Issues)
 ```
 
 Eingaben: `node-version` (Standard `22`), `command` (Standard `npm run check`), `slow-command` (Standard
@@ -227,12 +229,6 @@ jobs:
     name: Title
     uses: motom001/basis-app/.github/workflows/pr-title.yml@<commit> # workflows/v1.2.0
 ```
-
-## Issue-Status
-
-`.github/workflows/status.yml` in der App schiebt die Status-Labels ihrer Issues
-([Lebenslauf eines Issues](issue-lifecycle.de.md)); die Vorlage steht im Kopf von `issue-status.yml`. Sein Job
-gehört nicht zum Gate.
 
 ## Labels
 
