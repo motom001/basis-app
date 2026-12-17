@@ -640,6 +640,11 @@ export {
   type Requirement as SignInRequirement,
   type SignInProtectionProps,
 } from "./users/SignInProtection.js";
+export {
+  PasswordOffSetting,
+  type PasswordOffAnswer,
+  type PasswordOffSettingProps,
+} from "./users/PasswordOffSetting.js";
 // backup page (#200)
 export {
   BackupPage,

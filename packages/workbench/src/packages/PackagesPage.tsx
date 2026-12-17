@@ -56,6 +56,7 @@ import {
   type UpdateSearch,
 } from "./packages.js";
 import { browserFetch } from "../web/fetch.js";
+import { checkRanges } from "@basis-app/packages/ranges";
 import { NEW_CONNECTION, connectionEntry, connectionPresetQuery } from "./connections.js";
 import { ConnectionMark } from "./ConnectionMark.js";
 
@@ -2212,6 +2213,9 @@ export function PackageSettingsTab({
                   {error}
                 </small>
               )}
+              {f.type === "ranges" && typeof value === "string" && value.trim() && (
+                <RangesPreview text={value} texts={texts} />
+              )}
               {f.type === "address" && typeof data.values[f.key] === "string" && (
                 <CertificateCheck
                   view={view}
@@ -2268,6 +2272,7 @@ export function PackageSettingsTab({
               {t("workbench.packages.connection-test.failed", { error: checked.error ?? "" })}
             </Notice>
           ))}
+        {checked?.tool && <CheckDetails checked={checked} texts={texts} />}
         {saved && <Notice tone="good">{t("workbench.packages.settings.done")}</Notice>}
         {problem && <Notice tone="bad">{problem}</Notice>}
       </form>
@@ -2279,6 +2284,88 @@ export function PackageSettingsTab({
       <SectionTitle id="pk-settings">{t("workbench.packages.tab.settings")}</SectionTitle>
       {body}
     </section>
+  );
+}
+
+/**
+ * What each entry of a `ranges` setting means, as the admin types: the range written plainly, its hosts from–to and
+ * how many, or why it is not taken (with the range likely meant).
+ */
+export function RangesPreview({ text, texts }: { text: string; texts: Texts }) {
+  const t = texts.t;
+  const checks = useMemo(() => checkRanges(text), [text]);
+  if (!checks.length) return null;
+  return (
+    <ul className="ba-pk-ranges" aria-live="polite">
+      {checks.map((r, i) =>
+        r.ok ? (
+          <li key={i} className="ba-pk__quiet">
+            {t("workbench.packages.ranges.ok", {
+              cidr: r.cidr,
+              first: r.first,
+              last: r.last,
+              hosts:
+                Number(r.hosts) <= Number.MAX_SAFE_INTEGER
+                  ? Number(r.hosts).toLocaleString(texts.language)
+                  : r.hosts,
+            })}
+            {r.mask && `, ${t("workbench.packages.ranges.mask", { mask: r.mask })}`}
+          </li>
+        ) : (
+          <li key={i} className="ba-pk-bad">
+            {r.problem === "wide"
+              ? t("workbench.packages.ranges.wide", {
+                  entry: r.entry,
+                  block: r.block,
+                  meant: r.meant,
+                })
+              : t(`workbench.packages.ranges.${r.problem}`, { entry: r.entry })}
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
+
+/** What "Test connection" did: the tool and its input, what it answered, what it logged and whom it called. */
+function CheckDetails({ checked, texts }: { checked: ConnectionCheck; texts: Texts }) {
+  const t = texts.t;
+  const input =
+    checked.input && Object.keys(checked.input).length
+      ? JSON.stringify(checked.input)
+      : t("workbench.packages.connection-test.no-input");
+  return (
+    <details className="ba-pk-check" open={!!checked.answer || !!checked.log?.length}>
+      <summary>
+        {t("workbench.packages.connection-test.what", { tool: checked.tool ?? "" })},{" "}
+        {t("workbench.packages.connection-test.input", { input })}
+      </summary>
+      {checked.answer && (
+        <>
+          <h4>{t("workbench.packages.connection-test.answer")}</h4>
+          <pre>{checked.answer}</pre>
+        </>
+      )}
+      {!!checked.log?.length && (
+        <>
+          <h4>{t("workbench.packages.connection-test.log")}</h4>
+          <pre>{checked.log.join("\n")}</pre>
+        </>
+      )}
+      {!!checked.net?.length && (
+        <>
+          <h4>{t("workbench.packages.connection-test.net")}</h4>
+          <ul>
+            {checked.net.map((n, i) => (
+              <li key={i}>
+                {n.method} {n.host}: {n.status ?? "–"}
+                {n.count > 1 ? ` (${n.count}×)` : ""}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </details>
   );
 }
 

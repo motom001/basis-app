@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
 import { DEMO_CERTIFICATE, DEMO_PLAN, demoPackagesFetcher } from "./demo.js";
 import { PACKAGE_PAGES } from "./packages.js";
-import { PackageList, PackagePage, usePackages } from "./PackagesPage.js";
+import { PackageList, PackagePage, RangesPreview, usePackages } from "./PackagesPage.js";
 
 afterEach(cleanup);
 
@@ -549,6 +549,30 @@ describe("package pages", () => {
     expect(
       await screen.findByText(
         "No certificate confirmed here: certificates of known authorities and those in your list of trusted certificates count.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("shows what Test connection did: the tool, its input, the answer, the log and the network calls", async () => {
+    render(<Area texts={createTexts("de")} id="weather" fetcher={demoPackagesFetcher()} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Verbindung" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Verbindung testen" }));
+    expect(await screen.findByText("Getestet mit forecast, Eingabe: ohne Eingabe")).toBeTruthy();
+    expect(screen.getByText(/Musterstadt, 3 days/u)).toBeTruthy();
+    expect(screen.getByText("asked the station for 3 days")).toBeTruthy();
+    expect(screen.getByText("GET weather.demo.invalid: 200")).toBeTruthy();
+  });
+
+  it("says under a ranges field what each entry means, and what was meant by one too wide", () => {
+    render(<RangesPreview texts={createTexts("de")} text="192.168.10.0/24, 192.168.0.0/8" />);
+    expect(
+      screen.getByText(
+        "192.168.10.0/24: Hosts 192.168.10.1 bis 192.168.10.254 (254), Maske 255.255.255.0",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "192.168.0.0/8: weiter als 192.168.0.0/16, reicht bis zu öffentlichen Adressen. Meintest du 192.168.0.0/16?",
       ),
     ).toBeTruthy();
   });

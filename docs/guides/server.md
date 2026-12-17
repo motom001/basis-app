@@ -184,6 +184,31 @@ In every variant a password manager still finds a user name (with `none` a hidde
 ![Sign in with user name](../screenshots/server/signin-username.png)
 ![Sign in with the password only](../screenshots/server/signin-none.png)
 
+## 4b. Switch the password off, and the password hint
+
+For an app with one person at home (Ablago's protection level `ohne`): the person may switch the password off on purpose, and every person may keep a password hint.
+
+```ts
+import { AdminMode, PasswordOff } from "@basis-app/server";
+
+const passwordOff = new PasswordOff({ store, log, clock, adminAreas });
+flow.passwordOff = passwordOff; // the sign-in page, the confirm page and the hint
+accounts.beforeNewActive((actor) => passwordOff.refuseWhileOff(actor)); // no second account while it is off
+password.onNewPassword((id, p) => passwordOff.afterNewPassword(id, p)); // a hint that gives it away goes
+const adminMode = new AdminMode({ short: store.short, accounts: store.accounts, log, passwordOff });
+// and `passwordOff` in `accountRoutes({ … })`: /api/account/password-off and /api/account/password-hint
+```
+
+- **Off only with one person.** An admin with full administration switches it off after a fresh sign-in, after reading the warning, and only while their account is the only active one (`Refused("conflict", "one-account")`). While it is off, creating or unlocking a second account is refused (`password-off`); should one come into being anyway (the emergency access, a sign-in provider), the password counts as on again at once.
+- **While it is off** the sign-in page shows one button ("Continue as <name>") and signs in that account. Sign-in protection with its waiting times, a second factor or passkey that is set up, the confirmation before big steps (section 7) and "web interface from the local network only" (#301) still hold; API keys and AI connections are not touched. "Confirm it is you" (`/signin/fresh`) is one click, and the admin mode starts without a fresh sign-in (`how: "password-off"`), as in Ablago.
+- **Switching it on again** needs a new password (and takes a hint); every other session of the account ends.
+- **The hint** is one short sentence (at most `PASSWORD_HINT_MAX`, 120 characters), set with the current password and refused when it contains the password. The sign-in page shows it after a wrong password in the variant `none` only, where the account is known without anyone typing it.
+- The log has `signin.password-off`, `signin.password-on` (with `reason: "accounts"` when it went on by itself), `signin.password` and `signin.fresh` with `how: "password-off"`, and `password.hint`.
+- The Workbench shows the switch with `PasswordOffSetting` (a red notice while it is off) and the hint under "My account" → "Password".
+
+![Sign-in while the password is off](../screenshots/server/signin-off.png)
+![The password hint after a wrong password](../screenshots/server/signin-hint.png)
+
 ## 5. Serve MCP tools
 
 Describe each tool once; `mcpRoutes` does the rest: sign-in through the OAuth server, a tool list that shows only what the person and the connection may use, the input checked against its JSON Schema, write tools through the confirmation (section 7), and every call in the log.
@@ -462,14 +487,15 @@ In the Workbench, `<WebAccessSetting texts={texts} />` (`@basis-app/workbench/we
 
 ## 11. Container start
 
-Run the app as the user that may write its data folder, never as root (#238). The image starts as root (no `USER`), and the start file calls `startAsDataOwner` before it imports the app:
+Run the app as the user that may write its data folder, never as root (#238). The image starts as root (no `USER`), and the start file calls `startContainer` before it imports the app:
 
 ```ts
-import { startAsDataOwner } from "@basis-app/server";
+import { startContainer } from "@basis-app/server";
 
-startAsDataOwner({
+await startContainer({
   app: "CustosHome",
   dir: process.env.CUSTOSHOME_DATA_DIR ?? "/data",
+  port: Number(process.env.CUSTOSHOME_PORT ?? 8080),
   sockets: [process.env.CUSTOSHOME_DOCKER_SOCKET ?? "/var/run/docker.sock"],
 });
 await import("./main.ts");
@@ -478,7 +504,11 @@ await import("./main.ts");
 - A data folder of a normal user (a NAS user, for example) is used as that user; nothing is changed.
 - A folder of root, by user or by group, or a missing one is created, and what belongs to root goes to the image's user (`node`, 1000:1000).
 - Each mounted socket in `sockets` adds its group, read from the socket; group root never.
-- Then root is dropped for good, and a write test runs. If it fails, the error names the folder, both ids and the fix (`sudo chown -R 1000:1000 …`); show it on the start page and end after a while, so the container restarts.
+- Then root is dropped for good, and a write test runs.
+
+The container never just stops (#388). When the folder cannot be written, `startContainer` opens the app's port with the start page: it names the folder, both ids and the fix (`sudo chown -R 1000:1000 …`), links the [help page](../manual/start-problems.md) and checks again every 10 seconds. Once the folder can be written, it frees the port and returns, and the app starts without a restart. When root cannot be dropped (no `SETUID`/`SETGID`), the page names the lines the compose file needs and the app is never imported, so nothing of it runs as root. `startAsDataOwner` alone does the same without the page and throws the problem.
+
+The same explanation works during the app's own start: `startup.fail(error)` recognises a `StartProblem` and the usual Node.js errors (`EACCES`/`EPERM`/`EROFS` with a path, `ENOSPC`, `ECONNREFUSED` …, see `startProblemOf`) and shows the problem's text in the browser's language with a link to its section of the help page (`helpUrl` sets an app's own page, `null` none). `/api/status` and the 503 answers carry `problem` with its code. `startup.retry()` goes back to "starting" for an app that tries again. Other errors still show only the step; their message goes only to the log.
 
 In the compose file: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Started without root (`docker run --user`, outside a container) only the write test runs.
 

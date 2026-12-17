@@ -37,6 +37,8 @@ name: Node CI
 #   Lint     runs oxlint with the repository's .oxlintrc.json, or else the family's (@basis-app/tooling, oxlint.json):
 #            ESLint and typescript-eslint "recommended" plus React hooks. Findings appear at the lines of the pull request.
 #            A .oxlintrc.json that extends node_modules/@basis-app/tooling gets that package in the version of its lockfile.
+#   Files    checks workflow files with actionlint (and shellcheck for their scripts) when .github/workflows
+#            changed, and every Dockerfile with hadolint when the repository has one. Fast, so drafts get it too.
 #   Licenses checks the licence of every package in package-lock.json (runtime and build) against the
 #            licences that fit Apache-2.0 (scripts/licenses.mjs, docs/guides/licenses.md) and writes the licence
 #            overview into the job summary. Exceptions in "license-exceptions", each with licence and reason.
@@ -74,6 +76,14 @@ on:
         description: oxlint version for npx.
         type: string
         default: "1.97.0"
+      actionlint:
+        description: Check workflow files with actionlint and shellcheck when .github/workflows changed.
+        type: boolean
+        default: true
+      hadolint:
+        description: Check every Dockerfile with hadolint (rules in .hadolint.yaml of the repository, if any).
+        type: boolean
+        default: true
       license-check:
         description: Check the licences of all dependencies (docs/guides/licenses.md).
         type: boolean
@@ -147,6 +157,7 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      workflows: ${{ steps.diff.outputs.workflows }}
     steps:
       - id: diff
         env:
@@ -175,8 +186,14 @@ jobs:
           if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -Evq "$IGNORE"; then
             code=false
           fi
-          echo "Code changed: $code"
+          # Without a list of files (first push, very large push), the workflows count as changed too.
+          workflows=true
+          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -q '^\.github/workflows/'; then
+            workflows=false
+          fi
+          echo "Code changed: $code, workflows changed: $workflows"
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "workflows=$workflows" >> "$GITHUB_OUTPUT"
 
   check:
     name: Check
@@ -328,6 +345,42 @@ jobs:
           [ -f "$config" ] || config=.basis-app/packages/tooling/oxlint.json
           npx --yes "oxlint@$VERSION" --config "$config" --ignore-pattern ".basis-app/**" --format github --deny-warnings .
 
+  files:
+    name: Workflows and Dockerfiles
+    needs: [issues, changes]
+    if: (inputs.actionlint || inputs.hadolint) && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # rhysd/actionlint 1.7.12, with shellcheck and pyflakes for the scripts of run steps.
+      - name: actionlint
+        if: inputs.actionlint && needs.changes.outputs.workflows == 'true'
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
+            -color=false \
+            -format '{{range $err := .}}::error file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}},title=actionlint {{$err.Kind}}::{{$err.Message}}\n{{end}}'
+          echo "actionlint: no findings."
+      # hadolint 2.16.1. Findings of every level fail; an exception goes into .hadolint.yaml or, for one line,
+      # into a comment "# hadolint ignore=DL3018" above it, with a reason.
+      - name: hadolint
+        if: inputs.hadolint
+        run: |
+          mapfile -t files < <(git ls-files '*Dockerfile' '*Dockerfile.*' '*.Dockerfile')
+          if [ "${#files[@]}" -eq 0 ]; then echo "No Dockerfile."; exit 0; fi
+          set +e
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            hadolint/hadolint@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d \
+            /bin/hadolint --no-color --format json "${files[@]}" > "$RUNNER_TEMP/hadolint.json"
+          status=$?
+          set -e
+          jq -r '.[] | "::error file=\(.file),line=\(.line),title=hadolint \(.code)::\(.message)"' "$RUNNER_TEMP/hadolint.json"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          echo "hadolint: no findings in ${files[*]}."
+
   licenses:
     name: Licenses
     needs: [issues, changes]
@@ -362,7 +415,7 @@ jobs:
 
   gate:
     name: Gate
-    needs: [issues, changes, check, slow, audit, lint, licenses]
+    needs: [issues, changes, check, slow, audit, lint, files, licenses]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2

@@ -109,6 +109,12 @@ export const TEXTS_EN: Record<string, string> = {
   "setting.date": "A date is expected here.",
   "setting.choice": "Please choose from the list.",
   "setting.address": "An address with http:// or https:// is expected here.",
+  "setting.ranges.syntax":
+    "{entry} is no range. Write it like 192.168.1.0/24, several separated by commas.",
+  "setting.ranges.public":
+    "{entry} is no private range. Only ranges of the home network are allowed (10.x, 172.16–31.x, 192.168.x, fd00::/8).",
+  "setting.ranges.wide":
+    "{entry} is wider than the private block {block} and would reach public addresses. Did you mean {meant}?",
   "settings.notInstalled": "The package {id} is not installed.",
   "settings.invalid": "Some settings do not fit; see the fields.",
   "settings.noSecrets": "The app cannot store secrets yet.",
@@ -346,6 +352,12 @@ export const TEXTS_DE: Record<string, string> = {
   "setting.date": "Hier wird ein Datum erwartet.",
   "setting.choice": "Bitte aus der Liste wählen.",
   "setting.address": "Hier wird eine Adresse mit http:// oder https:// erwartet.",
+  "setting.ranges.syntax":
+    "{entry} ist kein Bereich. Schreibe ihn wie 192.168.1.0/24, mehrere durch Kommas getrennt.",
+  "setting.ranges.public":
+    "{entry} ist kein privater Bereich. Erlaubt sind nur Bereiche des Heimnetzes (10.x, 172.16–31.x, 192.168.x, fd00::/8).",
+  "setting.ranges.wide":
+    "{entry} ist weiter als der private Block {block} und reicht bis zu öffentlichen Adressen. Meintest du {meant}?",
   "settings.notInstalled": "Das Paket {id} ist nicht installiert.",
   "settings.invalid": "Einige Einstellungen passen nicht; siehe die Felder.",
   "settings.noSecrets": "Die App kann noch keine Geheimnisse speichern.",

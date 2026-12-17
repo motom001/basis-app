@@ -29,6 +29,7 @@ import {
   UserList,
   UsersLead,
   SignInProtection,
+  PasswordOffSetting,
   WebAccessSetting,
   isSystemEntry,
   usersApi,
@@ -462,6 +463,7 @@ export function App({
               <UsersLead texts={texts} narrow={narrow}>
                 <SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />
                 <WebAccessSetting texts={texts} />
+                <PasswordOffSetting texts={texts} />
               </UsersLead>
             ),
         };

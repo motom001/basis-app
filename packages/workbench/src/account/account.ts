@@ -26,6 +26,10 @@ export interface AccountAnswer {
   /** An admin made a password link for this account (#41). */
   readonly notices: readonly { readonly at: number; readonly by: string; readonly seen: boolean }[];
   readonly fresh: boolean;
+  /** One's own password hint (#348); missing when the app keeps no hints. */
+  readonly passwordHint?: string;
+  /** The password is switched off for the installation (#348). */
+  readonly passwordOff?: boolean;
   /** An admin is signed in as this person right now (#347): who, since and until when. */
   readonly signedInAs?: {
     readonly by: string;

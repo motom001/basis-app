@@ -172,6 +172,30 @@ export const usersEn = {
   "workbench.protection.load-failed": "The sign-in protection could not be loaded.",
   "workbench.protection.fresh": "Please confirm it is you first.",
   "workbench.protection.fresh-link": "Sign in again",
+  "workbench.password-off.title": "Password",
+  "workbench.password-off.lead":
+    'For an app with one person at home: the password can be switched off, so the sign-in page lets you in with one click. Sign-in protection, the questions before big steps and "Only in the local network" still hold.',
+  "workbench.password-off.notice":
+    "The password is switched off. Anyone who reaches this app is signed in as you, with all your rights.",
+  "workbench.password-off.only-one":
+    "The password can only be switched off while you are the only active account. There are {count} now.",
+  "workbench.password-off.warning":
+    "Without a password, anyone who reaches this app (in your home network, or from outside if it is reachable there) is signed in as you and can see and change everything you can. A second account cannot be added until the password is on again.",
+  "workbench.password-off.understood": "I understand: anyone who reaches this app is signed in",
+  "workbench.password-off.off": "Switch the password off",
+  "workbench.password-off.off-done": "The password is switched off.",
+  "workbench.password-off.new": "New password",
+  "workbench.password-off.again": "New password again",
+  "workbench.password-off.hint": "Password hint (optional)",
+  "workbench.password-off.on-lead":
+    "Switching the password on asks for a new one. Every other sign-in of your account ends; this device stays signed in.",
+  "workbench.password-off.on": "Switch the password on",
+  "workbench.password-off.on-done": "The password is on again.",
+  "workbench.password-off.differs": "The two passwords are not the same.",
+  "workbench.password-off.failed": "That did not work. Please try again.",
+  "workbench.password-off.load-failed": "The password setting could not be loaded.",
+  "workbench.password-off.fresh": "Please confirm it is you first.",
+  "workbench.password-off.fresh-link": "Sign in again",
 } as const;
 
 export const usersDe: Record<keyof typeof usersEn, string> = {
@@ -349,4 +373,29 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.protection.load-failed": "Der Anmeldeschutz ließ sich nicht laden.",
   "workbench.protection.fresh": "Bitte bestätige zuerst, dass du es bist.",
   "workbench.protection.fresh-link": "Neu anmelden",
+  "workbench.password-off.title": "Passwort",
+  "workbench.password-off.lead":
+    "Für eine App mit einer Person zu Hause: Das Passwort lässt sich abschalten, dann lässt dich die Anmeldeseite mit einem Klick hinein. Die Anmeldesperre, die Rückfragen vor großen Schritten und „Nur im lokalen Netz“ gelten weiter.",
+  "workbench.password-off.notice":
+    "Das Passwort ist abgeschaltet. Wer diese App erreicht, ist als du angemeldet, mit allen deinen Rechten.",
+  "workbench.password-off.only-one":
+    "Das Passwort lässt sich nur abschalten, solange du das einzige aktive Konto bist. Gerade sind es {count}.",
+  "workbench.password-off.warning":
+    "Ohne Passwort ist jeder, der diese App erreicht (in deinem Heimnetz, oder von außen, wenn sie dort erreichbar ist), als du angemeldet und kann alles sehen und ändern, was du kannst. Ein zweites Konto lässt sich erst anlegen, wenn das Passwort wieder eingeschaltet ist.",
+  "workbench.password-off.understood":
+    "Ich habe verstanden: Wer diese App erreicht, ist angemeldet",
+  "workbench.password-off.off": "Passwort abschalten",
+  "workbench.password-off.off-done": "Das Passwort ist abgeschaltet.",
+  "workbench.password-off.new": "Neues Passwort",
+  "workbench.password-off.again": "Neues Passwort wiederholen",
+  "workbench.password-off.hint": "Passworthinweis (freiwillig)",
+  "workbench.password-off.on-lead":
+    "Zum Einschalten braucht es ein neues Passwort. Alle anderen Anmeldungen deines Kontos enden; dieses Gerät bleibt angemeldet.",
+  "workbench.password-off.on": "Passwort einschalten",
+  "workbench.password-off.on-done": "Das Passwort ist wieder eingeschaltet.",
+  "workbench.password-off.differs": "Die beiden Passwörter sind nicht gleich.",
+  "workbench.password-off.failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+  "workbench.password-off.load-failed": "Die Einstellung zum Passwort ließ sich nicht laden.",
+  "workbench.password-off.fresh": "Bitte bestätige zuerst, dass du es bist.",
+  "workbench.password-off.fresh-link": "Neu anmelden",
 };

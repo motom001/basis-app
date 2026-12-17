@@ -26,8 +26,9 @@ Das Handbuch für die Menschen einer App (Personas Sam und Lea): was eine Funkti
 
 ## Die App betreiben
 
-| Seite                                       | Kurz gesagt                                                                                                                                                                                                |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [E-Mail und Adresse](mail.de.md)            | Die öffentliche Adresse der Installation (für Links und als OAuth-Aussteller) und das Versenden von E-Mails: der einfache Weg, Hinweise je Anbieter, was tun, wenn der Versand scheitert.                  |
-| [Wartungsmodus](maintenance.de.md)          | Vor einem Update oder einer Wiederherstellung: Wartung mit Text und Beginn ankündigen (Stufe 1), dann werden alle anderen abgemeldet (Stufe 2). Sofort sperren, das Signal an andere Systeme, Ausschalten. |
-| [Rundgänge und Tipps](tours-and-tips.de.md) | Rundgänge zeigen Schritt für Schritt, wo was ist; Tipps sagen in einem Satz, was du noch tun kannst, einer davon ist der Tipp des Tages. **Entdecken** listet alle; Admins pflegen sie in der Werkbank.    |
+| Seite                                                   | Kurz gesagt                                                                                                                                                                                                |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [E-Mail und Adresse](mail.de.md)                        | Die öffentliche Adresse der Installation (für Links und als OAuth-Aussteller) und das Versenden von E-Mails: der einfache Weg, Hinweise je Anbieter, was tun, wenn der Versand scheitert.                  |
+| [Wartungsmodus](maintenance.de.md)                      | Vor einem Update oder einer Wiederherstellung: Wartung mit Text und Beginn ankündigen (Stufe 1), dann werden alle anderen abgemeldet (Stufe 2). Sofort sperren, das Signal an andere Systeme, Ausschalten. |
+| [Wenn die App nicht starten kann](start-problems.de.md) | Die Seite unter der Adresse der App sagt, was den Start verhindert: Datenordner nicht beschreibbar, kein Recht, root abzugeben, Speicher voll, Datenbank nicht erreichbar; mit den Schritten, die helfen.  |
+| [Rundgänge und Tipps](tours-and-tips.de.md)             | Rundgänge zeigen Schritt für Schritt, wo was ist; Tipps sagen in einem Satz, was du noch tun kannst, einer davon ist der Tipp des Tages. **Entdecken** listet alle; Admins pflegen sie in der Werkbank.    |
