@@ -703,13 +703,17 @@ export class PackageRunner {
   /**
    * Counts the refusals of one call (its device answered 401 or 403, #325): each is a warning in the system log;
    * `refusals.limit` within `refusals.minutes` switch the connection off, stored, and its tools go away.
+   * A host that also answered otherwise in the same call did not refuse: the 401 was a challenge the package
+   * answered, as HTTP digest (the FRITZ!Box) does on every call.
    */
   private async refusals(
     l: Loaded,
     instance: string | undefined,
     log: readonly NetLogEntry[],
   ): Promise<void> {
-    const refused = log.filter((e) => e.status === 401 || e.status === 403);
+    const no = (e: NetLogEntry) => e.status === 401 || e.status === 403;
+    const answered = new Set(log.filter((e) => e.status !== null && !no(e)).map((e) => e.host));
+    const refused = log.filter((e) => no(e) && !answered.has(e.host));
     if (!refused.length) return;
     const now = this.now();
     const limit = Math.max(1, this.o.refusals?.limit ?? REFUSAL_LIMIT);
