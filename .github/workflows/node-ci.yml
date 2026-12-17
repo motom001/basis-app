@@ -293,8 +293,14 @@ jobs:
           VERSION: ${{ inputs.oxlint-version }}
         run: |
           config=.oxlintrc.json
-          [ -f "$config" ] || config=.basis-app/packages/tooling/oxlint.json
-          npx --yes "oxlint@$VERSION" --config "$config" --ignore-pattern ".basis-app/**" --format github --deny-warnings .
+          # The family's file goes outside the workspace and the checkout of basis-app is removed, so oxlint
+          # never meets a nested config of basis-app (its root .oxlintrc.json extends a path that is not there).
+          if [ ! -f "$config" ]; then
+            config="$RUNNER_TEMP/oxlint.json"
+            cp .basis-app/packages/tooling/oxlint.json "$config"
+            rm -rf .basis-app
+          fi
+          npx --yes "oxlint@$VERSION" --config "$config" --format github --deny-warnings .
 
   files:
     name: Workflows and Dockerfiles
