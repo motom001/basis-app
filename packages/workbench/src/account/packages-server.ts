@@ -59,7 +59,8 @@ const browserLanguage = (request: Request) =>
 export function accountPackagesRoutes(options: AccountPackagesOptions): {
   handle(request: Request): Promise<Response | null>;
 } {
-  const path = (options.path ?? "/api/account/packages").replace(/\/+$/u, "");
+  let path = options.path ?? "/api/account/packages";
+  while (path.endsWith("/")) path = path.slice(0, -1);
   const { manager } = options;
   const logger = options.logger ?? SILENT;
   const mayUse = async (id: string, user: Actor) =>
