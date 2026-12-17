@@ -4,8 +4,10 @@
  *
  * - `GET    {prefix}`          own keys; `?all=1` (admins) everyone's, `?account=<id>` (admins) one person's,
  *                              then with `owners: { <account id>: { name } }` (#319)
- * - `GET    {prefix}/options`  `{ max, levels: [{ level, title, help }], tools: [{ name, title, writes }] }`
- * - `POST   {prefix}`          `{ name, level, tool?, expiresAt? }` → 201 `{ key, token }`; the token only now
+ * - `GET    {prefix}/options`  `{ max, levels: [{ level, title, help }], tools: [{ name, title, writes }],
+ *                              extras: [{ id, title, help, levels }] }` (extras: #349)
+ * - `POST   {prefix}`          `{ name, level, tool?, extras?, expiresAt? }` → 201 `{ key, token }`; the token only
+ *                              now; extra rights need a fresh sign-in
  * - `PATCH  {prefix}/:id`      `{ name?, expiresAt? }` rename or extend (own keys)
  * - `DELETE {prefix}/:id`      revoke (own keys; admins anyone's) → 204
  *
@@ -87,6 +89,12 @@ export function apiKeyRoutes(options: ApiKeyRoutesOptions) {
           name: t.name,
           title: de ? t.title.de : t.title.en,
           writes: t.writes === true,
+        })),
+        extras: keys.extras.map((e) => ({
+          id: e.id,
+          title: de ? e.title.de : e.title.en,
+          help: e.help ? (de ? e.help.de : e.help.en) : "",
+          levels: e.levels,
         })),
       });
     }

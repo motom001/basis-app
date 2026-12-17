@@ -66,6 +66,29 @@ describe("package settings (#176)", () => {
     ]);
   });
 
+  it("checks a ranges setting: private ranges only, none wider than its block", () => {
+    const { fields } = read([
+      { key: "ranges", type: "ranges", maxLength: 500, example: "192.168.1.0/24" },
+    ]);
+    expect(fields[0]).toMatchObject({ type: "ranges", maxLength: 500, example: "192.168.1.0/24" });
+    expect(checkSettings(fields, { ranges: "192.168.10.0/24, 192.168.21.0/24" }).problems).toEqual(
+      {},
+    );
+    expect(checkSettings(fields, { ranges: "192.168.10.0/24, 192.168.0.0/8" }).problems).toEqual({
+      ranges: {
+        key: "setting.ranges.wide",
+        values: { entry: "192.168.0.0/8", block: "192.168.0.0/16", meant: "192.168.0.0/16" },
+      },
+    });
+    expect(checkSettings(fields, { ranges: "8.8.8.0/24" }).problems.ranges?.key).toBe(
+      "setting.ranges.public",
+    );
+    expect(checkSettings(fields, { ranges: "nas" }).problems.ranges?.key).toBe(
+      "setting.ranges.syntax",
+    );
+    expect(checkSettings(fields, { ranges: "" }).problems).toEqual({});
+  });
+
   it("checks values per field and keeps a stored secret when the field stays empty", () => {
     const { fields } = read([
       { key: "city", type: "text", required: true },

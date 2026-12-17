@@ -198,6 +198,8 @@ export interface CallInput {
   instance?: string;
   /** Takes the steps of the call for the log of requests (#322): its network calls per host, then the run. */
   trace?: (step: CallStep) => void;
+  /** Also gets the log lines of the call (a connection test shows them); they still go into the history. */
+  log?: string[];
 }
 
 /**
@@ -242,6 +244,30 @@ export interface ConnectionCheck {
   ms: number;
   tool: string | null;
   error?: string;
+  /** What the test sent: the tool's input (empty, or the instance). */
+  input?: Record<string, unknown>;
+  /** What the tool answered, its text for the assistant, cut at `CHECK_ANSWER_MAX` characters. */
+  answer?: string;
+  /** What the package logged during the call, at most `CHECK_LOG_MAX` lines. */
+  log?: string[];
+  /** Its network calls, per host. */
+  net?: Array<{ method: string; host: string; status: number | null; count: number }>;
+}
+
+/** The answer of a connection test shown in the form, in characters, and its log lines. */
+export const CHECK_ANSWER_MAX = 4000;
+export const CHECK_LOG_MAX = 50;
+
+/** The text of a tool's answer: `text` of `{"text","data"}`, else the answer as it came. */
+export function answerText(result: string): string {
+  try {
+    const j = JSON.parse(result) as unknown;
+    if (j && typeof j === "object" && typeof (j as { text?: unknown }).text === "string")
+      return (j as { text: string }).text;
+  } catch {
+    // Not JSON: plain text.
+  }
+  return result;
 }
 
 export class PackageRunner {
@@ -537,6 +563,7 @@ export class PackageRunner {
     input: Record<string, unknown>,
     preview: boolean,
     trace?: (step: CallStep) => void,
+    log?: string[],
   ): Promise<string> {
     const l = this.packages.get(id);
     if (!l?.module || !l.check?.exports.action || !l.pkg.code.tools?.some((t) => t.name === tool))
@@ -559,6 +586,7 @@ export class PackageRunner {
       ...(preview ? { readOnly: true } : {}),
       ...(instance ? { instance } : {}),
       ...(trace ? { trace } : {}),
+      ...(log ? { log } : {}),
     });
     if (!r.ok) throw new ToolFailed(`${id}.${tool}`, r.error ?? `rc ${r.rc}`);
     return r.result;
@@ -567,19 +595,40 @@ export class PackageRunner {
   /**
    * Tests the connection of a package, or of one of its instances (ADR 0004), with the settings as saved: calls
    * its first read tool that needs no input. Read tools change nothing; the call goes into the history like any
-   * other, so it is logged. `tool` is null when the package has no such tool.
+   * other, so it is logged. `tool` is null when the package has no such tool. The answer says what was tested and
+   * what came back: the input, the tool's text, the lines the package logged and its network calls, so that an
+   * admin sees what happened, not only that the package answered.
    */
   async checkConnection(id: string, instance?: string): Promise<ConnectionCheck> {
     const l = this.packages.get(id);
     const tool = l?.pkg.code.tools?.find((t) => t.kind === "read" && !t.input?.required?.length);
     if (!l?.module || !tool) return { ok: false, ms: 0, tool: null, error: "no tool to test with" };
     const started = Date.now();
+    const input = instance ? { instance } : {};
+    const log: string[] = [];
+    const net: NonNullable<ConnectionCheck["net"]> = [];
+    const trace = (step: CallStep) => {
+      if (step.kind === "net")
+        net.push({ method: step.method, host: step.host, status: step.status, count: step.count });
+    };
+    const seen = () => ({
+      input,
+      ...(log.length ? { log } : {}),
+      ...(net.length ? { net } : {}),
+    });
     try {
-      await this.callTool(id, tool.name, instance ? { instance } : {}, false);
-      return { ok: true, ms: Date.now() - started, tool: tool.name };
+      const result = await this.callTool(id, tool.name, input, false, trace, log);
+      const text = answerText(result);
+      return {
+        ok: true,
+        ms: Date.now() - started,
+        tool: tool.name,
+        ...seen(),
+        answer: text.length > CHECK_ANSWER_MAX ? `${text.slice(0, CHECK_ANSWER_MAX)} …` : text,
+      };
     } catch (e) {
       const error = e instanceof ToolFailed ? e.reason : String(e);
-      return { ok: false, ms: Date.now() - started, tool: tool.name, error };
+      return { ok: false, ms: Date.now() - started, tool: tool.name, error, ...seen() };
     }
   }
 
@@ -804,6 +853,7 @@ export class PackageRunner {
         log: (level, text) => {
           if (input.test) input.test.lines.push(text);
           else this.note(l, { kind: "log", level, text });
+          if (input.log && input.log.length < CHECK_LOG_MAX) input.log.push(text);
         },
       });
       if (input.test) {

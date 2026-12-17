@@ -24,6 +24,10 @@ const en = {
   "step.database": "Connect to the database",
   "step.migrations": "Update the database",
   "step.services": "Start services",
+  "step.data": "Data folder",
+  todo: "What you can do",
+  help: "Help with this problem",
+  checksAgain: "This page checks again every {count} seconds.",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -49,6 +53,10 @@ const de: Record<TextKey, string> = {
   "step.database": "Mit der Datenbank verbinden",
   "step.migrations": "Datenbank aktualisieren",
   "step.services": "Dienste starten",
+  "step.data": "Datenordner",
+  todo: "Was du tun kannst",
+  help: "Hilfe zu diesem Problem",
+  checksAgain: "Diese Seite prüft alle {count} Sekunden erneut.",
 };
 
 /** Both dictionaries; they have the same keys (checked by a test). */

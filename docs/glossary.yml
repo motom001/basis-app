@@ -443,7 +443,21 @@ terms:
     plain: technical
     meets: [sam, mo]
     code: [ApiKey, ApiKeyList, "key:<id>"]
-    related: [level, read-rule, caller]
+    related: [level, read-rule, caller, extra-right]
+  - id: extra-right
+    area: rights
+    en:
+      term: Extra right
+      meaning: A right of its own that an app names for API keys, such as "Read passwords", and that a key gets only when it is given on purpose while making it. Needs a fresh sign-in; AI assistants never have it.
+      avoid: [Permission flag, Scope (for this)]
+    de:
+      term: Zusätzliches Recht
+      meaning: Ein eigenes Recht, das eine App für API-Schlüssel nennt, etwa „Passwörter lesen“, und das ein Schlüssel nur bekommt, wenn es ihm beim Anlegen bewusst gegeben wird. Braucht eine frische Anmeldung; KI-Assistenten haben es nie.
+      avoid: [Sonderrecht, Scope (dafür)]
+    plain: explain
+    meets: [sam, dana]
+    code: [ApiKeyExtra, extras, "has()"]
+    related: [api-key, level]
   - id: call-log
     area: rights
     en:
@@ -907,6 +921,42 @@ terms:
     meets: [sam, lea]
     related: [two-factor, account]
 
+  - id: password-off
+    area: accounts
+    en:
+      {
+        term: Switch the password off,
+        meaning: "For an app with one person at home: the sign-in page lets anyone in with one click, as that person. Only while exactly one account is active; switching it on again asks for a new password.",
+        avoid: [Password-free mode, No authentication],
+      }
+    de:
+      {
+        term: Passwort abschalten,
+        meaning: "Für eine App mit einer Person zu Hause: Die Anmeldeseite lässt jeden mit einem Klick hinein, als diese Person. Nur, solange genau ein Konto aktiv ist; zum Wiedereinschalten braucht es ein neues Passwort.",
+        avoid: [Ohne Anmeldung, Schutzart ohne],
+      }
+    plain: everyday
+    meets: [sam, lea]
+    code: [PasswordOff]
+    related: [password-hint, account]
+
+  - id: password-hint
+    area: accounts
+    en:
+      {
+        term: Password hint,
+        meaning: "One short sentence that reminds a person of their password, never the password itself. The sign-in page shows it after a wrong password when it asks for the password only.",
+      }
+    de:
+      {
+        term: Passworthinweis,
+        meaning: "Ein kurzer Satz, der eine Person an ihr Passwort erinnert, nie das Passwort selbst. Die Anmeldeseite zeigt ihn nach einem falschen Passwort, wenn sie nur nach dem Passwort fragt.",
+        avoid: [Kennworthinweis, Merkhilfe],
+      }
+    plain: everyday
+    meets: [sam, lea]
+    related: [password-off, account]
+
   - id: pairing
     area: accounts
     en:
@@ -1001,6 +1051,25 @@ terms:
       }
     plain: explain
     meets: [sam, mo]
+
+  - id: data-folder
+    area: operations
+    en:
+      {
+        term: Data folder,
+        meaning: "The folder the app keeps its database and files in, mounted into the container. The app must be allowed to write it; otherwise the start page says how to fix that.",
+        others: [Volume, Data directory],
+      }
+    de:
+      {
+        term: Datenordner,
+        meaning: "Der Ordner, in dem die App ihre Datenbank und Dateien ablegt, in den Container eingebunden. Die App muss ihn beschreiben dürfen; sonst sagt die Startseite, wie das zu beheben ist.",
+        others: [Volume, Datenverzeichnis],
+      }
+    plain: explain
+    meets: [sam, mo]
+    code: [startContainer, startAsDataOwner, data-not-writable]
+    related: [setup-code]
 
   - id: key
     area: operations

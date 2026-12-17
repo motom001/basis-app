@@ -7,6 +7,7 @@ import { HashBusy } from "./password-hash.js";
 import type { SecondFactor } from "./second-factor.js";
 import type { RequestContext, Sessions } from "./sessions.js";
 import { shortenAddress } from "./sessions.js";
+import type { PasswordOff } from "./password-off.js";
 import type { PasswordSignIn } from "./signin.js";
 
 export const PENDING_PREFIX = "bas_p_";
@@ -44,6 +45,11 @@ export type SignInIdentifier = "email" | "username" | "none";
 export class SignInFlow {
   /** Passkeys (#44): second step after the password and fresh sign-in. Set by the app; null = none. */
   passkeys: PasskeyStep | null = null;
+  /**
+   * The password switched off on purpose and the password hint (#348). Set by the app; null = the password always
+   * holds and no hint is shown.
+   */
+  passwordOff: PasswordOff | null = null;
 
   constructor(
     private readonly store: Store,
@@ -113,20 +119,74 @@ export class SignInFlow {
       });
       return { status: "refused", reason: "provider-only" };
     }
+    return this.afterFirstStep(result.account, context);
+  }
+
+  /**
+   * Sign-in while the password is switched off (#348): the one active account, without a password. Sign-in
+   * protection still counts and waits, a second factor or passkey set up still comes next. Refused while the
+   * password is on.
+   */
+  async withoutPassword(context: RequestContext): Promise<SignInStep> {
+    const account = this.passwordOff ? await this.passwordOff.soleAccount() : null;
+    if (!account) return { status: "refused" };
+    const attempt = await this.guard.attempt(account.email, context.address);
+    await this.guard.success(account.email, context.address, attempt);
+    await this.log.record({
+      actor: account.id,
+      via: "session",
+      viaId: null,
+      action: "signin.password",
+      target: account.id,
+      result: "ok",
+      details: { address: shortenAddress(context.address), how: "password-off" },
+    });
+    return this.afterFirstStep(account, context);
+  }
+
+  /**
+   * Confirm it is you while the password is switched off (#348): one click marks the session fresh, logged as
+   * `signin.fresh` with `how: "password-off"`. False while the password is on or for another account.
+   */
+  async confirmWithoutPassword(session: Session, context: RequestContext): Promise<boolean> {
+    const account = this.passwordOff ? await this.passwordOff.soleAccount() : null;
+    if (!account || account.id !== session.accountId) return false;
+    await this.log.record({
+      actor: account.id,
+      via: "session",
+      viaId: session.id,
+      action: "signin.fresh",
+      target: account.id,
+      result: "ok",
+      details: { address: shortenAddress(context.address), how: "password-off" },
+    });
+    await this.sessions.markFresh(session);
+    return true;
+  }
+
+  /** The hint of the account an e-mail address names (#348); empty without one or without `passwordOff`. */
+  async passwordHint(email: string): Promise<string> {
+    if (!this.passwordOff || !email) return "";
+    const account = await this.store.accounts.findByEmail(email);
+    return account && !account.locked ? this.passwordOff.hint(account.id) : "";
+  }
+
+  /** After the password (or without one): the second factor if one is set up, else the session. */
+  private async afterFirstStep(account: Account, context: RequestContext): Promise<SignInStep> {
     if (
-      (await this.secondFactor.enabled(result.account.id)) ||
-      (this.passkeys && (await this.passkeys.secondStep(result.account)))
+      (await this.secondFactor.enabled(account.id)) ||
+      (this.passkeys && (await this.passkeys.secondStep(account)))
     ) {
       const pending = newToken(PENDING_PREFIX);
       await this.store.pending.create({
         tokenHash: hashToken(pending),
-        accountId: result.account.id,
+        accountId: account.id,
         expiresAt: this.clock() + PENDING_MS,
         failures: 0,
       });
       return { status: "second-factor", pending };
     }
-    return this.finish(result.account, context);
+    return this.finish(account, context);
   }
 
   async withSecondFactor(

@@ -9,6 +9,7 @@
       "@basis-app/workbench/server": ["../../packages/workbench/src/server.ts"],
       "@basis-app/packages": ["../../packages/packages/src/index.ts"],
       "@basis-app/packages/registry": ["../../packages/packages/src/registry/index.ts"],
+      "@basis-app/packages/ranges": ["../../packages/packages/src/runner/ranges.ts"],
       "@basis-app/workbench/demo": ["../../packages/workbench/src/demo.ts"],
       "@basis-app/rules": ["../../packages/rules/src/index.ts"]
     }

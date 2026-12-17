@@ -184,6 +184,31 @@ In jeder Variante findet ein Passwortmanager weiter einen Benutzernamen (bei `no
 ![Anmelden mit Benutzername](../screenshots/server/signin-username.de.png)
 ![Anmelden nur mit Passwort](../screenshots/server/signin-none.de.png)
 
+## 4b. Passwort abschalten und der Passworthinweis
+
+Für eine App mit einer Person zu Hause (Ablagos Schutzart `ohne`): Die Person darf das Passwort bewusst abschalten, und jede Person darf einen Passworthinweis behalten.
+
+```ts
+import { AdminMode, PasswordOff } from "@basis-app/server";
+
+const passwordOff = new PasswordOff({ store, log, clock, adminAreas });
+flow.passwordOff = passwordOff; // Anmeldeseite, Bestätigungsseite und Hinweis
+accounts.beforeNewActive((actor) => passwordOff.refuseWhileOff(actor)); // kein zweites Konto, solange es aus ist
+password.onNewPassword((id, p) => passwordOff.afterNewPassword(id, p)); // ein verräterischer Hinweis fällt weg
+const adminMode = new AdminMode({ short: store.short, accounts: store.accounts, log, passwordOff });
+// und `passwordOff` in `accountRoutes({ … })`: /api/account/password-off und /api/account/password-hint
+```
+
+- **Aus nur mit einer Person.** Ein Admin mit gesamter Verwaltung schaltet es nach einer frischen Anmeldung ab, nachdem er die Warnung gelesen hat, und nur, solange sein Konto das einzige aktive ist (`Refused("conflict", "one-account")`). Solange es aus ist, wird das Anlegen oder Entsperren eines zweiten Kontos abgelehnt (`password-off`); entsteht trotzdem eins (Notfallzugang, Anmeldedienst), gilt das Passwort sofort wieder.
+- **Solange es aus ist,** zeigt die Anmeldeseite einen Knopf („Weiter als <Name>“) und meldet dieses Konto an. Der Anmeldeschutz mit seinen Wartezeiten, ein eingerichteter zweiter Faktor oder Passkey, die Bestätigung vor großen Schritten (Abschnitt 7) und „Weboberfläche nur im lokalen Netz“ (#301) gelten weiter; API-Schlüssel und KI-Verbindungen bleiben unberührt. „Bestätige, dass du es bist“ (`/signin/fresh`) ist ein Klick, und der Verwaltungsmodus beginnt ohne frische Anmeldung (`how: "password-off"`), wie in Ablago.
+- **Zum Wiedereinschalten** braucht es ein neues Passwort (ein Hinweis kann mit); alle anderen Sitzungen des Kontos enden.
+- **Der Hinweis** ist ein kurzer Satz (höchstens `PASSWORD_HINT_MAX`, 120 Zeichen), gesetzt mit dem aktuellen Passwort und abgelehnt, wenn er das Passwort enthält. Die Anmeldeseite zeigt ihn nach einem falschen Passwort nur in der Variante `none`, wo das Konto bekannt ist, ohne dass jemand es eintippt.
+- Das Protokoll hat `signin.password-off`, `signin.password-on` (mit `reason: "accounts"`, wenn es von selbst wieder anging), `signin.password` und `signin.fresh` mit `how: "password-off"` sowie `password.hint`.
+- Die Werkbank zeigt den Schalter mit `PasswordOffSetting` (ein roter Hinweis, solange es aus ist) und den Hinweis unter „Mein Konto“ → „Passwort“.
+
+![Anmelden bei abgeschaltetem Passwort](../screenshots/server/signin-off.de.png)
+![Der Passworthinweis nach einem falschen Passwort](../screenshots/server/signin-hint.de.png)
+
 ## 5. MCP-Werkzeuge anbieten
 
 Jedes Werkzeug wird einmal beschrieben; `mcpRoutes` erledigt den Rest: Anmeldung über den OAuth-Server, eine Werkzeugliste nur mit dem, was Person und Verbindung benutzen dürfen, die Eingabe gegen ihr JSON Schema geprüft, schreibende Werkzeuge über die Bestätigung (Abschnitt 7) und jeder Aufruf im Protokoll.
@@ -294,6 +319,8 @@ const matrix = await rights.matrix(me.actor, columns); // Zeilen als Baum, Zelle
 ```
 
 `rightsRoutes({ rights, oauth, store, authenticate })` liefert die Matrix als JSON unter `/api/rights` (GET; PUT `{ changes: [{ column, row, level }] }`) für die Seite in der Werkbank (#198). Spalten: neue Verbindungen, jede offene Verbindung mit App, Person und letzter Nutzung, mit `apiKeys` jeder API-Schlüssel (#321), die Rollen nur, wo `roles` sie nennt (standardmäßig keine, #321), und mit `?people=1` die Personen. Die Spalte eines API-Schlüssels beschneidet ihn weiter als seine Stufe (`through.app` `key:<id>`; die eigene Zeile, sonst keine zusätzliche Grenze); `rights.endKey(id)` verwirft die Stufen eines widerrufenen Schlüssels. Einer App oder einem Schlüssel eine schreibende Stufe zu geben, braucht eine frische Anmeldung. Eine beendete und neu hergestellte Verbindung ist eine neue Verbindung und startet mit dem Standard; `rights.endConnection(id)` verwirft die Stufen einer beendeten.
+
+**Zusätzliche Rechte von API-Schlüsseln (#349).** Eine App darf eigene Rechte nennen, die ein Schlüssel bewusst bekommt, etwa Ablagos „Passwörter lesen“: `new ApiKeys({ …, extras: [{ id: "passwords", title: { en: "Read passwords", de: "Passwörter lesen" }, help: { en: …, de: … }, levels: ["read", "write"] }] })`. Ein Schlüssel speichert die Ids, die er beim Anlegen bekam (`POST /api/keys` `{ …, extras: ["passwords"] }`, aufgeführt in `GET /api/keys/options`); eines zu geben braucht eine frische Anmeldung und schickt den Hinweis wie bei einem Schlüssel, der mehr liest (`noticeText(…, extras)`). Die App fragt `access.has("passwords")` (`ApiKeys.access`), ein Werkzeug `context.has?.("passwords")`: wahr für die Person im Browser und für einen Schlüssel, der es bekam, falsch für jeden anderen Schlüssel und für KI-Verbindungen, über REST wie über MCP (`hasExtra(through, id)`). Ein Recht, das die App nicht mehr nennt, gilt als nicht gegeben.
 
 ## 7. Bestätigung vor einer Änderung
 
@@ -424,6 +451,7 @@ docker exec pantry cat /data/RESCUE
 - Ohne den Link ist über HTTP nichts erreichbar.
 - `rescue.open(actor)` listet Notfall-Admins, die noch aktiv sind und noch ihren vergebenen Namen tragen. Zeig sie Admins als roten Hinweis, bis jemand das Konto umbenennt, sperrt oder löscht.
 - Eine App mit eigener Konsole kann stattdessen `rescue.issue()` (oder `rescue.issue("admin@example.org")`) aufrufen und den Link ausgeben.
+- **Das Wort und der Ort einer früheren Version (#351).** Eine App, die auf das Paket umzieht, behält, was ihr eigenes Handbuch gedruckt hat: `keywords: ["NOTFALLZUGANG"]` nimmt auch dieses Wort (in beliebiger Schreibung, mit oder ohne Adresse), und `alsoIn: schluesselOrdner` sucht eine Datei `RESCUE` auch in diesem Ordner, etwa neben der früheren Schlüsseldatei. Die Antwort steht in der Datei, die gefragt hat. Eine Datei mit einem unbekannten Wort wird wie bisher protokolliert (`rescue.file`, `reason: "unknown-keyword"`) und bekommt einen Hinweis, welche Wörter gelten; der Hinweis löscht sich nach 15 Minuten wie ein Link.
 
 ## 10. In claude.ai verbinden
 
@@ -458,14 +486,15 @@ In der Werkbank schaltet `<WebAccessSetting texts={texts} />` (`@basis-app/workb
 
 ## 11. Container-Start
 
-Die App läuft als der Benutzer, der ihren Datenordner schreiben darf, nie als root (#238). Das Image startet als root (kein `USER`), und die Startdatei ruft `startAsDataOwner`, bevor sie die App lädt:
+Die App läuft als der Benutzer, der ihren Datenordner schreiben darf, nie als root (#238). Das Image startet als root (kein `USER`), und die Startdatei ruft `startContainer`, bevor sie die App lädt:
 
 ```ts
-import { startAsDataOwner } from "@basis-app/server";
+import { startContainer } from "@basis-app/server";
 
-startAsDataOwner({
+await startContainer({
   app: "CustosHome",
   dir: process.env.CUSTOSHOME_DATA_DIR ?? "/data",
+  port: Number(process.env.CUSTOSHOME_PORT ?? 8080),
   sockets: [process.env.CUSTOSHOME_DOCKER_SOCKET ?? "/var/run/docker.sock"],
 });
 await import("./main.ts");
@@ -474,6 +503,10 @@ await import("./main.ts");
 - Ein Datenordner eines normalen Benutzers (zum Beispiel eines NAS-Benutzers) wird als dieser Benutzer genutzt; nichts wird geändert.
 - Ein Ordner von root, als Benutzer oder Gruppe, oder ein fehlender wird angelegt, und was root gehört, geht an den Benutzer des Images (`node`, 1000:1000).
 - Jeder gemountete Socket in `sockets` bringt seine Gruppe mit, ausgelesen am Socket; nie die Gruppe root.
-- Dann wird root endgültig abgegeben, und eine Schreibprobe läuft. Scheitert sie, nennt der Fehler den Ordner, beide IDs und die Abhilfe (`sudo chown -R 1000:1000 …`); zeig ihn auf der Startseite und beende nach einer Weile, damit der Container neu startet.
+- Dann wird root endgültig abgegeben, und eine Schreibprobe läuft.
+
+Der Container hält nie einfach an (#388). Ist der Ordner nicht beschreibbar, öffnet `startContainer` den Port der App mit der Startseite: Sie nennt den Ordner, beide IDs und die Abhilfe (`sudo chown -R 1000:1000 …`), verlinkt die [Hilfeseite](../manual/start-problems.de.md) und prüft alle 10 Sekunden erneut. Sobald der Ordner beschreibbar ist, gibt sie den Port frei und kehrt zurück, und die App startet ohne Neustart. Kann root nicht abgegeben werden (kein `SETUID`/`SETGID`), nennt die Seite die Zeilen, die die Compose-Datei braucht, und die App wird nie geladen, sodass nichts von ihr als root läuft. `startAsDataOwner` allein tut dasselbe ohne Seite und wirft das Problem.
+
+Dieselbe Erklärung gilt im eigenen Start der App: `startup.fail(error)` erkennt ein `StartProblem` und die üblichen Node.js-Fehler (`EACCES`/`EPERM`/`EROFS` mit Pfad, `ENOSPC`, `ECONNREFUSED` …, siehe `startProblemOf`) und zeigt den Text des Problems in der Sprache des Browsers mit einem Link auf seinen Abschnitt der Hilfeseite (`helpUrl` setzt eine eigene Seite der App, `null` keine). `/api/status` und die 503-Antworten tragen `problem` mit seinem Code. `startup.retry()` geht für eine App, die es erneut versucht, zurück auf „startet“. Andere Fehler zeigen weiter nur den Schritt; ihre Meldung geht nur ins Protokoll.
 
 In der Compose-Datei: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Ohne root gestartet (`docker run --user`, außerhalb eines Containers) läuft nur die Schreibprobe.

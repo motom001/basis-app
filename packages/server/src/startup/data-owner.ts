@@ -29,6 +29,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { StartProblem, folderFacts } from "./problems.js";
 
 export interface ProcessUser {
   uid: number;
@@ -84,28 +85,44 @@ export function socketGroups(gid: number, sockets: readonly (string | undefined)
   return groups;
 }
 
-/** The error when the folder cannot be written, with what fixes it. */
+/** The problem when the folder cannot be written, with what fixes it (shown on the start page, #388). */
 export function dataNotWritable(
   app: string,
   dir: string,
   user: ProcessUser,
   cause: unknown,
-): Error {
-  let owner = "missing";
-  try {
-    const s = statSync(dir);
-    owner = `${s.uid}:${s.gid}, mode ${(s.mode & 0o777).toString(8)}`;
-  } catch {
-    /* missing */
-  }
+): StartProblem {
+  const facts = folderFacts(dir, user);
+  const owner =
+    facts.owner === "–"
+      ? "missing"
+      : String(facts.owner).replace(" (mode", ", mode").replace(/\)$/, "");
   const reason = cause instanceof Error ? cause.message : String(cause);
-  return new Error(
+  return new StartProblem(
+    "data-not-writable",
     [
       `${app} cannot write its data folder ${dir} (${reason}).`,
       `${app} runs as ${user.uid}:${user.gid}; the folder is ${owner}.`,
       `Fix it on the host: sudo chown -R ${user.uid}:${user.gid} <the folder you mounted at ${dir}>`,
       "or use a named Docker volume instead of a folder. No chmod 777 needed.",
     ].join("\n"),
+    facts,
+    { cause },
+  );
+}
+
+/** The problem when root cannot be dropped: the container lacks SETUID/SETGID (#388). */
+export function cannotLeaveRoot(app: string, cause: unknown): StartProblem {
+  const reason = cause instanceof Error ? cause.message : String(cause);
+  return new StartProblem(
+    "cannot-leave-root",
+    [
+      `${app} cannot leave root (${reason}) and does not run as root.`,
+      "Give the container cap_add: [SETUID, SETGID, CHOWN] next to cap_drop: [ALL],",
+      'or start it as a normal user (user: "1000:1000").',
+    ].join("\n"),
+    {},
+    { cause },
   );
 }
 
@@ -133,9 +150,24 @@ export interface StartAsDataOwnerOptions {
   log?: (message: string) => void;
 }
 
+/** Switches to the user for good; {@link cannotLeaveRoot} when the container does not allow it. */
+export function dropRoot(app: string, user: ProcessUser, groups: number[] = [user.gid]): void {
+  try {
+    process.setgroups!(groups);
+    process.setgid!(user.gid);
+    process.setuid!(user.uid);
+  } catch (e) {
+    throw cannotLeaveRoot(app, e);
+  }
+  if (process.getuid!() === 0 || process.geteuid!() === 0)
+    throw cannotLeaveRoot(app, new Error("still root"));
+}
+
 /**
  * Picks the user for the data folder, hands a folder of root over, drops root and checks that the folder can be
- * written. Returns the user the process now runs as; throws {@link dataNotWritable} when it cannot write.
+ * written. Returns the user the process now runs as; throws {@link dataNotWritable} when it cannot write and
+ * {@link cannotLeaveRoot} when the container may not switch users. Both are a `StartProblem` the start page
+ * explains; {@link startContainer} shows it there instead of ending the process.
  */
 export function startAsDataOwner(o: StartAsDataOwnerOptions): ProcessUser {
   const log = o.log ?? ((m: string) => console.log(m));
@@ -161,10 +193,7 @@ export function startAsDataOwner(o: StartAsDataOwnerOptions): ProcessUser {
   } else if (user.uid !== imageUser.uid || user.gid !== imageUser.gid) {
     log(`Data folder ${o.dir} belongs to ${user.uid}:${user.gid}: ${o.app} runs as that user.`);
   }
-  process.setgroups!(socketGroups(user.gid, o.sockets ?? []));
-  process.setgid!(user.gid);
-  process.setuid!(user.uid);
-  if (process.getuid() === 0 || process.geteuid!() === 0) throw new Error("Could not drop root.");
+  dropRoot(o.app, user, socketGroups(user.gid, o.sockets ?? []));
   checkDataWritable(o.app, o.dir, user);
   return user;
 }

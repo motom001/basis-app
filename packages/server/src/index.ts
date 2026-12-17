@@ -98,6 +98,15 @@ export {
   type SetupStart,
 } from "./signin/second-factor.js";
 export { SignInFlow, type SignInStep } from "./signin/flow.js";
+// the password switched off on purpose, and the password hint (#348)
+export {
+  PASSWORD_HINT_MAX,
+  PasswordOff,
+  cleanHint,
+  hintRevealsPassword,
+  type PasswordOffOptions,
+  type PasswordOffStatus,
+} from "./signin/password-off.js";
 export {
   ACCOUNT_OVERALL,
   Blocked,
@@ -357,6 +366,7 @@ export {
   systemOf,
   type ReadRight,
   type ReadContext,
+  hasExtra,
 } from "./rights/rights.js";
 export {
   rightsRoutes,
@@ -456,12 +466,14 @@ export {
   apiKeyApp,
   apiKeyRefusal,
   authenticateApiKey,
+  extraTitles as apiKeyExtraTitles,
   levelTitle as apiKeyLevelTitle,
   noticeText as apiKeyNoticeText,
   type ApiKeyAccess,
   type ApiKeyChange,
   type ApiKeyDenied,
   type ApiKeyEventLog,
+  type ApiKeyExtra,
   type ApiKeyNotice,
   type ApiKeysOptions,
   type NarrowTool,
@@ -682,6 +694,8 @@ export {
 } from "./startup/early.js";
 export {
   NODE_IMAGE_USER,
+  cannotLeaveRoot,
+  dropRoot,
   checkDataWritable,
   chooseDataOwner,
   dataNotWritable,
@@ -692,6 +706,19 @@ export {
   type ProcessUser,
   type StartAsDataOwnerOptions,
 } from "./startup/data-owner.js";
+export { startContainer, type StartContainerOptions } from "./startup/container-start.js";
+export {
+  START_PROBLEMS_HELP,
+  StartProblem,
+  folderFacts,
+  isStartProblem,
+  problemText,
+  problemTexts,
+  startProblemOf,
+  type StartProblemCode,
+  type StartProblemFacts,
+  type StartProblemText,
+} from "./startup/problems.js";
 // the setup code of the first start, from Ablago
 export {
   SETUP_CODE_FILE,

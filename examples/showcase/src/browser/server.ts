@@ -304,6 +304,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/account/second-factor/requirement", "users"),
       rule("*", "/api/passkeys/requirement", "users"),
       rule("*", "/api/web-access", "users"),
+      rule("*", "/api/account/password-off", "users"),
       ...backup.rules,
     ],
     languages: { texts: SHOWCASE_TEXTS.de },
@@ -354,6 +355,22 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
         webAccess = body.mode === "local" ? "local" : "everywhere";
       }
       return json({ mode: webAccess, local: true });
+    }
+    // Made-up password switch (#348): the showcase has several people, so it cannot be switched off.
+    if (path === "/api/account/password-off") {
+      const listed = (await (
+        await users(new Request(new URL("/api/accounts", request.url)))
+      )?.json()) as { accounts?: { locked?: boolean }[] } | undefined;
+      const active = (listed?.accounts ?? []).filter((a) => !a.locked).length;
+      if (request.method === "PUT")
+        return json(
+          {
+            error: "The password can only be switched off while you are the only active account.",
+            code: "conflict",
+          },
+          409,
+        );
+      return json({ off: false, accounts: active, may: false, since: null });
     }
     const account = await users(request);
     if (account) return account;
@@ -420,6 +437,22 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
               { level: "tool", title: "One tool", help: "" },
             ],
         tools: [{ name: "weather.forecast", title: "Weather forecast", writes: false }],
+        // An extra right the app defines (#349), like Ablago's "read passwords".
+        extras: [
+          (await german(request))
+            ? {
+                id: "passwords",
+                title: "Passwörter lesen",
+                help: "Passwortfelder kommen im Klartext zurück.",
+                levels: ["read", "write"],
+              }
+            : {
+                id: "passwords",
+                title: "Read passwords",
+                help: "Password fields come back in plain text.",
+                levels: ["read", "write"],
+              },
+        ],
       });
     if (path.startsWith("/api/keys/") && request.method === "DELETE") {
       const id = decodeURIComponent(path.slice("/api/keys/".length));

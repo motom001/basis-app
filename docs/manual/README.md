@@ -26,8 +26,9 @@ The manual for the people of an app (personas Sam and Lea): what a feature does,
 
 ## Running the app
 
-| Page                                | In short                                                                                                                                                                                      |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [E-mail and address](mail.md)       | The public address of the installation (used in links and as OAuth issuer) and sending e-mail: the easy way, notes per provider, what to do when sending fails.                               |
-| [Maintenance mode](maintenance.md)  | Before an update or restore: announce maintenance with a text and a start (stage 1), then everyone else is signed out (stage 2). Lock right now, the signal to other systems, switching off.  |
-| [Tours and tips](tours-and-tips.md) | Tours show step by step where things are; tips say in one sentence what else you can do, one of them is the tip of the day. **Discover** lists them all; admins manage them in the Workbench. |
+| Page                                           | In short                                                                                                                                                                                      |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [E-mail and address](mail.md)                  | The public address of the installation (used in links and as OAuth issuer) and sending e-mail: the easy way, notes per provider, what to do when sending fails.                               |
+| [Maintenance mode](maintenance.md)             | Before an update or restore: announce maintenance with a text and a start (stage 1), then everyone else is signed out (stage 2). Lock right now, the signal to other systems, switching off.  |
+| [When the app cannot start](start-problems.md) | The page at the app's address says what keeps it from starting: data folder not writable, no right to leave root, disk full, database not reachable; with the steps that fix it.              |
+| [Tours and tips](tours-and-tips.md)            | Tours show step by step where things are; tips say in one sentence what else you can do, one of them is the tip of the day. **Discover** lists them all; admins manage them in the Workbench. |
