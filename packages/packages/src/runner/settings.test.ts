@@ -21,6 +21,18 @@ describe("package settings (#176)", () => {
     expect(r.keys).toEqual(["settings.link", "settings.link"]);
   });
 
+  it("shows a help of a few sentences whole and names one that is too long (#400)", () => {
+    const long = "Each range must lie in one private block. ".repeat(10).trim();
+    const r = read([
+      { key: "ranges", type: "ranges", help: long, de: { help: `${long} ` } },
+      { key: "other", type: "text", help: "x".repeat(1001) },
+    ]);
+    expect(long.length).toBeGreaterThan(300);
+    expect(r.fields[0]).toMatchObject({ help: long, helpDe: long });
+    expect(r.fields[1]!.help).toHaveLength(1000);
+    expect(r.keys).toEqual(["settings.help"]);
+  });
+
   it("reads fields with German names, options and rules", () => {
     const r = read([
       { key: "city", name: "City", type: "text", required: true, de: { name: "Stadt" } },

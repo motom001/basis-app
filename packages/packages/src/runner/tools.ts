@@ -141,20 +141,23 @@ export function readTools(x: unknown, problems: CodeProblem[]): PackageTool[] {
 export interface ToolAnswer {
   text: string;
   data?: Record<string, unknown>;
+  /** The package says the tool could not do its job; the text says why (ABI, "failed"). */
+  failed?: true;
 }
 
-/** Reads the result of a tool call: JSON `{ text, data }`, else the whole result as text. */
+/** Reads the result of a tool call: JSON `{ text, data, failed }`, else the whole result as text. */
 export function toolAnswer(result: string): ToolAnswer {
   const s = result.trim();
   if (s.startsWith("{")) {
     try {
-      const x = JSON.parse(s) as { text?: unknown; data?: unknown };
+      const x = JSON.parse(s) as { text?: unknown; data?: unknown; failed?: unknown };
       if (typeof x.text === "string")
         return {
           text: x.text,
           ...(x.data && typeof x.data === "object" && !Array.isArray(x.data)
             ? { data: x.data as Record<string, unknown> }
             : {}),
+          ...(x.failed === true ? { failed: true as const } : {}),
         };
     } catch {
       /* plain text */

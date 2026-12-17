@@ -96,6 +96,12 @@ describe("tools in the manifest", () => {
       data: { count: 2 },
     });
     expect(toolAnswer("plain")).toEqual({ text: "plain" });
+    // A package says the tool could not do its job (#399).
+    expect(toolAnswer('{"text":"Refused.","data":null,"failed":true}')).toEqual({
+      text: "Refused.",
+      failed: true,
+    });
+    expect(toolAnswer('{"text":"Fine.","failed":"yes"}')).toEqual({ text: "Fine." });
     expect(toolAnswer('{"other":1}')).toEqual({ text: '{"other":1}' });
   });
 });
@@ -294,6 +300,46 @@ describe("tools of a package with several instances", () => {
       ok: false,
       tool: "containers.list",
       error: "no instance attic",
+    });
+  });
+
+  it("tests red when the tool answers that it failed (#399)", async () => {
+    const said =
+      '{"text":"Not a valid question: targets not valid.\\nName fewer addresses.","data":null,"failed":true}';
+    const answers = buildModule({
+      imports: [memoryImport(), { module: "basis", name: "result", kind: "func", type: I(2) }],
+      funcs: [
+        { type: I(1), body: op.i32(4096), export: "buffer" },
+        {
+          type: I(2),
+          body: [...op.i32(1024), ...op.i32(said.length), ...op.call(0), ...op.drop, ...op.i32(0)],
+          export: "action",
+        },
+        { type: I(2), body: op.i32(0), export: "event" },
+      ],
+      data: [{ at: 1024, bytes: [...new TextEncoder().encode(said)] }],
+    });
+    const runner = setup();
+    await runner.load([
+      {
+        id: "scan",
+        name: "Scan",
+        version: "1.0.0",
+        module: answers,
+        code: readCode({ module: "code/main.wasm", tools: [LIST] }, app).code!,
+      },
+    ]);
+    const r = await runner.checkConnection("scan");
+    expect(r).toMatchObject({
+      ok: false,
+      tool: "containers.list",
+      error: "Not a valid question: targets not valid.",
+      answer: "Not a valid question: targets not valid.\nName fewer addresses.",
+    });
+    // The assistant still reads why, marked as failed.
+    expect(await runner.tools()[0]!.run({})).toEqual({
+      text: "Not a valid question: targets not valid.\nName fewer addresses.",
+      failed: true,
     });
   });
 

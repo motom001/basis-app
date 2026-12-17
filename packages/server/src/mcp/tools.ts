@@ -18,7 +18,8 @@ export interface ObjectSchema {
 }
 
 /** What a tool returns: a text for the assistant, optionally with structured data. */
-export type McpToolResult = string | { text: string; data?: Record<string, unknown> };
+export type McpToolResult =
+  string | { text: string; data?: Record<string, unknown>; failed?: true };
 
 /** Who calls a tool, through which connection. */
 export interface McpToolContext {
