@@ -1098,7 +1098,26 @@ terms:
       }
     plain: everyday
     meets: [sam]
-    related: [key, restore]
+    related: [key, restore, trusted-person]
+
+  - id: trusted-person
+    area: operations
+    en:
+      {
+        term: Trusted person,
+        meaning: "Someone the admin trusts, such as family. Knows the app exists and stands on the emergency sheet under “Whom to ask?”, without an account, a right or a link.",
+        avoid: [Emergency contact, Delegate],
+      }
+    de:
+      {
+        term: Vertrauensperson,
+        meaning: "Jemand, dem der Admin vertraut, etwa aus der Familie. Weiß, dass es die App gibt, und steht auf dem Notfallblatt unter „Wen fragen?“, ohne Konto, Recht und Link.",
+        avoid: [Notfallkontakt, Vertretung],
+      }
+    plain: everyday
+    meets: [sam]
+    related: [emergency-sheet]
+    code: [TrustedPeople, TrustedPerson, trustedPeople]
 
   - id: restore
     area: operations

@@ -698,3 +698,10 @@ export {
   type WebAccessMode,
   type WebAccessSettingProps,
 } from "./web-access/WebAccessSetting.js";
+// trusted people on the emergency sheet (#350)
+export {
+  TrustedPeople,
+  type TrustedPeopleProps,
+  type TrustedPeopleState,
+  type TrustedPersonView,
+} from "./trusted-people/TrustedPeople.js";

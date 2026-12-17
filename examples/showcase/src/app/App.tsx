@@ -31,6 +31,7 @@ import {
   SignInProtection,
   PasswordOffSetting,
   WebAccessSetting,
+  TrustedPeople,
   isSystemEntry,
   usersApi,
   useUsers,
@@ -504,6 +505,7 @@ export function App({
           page: (
             <Sample texts={texts} what="backup">
               <BackupPage texts={texts} narrow={narrow} offsiteApi="/api/backup/offsite" />
+              <TrustedPeople texts={texts} sheetHref="#" />
             </Sample>
           ),
         };

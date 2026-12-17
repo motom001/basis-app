@@ -39,6 +39,7 @@ import {
   DEMO_CALLER_NAMES,
   demoCallsRequestLog,
   demoAllApiKeys,
+  demoTrustedPeopleFetcher,
   DEMO_OPENAPI,
   DEMO_TOOL_VIEWERS,
   demoToolAnswer,
@@ -188,6 +189,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   type Rules = NonNullable<RightsAnswer["rules"]>;
   let aiAssistants = demoAiAssistants();
   let apiKeys = demoAllApiKeys();
+  // Made-up trusted people (#350), one list per language, kept until the page is loaded again.
+  const trustedPeople = { en: demoTrustedPeopleFetcher(false), de: demoTrustedPeopleFetcher(true) };
   let readRules: Rules | null = null;
   const german = async (request: Request) => (await workbench.language(request)).startsWith("de");
   const demoPackages = demoPackagesFetcher();
@@ -468,6 +471,14 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       readRules = { ...(readRules ?? demoReadRules(await german(request))), [system]: body.rules };
       return new Response(null, { status: 204 });
     }
+    if (
+      path === "/api/encryption/trusted-people" ||
+      path.startsWith("/api/encryption/trusted-people/")
+    )
+      return trustedPeople[(await german(request)) ? "de" : "en"](request.url, {
+        method: request.method,
+        ...(request.method === "GET" ? {} : { body: await request.text() }),
+      });
     if (path === "/api/backup" || path.startsWith("/api/backup/"))
       return backupRoutes(request.url, {
         method: request.method,

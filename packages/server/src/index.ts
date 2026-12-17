@@ -605,6 +605,18 @@ export {
 } from "./encryption/ports.js";
 export { encryptionRoutes, type EncryptionRoutesOptions } from "./encryption/routes.js";
 export {
+  TRUSTED_MAILS_PER_DAY,
+  TRUSTED_PEOPLE_MAX,
+  TrustedPeople,
+  TrustedPeopleError,
+  checkTrustedPerson,
+  trustedMail,
+  type TrustedMail,
+  type TrustedMailResult,
+  type TrustedPeopleOptions,
+  type TrustedPerson,
+} from "./encryption/trusted-people.js";
+export {
   EMERGENCY_CODE_LENGTH,
   newEmergencyCode,
   normalizeEmergencyCode,

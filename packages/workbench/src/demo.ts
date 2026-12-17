@@ -64,3 +64,4 @@ export {
   DEMO_SHEET_KEY as DEMO_BACKUP_SHEET_KEY,
 } from "./backup/demo.js";
 export { demoAllApiKeys } from "./api-keys/demo.js";
+export { demoTrustedPeople, demoTrustedPeopleFetcher } from "./trusted-people/demo.js";
