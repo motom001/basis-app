@@ -115,6 +115,16 @@ export const DEMO_INSTALLED: readonly InstalledPackage[] = [
           example: "https://station.example",
         },
         {
+          key: "sensors",
+          name: "Networks of the sensors",
+          nameDe: "Netze der Sensoren",
+          type: "ranges",
+          help: "Private ranges in which the package looks for sensors, separated by commas.",
+          helpDe:
+            "Private Bereiche, in denen das Paket nach Sensoren sucht, durch Kommas getrennt.",
+          example: "192.168.1.0/24",
+        },
+        {
           key: "api_key",
           name: "Key of the weather service",
           nameDe: "Schlüssel des Wetterdienstes",
@@ -540,6 +550,7 @@ export const DEMO_SETTINGS: PackageSettings = {
     days: 3,
     frost: true,
     station: "https://station.example",
+    sensors: "192.168.10.0/24, 192.168.21.0/24",
   },
   secretsSet: ["api_key"],
   saved: at(9, 10),
@@ -1043,7 +1054,15 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
     }
     // "Test connection": the weather answers, the carport wallbox is switched off.
     if (rest === "/item/weather/check" && method === "POST")
-      return answer({ ok: true, ms: 140, tool: "forecast" });
+      return answer({
+        ok: true,
+        ms: 140,
+        tool: "forecast",
+        input: {},
+        answer: "Musterstadt, 3 days: 4 °C / −2 °C cloudy, 6 °C / 1 °C rain, 5 °C / 0 °C sun.",
+        log: ["asked the station for 3 days"],
+        net: [{ method: "GET", host: "weather.demo.invalid", status: 200, count: 1 }],
+      });
     const check = /^\/item\/wallbox\/instances\/([a-z][a-z0-9_]*)\/check$/u.exec(rest);
     if (check && method === "POST")
       return answer(
