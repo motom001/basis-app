@@ -139,6 +139,8 @@ export interface AccountApi {
   readonly keys: string;
   /** The page to confirm a fresh sign-in; `?next=` is added. */
   readonly fresh: string;
+  /** Packages with connections of their own per user (#396, `accountPackagesRoutes`); an app without them answers 404. */
+  readonly packages: string;
 }
 
 export const DEFAULT_ACCOUNT_API: AccountApi = {
@@ -146,7 +148,37 @@ export const DEFAULT_ACCOUNT_API: AccountApi = {
   passkeys: "/api/passkeys",
   keys: "/api/keys",
   fresh: "/signin/fresh",
+  packages: "/api/account/packages",
 };
+
+/** A setting field of a package, as far as "My account" shows it (#396). */
+export interface UserPackageField {
+  readonly key: string;
+  readonly name: string;
+  readonly nameDe?: string;
+  readonly type: string;
+  readonly help?: string;
+  readonly helpDe?: string;
+  readonly required?: true;
+  readonly example?: string;
+  readonly options?: readonly {
+    readonly value: string;
+    readonly label: string;
+    readonly labelDe?: string;
+  }[];
+}
+
+/** `GET /api/account/packages` (#396): a package whose connection each person sets up for themselves. */
+export interface UserPackageAnswer {
+  readonly id: string;
+  readonly name: string;
+  readonly de?: { readonly name: string; readonly description: string };
+  readonly fields: readonly UserPackageField[];
+  readonly values: Readonly<Record<string, unknown>>;
+  readonly secretsSet: readonly string[];
+  readonly saved: string | null;
+  readonly connected: boolean;
+}
 
 /** Built-in groups, in this order (Security and Interfaces one below the other, #75). */
 export const ACCOUNT_SECTIONS = ["account", "security", "interfaces", "display", "about"] as const;
@@ -158,6 +190,8 @@ export class AccountRequestError extends Error {
     readonly status: number,
     message: string,
     readonly code: string | null,
+    /** Problems per field of a form (`details.fields`), e.g. of a package's settings (#396). */
+    readonly fields: Readonly<Record<string, string>> = {},
   ) {
     super(message);
     this.name = "AccountRequestError";
@@ -181,7 +215,17 @@ export function refusal(status: number, body: unknown): AccountRequestError {
       : typeof b.message === "string" && typeof b.error === "string"
         ? b.error
         : null;
-  return new AccountRequestError(status, message || String(status), code);
+  const details =
+    b.details && typeof b.details === "object" ? (b.details as { fields?: unknown }) : {};
+  const fields =
+    details.fields && typeof details.fields === "object" && !Array.isArray(details.fields)
+      ? Object.fromEntries(
+          Object.entries(details.fields as Record<string, unknown>).filter(
+            (e): e is [string, string] => typeof e[1] === "string",
+          ),
+        )
+      : {};
+  return new AccountRequestError(status, message || String(status), code, fields);
 }
 
 /** "Firefox on Linux": a short name for a signed-in device from its user agent. */

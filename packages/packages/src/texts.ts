@@ -96,6 +96,12 @@ export const TEXTS_EN: Record<string, string> = {
   "settings.default":
     "code.settings/{setting}: the default does not fit the field (a secret has none).",
   "settings.addressMissing": "code.addresses: {setting} must be a setting of type address.",
+  "settings.scope":
+    "code.settings/{setting}: scope is public, and only for a setting of type address.",
+  "settings.publicOnlyUser":
+    "code.settings: an address with scope public belongs to a package with code.instances user.",
+  "instances.userAddresses":
+    "code.addresses: a package with code.instances user reaches only the addresses its users enter (scope public).",
   "setting.required": "Please fill this in.",
   "setting.text": "Text is expected here.",
   "setting.tooLong": "At most {max} characters.",
@@ -110,6 +116,10 @@ export const TEXTS_EN: Record<string, string> = {
   "setting.date": "A date is expected here.",
   "setting.choice": "Please choose from the list.",
   "setting.address": "An address with http:// or https:// is expected here.",
+  "setting.publicAddress":
+    "An address with https:// is expected here, without user name and password.",
+  "setting.publicOnly":
+    "{host} is in the home network. Ask your admin to allow this host for the package.",
   "setting.ranges.syntax":
     "{entry} is no range. Write it like 192.168.1.0/24, several separated by commas.",
   "setting.ranges.public":
@@ -125,7 +135,7 @@ export const TEXTS_EN: Record<string, string> = {
   "settings.fingerprint": "The fingerprint is not a SHA-256 fingerprint.",
   "certificates.fingerprint": "The fingerprint is not a SHA-256 fingerprint.",
   "certificates.unknown": "No trusted certificate has the fingerprint {fingerprint}.",
-  "instances.kind": "{where}: one or many.",
+  "instances.kind": "{where}: one or many (with code also user).",
   "instances.noSettings": "{where}: several connections need settings.",
   "manifest.instancesWithCode": "instances: a package with code says it under code.instances.",
   "instances.one": "The package {id} has only one connection.",
@@ -135,6 +145,8 @@ export const TEXTS_EN: Record<string, string> = {
   "instances.name": "Give the connection a name of at most 80 characters.",
   "instances.max": "At most {max} connections per package.",
   "instances.last": "The last connection cannot be removed; remove the package instead.",
+  "instances.notPerUser": "The package {id} has no connections of its own per user.",
+  "homeHosts.invalid": "Only host names or IP addresses without https:// and port, at most {max}.",
   "code.point.event": "Reacts to: {event}",
   "code.point.actions": "Offers actions you can start",
   "code.point.toolRead": "Tool for AI assistants, reads: {tool}",
@@ -142,6 +154,8 @@ export const TEXTS_EN: Record<string, string> = {
     "Tool for AI assistants, changes something (only as your rights allow): {tool}",
   "code.point.network": "Reaches on the internet: {address}",
   "code.point.address": "Reaches the address you enter in the setting “{setting}”",
+  "code.point.userAddress":
+    "Reaches the address each user enters for themselves in “{setting}” (https, public internet only)",
   "zip.broken": "The archive is not a valid ZIP file.",
   "zip.tooManyFiles": "The archive holds more than {max} files.",
   "zip.encrypted": "Encrypted archives are not supported.",
@@ -340,6 +354,12 @@ export const TEXTS_DE: Record<string, string> = {
     "code.settings/{setting}: Der Standardwert passt nicht zum Feld (ein Geheimnis hat keinen).",
   "settings.addressMissing":
     "code.addresses: {setting} muss eine Einstellung vom Typ address sein.",
+  "settings.scope":
+    "code.settings/{setting}: scope ist public und nur für eine Einstellung vom Typ address.",
+  "settings.publicOnlyUser":
+    "code.settings: Eine Adresse mit scope public gehört zu einem Paket mit code.instances user.",
+  "instances.userAddresses":
+    "code.addresses: Ein Paket mit code.instances user erreicht nur die Adressen, die seine Benutzer eintragen (scope public).",
   "setting.required": "Bitte ausfüllen.",
   "setting.text": "Hier wird Text erwartet.",
   "setting.tooLong": "Höchstens {max} Zeichen.",
@@ -354,6 +374,10 @@ export const TEXTS_DE: Record<string, string> = {
   "setting.date": "Hier wird ein Datum erwartet.",
   "setting.choice": "Bitte aus der Liste wählen.",
   "setting.address": "Hier wird eine Adresse mit http:// oder https:// erwartet.",
+  "setting.publicAddress":
+    "Hier wird eine Adresse mit https:// erwartet, ohne Benutzername und Kennwort.",
+  "setting.publicOnly":
+    "{host} liegt im Heimnetz. Bitte die Verwaltung, diesen Host für das Paket freizugeben.",
   "setting.ranges.syntax":
     "{entry} ist kein Bereich. Schreibe ihn wie 192.168.1.0/24, mehrere durch Kommas getrennt.",
   "setting.ranges.public":
@@ -370,7 +394,7 @@ export const TEXTS_DE: Record<string, string> = {
   "settings.fingerprint": "Der Fingerabdruck ist kein SHA-256-Fingerabdruck.",
   "certificates.fingerprint": "Der Fingerabdruck ist kein SHA-256-Fingerabdruck.",
   "certificates.unknown": "Kein vertrautes Zertifikat hat den Fingerabdruck {fingerprint}.",
-  "instances.kind": "{where}: one oder many.",
+  "instances.kind": "{where}: one oder many (mit Code auch user).",
   "instances.noSettings": "{where}: mehrere Verbindungen brauchen Einstellungen.",
   "manifest.instancesWithCode": "instances: Ein Paket mit Code sagt das unter code.instances.",
   "instances.one": "Das Paket {id} hat nur eine Verbindung.",
@@ -381,6 +405,9 @@ export const TEXTS_DE: Record<string, string> = {
   "instances.max": "Höchstens {max} Verbindungen je Paket.",
   "instances.last":
     "Die letzte Verbindung lässt sich nicht entfernen; entferne stattdessen das Paket.",
+  "instances.notPerUser": "Das Paket {id} hat keine eigenen Verbindungen je Benutzer.",
+  "homeHosts.invalid":
+    "Bitte nur Hostnamen oder IP-Adressen ohne https:// und Port, höchstens {max}.",
   "code.point.event": "Reagiert auf: {event}",
   "code.point.actions": "Bietet Aktionen an, die du startest",
   "code.point.toolRead": "Werkzeug für KI-Assistenten, liest: {toolDe}",
@@ -388,6 +415,8 @@ export const TEXTS_DE: Record<string, string> = {
     "Werkzeug für KI-Assistenten, ändert etwas (nur so weit deine Berechtigungen es erlauben): {toolDe}",
   "code.point.network": "Erreicht im Internet: {address}",
   "code.point.address": "Erreicht die Adresse, die du in der Einstellung „{setting}“ einträgst",
+  "code.point.userAddress":
+    "Erreicht die Adresse, die jeder Benutzer selbst unter „{setting}“ einträgt (https, nur öffentliches Internet)",
   "zip.broken": "Das Archiv ist keine gültige ZIP-Datei.",
   "zip.tooManyFiles": "Das Archiv enthält mehr als {max} Dateien.",
   "zip.encrypted": "Verschlüsselte Archive gehen nicht.",

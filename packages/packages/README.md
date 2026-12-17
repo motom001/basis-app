@@ -120,6 +120,10 @@ if (isBundle(upload)) {
 
 All or nothing: foreign files are refused; every archive is checked for size and SHA-256 against the index, against the signed catalogue inside and against the official catalogue if it was fetched. Nothing is installed here; the install step takes each package with the same checks as a single upload. Ablago's `sammeldatei.json` is read too.
 
+## Instances of users
+
+A package with `code.instances: "user"` (#396, ADR 0004 section 9) has one instance per person who connected it, e.g. their own calendar. Its settings with `scope: "public"` (addresses only) take public https addresses; one in the home network only when the admin allows its host (`setHomeHosts`). Each person reads and saves only their own (`userSettings`, `saveUserSettings`, `disconnectUser`); the admin sees who connected it (`connectedUsers`), never their details. The runner sends events to each person's instance and bundles calls: `runner.request(id, instance, event, reason)` calls at the earliest 2 minutes after the last request, at most every 10 minutes. Tools of such packages are not offered to AI assistants.
+
 ## MCP tools of packages
 
 A package can bring tools for AI assistants (`code.tools`, see [ABI.md](ABI.md#mcp-tools-192)). The runner offers the tools of every loaded package as `runner.tools()`, each in the shape `McpTools.add` of `@basis-app/server` takes, with the full name `<package>.<tool>`, `run` and, for write tools, `preview` on a read-only host. After every load and unload `onTools` hands over the whole list; `toolSync` keeps an `McpTools` in step and never removes the app's own tools:

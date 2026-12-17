@@ -8,7 +8,7 @@ This page is written from [`glossary.yml`](glossary.yml) by `node scripts/glossa
 
 **Plain** rates how well Sam and Lea ([personas](personas.md)) understand the word without help: _everyday_ at once, _explain_ with one line on the screen, _technical_ only with an explanation or only for developers.
 
-Updated: 2026-12-16
+Updated: 2026-12-17
 
 ## Basics
 
@@ -33,6 +33,7 @@ Updated: 2026-12-16
 
 | Word | Meaning | Plain | Meets | Not | Code |
 | --- | --- | --- | --- | --- | --- |
+| <a id="word-home-network-host"></a>**Allowed host in the home network** (Erlaubter Host im Heimnetz) | A device in the home network, named by the admin, that people may enter as their own address for a package that each person connects in their account. Without it, people may only enter public addresses there. Also known as: allow list, LAN exception. → [Connection](#word-connection), [Package](#word-package) | explain | Dana |  | `homeHosts`, `packages.homeHosts.<package>`, `userInstanceId` |
 | <a id="word-catalogue"></a>**Catalogue** (Paketkatalog) | The list of packages the app can install, read from a registry over HTTPS. The official catalogue comes first; an admin can add further sources. Also known as: registry, app store. → [Package](#word-package), [Publisher](#word-publisher) | everyday | Sam, Dana, Mo | Store, Marketplace | `catalogue`, `registry.yaml` |
 | <a id="word-clear-match"></a>**Clear match** (Eindeutig erkannt) | A find that surely fits a package, such as a Docker container with a known image. Says how sure the match is, nothing about safety; whether the package is installed stands beside it. Only in CustosHome. → [Found](#word-found), [Hint only](#word-hint-only) | everyday | Sam | Safe, Sure, Certain (for a match) | `confidence` |
 | <a id="word-connection"></a>**Connection** (Verbindung) | One device or service a package talks to, with its own name, address and access, such as the wallbox "Garage". Every installed package has at least one; a package that allows several shows "+ Connection". Also known as: instance, device, endpoint. → [Package](#word-package), [Settings](#word-settings), [Secret](#word-secret), [Try out](#word-test) | everyday | Sam, Assistant, Dana | Instance (on screens), System, Account (for a device) | `instance`, `PackageInstance`, `code.instances`, `<package>.@<instance>.<tool>` |

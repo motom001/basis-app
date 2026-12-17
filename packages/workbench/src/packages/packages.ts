@@ -113,6 +113,17 @@ export interface InstancesAnswer {
   }>;
 }
 
+/** `GET /packages/item/<id>/users` (#396): who connected their own, and the hosts allowed in the home network. */
+export interface PackageUsersAnswer {
+  readonly connected: ReadonlyArray<{
+    readonly user: string;
+    readonly name: string | null;
+    readonly since: string;
+    readonly saved: string | null;
+  }>;
+  readonly homeHosts: readonly string[];
+}
+
 /**
  * How a connection stands, for the mark behind it in the lists: `ok` its last call worked, `todo` something is
  * still to do (required settings missing, never tried, or changed since the last call), `failed` its last call

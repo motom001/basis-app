@@ -285,7 +285,18 @@ export {
   type PackagesServer,
   type PackagesServerOptions,
 } from "./packages/server.js";
-export type { PackagesAnswer, PackageItemAnswer, StoredDataEntry } from "./packages/packages.js";
+export type {
+  PackagesAnswer,
+  PackageItemAnswer,
+  PackageUsersAnswer,
+  StoredDataEntry,
+} from "./packages/packages.js";
+// packages of users' own connections in "My account" (#396)
+export {
+  accountPackagesRoutes,
+  type AccountPackagesOptions,
+  type UserPackage,
+} from "./account/packages-server.js";
 // backup page (#200)
 export {
   createBackupServer,

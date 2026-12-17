@@ -503,6 +503,10 @@ const view = usePackages({ visible: area === "packages" });
 // page: <PackagePage view={view} texts={texts} id={id} hrefOf={(x) => areas.href("packages", x)} />
 ```
 
+A package each person connects in their own account (`code.instances: "user"`, #396) shows no connections in its Settings tab: the admin sees who has connected it and since when, and names the **allowed hosts in the home network** (route `GET|PUT /item/<id>/users`; `personName(id)` names the people). People enter their own details under My account → Interfaces.
+
+![Settings of the users of a package](../../docs/screenshots/workbench/packages-users-de.png)
+
 `@basis-app/packages` is an optional peer: only types come from it. Give the `PackageManager` the allowed languages (`languages: () => allowed`, #62) and the preview warns when tours and tips of a package do not bring one of them.
 
 | One package                                                   | Preview of "Update all"                                              | Phone                                                                                      |
@@ -528,6 +532,23 @@ const view = usePackages({ visible: area === "packages" });
 ## My account (#75)
 
 One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes), in the three columns of the Workbench like Ablago's "Mein Konto" (#256): groups on the left, their items in the middle, the chosen item on the right. **Account** (name, language, e-mail address with the current password, my rights), **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys with the API documentation), **Display** (font size per device, the app's design, tips, reset columns), the app's own groups (a page, or `items` with a middle), and **About** (a page). Under Security's list: "1 active API key and 1 connected app may act in your name" with a link to Interfaces. On a phone one column at a time, with the way back on top. `hrefOf` makes groups and items links (they open without loading the page), `onSection(group, item)` keeps the choice in the address, `back` puts a way back above "My account", `hide` leaves out items the app does not serve (e.g. `["passkeys", "keys"]`). A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.
+
+Packages each person connects for themselves (`code.instances: "user"`, #396, e.g. their own calendar) appear under Interfaces, one item each, with the form of the package, "Connect", "Save" and "Disconnect"; only that person sees the details. Serve the routes with `accountPackagesRoutes` (`hide: ["packages"]` leaves them out):
+
+```ts
+import { accountPackagesRoutes } from "@basis-app/workbench/server";
+import { userInstanceId } from "@basis-app/packages";
+const own = accountPackagesRoutes({
+  manager,
+  actor: (r) => who(r),
+  mayUse: (id, user) => rights.mayUse(user, id), // default: everyone
+  // A first call soon, bundled (the event is one the package names in code.events):
+  saved: (id, user) => runner.request(id, userInstanceId(user.id), "settings.saved", "saved"),
+});
+// handle: await own.handle(request) under /api/account/packages
+```
+
+![My account → Interfaces: a calendar of one's own](../../docs/screenshots/workbench/account-packages-de.png)
 
 ```tsx
 import {

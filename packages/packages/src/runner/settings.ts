@@ -55,6 +55,13 @@ export interface SettingField {
    * `{<setting>}`, the value of an address setting of the same form (`{address}/account/interfaces`).
    */
   link?: string;
+  /**
+   * address only (#396): `public` is an address a user enters in the settings of their own instance
+   * (`instances: user`): `https://` only, public targets only (checked on connect), the host with its port or a host
+   * of the same registrable domain; valid only for calls of that instance. Without it, an address is one the admin
+   * confirms (`code.addresses`).
+   */
+  scope?: "public";
 }
 
 /** A value of a setting as stored; secrets are sealed by the app before they are stored. */
@@ -178,6 +185,13 @@ export function readSettings(raw: unknown, problems: SettingProblem[]): SettingF
     }
     if ((type === "text" || type === "address" || type === "ranges") && str(f.example, 200))
       field.example = str(f.example, 200);
+    if (f.scope !== undefined) {
+      if (f.scope !== "public" || type !== "address") {
+        problems.push({ key: "settings.scope", values: { setting: key } });
+        continue;
+      }
+      field.scope = "public";
+    }
     if (f.link !== undefined) {
       const link = str(f.link, 300);
       if (!SETTING_LINK.test(link)) {
@@ -263,6 +277,10 @@ export function checkValue(f: SettingField, v: unknown): SettingProblem | null {
       } catch {
         u = null;
       }
+      if (f.scope === "public")
+        return u && u.protocol === "https:" && !u.username && !u.password && !u.search && !u.hash
+          ? null
+          : p("setting.publicAddress");
       return u && (u.protocol === "http:" || u.protocol === "https:") && !u.username && !u.password
         ? null
         : p("setting.address");
@@ -296,25 +314,25 @@ export function checkSettings(
 }
 
 /**
- * Reads `instances` (ADR 0004): `one` (default) or `many`. Several instances need settings, since an instance is
- * its own set of values. True for `many`.
+ * Reads `instances` (ADR 0004): `one` (default), `many` (the admin adds several) or `user` (#396: each user has at
+ * most one of their own). Both need settings, since an instance is its own set of values.
  */
 export function readInstances(
   x: unknown,
   hasSettings: boolean,
   where: string,
   problems: SettingProblem[],
-): boolean {
-  if (x === undefined || x === "one") return false;
-  if (x !== "many") {
+): "many" | "user" | null {
+  if (x === undefined || x === "one") return null;
+  if (x !== "many" && x !== "user") {
     problems.push({ key: "instances.kind", values: { where } });
-    return false;
+    return null;
   }
   if (!hasSettings) {
     problems.push({ key: "instances.noSettings", values: { where } });
-    return false;
+    return null;
   }
-  return true;
+  return x;
 }
 
 /** The defaults of the fields, for a package whose settings were never saved. */

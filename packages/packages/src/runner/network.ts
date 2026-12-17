@@ -1,6 +1,7 @@
 /**
  * Network of packages: only to addresses named in the manifest (HTTPS, public addresses) and to service addresses
- * the admin confirmed (HTTP or HTTPS, may be in the home network). No credentials in the address, no redirects,
+ * the admin confirmed (HTTP or HTTPS, may be in the home network), and in a call of a user's instance to the
+ * addresses that user entered (#396: HTTPS, public addresses). No credentials in the address, no redirects,
  * size and time limits, answers piece by piece. Only the host goes to the log, never path, query or contents.
  * From Ablago (motom001/dms), path server/src/laeufer/prozess.ts (netz, netzWeiter, netzZiel, netzSammler).
  */
@@ -13,6 +14,7 @@ import {
   dnsAll,
   type Resolve,
 } from "./addresses.js";
+import { registrableDomain } from "./public-suffix.js";
 import type { HostAnswer } from "./worker.js";
 
 const MB = 1048576;
@@ -50,6 +52,12 @@ export interface NetworkGrant {
    * certificate for `*.home.example`. They count next to the pin of an address, never for manifest addresses.
    */
   trusted?: readonly TrustedName[];
+  /**
+   * Addresses a user entered in the settings of their own instance (#396, `scope: "public"`): `https://` only, public
+   * targets only, the host with its port or a host of the same registrable domain. `home`: the admin allowed the
+   * exact host of this address in the home network.
+   */
+  user?: ReadonlyArray<{ address: string; home: boolean }>;
 }
 
 /** A certificate of the list of trusted ones (#277): its fingerprint and the host names it covers. */
@@ -128,11 +136,50 @@ function under(u: URL, e: string): boolean {
   );
 }
 
+/** Host with port (https: 443 by default), as user addresses are compared. */
+const hostPort = (u: URL) => `${u.hostname.toLowerCase()}:${u.port || "443"}`;
+
+/**
+ * May a call of a user's instance reach this address (#396)? `exact`: host and port of the address the user entered
+ * (CalDAV needs the root, not only the path below). `domain`: another host of the same registrable domain with the
+ * same port (iCloud redirects to `p42-caldav.icloud.com`), not for IP addresses and not under a suffix of the private
+ * part of the Public Suffix List. `https://` only, no credentials, no encoded slashes.
+ * From Ablago (motom001/dms), path server/src/laeufer/benutzer-netz.ts.
+ */
+export function userTarget(url: string, address: string | null): "exact" | "domain" | null {
+  if (!address) return null;
+  let u: URL;
+  let a: URL;
+  try {
+    u = new URL(url);
+    a = new URL(address);
+  } catch {
+    return null;
+  }
+  if (
+    u.protocol !== "https:" ||
+    a.protocol !== "https:" ||
+    u.username ||
+    u.password ||
+    /%2f|%5c/iu.test(u.pathname)
+  )
+    return null;
+  if (hostPort(u) === hostPort(a)) return "exact";
+  const d = registrableDomain(a.hostname);
+  if (!d || (u.port || "443") !== (a.port || "443")) return null;
+  return registrableDomain(u.hostname) === d ? "domain" : null;
+}
+
+/** What an address is allowed for; see {@link netTarget}. */
+export type NetTarget = "confirmed" | "manifest" | "user" | "userHome";
+
 /**
  * What the address is allowed for: `confirmed` (a service address the admin entered; may be in the home network),
- * `manifest` (only from the manifest: public addresses only, checked on connect), or null (not allowed).
+ * `manifest` (only from the manifest: public addresses only, checked on connect), `user` (an address the user
+ * entered, #396: public only, checked on connect), `userHome` (the exact host of such an address that the admin
+ * allowed in the home network), or null (not allowed).
  */
-export function netTarget(url: string, grant: NetworkGrant): "confirmed" | "manifest" | null {
+export function netTarget(url: string, grant: NetworkGrant): NetTarget | null {
   let u: URL;
   try {
     u = new URL(url);
@@ -149,8 +196,15 @@ export function netTarget(url: string, grant: NetworkGrant): "confirmed" | "mani
   )
     return "confirmed";
   if (u.protocol === "https:" && grant.manifest.some((e) => under(u, e))) return "manifest";
+  for (const x of grant.user ?? []) {
+    const t = userTarget(url, x.address);
+    if (t) return t === "exact" && x.home ? "userHome" : "user";
+  }
   return null;
 }
+
+/** May the target reach the home network: a confirmed service address, or a user's host the admin allowed. */
+const homeOf = (t: NetTarget) => t === "confirmed" || t === "userHome";
 
 /** Collects the network calls of one call: same method, host, status and refusal add up. */
 export function netLog(now: () => string = () => new Date().toISOString()) {
@@ -586,8 +640,9 @@ export function packageNetwork(o: NetworkOptions) {
         url,
         `network refused: ${netHost(url)} is neither in the manifest nor confirmed`,
       );
-    const home = target === "confirmed";
-    const accepted = home ? acceptedAt(url, o.grant) : { pins: [], authority: true };
+    const home = homeOf(target);
+    const accepted =
+      target === "confirmed" ? acceptedAt(url, o.grant) : { pins: [], authority: true };
     const dispatcher = hostIpBlocked(url, home)
       ? null
       : accepted.pins.length
@@ -746,8 +801,9 @@ export function packageNetwork(o: NetworkOptions) {
         url,
         `network refused: ${netHost(url)} is neither in the manifest nor confirmed`,
       );
-    const home = target === "confirmed";
-    const accepted = home ? acceptedAt(asHttp, o.grant) : { pins: [], authority: true };
+    const home = homeOf(target);
+    const accepted =
+      target === "confirmed" ? acceptedAt(asHttp, o.grant) : { pins: [], authority: true };
     const dispatcher = hostIpBlocked(asHttp, home)
       ? null
       : accepted.pins.length
@@ -883,15 +939,16 @@ export function packageNetwork(o: NetworkOptions) {
         url,
         `network refused: ${netHost(asHttps)} is neither in the manifest nor confirmed`,
       );
-    const home = target === "confirmed";
+    const home = homeOf(target);
     if (a.certificate !== undefined && a.certificate !== "any")
       return fail(-1, 'certificate is "any" or not given');
     const any = a.certificate === "any";
-    if (any && !home)
+    if (any && target !== "confirmed")
       return refused("TLS", url, "network refused: any certificate only for confirmed addresses");
     if (hostIpBlocked(asHttps, home))
       return refused("TLS", url, `network refused: ${netHost(asHttps)} is not a public address`);
-    const accepted = home ? acceptedAt(asHttps, o.grant) : { pins: [], authority: true };
+    const accepted =
+      target === "confirmed" ? acceptedAt(asHttps, o.grant) : { pins: [], authority: true };
     const pinned = accepted.pins.length ? new Set(accepted.pins) : null;
     const u = new URL(asHttps);
     const port = Number(u.port);

@@ -556,4 +556,50 @@ describe("packages server", () => {
     expect(seen[0]).toContain("weather");
     expect(calls.some((c) => c.startsWith("fetchAll"))).toBe(false);
   });
+  it("shows who connected a package of users and sets the hosts of the home network (#396)", async () => {
+    const hosts: string[] = [];
+    const base = setup().options.manager;
+    const { server } = setup({
+      personName: async (id) => (id === "demo-sam" ? "Sam Demo" : null),
+      manager: {
+        ...base,
+        connectedUsers: async () => [
+          {
+            user: "demo-sam",
+            instance: "u_1",
+            since: "2026-12-12T10:00:00Z",
+            saved: "2026-12-12T10:00:00Z",
+          },
+        ],
+        homeHosts: async () => [...hosts],
+        setHomeHosts: async (_id, list) => {
+          hosts.splice(0, hosts.length, ...list);
+          return [...hosts];
+        },
+      },
+    });
+    const first = await read(await server.handle(at("/item/weather/users")));
+    expect(first.body).toEqual({
+      connected: [
+        {
+          user: "demo-sam",
+          name: "Sam Demo",
+          since: "2026-12-12T10:00:00Z",
+          saved: "2026-12-12T10:00:00Z",
+        },
+      ],
+      homeHosts: [],
+    });
+    const put = (body: unknown) =>
+      at("/item/weather/users", {
+        method: "PUT",
+        body: JSON.stringify(body),
+        headers: { "content-type": "application/json" },
+      });
+    expect(
+      (await read(await server.handle(put({ homeHosts: ["nas.home.example"] })))).body.homeHosts,
+    ).toEqual(["nas.home.example"]);
+    expect((await server.handle(put({ homeHosts: [1] })))?.status).toBe(422);
+    expect((await setup().server.handle(at("/item/weather/users")))?.status).toBe(404);
+  });
 });

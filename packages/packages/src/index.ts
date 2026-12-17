@@ -51,6 +51,7 @@ export {
   rightsPoints,
   needsConfirmation,
   hasNetwork,
+  publicAddresses,
   CODE_MAX,
   TEST_TYPES_MAX,
   fileTypeFits,
@@ -62,6 +63,8 @@ export {
 export { packageHost, dataKey, type HostOptions } from "./runner/host.js";
 export {
   netTarget,
+  userTarget,
+  type NetTarget,
   packageNetwork,
   probeCertificate,
   normalFingerprint,
@@ -75,6 +78,14 @@ export {
   type NetLogEntry,
 } from "./runner/network.js";
 export { addressKind, addressAllowed, type AddressKind } from "./runner/addresses.js";
+export { publicSuffix, registrableDomain } from "./runner/public-suffix.js";
+export {
+  Bundler,
+  BUNDLE_TIMES,
+  REASONS_MAX,
+  type BundleTimes,
+  type Timers,
+} from "./runner/bundler.js";
 export {
   PackageRunner,
   type ConnectionCheck,
@@ -123,6 +134,11 @@ export {
   INSTANCE_ID,
   allowsInstances,
   instanceIdOf,
+  perUser,
+  userInstanceId,
+  homeHostsKey,
+  HOME_HOSTS_MAX,
+  type ConnectedUser,
   type PackageInstance,
   type PackageSettings,
   type AddressCertificate,

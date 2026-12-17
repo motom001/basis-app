@@ -217,6 +217,17 @@ export const packagesEn = {
   "workbench.packages.used-once": "used once",
   "workbench.packages.used": "used {count}×",
   "workbench.packages.settings.save": "Save settings",
+  "workbench.packages.users.title": "Settings of the users",
+  "workbench.packages.users.lead":
+    "Each person connects {name} in their own account, with their own address and access. Here you see who has done so.",
+  "workbench.packages.users.connected": "Connected",
+  "workbench.packages.users.since": "since {time}",
+  "workbench.packages.users.nobody": "Nobody has connected it yet.",
+  "workbench.packages.users.home": "Allowed hosts in the home network",
+  "workbench.packages.users.home-help":
+    "Users may only enter public addresses. Name a host here (one per line, such as nas.home.example) to also allow it in the home network.",
+  "workbench.packages.users.save": "Save hosts",
+  "workbench.packages.users.saved": "Hosts saved.",
   "workbench.packages.settings.discard": "Discard changes",
   "workbench.packages.settings.unsaved": "Unsaved changes. The tab Try out already uses them.",
   "workbench.packages.settings.done": "Settings saved.",
@@ -666,6 +677,17 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.used-once": "1× benutzt",
   "workbench.packages.used": "{count}× benutzt",
   "workbench.packages.settings.save": "Einstellungen speichern",
+  "workbench.packages.users.title": "Einstellungen der Benutzer",
+  "workbench.packages.users.lead":
+    "Jede Person verbindet {name} in ihrem eigenen Konto, mit eigener Adresse und eigenem Zugang. Hier siehst du, wer das getan hat.",
+  "workbench.packages.users.connected": "Verbunden",
+  "workbench.packages.users.since": "seit {time}",
+  "workbench.packages.users.nobody": "Noch niemand hat es verbunden.",
+  "workbench.packages.users.home": "Erlaubte Hosts im Heimnetz",
+  "workbench.packages.users.home-help":
+    "Benutzer dürfen nur öffentliche Adressen eintragen. Nenne hier einen Host (einen je Zeile, etwa nas.home.example), um ihn auch im Heimnetz zu erlauben.",
+  "workbench.packages.users.save": "Hosts speichern",
+  "workbench.packages.users.saved": "Hosts gespeichert.",
   "workbench.packages.settings.discard": "Änderungen verwerfen",
   "workbench.packages.settings.unsaved":
     "Ungespeicherte Änderungen. Der Reiter „Ausprobieren“ nutzt sie schon.",

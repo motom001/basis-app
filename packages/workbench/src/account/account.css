@@ -111,6 +111,12 @@
   font-size: 0.9rem;
 }
 
+.ba-acc__error {
+  margin: 0;
+  color: var(--ba-bad);
+  font-size: 0.9rem;
+}
+
 .ba-acc__hidden {
   position: absolute;
   width: 1px;

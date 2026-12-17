@@ -9,6 +9,7 @@ import type {
   ConnectedApp,
   PasskeysAnswer,
   SessionLine,
+  UserPackageAnswer,
 } from "./account.js";
 
 const day = (d: number, h = 9) => Date.UTC(2026, 11, d, h);
@@ -133,6 +134,35 @@ export const DEMO_APPS: readonly ConnectedApp[] = [
   },
 ];
 
+/** A made-up package whose connection each person sets up for themselves (#396): a calendar. */
+export const DEMO_USER_PACKAGE: UserPackageAnswer = {
+  id: "calendar",
+  name: "Calendar (CalDAV)",
+  de: { name: "Kalender (CalDAV)", description: "Termine aus dem eigenen Kalender" },
+  fields: [
+    {
+      key: "address",
+      name: "Calendar address",
+      nameDe: "Kalenderadresse",
+      type: "address",
+      required: true,
+      example: "https://calendar.demo.invalid/dav/",
+    },
+    { key: "user", name: "User name", nameDe: "Benutzername", type: "text", required: true },
+    {
+      key: "password",
+      name: "App password",
+      nameDe: "App-Passwort",
+      type: "secret",
+      required: true,
+    },
+  ],
+  values: {},
+  secretsSet: [],
+  saved: null,
+  connected: false,
+};
+
 export function demoAccountFetcher(calls: string[] = []): typeof fetch {
   const answer = (body: unknown, status = 200) =>
     new Response(body === null ? null : JSON.stringify(body), {
@@ -181,6 +211,29 @@ export function demoAccountFetcher(calls: string[] = []): typeof fetch {
         return body.name === "Allowed"
           ? answer({ key: { ...DEMO_KEYS.keys[0], id: "k3", ...body }, token: "bas_key_demo" }, 201)
           : answer({ error: "not-fresh", code: "not-fresh" }, 403);
+      case "GET /api/account/packages":
+        return answer([DEMO_USER_PACKAGE]);
+      case "PUT /api/account/packages/calendar": {
+        const values = (body.values ?? {}) as Record<string, unknown>;
+        if (!String(values.address ?? "").startsWith("https://"))
+          return answer(
+            {
+              error: "Please enter a public https address.",
+              details: { fields: { address: "Please enter a public https address." } },
+            },
+            422,
+          );
+        const { password: _password, ...shown } = values;
+        return answer({
+          ...DEMO_USER_PACKAGE,
+          values: shown,
+          secretsSet: ["password"],
+          saved: new Date(day(17)).toISOString(),
+          connected: true,
+        });
+      }
+      case "DELETE /api/account/packages/calendar":
+        return answer(DEMO_USER_PACKAGE);
       default:
         return answer({ error: "not-found", code: "not-found" }, 404);
     }

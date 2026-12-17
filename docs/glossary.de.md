@@ -8,7 +8,7 @@ Diese Seite entsteht aus [`glossary.yml`](glossary.yml) mit `node scripts/glossa
 
 **Verständlich** sagt, wie gut Sam und Lea ([Personas](personas.de.md)) das Wort ohne Hilfe verstehen: _Alltag_ sofort, _erklären_ mit einer Zeile in der Oberfläche, _Fachwort_ nur mit Erklärung oder nur für Entwickler.
 
-Stand: 2026-12-16
+Stand: 2026-12-17
 
 ## Grundbegriffe
 
@@ -35,6 +35,7 @@ Stand: 2026-12-16
 | --- | --- | --- | --- | --- | --- |
 | <a id="wort-test"></a>**Ausprobieren** (Try out) | Der Reiter eines Pakets, das es anbietet. Man gibt ihm eine Beispieldatei, mit den Einstellungen im Formular, auch ungespeichert, und sieht, was es tun würde. In der App ändert sich nichts; die Datei wird danach verworfen. Wie bei Ablago. → [Verbindung](#wort-connection), [Einstellungen](#wort-settings) | Alltag | Sam, Dana | Testen (am Paket), Trockenlauf | `code.test` |
 | <a id="wort-clear-match"></a>**Eindeutig erkannt** (Clear match) | Ein Fund, der sicher zu einem Paket passt, etwa ein Docker-Container mit bekanntem Image. Sagt, wie sicher die Zuordnung ist, nichts über Sicherheit; ob das Paket installiert ist, steht daneben. Nur in CustosHome. → [Gefunden](#wort-found), [Nur Hinweis](#wort-hint-only) | Alltag | Sam | Sicher (für einen Fund; wird als Sicherheit gelesen) | `confidence` |
+| <a id="wort-home-network-host"></a>**Erlaubter Host im Heimnetz** (Allowed host in the home network) | Ein Gerät im Heimnetz, das der Admin nennt und das Benutzer als eigene Adresse für ein Paket eintragen dürfen, das jede Person in ihrem Konto verbindet. Ohne ihn sind dort nur öffentliche Adressen erlaubt. Auch bekannt als: Freigabeliste, LAN-Ausnahme. → [Verbindung](#wort-connection), [Paket](#wort-package) | erklären | Dana |  | `homeHosts`, `packages.homeHosts.<package>`, `userInstanceId` |
 | <a id="wort-expert-mode"></a>**Expertenmodus** (Expert mode) | Ein aufklappbarer Abschnitt unter Werkbank → Pakete mit weiteren Quellen und Paket hochladen, für Paketentwickler und Apps ohne Internet. → [Paketkatalog](#wort-catalogue) | Fachwort | Dana, Sam | Erweiterte Ansicht |  |
 | <a id="wort-found"></a>**Gefunden** (Found) | Geräte und Dienste, die die App im Heimnetz gefunden hat, jeweils mit dem passenden Paket. Finden ist nur Lesen; Installieren und Zugang eintragen bleiben bei dir. Auch bekannt als: Erkennung, Netzwerkscan. Nur in CustosHome. → [Paket](#wort-package), [Verbindung](#wort-connection), [Eindeutig erkannt](#wort-clear-match), [Nur Hinweis](#wort-hint-only) | Alltag | Sam | Scan-Ergebnisse, Entdeckt (als Überschrift) | `discovery`, `found` |
 | <a id="wort-secret"></a>**Geheimnis** (Secret) | Ein Passwort, Token oder Schlüssel in den Einstellungen einer Verbindung. Es wird beim Speichern versiegelt, nie wieder angezeigt und erreicht nie den Assistenten oder das Protokoll; ein leeres Feld behält das gespeicherte. Auch bekannt als: Passwort, Token, API-Schlüssel, Zugangsdaten. → [Einstellungen](#wort-settings), [Verbindung](#wort-connection) | erklären | Sam, Dana | Credential, Zugangsdaten (für ein einzelnes Feld) | `secret`, `type: secret` |
