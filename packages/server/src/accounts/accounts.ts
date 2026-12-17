@@ -69,6 +69,18 @@ export type AccessEnded = (accountId: string) => Promise<void>;
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
+ * Is this an e-mail address in the simple form `local@domain.tld` (no spaces, one `@`, a dot inside the domain),
+ * at most 254 characters? Same rule as `EMAIL`, without a regular expression, so a long input cannot make it slow.
+ */
+export function isEmail(email: string): boolean {
+  if (email.length > 254 || /\s/.test(email)) return false;
+  const at = email.indexOf("@");
+  if (at < 1 || at !== email.lastIndexOf("@")) return false;
+  // A dot with at least one character before and after it.
+  return email.slice(at + 2, -1).includes(".");
+}
+
+/**
  * Accounts and roles (#14). Admins manage every account; a person changes only their own name and language.
  * Rules taken over from Ablago: the last active admin can never be locked, deleted or demoted; nobody locks
  * or deletes themselves; an account that has signed in is locked, not deleted, unless the app forces it.
@@ -114,7 +126,7 @@ export class Accounts {
     if (input.role === "admin") requireFresh(actor);
     const email = input.email.trim();
     const name = input.name.trim();
-    if (!EMAIL.test(email) || email.length > 254) throw new Refused("invalid", "email");
+    if (!isEmail(email)) throw new Refused("invalid", "email");
     if (!name || name.length > 200) throw new Refused("invalid", "name");
     for (const check of this.newActive) await check(actor);
     try {
@@ -156,7 +168,7 @@ export class Accounts {
     }
     if (change.email !== undefined) {
       const email = change.email.trim();
-      if (!EMAIL.test(email) || email.length > 254) throw new Refused("invalid", "email");
+      if (!isEmail(email)) throw new Refused("invalid", "email");
       patch.email = email;
     }
     if (change.locale !== undefined) patch.locale = change.locale;
