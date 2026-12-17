@@ -141,6 +141,7 @@ jobs:
           [ -z "$drafts" ] && exit 0
           echo "::error::Still in Draft:$drafts. Move the issue to Backlog first (docs/guides/issue-lifecycle.md)."
           if [ "$PR_DRAFT" != "true" ]; then
+            # shellcheck disable=SC2016 # $id is a GraphQL variable, not a shell one
             gh api graphql -f query='mutation($id: ID!) { convertPullRequestToDraft(input: {pullRequestId: $id}) { clientMutationId } }' -f id="$PR_NODE" >/dev/null \
               || echo "::warning::Could not put the pull request back to draft (needs \"pull-requests: write\")."
             gh api "repos/$REPO/issues/$PR/comments" -f body="Back to draft: the issue$drafts is still in **Draft**, so it is not ready to be built. Move it to Backlog, then mark this pull request ready again." >/dev/null \
