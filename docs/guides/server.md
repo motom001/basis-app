@@ -2,7 +2,7 @@
 
 `@basis-app/server` gives an app accounts, sign-in with a second factor, sessions, sign-in protection, an OAuth 2.1 server for MCP connectors such as Claude, rights per person and tool, confirmation before changes, and a log of who did what. It is framework-independent: handlers take a Web `Request` and return a `Response`. The decisions behind it are in [ADR 0001](../adr/0001-server-technology.md).
 
-[Deutsch](server.de.md) · Working example: [`examples/demo`](../../examples/demo)
+[Deutsch](server.de.md) · Working example: [`examples/demo`](../../examples/demo) · Moving an existing app: [Ablago](../migration/ablago.md), [DomusVox](../migration/domusvox.md)
 
 All names and addresses below are made up.
 
