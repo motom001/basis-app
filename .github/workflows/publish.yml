@@ -180,9 +180,16 @@ jobs:
                   if (next[name]) pkg[field][name] = next[name];
               fs.writeFileSync(`${d}/package.json`, JSON.stringify(pkg, null, 2) + "\n");
             }'
+          # One package that cannot be published (a new one npm does not know yet) must not hold back the
+          # others: each is tried, and the job fails at the end naming those that did not go out.
+          failed=""
           for dir in $DIRS; do
-            npm publish --workspace "$dir" --access public --provenance --tag next
+            npm publish --workspace "$dir" --access public --provenance --tag next || failed="$failed $dir"
           done
+          if [ -n "$failed" ]; then
+            echo "::error::not published:$failed"
+            exit 1
+          fi
 
   latest:
     name: Promote to latest
