@@ -5,7 +5,7 @@ name: Image
 #
 #   jobs:
 #     image:
-#       uses: motom001/basis-app/.github/workflows/image.yml@main
+#       uses: motom001/basis-app/.github/workflows/image.yml@<commit> # workflows/v1.2.0
 #       with:
 #         image: custoshome
 #       permissions:

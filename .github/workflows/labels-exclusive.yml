@@ -24,7 +24,7 @@ name: Exclusive labels
 #         contents: read
 #         issues: write
 #         pull-requests: write
-#       uses: motom001/basis-app/.github/workflows/labels-exclusive.yml@main
+#       uses: motom001/basis-app/.github/workflows/labels-exclusive.yml@<commit> # workflows/v1.2.0
 
 on:
   workflow_call:
@@ -41,10 +41,17 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      # The shared files come from the commit this workflow was called with, never from main
+      # (docs/guides/ci.md, "Pinned workflows").
+      - name: Workflow commit
+        env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ -z "$SHA" ]; then echo "::error::job.workflow_sha is empty; the files of basis-app cannot be pinned."; exit 1; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: motom001/basis-app
-          ref: main
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: basis
           sparse-checkout: |
             .github/labels.yml
