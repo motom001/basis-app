@@ -29,7 +29,9 @@ import {
   UserList,
   UsersLead,
   SignInProtection,
+  PasswordOffSetting,
   WebAccessSetting,
+  TrustedPeople,
   isSystemEntry,
   usersApi,
   useUsers,
@@ -436,7 +438,16 @@ export function App({
                 onClose={() => router.go(href("users"))}
               />
             ) : entry && isSystemEntry(entry) ? (
-              <ServiceAccountDetail texts={texts} users={users} entry={entry} narrow={narrow} />
+              <ServiceAccountDetail
+                texts={texts}
+                users={users}
+                entry={entry}
+                narrow={narrow}
+                hrefOf={(e) => href("users", e)}
+                rightsHref={href("rights")}
+                assistantHref={(id) => href("ai-assistants", id)}
+                onRemoved={() => router.go(href("users"))}
+              />
             ) : entry ? (
               <UserDetail
                 texts={texts}
@@ -447,11 +458,13 @@ export function App({
                 viewerManagesAll={session?.managesAll ?? true}
                 narrow={narrow}
                 onRemoved={() => router.go(href("users"))}
+                {...(session ? { signInAs: "/signin/as" } : {})}
               />
             ) : (
               <UsersLead texts={texts} narrow={narrow}>
                 <SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />
                 <WebAccessSetting texts={texts} />
+                <PasswordOffSetting texts={texts} />
               </UsersLead>
             ),
         };
@@ -492,6 +505,7 @@ export function App({
           page: (
             <Sample texts={texts} what="backup">
               <BackupPage texts={texts} narrow={narrow} offsiteApi="/api/backup/offsite" />
+              <TrustedPeople texts={texts} sheetHref="#" />
             </Sample>
           ),
         };

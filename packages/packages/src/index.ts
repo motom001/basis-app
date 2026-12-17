@@ -22,6 +22,7 @@ export * from "./signature.js";
 export * from "./fetch.js";
 export * from "./publisher.js";
 export * from "./catalogues.js";
+export * from "./suggest.js";
 export { packageTexts, TEXTS_DE, TEXTS_EN } from "./texts.js";
 export { memoryLogger, memoryStore, type LogLine } from "./memory.js";
 export {
@@ -170,6 +171,14 @@ export {
   type SettingProblem,
 } from "./runner/settings.js";
 export {
+  checkRange,
+  checkRanges,
+  rangeEntries,
+  type RangeCheck,
+  type RangeInfo,
+  type RangeProblem,
+} from "./runner/ranges.js";
+export {
   readTools,
   toolAnswer,
   toolSync,
@@ -179,6 +188,7 @@ export {
   type PackageTool,
   type ToolAnswer,
   type ToolInputSchema,
+  type AssistantLevel,
   type ToolLevel,
   type ToolTarget,
 } from "./runner/tools.js";

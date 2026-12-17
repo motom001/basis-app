@@ -4,7 +4,7 @@ export const rightsEn = {
   "workbench.area.rights.when": "who may do what with which package, per app and person",
   "workbench.rights.title": "Rights",
   "workbench.rights.lead":
-    "Who may do what with which package. Columns are the connected apps, the roles and, if you like, the people; rows are the packages with their groups and tools. A level set on a package holds for everything below it unless a row sets its own.",
+    "Who may do what with which package. Columns are the AI assistants, the API keys and, if you like, the people; rows are the packages with their groups and tools. A level set on a package holds for everything below it unless a row sets its own.",
   "workbench.rights.loading": "Loading rights …",
   "workbench.rights.failed": "The rights could not be loaded.",
   "workbench.rights.empty": "No tool is registered yet. Tools come with the packages.",
@@ -36,10 +36,16 @@ export const rightsEn = {
   "workbench.rights.column.used": "last used {when}",
   "workbench.rights.column.never": "not used yet",
   "workbench.rights.column.read-only": "agreed to reading only",
+  "workbench.rights.column.key.read": "API key · reads only",
+  "workbench.rights.column.key.write": "API key · reads and writes",
+  "workbench.rights.column.key.tool": "API key · only {tool}",
   "workbench.rights.kind.read": "reads",
   "workbench.rights.kind.write": "changes",
+  "workbench.rights.locked": "locked for AI assistants",
+  "workbench.rights.locked.title":
+    "The package locks this tool for AI assistants until you allow it: choose a level on this very row in the column of an AI assistant, or of new AI assistants. People can use it as before.",
   "workbench.rights.cap":
-    "An app never gets more than the person it acts for, nor more than the person agreed to when connecting.",
+    "An AI assistant or API key never gets more than the person it acts for, nor more than was agreed to when connecting it or making the key.",
   "workbench.rights.saved": "The rights are saved.",
   "workbench.rights.save-failed": "The rights could not be saved.",
   "workbench.rights.not-fresh":
@@ -55,7 +61,7 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.area.rights.when": "wer was mit welchem Paket darf, je KI-Assistent und Person",
   "workbench.rights.title": "Berechtigungen",
   "workbench.rights.lead":
-    "Wer was mit welchem Paket darf. Spalten sind die zugelassenen KI-Assistenten, die Rollen und auf Wunsch die Personen; Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen. Eine Berechtigungsstufe an einem Paket gilt für alles darunter, solange eine Zeile keine eigene setzt.",
+    "Wer was mit welchem Paket darf. Spalten sind die zugelassenen KI-Assistenten, die API-Schlüssel und auf Wunsch die Personen; Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen. Eine Berechtigungsstufe an einem Paket gilt für alles darunter, solange eine Zeile keine eigene setzt.",
   "workbench.rights.loading": "Berechtigungen werden geladen …",
   "workbench.rights.failed": "Die Berechtigungen konnten nicht geladen werden.",
   "workbench.rights.empty": "Noch ist kein Werkzeug angemeldet. Werkzeuge kommen mit den Paketen.",
@@ -87,10 +93,16 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.column.used": "zuletzt {when}",
   "workbench.rights.column.never": "noch nicht benutzt",
   "workbench.rights.column.read-only": "nur Lesen zugestimmt",
+  "workbench.rights.column.key.read": "API-Schlüssel · nur Lesen",
+  "workbench.rights.column.key.write": "API-Schlüssel · Lesen und Schreiben",
+  "workbench.rights.column.key.tool": "API-Schlüssel · nur {tool}",
   "workbench.rights.kind.read": "liest",
   "workbench.rights.kind.write": "ändert",
+  "workbench.rights.locked": "für KI-Assistenten gesperrt",
+  "workbench.rights.locked.title":
+    "Das Paket sperrt dieses Werkzeug für KI-Assistenten, bis du es erlaubst: Wähle genau in dieser Zeile eine Stufe in der Spalte eines KI-Assistenten oder der neuen KI-Assistenten. Menschen können es weiter benutzen.",
   "workbench.rights.cap":
-    "Ein KI-Assistent bekommt nie mehr als die Person, für die er handelt, und nie mehr, als die Person beim Zulassen zugestimmt hat.",
+    "Ein KI-Assistent oder API-Schlüssel bekommt nie mehr als die Person, für die er handelt, und nie mehr, als beim Zulassen oder beim Anlegen des Schlüssels zugestimmt wurde.",
   "workbench.rights.saved": "Die Berechtigungen sind gespeichert.",
   "workbench.rights.save-failed": "Die Berechtigungen konnten nicht gespeichert werden.",
   "workbench.rights.not-fresh":

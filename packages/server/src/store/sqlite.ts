@@ -8,6 +8,7 @@ import { sqlitePasskeyRepo } from "./passkeys-sqlite.js";
 import { sqliteServiceAccountRepo } from "../service-accounts/sqlite.js";
 import { sqliteShortState } from "./short-sqlite.js";
 import { sqliteRequestDetails } from "./requests-sqlite.js";
+import { sqliteImportRepo } from "./import-sqlite.js";
 import { type Clock, systemClock } from "../clock.js";
 import {
   type Account,
@@ -324,6 +325,7 @@ export function sqliteStore(options: SqliteStoreOptions): Store {
     },
     apiKeys: sqliteApiKeyRepo(db),
     requests: sqliteRequestDetails(db),
+    imports: sqliteImportRepo(db),
   };
 }
 

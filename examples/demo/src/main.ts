@@ -104,6 +104,7 @@ console.log(
     `Public address:          ${issuer}`,
     `Connector for claude.ai: ${issuer}/mcp`,
     `Sign in:                 ${issuer}/signin`,
+    `Log of the tool calls:   ${issuer}/api/log?action=tool.call`,
     created
       ? `Made-up account:         demo@example.org / ${created} (shown only now)`
       : "Made-up account:         demo@example.org (password from the first start)",

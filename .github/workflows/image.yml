@@ -5,15 +5,21 @@ name: Image
 #
 #   jobs:
 #     image:
-#       uses: motom001/basis-app/.github/workflows/image.yml@main
+#       uses: motom001/basis-app/.github/workflows/image.yml@<commit> # workflows/v1.2.0
 #       with:
 #         image: custoshome
 #       permissions:
 #         contents: read
 #         packages: write
+#         security-events: write   # optional: the scan's findings in Security → Code scanning
 #
 # Pull requests: builds the image (amd64) once they are ready or carry the label "preview", pushes nothing.
-# Before anything is pushed, the amd64 image is started once and must become healthy (input start-check).
+# Before anything is pushed, the amd64 image is started once and must become healthy (input start-check), and it is
+# scanned for known vulnerabilities with Trivy (input scan, #366): a critical one with a fix fails the run, unless it
+# is excepted in .github/image-exceptions.json with a reason and an end date (like the audit exceptions of node-ci.yml).
+# The findings go as SARIF to Security → Code scanning when the caller grants security-events: write, and always into
+# the job summary. The job takes the permissions its caller grants, so a caller without security-events: write keeps
+# working and only the upload is left out.
 # Default branch and by hand: builds amd64 and arm64 and pushes ghcr.io/<owner>/<image> with the tags "next" and
 # "sha-<commit>". Free: public repository, GITHUB_TOKEN, no extra secrets.
 # Build arguments for the app (#245): APP_VERSION (the next patch of the version in `version-file` plus
@@ -48,9 +54,25 @@ on:
         description: Extra environment for the start check, one NAME=value per line (made-up values only).
         type: string
         default: ""
+      scan:
+        description: Scan the built image (amd64) with Trivy before anything is pushed.
+        type: boolean
+        default: true
+      scan-severity:
+        description: Fail on vulnerabilities with a fix of this severity or worse (low, medium, high, critical).
+        type: string
+        default: critical
+      scan-exceptions:
+        description: JSON list of excepted vulnerabilities, each with vulnerability, reason and until (YYYY-MM-DD).
+        type: string
+        default: .github/image-exceptions.json
+      cache-scope:
+        description: Scope of the build cache, so several images of one repository keep their own. Empty for the image name.
+        type: string
+        default: ""
 
-permissions:
-  contents: read
+# No permissions here: the job gets those its caller grants (contents: read, packages: write and, for the upload of
+# the scan, security-events: write), so a caller without security-events: write is not refused.
 
 jobs:
   image:
@@ -60,10 +82,7 @@ jobs:
       !github.event.pull_request.draft ||
       contains(github.event.pull_request.labels.*.name, 'preview')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,10 +123,10 @@ jobs:
             echo "index:org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
-      # The image as it will be pushed, for amd64, loaded into the runner and started once (#269): a published
-      # image that cannot start is caught here, not by the people who pull it.
-      - name: Build for the start check
-        if: inputs.start-check
+      # The image as it will be pushed, for amd64, loaded into the runner, started once (#269) and scanned (#366): a
+      # published image that cannot start or carries a known hole is caught here, not by the people who pull it.
+      - name: Build for the checks
+        if: inputs.start-check || inputs.scan
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -118,8 +137,8 @@ jobs:
             APP_BUILT=${{ steps.version.outputs.built }}
           platforms: linux/amd64
           load: true
-          tags: start-check:local
-          cache-from: type=gha
+          tags: image-check:local
+          cache-from: type=gha,scope=${{ inputs.cache-scope || inputs.image }}
       - name: Start check
         if: inputs.start-check
         env:
@@ -127,7 +146,7 @@ jobs:
         run: |
           args=()
           while IFS= read -r line; do [ -n "$line" ] && args+=(-e "$line"); done <<< "$START_ENV"
-          docker run -d --name start-check "${args[@]}" start-check:local >/dev/null
+          docker run -d --name start-check "${args[@]}" image-check:local >/dev/null
           health=$(docker inspect --format '{{if .State.Health}}yes{{end}}' start-check)
           ok=""
           for i in $(seq 1 45); do
@@ -144,6 +163,84 @@ jobs:
           docker rm -f start-check >/dev/null
           if [ -z "$ok" ]; then echo "::error::The image does not start (see its log above)."; exit 1; fi
           echo "The image starts."
+      # Trivy 0.77.0 from its image, pinned to a digest. The report is kept as JSON and SARIF; the decision follows
+      # after the upload, so the findings reach the Security tab even when the run fails.
+      - name: Vulnerability scan
+        id: scan
+        if: inputs.scan
+        run: |
+          work="$RUNNER_TEMP/trivy"
+          mkdir -p "$work"
+          docker save -o "$work/image.tar" image-check:local
+          trivy() {
+            docker run --rm -v "$work:/work" \
+              aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+              --cache-dir /work/cache --quiet "$@"
+          }
+          trivy image --input /work/image.tar --scanners vuln --format json --output /work/report.json
+          trivy convert --format sarif --output /work/report.sarif /work/report.json
+          rm -f "$work/image.tar"
+          echo "dir=$work" >> "$GITHUB_OUTPUT"
+      - name: Scan results to the Security tab
+        if: inputs.scan && steps.scan.outcome == 'success'
+        # Refused when the caller does not grant security-events: write (or for pull requests from forks).
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ steps.scan.outputs.dir }}/report.sarif
+          category: image-${{ inputs.image }}
+      - name: Known vulnerabilities with exceptions
+        if: inputs.scan
+        env:
+          REPORT: ${{ steps.scan.outputs.dir }}/report.json
+          LEVEL: ${{ inputs.scan-severity }}
+          EXCEPTIONS: ${{ inputs.scan-exceptions }}
+        run: |
+          node --input-type=module - "$REPORT" "$EXCEPTIONS" "$LEVEL" <<'JS'
+          import { readFileSync, existsSync, appendFileSync } from "node:fs";
+          const [file, exceptionsFile, level] = process.argv.slice(2);
+          const order = ["UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL"];
+          const min = order.indexOf(level.toUpperCase());
+          if (min < 1) throw new Error(`Unknown scan severity: ${level}`);
+          const report = JSON.parse(readFileSync(file, "utf8"));
+          const exceptions = existsSync(exceptionsFile) ? JSON.parse(readFileSync(exceptionsFile, "utf8")) : [];
+          const today = new Date().toISOString().slice(0, 10);
+          let failed = false;
+          const valid = new Map();
+          for (const e of exceptions) {
+            if (!e.vulnerability || !e.reason || !/^\d{4}-\d{2}-\d{2}$/.test(e.until ?? "")) {
+              console.log(`::error::Exception needs vulnerability, reason and until (YYYY-MM-DD): ${JSON.stringify(e)}`);
+              failed = true;
+            } else if (e.until < today) {
+              console.log(`::error::Exception for ${e.vulnerability} ran out on ${e.until}. Look at it again: fix, renew with a reason, or remove it.`);
+              failed = true;
+            } else valid.set(e.vulnerability, e);
+          }
+          const counts = Object.fromEntries(order.map((s) => [s, 0]));
+          const found = new Map();
+          for (const result of report.Results ?? [])
+            for (const v of result.Vulnerabilities ?? []) {
+              counts[v.Severity] = (counts[v.Severity] ?? 0) + 1;
+              if (order.indexOf(v.Severity) < min || !v.FixedVersion) continue;
+              const entry = found.get(v.VulnerabilityID) ?? { ...v, packages: [] };
+              entry.packages.push(`${v.PkgName} ${v.InstalledVersion} (fixed in ${v.FixedVersion}, ${result.Target})`);
+              found.set(v.VulnerabilityID, entry);
+            }
+          for (const [id, v] of found) {
+            const e = valid.get(id);
+            if (e) console.log(`Excepted until ${e.until}: ${id} (${v.packages.join("; ")}): ${e.reason}`);
+            else {
+              console.log(`::error::${v.Severity}: ${id} ${v.Title ?? ""} in ${v.packages.join("; ")} (${v.PrimaryURL ?? ""})`);
+              failed = true;
+            }
+          }
+          for (const id of valid.keys())
+            if (!found.has(id)) console.log(`::notice::Exception for ${id} is no longer needed; remove it.`);
+          const line = order.toReversed().map((s) => `${s.toLowerCase()} ${counts[s]}`).join(", ");
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Known vulnerabilities in the image\n\n${line}. Failing: ${level} or worse with a fix${failed ? " (found)" : ", none open"}.\n`);
+          if (!failed) console.log(`No open vulnerabilities with a fix at ${level} or above (${line}).`);
+          process.exit(failed ? 1 : 0);
+          JS
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -160,5 +257,5 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/${{ inputs.image }}:sha-${{ github.sha }}
           sbom: ${{ github.event_name != 'pull_request' }}
           provenance: ${{ github.event_name != 'pull_request' && 'mode=max' || 'false' }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ inputs.cache-scope || inputs.image }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.cache-scope || inputs.image }}

@@ -43,8 +43,11 @@ import type {
   PackageRunner,
   PackageUpdates,
   Store,
+  SuggestionHint,
+  SuggestionReason,
 } from "@basis-app/packages";
-import type { Logger } from "../ports.js";
+import type { OverviewSuggestion, Text } from "../overview.js";
+import type { Logger, OverviewSource } from "../ports.js";
 import { SILENT } from "../ports.js";
 import { rule, type RouteRule } from "../server/routes.js";
 import type {
@@ -89,7 +92,14 @@ export interface PackagesServerOptions {
   readonly catalogues: Pick<
     Catalogues,
     "sources" | "addSource" | "confirmSourceKey" | "switchSource" | "removeSource" | "fetchAll"
-  >;
+  > &
+    /** Packages of the official catalogue last fetched that may fit; with it the overview suggests them (#311). */
+    Partial<Pick<Catalogues, "suggest">>;
+  /**
+   * What the app knows of where it runs (#311), e.g. a system it found: packages that may fit, and why (a text of
+   * the person's language). The overview names them first, before packages that go well with installed ones.
+   */
+  readonly hints?: (request: Request) => Promise<readonly SuggestionHint<Text>[]>;
   /** "Search for new versions" and "Update all" (#56); without it those buttons stay away. */
   readonly updates?: Pick<
     PackageUpdates,
@@ -125,7 +135,16 @@ export interface PackagesServer {
   installedCounter(): Promise<number>;
   /** Connections as the area "Connections" lists them, for the count beside it. */
   connectionsCounter(): Promise<number>;
+  /**
+   * For `overview` of the Workbench server (#311): packages of the official catalogue that may fit, from what the
+   * app hints and what goes well with the installed packages. Nothing is fetched: without a fetched catalogue there
+   * are none.
+   */
+  readonly overview: OverviewSource;
 }
+
+/** How many suggestions the packages offer the overview; it shows the first ones nobody put away. */
+const SUGGESTIONS_OFFERED = 12;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -631,6 +650,41 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
     },
     async counter() {
       return (await updates?.notice())?.updates.length ?? 0;
+    },
+    overview: {
+      area,
+      async suggestions(request) {
+        if (!catalogues.suggest) return [];
+        const installed = await manager.installed();
+        const german = (await (options.language ?? browserLanguage)(request)).startsWith("de");
+        const nameOf = (id: string) => {
+          const p = installed.find((x) => x.id === id);
+          return (german ? p?.de?.name : undefined) ?? p?.name ?? id;
+        };
+        const because = (r: SuggestionReason<Text>): Text =>
+          r.kind === "hint"
+            ? (r.reason ?? { key: "workbench.overview.suggestion.hint" })
+            : r.kind === "goes-with"
+              ? {
+                  key: "workbench.overview.suggestion.goes-with",
+                  values: { names: r.with.map(nameOf).join(", ") },
+                }
+              : { key: "workbench.overview.suggestion.recommended" };
+        const found = catalogues.suggest<Text>({
+          installed: installed.flatMap((p) => [p.id, ...p.replaces]),
+          hints: options.hints ? await options.hints(request) : [],
+          max: SUGGESTIONS_OFFERED,
+        });
+        return found.map(({ package: p, because: r }): OverviewSuggestion => ({
+          key: `suggest:${p.id}`,
+          area,
+          entry: p.id,
+          name: p.name,
+          description: p.description,
+          ...(p.de ? { de: p.de } : {}),
+          because: because(r),
+        }));
+      },
     },
   };
 }

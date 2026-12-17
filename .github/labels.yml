@@ -1,5 +1,11 @@
-# Labels as code. .github/workflows/labels.yml syncs this file to GitHub on every push to main
-# (scripts/sync-labels.mjs). Change labels here, not in the UI. Labels not in this file are left alone.
+# Labels as code: one label set for the family. .github/workflows/labels.yml syncs it to GitHub on every
+# push to main and weekly (scripts/sync-labels.mjs). Change labels here, not in the UI. Labels not in the
+# file are left alone.
+#
+# This file holds the shared groups of every repository of the family (type, size, severity, status).
+# An app's own .github/labels.yml holds only its persona:* and package:* labels (and groups of its own);
+# the reusable workflow labels-sync.yml merges it with this file. An app renames its old labels by
+# naming a shared label with aliases only: - {name: "type:feature", aliases: ["Feature"]}
 #
 # Every issue carries (AGENTS.md, "Issues"):
 #   - at least one persona:*   who is it for (docs/personas.md)
@@ -7,11 +13,17 @@
 #   - exactly one size:*       how big
 #   - severity:*               how bad (bugs and security only)
 #   - a milestone              which goal it serves
-# Recommended in addition: package:*.
+# Recommended in addition: package:*. The issue type (Task, Bug, Feature) is set as well.
+# The issue status (Backlog, Todo, In progress, In review) follows docs/guides/issue-lifecycle.md.
 #
-# One entry per line, in this flow form. "aliases" renames an existing label instead of creating a second one.
+# One entry per line, in this flow form. A group is declared once, before its labels:
+#   exclusive: true   an issue keeps only the label added last (labels-exclusive.yml)
+#   required: true    the weekly list names open issues without one (labels-report.yml)
+#   own: true         every repository lists its own labels of the group; basis-app's are not shared
+# "aliases" renames an existing label instead of creating a second one.
 
 # Personas: who the issue is for (docs/personas.md)
+- {group: "persona", required: true, own: true}
 - {name: "persona:dana", color: "1d76db", description: "Dana, the app developer: builds an app on the packages"}
 - {name: "persona:sam", color: "1d76db", description: "Sam, the admin of an app: accounts, protection, emergency access"}
 - {name: "persona:lea", color: "1d76db", description: "Lea, a person with an account: signs in, second factor, connected apps"}
@@ -19,6 +31,7 @@
 - { name: "persona:mo", color: "1d76db", description: "Mo, the maintainer: packages, CI, releases" }
 
 # Type: what kind of work
+- {group: "type", exclusive: true, required: true}
 - {name: "type:feature", color: "0e8a16", description: "New capability for a persona", aliases: ["enhancement"]}
 - {name: "type:bug", color: "d73a4a", description: "Something does not work as described", aliases: ["bug"]}
 - {name: "type:docs", color: "0075ca", description: "Guides, ADRs, README", aliases: ["documentation"]}
@@ -26,22 +39,29 @@
 - { name: "type:chore", color: "c5def5", description: "Build, CI, dependencies, housekeeping" }
 
 # Size: how much work
+- {group: "size", exclusive: true, required: true}
 - { name: "size:S", color: "e6f4ea", description: "Up to about a day" }
 - { name: "size:M", color: "a2d9b1", description: "A few days" }
 - { name: "size:L", color: "57ab5a", description: "A week or more; consider splitting" }
+- { name: "size:XL", color: "1a7f37", description: "Too big: split before starting" }
 
 # Severity: how bad (bugs and security only)
+- {group: "severity", exclusive: true}
 - {name: "severity:critical", color: "b60205", description: "Security hole, data loss or nobody can sign in"}
 - {name: "severity:high", color: "d93f0b", description: "Important function broken, no workaround"}
 - { name: "severity:medium", color: "fbca04", description: "Function impaired, workaround exists" }
 - { name: "severity:low", color: "fef2c0", description: "Cosmetic or minor" }
 
-# Package: where it belongs
+# Package: where it belongs (each repository its own)
+- {group: "package", own: true}
 - { name: "package:ui", color: "bfdadc", description: "@basis-app/ui" }
 - { name: "package:server", color: "bfdadc", description: "@basis-app/server" }
 - { name: "package:workbench", color: "bfdadc", description: "@basis-app/workbench" }
 - { name: "package:packages", color: "bfdadc", description: "@basis-app/packages: package manager, runner, registry tools" }
 - { name: "package:repo", color: "bfdadc", description: "Repository, CI, releases" }
 
-# Status
+# Status: why a backlog issue waits. Where an issue stands (Backlog, Todo, In progress, In review, Done)
+# is GitHub's own issue status, not a label (docs/guides/issue-lifecycle.md). At most one at a time.
+- {group: "status", exclusive: true}
+- {name: "status:deferred", color: "d4c5f9", description: "Put back on purpose: not now, looked at again later"}
 - {name: "status:needs-decision", color: "d93f0b", description: "Waits for a decision by the maintainer"}

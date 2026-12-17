@@ -4,6 +4,7 @@ import {
   ButtonRow,
   Disclosure,
   EntryList,
+  Facts,
   ListEntry,
   ListHead,
   Notice,
@@ -23,6 +24,7 @@ import { PageHead } from "../web/PageHead.js";
 import {
   ACTIVE_MINUTES,
   activeNow,
+  assistantWrites,
   awayOn,
   deviceOf,
   managesAll,
@@ -31,6 +33,7 @@ import {
   userState,
   UsersProblem,
   type Absence,
+  type AssistantAccountRow,
   type IssuedLink,
   type ServiceAccountRow,
   type ServiceAccountsAnswer,
@@ -42,9 +45,9 @@ import {
 /**
  * Workbench → Accounts and security → Users (#174). After Ablago (motom001/dms), paths
  * web/src/werkbank/Benutzer.tsx, Systemkonten.tsx and benutzerdetail/: the people in the middle
- * with their chips (you, active, active now, away, administration), the system accounts folded
- * above them, and on the right one person in sections with one save bar for name, rights and
- * absence. What acts at once stays at once: password link, resets, devices, lock.
+ * with their chips (you, active, active now, away, administration), the system accounts and the
+ * AI assistants (#318) folded above them, and on the right one person in sections with one save bar
+ * for name, rights and absence. What acts at once stays at once: password link, resets, devices, lock.
  */
 
 const CHANGED = "basis-app:users-changed";
@@ -71,19 +74,25 @@ const message = (error: unknown, texts: Texts) =>
       ? error.message
       : String(error);
 
-/** The list of people and the system accounts; reloads after every change. */
+/**
+ * The list of people, the system accounts and the AI assistants (#318); reloads after every change. Where the
+ * server has no system accounts or AI assistants (or the viewer may not see them), that part stays null.
+ */
 export function useUsers(api: UsersApi) {
   const [list, setList] = useState<UserRow[] | null>(null);
   const [system, setSystem] = useState<ServiceAccountsAnswer | null>(null);
+  const [assistants, setAssistants] = useState<AssistantAccountRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     try {
-      const [people, accounts] = await Promise.all([
+      const [people, accounts, ai] = await Promise.all([
         api.list(),
         api.serviceAccounts().catch(() => null),
+        api.assistants().catch(() => null),
       ]);
       setList(people);
       setSystem(accounts);
+      setAssistants(ai);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -97,16 +106,27 @@ export function useUsers(api: UsersApi) {
       window.removeEventListener(CHANGED, again);
     };
   }, [load]);
-  return { list, system, failed, load, api };
+  return { list, system, assistants, failed, load, api };
 }
 
 export type UsersState = ReturnType<typeof useUsers>;
 
 const SYSTEM_PREFIX = "system-";
+const ASSISTANT_PREFIX = "assistant-";
 /** The id in the address of a system account ("system-package%3Anotes"). */
 export const systemEntry = (id: string) => `${SYSTEM_PREFIX}${encodeURIComponent(id)}`;
-export const isSystemEntry = (entry: string | undefined) => !!entry?.startsWith(SYSTEM_PREFIX);
+/** The id in the address of an AI assistant ("assistant-<connection id>", #318). */
+export const assistantEntry = (id: string) => `${ASSISTANT_PREFIX}${encodeURIComponent(id)}`;
+export const isAssistantEntry = (entry: string | undefined) =>
+  !!entry?.startsWith(ASSISTANT_PREFIX);
+/**
+ * An account that is not a person: a system account or an AI assistant (#318). Both open in
+ * `ServiceAccountDetail`, so an app that routes system accounts there shows AI assistants too.
+ */
+export const isSystemEntry = (entry: string | undefined) =>
+  !!entry?.startsWith(SYSTEM_PREFIX) || isAssistantEntry(entry);
 const systemId = (entry: string) => decodeURIComponent(entry.slice(SYSTEM_PREFIX.length));
+const assistantId = (entry: string) => decodeURIComponent(entry.slice(ASSISTANT_PREFIX.length));
 
 function StateTags({
   u,
@@ -195,6 +215,9 @@ export function UserList({ texts, users, current, hrefOf, me }: UserListProps) {
           hrefOf={hrefOf}
         />
       )}
+      {users.assistants && users.assistants.length > 0 && (
+        <AssistantsGroup texts={texts} list={users.assistants} current={current} hrefOf={hrefOf} />
+      )}
       {users.failed && <Notice tone="bad">{t("workbench.users.failed")}</Notice>}
       {!users.list && !users.failed && (
         <p className="ba-users__quiet">{t("workbench.users.loading")}</p>
@@ -271,7 +294,7 @@ function ServiceAccountsGroup({
   const t = texts.t;
   const id = useId();
   const [open, setOpen] = useState(false);
-  const isOpen = open || isSystemEntry(current);
+  const isOpen = open || !!current?.startsWith(SYSTEM_PREFIX);
   const s = answer.summary;
   if (s.count === 0) return <p className="ba-users__quiet">{t("workbench.users.system.none")}</p>;
   const parts = [
@@ -324,6 +347,88 @@ function ServiceAccountsGroup({
   );
 }
 
+/** AI assistants as accounts of their own type, folded like the system accounts (#318). */
+function AssistantsGroup({
+  texts,
+  list,
+  current,
+  hrefOf,
+}: {
+  texts: Texts;
+  list: readonly AssistantAccountRow[];
+  current?: string | undefined;
+  hrefOf: (entry: string) => string;
+}) {
+  const t = texts.t;
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const isOpen = open || isAssistantEntry(current);
+  const writing = list.filter(assistantWrites).length;
+  const group = t("workbench.users.assistants.group", { count: list.length });
+  return (
+    <section className="ba-users__system">
+      <Disclosure
+        open={isOpen}
+        onToggle={() => {
+          setOpen(!isOpen);
+        }}
+        controls={id}
+        framed
+        hint={
+          writing > 0 ? (
+            <Tag tone="warn" small>
+              {t("workbench.users.assistants.writing", { count: writing })}
+            </Tag>
+          ) : undefined
+        }
+      >
+        {group}
+      </Disclosure>
+      {isOpen && (
+        <div id={id} className="ba-users__system-body">
+          <p className="ba-users__quiet">{t("workbench.users.assistants.text")}</p>
+          <EntryList label={group}>
+            {list.map((a) => (
+              <ListEntry
+                key={a.id}
+                href={hrefOf(assistantEntry(a.id))}
+                current={current === assistantEntry(a.id)}
+                title={a.app}
+                tag={
+                  <>
+                    {" "}
+                    <Tag small>{t("workbench.users.assistants.type")}</Tag>{" "}
+                    <WritesTag a={a} texts={texts} />
+                  </>
+                }
+                sub={`${t("workbench.users.assistants.for", { person: personOf(a, texts) })} · ${t(
+                  "workbench.users.assistants.last-used",
+                  { time: when(a.lastUsedAt, texts) },
+                )}`}
+              />
+            ))}
+          </EntryList>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const personOf = (a: AssistantAccountRow, texts: Texts) =>
+  a.account?.name ?? texts.t("workbench.ai-assistants.unknown-person");
+
+function WritesTag({ a, texts }: { a: AssistantAccountRow; texts: Texts }) {
+  return assistantWrites(a) ? (
+    <Tag tone="warn" small>
+      {texts.t("workbench.ai-assistants.writes")}
+    </Tag>
+  ) : (
+    <Tag tone="good" small>
+      {texts.t("workbench.ai-assistants.reads")}
+    </Tag>
+  );
+}
+
 const ownerName = (a: ServiceAccountRow, texts: Texts) =>
   texts.t(
     a.owner === "package" ? "workbench.users.system.package" : "workbench.users.system.program",
@@ -351,18 +456,29 @@ function SystemTags({ a, texts }: { a: ServiceAccountRow; texts: Texts }) {
   );
 }
 
-/** Right column for a system account: what it is and its rights, nothing to edit. */
-export function ServiceAccountDetail({
-  texts,
-  users,
-  entry,
-  narrow,
-}: {
-  texts: Texts;
-  users: UsersState;
-  entry: string;
-  narrow?: boolean;
-}) {
+export interface ServiceAccountDetailProps {
+  readonly texts: Texts;
+  readonly users: UsersState;
+  /** `systemEntry(id)` or `assistantEntry(id)`. */
+  readonly entry: string;
+  readonly narrow?: boolean;
+  /** Address of an entry of this list; with it an AI assistant links to its person. */
+  readonly hrefOf?: (entry: string) => string;
+  /** The rights matrix; with it an AI assistant links to its rights. */
+  readonly rightsHref?: string;
+  /** The AI assistant in the area AI assistants (its log and guide); without it there is no link. */
+  readonly assistantHref?: (id: string) => string;
+  /** After an AI assistant was disconnected: back to the list. */
+  readonly onRemoved?: () => void;
+}
+
+/**
+ * Right column for an account that is not a person. A system account: what it is and its rights, nothing to
+ * edit. An AI assistant (#318): its type, the person it acts for, what it may do, and "Disconnect".
+ */
+export function ServiceAccountDetail(props: ServiceAccountDetailProps) {
+  if (isAssistantEntry(props.entry)) return <AssistantAccountDetail {...props} />;
+  const { texts, users, entry, narrow } = props;
   const t = texts.t;
   const a = users.system?.accounts.find((x) => x.id === systemId(entry));
   if (!users.system) return <p className="ba-users__quiet">{t("workbench.users.loading")}</p>;
@@ -385,6 +501,104 @@ export function ServiceAccountDetail({
       <p className="ba-users__quiet">
         {t("workbench.users.system.last-active", { time: when(a.lastActiveAt, texts) })}
       </p>
+    </div>
+  );
+}
+
+/** An AI assistant like a person (#318): who it acts for, what it may, when it was used, and "Disconnect". */
+function AssistantAccountDetail({
+  texts,
+  users,
+  entry,
+  narrow,
+  hrefOf,
+  rightsHref,
+  assistantHref,
+  onRemoved,
+}: ServiceAccountDetailProps) {
+  const t = texts.t;
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const a = users.assistants?.find((x) => x.id === assistantId(entry));
+  if (!users.assistants) return <p className="ba-users__quiet">{t("workbench.users.loading")}</p>;
+  if (!a) return <Notice tone="info">{t("workbench.users.assistants.gone")}</Notice>;
+  const person = personOf(a, texts);
+  const type = t("workbench.users.assistants.type");
+  const disconnect = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await users.api.disconnectAssistant(a.id);
+      changed();
+      onRemoved?.();
+    } catch (error) {
+      setProblem(message(error, texts));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="ba-users-page">
+      <PageHead title={a.app} over={type} narrow={narrow ?? false} texts={texts}>
+        <p className="ba-users__quiet">{t("workbench.users.assistants.text")}</p>
+      </PageHead>
+      <p>
+        <Tag small>{type}</Tag> <WritesTag a={a} texts={texts} />{" "}
+        <Tag small>{t("workbench.users.system.cannot-sign-in")}</Tag>
+      </p>
+      <Facts
+        rows={[
+          { label: t("workbench.users.assistants.fact.type"), value: type },
+          {
+            label: t("workbench.users.assistants.fact.person"),
+            value: a.account && hrefOf ? <a href={hrefOf(a.account.id)}>{person}</a> : person,
+          },
+          { label: t("workbench.ai-assistants.fact.host"), value: a.host },
+          { label: t("workbench.ai-assistants.fact.added"), value: when(a.createdAt, texts) },
+          { label: t("workbench.ai-assistants.fact.used"), value: when(a.lastUsedAt, texts) },
+        ]}
+      />
+      <h3 className="ba-users__h">{t("workbench.users.section.rights")}</h3>
+      <p>
+        {t(
+          assistantWrites(a)
+            ? "workbench.ai-assistants.its-rights.writes"
+            : "workbench.ai-assistants.its-rights.reads",
+          { person },
+        )}
+      </p>
+      {(rightsHref || assistantHref) && (
+        <p>
+          {rightsHref && <a href={rightsHref}>{t("workbench.ai-assistants.rights-edit")}</a>}
+          {rightsHref && assistantHref && " · "}
+          {assistantHref && (
+            <a href={assistantHref(a.id)}>{t("workbench.users.assistants.more")}</a>
+          )}
+        </p>
+      )}
+      <h3 className="ba-users__h">{t("workbench.ai-assistants.disconnect")}</h3>
+      <p className="ba-users__quiet">{t("workbench.ai-assistants.disconnect.summary")}</p>
+      {problem && <Notice tone="bad">{problem}</Notice>}
+      {asking ? (
+        <Notice tone="warn">
+          {t("workbench.ai-assistants.disconnect-ask", { name: a.app, person })}
+          <ButtonRow>
+            <Button small kind="danger" busy={busy} onClick={() => void disconnect()}>
+              {t("workbench.ai-assistants.disconnect")}
+            </Button>
+            <Button small onClick={() => setAsking(false)}>
+              {t("workbench.ai-assistants.cancel")}
+            </Button>
+          </ButtonRow>
+        </Notice>
+      ) : (
+        <ButtonRow>
+          <Button small kind="danger" onClick={() => setAsking(true)}>
+            {t("workbench.ai-assistants.disconnect")}
+          </Button>
+        </ButtonRow>
+      )}
     </div>
   );
 }
@@ -443,6 +657,11 @@ export interface UserDetailProps {
   readonly narrow?: boolean;
   /** After deleting: back to the list. */
   readonly onRemoved?: () => void;
+  /**
+   * Sign in as another person (#347, glossary: reproduce a problem): the form action of the server's
+   * `/signin/as` (`pageRoutes` with `signInAs`). Without it the page offers nothing.
+   */
+  readonly signInAs?: string;
 }
 
 export function UserDetail(props: UserDetailProps) {
@@ -462,6 +681,7 @@ function UserPage({
   viewerManagesAll,
   narrow,
   onRemoved,
+  signInAs,
 }: UserDetailProps & { u: UserRow }) {
   const t = texts.t;
   const api = users.api;
@@ -796,6 +1016,32 @@ function UserPage({
                   {t("workbench.users.access.remove")}
                 </Button>
               </ButtonRow>
+            </>
+          )}
+          {signInAs && viewerManagesAll && u.role !== "admin" && !u.locked && (
+            <>
+              <h3 className="ba-users__h">{t("workbench.users.sign-in-as.title")}</h3>
+              <p className="ba-users__quiet">
+                {t("workbench.users.sign-in-as.text", { name: u.name || u.email })}
+              </p>
+              {/* A real form: the server sets the cookies and the whole app opens as this person. */}
+              <form method="post" action={signInAs}>
+                <input type="hidden" name="account" value={u.id} />
+                <input
+                  type="hidden"
+                  name="next"
+                  value={
+                    typeof window === "undefined"
+                      ? "/workbench/users"
+                      : `${window.location.pathname}${window.location.search}`
+                  }
+                />
+                <ButtonRow>
+                  <Button small type="submit">
+                    {t("workbench.users.sign-in-as.button", { name: u.name || u.email })}
+                  </Button>
+                </ButtonRow>
+              </form>
             </>
           )}
         </Section>

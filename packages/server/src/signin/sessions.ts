@@ -1,5 +1,4 @@
-import type { Actor } from "../accounts/accounts.js";
-import { isAdmin } from "../accounts/accounts.js";
+import { type Actor, type SignedInBy, SignedInAs, isAdmin } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
@@ -23,6 +22,28 @@ export interface RequestContext {
 }
 
 export const SESSION_PREFIX = "bas_s_";
+/**
+ * Sessions of an admin signed in as another person (#347) carry their own prefix, so that such a session whose
+ * record is gone fails closed instead of turning into an ordinary session of the person. It differs from
+ * `SESSION_PREFIX` before the random part, so no ordinary token can look like one.
+ */
+export const SIGN_IN_AS_PREFIX = "bas_as_";
+/** Short-state kind of the records of such sessions, keyed by the session id. */
+export const SIGN_IN_AS_KIND = "sign-in-as";
+
+/** What the server keeps about a session that signs in as another person (#347). */
+export interface SignInAsRecord {
+  /** The admin. */
+  adminId: string;
+  adminName: string;
+  /** The admin's own session, which stays and comes back with "Back to my own account". */
+  adminSessionId: string;
+  /** The person. */
+  accountId: string;
+  startedAt: number;
+  /** Where the admin goes back to (a path on this site). */
+  back: string;
+}
 /** A sign-in counts as fresh this long by default (#42). */
 export const DEFAULT_FRESH_MS = 10 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -75,8 +96,8 @@ export class Sessions {
   /** The session and account behind a cookie value, or null when it is unknown, ended or the account locked. */
   async authenticate(
     token: string | undefined,
-  ): Promise<{ session: Session; account: Account } | null> {
-    if (!token?.startsWith(SESSION_PREFIX)) return null;
+  ): Promise<{ session: Session; account: Account; signedInBy?: SignedInBy } | null> {
+    if (!token?.startsWith(SESSION_PREFIX) && !token?.startsWith(SIGN_IN_AS_PREFIX)) return null;
     const session = await this.store.sessions.findByTokenHash(hashToken(token));
     if (!session) return null;
     const now = this.clock();
@@ -86,11 +107,37 @@ export class Sessions {
     }
     const account = await this.store.accounts.get(session.accountId);
     if (!account || account.locked) return null;
+    let signedInBy: SignedInBy | undefined;
+    if (token.startsWith(SIGN_IN_AS_PREFIX)) {
+      const as = await this.signedInAs(session, account);
+      if (!as) {
+        await this.store.sessions.delete(session.id);
+        return null;
+      }
+      signedInBy = { id: as.adminId, name: as.adminName };
+    }
     if (now - session.lastUsedAt >= TOUCH_EVERY_MS) {
       await this.store.sessions.touch(session.id, now);
       session.lastUsedAt = now;
     }
-    return { session, account };
+    return signedInBy ? { session, account, signedInBy } : { session, account };
+  }
+
+  /**
+   * The record of a session that signs in as another person (#347), while it still holds: the person is no admin,
+   * and the admin is still an active admin with full administration whose own session still runs. Null otherwise.
+   */
+  async signedInAs(session: Session, account: Account): Promise<SignInAsRecord | null> {
+    const entry = await this.store.short.get(SIGN_IN_AS_KIND, session.id);
+    const record = entry?.value as SignInAsRecord | undefined;
+    if (!record || record.accountId !== session.accountId || account.role === "admin") return null;
+    const admin = await this.store.accounts.get(record.adminId);
+    if (!admin || admin.locked || admin.role !== "admin") return null;
+    // Full administration (#174): no list of areas stored for the admin.
+    if ((await this.store.settings.get(`account.admin-areas.${admin.id}`)) !== null) return null;
+    const own = await this.store.sessions.get(record.adminSessionId);
+    if (!own || own.accountId !== admin.id || own.expiresAt <= this.clock()) return null;
+    return record;
   }
 
   /** Is this session's sign-in recent enough for a sensitive action (#42)? */
@@ -98,8 +145,12 @@ export class Sessions {
     return session.freshUntil !== null && session.freshUntil > this.clock();
   }
 
-  /** Marks the session fresh again after the person confirmed with all factors. */
+  /**
+   * Marks the session fresh again after the person confirmed with all factors. Never for a session that signs in
+   * as another person (#347).
+   */
   async markFresh(session: Session): Promise<void> {
+    if (await this.store.short.get(SIGN_IN_AS_KIND, session.id)) throw new SignedInAs();
     const now = this.clock();
     session.freshUntil = now + this.freshMs;
     await this.store.sessions.touch(session.id, now, session.freshUntil);
@@ -148,9 +199,17 @@ export class Sessions {
     return ended;
   }
 
-  /** For `Accounts.onAccessEnded`: no log entry of its own, the lock or delete is logged already. */
+  /**
+   * For `Accounts.onAccessEnded`: no log entry of its own, the lock or delete is logged already. Sessions in which
+   * this account was signed in as another person end too (#347).
+   */
   async endAccount(accountId: string): Promise<void> {
     await this.store.sessions.deleteByAccount(accountId);
+    for (const entry of await this.store.short.list(SIGN_IN_AS_KIND)) {
+      if ((entry.value as SignInAsRecord).adminId !== accountId) continue;
+      await this.store.sessions.delete(entry.key);
+      await this.store.short.delete(SIGN_IN_AS_KIND, entry.key);
+    }
   }
 
   /** Removes ended sessions; an app may call this now and then. */

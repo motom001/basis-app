@@ -83,6 +83,15 @@ describe("official catalogue", () => {
     expect(s.store.data.get(CREATED_KEY)).toEqual({ [OFFICIAL]: "2026-12-01T00:00:00Z" });
   });
 
+  it("suggests packages only from the official catalogue it fetched (#311)", async () => {
+    const s = setup();
+    expect(s.catalogues.suggest({ installed: [], hints: [{ package: "garden" }] })).toEqual([]);
+    s.publish(OFFICIAL, demoCatalogue(), s.project[0]);
+    await s.catalogues.fetchCatalogue();
+    const got = s.catalogues.suggest({ installed: [], hints: [{ package: "garden" }] });
+    expect(got.map((x) => x.package.id)).toEqual(["garden"]);
+  });
+
   it("accepts the reserve key", async () => {
     const s = setup([testKey(), testKey()]);
     s.publish(OFFICIAL, demoCatalogue(), s.project[1]);

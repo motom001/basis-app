@@ -289,6 +289,7 @@ function packageFields(
     ...(m.categories?.length ? { categories: m.categories } : {}),
     ...(pub ? { publisher: pub } : {}),
     ...(m.replaces?.length ? { replaces: m.replaces } : {}),
+    ...(m.goesWith?.length ? { goesWith: m.goesWith } : {}),
   };
 }
 

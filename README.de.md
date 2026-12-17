@@ -14,17 +14,19 @@ Das ist kein Template-Repository. Nichts wird kopiert; jede App hängt von den P
 
 - **Vorführung:** eine App auf basis-app, die ganz in deinem Browser läuft, mit ausgedachten Daten: <https://motom001.github.io/basis-app/>. Als Docker-Image mit echter Anmeldung und Benutzern: `docker run --rm -p 8080:8080 -v showcase-data:/data ghcr.io/motom001/basis-app-showcase:next`. Mehr in [`examples/showcase`](examples/showcase/README.de.md).
 - **Handbuch:** [Eine App auf basis-app bauen](docs/guides/build-an-app.de.md), Schritt für Schritt von einer leeren App zur Werkbank, eigenen Bereichen und den Standardbereichen.
+- **Alle Dokumente im Überblick:** [`docs/`](docs/README.de.md), mit einer kurzen Übersicht je Ordner (Entscheidungen, Anleitungen, Handbuch, Bildschirmfotos).
 - **Mit Konten und KI-Konnektor:** die [Demo-Vorratskammer](examples/demo/README.de.md), auch als Docker-Image.
 
 ## Pakete
 
-| Paket                  | Was es ist                                                                                    | Stand     |
-| ---------------------- | --------------------------------------------------------------------------------------------- | --------- |
-| `@basis-app/ui`        | Gestaltungswerte, Designs, Bausteine, die dreispaltige Ansicht                                | in Arbeit |
-| `@basis-app/workbench` | Übersicht, Bereiche ein- und ausblenden, Paketverwaltung, Rundgänge, Tipps, Region, Sprache   | geplant   |
-| `@basis-app/packages`  | Paketverwaltung, signierte Kataloge, Paket-Läufer für WebAssembly, Werkzeuge für Kataloge     | geplant   |
-| `@basis-app/server`    | Konten, Anmeldeschutz, Notfallzugang, Sicherung, Papierkorb, E-Mail, Protokoll, Wartungsmodus | geplant   |
-| `@basis-app/rules`     | Berechtigungen aus Regeln: Standard, Regeln von oben nach unten und Testlauf (ADR 0003)       | in Arbeit |
+| Paket                  | Was es ist                                                                                         | Stand     |
+| ---------------------- | -------------------------------------------------------------------------------------------------- | --------- |
+| `@basis-app/ui`        | Gestaltungswerte, Designs, Bausteine, die dreispaltige Ansicht                                     | in Arbeit |
+| `@basis-app/workbench` | Übersicht, Bereiche ein- und ausblenden, Paketverwaltung, Rundgänge, Tipps, Region, Sprache        | geplant   |
+| `@basis-app/packages`  | Paketverwaltung, signierte Kataloge, Paket-Läufer für WebAssembly, Werkzeuge für Kataloge          | geplant   |
+| `@basis-app/server`    | Konten, Anmeldeschutz, Notfallzugang, Sicherung, Papierkorb, E-Mail, Protokoll, Wartungsmodus      | geplant   |
+| `@basis-app/rules`     | Berechtigungen aus Regeln: Standard, Regeln von oben nach unten und Testlauf (ADR 0003)            | in Arbeit |
+| `@basis-app/tooling`   | Gemeinsame Konfiguration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser, gitleaks | in Arbeit |
 
 Die Bausteine sind gegen die React-Schnittstelle geschrieben. Preact-Apps (DomusVox) nutzen sie über `preact/compat`.
 

@@ -51,7 +51,7 @@ The call keeps its shape and gains one field: `{ "action": "tool", "tool": "stat
 
 ### 6. Package page
 
-A package with `"many"` uses the three columns of the Workbench: navigation on the left, its **instances** in the middle (name, short name, address, state of the last call, **+ Instance** on the line of the heading), and on the right the chosen instance: its settings (name, then the package's own form), a test, remove, the tool as the assistant sees it, its rows of the rights matrix and its log. Without a chosen instance the right column shows the package with all instances. Removing an instance deletes its settings and sealed secrets after a confirmation; rules that name it stay and are marked "instance removed".
+A package with `"many"` uses the three columns of the Workbench: navigation on the left, its **instances** in the middle (name, short name, address, state of the last call, **+ Instance** on the line of the heading), and on the right the chosen instance: its settings (name, then the package's own form), a test, remove, the tool as the assistant sees it, its rows of the rights matrix and its log. Without a chosen instance the right column shows the package with all instances. Removing an instance deletes its settings and sealed secrets after a confirmation; rules that name it stay and are marked "connection removed" on the read rules page.
 
 ### 6a. Every connection in one place, and a test
 
@@ -67,7 +67,7 @@ Added after the first build, at Thomas's wish:
 
 - A find from discovery (thread "Plan package discovery and network tools") names the package and suggested values keyed by the package's setting keys. Finds show in the overview, not in the list of instances; **Add as new instance** opens the form of a new instance filled in. An address already used by an instance counts as known. The link is the entry `new` of Connections with `?package=…&name=…&values=<JSON>` (`connectionPresetQuery`); the values stand in the settings form as an unsaved draft until the admin saves them.
 - Packages and instances stay apart: the package says how to find a kind of device and how to deal with it, the instance says how to connect to one device.
-- Every call and every change is logged with package **and** instance (`wallbox.@garage.status`); the history of a package can be filtered by instance. Adding, renaming and removing an instance are entries in the package history.
+- Every call and every change is logged with package **and** instance (`wallbox.@garage.status`); the History tab of a package names the connection of each entry and can show those of one connection only. Adding, renaming and removing an instance are entries in the package history.
 
 ### 8. Where the code lives
 

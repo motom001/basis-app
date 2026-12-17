@@ -2,6 +2,16 @@ import type { DatabaseSync } from "node:sqlite";
 import type { ApiKey, ApiKeyLevel, ApiKeyRepo } from "./types.js";
 
 type Row = Record<string, unknown>;
+
+/** The stored JSON list of extra rights; anything else counts as none. */
+function extrasOf(value: unknown): string[] {
+  try {
+    const list: unknown = JSON.parse(String(value ?? "[]"));
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
 const num = (v: unknown) => (v == null ? null : Number(v));
 
 function key(r: Row | undefined): ApiKey | null {
@@ -13,6 +23,7 @@ function key(r: Row | undefined): ApiKey | null {
     prefix: String(r.prefix),
     level: String(r.level) as ApiKeyLevel,
     tool: r.tool == null ? null : String(r.tool),
+    extras: extrasOf(r.extras),
     expiresAt: num(r.expires_at),
     createdAt: Number(r.created_at),
     lastUsedAt: num(r.last_used_at),
@@ -26,8 +37,8 @@ export function sqliteApiKeyRepo(db: DatabaseSync): ApiKeyRepo {
       // One statement: the limit holds even when two keys are made at once.
       const r = db
         .prepare(
-          `INSERT INTO api_keys (id, account_id, name, prefix, hash, level, tool, expires_at, created_at, last_used_at)
-           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+          `INSERT INTO api_keys (id, account_id, name, prefix, hash, level, tool, extras, expires_at, created_at, last_used_at)
+           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
            WHERE (SELECT COUNT(*) FROM api_keys WHERE account_id = ?) < ?`,
         )
         .run(
@@ -38,6 +49,7 @@ export function sqliteApiKeyRepo(db: DatabaseSync): ApiKeyRepo {
           hash,
           k.level,
           k.tool,
+          JSON.stringify(k.extras ?? []),
           k.expiresAt,
           k.createdAt,
           k.lastUsedAt,

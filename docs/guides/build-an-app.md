@@ -235,7 +235,7 @@ const manual = mkdocsManual({ base: "/help/user/", name: "user manual" });
 
 - **Manual** searches the manual's search index offline: `mkdocsManual` reads the `search/search_index.json` that mkdocs builds; without mkdocs, `manualFromMarkdown` splits Markdown pages at their headings.
 - **Ask** is only a hook: basis-app brings no AI service. `ask.ask(question, before, signal)` returns `{ text, sources, example }`; DomusVox can plug in its AI connector, laserlog a search for values. Without `ask` the tab is hidden.
-- Tours and tips can point into the panel with the anchors `assistant`, `assistant.tips`, `assistant.manual` and `assistant.ask`.
+- Tours and tips can point into the panel with the anchors `assistant`, `assistant.tips`, `assistant.manual` and `assistant.ask`. These and the anchors of the app bar are listed in `@basis-app/workbench/anchors.yaml` and `@basis-app/ui/anchors.yaml`; the app's registry names them under `anchors` in `registry.yaml`, next to the app's own list.
 
 The showcase shows all three tabs; its Ask tab answers from the manual search and marks every answer as an example.
 

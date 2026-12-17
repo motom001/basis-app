@@ -9,6 +9,12 @@ Every package with code and every connected program that acts on its own works u
 - **System accounts** in **Workbench → Users** are listed apart from the people, as a collapsed group. Its header names number and composition, e.g. **System accounts (3)** · 2 packages · 1 program, and shows anything unusual even when collapsed: **… paused** and **… with far-reaching permissions** (the package may change everything, or read everything and access the network as well – check at the package whether you want this).
 - Each account shows its package, its permissions and when it was **last active**.
 
+## AI assistants
+
+Every AI assistant a person approved (Claude, for example) is an account of its own as well, of the type **AI assistant**. **Workbench → Users** lists them in a second collapsed group, **AI assistants (2)**, whose header shows how many **may also change** something. Each entry names the person it acts for and when it was last used; on the right it shows like a person: type, the person (a link to them), where it comes from, when it was set up and last used, what it may do, a link to its rights, and **Disconnect**. An AI assistant never signs in itself: it acts for its person, with at most their rights.
+
+For developers: `useUsers` reads `GET /api/assistants` of `assistantsRoutes` as well; where the viewer may not read it, the group stays away. `ServiceAccountDetail` opens an AI assistant too (`assistantEntry(id)`, `isSystemEntry` is true for it); pass `hrefOf`, `rightsHref`, `assistantHref` and `onRemoved` for its links.
+
 ## Pause
 
 **Pause** stops a package without removing it: its code doesn't run and its account can't do anything. Data and settings stay. **Resume** gives it back exactly the permissions confirmed at install; because it gives permissions back, you confirm your password first if you signed in a while ago.

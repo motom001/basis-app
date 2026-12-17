@@ -34,6 +34,15 @@ const ROWS: MatrixRow[] = [
   group("omada", "Omada network", "Omada-Netzwerk"),
   group("omada.clients", "Devices", "Geräte"),
   tool("omada.clients.list", "List devices", "Geräte auflisten"),
+  // Reaches far: locked for AI assistants until allowed (#344); Claude may already.
+  {
+    ...tool(
+      "omada.clients.scan",
+      "Search the network for devices",
+      "Netzwerk nach Geräten durchsuchen",
+    ),
+    assistant: "none" as const,
+  },
 ].map((r) => {
   const parts = r.name.split(".");
   return {
@@ -44,12 +53,19 @@ const ROWS: MatrixRow[] = [
 });
 
 const SET: Record<string, Record<string, Level>> = {
-  "connection-default": { docker: "read", "home-assistant": "read", omada: "none" },
-  "connection:demo-claude": { "docker.containers": "confirm", omada: "read" },
+  "connection-default": { docker: "read", "home-assistant": "read", omada: "read" },
+  "connection:demo-claude": {
+    "docker.containers": "confirm",
+    omada: "read",
+    "omada.clients.scan": "read",
+  },
   "connection:demo-other": { docker: "none" },
-  "role:person": {},
-  "role:admin": {},
+  "key:demo-dashboard": { omada: "none" },
+  "key:demo-script": { docker: "read" },
 };
+
+/** What each made-up API key allows before its own cells (#321). */
+const KEY_CAP: Record<string, Level> = { "key:demo-dashboard": "read", "key:demo-script": "write" };
 
 /** Cells computed like the server does, so the demo stays consistent. */
 function cells(): Record<string, Record<string, MatrixCell>> {
@@ -62,16 +78,26 @@ function cells(): Record<string, Record<string, MatrixCell>> {
     return null;
   };
   const out: Record<string, Record<string, MatrixCell>> = {};
+  const rank = ["none", "read", "confirm", "write"];
   for (const column of Object.keys(SET)) {
     out[column] = {};
+    const assistant = column.startsWith("connection");
     for (const row of ROWS) {
+      const set = SET[column]?.[row.name] ?? null;
       const own = look(column, row.name);
+      const lifted =
+        column.startsWith("connection:") && !own && !!SET["connection-default"]?.[row.name];
       const fallback = column.startsWith("connection:")
         ? (look("connection-default", row.name) ?? "read")
         : column === "connection-default"
           ? "read"
-          : (row.default ?? null);
-      out[column][row.name] = { set: SET[column]?.[row.name] ?? null, effective: own ?? fallback };
+          : (KEY_CAP[column] ?? row.default ?? null);
+      let effective = own ?? fallback;
+      // Locked for AI assistants (#344): their columns inherit at most the tool's level for them.
+      if (assistant && !set && !lifted && row.assistant && effective)
+        effective =
+          rank.indexOf(row.assistant) < rank.indexOf(effective) ? row.assistant : effective;
+      out[column][row.name] = { set, effective };
     }
   }
   return out;
@@ -103,10 +129,44 @@ export const DEMO_RIGHTS: RightsAnswer = {
       createdAt: Date.UTC(2026, 11, 10, 9),
       lastUsedAt: null,
     },
-    { key: "role:person", kind: "role", title: "person" },
-    { key: "role:admin", kind: "role", title: "admin" },
+    {
+      key: "key:demo-dashboard",
+      kind: "key",
+      title: "Wall dashboard",
+      account: { id: "demo-alex", name: "Alex Demo" },
+      keyLevel: "read",
+      tool: null,
+      expiresAt: null,
+      createdAt: Date.UTC(2026, 10, 20, 9),
+      lastUsedAt: Date.UTC(2026, 11, 12, 19, 5),
+      cap: "read",
+    },
+    {
+      key: "key:demo-script",
+      kind: "key",
+      title: "Backup script",
+      account: { id: "demo-alex", name: "Alex Demo" },
+      keyLevel: "write",
+      tool: null,
+      expiresAt: Date.UTC(2027, 2, 1),
+      createdAt: Date.UTC(2026, 11, 2, 9),
+      lastUsedAt: null,
+      cap: "write",
+    },
   ],
   cells: cells(),
+  keys: [
+    {
+      id: "key:demo-dashboard",
+      title: "Wall dashboard",
+      account: { id: "demo-alex", name: "Alex Demo" },
+    },
+    {
+      id: "key:demo-script",
+      title: "Backup script",
+      account: { id: "demo-alex", name: "Alex Demo" },
+    },
+  ],
 };
 
 type DemoRules = NonNullable<RightsAnswer["rules"]>;

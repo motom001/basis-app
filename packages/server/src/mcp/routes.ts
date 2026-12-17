@@ -143,6 +143,8 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
       actor: access.actor,
       scopes: access.scopes,
       may: (tool) => rights.authorize({ account: access.account, tool, through }),
+      // AI connections never carry the extra rights of API keys (#349).
+      has: () => false,
     };
 
     /** The instances of a tool this connection may use, with the decision for each; `[]`: none. */

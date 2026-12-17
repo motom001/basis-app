@@ -5,6 +5,7 @@ import { MIN_LENGTH } from "../signin/password-policy.js";
 import { type Safe, button, html, layout, notice } from "../pages/html.js";
 import type { EmergencyAccess, EmergencyAccount } from "./emergency.js";
 import { type Encryption, EncryptionError } from "./encryption.js";
+import { type TrustedPeople, TrustedPeopleError } from "./trusted-people.js";
 import { type Locale, type TextKey, localeFrom, localeOf, text } from "./texts.js";
 import { signInHeaders } from "../http/sign-in.js";
 
@@ -26,6 +27,8 @@ export interface EncryptionRoutesOptions {
   emergencyPath?: string;
   /** Name of the app on pages and in texts; default "basis-app". */
   app?: string;
+  /** Trusted people on the emergency sheet (#350); without them `{prefix}/trusted-people` is not served. */
+  trustedPeople?: TrustedPeople;
 }
 
 /**
@@ -37,6 +40,8 @@ export interface EncryptionRoutesOptions {
  * - `POST {prefix}/change`: change the key, body `{ "confirm": true }`
  * - `GET  {prefix}/sheet`: the emergency sheet as PDF, in the asker's language, with a new emergency code
  * - `PUT  {prefix}/emergency`: `{ "internet": boolean }` – the emergency code also from the internet
+ * - `GET  {prefix}/trusted-people`: trusted people, the limit, mail set up?, sheet out of date? (#350)
+ * - `POST {prefix}/trusted-people`: `{ name, email, note }`; `PUT`/`DELETE {prefix}/trusted-people/:id`
  * - `GET/POST /emergency`: the page for the emergency code (no script needed)
  */
 export function encryptionRoutes(
@@ -76,18 +81,26 @@ export function encryptionRoutes(
       "/sheet": "GET",
       "/emergency": "PUT",
     };
-    const allow = allowed[sub];
+    const trusted = options.trustedPeople;
+    const one = /^\/trusted-people\/([\w-]{1,100})$/u.exec(sub);
+    const allow =
+      allowed[sub] ??
+      (trusted && sub === "/trusted-people" ? "GET, POST" : undefined) ??
+      (trusted && one ? "PUT, DELETE" : undefined);
     if (!allow) return undefined;
-    if (method !== allow) return notAllowed(allow);
+    if (!allow.split(", ").includes(method)) return notAllowed(allow);
     const actor = await options.authenticate(request);
     const locale = localeFor(request, actor);
     if (!actor) return error(401, "signInRequired", locale);
+    // The emergency sheet never opens while an admin is signed in as another person (#347).
+    if (actor.account !== null && actor.signedInBy) return error(403, "signedInAs", locale);
     if (!isAdmin(actor)) return error(403, "adminsOnly", locale);
     const actorId = actor.account?.id ?? null;
 
     try {
       // The key, the sheet and the emergency setting open everything: only after a fresh sign-in (#42).
-      if (sub !== "") requireFresh(actor);
+      // Reading the trusted people needs none; adding, changing and removing them does.
+      if (sub !== "" && !(sub === "/trusted-people" && method === "GET")) requireFresh(actor);
       if (sub === "") {
         return json({
           ...(await encryption.status(locale)),
@@ -98,11 +111,22 @@ export function encryptionRoutes(
         await encryption.create(actorId);
         return json(await encryption.status(locale));
       }
+      if (trusted && (sub === "/trusted-people" || one)) {
+        if (method === "GET") return json(await trusted.state(actor));
+        if (method === "DELETE") return json(await trusted.remove(actor, one![1]!));
+        const input = await readJson(request);
+        if (input === undefined) return error(400, "invalidJson", locale);
+        return method === "POST"
+          ? json(await trusted.add(actor, input), 201)
+          : json(await trusted.change(actor, one![1]!, input));
+      }
       if (sub === "/sheet") {
         const pdf = await encryption.sheet(
           { id: actorId, name: actor.account?.name ?? "system" },
           locale,
+          trusted ? { trusted: await trusted.forSheet() } : {},
         );
+        await trusted?.sheetPrinted();
         const name = locale === "de" ? "notfallblatt.pdf" : "emergency-sheet.pdf";
         return new Response(new Uint8Array(pdf), {
           headers: {
@@ -123,6 +147,7 @@ export function encryptionRoutes(
     } catch (e) {
       if (e instanceof NotFresh) return error(403, "freshSignIn", locale);
       if (e instanceof EncryptionError) return error(e.status, e.key, locale, e.values);
+      if (e instanceof TrustedPeopleError) return error(e.status, e.key, locale, e.values);
       throw e;
     }
   };

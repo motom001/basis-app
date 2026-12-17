@@ -21,6 +21,7 @@ import "@basis-app/workbench/rights.css";
 import "@basis-app/workbench/errors.css";
 import "@basis-app/workbench/users.css";
 import "@basis-app/workbench/web-access.css";
+import "@basis-app/workbench/trusted-people.css";
 import "@basis-app/workbench/discover.css";
 import "@basis-app/workbench/packages.css";
 import "@basis-app/workbench/assistant.css";

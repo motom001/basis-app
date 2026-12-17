@@ -1,6 +1,12 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { renderSVG } from "uqr";
-import { type Actor, endFreshness, isAdmin, requireFresh } from "../accounts/accounts.js";
+import {
+  type Actor,
+  endFreshness,
+  isAdmin,
+  refuseSignedInAs,
+  requireFresh,
+} from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
@@ -27,8 +33,13 @@ export type Requirement = Record<RequirementGroup, boolean>;
  */
 export type RequirementState = "ok" | "pending" | "missing";
 
-const SETTING = "second-factor.required";
-const SETTING_SINCE = "second-factor.required-since";
+/** Settings of the requirement (also written by the import, #346). */
+export const REQUIREMENT_SETTINGS = {
+  required: "second-factor.required",
+  since: "second-factor.required-since",
+} as const;
+const SETTING = REQUIREMENT_SETTINGS.required;
+const SETTING_SINCE = REQUIREMENT_SETTINGS.since;
 const PURPOSE = "totp";
 const DRAFT_MS = 10 * 60 * 1000;
 const RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -169,6 +180,7 @@ export class SecondFactor {
    * phone), the console and the emergency access too. A session needs a fresh sign-in (#42).
    */
   async remove(actor: Actor, accountId: string): Promise<void> {
+    refuseSignedInAs(actor);
     const self = actor.account?.id === accountId;
     if (!self && !isAdmin(actor)) throw new Forbidden();
     if (self && actor.account) {
@@ -249,6 +261,8 @@ export class SecondFactor {
 
 function own(actor: Actor): Account {
   if (!actor.account || actor.via !== "session") throw new Forbidden();
+  // The second factor belongs to the person, never to an admin signed in as them (#347).
+  refuseSignedInAs(actor);
   return actor.account;
 }
 

@@ -8,6 +8,24 @@
   "group-pull-request-title-pattern": "chore: release ${branch}",
   "plugins": ["node-workspace"],
   "packages": {
+    ".": {
+      "release-type": "simple",
+      "component": "workflows",
+      "tag-separator": "/",
+      "initial-version": "1.0.0",
+      "version-file": ".github/workflows/version.txt",
+      "changelog-path": ".github/workflows/CHANGELOG.md",
+      "exclude-paths": [
+        "packages/packages",
+        "packages/rules",
+        "packages/server",
+        "packages/ui",
+        "packages/workbench",
+        "docs",
+        "examples",
+        "registry"
+      ]
+    },
     "packages/packages": {
       "component": "packages"
     },
@@ -16,6 +34,9 @@
     },
     "packages/server": {
       "component": "server"
+    },
+    "packages/tooling": {
+      "component": "tooling"
     },
     "packages/ui": {
       "component": "ui"

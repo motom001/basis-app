@@ -32,6 +32,11 @@ export interface McpToolContext {
    * Missing: the tool may ask none.
    */
   may?: (tool: string) => Promise<Decision>;
+  /**
+   * Does the caller carry an extra right the app defines for API keys (#349), for example `passwords`? The person
+   * in the browser always, an API key only when it was given it, an AI connection never. Missing: never.
+   */
+  has?: (extra: string) => boolean;
 }
 
 export interface McpTool<I extends Record<string, unknown> = Record<string, unknown>> {
@@ -47,6 +52,11 @@ export interface McpTool<I extends Record<string, unknown> = Record<string, unkn
   kind: "read" | "write";
   /** Level when neither role nor person has one. Default: `read` for read tools, `confirm` for write tools. */
   level?: Level;
+  /**
+   * Level when an AI assistant calls it and its column sets nothing on this tool's own row (#344): a tool that
+   * reaches far starts locked for AI assistants. Never above `confirm`.
+   */
+  assistant?: "none" | "read" | "confirm";
   /** JSON Schema of the input. Default: no input. A write tool must not use the property `confirmation`. */
   inputSchema?: ObjectSchema;
   /** For a write tool: what would happen, shown to the person before they confirm. */
@@ -113,6 +123,7 @@ export class McpTools {
         title: tool.title,
         kind: tool.kind,
         ...(tool.level ? { level: tool.level } : {}),
+        ...(tool.assistant ? { assistant: tool.assistant } : {}),
       });
     this.byName.set(tool.name, tool as unknown as McpTool);
     this.byMcpName.set(mcpName, tool as unknown as McpTool);

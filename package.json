@@ -7,9 +7,10 @@
   "workspaces": [
     "examples/demo",
     "examples/showcase",
-    "packages/rules",
     "packages/packages",
+    "packages/rules",
     "packages/server",
+    "packages/tooling",
     "packages/ui",
     "packages/workbench"
   ],
@@ -17,13 +18,14 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build --workspaces",
-    "typecheck": "npm run typecheck --workspaces",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run typecheck && npm test && npm run build",
-    "lint": "oxlint --deny-warnings"
+    "lint": "oxlint --deny-warnings",
+    "demo": "npm run build -w packages/rules -w packages/ui -w packages/server && npm start -w examples/demo"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.0",

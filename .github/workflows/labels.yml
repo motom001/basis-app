@@ -1,16 +1,19 @@
 name: Labels
 
-# Syncs .github/labels.yml to the repository labels. Change labels in that file, not in the UI.
+# basis-app's own labels, through the reusable workflows the apps call: labels-sync.yml syncs
+# .github/labels.yml (change labels there, not in the UI), labels-report.yml keeps the weekly list of
+# issues with missing labels. basis-app uses the scripts of the pull request itself.
 on:
   push:
     branches: [main]
-    paths: [.github/labels.yml, scripts/sync-labels.mjs]
+    paths: [.github/labels.yml, scripts/sync-labels.mjs, scripts/labels.mjs, scripts/github.mjs]
   pull_request:
-    paths: [.github/labels.yml, scripts/sync-labels.mjs]
+    paths: [.github/labels.yml, scripts/sync-labels.mjs, scripts/labels.mjs, scripts/github.mjs]
+  schedule:
+    - cron: "0 5 * * 1" # Monday morning
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -18,21 +21,19 @@ concurrency:
 
 jobs:
   sync:
-    name: Sync labels
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    name: Labels
     permissions:
       contents: read
       issues: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - name: Sync (dry run on pull requests)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: node scripts/sync-labels.mjs ${{ github.event_name == 'pull_request' && '--dry-run' || '' }}
+    uses: ./.github/workflows/labels-sync.yml
+    with:
+      basis-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+  report:
+    name: Report
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/labels-report.yml
+    with:
+      basis-ref: ${{ github.sha }}

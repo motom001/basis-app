@@ -57,6 +57,80 @@ describe("rights per connection and group", () => {
     fresh = { ...admin, fresh: true };
   });
 
+  it("caps an API key by its own column, else only by its level (#321)", async () => {
+    const key: Through = { scopes: [], cap: "write", app: "key:k1" };
+    expect(await decide(lea, "docker.containers.restart", key)).toBe("confirm");
+    await rights.setMany(fresh, [
+      { column: { kind: "key", id: "k1" }, row: "docker", level: "read" },
+    ]);
+    expect(await decide(lea, "docker.containers.list", key)).toBe("allow");
+    expect(await decide(lea, "docker.containers.restart", key)).toBe("deny");
+    expect(await decide(lea, "docker.containers.restart", { ...key, app: "key:k2" })).toBe(
+      "confirm",
+    );
+    // Letting a key write needs a fresh sign-in, like a connection.
+    await expect(
+      rights.setMany(admin, [{ column: { kind: "key", id: "k1" }, row: "docker", level: "write" }]),
+    ).rejects.toBeInstanceOf(NotFresh);
+    const matrix = await rights.matrix(admin, [
+      { kind: "key", id: "k1" },
+      { kind: "key", id: "k2", cap: "read", tools: ["docker.containers.list"] },
+    ]);
+    expect(matrix.cells["key:k1"]!["docker.containers.restart"]).toEqual({
+      set: null,
+      effective: "read",
+    });
+    expect(matrix.cells["key:k2"]!["docker.containers.list"]!.effective).toBe("read");
+    expect(matrix.cells["key:k2"]!["docker.images"]!.effective).toBe("none");
+    expect(matrix.cells["key:k2"]!["docker.images.list"]!.effective).toBe("none");
+    expect(matrix.cells["key:k2"]!.docker!.effective).toBe("read");
+    await rights.endKey("k1");
+    expect(await decide(lea, "docker.containers.restart", key)).toBe("confirm");
+  });
+
+  it("keeps a tool locked for AI assistants until its own row allows it (#344)", async () => {
+    const SCAN = {
+      name: "omada.network.scan",
+      title: { en: "Scan the network", de: "Netzwerk durchsuchen" },
+      kind: "read" as const,
+      assistant: "none" as const,
+    };
+    rights.register(SCAN);
+    // People in the browser keep using it; an AI assistant inherits "none" whatever groups say.
+    expect(await decide(lea, SCAN.name, null)).toBe("allow");
+    expect(await decide(lea, SCAN.name, via("g1"))).toBe("deny");
+    await rights.setMany(fresh, [
+      { column: { kind: "connection", id: "g1" }, row: "omada", level: "write" },
+      { column: { kind: "connection-default" }, row: "omada", level: "write" },
+    ]);
+    expect(await decide(lea, SCAN.name, via("g1"))).toBe("deny");
+    expect(await decide(lea, "omada.clients.list", via("g1"))).toBe("allow");
+    // API keys are no AI assistants.
+    expect(await decide(lea, SCAN.name, { scopes: [], cap: "read", app: "key:k1" })).toBe("allow");
+    let matrix = await rights.matrix(admin, [
+      { kind: "connection", id: "g1" },
+      { kind: "connection-default" },
+      { kind: "role", id: "person" },
+    ]);
+    expect(matrix.rows.find((r) => r.name === SCAN.name)!.assistant).toBe("none");
+    expect(matrix.cells["connection:g1"]![SCAN.name]!.effective).toBe("none");
+    expect(matrix.cells["connection-default"]![SCAN.name]!.effective).toBe("none");
+    expect(matrix.cells["role:person"]![SCAN.name]!.effective).toBe("read");
+    // Lifted per AI assistant: the tool's own row in its column.
+    await rights.setMany(admin, [
+      { column: { kind: "connection", id: "g1" }, row: SCAN.name, level: "read" },
+    ]);
+    expect(await decide(lea, SCAN.name, via("g1"))).toBe("allow");
+    expect(await decide(lea, SCAN.name, via("g2"))).toBe("deny");
+    // Or for every new one: the tool's own row in the column of new AI assistants.
+    await rights.setMany(admin, [
+      { column: { kind: "connection-default" }, row: SCAN.name, level: "read" },
+    ]);
+    expect(await decide(lea, SCAN.name, via("g2"))).toBe("allow");
+    matrix = await rights.matrix(admin, [{ kind: "connection", id: "g2" }]);
+    expect(matrix.cells["connection:g2"]![SCAN.name]!.effective).toBe("read");
+  });
+
   it("walks a name up its groups", () => {
     expect(rowPath("docker.containers.list")).toEqual([
       "docker.containers.list",
@@ -468,21 +542,43 @@ describe("rights per connection and group", () => {
         body: JSON.stringify({ changes }),
       });
 
-    it("lists API keys as apps of the read rules, without role columns when asked (#321)", async () => {
+    it("lists API keys as apps of the read rules and as columns, without role columns (#321)", async () => {
       actor = admin;
       const apiKeys = {
-        list: async () => [{ id: "k1", name: "Scanner", accountId: ada.id }],
+        list: async () => [
+          {
+            id: "k1",
+            name: "Scanner",
+            accountId: ada.id,
+            level: "tool",
+            tool: "docker.containers.list",
+            expiresAt: null,
+            createdAt: 1,
+            lastUsedAt: null,
+          },
+        ],
+        throughOf: () => ({ scopes: [], cap: "read", tools: ["docker.containers.list"] }),
       } as unknown as ApiKeys;
       const res = (await rightsRoutes({
         rights,
         oauth,
         store,
         apiKeys,
-        roles: [],
         authenticate: async () => actor,
       })(new Request("http://custos.example/api/rights")))!;
-      const body = (await res.json()) as { columns: { key: string }[]; keys: unknown };
-      expect(body.columns.map((c) => c.key)).toEqual(["connection-default", "connection:g1"]);
+      const body = (await res.json()) as {
+        columns: { key: string; cap?: string; keyLevel?: string; title: string }[];
+        cells: Record<string, Record<string, { effective: string | null }>>;
+        keys: unknown;
+      };
+      expect(body.columns.map((c) => c.key)).toEqual([
+        "connection-default",
+        "connection:g1",
+        "key:k1",
+      ]);
+      expect(body.columns[2]).toMatchObject({ title: "Scanner", keyLevel: "tool", cap: "read" });
+      expect(body.cells["key:k1"]!["docker.images.list"]!.effective).toBe("none");
+      expect(body.cells["key:k1"]!["docker.containers.list"]!.effective).toBe("read");
       expect(body.keys).toEqual([
         { id: "key:k1", title: "Scanner", account: { id: ada.id, name: "Ada Demo" } },
       ]);
@@ -497,19 +593,24 @@ describe("rights per connection and group", () => {
         cells: Record<string, unknown>;
         connectionDefault: string;
       };
-      expect(body.columns.map((c) => c.key)).toEqual([
-        "connection-default",
-        "connection:g1",
-        "role:person",
-        "role:admin",
-      ]);
+      expect(body.columns.map((c) => c.key)).toEqual(["connection-default", "connection:g1"]);
       expect(body.columns[1]!.title).toBe("Claude");
       expect(body.connectionDefault).toBe("read");
-      expect(Object.keys(body.cells)).toHaveLength(4);
+      expect(Object.keys(body.cells)).toHaveLength(2);
       const people = (await (await handle(undefined, "?people=1"))!.json()) as {
         columns: unknown[];
       };
-      expect(people.columns).toHaveLength(6);
+      expect(people.columns).toHaveLength(4);
+      const withRoles = (await (await rightsRoutes({
+        rights,
+        oauth,
+        store,
+        roles: ["person", "admin"],
+        authenticate: async () => actor,
+      })(new Request("http://custos.example/api/rights")))!.json()) as {
+        columns: { key: string }[];
+      };
+      expect(withRoles.columns.map((c) => c.key)).toContain("role:admin");
     });
 
     it("serves the read rules and saves them per system", async () => {

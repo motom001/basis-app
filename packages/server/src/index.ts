@@ -52,9 +52,12 @@ export { sqliteRequestDetails } from "./store/requests-sqlite.js";
 export { Forbidden, NotFresh, Refused, type RefusalCode } from "./errors.js";
 export {
   Accounts,
+  SignedInAs,
   endFreshness,
+  refuseSignedInAs,
   requireFresh,
   type Actor,
+  type SignedInBy,
   type NewAccountInput,
   type AccountChange,
 } from "./accounts/accounts.js";
@@ -72,11 +75,19 @@ export {
 } from "./signin/password-policy.js";
 export { PasswordSignIn, WeakPassword, type PasswordResult } from "./signin/signin.js";
 export {
+  SIGN_IN_AS_PREFIX,
   Sessions,
   shortenAddress,
   type RequestContext,
   type SessionOptions,
+  type SignInAsRecord,
 } from "./signin/sessions.js";
+export {
+  SIGN_IN_AS_MS,
+  SignInAs,
+  type SignInAsNotice,
+  type SignInAsOptions,
+} from "./signin/sign-in-as.js";
 export { loadServerKey, seal, unseal, type ServerKey } from "./seal.js";
 export {
   SecondFactor,
@@ -87,6 +98,15 @@ export {
   type SetupStart,
 } from "./signin/second-factor.js";
 export { SignInFlow, type SignInStep } from "./signin/flow.js";
+// the password switched off on purpose, and the password hint (#348)
+export {
+  PASSWORD_HINT_MAX,
+  PasswordOff,
+  cleanHint,
+  hintRevealsPassword,
+  type PasswordOffOptions,
+  type PasswordOffStatus,
+} from "./signin/password-off.js";
 export {
   ACCOUNT_OVERALL,
   Blocked,
@@ -346,6 +366,7 @@ export {
   systemOf,
   type ReadRight,
   type ReadContext,
+  hasExtra,
 } from "./rights/rights.js";
 export {
   rightsRoutes,
@@ -445,12 +466,14 @@ export {
   apiKeyApp,
   apiKeyRefusal,
   authenticateApiKey,
+  extraTitles as apiKeyExtraTitles,
   levelTitle as apiKeyLevelTitle,
   noticeText as apiKeyNoticeText,
   type ApiKeyAccess,
   type ApiKeyChange,
   type ApiKeyDenied,
   type ApiKeyEventLog,
+  type ApiKeyExtra,
   type ApiKeyNotice,
   type ApiKeysOptions,
   type NarrowTool,
@@ -459,6 +482,21 @@ export {
 export { apiKeyRoutes, type ApiKeyRoutesOptions } from "./api-keys/routes.js";
 export { text as apiKeyText, texts as apiKeyTexts, type ApiKeyTextKey } from "./api-keys/texts.js";
 export type { ApiKey, ApiKeyLevel, ApiKeyPatch, ApiKeyRepo } from "./store/types.js";
+
+// take over accounts from an app's own store (#346)
+export {
+  ImportRefused,
+  importAccounts,
+  type ImportCounts,
+  type ImportData,
+  type ImportOptions,
+  type ImportProblem,
+  type ImportReport,
+  type ImportedAccount,
+  type ImportedApiKey,
+  type ImportedPasskey,
+} from "./import/import.js";
+export type { ImportBatch, ImportRepo } from "./store/types.js";
 // admin-mode (#43)
 export {
   ADMIN_MODE_MINUTES,
@@ -567,6 +605,18 @@ export {
 } from "./encryption/ports.js";
 export { encryptionRoutes, type EncryptionRoutesOptions } from "./encryption/routes.js";
 export {
+  TRUSTED_MAILS_PER_DAY,
+  TRUSTED_PEOPLE_MAX,
+  TrustedPeople,
+  TrustedPeopleError,
+  checkTrustedPerson,
+  trustedMail,
+  type TrustedMail,
+  type TrustedMailResult,
+  type TrustedPeopleOptions,
+  type TrustedPerson,
+} from "./encryption/trusted-people.js";
+export {
   EMERGENCY_CODE_LENGTH,
   newEmergencyCode,
   normalizeEmergencyCode,
@@ -659,6 +709,8 @@ export {
 } from "./startup/early.js";
 export {
   NODE_IMAGE_USER,
+  cannotLeaveRoot,
+  dropRoot,
   checkDataWritable,
   chooseDataOwner,
   dataNotWritable,
@@ -669,6 +721,19 @@ export {
   type ProcessUser,
   type StartAsDataOwnerOptions,
 } from "./startup/data-owner.js";
+export { startContainer, type StartContainerOptions } from "./startup/container-start.js";
+export {
+  START_PROBLEMS_HELP,
+  StartProblem,
+  folderFacts,
+  isStartProblem,
+  problemText,
+  problemTexts,
+  startProblemOf,
+  type StartProblemCode,
+  type StartProblemFacts,
+  type StartProblemText,
+} from "./startup/problems.js";
 // the setup code of the first start, from Ablago
 export {
   SETUP_CODE_FILE,

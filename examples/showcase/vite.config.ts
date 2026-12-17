@@ -58,6 +58,10 @@ export default defineConfig({
       },
       { find: /^@basis-app\/packages$/u, replacement: at("../../packages/packages/src/index.ts") },
       {
+        find: /^@basis-app\/packages\/ranges$/u,
+        replacement: at("../../packages/packages/src/runner/ranges.ts"),
+      },
+      {
         find: /^@basis-app\/packages\/registry$/u,
         replacement: at("../../packages/packages/src/registry/index.ts"),
       },

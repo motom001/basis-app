@@ -169,7 +169,7 @@ code:
       }
 ```
 
-Types: `text`, `multiline`, `number`, `yesno`, `date`, `choice`, `multichoice`, `secret`, `address`. Rules: `required`, `default` (not for secrets), `options`, `min`/`max`/`step`, `minLength`/`maxLength`, `pattern` with `message`, `example`, `link` (where to get the value: a web address, or one that starts with an address setting such as `{address}/account/interfaces`; shown under the help), and `de.name`, `de.help`, `de.message`. At most 40 fields. A setting named in `code.addresses` must be of type `address`; its value counts as confirmed by the admin, so `net` may reach it, also in the home network. A secret is never shown again and never written to a log or the history.
+Types: `text`, `multiline`, `number`, `yesno`, `date`, `choice`, `multichoice`, `secret`, `address`, `ranges` (private address ranges of the home network, like `192.168.1.0/24, fd00::/8`: each must lie wholly in a private block, so `192.168.0.0/8` is refused with the hint `192.168.0.0/16`; the form shows under the field what each range means, its hosts from–to and how many). Rules: `required`, `default` (not for secrets), `options`, `min`/`max`/`step`, `minLength`/`maxLength`, `pattern` with `message`, `example`, `link` (where to get the value: a web address, or one that starts with an address setting such as `{address}/account/interfaces`; shown under the help), and `de.name`, `de.help`, `de.message`. At most 40 fields. A setting named in `code.addresses` must be of type `address`; its value counts as confirmed by the admin, so `net` may reach it, also in the home network. A secret is never shown again and never written to a log or the history.
 
 A package **without code** may bring settings too, as a top-level `settings` list with the same fields (#223): its contents are read by the app (for example CustosHome's pass-through to another MCP server, which needs an address and a token), and the app gets the values, secrets opened, through `PackageManager.settingValues(id)`; `onSettings(listener)` tells it when they were saved. A package with code keeps its settings under `code.settings`; both at once is refused.
 
@@ -199,6 +199,12 @@ code:
       description: Lists the containers with name, image and state.
       kind: read # or write
       input: { type: object, properties: { all: { type: boolean } } }
+    - name: network.scan
+      title: Search the network for devices
+      de: { title: Netzwerk nach Geräten durchsuchen }
+      description: Looks for devices in the home network.
+      kind: read
+      assistant: none # locked for AI assistants until an admin allows it
 ```
 
 The app calls a tool as the action `tool`, so the module needs the export `action`:
@@ -216,4 +222,6 @@ The app calls a tool as the action `tool`, so the module needs the export `actio
 - `preview: true` comes only for a write tool, before the person confirmed. The module then describes what it would do and changes nothing; the host answers `api` with GET only and keeps `store_write` inside the call.
 - The answer, through `result`: plain text, or JSON `{ "text": "…", "data": { … } }`. A non-zero return code is a failed tool; its message goes to the package's history and the app's log, never to the assistant.
 - The input is checked against `input` before the call; a write tool must not name an input `confirmation` (the app adds it). Settings, secrets included, come only in `settings`, never in the input or the answer.
+- `level` (optional): the default level when no person or role sets one, `none`, `read`, `confirm` or `write`; without it `read` for read tools and `confirm` for write tools.
+- `assistant` (optional, #344): the default level when an AI assistant calls the tool, `none`, `read` or `confirm`. For tools that reach far (a network scan, a TLS or DNS check of many addresses): they start locked for AI assistants, while people still use them in the browser. It caps what an AI assistant inherits from a package or group row, the column of new AI assistants or the app's default; an admin lifts it by choosing a level on the tool's own row in the column of one AI assistant (or of new ones) under Rights. API keys and system accounts are not AI assistants. Without it, the default of people holds. The install preview, the package page and the catalogue say "locked for AI assistants until you allow it".
 - Names: lower case, digits and `_`, at most three parts joined by dots; the app puts the package id in front, so the groups are rows of the rights matrix. A new write tool in an update needs a new confirmation.

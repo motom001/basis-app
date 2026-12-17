@@ -45,6 +45,15 @@ describe("tools in the manifest", () => {
     expect(tools[1]!.input?.required).toEqual(["name"]);
   });
 
+  it("reads a default level for AI assistants and shows it in the preview (#344)", () => {
+    const scan = { ...LIST, name: "network.scan", assistant: "none" };
+    const { tools, problems } = read([scan, LIST]);
+    expect(problems).toEqual([]);
+    expect(tools.map((t) => t.assistant)).toEqual(["none", undefined]);
+    const code = readCode({ module: "code/main.wasm", tools: [scan, LIST] }, app).code!;
+    expect(rightsPoints(code, app, (k) => k).map((p) => p.assistant)).toEqual(["none", undefined]);
+  });
+
   it("refuses names, texts, kinds, inputs and a confirmation input that do not fit", () => {
     expect(read([{ ...LIST, name: "Other.Package" }]).problems).toEqual(["code.toolName"]);
     expect(read([{ ...LIST, name: "a.b.c.d" }]).problems).toEqual(["code.toolName"]);
@@ -52,6 +61,7 @@ describe("tools in the manifest", () => {
     expect(read([{ ...LIST, de: {} }]).problems).toEqual(["code.toolTexts"]);
     expect(read([{ ...LIST, kind: "admin" }]).problems).toEqual(["code.toolKind"]);
     expect(read([{ ...LIST, level: "all" }]).problems).toEqual(["code.toolLevel"]);
+    expect(read([{ ...LIST, assistant: "write" }]).problems).toEqual(["code.toolAssistant"]);
     expect(read([{ ...LIST, input: { type: "array" } }]).problems).toEqual(["code.toolInput"]);
     expect(
       read([{ ...RESTART, input: { type: "object", properties: { confirmation: {} } } }]).problems,
@@ -275,7 +285,9 @@ describe("tools of a package with several instances", () => {
     const { runner, asked } = withInstances();
     await runner.load([wallbox(TWO)]);
     const r = await runner.checkConnection("wallbox", "carport");
-    expect(r).toMatchObject({ ok: true, tool: "containers.list" });
+    expect(r).toMatchObject({ ok: true, tool: "containers.list", input: { instance: "carport" } });
+    // What came back is shown too: the tool's text, not only that it answered.
+    expect(r.answer).toContain("http://192.0.2.22");
     expect(asked).toEqual(["carport"]);
     expect(runner.states()[0]!.history.at(-1)).toMatchObject({ kind: "call", instance: "carport" });
     expect(await runner.checkConnection("wallbox", "attic")).toMatchObject({

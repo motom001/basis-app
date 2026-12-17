@@ -25,7 +25,8 @@ These rules hold in every repository of the family. Each app links here from its
 - **Body** in one of two forms:
   - "As <persona> I have <need or problem>, so that I <…>, and what matters to me is <…>."
   - "As <persona> I wish for <…>, so that I <…>."
-- **Always tag:** persona, type, size (and severity for bugs), milestone. The labels of each app are defined as code in its `.github/labels.yml`.
+- **Always tag:** persona, type, size (and severity for bugs), milestone, and the GitHub issue type (`Feature`, `Bug`, `Task`). The family shares one label set (basis-app's `.github/labels.yml`); each app's own file adds its personas and packages. `type`, `size`, `severity` and `status` keep one label each, and a weekly summary issue lists what is missing (`docs/guides/ci.md`, "Labels").
+- **Lifecycle:** GitHub's issue status, not labels: Draft (new, refinement, no pull requests) → Backlog (approved; collaborators, or a thread when Thomas says "approved" there) → Todo (a thread took it over) → In progress (draft pull request with `Closes #n`) → In review (ready for review) → Done (merge) or Not planned. The thread always sets the status itself ([issue lifecycle](docs/guides/issue-lifecycle.md), [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Personas
 
@@ -54,12 +55,13 @@ No extra money. Repositories stay public so GitHub Actions minutes are free; kee
 All repositories of the family share the same runners. One push that starts many jobs makes everyone wait, so CI follows a job budget:
 
 - **One gate.** Every repository requires only the checks that always report: `CI / Gate` and `Title / Conventional Commits`. A skipped job counts as passed, so docs-only pull requests never wait forever. The ruleset lives as code in `.github/rulesets/`.
-- **Drafts get the fast checks only.** Slow jobs (browser engines, benchmarks, journeys, preview images) run when a pull request is ready, carries the label `preview`, or on main.
+- **Drafts get the fast checks only.** Slow jobs (browser engines, benchmarks, journeys, preview images) run when a pull request is ready, carries the label `preview`, or on main. Where a repository sets `checks-on-draft: false` (basis-app, CustosHome), drafts run only the issue check and every other job waits for "Ready for review"; a pull request whose issue is still in Draft goes back to draft ([issue lifecycle](docs/guides/issue-lifecycle.md), "CI").
 - **A new push cancels the old run.** Every workflow has `concurrency` grouped by pull request number (`${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}`) with `cancel-in-progress: true`, label events included. Only publishing never cancels.
 - **Shared workflows, no copies.** The apps call the reusable workflows of basis-app (`node-ci.yml`, `pr-title.yml`, `registry.yml`) instead of copying them; a CI fix is made once in basis-app (`docs/guides/ci.md`).
+- **Pinned workflows, never `@main`.** basis-app releases its reusable workflows with its weekly release (tag `workflows/v1.2.0`, release-please). An app pins every call of a basis-app workflow and every action to the full commit with the tag as a comment (`uses: motom001/basis-app/.github/workflows/node-ci.yml@<commit> # workflows/v1.2.0`); Dependabot (`github-actions`, weekly, grouped, 7 days cooldown) moves the pins. What a workflow loads from basis-app (scripts, the family's `oxlint.json`, labels) comes from the commit it was called with (`job.workflow_sha`), never from `main`. For a security fix basis-app makes a release in between and the apps move their pins at once. basis-app's own callers use the local files (`./.github/workflows/...`). Details: `docs/guides/ci.md`, "Pinned workflows".
 - **Pull request titles follow Conventional Commits**, Dependabot too (prefix `chore` or `ci`, grouped, 7 days cooldown, at most 3 open pull requests).
 - **Audit exceptions run out.** `npm audit` fails on high advisories. One that does not apply goes into `.github/audit-exceptions.json` with a reason and an end date (`until`); when it runs out, CI fails until it is looked at again.
-- **Code is linted.** oxlint runs in `node-ci.yml` (job "Lint") with the family's `.oxlintrc.json` from basis-app, unless a repository brings its own; an exception in code names the rule and a reason (`docs/guides/ci.md`).
+- **Code is linted.** oxlint runs in `node-ci.yml` (job "Lint") with the family's rules from `@basis-app/tooling`, unless a repository brings its own `.oxlintrc.json` (which should only `extends` them); an exception in code names the rule and a reason (`docs/guides/ci.md`). Workflow files and Dockerfiles are checked too (actionlint with shellcheck, hadolint; job "Workflows and Dockerfiles").
 - **Licences are checked.** Every package in `package-lock.json`, runtime and build, must carry a licence that fits Apache-2.0 (job "Licenses" of `node-ci.yml`); one that does not goes into `.github/license-exceptions.json` with its licence and a reason. Releases carry an SBOM (CycloneDX and SPDX) and a licence overview, images an SBOM attestation (`docs/guides/licenses.md`).
 - Every job has a `timeout-minutes`; actions are pinned to a commit.
 

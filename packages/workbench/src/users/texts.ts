@@ -2,7 +2,7 @@
 export const usersEn = {
   "workbench.area.users.name": "Users",
   "workbench.area.users.short": "Users",
-  "workbench.area.users.also": "Accounts|People|Sign-in|Rights|System accounts",
+  "workbench.area.users.also": "Accounts|People|Sign-in|Rights|System accounts|AI assistants",
   "workbench.users.title": "Users",
   "workbench.users.new": "+ User",
   "workbench.users.lead":
@@ -103,6 +103,10 @@ export const usersEn = {
   "workbench.users.access.remove-text":
     "Only while the invitation was never taken up; after that lock instead.",
   "workbench.users.access.ask-remove": "Delete {name}?",
+  "workbench.users.sign-in-as.title": "Reproduce a problem",
+  "workbench.users.sign-in-as.text":
+    "See the app as {name} sees it, for up to an hour, without their password. Password, second factor, passkeys, API keys and connected apps stay closed. The log names you both, and {name} is told at the next sign-in.",
+  "workbench.users.sign-in-as.button": "Sign in as {name}",
   "workbench.users.saved": "Saved.",
   "workbench.users.done": "Done.",
   "workbench.users.item": "user",
@@ -134,6 +138,18 @@ export const usersEn = {
   "workbench.users.system.last-active": "Last active: {time}",
   "workbench.users.system.pause": "Switch off",
   "workbench.users.system.resume": "Switch on",
+  "workbench.users.assistants.group": "AI assistants ({count})",
+  "workbench.users.assistants.writing_one": "1 may also change",
+  "workbench.users.assistants.writing": "{count} may also change",
+  "workbench.users.assistants.text":
+    "AI assistants such as Claude that a person has approved. Each is an account of its own: it acts for its person, with at most their rights, and never signs in itself.",
+  "workbench.users.assistants.type": "AI assistant",
+  "workbench.users.assistants.for": "for {person}",
+  "workbench.users.assistants.last-used": "last used: {time}",
+  "workbench.users.assistants.fact.type": "Type",
+  "workbench.users.assistants.fact.person": "Acts for",
+  "workbench.users.assistants.more": "Its log and guide under AI assistants",
+  "workbench.users.assistants.gone": "This AI assistant is no longer connected.",
   "workbench.protection.title": "Sign-in protection",
   "workbench.protection.lead":
     "A password alone can be guessed or stolen. Require a second step at sign-in: a code from an authenticator app or a passkey.",
@@ -156,13 +172,37 @@ export const usersEn = {
   "workbench.protection.load-failed": "The sign-in protection could not be loaded.",
   "workbench.protection.fresh": "Please confirm it is you first.",
   "workbench.protection.fresh-link": "Sign in again",
+  "workbench.password-off.title": "Password",
+  "workbench.password-off.lead":
+    'For an app with one person at home: the password can be switched off, so the sign-in page lets you in with one click. Sign-in protection, the questions before big steps and "Only in the local network" still hold.',
+  "workbench.password-off.notice":
+    "The password is switched off. Anyone who reaches this app is signed in as you, with all your rights.",
+  "workbench.password-off.only-one":
+    "The password can only be switched off while you are the only active account. There are {count} now.",
+  "workbench.password-off.warning":
+    "Without a password, anyone who reaches this app (in your home network, or from outside if it is reachable there) is signed in as you and can see and change everything you can. A second account cannot be added until the password is on again.",
+  "workbench.password-off.understood": "I understand: anyone who reaches this app is signed in",
+  "workbench.password-off.off": "Switch the password off",
+  "workbench.password-off.off-done": "The password is switched off.",
+  "workbench.password-off.new": "New password",
+  "workbench.password-off.again": "New password again",
+  "workbench.password-off.hint": "Password hint (optional)",
+  "workbench.password-off.on-lead":
+    "Switching the password on asks for a new one. Every other sign-in of your account ends; this device stays signed in.",
+  "workbench.password-off.on": "Switch the password on",
+  "workbench.password-off.on-done": "The password is on again.",
+  "workbench.password-off.differs": "The two passwords are not the same.",
+  "workbench.password-off.failed": "That did not work. Please try again.",
+  "workbench.password-off.load-failed": "The password setting could not be loaded.",
+  "workbench.password-off.fresh": "Please confirm it is you first.",
+  "workbench.password-off.fresh-link": "Sign in again",
 } as const;
 
 export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.area.users.name": "Benutzer",
   "workbench.area.users.short": "Benutzer",
   "workbench.area.users.also":
-    "Benutzerkonten|Konten|Personen|Anmeldung|Berechtigungen|Rechte|Systemkonten|Dienstkonten",
+    "Benutzerkonten|Konten|Personen|Anmeldung|Berechtigungen|Rechte|Systemkonten|Dienstkonten|KI-Assistenten",
   "workbench.users.title": "Benutzer",
   "workbench.users.new": "+ Benutzer",
   "workbench.users.lead":
@@ -264,6 +304,10 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.users.access.remove-text":
     "Nur solange die Einladung nie angenommen wurde; danach stattdessen sperren.",
   "workbench.users.access.ask-remove": "{name} löschen?",
+  "workbench.users.sign-in-as.title": "Fehler nachstellen",
+  "workbench.users.sign-in-as.text":
+    "Sieh die App bis zu einer Stunde so, wie {name} sie sieht, ohne das Passwort. Passwort, zweiter Faktor, Passkeys, API-Schlüssel und zugelassene KI-Assistenten bleiben zu. Das Protokoll nennt euch beide, und {name} erfährt es bei der nächsten Anmeldung.",
+  "workbench.users.sign-in-as.button": "Als {name} anmelden",
   "workbench.users.saved": "Gespeichert.",
   "workbench.users.done": "Erledigt.",
   "workbench.users.item": "Benutzer",
@@ -295,6 +339,18 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.users.system.last-active": "Zuletzt aktiv: {time}",
   "workbench.users.system.pause": "Ausschalten",
   "workbench.users.system.resume": "Einschalten",
+  "workbench.users.assistants.group": "KI-Assistenten ({count})",
+  "workbench.users.assistants.writing_one": "1 darf auch ändern",
+  "workbench.users.assistants.writing": "{count} dürfen auch ändern",
+  "workbench.users.assistants.text":
+    "KI-Assistenten wie Claude, die ein Mensch zugelassen hat. Jeder ist ein eigenes Konto: Er handelt für seinen Menschen, mit höchstens dessen Berechtigungen, und meldet sich nie selbst an.",
+  "workbench.users.assistants.type": "KI-Assistent",
+  "workbench.users.assistants.for": "für {person}",
+  "workbench.users.assistants.last-used": "zuletzt benutzt: {time}",
+  "workbench.users.assistants.fact.type": "Art",
+  "workbench.users.assistants.fact.person": "Handelt für",
+  "workbench.users.assistants.more": "Sein Protokoll und die Anleitung unter KI-Assistenten",
+  "workbench.users.assistants.gone": "Dieser KI-Assistent ist nicht mehr verbunden.",
   "workbench.protection.title": "Anmeldeschutz",
   "workbench.protection.lead":
     "Ein Passwort allein lässt sich erraten oder stehlen. Verlange bei der Anmeldung einen zweiten Schritt: einen Code aus einer Authenticator-App oder einen Passkey.",
@@ -317,4 +373,29 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.protection.load-failed": "Der Anmeldeschutz ließ sich nicht laden.",
   "workbench.protection.fresh": "Bitte bestätige zuerst, dass du es bist.",
   "workbench.protection.fresh-link": "Neu anmelden",
+  "workbench.password-off.title": "Passwort",
+  "workbench.password-off.lead":
+    "Für eine App mit einer Person zu Hause: Das Passwort lässt sich abschalten, dann lässt dich die Anmeldeseite mit einem Klick hinein. Die Anmeldesperre, die Rückfragen vor großen Schritten und „Nur im lokalen Netz“ gelten weiter.",
+  "workbench.password-off.notice":
+    "Das Passwort ist abgeschaltet. Wer diese App erreicht, ist als du angemeldet, mit allen deinen Rechten.",
+  "workbench.password-off.only-one":
+    "Das Passwort lässt sich nur abschalten, solange du das einzige aktive Konto bist. Gerade sind es {count}.",
+  "workbench.password-off.warning":
+    "Ohne Passwort ist jeder, der diese App erreicht (in deinem Heimnetz, oder von außen, wenn sie dort erreichbar ist), als du angemeldet und kann alles sehen und ändern, was du kannst. Ein zweites Konto lässt sich erst anlegen, wenn das Passwort wieder eingeschaltet ist.",
+  "workbench.password-off.understood":
+    "Ich habe verstanden: Wer diese App erreicht, ist angemeldet",
+  "workbench.password-off.off": "Passwort abschalten",
+  "workbench.password-off.off-done": "Das Passwort ist abgeschaltet.",
+  "workbench.password-off.new": "Neues Passwort",
+  "workbench.password-off.again": "Neues Passwort wiederholen",
+  "workbench.password-off.hint": "Passworthinweis (freiwillig)",
+  "workbench.password-off.on-lead":
+    "Zum Einschalten braucht es ein neues Passwort. Alle anderen Anmeldungen deines Kontos enden; dieses Gerät bleibt angemeldet.",
+  "workbench.password-off.on": "Passwort einschalten",
+  "workbench.password-off.on-done": "Das Passwort ist wieder eingeschaltet.",
+  "workbench.password-off.differs": "Die beiden Passwörter sind nicht gleich.",
+  "workbench.password-off.failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+  "workbench.password-off.load-failed": "Die Einstellung zum Passwort ließ sich nicht laden.",
+  "workbench.password-off.fresh": "Bitte bestätige zuerst, dass du es bist.",
+  "workbench.password-off.fresh-link": "Neu anmelden",
 };

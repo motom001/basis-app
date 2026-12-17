@@ -1,6 +1,7 @@
 import type { Clock } from "../clock.js";
 import { Forbidden, NotFresh, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
+import { isEmail } from "../email.js";
 import { newId } from "../secrets.js";
 import {
   type Account,
@@ -23,8 +24,35 @@ export type Actor =
       via: Exclude<Via, "system" | "rescue">;
       viaId: string | null;
       fresh?: boolean;
+      /**
+       * Set when an admin is signed in as this person (#347, glossary: reproduce a problem): who it is. Such a
+       * session never has admin rights, is never fresh, and nothing sensitive works (`refuseSignedInAs`).
+       */
+      signedInBy?: SignedInBy;
     }
-  | { account: null; via: "system" | "rescue"; viaId: null };
+  | { account: null; via: "system" | "rescue"; viaId: null; signedInBy?: undefined };
+
+/** The admin behind a session that signs in as another person (#347). */
+export interface SignedInBy {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * Refused while an admin is signed in as another person (#347): password, e-mail address, second factor,
+ * passkeys, API keys, connected apps, the emergency sheet, admin rights and admin mode belong to the person.
+ */
+export class SignedInAs extends Forbidden {
+  constructor() {
+    super("signed-in-as");
+    this.name = "SignedInAs";
+  }
+}
+
+/** Throws `SignedInAs` when an admin is signed in as this person (#347). */
+export function refuseSignedInAs(actor: Actor): void {
+  if (actor.account !== null && actor.signedInBy) throw new SignedInAs();
+}
 
 export interface NewAccountInput {
   email: string;
@@ -38,7 +66,8 @@ export type AccountChange = Partial<Pick<Account, "email" | "name" | "role" | "l
 /** Called when an account loses access (locked or deleted), so that sessions and connections end at once. */
 export type AccessEnded = (accountId: string) => Promise<void>;
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** The check of an e-mail address; addresses ending in `.invalid` (accounts without mail) pass. */
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Accounts and roles (#14). Admins manage every account; a person changes only their own name and language.
@@ -48,6 +77,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export class Accounts {
   private readonly ended: AccessEnded[] = [];
+  private readonly newActive: Array<(actor: Actor) => Promise<void>> = [];
 
   constructor(
     private readonly store: Store,
@@ -58,6 +88,14 @@ export class Accounts {
   /** Registers a listener for accounts that lose access (sessions, OAuth connections). */
   onAccessEnded(listener: AccessEnded): void {
     this.ended.push(listener);
+  }
+
+  /**
+   * Registers a check that runs before an account becomes active (created or unlocked) and may refuse it by
+   * throwing, for example `PasswordOff.refuseWhileOff` (#348).
+   */
+  beforeNewActive(check: (actor: Actor) => Promise<void>): void {
+    this.newActive.push(check);
   }
 
   async get(actor: Actor, id: string): Promise<Account> {
@@ -77,8 +115,9 @@ export class Accounts {
     if (input.role === "admin") requireFresh(actor);
     const email = input.email.trim();
     const name = input.name.trim();
-    if (!EMAIL.test(email) || email.length > 254) throw new Refused("invalid", "email");
+    if (!isEmail(email)) throw new Refused("invalid", "email");
     if (!name || name.length > 200) throw new Refused("invalid", "name");
+    for (const check of this.newActive) await check(actor);
     try {
       const account = await this.store.accounts.create(
         {
@@ -118,7 +157,7 @@ export class Accounts {
     }
     if (change.email !== undefined) {
       const email = change.email.trim();
-      if (!EMAIL.test(email) || email.length > 254) throw new Refused("invalid", "email");
+      if (!isEmail(email)) throw new Refused("invalid", "email");
       patch.email = email;
     }
     if (change.locale !== undefined) patch.locale = change.locale;
@@ -157,6 +196,7 @@ export class Accounts {
   async unlock(actor: Actor, id: string): Promise<Account> {
     const current = await this.manageable(actor, id);
     if (!current.locked) return current;
+    for (const check of this.newActive) await check(actor);
     const updated = (await this.store.accounts.update(id, { locked: false }, this.clock()))!;
     await this.record(actor, "account.unlock", id, {});
     return updated;
@@ -219,16 +259,19 @@ export class Accounts {
 /** Admins act through a session or the console; AI connections and API keys never carry admin rights. */
 export function isAdmin(actor: Actor): boolean {
   if (actor.account === null) return true;
+  if (actor.signedInBy) return false;
   return actor.account.role === "admin" && !actor.account.locked && actor.via === "session";
 }
 
 /**
  * Throws `NotFresh` unless the actor may do a sensitive action now (#42): a session must have signed in within
  * the last minutes. The app itself and the emergency access need no fresh sign-in; AI connections and API keys
- * never do sensitive actions, so they are refused like a session that is not fresh.
+ * never do sensitive actions, so they are refused like a session that is not fresh. A session of an admin signed
+ * in as another person (#347) is refused with `SignedInAs`.
  */
 export function requireFresh(actor: Actor): void {
   if (actor.account === null) return;
+  refuseSignedInAs(actor);
   if (actor.via === "session" && actor.fresh === true) return;
   throw new NotFresh();
 }

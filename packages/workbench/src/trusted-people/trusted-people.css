@@ -1,0 +1,72 @@
+/* Trusted people on the emergency sheet (TrustedPeople.tsx, #350). */
+.ba-trusted {
+  max-width: 720px;
+  margin-top: 24px;
+}
+
+.ba-trusted__hint {
+  display: block;
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+}
+
+.ba-trusted__count {
+  margin: 12px 0 4px;
+  font-weight: 600;
+}
+
+.ba-trusted__list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-trusted__person {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-trusted__who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.ba-trusted__note {
+  font-size: 0.875rem;
+}
+
+.ba-trusted__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ba-trusted__form {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-trusted__form-title {
+  margin: 0;
+}
+
+.ba-trusted__field {
+  display: grid;
+  gap: 4px;
+}
+
+.ba-trusted__field input {
+  max-width: 420px;
+}

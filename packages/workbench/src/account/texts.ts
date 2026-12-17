@@ -57,6 +57,7 @@ export const accountEn = {
   "workbench.account.off": "off",
   "workbench.account.added-used": "added {added} · last used {used}",
   "workbench.account.link-notice": "{by} made a link to set your password on {date}.",
+  "workbench.account.sign-in-as-notice": "{by} was signed in as you on {date}.",
   "workbench.account.seen": "Seen",
   "workbench.account.name": "Name",
   "workbench.account.email": "E-mail address",
@@ -89,6 +90,12 @@ export const accountEn = {
   "workbench.account.password-again": "New password again",
   "workbench.account.password-lead": "Every other sign-in ends; this device stays signed in.",
   "workbench.account.password-change": "Change password",
+  "workbench.account.hint": "Password hint",
+  "workbench.account.hint-lead":
+    "One short sentence that reminds you of your password, never the password itself. The sign-in page shows it after a wrong password when it asks for the password only. Leave it empty to remove it.",
+  "workbench.account.hint-save": "Save hint",
+  "workbench.account.hint-saved": "The password hint is saved.",
+  "workbench.account.hint-removed": "The password hint is removed.",
   "workbench.account.password-differs": "The two new passwords differ.",
   "workbench.account.password-changed_one": "Password changed. {count} other sign-in ended.",
   "workbench.account.password-changed_other": "Password changed. {count} other sign-ins ended.",
@@ -149,6 +156,7 @@ export const accountEn = {
   "workbench.account.key-name-example": "e.g. Office scanner",
   "workbench.account.key-level": "What it may do",
   "workbench.account.key-tool": "Tool",
+  "workbench.account.key-extras": "Extra rights",
   "workbench.account.key-until-label": "Valid until (optional)",
   "workbench.account.key-fresh": "Making a key asks you to confirm it is you. It is logged.",
   "workbench.account.key-create": "Make a key",
@@ -230,6 +238,7 @@ export const accountDe: Record<keyof typeof accountEn, string> = {
   "workbench.account.added-used": "hinzugefügt {added} · zuletzt genutzt {used}",
   "workbench.account.link-notice":
     "{by} hat am {date} einen Link zum Setzen deines Passworts erstellt.",
+  "workbench.account.sign-in-as-notice": "{by} war am {date} als du angemeldet.",
   "workbench.account.seen": "Gesehen",
   "workbench.account.name": "Name",
   "workbench.account.email": "E-Mail-Adresse",
@@ -263,6 +272,12 @@ export const accountDe: Record<keyof typeof accountEn, string> = {
   "workbench.account.password-lead":
     "Alle anderen Anmeldungen enden; dieses Gerät bleibt angemeldet.",
   "workbench.account.password-change": "Passwort ändern",
+  "workbench.account.hint": "Passworthinweis",
+  "workbench.account.hint-lead":
+    "Ein kurzer Satz, der dich an dein Passwort erinnert, nie das Passwort selbst. Die Anmeldeseite zeigt ihn nach einem falschen Passwort, wenn sie nur nach dem Passwort fragt. Leer lassen entfernt ihn.",
+  "workbench.account.hint-save": "Hinweis speichern",
+  "workbench.account.hint-saved": "Der Passworthinweis ist gespeichert.",
+  "workbench.account.hint-removed": "Der Passworthinweis ist entfernt.",
   "workbench.account.password-differs": "Die beiden neuen Passwörter sind verschieden.",
   "workbench.account.password-changed_one":
     "Passwort geändert. {count} andere Anmeldung wurde beendet.",
@@ -326,6 +341,7 @@ export const accountDe: Record<keyof typeof accountEn, string> = {
   "workbench.account.key-name-example": "z. B. Scanner im Büro",
   "workbench.account.key-level": "Was er darf",
   "workbench.account.key-tool": "Werkzeug",
+  "workbench.account.key-extras": "Zusätzliche Rechte",
   "workbench.account.key-until-label": "Gültig bis (optional)",
   "workbench.account.key-fresh":
     "Beim Anlegen bestätigst du, dass du es bist. Es wird protokolliert.",

@@ -39,11 +39,13 @@ import {
   DEMO_CALLER_NAMES,
   demoCallsRequestLog,
   demoAllApiKeys,
+  demoTrustedPeopleFetcher,
   DEMO_OPENAPI,
   DEMO_TOOL_VIEWERS,
   demoToolAnswer,
   demoAiAssistants,
   demoPackagesFetcher,
+  demoSuggestions,
   demoUsersHandler,
 } from "@basis-app/workbench/demo";
 import type { AreaList, BackupAnswer, BackupOffsiteAnswer } from "@basis-app/workbench";
@@ -187,6 +189,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   type Rules = NonNullable<RightsAnswer["rules"]>;
   let aiAssistants = demoAiAssistants();
   let apiKeys = demoAllApiKeys();
+  // Made-up trusted people (#350), one list per language, kept until the page is loaded again.
+  const trustedPeople = { en: demoTrustedPeopleFetcher(false), de: demoTrustedPeopleFetcher(true) };
   let readRules: Rules | null = null;
   const german = async (request: Request) => (await workbench.language(request)).startsWith("de");
   const demoPackages = demoPackagesFetcher();
@@ -281,6 +285,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       },
       errors.overview,
       backup.overview,
+      // Packages that may fit (#311); an app passes `createPackagesServer(…).overview`.
+      { area: "packages", suggestions: async (request) => demoSuggestions(await german(request)) },
     ],
     rules: [
       rule("*", "/api/rooms*", "rooms"),
@@ -298,6 +304,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/account/second-factor/requirement", "users"),
       rule("*", "/api/passkeys/requirement", "users"),
       rule("*", "/api/web-access", "users"),
+      rule("*", "/api/account/password-off", "users"),
       ...backup.rules,
     ],
     languages: { texts: SHOWCASE_TEXTS.de },
@@ -348,6 +355,22 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
         webAccess = body.mode === "local" ? "local" : "everywhere";
       }
       return json({ mode: webAccess, local: true });
+    }
+    // Made-up password switch (#348): the showcase has several people, so it cannot be switched off.
+    if (path === "/api/account/password-off") {
+      const listed = (await (
+        await users(new Request(new URL("/api/accounts", request.url)))
+      )?.json()) as { accounts?: { locked?: boolean }[] } | undefined;
+      const active = (listed?.accounts ?? []).filter((a) => !a.locked).length;
+      if (request.method === "PUT")
+        return json(
+          {
+            error: "The password can only be switched off while you are the only active account.",
+            code: "conflict",
+          },
+          409,
+        );
+      return json({ off: false, accounts: active, may: false, since: null });
     }
     const account = await users(request);
     if (account) return account;
@@ -414,6 +437,22 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
               { level: "tool", title: "One tool", help: "" },
             ],
         tools: [{ name: "weather.forecast", title: "Weather forecast", writes: false }],
+        // An extra right the app defines (#349), like Ablago's "read passwords".
+        extras: [
+          (await german(request))
+            ? {
+                id: "passwords",
+                title: "Passwörter lesen",
+                help: "Passwortfelder kommen im Klartext zurück.",
+                levels: ["read", "write"],
+              }
+            : {
+                id: "passwords",
+                title: "Read passwords",
+                help: "Password fields come back in plain text.",
+                levels: ["read", "write"],
+              },
+        ],
       });
     if (path.startsWith("/api/keys/") && request.method === "DELETE") {
       const id = decodeURIComponent(path.slice("/api/keys/".length));
@@ -432,6 +471,14 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       readRules = { ...(readRules ?? demoReadRules(await german(request))), [system]: body.rules };
       return new Response(null, { status: 204 });
     }
+    if (
+      path === "/api/encryption/trusted-people" ||
+      path.startsWith("/api/encryption/trusted-people/")
+    )
+      return trustedPeople[(await german(request)) ? "de" : "en"](request.url, {
+        method: request.method,
+        ...(request.method === "GET" ? {} : { body: await request.text() }),
+      });
     if (path === "/api/backup" || path.startsWith("/api/backup/"))
       return backupRoutes(request.url, {
         method: request.method,

@@ -20,7 +20,16 @@
  * - `PUT    {prefix}/second-factor/requirement`  `{ admin?, person? }` (admins, fresh sign-in); a passkey fulfils it
  * - `GET    {prefix}/apps`, `DELETE {prefix}/apps/:id`   connected apps (#24)
  * - `GET    {prefix}/absence`, `PUT {prefix}/absence`   `{ on, from, to, deputyId }` (with `absences`)
- * - `POST   {prefix}/notices/seen`              password-link notices (#41) confirmed
+ * - `POST   {prefix}/notices/seen`              notices of password links (#41) and of admins signed in as the
+ *                                               person (#347) confirmed; never from such a session
+ * - `PUT    {prefix}/password-hint`             `{ hint, current }` → `{ hint }` (with `passwordOff`, #348)
+ * - `GET    {prefix}/password-off`              `PasswordOffStatus` (admins, with `passwordOff`, #348)
+ * - `PUT    {prefix}/password-off`              `{ off: true, understood: true }` (full administration, fresh
+ *                                               sign-in, the only active account) or `{ off: false, password,
+ *                                               hint? }` (a new password; every other session ends)
+ *
+ * With `signInAs` (#347), `GET {prefix}` also names `signedInAs` (`{ by, since, until }` while an admin is signed
+ * in as the person, else null) and `signInAsNotices`. In such a session `{adminPrefix}` answers 403 `signed-in-as`.
  *
  * Accounts (`{adminPrefix}`, default `/api/accounts`, admins only):
  *
@@ -48,7 +57,10 @@ import { type Clock, systemClock } from "../clock.js";
 import { Forbidden, NotFresh, Refused } from "../errors.js";
 import type { OAuthServer } from "../oauth/server.js";
 import type { PasswordLinks } from "../signin/links.js";
+import type { PasswordOff } from "../signin/password-off.js";
 import type { SecondFactor } from "../signin/second-factor.js";
+import type { SignInAs } from "../signin/sign-in-as.js";
+import { SignedInAs } from "../accounts/accounts.js";
 import type { Sessions } from "../signin/sessions.js";
 import { type PasswordSignIn, WeakPassword } from "../signin/signin.js";
 import { MIN_LENGTH } from "../signin/password-policy.js";
@@ -70,6 +82,13 @@ export interface AccountRoutesOptions {
   adminAreas?: AdminAreas;
   /** Absence with a deputy (#174); without it `absence` is not served. */
   absences?: Absences;
+  /**
+   * The password switched off on purpose and the password hint (#348). Without it neither is served, and the
+   * account answer carries no `passwordHint`.
+   */
+  passwordOff?: PasswordOff;
+  /** Sign in as another person (#347): its state and the person's notices in `GET {prefix}`. */
+  signInAs?: SignInAs;
   /** For "active now"; default `Date.now`. */
   clock?: Clock;
   /** Default `/api/account`. */
@@ -148,8 +167,19 @@ export function accountRoutes(
 ): (request: Request) => Promise<Response | undefined> {
   const prefix = (options.prefix ?? "/api/account").replace(/\/+$/u, "");
   const adminPrefix = (options.adminPrefix ?? "/api/accounts").replace(/\/+$/u, "");
-  const { store, accounts, passwords, sessions, secondFactor, oauth, links, adminAreas, absences } =
-    options;
+  const {
+    store,
+    accounts,
+    passwords,
+    sessions,
+    secondFactor,
+    oauth,
+    links,
+    adminAreas,
+    absences,
+    passwordOff,
+    signInAs,
+  } = options;
   const clock = options.clock ?? systemClock;
   const areasOf = async (a: Account) =>
     adminAreas ? adminAreas.of(a) : a.role === "admin" && !a.locked ? null : [];
@@ -169,13 +199,32 @@ export function accountRoutes(
     if (rest === "") {
       if (m === "GET") {
         const fresh = await store.accounts.get(me.id);
+        // Signed in as the person (#347): who, since and until when; the person's notices stay for the person.
+        const session = sessionId ? await store.sessions.get(sessionId) : null;
+        const record = actor.signedInBy && signInAs && session ? await signInAs.of(session) : null;
+        const own = !actor.signedInBy;
         return json({
           account: fresh,
           hasPassword: await passwords.hasPassword(me.id),
           secondFactor: await secondFactor.status(me.id),
-          notices: links ? await links.unseen(me.id) : [],
+          notices: links && own ? await links.unseen(me.id) : [],
           fresh: actor.fresh === true,
           adminAreas: await areasOf(me),
+          ...(passwordOff
+            ? {
+                passwordHint: await passwordOff.hint(me.id),
+                passwordOff: await passwordOff.isOff(),
+              }
+            : {}),
+          ...(signInAs
+            ? {
+                signedInAs:
+                  record && session
+                    ? { by: record.adminName, since: record.startedAt, until: session.expiresAt }
+                    : null,
+                signInAsNotices: own ? await signInAs.unseen(me.id) : [],
+              }
+            : {}),
         });
       }
       if (m === "PATCH") {
@@ -261,15 +310,34 @@ export function accountRoutes(
       await oauth.disconnect(actor, decodeURIComponent(oneApp[1]!));
       return new Response(null, { status: 204 });
     }
+    if (rest === "/password-hint" && m === "PUT" && passwordOff) {
+      const b = await body(request);
+      return json({
+        hint: await passwordOff.setHint(actor, { hint: b.hint, current: b.current }, (id, p) =>
+          passwords.isCurrent(id, p),
+        ),
+      });
+    }
+    if (rest === "/password-off" && passwordOff) {
+      if (m === "GET") return json(await passwordOff.status(actor));
+      if (m === "PUT") {
+        const b = await body(request);
+        if (b.off === true) return json(await passwordOff.switchOff(actor, b));
+        if (b.off === false) return json(await passwordOff.switchOn(actor, b));
+        throw new Problem(400, "invalid", "api.invalid");
+      }
+    }
     if (rest === "/notices/seen" && m === "POST") {
       await body(request);
-      await links?.markSeen(me.id);
+      if (!actor.signedInBy) await links?.markSeen(me.id);
+      await signInAs?.markSeen(actor, me.id);
       return new Response(null, { status: 204 });
     }
     throw new Problem(404, "not-found", "api.not-found");
   };
 
   const admin = async (request: Request, rest: string, actor: Actor) => {
+    if (actor.signedInBy) throw new SignedInAs();
     if (!isAdmin(actor)) throw new Forbidden();
     const m = request.method;
     const url = new URL(request.url);
@@ -407,6 +475,7 @@ export function accountRoutes(
         return answer(400, `password-${error.problem}`, `password.${error.problem}`, {
           min: MIN_LENGTH,
         });
+      if (error instanceof SignedInAs) return answer(403, "signed-in-as", "api.signed-in-as");
       if (error instanceof Refused) {
         const [status, key] = refusal(error);
         return answer(status, error.code, key);
@@ -426,8 +495,15 @@ export function refusal(error: Refused): [number, TextKey] {
     "provider-only": [400, "api.provider-only"],
     locked: [400, "api.locked"],
     "full-admin": [403, "api.full-admin"],
+    "signed-in-as": [403, "api.signed-in-as"],
+    "sign-in-as-admin": [403, "api.sign-in-as-admin"],
     "not-admin": [400, "api.not-admin"],
     absence: [400, "api.absence"],
+    "one-account": [409, "api.one-account"],
+    "password-off": [409, "api.password-off"],
+    hint: [400, "api.hint"],
+    "hint-reveals": [400, "api.hint-reveals"],
+    understood: [400, "api.understood"],
   };
   const reason = byReason[error.message];
   if (reason) return reason;

@@ -142,6 +142,7 @@ jobs:
           # range like ^0.0.0 no longer matches the prerelease, so npm looks for a package that may not be on
           # npm yet (a new package's first release).
           for dir in $DIRS; do
+            # shellcheck disable=SC2016 # the single quotes hold JavaScript, its ${…} is for node, not the shell
             STAMP="$stamp" node -e '
               const fs = require("node:fs");
               const file = `${process.argv[1]}/package.json`;
@@ -163,6 +164,7 @@ jobs:
             onNpm=$(npm view "$name@next" version 2>/dev/null || true)
             [ -n "$onNpm" ] && unchanged="$unchanged $name=$onNpm"
           done
+          # shellcheck disable=SC2016 # the single quotes hold JavaScript, its ${…} is for node, not the shell
           UNCHANGED="${unchanged# }" node -e '
             const fs = require("node:fs");
             const dirs = process.env.DIRS.split(" ");
@@ -178,9 +180,16 @@ jobs:
                   if (next[name]) pkg[field][name] = next[name];
               fs.writeFileSync(`${d}/package.json`, JSON.stringify(pkg, null, 2) + "\n");
             }'
+          # One package that cannot be published (a new one npm does not know yet) must not hold back the
+          # others: each is tried, and the job fails at the end naming those that did not go out.
+          failed=""
           for dir in $DIRS; do
-            npm publish --workspace "$dir" --access public --provenance --tag next
+            npm publish --workspace "$dir" --access public --provenance --tag next || failed="$failed $dir"
           done
+          if [ -n "$failed" ]; then
+            echo "::error::not published:$failed"
+            exit 1
+          fi
 
   latest:
     name: Promote to latest

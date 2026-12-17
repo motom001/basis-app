@@ -14,7 +14,7 @@
  *
  * Use: header `Authorization: Bearer bas_key_…`.
  */
-import { type Actor, isAdmin, requireFresh } from "../accounts/accounts.js";
+import { type Actor, isAdmin, refuseSignedInAs, requireFresh } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { bearerOf } from "../oauth/http.js";
 import type { Level, Through } from "../rights/rights.js";
@@ -38,6 +38,22 @@ export interface NarrowTool {
   /** A tool that changes something: keys for it need a fresh sign-in like `write` keys. */
   writes?: boolean;
 }
+
+/**
+ * An extra right the app defines for API keys (#349), for example Ablago's "read passwords": only a key that was
+ * given it gets password fields in plain text. Named once; a key stores the ids it was given when it was made.
+ */
+export interface ApiKeyExtra {
+  /** Stable id the app asks for (`has("passwords")`): lower case letters, digits, `-` and `.`. */
+  id: string;
+  title: { en: string; de: string };
+  /** One sentence for the key dialog: what the key can do with it. */
+  help?: { en: string; de: string };
+  /** The levels a key may have it at, for example `["read", "write"]`. */
+  levels: readonly ApiKeyLevel[];
+}
+
+const EXTRA_ID = /^[a-z0-9][a-z0-9.-]{0,63}$/u;
 
 /** Sent to the person when a key that reads or writes was made or got a later end (Ablago: a mail). */
 export interface ApiKeyNotice {
@@ -63,14 +79,24 @@ export interface ApiKeysOptions {
   notify?: (notice: ApiKeyNotice) => void | Promise<void>;
   /** The tools offered for keys of the level `tool`; without any, that level is not offered. */
   narrowTools?: readonly NarrowTool[];
+  /** Extra rights the app defines (#349); without any, keys carry none. */
+  extras?: readonly ApiKeyExtra[];
   /** Default 50. */
   max?: number;
+  /**
+   * Prefixes of keys from the app's earlier version that keep working after an import (#346), for example
+   * Ablago's `dms_`. Only their hash is looked up, as for `bas_key_`; new keys always get `bas_key_`. A prefix
+   * starting with `bas_` is refused, so that the package's own tokens never pass for an API key.
+   */
+  earlierPrefixes?: readonly string[];
 }
 
 export interface NewApiKeyInput {
   name?: unknown;
   level?: unknown;
   tool?: unknown;
+  /** Ids of extra rights the app defines (#349); each must be allowed at the key's level. */
+  extras?: unknown;
   /** Milliseconds since 1970, an ISO date, or null/absent for no end. */
   expiresAt?: unknown;
 }
@@ -91,6 +117,8 @@ export interface ApiKeyAccess {
   key: ApiKey;
   through: Through;
   actor: Actor;
+  /** Was the key given this extra right (#349)? */
+  has(extra: string): boolean;
 }
 
 /** Why a key was refused; answer 401 with `text(locale, reason…)` (see `apiKeyRefusal`). */
@@ -119,12 +147,36 @@ export class ApiKeys {
   private readonly clock: Clock;
   readonly max: number;
   readonly narrowTools: readonly NarrowTool[];
+  /** `bas_key_` and the prefixes of the earlier version (`earlierPrefixes`). */
+  readonly prefixes: readonly string[];
+  readonly extras: readonly ApiKeyExtra[];
 
   constructor(private readonly options: ApiKeysOptions) {
     this.store = options.store;
     this.clock = options.clock ?? Date.now;
     this.max = options.max ?? MAX_API_KEYS;
     this.narrowTools = options.narrowTools ?? [];
+    for (const p of options.earlierPrefixes ?? [])
+      if (!/^[A-Za-z0-9]{2,}_$/u.test(p) || p.startsWith("bas_"))
+        throw new Error(`Not a usable earlier prefix for API keys: ${p}`);
+    this.prefixes = [API_KEY_PREFIX, ...(options.earlierPrefixes ?? [])];
+    this.extras = options.extras ?? [];
+    const seen = new Set<string>();
+    for (const extra of this.extras) {
+      if (!EXTRA_ID.test(extra.id) || seen.has(extra.id))
+        throw new Error(`API key extra right "${extra.id}": the id is invalid or named twice`);
+      seen.add(extra.id);
+    }
+  }
+
+  /** Was this key given the extra right (#349)? Only rights the app still names count. */
+  has(key: Pick<ApiKey, "extras">, extra: string): boolean {
+    return key.extras.includes(extra) && this.extras.some((e) => e.id === extra);
+  }
+
+  /** Does this bearer token look like an API key of this app (any prefix it accepts)? */
+  isApiKey(token: string): boolean {
+    return this.prefixes.some((p) => token.startsWith(p));
   }
 
   /** The levels offered here: `tool` only when the app offers narrow tools. */
@@ -137,6 +189,8 @@ export class ApiKeys {
    * managed in the browser, never with a key.
    */
   async list(actor: Actor, options: { all?: boolean; accountId?: string } = {}): Promise<ApiKey[]> {
+    // API keys belong to the person, never to an admin signed in as them (#347).
+    refuseSignedInAs(actor);
     this.browserOnly(actor);
     const own = actor.account?.id;
     if (options.all || (options.accountId !== undefined && options.accountId !== own)) {
@@ -161,14 +215,16 @@ export class ApiKeys {
 
   /** Makes a key for the actor. Returns the key itself (`token`) – this one time only. */
   async create(actor: Actor, input: NewApiKeyInput): Promise<{ key: ApiKey; token: string }> {
+    refuseSignedInAs(actor);
     this.browserOnly(actor);
     const account = actor.account;
     if (!account) throw new ApiKeyError(403, "sessionOnly");
     const name = this.name(input.name);
     const level = this.level(input.level);
     const tool = level === "tool" ? this.narrow(input.tool).name : null;
+    const extras = this.extrasFor(input.extras, level);
     const expiresAt = this.expiry(input.expiresAt);
-    const draft = { level, tool };
+    const draft = { level, tool, extras };
     if (this.strong(draft)) requireFresh(actor);
     const token = newToken(API_KEY_PREFIX);
     const key: ApiKey = {
@@ -178,6 +234,7 @@ export class ApiKeys {
       prefix: visible(token),
       level,
       tool,
+      extras,
       expiresAt,
       createdAt: this.clock(),
       lastUsedAt: null,
@@ -194,6 +251,7 @@ export class ApiKeys {
    * needs a fresh sign-in and notifies the person; an earlier end never does.
    */
   async update(actor: Actor, id: string, change: ApiKeyChange): Promise<ApiKey> {
+    refuseSignedInAs(actor);
     this.browserOnly(actor);
     const current = await this.own(actor, id);
     const patch: { name?: string; expiresAt?: number | null } = {};
@@ -218,6 +276,7 @@ export class ApiKeys {
 
   /** Deletes a key: its owner, or an admin anyone's. */
   async revoke(actor: Actor, id: string): Promise<void> {
+    refuseSignedInAs(actor);
     this.browserOnly(actor);
     const key = await this.store.apiKeys.get(id);
     const mine = key !== null && actor.account !== null && key.accountId === actor.account.id;
@@ -239,13 +298,13 @@ export class ApiKeys {
   }
 
   /**
-   * Checks the key in `Authorization: Bearer bas_key_…`. Null when the request carries no API key (another
+   * Checks the key in `Authorization: Bearer bas_key_…` (or an earlier prefix, `earlierPrefixes`). Null when the request carries no API key (another
    * bearer or none), so that other ways of signing in can try; otherwise access or the reason for a 401.
    */
   async access(request: Request): Promise<ApiKeyAccess | ApiKeyDenied | null> {
     const token = bearerOf(request);
     if (token === null) return null;
-    if (!token.startsWith(API_KEY_PREFIX)) return null;
+    if (!this.isApiKey(token)) return null;
     const key = await this.store.apiKeys.findByHash(hashToken(token));
     if (!key) return { ok: false, reason: "invalidKey" };
     const now = this.clock();
@@ -263,6 +322,7 @@ export class ApiKeys {
       key,
       through: this.throughOf(key),
       actor: { account, via: "api", viaId: key.id },
+      has: (extra) => this.has(key, extra),
     };
   }
 
@@ -270,8 +330,12 @@ export class ApiKeys {
    * The cap of a key for `Rights.authorize`: its level, and for `tool` only that one tool. With its id, the key is
    * also an app of the read rules (`key:<id>`, ADR 0003, #321).
    */
-  throughOf(key: Pick<ApiKey, "level" | "tool"> & { id?: string }): Through {
-    const app = key.id ? { app: apiKeyApp(key.id) } : {};
+  throughOf(key: Pick<ApiKey, "level" | "tool"> & { id?: string; extras?: string[] }): Through {
+    const known = (key.extras ?? []).filter((x) => this.extras.some((e) => e.id === x));
+    const app = {
+      ...(key.id ? { app: apiKeyApp(key.id) } : {}),
+      ...(known.length ? { extras: known } : {}),
+    };
     if (key.level === "read") return { scopes: [], cap: "read", ...app };
     if (key.level === "write") return { scopes: [], cap: "write", ...app };
     const narrow = this.narrowTools.find((t) => t.name === key.tool);
@@ -279,9 +343,12 @@ export class ApiKeys {
     return { scopes: [], cap, tools: narrow ? [narrow.name] : [], ...app };
   }
 
-  /** Reads, writes or changes something: needs a fresh sign-in and a notice (Ablago #1352). */
-  private strong(key: Pick<ApiKey, "level" | "tool">): boolean {
-    if (key.level !== "tool") return true;
+  /**
+   * Reads, writes or changes something, or reads more through an extra right (#349): needs a fresh sign-in and a
+   * notice (Ablago #1352).
+   */
+  private strong(key: Pick<ApiKey, "level" | "tool"> & { extras?: readonly string[] }): boolean {
+    if (key.level !== "tool" || (key.extras?.length ?? 0) > 0) return true;
     return this.narrowTools.find((t) => t.name === key.tool)?.writes === true;
   }
 
@@ -308,6 +375,19 @@ export class ApiKeys {
     if (typeof value === "string" && (this.levels() as string[]).includes(value))
       return value as ApiKeyLevel;
     throw new ApiKeyError(422, "invalidLevel");
+  }
+
+  /** The extra rights asked for: known, allowed at this level, without duplicates, sorted. */
+  private extrasFor(value: unknown, level: ApiKeyLevel): string[] {
+    if (value === undefined || value === null) return [];
+    if (!Array.isArray(value)) throw new ApiKeyError(422, "unknownExtra");
+    const out = new Set<string>();
+    for (const id of value) {
+      const extra = this.extras.find((e) => e.id === id);
+      if (!extra || !extra.levels.includes(level)) throw new ApiKeyError(422, "unknownExtra");
+      out.add(extra.id);
+    }
+    return [...out].sort();
   }
 
   private narrow(value: unknown): NarrowTool {
@@ -340,6 +420,7 @@ export class ApiKeys {
         key: key.id,
         level: key.level,
         ...(key.tool ? { tool: key.tool } : {}),
+        ...(key.extras.length ? { extras: key.extras } : {}),
         ...details,
       },
     });
@@ -369,14 +450,31 @@ export function levelTitle(
   return title ? `${text(locale, "levelTool")}: ${title}` : text(locale, "levelTool");
 }
 
+/** The titles of the extra rights a key was given (#349), joined; empty without any. */
+export function extraTitles(
+  locale: string,
+  key: Pick<ApiKey, "extras">,
+  extras: readonly ApiKeyExtra[] = [],
+): string {
+  const de = locale.toLowerCase().startsWith("de");
+  return key.extras
+    .map((id) => extras.find((e) => e.id === id))
+    .filter((e): e is ApiKeyExtra => e !== undefined)
+    .map((e) => (de ? e.title.de : e.title.en))
+    .join(", ");
+}
+
 /** Subject and first sentence of the notice to the person (after "Hello {name},"), for the app's mail. */
 export function noticeText(
   locale: string,
   notice: ApiKeyNotice,
   app: string,
   narrowTools: readonly NarrowTool[] = [],
+  extras: readonly ApiKeyExtra[] = [],
 ): { subject: string; body: string } {
-  const values = { app, name: notice.key.name, level: levelTitle(locale, notice.key, narrowTools) };
+  const given = extraTitles(locale, notice.key, extras);
+  const level = levelTitle(locale, notice.key, narrowTools);
+  const values = { app, name: notice.key.name, level: given ? `${level} + ${given}` : level };
   return {
     subject: text(locale, "noticeSubject", values),
     body: text(locale, notice.event === "created" ? "noticeCreated" : "noticeExtended", values),

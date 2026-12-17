@@ -155,11 +155,35 @@ export function readConfig(dir: string): RegistryConfig {
       events: names((j.code as Record<string, unknown> | undefined)?.events),
       rights: names((j.code as Record<string, unknown> | undefined)?.rights),
     },
-    anchors:
-      typeof j.anchors === "string"
-        ? readAnchors(parseYaml(readFileSync(resolve(dir, j.anchors), "utf8")))
-        : readAnchors(j.anchors),
+    anchors: anchorsOf(dir, j.anchors),
   };
+}
+
+/**
+ * The anchors of `registry.yaml`: a list, a file, or several files whose lists add up (the app's own and those of
+ * shared packages, such as `@basis-app/ui/anchors.yaml`). A file name starting with `@` is looked up as a file of
+ * an installed npm package.
+ */
+/** A file of an installed npm package (`@scope/name/file`), looked up in node_modules from `dir` upwards. */
+function inNodeModules(dir: string, name: string): string {
+  for (let at = resolve(dir); ; at = dirname(at)) {
+    const file = join(at, "node_modules", name);
+    if (existsSync(file)) return file;
+    if (dirname(at) === at) throw new Error(`${name}: not found in node_modules`);
+  }
+}
+
+function anchorsOf(dir: string, v: unknown): Anchor[] {
+  const file = (name: string) =>
+    readAnchors(
+      parseYaml(
+        readFileSync(name.startsWith("@") ? inNodeModules(dir, name) : resolve(dir, name), "utf8"),
+      ),
+    );
+  if (typeof v === "string") return file(v);
+  if (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string"))
+    return v.flatMap((name: string) => file(name));
+  return readAnchors(v);
 }
 
 /** Tools, settings and addresses from each package's manifest, for the catalogue website. */

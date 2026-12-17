@@ -298,6 +298,13 @@
   border-radius: 6px;
 }
 
+.ba-pk-log-tools select {
+  padding: 6px 10px;
+  font: inherit;
+  border: 1px solid var(--ba-input-border);
+  border-radius: 6px;
+}
+
 /* No bullets: each entry is a row, calls open with the arrow of the Disclosure. */
 .ba-pk-log {
   margin: 0;
@@ -451,4 +458,32 @@
   display: grid;
   gap: 8px;
   margin: 0 0 10px;
+}
+
+/* Under a field of type ranges: what each entry means. */
+.ba-pk-ranges {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.875rem;
+}
+
+/* What "Test connection" did: tool, input, answer, log. */
+.ba-pk-check {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+.ba-pk-check h4 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.875rem;
+}
+.ba-pk-check pre {
+  max-height: 20rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+  padding: 0.5rem;
+  border-radius: var(--ba-radius);
+  background: var(--ba-sunken);
+  font-family: var(--ba-mono);
 }

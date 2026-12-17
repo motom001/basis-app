@@ -184,6 +184,31 @@ In every variant a password manager still finds a user name (with `none` a hidde
 ![Sign in with user name](../screenshots/server/signin-username.png)
 ![Sign in with the password only](../screenshots/server/signin-none.png)
 
+## 4b. Switch the password off, and the password hint
+
+For an app with one person at home (Ablago's protection level `ohne`): the person may switch the password off on purpose, and every person may keep a password hint.
+
+```ts
+import { AdminMode, PasswordOff } from "@basis-app/server";
+
+const passwordOff = new PasswordOff({ store, log, clock, adminAreas });
+flow.passwordOff = passwordOff; // the sign-in page, the confirm page and the hint
+accounts.beforeNewActive((actor) => passwordOff.refuseWhileOff(actor)); // no second account while it is off
+password.onNewPassword((id, p) => passwordOff.afterNewPassword(id, p)); // a hint that gives it away goes
+const adminMode = new AdminMode({ short: store.short, accounts: store.accounts, log, passwordOff });
+// and `passwordOff` in `accountRoutes({ … })`: /api/account/password-off and /api/account/password-hint
+```
+
+- **Off only with one person.** An admin with full administration switches it off after a fresh sign-in, after reading the warning, and only while their account is the only active one (`Refused("conflict", "one-account")`). While it is off, creating or unlocking a second account is refused (`password-off`); should one come into being anyway (the emergency access, a sign-in provider), the password counts as on again at once.
+- **While it is off** the sign-in page shows one button ("Continue as <name>") and signs in that account. Sign-in protection with its waiting times, a second factor or passkey that is set up, the confirmation before big steps (section 7) and "web interface from the local network only" (#301) still hold; API keys and AI connections are not touched. "Confirm it is you" (`/signin/fresh`) is one click, and the admin mode starts without a fresh sign-in (`how: "password-off"`), as in Ablago.
+- **Switching it on again** needs a new password (and takes a hint); every other session of the account ends.
+- **The hint** is one short sentence (at most `PASSWORD_HINT_MAX`, 120 characters), set with the current password and refused when it contains the password. The sign-in page shows it after a wrong password in the variant `none` only, where the account is known without anyone typing it.
+- The log has `signin.password-off`, `signin.password-on` (with `reason: "accounts"` when it went on by itself), `signin.password` and `signin.fresh` with `how: "password-off"`, and `password.hint`.
+- The Workbench shows the switch with `PasswordOffSetting` (a red notice while it is off) and the hint under "My account" → "Password".
+
+![Sign-in while the password is off](../screenshots/server/signin-off.png)
+![The password hint after a wrong password](../screenshots/server/signin-hint.png)
+
 ## 5. Serve MCP tools
 
 Describe each tool once; `mcpRoutes` does the rest: sign-in through the OAuth server, a tool list that shows only what the person and the connection may use, the input checked against its JSON Schema, write tools through the confirmation (section 7), and every call in the log.
@@ -280,7 +305,7 @@ const rights = new Rights(store, log, clock, {
 
 Levels are `none`, `read`, `confirm` (write only after confirmation) and `write`. Admins set them per role (`rights.setForRole`) and per person (`rights.setForPerson`). `rights.authorize({ account, tool, through })` answers `allow`, `confirm` or `deny`; `through` is `{ scopes }` for a connection and `null` for a person in the browser. A connection never gets more than its scopes, and never admin rights.
 
-**Groups and connected apps: the rights matrix (#197).** A tool name is a path: a level set on `docker` or `docker.containers` holds for every tool below it, unless a deeper row sets its own (`registerGroup` gives a group a title). Levels can also be set per connection, that is per connected app of a person (`through: { scopes, connection: grantId }`): the connection's own row, else the column "new connections" (`connection-default`), else `connectionDefault` (default `write`, no extra cap; `read` starts every new app read-only). The effective level is the lowest of person, connection and scopes.
+**Groups and connected apps: the rights matrix (#197).** A tool name is a path: a level set on `docker` or `docker.containers` holds for every tool below it, unless a deeper row sets its own (`registerGroup` gives a group a title). Levels can also be set per connection, that is per connected app of a person (`through: { scopes, connection: grantId }`): the connection's own row, else the column "new connections" (`connection-default`), else `connectionDefault` (default `write`, no extra cap; `read` starts every new app read-only). The effective level is the lowest of person, connection and scopes. A tool may lock itself for AI assistants (`assistant: "none" | "read" | "confirm"` on the tool, #344): what a connection inherits for it from a group, the column of new connections or `connectionDefault` is capped by that level, and only the tool's own row lifts it, in the connection's column or the column of new connections. People in the browser and API keys are not affected.
 
 ```ts
 const rights = new Rights(store, log, clock, {
@@ -294,7 +319,9 @@ await rights.setMany(me.actor, [
 const matrix = await rights.matrix(me.actor, columns); // rows as a tree, cells with set and effective level
 ```
 
-`rightsRoutes({ rights, oauth, store, authenticate })` serves the matrix as JSON under `/api/rights` (GET; PUT `{ changes: [{ column, row, level }] }`) for the Workbench page (#198). Columns: new connections, every open connection with app, person and last use, the roles, and with `?people=1` the people. Giving an app a writing level needs a fresh sign-in. A connection that is ended and made again is a new connection and starts with the default; call `rights.endConnection(id)` to drop the levels of an ended one.
+`rightsRoutes({ rights, oauth, store, authenticate })` serves the matrix as JSON under `/api/rights` (GET; PUT `{ changes: [{ column, row, level }] }`) for the Workbench page (#198). Columns: new connections, every open connection with app, person and last use, with `apiKeys` every API key (#321), the roles only where `roles` names them (none by default, #321), and with `?people=1` the people. An API key's column cuts it down further than its level (`through.app` `key:<id>`; its own row, else no extra cap); `rights.endKey(id)` drops the levels of a revoked key. Giving an app or a key a writing level needs a fresh sign-in. A connection that is ended and made again is a new connection and starts with the default; call `rights.endConnection(id)` to drop the levels of an ended one.
+
+**Extra rights of API keys (#349).** An app may name rights of its own that a key is given on purpose, such as Ablago's "read passwords": `new ApiKeys({ …, extras: [{ id: "passwords", title: { en: "Read passwords", de: "Passwörter lesen" }, help: { en: …, de: … }, levels: ["read", "write"] }] })`. A key stores the ids it was given when it was made (`POST /api/keys` `{ …, extras: ["passwords"] }`, listed in `GET /api/keys/options`); giving one needs a fresh sign-in and sends the notice of a key that reads more (`noticeText(…, extras)`). The app asks `access.has("passwords")` (`ApiKeys.access`), and a tool asks `context.has?.("passwords")`: true for the person in the browser and for a key that was given it, false for every other key and for AI connections, over REST and MCP alike (`hasExtra(through, id)`). A right the app no longer names counts as not given.
 
 ## 7. Confirmation before a change
 
@@ -359,6 +386,29 @@ Steps that need a fresh sign-in lead to `/signin/fresh` and back; the person the
 ![Recovery codes](../screenshots/server/recovery-codes.png)
 ![Accounts](../screenshots/server/accounts.png)
 
+## 8c. Sign in as another person
+
+An admin with full administration can sign in as another person for up to an hour, to see and fix what that person sees without ever asking for their password (#347; glossary: "Reproduce a problem"). Ablago calls it "Vertretung".
+
+```ts
+import { SignInAs } from "@basis-app/server";
+
+const signInAs = new SignInAs({ store, log, clock, sessions, adminAreas }); // adminAreas optional
+pageRoutes({ …, signInAs }); // serves /signin/as and /signin/back, shows the bar, offers it in /admin/accounts
+accountRoutes({ …, signInAs }); // GET /api/account names `signedInAs` and `signInAsNotices`
+```
+
+- **Who, from where.** Only an admin with full administration, from their own session with a fresh sign-in, starts it: a form `POST /signin/as` with `account` and `next` (the Workbench's user page: `<UserDetail signInAs="/signin/as" … />`). Never for another admin, a locked account or oneself. AI connections and API keys can never start it, and such a session can never start another.
+- **The session knows both.** A new session of the person (`bas_as_…`) starts beside the admin's own, which stays and waits in a second cookie. `sessionOf` gives the actor `signedInBy: { id, name }`. Every page of `pageRoutes` shows "Signed in as ‹name› · Back to my own account"; the app's own pages show it with `account.signedInAs` of the `AppBar` (or `SignedInAsBar`) of `@basis-app/ui`. `POST /signin/back` ends it and brings the admin's own session back; signing out ends both.
+- **Nothing sensitive.** In such a session the password, the e-mail address, the second factor, passkeys, API keys, connected apps, the emergency sheet, admin rights and the admin mode answer 403 with a plain sentence (`code: "signed-in-as"`, `SignedInAs`); it is never fresh and never an admin. An app's own sensitive routes call `refuseSignedInAs(actor)`.
+- **Logged.** Starting and ending are logged (`signin.as`, `signin.as.end`), and every entry from such a session names the admin as `details.signedInBy`.
+- **The person is told.** After their next sign-in the person sees "‹admin› was signed in as you on ‹date›" (`/account/notices`, the Workbench's "My account"), until they confirm it; the admin cannot confirm it for them.
+- **It ends by itself** after an hour (`maxMs`), when the admin's own session ends, when the admin is locked, deleted or loses full administration, and when the person becomes an admin. A session whose record is gone fails closed.
+
+![Signed in as another person: the bar on every page](../screenshots/server/sign-in-as.png)
+![The notice at the person's next sign-in](../screenshots/server/sign-in-as-notice.png)
+![Workbench: Users → a person → Access → Reproduce a problem](../screenshots/workbench/users-sign-in-as-en.png)
+
 ## 9. Emergency access
 
 When no admin can sign in, access is opened locally only (ADR 0001, decision 9). Whoever can write into the data folder puts a file `RESCUE` there; the server checks it every 30 seconds.
@@ -402,6 +452,7 @@ docker exec pantry cat /data/RESCUE
 - Nothing is reachable over HTTP without the link.
 - `rescue.open(actor)` lists emergency admins that are still active and still carry their given name. Show them to admins as a red notice until someone renames, locks or deletes the account.
 - An app with a console of its own can call `rescue.issue()` (or `rescue.issue("admin@example.org")`) and print the link instead of using the file.
+- **The word and the place of an earlier version (#351).** An app that moves to the package keeps what its own manual printed: `keywords: ["NOTFALLZUGANG"]` takes that word too (any case, with or without an address), and `alsoIn: keyDir` also looks for a `RESCUE` file in that folder, for example next to the earlier key file. The answer goes into the file that asked. A file with an unknown word is logged as before (`rescue.file`, `reason: "unknown-keyword"`) and gets a note which words work; the note deletes itself after 15 minutes like a link.
 
 ## 10. Connect in claude.ai
 
@@ -412,7 +463,7 @@ docker exec pantry cat /data/RESCUE
 
 **Pairing new AI assistants (#299).** Like pairing a Zigbee device, a new AI assistant is accepted only while an admin has opened pairing: Workbench → AI assistants → "Allow a new AI assistant for 2 minutes" (`PUT /api/assistants/pairing` with `{ "open": true }`, fresh sign-in). A countdown shows the time left; pairing closes after the first new approval or when the time is up, and the log records opening, closing and the app that paired. While it is closed, the consent page says so and offers no "Allow". What stays as before: an AI assistant the person has already approved (same app, same return address, even when Claude registers itself anew) and one an admin set up reconnect at any time. An app without the Workbench area passes `pairing: "open"` to the `OAuthServer` to accept every AI assistant, as the demo does; `oauth.openPairing(actor, seconds)` and `oauth.closePairing(actor)` serve an app's own switch.
 
-Step by step with the demo: [`examples/demo/README.md`](../../examples/demo/README.md).
+Step by step with the demo (`npm run demo`, then the tunnel; afterwards `/api/log?action=tool.call` shows the preview and the confirmed run): [`examples/demo/README.md`](../../examples/demo/README.md).
 
 **Web interface from the local network only (#301).** An admin can keep the web interface at home while AI assistants reach the app from outside. Put the guard first and the setting's route anywhere:
 
@@ -436,14 +487,15 @@ In the Workbench, `<WebAccessSetting texts={texts} />` (`@basis-app/workbench/we
 
 ## 11. Container start
 
-Run the app as the user that may write its data folder, never as root (#238). The image starts as root (no `USER`), and the start file calls `startAsDataOwner` before it imports the app:
+Run the app as the user that may write its data folder, never as root (#238). The image starts as root (no `USER`), and the start file calls `startContainer` before it imports the app:
 
 ```ts
-import { startAsDataOwner } from "@basis-app/server";
+import { startContainer } from "@basis-app/server";
 
-startAsDataOwner({
+await startContainer({
   app: "CustosHome",
   dir: process.env.CUSTOSHOME_DATA_DIR ?? "/data",
+  port: Number(process.env.CUSTOSHOME_PORT ?? 8080),
   sockets: [process.env.CUSTOSHOME_DOCKER_SOCKET ?? "/var/run/docker.sock"],
 });
 await import("./main.ts");
@@ -452,7 +504,11 @@ await import("./main.ts");
 - A data folder of a normal user (a NAS user, for example) is used as that user; nothing is changed.
 - A folder of root, by user or by group, or a missing one is created, and what belongs to root goes to the image's user (`node`, 1000:1000).
 - Each mounted socket in `sockets` adds its group, read from the socket; group root never.
-- Then root is dropped for good, and a write test runs. If it fails, the error names the folder, both ids and the fix (`sudo chown -R 1000:1000 …`); show it on the start page and end after a while, so the container restarts.
+- Then root is dropped for good, and a write test runs.
+
+The container never just stops (#388). When the folder cannot be written, `startContainer` opens the app's port with the start page: it names the folder, both ids and the fix (`sudo chown -R 1000:1000 …`), links the [help page](../manual/start-problems.md) and checks again every 10 seconds. Once the folder can be written, it frees the port and returns, and the app starts without a restart. When root cannot be dropped (no `SETUID`/`SETGID`), the page names the lines the compose file needs and the app is never imported, so nothing of it runs as root. `startAsDataOwner` alone does the same without the page and throws the problem.
+
+The same explanation works during the app's own start: `startup.fail(error)` recognises a `StartProblem` and the usual Node.js errors (`EACCES`/`EPERM`/`EROFS` with a path, `ENOSPC`, `ECONNREFUSED` …, see `startProblemOf`) and shows the problem's text in the browser's language with a link to its section of the help page (`helpUrl` sets an app's own page, `null` none). `/api/status` and the 503 answers carry `problem` with its code. `startup.retry()` goes back to "starting" for an app that tries again. Other errors still show only the step; their message goes only to the log.
 
 In the compose file: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Started without root (`docker run --user`, outside a container) only the write test runs.
 
@@ -475,3 +531,86 @@ if (setupCode.check(form.get("code")) === "ok") {
 ```
 
 Spaces, dashes and lower case in the typed code do not matter. The page says where the code stands: the log of the container and the file `SETUP_CODE` in the data folder.
+
+## 13. Take over accounts from an app's own store
+
+An app that kept its own accounts moves them into the package once, before it serves the package's routes (#346). Nobody sets a new password, sets up a new second factor or hands out a new key. The app reads its own store and hands the data over in one generic form; the package knows no app.
+
+```ts
+import { AuditLog, importAccounts, keyFingerprint } from "@basis-app/server";
+
+const data = {
+  source: "ablago", // for the log
+  accounts: [
+    {
+      id: "…", // kept, so that everything the app keys by person still fits
+      email: "ada@example.org",
+      name: "Ada",
+      role: "admin",
+      adminAreas: null, // null = full administration, or a list of Workbench areas
+      locale: "de",
+      locked: false,
+      createdAt,
+      updatedAt,
+      lastSignInAt,
+      passwordHash: "scrypt$16384$8$5$…$…", // or Argon2id (PHC)
+      totp: { secret: "JBSW…", confirmedAt, lastStep }, // in plain, base32 or bytes; sealed here
+      recoveryCodeHashes: ["…"], // SHA-256 hex of each unused code, upper case without separators
+      passkeys: [
+        {
+          credentialId,
+          publicKey,
+          counter,
+          name,
+          rpId,
+          transports,
+          multiDevice,
+          createdAt,
+          lastUsedAt,
+        },
+      ],
+      apiKeys: [
+        { name, hash, prefix: "dms_AbC123…", level: "read", expiresAt, createdAt, lastUsedAt },
+      ],
+      absence: { on: false, from: null, to: null, deputyId: null },
+    },
+  ],
+  emergencySheet: { codeHash, fingerprint: keyFingerprint(key), at, by: "Ada" },
+  secondFactorRequirement: { required: { admin: true, person: false }, since: { admin: at } },
+};
+
+const check = await importAccounts(store, serverKey, data, { dryRun: true });
+// check.counts: accounts, passwords, scryptPasswords, secondFactors, recoveryCodes, passkeys, apiKeys …
+// check.problems: [{ code: "duplicate-email", account: "…", field: "email" }, …] – never a value
+await importAccounts(store, serverKey, data, { log: new AuditLog(store, clock) });
+```
+
+- **Once, all or nothing.** It runs only on a store without accounts and writes everything in one transaction (`store.imports`, both built-in stores have it). Any problem refuses the whole import with `ImportRefused` (its `report` names the problems); nothing is written then.
+- **A dry run** (`dryRun: true`) checks everything and writes nothing: an e-mail address twice, an id twice, a hash it cannot check (only Argon2id and scrypt are accepted), an unknown API key level, a `tool` key without its tool, a recovery code without a second factor, a deputy who is not imported, a broken passkey.
+- **The log** gets one entry `accounts.import` (`via: "system"`) with the source and the counts, never a hash, secret or code.
+- **Passwords** are copied as they are. scrypt hashes are checked and rehashed to Argon2id at the next sign-in.
+- **The second factor**: the secret comes in plain and is sealed with the server key that `SecondFactor` uses; with the last used time step, a code used before the move does not count again. Recovery codes are hashed the same way as by `SecondFactor` and are copied as they are.
+- **Passkeys** keep working while the address (`rpId`) stays the same.
+- **API keys** keep their hash and visible start. Give `ApiKeys` the earlier prefix, so the keys are accepted: `new ApiKeys({ store, earlierPrefixes: ["dms_"] })`. New keys get `bas_key_`. A prefix starting with `bas_` is refused.
+- **The emergency sheet** keeps working: the hash of its code may be SHA-256 or scrypt (`scrypt$N$r$p$salt$hash`), and `Encryption` checks either until the code is used or a new sheet is printed. Pass `store.settings` as the `settings` of `Encryption`, so that it finds the record; `fingerprint` is that of the key on the sheet, so the sheet counts as current only if the key file stays the same.
+- **Not carried over:** sessions (everyone signs in once after the update; say so in the release notes), open invitation and reset links (send them again), service accounts, the settings of a sign-in provider, the app's own log.
+
+### Ablago
+
+The first mapping, from Ablago's store (`motom001/dms`, paths under `server/src/`). Do the switch in one release, with a backup before it: import, then serve the package's routes, then remove Ablago's own.
+
+| `ImportedAccount`               | Ablago                                                                                                                                                                                                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`, `email`, `name`, `locale` | `benutzer`: id (UUID), e-mail (addresses ending in `.invalid` pass), name, `sprache`                                                                                                                                                                      |
+| `role`, `adminAreas`            | `verwaltung`: with the full area → `admin`, `null`; with some areas → `admin` with that list; empty → `person`                                                                                                                                            |
+| `locked`                        | `aktiv = false`                                                                                                                                                                                                                                           |
+| `passwordHash`                  | `scrypt$N$r$p$salt$hash` as stored                                                                                                                                                                                                                        |
+| `totp`                          | setting `zweifaktor_<id>`: `geheimnis` decrypted with Ablago's key (`dms1$…`) gives the base32 text; `seit` → `confirmedAt`; `letzterSchritt` → `lastStep`                                                                                                |
+| `recoveryCodeHashes`            | `codes` of the same setting, as stored (the same SHA-256 of the cleaned code)                                                                                                                                                                             |
+| `passkeys`                      | setting `passkeys_<id>`: `nr` → `id`, `id` → `credentialId`, `oeffentlich` → `publicKey`, `zaehler` → `counter`, `mehrgeraete` → `multiDevice`, the rest by name                                                                                          |
+| `apiKeys`                       | table `api_schluessel`: `hash`, `praefix` → `prefix`; `recht` `lesen` → `read`, `schreiben` → `write`, `zaehler` and `betrieb` → `tool` with Ablago's two narrow tools; `passwoerter` → `extras: ["passwords"]` with that extra right in `ApiKeys` (#349) |
+| `absence`                       | `setzeAbwesenheit`: on, from, to, deputy                                                                                                                                                                                                                  |
+| `emergencySheet`                | the emergency code (`konten/notfall.ts`): its scrypt hash and date; `fingerprint` of Ablago's key file (the same file is read)                                                                                                                            |
+| `secondFactorRequirement`       | `zweifaktor_pflicht` `{ admin, mitglied }` → `{ admin, person }` with its date                                                                                                                                                                            |
+
+Then `new ApiKeys({ …, earlierPrefixes: ["dms_"] })` and `new Encryption({ …, earlierCheckWords: ["Ablago"] })`.

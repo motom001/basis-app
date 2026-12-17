@@ -1,0 +1,23 @@
+# Anchor points of @basis-app/ui for tours and tips (`data-anchor="<anchor>"`), read by `basis-registry`.
+# An app lists this file under `anchors` in its registry.yaml, next to its own list. The areas of the bar carry
+# the anchor the app gives them (`AppBarArea.anchor`), so the app lists those itself.
+- anchor: appbar
+  description: The bar at the top of every page
+  phone: true
+- anchor: appbar.home
+  description: The app's name and mark at the left of the bar, back to the start
+  phone: true
+- anchor: appbar.areas
+  description: The areas of the app in the bar
+- anchor: appbar.search
+  description: The search in the bar
+  phone: true
+- anchor: appbar.account
+  description: The account button at the right of the bar
+  phone: true
+- anchor: adminbar
+  description: The bar of the admin mode, above the app bar
+  phone: true
+- anchor: asbar
+  description: The bar "Signed in as ‹name› · Back to my own account" while an admin is signed in as another person, above the app bar
+  phone: true

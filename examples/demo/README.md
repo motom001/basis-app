@@ -4,7 +4,8 @@ A small app with an MCP endpoint that signs people in through `@basis-app/server
 
 - accounts, sign-in with password and second factor, sessions,
 - OAuth 2.1 for connectors, the consent page and the connected apps,
-- rights per tool: `list_pantry` reads, `add_to_pantry` writes **only after confirmation**: the first call returns a preview and a token, the second call with the token adds the item. Both steps are in the log.
+- rights per tool: `list_pantry` reads, `add_to_pantry` writes **only after confirmation**: the first call returns a preview and a token, the second call with the token adds the item. Both steps are in the log,
+- the log as JSON at `/api/log` for the signed-in person (admins see every entry).
 
 [Deutsch](README.de.md)
 
@@ -19,6 +20,7 @@ All you need is Docker. [`docker-compose.yml`](docker-compose.yml) starts the de
 5. The demo's sign-in page opens: sign in as `demo@example.org` with the password and the code from the authenticator app.
 6. On the consent page, choose **Allow**.
 7. Ask Claude "What is in my pantry?" (reads), then "Add 2 packs of pasta": Claude shows the preview first and adds the item only once you agree.
+8. Check the log: open `<public address>/api/log?action=tool.call` in the browser you signed in with in step 5 (else sign in at `/signin` first). For `pantry.add` there are two entries, `previewed` and `confirmed`; `pantry.list` shows `ok`.
 
 Good to know:
 
@@ -32,9 +34,10 @@ Good to know:
 
 ```sh
 npm install
-npm run build
-PUBLIC_URL=http://localhost:3000 npm start -w examples/demo
+npm run demo
 ```
+
+`npm run demo` builds the packages the demo needs and starts it on port 3000 (`PORT` changes it).
 
 On the first start it creates the made-up account `demo@example.org` and prints its password once. Open <http://localhost:3000> to sign in and see the connected apps.
 
@@ -47,12 +50,17 @@ claude.ai reaches the app over the internet, so it needs an https address. A fre
 ```sh
 cloudflared tunnel --url http://localhost:3000
 # prints https://<random-name>.trycloudflare.com
-PUBLIC_URL=https://<random-name>.trycloudflare.com TRUST_PROXY=loopback npm start -w examples/demo
+# in a second terminal:
+PUBLIC_URL=https://<random-name>.trycloudflare.com TRUST_PROXY=loopback npm run demo
 ```
 
-1. In claude.ai open **Settings → Connectors → Add custom connector**, enter `https://<random-name>.trycloudflare.com/mcp` and add it.
-2. Claude registers itself and opens the sign-in page: sign in as `demo@example.org`, then allow the rights on the consent page.
-3. Ask Claude "What is in my pantry?" and then "Add 2 packs of pasta". Claude shows the preview first and adds the item only after you agree.
-4. Open `/account/apps` to see Claude as a connected app, or disconnect it.
+1. Second factor (optional): open `https://<random-name>.trycloudflare.com`, sign in as `demo@example.org`, choose **Set up second factor**, scan the QR code with an authenticator app, then **Sign out**.
+2. In claude.ai open **Settings → Connectors → Add custom connector**, enter `https://<random-name>.trycloudflare.com/mcp`, add it and choose **Connect**.
+3. Claude registers itself and opens the sign-in page: sign in as `demo@example.org` (with the code from the authenticator app), then choose **Allow** on the consent page.
+4. Ask Claude "What is in my pantry?" and then "Add 2 packs of pasta". Claude shows the preview first and adds the item only after you agree.
+5. Open `https://<random-name>.trycloudflare.com/api/log?action=tool.call`: `pantry.add` with `previewed` and `confirmed`.
+6. Open `/account/apps` to see Claude as a connected app, or disconnect it.
+
+The test [`src/demo.test.ts`](src/demo.test.ts) takes the same way without claude.ai: registration, sign-in with the second factor, consent, token, tool calls with the official MCP client, preview, confirmation and the log.
 
 The data stays in `.demo-data/` (database and server key). Delete the folder to start again.

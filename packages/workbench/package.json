@@ -14,13 +14,15 @@
   },
   "files": [
     "dist",
-    "src/**/*.css"
+    "src/**/*.css",
+    "anchors.yaml"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./anchors.yaml": "./anchors.yaml",
     "./server": {
       "types": "./dist/server.d.ts",
       "import": "./dist/server.js"
@@ -37,6 +39,7 @@
     "./calls.css": "./src/calls/calls.css",
     "./api-keys.css": "./src/api-keys/api-keys.css",
     "./web-access.css": "./src/web-access/web-access.css",
+    "./trusted-people.css": "./src/trusted-people/trusted-people.css",
     "./versions.css": "./src/versions/versions.css",
     "./errors.css": "./src/errors/errors.css",
     "./users.css": "./src/users/users.css",

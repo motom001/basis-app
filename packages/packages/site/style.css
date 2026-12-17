@@ -578,7 +578,8 @@ ul.toolist code {
   color: var(--quiet);
   white-space: nowrap;
 }
-.kind.write {
+.kind.write,
+.kind.locked {
   border-color: var(--warn);
   color: var(--warn);
 }

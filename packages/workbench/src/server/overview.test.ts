@@ -70,6 +70,25 @@ const server = createWorkbenchServer({
           },
         ];
       },
+      async suggestions() {
+        const one = (id: string) => ({
+          key: `suggest:${id}`,
+          area: "packages",
+          entry: id,
+          name: id,
+          description: `About ${id}`,
+          because: { key: "demo.because" },
+        });
+        // A source speaks only for its own area: the last one is dropped.
+        return [
+          one("heating"),
+          one("heating"),
+          one("solar"),
+          one("pond"),
+          one("lights"),
+          { ...one("sneaky"), area: "backup" },
+        ];
+      },
     },
   ],
 });
@@ -141,6 +160,20 @@ describe("overview on the server", () => {
     expect((await call("POST", "/done", "packages", { key: "packages.tour" })).status).toBe(204);
     expect((await load("all")).notices.map((x) => x.key)).not.toContain("packages.tour");
     expect((await call("POST", "/done", "backup", { key: "backup.old" })).status).toBe(404);
+  });
+
+  it("suggests at most three of the areas the person manages, and puts one away on 'Not now' (#311)", async () => {
+    expect((await load("backup")).suggestions).toEqual([]);
+    const shown = (await load("packages")).suggestions ?? [];
+    expect(shown.map((x) => x.key)).toEqual(["suggest:heating", "suggest:solar", "suggest:pond"]);
+    expect(shown[0]?.href).toBe("/workbench/packages/heating");
+    expect((await call("POST", "/done", "backup", { key: "suggest:solar" })).status).toBe(404);
+    expect((await call("POST", "/done", "packages", { key: "suggest:solar" })).status).toBe(204);
+    expect(((await load("packages")).suggestions ?? []).map((x) => x.key)).toEqual([
+      "suggest:heating",
+      "suggest:pond",
+      "suggest:lights",
+    ]);
   });
 
   it("refuses the wrong method and people without rights", async () => {

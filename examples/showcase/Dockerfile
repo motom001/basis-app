@@ -7,6 +7,7 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/tooling packages/tooling
 COPY packages/ui/package.json packages/ui/
 COPY packages/rules/package.json packages/rules/
 COPY packages/server/package.json packages/server/
@@ -21,8 +22,8 @@ COPY packages/server packages/server
 COPY packages/packages packages/packages
 COPY packages/workbench packages/workbench
 COPY examples/showcase examples/showcase
-ARG COMMIT=""
-RUN GITHUB_SHA="$COMMIT" npm run build -w examples/showcase \
+ARG APP_COMMIT=""
+RUN GITHUB_SHA="$APP_COMMIT" npm run build -w examples/showcase \
   && npm run build -w packages/ui -w packages/rules -w packages/server \
   && npm prune --omit=dev --no-audit --no-fund \
   && rm -rf node_modules/@basis-app/packages node_modules/@basis-app/workbench
@@ -47,7 +48,8 @@ COPY --from=build /app/examples/showcase/package.json examples/showcase/
 COPY --from=build /app/examples/showcase/server examples/showcase/server
 COPY --from=build /app/examples/showcase/dist examples/showcase/dist
 RUN mkdir -p /data && chown node:node /data
-USER node
+# The user "node" of the base image, by its id, so the host and Kubernetes (runAsNonRoot) can resolve it.
+USER 1000:1000
 VOLUME /data
 EXPOSE 8080
 WORKDIR /app/examples/showcase

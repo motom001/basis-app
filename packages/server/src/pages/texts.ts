@@ -84,6 +84,14 @@ const en = {
   "link.notice.lead":
     "Whoever used such a link could sign in as you. If you did not ask for it, set a new password and tell an admin.",
   "link.notice.ok": "Understood",
+  "as.bar": "Signed in as {name}",
+  "as.back": "Back to my own account",
+  "as.refused": "Signing in as this person did not work.",
+  "as.notice.title": "An admin was signed in as you",
+  "as.notice": "{by} was signed in as you on {at}.",
+  "as.notice.lead":
+    "An admin can sign in as you for up to an hour to see and fix what you see, without your password. Everything done then is in the log with both names. If this surprises you, ask your admin.",
+  "api.sign-in-as-admin": "Signing in as another admin is not possible.",
   "password.too-short": "The password is too short. Use at least {min} characters.",
   "password.too-long": "The password is too long.",
   "password.common": "This password is too common. Please choose another one.",
@@ -93,6 +101,8 @@ const en = {
   "api.invalid": "This input does not fit.",
   "api.not-found": "This does not exist (any more).",
   "api.forbidden": "You may not do this.",
+  "api.signed-in-as":
+    "Not while you are signed in as another person. Go back to your own account first.",
   "api.not-fresh": "Please confirm it is you first.",
   "api.web-access-self":
     'Switch to "local network only" from inside the local network, so you do not lock yourself out.',
@@ -109,6 +119,17 @@ const en = {
   "api.last-admin": "There must always be one active admin.",
   "api.self": "You cannot do this with your own account.",
   "api.in-use": "This account has already been used. Lock it instead.",
+  "signin.off.lead":
+    "The password of {app} is switched off: anyone who reaches this page is signed in as {name}.",
+  "signin.off.submit": "Continue as {name}",
+  "signin.hint": "Your password hint: {hint}",
+  "fresh.off.lead": "The password is switched off. Confirm with one click that you want to go on.",
+  "api.one-account": "The password can only be switched off while you are the only active account.",
+  "api.password-off":
+    "The password is switched off. Switch it on again first, then add another account.",
+  "api.hint": "The password hint is too long: one short sentence, at most 120 characters.",
+  "api.hint-reveals": "The password hint must not contain the password.",
+  "api.understood": "Please confirm that you have read the warning.",
   "error.title": "Something went wrong",
   "error.notfound": "This page does not exist.",
 } as const;
@@ -203,6 +224,14 @@ const de: Record<TextKey, string> = {
   "link.notice.lead":
     "Wer so einen Link benutzt, kann sich als du anmelden. Wenn du ihn nicht angefragt hast, leg ein neues Passwort fest und sag einem Admin Bescheid.",
   "link.notice.ok": "Verstanden",
+  "as.bar": "Angemeldet als {name}",
+  "as.back": "Zurück zum eigenen Konto",
+  "as.refused": "Als diese Person anmelden hat nicht geklappt.",
+  "as.notice.title": "Ein Admin war als du angemeldet",
+  "as.notice": "{by} war am {at} als du angemeldet.",
+  "as.notice.lead":
+    "Ein Admin kann sich bis zu einer Stunde als du anmelden, um zu sehen und zu beheben, was du siehst, ohne dein Passwort. Alles, was dabei geschieht, steht mit beiden Namen im Protokoll. Wenn dich das überrascht, frag deinen Admin.",
+  "api.sign-in-as-admin": "Als ein anderer Admin anmelden geht nicht.",
   "password.too-short": "Das Passwort ist zu kurz. Nimm mindestens {min} Zeichen.",
   "password.too-long": "Das Passwort ist zu lang.",
   "password.common": "Dieses Passwort ist zu verbreitet. Bitte wähle ein anderes.",
@@ -212,6 +241,8 @@ const de: Record<TextKey, string> = {
   "api.invalid": "Diese Eingabe passt nicht.",
   "api.not-found": "Das gibt es nicht (mehr).",
   "api.forbidden": "Das darfst du nicht.",
+  "api.signed-in-as":
+    "Nicht, solange du als eine andere Person angemeldet bist. Geh zuerst zurück zum eigenen Konto.",
   "api.not-fresh": "Bitte bestätige zuerst, dass du es bist.",
   "api.web-access-self":
     "Schalte „nur im lokalen Netz“ aus dem lokalen Netz heraus ein, damit du dich nicht selbst aussperrst.",
@@ -228,6 +259,19 @@ const de: Record<TextKey, string> = {
   "api.last-admin": "Es muss immer einen aktiven Admin geben.",
   "api.self": "Das geht nicht mit deinem eigenen Konto.",
   "api.in-use": "Dieses Konto wurde schon benutzt. Sperre es stattdessen.",
+  "signin.off.lead":
+    "Das Passwort von {app} ist abgeschaltet: Wer diese Seite erreicht, ist als {name} angemeldet.",
+  "signin.off.submit": "Weiter als {name}",
+  "signin.hint": "Dein Passworthinweis: {hint}",
+  "fresh.off.lead":
+    "Das Passwort ist abgeschaltet. Bestätige mit einem Klick, dass du weitermachen willst.",
+  "api.one-account":
+    "Das Passwort lässt sich nur abschalten, solange du das einzige aktive Konto bist.",
+  "api.password-off":
+    "Das Passwort ist abgeschaltet. Schalte es zuerst wieder ein, dann lege ein weiteres Konto an.",
+  "api.hint": "Der Passworthinweis ist zu lang: ein kurzer Satz, höchstens 120 Zeichen.",
+  "api.hint-reveals": "Der Passworthinweis darf das Passwort nicht enthalten.",
+  "api.understood": "Bitte bestätige, dass du die Warnung gelesen hast.",
   "error.title": "Etwas ist schiefgegangen",
   "error.notfound": "Diese Seite gibt es nicht.",
 };

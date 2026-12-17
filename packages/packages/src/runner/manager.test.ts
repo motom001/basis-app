@@ -311,4 +311,52 @@ describe("connections that are refused again and again (#325)", () => {
     ]);
     expect(JSON.stringify(steps)).not.toContain("/api");
   });
+
+  it("does not count a challenge the call then answers, as HTTP digest does", async () => {
+    // event(p, l): net(p, l) twice, as a package that signs in after the 401 of a digest challenge.
+    const twice = buildModule({
+      imports: [memoryImport(), { module: "basis", name: "net", kind: "func", type: I(2) }],
+      funcs: [
+        { type: I(1), body: op.i32(1024), export: "buffer" },
+        {
+          type: I(2),
+          body: [
+            ...op.get(0),
+            ...op.get(1),
+            ...op.call(0),
+            ...op.drop,
+            ...op.get(0),
+            ...op.get(1),
+            ...op.call(0),
+            ...op.drop,
+            ...op.i32(0),
+          ],
+          export: "event",
+        },
+      ],
+    });
+    const logger = memoryLogger();
+    let fetched = 0;
+    const runner = new PackageRunner({
+      app,
+      accounts: {
+        ensure: async (p) => ({ id: `svc-${p.id}` }),
+        remove: async () => {},
+        paused: async () => false,
+        call: async () => ({ status: 200, body: new Uint8Array() }),
+      },
+      store: memoryStore(),
+      logger,
+      limits: { seconds: 2 },
+      refusals: { limit: 2, minutes: 60 },
+      fetch: async () => new Response("", { status: fetched++ % 2 === 0 ? 401 : 200 }),
+    });
+    const p = pkg("box", twice);
+    await runner.load([{ ...p, code: { ...p.code, network: ["https://box.example.org/"] } }]);
+    const json = JSON.stringify({ url: "https://box.example.org/upnp", method: "POST" });
+    for (let i = 0; i < 3; i++) await runner.call("box", { kind: "event", json });
+    expect(fetched).toBe(6);
+    expect(runner.switchedOff("box")).toEqual([]);
+    expect(logger.lines.filter((l) => l.message === "Connection refused")).toHaveLength(0);
+  });
 });

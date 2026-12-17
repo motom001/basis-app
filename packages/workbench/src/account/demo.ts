@@ -27,6 +27,8 @@ export const DEMO_ACCOUNT: AccountAnswer = {
   secondFactor: { enabled: true, since: day(2), recoveryCodesLeft: 9 },
   notices: [],
   fresh: false,
+  passwordHint: "The song from the summer holiday",
+  passwordOff: false,
 };
 
 export const DEMO_SESSIONS: readonly SessionLine[] = [
@@ -88,6 +90,17 @@ export const DEMO_KEYS: { max: number; keys: ApiKeyLine[] } = {
       createdAt: day(5),
       lastUsedAt: day(12, 7),
     },
+    {
+      id: "k2",
+      name: "Password export",
+      prefix: "bas_key_Qp7v",
+      level: "read",
+      tool: null,
+      extras: ["passwords"],
+      expiresAt: day(20),
+      createdAt: day(8),
+      lastUsedAt: null,
+    },
   ],
 };
 
@@ -99,6 +112,14 @@ export const DEMO_KEY_OPTIONS: ApiKeyOptions = {
     { level: "tool", title: "One tool", help: "Only the one tool you pick." },
   ],
   tools: [{ name: "rooms.list", title: "List the rooms", writes: false }],
+  extras: [
+    {
+      id: "passwords",
+      title: "Read passwords",
+      help: "Password fields come back in plain text.",
+      levels: ["read", "write"],
+    },
+  ],
 };
 
 export const DEMO_APPS: readonly ConnectedApp[] = [
@@ -134,6 +155,10 @@ export function demoAccountFetcher(calls: string[] = []): typeof fetch {
           : answer({ error: "The password is not right.", code: "invalid" }, 400);
       case "POST /api/account/password":
         return answer({ ended: 1 });
+      case "PUT /api/account/password-hint":
+        return body.current === "right"
+          ? answer({ hint: String(body.hint ?? "").trim() })
+          : answer({ error: "The current password is not right.", code: "forbidden" }, 403);
       case "GET /api/account/sessions":
         return answer({ sessions: DEMO_SESSIONS });
       case "DELETE /api/account/sessions/s2":
@@ -153,7 +178,9 @@ export function demoAccountFetcher(calls: string[] = []): typeof fetch {
       case "GET /api/keys/options":
         return answer(DEMO_KEY_OPTIONS);
       case "POST /api/keys":
-        return answer({ error: "not-fresh", code: "not-fresh" }, 403);
+        return body.name === "Allowed"
+          ? answer({ key: { ...DEMO_KEYS.keys[0], id: "k3", ...body }, token: "bas_key_demo" }, 201)
+          : answer({ error: "not-fresh", code: "not-fresh" }, 403);
       default:
         return answer({ error: "not-found", code: "not-found" }, 404);
     }

@@ -1,0 +1,56 @@
+name: Label report
+
+# Reusable workflow that keeps one summary issue per repository, "Issues with missing labels": every open
+# issue without a label of each required group (persona, type, size) or without a milestone, with what it
+# lacks. The issue is opened once and then edited, never a comment per issue; when nothing is missing it
+# is closed. Meant for a weekly schedule; the template is in the header of labels-sync.yml.
+
+on:
+  workflow_call:
+    inputs:
+      basis-ref:
+        description: >-
+          The ref of basis-app whose shared labels and scripts are used. Empty for the commit this workflow
+          was called with (job.workflow_sha), so a pinned call uses the files of its own release.
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  report:
+    name: Missing labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: own
+          sparse-checkout: .github/labels.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      # The shared files come from the commit this workflow was called with, never from main
+      # (docs/guides/ci.md, "Pinned workflows").
+      - name: Workflow commit
+        env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ -z "$SHA" ]; then echo "::error::job.workflow_sha is empty; the files of basis-app cannot be pinned."; exit 1; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ inputs.basis-ref || job.workflow_sha }}
+          path: basis
+          sparse-checkout: |
+            .github/labels.yml
+            scripts/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Update the summary issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node basis/scripts/labels-report.mjs --own own/.github/labels.yml --shared basis/.github/labels.yml

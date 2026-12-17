@@ -23,6 +23,7 @@ import type {
   Source,
   UpdateSearch,
 } from "./packages.js";
+import type { OverviewSuggestion } from "../overview.js";
 
 export const DEMO_CATALOGUE_URL = "https://packages.demo.invalid/catalogue.json";
 export const DEMO_OWN_CATALOGUE_URL = "https://garden-club.demo.invalid/catalogue.json";
@@ -112,6 +113,16 @@ export const DEMO_INSTALLED: readonly InstalledPackage[] = [
           help: "Optional: its own readings instead of the forecast.",
           helpDe: "Optional: ihre eigenen Messwerte statt der Vorhersage.",
           example: "https://station.example",
+        },
+        {
+          key: "sensors",
+          name: "Networks of the sensors",
+          nameDe: "Netze der Sensoren",
+          type: "ranges",
+          help: "Private ranges in which the package looks for sensors, separated by commas.",
+          helpDe:
+            "Private Bereiche, in denen das Paket nach Sensoren sucht, durch Kommas getrennt.",
+          example: "192.168.1.0/24",
         },
         {
           key: "api_key",
@@ -318,6 +329,7 @@ export const DEMO_CATALOGUE_PACKAGES: readonly CataloguePackage[] = [
     current: "1.0.0",
     publisher: PUBLISHER,
     categories: ["home"],
+    goesWith: ["weather"],
     versions: [
       version("1.0.0", {
         code: true,
@@ -538,6 +550,7 @@ export const DEMO_SETTINGS: PackageSettings = {
     days: 3,
     frost: true,
     station: "https://station.example",
+    sensors: "192.168.10.0/24, 192.168.21.0/24",
   },
   secretsSet: ["api_key"],
   saved: at(9, 10),
@@ -642,17 +655,20 @@ export const DEMO_PLAN: InstallPlan = {
           },
           ...(
             [
-              ["rooms.temperatures", "Room temperatures", "Raumtemperaturen", "read"],
-              ["heating.schedule", "Heating schedule", "Heizplan", "read"],
-              ["heating.boost", "Heat one room now", "Einen Raum jetzt heizen", "write"],
+              ["rooms.temperatures", "Room temperatures", "Raumtemperaturen", "read", null],
+              ["heating.schedule", "Heating schedule", "Heizplan", "read", null],
+              ["heating.boost", "Heat one room now", "Einen Raum jetzt heizen", "write", null],
+              // Says who is at home: locked for AI assistants until allowed (#344).
+              ["rooms.presence", "Who is at home", "Wer zu Hause ist", "read", "none"],
             ] as const
-          ).map(([key, name, nameDe, tool]) => ({
+          ).map(([key, name, nameDe, tool, assistant]) => ({
             kind: "tool" as const,
             key,
             text: `Tool for AI assistants: ${name}`,
             name,
             nameDe,
             tool,
+            ...(assistant ? { assistant } : {}),
             new: true,
           })),
         ],
@@ -1038,7 +1054,15 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
     }
     // "Test connection": the weather answers, the carport wallbox is switched off.
     if (rest === "/item/weather/check" && method === "POST")
-      return answer({ ok: true, ms: 140, tool: "forecast" });
+      return answer({
+        ok: true,
+        ms: 140,
+        tool: "forecast",
+        input: {},
+        answer: "Musterstadt, 3 days: 4 °C / −2 °C cloudy, 6 °C / 1 °C rain, 5 °C / 0 °C sun.",
+        log: ["asked the station for 3 days"],
+        net: [{ method: "GET", host: "weather.demo.invalid", status: 200, count: 1 }],
+      });
     const check = /^\/item\/wallbox\/instances\/([a-z][a-z0-9_]*)\/check$/u.exec(rest);
     if (check && method === "POST")
       return answer(
@@ -1180,4 +1204,26 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
       return answer({ installed: null, history: [], state: null, data: [] });
     return answer({ error: "not-found" }, 404);
   };
+}
+
+/**
+ * The overview's suggestions in the demo house (#311), as `createPackagesServer(…).overview` gives them once the
+ * catalogue is fetched: the heating schedule goes well with the installed weather forecast.
+ */
+export function demoSuggestions(german = false): OverviewSuggestion[] {
+  const heating = DEMO_CATALOGUE_PACKAGES.find((p) => p.id === "heating")!;
+  return [
+    {
+      key: "suggest:heating",
+      area: "packages",
+      entry: heating.id,
+      name: heating.name,
+      description: heating.description,
+      ...(heating.de ? { de: heating.de } : {}),
+      because: {
+        key: "workbench.overview.suggestion.goes-with",
+        values: { names: german ? "Wettervorhersage" : "Weather forecast" },
+      },
+    },
+  ];
 }

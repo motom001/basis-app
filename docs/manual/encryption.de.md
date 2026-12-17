@@ -65,10 +65,27 @@ Schlüssel anlegen, Notfallblatt herunterladen, Schlüssel wechseln und den Notf
 2. seinem **Fingerabdruck**,
 3. der **Adresse** der App,
 4. **Ausgesperrt?** – dem **Notfallcode**: 28 Zeichen in Vierergruppen und die Adresse mit `/emergency`.
+5. **Wen fragen?** – den [Vertrauenspersonen](#vertrauenspersonen), wenn es welche gibt.
 
 **Jedes Blatt hat einen neuen Notfallcode.** Gespeichert ist nur sein Hash; der Code eines früheren Blatts gilt sofort nicht mehr. Bewahre also immer das zuletzt heruntergeladene Blatt auf. Die Seite zeigt, wann und von wem es zuletzt heruntergeladen wurde. Bis ein Blatt zum aktuellen Schlüssel heruntergeladen ist – oder nachdem sein Code benutzt wurde – steht ein Hinweis in der Übersicht, und die automatische Sicherung lässt sich nicht einschalten.
 
 **Aufbewahren:** ausgedruckt an einem sicheren Ort oder als PDF in einem Passwortsafe – getrennt vom Gerät und nicht neben den Sicherungen. Wer das Blatt hat, kann die Sicherungen lesen.
+
+## Vertrauenspersonen
+
+Menschen, denen du vertraust, etwa jemand aus der Familie, sollten wissen, dass es die App gibt und wen sie fragen können, wenn du nicht erreichbar bist. Trag sie als **Vertrauenspersonen** ein (höchstens 10): Sie stehen auf dem Notfallblatt unter **Wen fragen?** mit Name, E-Mail-Adresse und einer freiwilligen Notiz. Sie bekommen **kein Konto, kein Recht und keinen Link**.
+
+![Vertrauenspersonen in der Werkbank](../screenshots/workbench/trusted-people-de.png)
+
+![Das Notfallblatt mit „Wen fragen?“](../screenshots/server/emergency-sheet-trusted.de.png)
+
+- **Eine kurze Mail, ohne Link.** Wer eingetragen wird, bekommt eine Mail als reinen Text: wer sie eingetragen hat, dass es die App gibt, und sich bei dir zu melden, wenn du nicht erreichbar bist. Eine geänderte Adresse bekommt die Mail neu; wer entfernt wird und eine Mail hatte, bekommt eine kurze Mitteilung. Die Notiz steht nie in einer Mail. Ohne E-Mail-Versand wartet die Mail und geht raus, sobald der Versand eingerichtet ist.
+- **Höchstens 20 Mails am Tag**, damit sich die Liste nicht zum Verschicken von Mails an Fremde missbrauchen lässt. Entfernen geht immer, über der Grenze ohne Mail.
+- Namen und Notizen dürfen nicht wie Links aussehen (`://`, `www.`, `@` im Namen).
+- **Änderungen verlangen eine frische Anmeldung** und stehen im Protokoll (`trusted-person.add`, `.change`, `.remove`, `.mail`), nur mit gekürzter Adresse.
+- Nach einer Änderung sagt die Seite, dass das **Blatt veraltet** ist, bis du es neu herunterlädst: Druck das neue aus und vernichte das alte.
+
+Für Apps: `new TrustedPeople({ settings, short: store.short, log, clock, app, mailer: () => mail.mailer() })`, an `encryptionRoutes({ …, trustedPeople })` gegeben, bedient `GET`/`POST /api/encryption/trusted-people` und `PUT`/`DELETE …/trusted-people/:id` und setzt sie auf das Blatt. Die Werkbank zeigt sie mit `<TrustedPeople texts={…} />` (`@basis-app/workbench/trusted-people.css`). Ruf `trustedPeople.deliver()` auf, sobald der E-Mail-Versand eingerichtet ist, für die wartenden Mails.
 
 ## Mit dem Notfallcode wieder hinein
 

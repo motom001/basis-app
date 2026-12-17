@@ -6,6 +6,7 @@ import { toolsDe } from "../tools/texts.js";
 import { callsDe } from "../calls/texts.js";
 import { apiKeysDe } from "../api-keys/texts.js";
 import { webAccessDe } from "../web-access/texts.js";
+import { trustedPeopleDe } from "../trusted-people/texts.js";
 import { versionsDe } from "../versions/texts.js";
 import { packagesDe } from "../packages/texts.js";
 import { accountDe } from "../account/texts.js";
@@ -66,6 +67,14 @@ export const de: Record<keyof typeof en, string> = {
     "Die Übersicht ließ sich nicht laden. Versuche es mit „Neu laden“ noch einmal.",
   "workbench.overview.notices": "Hinweise",
   "workbench.overview.all-done": "Alles eingerichtet. Es gibt gerade nichts zu tun.",
+  "workbench.overview.suggestions": "Vorschläge",
+  "workbench.overview.suggestions-lead":
+    "Pakete, die du noch nicht nutzt und die zu dem passen könnten, was hier läuft.",
+  "workbench.overview.suggestion.look": "Ansehen",
+  "workbench.overview.suggestion.not-now": "Nicht jetzt",
+  "workbench.overview.suggestion.hint": "Passt zu dem, was hier gefunden wurde.",
+  "workbench.overview.suggestion.goes-with": "Passt gut zu {names}.",
+  "workbench.overview.suggestion.recommended": "Empfohlen für den Start.",
   "workbench.overview.level.bad": "kritisch",
   "workbench.overview.level.warn": "Warnung",
   "workbench.overview.level.info": "Hinweis",
@@ -338,6 +347,7 @@ export const de: Record<keyof typeof en, string> = {
   ...callsDe,
   ...apiKeysDe,
   ...webAccessDe,
+  ...trustedPeopleDe,
   ...versionsDe,
   ...packagesDe,
   ...accountDe,

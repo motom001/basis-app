@@ -6,6 +6,7 @@ import { toolsEn } from "../tools/texts.js";
 import { callsEn } from "../calls/texts.js";
 import { apiKeysEn } from "../api-keys/texts.js";
 import { webAccessEn } from "../web-access/texts.js";
+import { trustedPeopleEn } from "../trusted-people/texts.js";
 import { versionsEn } from "../versions/texts.js";
 import { packagesEn } from "../packages/texts.js";
 import { accountEn } from "../account/texts.js";
@@ -64,6 +65,13 @@ export const en = {
   "workbench.overview.failed": "The overview could not be loaded. Try again with “Reload”.",
   "workbench.overview.notices": "Notices",
   "workbench.overview.all-done": "All set up. There is nothing to do right now.",
+  "workbench.overview.suggestions": "Suggestions",
+  "workbench.overview.suggestions-lead": "Packages you do not use yet that may fit what runs here.",
+  "workbench.overview.suggestion.look": "Have a look",
+  "workbench.overview.suggestion.not-now": "Not now",
+  "workbench.overview.suggestion.hint": "Fits what was found here.",
+  "workbench.overview.suggestion.goes-with": "Goes well with {names}.",
+  "workbench.overview.suggestion.recommended": "Recommended for the start.",
   "workbench.overview.level.bad": "critical",
   "workbench.overview.level.warn": "Warning",
   "workbench.overview.level.info": "Note",
@@ -328,6 +336,7 @@ export const en = {
   ...callsEn,
   ...apiKeysEn,
   ...webAccessEn,
+  ...trustedPeopleEn,
   ...versionsEn,
   ...packagesEn,
   ...accountEn,

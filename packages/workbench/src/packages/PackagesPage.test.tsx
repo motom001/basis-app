@@ -1,9 +1,9 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
 import { DEMO_CERTIFICATE, DEMO_PLAN, demoPackagesFetcher } from "./demo.js";
 import { PACKAGE_PAGES } from "./packages.js";
-import { PackageList, PackagePage, usePackages } from "./PackagesPage.js";
+import { PackageList, PackagePage, RangesPreview, usePackages } from "./PackagesPage.js";
 
 afterEach(cleanup);
 
@@ -59,6 +59,53 @@ describe("package pages", () => {
     expect(screen.getByText(/Dieses Paket kann mehrere Verbindungen/u)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Einstellungen speichern" })).toBeNull();
     history.replaceState(null, "", "/"); // the tab went into the address
+  });
+
+  it("names the connection of each history entry and shows those of one connection (ADR 0004)", async () => {
+    const demo = demoPackagesFetcher();
+    const fetcher: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/item/weather/instances"))
+        return new Response(
+          JSON.stringify([
+            { id: "garden", name: "Garten", created: "2026-12-01T09:00:00Z", by: "demo-anna" },
+          ]),
+          { headers: { "content-type": "application/json" } },
+        );
+      const answer = await demo(input, init);
+      if (url.endsWith("/item/weather")) {
+        const item = (await answer.json()) as {
+          state: { history: { kind: string; call?: string; instance?: string }[] };
+        };
+        // Events to the garden, actions to a connection that was removed since ("roof").
+        item.state.history = item.state.history.map((l) =>
+          l.kind === "call" ? { ...l, instance: l.call === "event" ? "garden" : "roof" } : l,
+        );
+        return new Response(JSON.stringify(item), { headers: answer.headers });
+      }
+      if (!url.endsWith("/api/workbench/packages")) return answer;
+      const body = (await answer.json()) as { installed: { id: string }[] };
+      body.installed = body.installed.map((p) =>
+        p.id === "weather" ? { ...p, instances: "many" } : p,
+      );
+      return new Response(JSON.stringify(body), { headers: answer.headers });
+    };
+    render(<Area texts={createTexts("de")} id="weather" fetcher={fetcher} />);
+    fireEvent.click(await screen.findByRole("tab", { name: /Verlauf/u }));
+    const pick = (await screen.findByRole("combobox", { name: "Verbindung" })) as HTMLSelectElement;
+    await waitFor(() => {
+      expect([...pick.options].map((o) => o.text)).toEqual(["Alle Verbindungen", "Garten", "roof"]);
+    });
+    expect(screen.getAllByText("Ereignis day.started").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Aktion refresh/u).length).toBeGreaterThan(0);
+    fireEvent.change(pick, { target: { value: "garden" } });
+    expect(screen.getAllByText("Ereignis day.started").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Aktion refresh/u)).toBeNull();
+    expect(screen.queryByText(/aktualisiert von/u)).toBeNull();
+    fireEvent.change(pick, { target: { value: "roof" } });
+    expect(screen.queryByText("Ereignis day.started")).toBeNull();
+    expect(screen.getAllByText(/Aktion refresh/u).length).toBeGreaterThan(0);
+    history.replaceState(null, "", "/");
   });
 
   it("lists the connections of such a package and offers a new one, when the app says where they are", async () => {
@@ -189,6 +236,10 @@ describe("package pages", () => {
       screen.getByText(/AI assistants can use it to change something.*Heat one room now/u),
     ).toBeTruthy();
     expect(screen.getByText("changes something")).toBeTruthy();
+    // A tool that reaches far stays locked for AI assistants until allowed (#344).
+    expect(
+      screen.getByText("Locked for AI assistants until you allow it under Rights: Who is at home"),
+    ).toBeTruthy();
     expect(
       screen.getByText("Connects to the address you enter in the setting “Heating controller”"),
     ).toBeTruthy();
@@ -498,6 +549,30 @@ describe("package pages", () => {
     expect(
       await screen.findByText(
         "No certificate confirmed here: certificates of known authorities and those in your list of trusted certificates count.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("shows what Test connection did: the tool, its input, the answer, the log and the network calls", async () => {
+    render(<Area texts={createTexts("de")} id="weather" fetcher={demoPackagesFetcher()} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Verbindung" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Verbindung testen" }));
+    expect(await screen.findByText("Getestet mit forecast, Eingabe: ohne Eingabe")).toBeTruthy();
+    expect(screen.getByText(/Musterstadt, 3 days/u)).toBeTruthy();
+    expect(screen.getByText("asked the station for 3 days")).toBeTruthy();
+    expect(screen.getByText("GET weather.demo.invalid: 200")).toBeTruthy();
+  });
+
+  it("says under a ranges field what each entry means, and what was meant by one too wide", () => {
+    render(<RangesPreview texts={createTexts("de")} text="192.168.10.0/24, 192.168.0.0/8" />);
+    expect(
+      screen.getByText(
+        "192.168.10.0/24: Hosts 192.168.10.1 bis 192.168.10.254 (254), Maske 255.255.255.0",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "192.168.0.0/8: weiter als 192.168.0.0/16, reicht bis zu öffentlichen Adressen. Meintest du 192.168.0.0/16?",
       ),
     ).toBeTruthy();
   });

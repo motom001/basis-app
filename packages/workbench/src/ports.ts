@@ -3,7 +3,7 @@
  * app's core. Each part takes only the ports it needs; tests pass small fakes.
  */
 import type { AreaDefinition } from "./areas.js";
-import type { OverviewCard, OverviewNotice } from "./overview.js";
+import type { OverviewCard, OverviewNotice, OverviewSuggestion } from "./overview.js";
 import type { Texts } from "./texts/texts.js";
 
 export type { Texts };
@@ -91,6 +91,8 @@ export interface OverviewSource {
   readonly area: string;
   notices?(request: Request): Promise<readonly OverviewNotice[]>;
   cards?(request: Request): Promise<readonly OverviewCard[]>;
+  /** Things that may fit (#311), strongest first; the overview shows at most three of all sources. */
+  suggestions?(request: Request): Promise<readonly OverviewSuggestion[]>;
 }
 
 /** Log levels as in `@basis-app/server`. */

@@ -5,6 +5,8 @@
  * types, views, users, roles) and with English names.
  */
 
+import { checkRanges } from "./ranges.js";
+
 export const SETTING_TYPES = [
   "text",
   "multiline",
@@ -15,6 +17,7 @@ export const SETTING_TYPES = [
   "multichoice",
   "secret",
   "address",
+  "ranges",
 ] as const;
 export type SettingType = (typeof SETTING_TYPES)[number];
 
@@ -140,7 +143,7 @@ export function readSettings(raw: unknown, problems: SettingProblem[]): SettingF
         continue;
       }
     }
-    if (type === "text" || type === "multiline") {
+    if (type === "text" || type === "multiline" || type === "ranges") {
       const lo = num(f.minLength);
       const hi = num(f.maxLength);
       if (lo !== undefined) field.minLength = Math.max(0, Math.floor(lo));
@@ -162,7 +165,7 @@ export function readSettings(raw: unknown, problems: SettingProblem[]): SettingF
       if (str(f.message, 200)) field.message = str(f.message, 200);
       if (str(de.message, 200)) field.messageDe = str(de.message, 200);
     }
-    if ((type === "text" || type === "address") && str(f.example, 200))
+    if ((type === "text" || type === "address" || type === "ranges") && str(f.example, 200))
       field.example = str(f.example, 200);
     if (f.link !== undefined) {
       const link = str(f.link, 300);
@@ -232,6 +235,16 @@ export function checkValue(f: SettingField, v: unknown): SettingProblem | null {
         v.every((x) => typeof x === "string" && f.options?.some((o) => o.value === x))
         ? null
         : p("setting.choice");
+    case "ranges": {
+      if (typeof v !== "string") return p("setting.text");
+      if (v.length > (f.maxLength ?? TEXT_MAX))
+        return p("setting.tooLong", { max: String(f.maxLength ?? TEXT_MAX) });
+      const bad = checkRanges(v).find((r) => !r.ok);
+      if (!bad || bad.ok) return null;
+      return bad.problem === "wide"
+        ? p("setting.ranges.wide", { entry: bad.entry, block: bad.block, meant: bad.meant })
+        : p(`setting.ranges.${bad.problem}`, { entry: bad.entry });
+    }
     case "address": {
       let u: URL | null = null;
       try {

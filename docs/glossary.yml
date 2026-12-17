@@ -25,7 +25,7 @@
 # says something different for the same thing, the app wins for that app, and its glossary says so.
 # A new word comes here with the pull request that brings it to a screen.
 
-updated: "2026-12-14"
+updated: "2026-12-16"
 
 terms:
   # ---------- Basics ----------
@@ -178,6 +178,34 @@ terms:
     code: [catalogue, registry.yaml]
     related: [package, publisher]
 
+  - id: suggestion
+    area: packages
+    en:
+      term: Suggestions
+      meaning: Packages of the catalogue that are not installed yet but may fit what runs here, shown below the notices of the overview with the reason. "Have a look" opens the package; "Not now" puts a suggestion away for good.
+      avoid: [Recommendations (for these), Ads]
+    de:
+      term: Vorschläge
+      meaning: Pakete aus dem Paketkatalog, die noch nicht installiert sind, aber zu dem passen könnten, was hier läuft; sie stehen unter den Hinweisen der Übersicht, mit dem Grund. „Ansehen“ öffnet das Paket, „Nicht jetzt“ legt einen Vorschlag für immer weg.
+      avoid: [Empfehlungen (dafür), Werbung]
+    plain: everyday
+    meets: [sam]
+    code: [OverviewSuggestion, suggestPackages, "workbench.overview.suggestion"]
+    related: [catalogue, goes-with]
+
+  - id: goes-with
+    area: packages
+    en:
+      term: Goes well with
+      meaning: A package names other packages it works well together with. Whoever runs one gets the others suggested, and the other way round.
+    de:
+      term: Passt gut zu
+      meaning: Ein Paket nennt andere Pakete, mit denen es gut zusammenarbeitet. Wer eines davon nutzt, bekommt die anderen vorgeschlagen, und umgekehrt.
+    plain: everyday
+    meets: [sam, mo]
+    code: [goes_with, goesWith]
+    related: [suggestion, catalogue]
+
   - id: new-version
     area: packages
     en:
@@ -311,10 +339,10 @@ terms:
     area: rights
     en:
       term: AI assistant
-      meaning: An AI such as Claude that works with the app on someone's behalf, once that person has let it in as a connected app.
+      meaning: An AI such as Claude that works with the app on someone's behalf, once that person has let it in as a connected app. Under Users each one is an account of its own, of the type "AI assistant", beside the people and the system accounts.
     de:
       term: KI-Assistent
-      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, sobald dieser sie zugelassen hat.
+      meaning: Eine KI wie Claude, die im Auftrag eines Menschen mit der App arbeitet, sobald dieser sie zugelassen hat. Unter Benutzer ist jeder ein eigenes Konto der Art „KI-Assistent“, neben den Menschen und den Systemkonten.
       avoid: [Assistent (allein: der Hilfe-Knopf), Bot, Agent (in der Oberfläche)]
       others: [KI, Agent, Claude, ChatGPT]
     plain: everyday
@@ -388,20 +416,48 @@ terms:
     meets: [sam, dana, mo]
     code: [CallerKind]
     related: [call]
+  - id: assistant-lock
+    area: rights
+    en:
+      term: Locked for AI assistants
+      meaning: A tool that reaches far, such as a network scan, can be locked by its package for AI assistants until an admin allows it per AI assistant under Rights. People can still use it in the browser.
+      avoid: [Blocked (that is a read rule from a call)]
+    de:
+      term: Für KI-Assistenten gesperrt
+      meaning: Ein Werkzeug, das weit reicht, etwa ein Netzwerk-Scan, kann sein Paket für KI-Assistenten sperren, bis ein Admin es unter Berechtigungen je KI-Assistent erlaubt. Menschen können es im Browser weiter benutzen.
+      avoid: [Blockiert]
+    plain: everyday
+    meets: [sam, assistant]
+    code: ["assistant (code.tools)", "ToolInfo.assistant"]
+    related: [ai-assistant, rights, block]
   - id: api-key
     area: rights
     en:
       term: API key
-      meaning: Lets a script or a program use the REST API in the name of the person who made it, at a level (read, read and write, one tool) and maybe until an end. Each person makes their own under My account; admins see all under API keys and can revoke one.
+      meaning: Lets a script or a program use the REST API in the name of the person who made it, at a level (read, read and write, one tool) and maybe until an end. Each person makes their own under My account; admins see all under API keys and can revoke one. Under Rights each key has a column of its own that can cut it down further.
       avoid: [Token (for this), Access key]
     de:
       term: API-Schlüssel
-      meaning: Lässt ein Skript oder ein Programm die REST-API im Namen der Person nutzen, die ihn angelegt hat, auf einer Stufe (Lesen, Lesen und Schreiben, ein Werkzeug) und vielleicht bis zu einem Ende. Jede Person legt ihre eigenen unter Mein Konto an; Admins sehen alle unter API-Schlüssel und können einen widerrufen.
+      meaning: Lässt ein Skript oder ein Programm die REST-API im Namen der Person nutzen, die ihn angelegt hat, auf einer Stufe (Lesen, Lesen und Schreiben, ein Werkzeug) und vielleicht bis zu einem Ende. Jede Person legt ihre eigenen unter Mein Konto an; Admins sehen alle unter API-Schlüssel und können einen widerrufen. Unter Berechtigungen hat jeder Schlüssel eine eigene Spalte, die ihn weiter beschneiden kann.
       avoid: [Token (dafür), Zugangsschlüssel]
     plain: technical
     meets: [sam, mo]
     code: [ApiKey, ApiKeyList, "key:<id>"]
-    related: [level, read-rule, caller]
+    related: [level, read-rule, caller, extra-right]
+  - id: extra-right
+    area: rights
+    en:
+      term: Extra right
+      meaning: A right of its own that an app names for API keys, such as "Read passwords", and that a key gets only when it is given on purpose while making it. Needs a fresh sign-in; AI assistants never have it.
+      avoid: [Permission flag, Scope (for this)]
+    de:
+      term: Zusätzliches Recht
+      meaning: Ein eigenes Recht, das eine App für API-Schlüssel nennt, etwa „Passwörter lesen“, und das ein Schlüssel nur bekommt, wenn es ihm beim Anlegen bewusst gegeben wird. Braucht eine frische Anmeldung; KI-Assistenten haben es nie.
+      avoid: [Sonderrecht, Scope (dafür)]
+    plain: explain
+    meets: [sam, dana]
+    code: [ApiKeyExtra, extras, "has()"]
+    related: [api-key, level]
   - id: call-log
     area: rights
     en:
@@ -865,6 +921,42 @@ terms:
     meets: [sam, lea]
     related: [two-factor, account]
 
+  - id: password-off
+    area: accounts
+    en:
+      {
+        term: Switch the password off,
+        meaning: "For an app with one person at home: the sign-in page lets anyone in with one click, as that person. Only while exactly one account is active; switching it on again asks for a new password.",
+        avoid: [Password-free mode, No authentication],
+      }
+    de:
+      {
+        term: Passwort abschalten,
+        meaning: "Für eine App mit einer Person zu Hause: Die Anmeldeseite lässt jeden mit einem Klick hinein, als diese Person. Nur, solange genau ein Konto aktiv ist; zum Wiedereinschalten braucht es ein neues Passwort.",
+        avoid: [Ohne Anmeldung, Schutzart ohne],
+      }
+    plain: everyday
+    meets: [sam, lea]
+    code: [PasswordOff]
+    related: [password-hint, account]
+
+  - id: password-hint
+    area: accounts
+    en:
+      {
+        term: Password hint,
+        meaning: "One short sentence that reminds a person of their password, never the password itself. The sign-in page shows it after a wrong password when it asks for the password only.",
+      }
+    de:
+      {
+        term: Passworthinweis,
+        meaning: "Ein kurzer Satz, der eine Person an ihr Passwort erinnert, nie das Passwort selbst. Die Anmeldeseite zeigt ihn nach einem falschen Passwort, wenn sie nur nach dem Passwort fragt.",
+        avoid: [Kennworthinweis, Merkhilfe],
+      }
+    plain: everyday
+    meets: [sam, lea]
+    related: [password-off, account]
+
   - id: pairing
     area: accounts
     en:
@@ -931,15 +1023,18 @@ terms:
         term: Reproduce a problem,
         meaning: 'An admin works for a while under someone else''s user account to see a fault. "Back to my own account" ends it.',
         avoid: [Impersonation],
+        others: [Sign in as …, Signed in as],
       }
     de:
       {
         term: Fehler nachstellen,
         meaning: "Ein Admin arbeitet vorübergehend unter dem Benutzerkonto eines anderen, um einen Fehler zu sehen. „Zurück zum eigenen Konto“ beendet es.",
         avoid: [Impersonation, Vertretung beenden],
+        others: [Als … anmelden, Angemeldet als],
       }
     plain: explain
-    meets: [sam]
+    meets: [sam, lea]
+    code: [SignInAs, signedInBy, /signin/as, /signin/back]
     related: [account]
 
   - id: setup-code
@@ -956,6 +1051,25 @@ terms:
       }
     plain: explain
     meets: [sam, mo]
+
+  - id: data-folder
+    area: operations
+    en:
+      {
+        term: Data folder,
+        meaning: "The folder the app keeps its database and files in, mounted into the container. The app must be allowed to write it; otherwise the start page says how to fix that.",
+        others: [Volume, Data directory],
+      }
+    de:
+      {
+        term: Datenordner,
+        meaning: "Der Ordner, in dem die App ihre Datenbank und Dateien ablegt, in den Container eingebunden. Die App muss ihn beschreiben dürfen; sonst sagt die Startseite, wie das zu beheben ist.",
+        others: [Volume, Datenverzeichnis],
+      }
+    plain: explain
+    meets: [sam, mo]
+    code: [startContainer, startAsDataOwner, data-not-writable]
+    related: [setup-code]
 
   - id: key
     area: operations
@@ -984,7 +1098,26 @@ terms:
       }
     plain: everyday
     meets: [sam]
-    related: [key, restore]
+    related: [key, restore, trusted-person]
+
+  - id: trusted-person
+    area: operations
+    en:
+      {
+        term: Trusted person,
+        meaning: "Someone the admin trusts, such as family. Knows the app exists and stands on the emergency sheet under “Whom to ask?”, without an account, a right or a link.",
+        avoid: [Emergency contact, Delegate],
+      }
+    de:
+      {
+        term: Vertrauensperson,
+        meaning: "Jemand, dem der Admin vertraut, etwa aus der Familie. Weiß, dass es die App gibt, und steht auf dem Notfallblatt unter „Wen fragen?“, ohne Konto, Recht und Link.",
+        avoid: [Notfallkontakt, Vertretung],
+      }
+    plain: everyday
+    meets: [sam]
+    related: [emergency-sheet]
+    code: [TrustedPeople, TrustedPerson, trustedPeople]
 
   - id: restore
     area: operations

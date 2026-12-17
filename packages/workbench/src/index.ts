@@ -63,6 +63,8 @@ export {
   type Text,
   type OverviewNotice,
   type OverviewCard,
+  type OverviewSuggestion,
+  type ShownSuggestion,
   type Acceptance,
   type Accepted,
   type Arranged,
@@ -607,6 +609,7 @@ export {
   userState,
   usersApi,
   type Absence,
+  type AssistantAccountRow,
   type IssuedLink,
   type ServiceAccountRow,
   type ServiceAccountsAnswer,
@@ -622,9 +625,12 @@ export {
   UserDetail,
   UserList,
   UsersLead,
+  assistantEntry,
+  isAssistantEntry,
   isSystemEntry,
   systemEntry,
   useUsers,
+  type ServiceAccountDetailProps,
   type UserDetailProps,
   type UserListProps,
   type UsersState,
@@ -634,6 +640,11 @@ export {
   type Requirement as SignInRequirement,
   type SignInProtectionProps,
 } from "./users/SignInProtection.js";
+export {
+  PasswordOffSetting,
+  type PasswordOffAnswer,
+  type PasswordOffSettingProps,
+} from "./users/PasswordOffSetting.js";
 // backup page (#200)
 export {
   BackupPage,
@@ -687,3 +698,10 @@ export {
   type WebAccessMode,
   type WebAccessSettingProps,
 } from "./web-access/WebAccessSetting.js";
+// trusted people on the emergency sheet (#350)
+export {
+  TrustedPeople,
+  type TrustedPeopleProps,
+  type TrustedPeopleState,
+  type TrustedPersonView,
+} from "./trusted-people/TrustedPeople.js";

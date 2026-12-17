@@ -56,6 +56,7 @@ import {
   type UpdateSearch,
 } from "./packages.js";
 import { browserFetch } from "../web/fetch.js";
+import { checkRanges } from "@basis-app/packages/ranges";
 import { NEW_CONNECTION, connectionEntry, connectionPresetQuery } from "./connections.js";
 import { ConnectionMark } from "./ConnectionMark.js";
 
@@ -895,6 +896,19 @@ function PackageDetail({
       <>
         <PageHead title={id} texts={texts} />
         <p className="ba-pk__quiet">{t("workbench.packages.unknown")}</p>
+        {/* Opened from a suggestion of the overview (#311): the catalogue is one click away. */}
+        {!view.catalogues && (
+          <ButtonRow>
+            <Button
+              small
+              busy={view.busy === "fetch"}
+              busyText={t("workbench.packages.fetching")}
+              onClick={() => void view.fetchCatalogues(true)}
+            >
+              {t("workbench.packages.fetch")}
+            </Button>
+          </ButtonRow>
+        )}
       </>
     );
 
@@ -1258,7 +1272,7 @@ function PackageDetail({
           />
         )}
         {open === "history" && item && (
-          <PackageHistory view={view} texts={texts} id={id} item={item} />
+          <PackageHistory view={view} texts={texts} id={id} item={item} many={many} />
         )}
       </TabPanel>
     </>
@@ -1362,23 +1376,44 @@ const seconds = (ms: number, language: string) =>
 const number = (n: number, language: string) =>
   new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(n);
 
-/** History tab (#175, #177): usage over a period, then every entry with search and "Only show errors". */
+/**
+ * History tab (#175, #177): usage over a period, then every entry with search and "Only show errors". A package with
+ * several connections (ADR 0004) names the connection of each entry and can show those of one connection only.
+ */
 function PackageHistory({
   view,
   texts,
   id,
   item,
+  many = false,
 }: {
   view: PackagesView;
   texts: Texts;
   id: string;
   item: PackageItemAnswer;
+  many?: boolean;
 }) {
   const t = texts.t;
   const lang = texts.language;
   const ids = useId();
   const [search, setSearch] = useState("");
   const [onlyErrors, setOnlyErrors] = useState(false);
+  const [connection, setConnection] = useState("");
+  const [known, setKnown] = useState<readonly PackageInstance[]>([]);
+  const { call } = view;
+  useEffect(() => {
+    if (!many) return;
+    let on = true;
+    call<PackageInstance[]>(`/item/${encodeURIComponent(id)}/instances`).then(
+      (list) => {
+        if (on) setKnown(list);
+      },
+      () => undefined,
+    );
+    return () => {
+      on = false;
+    };
+  }, [call, id, many]);
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
   const entries = useMemo<TimelineEntry[]>(
     () =>
@@ -1404,14 +1439,30 @@ function PackageHistory({
         : e.line.kind === "test"
           ? t("workbench.packages.log.test")
           : e.line.text;
+  const instanceOf = (e: TimelineEntry) =>
+    e.kind === "line" ? e.line.instance : e.change.instance;
+  // Connections by id: those there are now, then those only the history still names (removed ones).
+  const connections = new Map(known.map((i) => [i.id, i.name]));
+  if (many)
+    for (const e of entries) {
+      const instance = instanceOf(e);
+      if (instance && !connections.has(instance)) connections.set(instance, instance);
+    }
+  const connectionName = (instance: string | undefined) =>
+    instance ? (connections.get(instance) ?? instance) : null;
   const needle = search.trim().toLowerCase();
   const shown = entries
     .map((e, i) => ({ e, i }))
+    .filter(({ e }) => !connection || instanceOf(e) === connection)
     .filter(({ e }) => !onlyErrors || (e.kind === "line" && lineFailed(e.line)))
     .filter(
       ({ e }) =>
         !needle ||
-        [titleOf(e), e.kind === "line" ? `${e.line.error ?? ""} ${e.line.item ?? ""}` : e.change.by]
+        [
+          titleOf(e),
+          e.kind === "line" ? `${e.line.error ?? ""} ${e.line.item ?? ""}` : e.change.by,
+          (many && connectionName(instanceOf(e))) || "",
+        ]
           .join(" ")
           .toLowerCase()
           .includes(needle),
@@ -1449,6 +1500,22 @@ function PackageHistory({
             />{" "}
             {t("workbench.packages.log.only-errors")}
           </label>
+          {connections.size > 1 && (
+            <select
+              aria-label={t("workbench.packages.log.connection")}
+              value={connection}
+              onChange={(e) => {
+                setConnection(e.currentTarget.value);
+              }}
+            >
+              <option value="">{t("workbench.packages.log.connection.all")}</option>
+              {[...connections].map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         {shown.length === 0 ? (
           <p className="ba-pk__quiet">
@@ -1467,6 +1534,9 @@ function PackageHistory({
                 <>
                   <time dateTime={e.at}>{dateTime(e.at, lang)}</time>{" "}
                   <span className="ba-pk-log__title">{titleOf(e)}</span>{" "}
+                  {many && instanceOf(e) && (
+                    <span className="ba-pk__quiet">· {connectionName(instanceOf(e))} </span>
+                  )}
                   {failed && (
                     <Tag tone={line?.kind === "log" ? "warn" : "bad"} small>
                       {t(
@@ -2143,6 +2213,9 @@ export function PackageSettingsTab({
                   {error}
                 </small>
               )}
+              {f.type === "ranges" && typeof value === "string" && value.trim() && (
+                <RangesPreview text={value} texts={texts} />
+              )}
               {f.type === "address" && typeof data.values[f.key] === "string" && (
                 <CertificateCheck
                   view={view}
@@ -2199,6 +2272,7 @@ export function PackageSettingsTab({
               {t("workbench.packages.connection-test.failed", { error: checked.error ?? "" })}
             </Notice>
           ))}
+        {checked?.tool && <CheckDetails checked={checked} texts={texts} />}
         {saved && <Notice tone="good">{t("workbench.packages.settings.done")}</Notice>}
         {problem && <Notice tone="bad">{problem}</Notice>}
       </form>
@@ -2210,6 +2284,88 @@ export function PackageSettingsTab({
       <SectionTitle id="pk-settings">{t("workbench.packages.tab.settings")}</SectionTitle>
       {body}
     </section>
+  );
+}
+
+/**
+ * What each entry of a `ranges` setting means, as the admin types: the range written plainly, its hosts from–to and
+ * how many, or why it is not taken (with the range likely meant).
+ */
+export function RangesPreview({ text, texts }: { text: string; texts: Texts }) {
+  const t = texts.t;
+  const checks = useMemo(() => checkRanges(text), [text]);
+  if (!checks.length) return null;
+  return (
+    <ul className="ba-pk-ranges" aria-live="polite">
+      {checks.map((r, i) =>
+        r.ok ? (
+          <li key={i} className="ba-pk__quiet">
+            {t("workbench.packages.ranges.ok", {
+              cidr: r.cidr,
+              first: r.first,
+              last: r.last,
+              hosts:
+                Number(r.hosts) <= Number.MAX_SAFE_INTEGER
+                  ? Number(r.hosts).toLocaleString(texts.language)
+                  : r.hosts,
+            })}
+            {r.mask && `, ${t("workbench.packages.ranges.mask", { mask: r.mask })}`}
+          </li>
+        ) : (
+          <li key={i} className="ba-pk-bad">
+            {r.problem === "wide"
+              ? t("workbench.packages.ranges.wide", {
+                  entry: r.entry,
+                  block: r.block,
+                  meant: r.meant,
+                })
+              : t(`workbench.packages.ranges.${r.problem}`, { entry: r.entry })}
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
+
+/** What "Test connection" did: the tool and its input, what it answered, what it logged and whom it called. */
+function CheckDetails({ checked, texts }: { checked: ConnectionCheck; texts: Texts }) {
+  const t = texts.t;
+  const input =
+    checked.input && Object.keys(checked.input).length
+      ? JSON.stringify(checked.input)
+      : t("workbench.packages.connection-test.no-input");
+  return (
+    <details className="ba-pk-check" open={!!checked.answer || !!checked.log?.length}>
+      <summary>
+        {t("workbench.packages.connection-test.what", { tool: checked.tool ?? "" })},{" "}
+        {t("workbench.packages.connection-test.input", { input })}
+      </summary>
+      {checked.answer && (
+        <>
+          <h4>{t("workbench.packages.connection-test.answer")}</h4>
+          <pre>{checked.answer}</pre>
+        </>
+      )}
+      {!!checked.log?.length && (
+        <>
+          <h4>{t("workbench.packages.connection-test.log")}</h4>
+          <pre>{checked.log.join("\n")}</pre>
+        </>
+      )}
+      {!!checked.net?.length && (
+        <>
+          <h4>{t("workbench.packages.connection-test.net")}</h4>
+          <ul>
+            {checked.net.map((n, i) => (
+              <li key={i}>
+                {n.method} {n.host}: {n.status ?? "–"}
+                {n.count > 1 ? ` (${n.count}×)` : ""}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </details>
   );
 }
 
@@ -2431,12 +2587,22 @@ function CodeRights({
   code: NonNullable<InstalledPackage["code"]>;
 }) {
   const t = texts.t;
+  const de = texts.language.split("-")[0] === "de";
+  const locked = (code.tools ?? []).filter((x) => x.assistant);
   const lines = [
     ...code.rights.map((r) => t("workbench.packages.right.right", { name: r })),
     ...code.network.map((n) => t("workbench.packages.right.network", { name: n })),
     ...code.addresses.map((n) => t("workbench.packages.right.address", { name: n })),
     ...code.events.map((n) => t("workbench.packages.right.event", { name: n })),
     ...(code.actions ? [t("workbench.packages.right.actions")] : []),
+    // Tools locked for AI assistants until an admin allows them (#344).
+    ...(locked.length
+      ? [
+          t("workbench.packages.right.locked", {
+            names: locked.map((x) => (de ? x.titleDe : x.title)).join(", "),
+          }),
+        ]
+      : []),
   ];
   return (
     <section aria-labelledby="pk-rights">
@@ -2693,7 +2859,8 @@ function MayDo({ texts, code }: { texts: Texts; code: PlanCode }) {
   const t = texts.t;
   const de = texts.language.split("-")[0] === "de";
   const name = (r: MayPoint) => (de ? (r.nameDe ?? r.name) : r.name) ?? r.key;
-  const reads = code.rights.filter((r) => r.kind === "tool" && r.tool !== "write");
+  const reads = code.rights.filter((r) => r.kind === "tool" && r.tool !== "write" && !r.assistant);
+  const locked = code.rights.filter((r) => r.kind === "tool" && r.assistant);
   const lines: { key: string; text: string; new: boolean; changes?: boolean }[] = [];
   for (const fresh of [false, true]) {
     const group = reads.filter((r) => r.new === fresh);
@@ -2719,6 +2886,13 @@ function MayDo({ texts, code }: { texts: Texts; code: PlanCode }) {
     else if (r.kind === "actions") line(t("workbench.packages.preview.may-actions"));
     else line(r.text);
   }
+  // Tools that reach far stay locked for AI assistants until an admin allows them (#344).
+  if (locked.length)
+    lines.push({
+      key: "locked",
+      text: t("workbench.packages.preview.may-locked", { names: locked.map(name).join(", ") }),
+      new: locked.some((r) => r.new),
+    });
   return (
     <>
       <h3 className="ba-pk-item__sub">{t("workbench.packages.preview.may")}</h3>

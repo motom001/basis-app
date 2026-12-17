@@ -63,6 +63,28 @@ describe("my account", () => {
     expect(picked).toEqual(["account/email", "security/", "absence/", "about/"]);
   });
 
+  it("keeps a password hint with the current password (#348)", async () => {
+    const calls: string[] = [];
+    render(
+      <MyAccount
+        texts={createTexts("en")}
+        section="security"
+        fetcher={demoAccountFetcher(calls)}
+      />,
+    );
+    const hint = (await screen.findByLabelText("Password hint")) as HTMLInputElement;
+    expect(hint.value).toBe("The song from the summer holiday");
+    fireEvent.change(hint, { target: { value: "The dog's name" } });
+    const current = screen.getAllByLabelText("Current password").at(-1)!;
+    fireEvent.change(current, { target: { value: "wrong" } });
+    await click("Save hint");
+    expect(screen.getByText("The current password is not right.")).toBeTruthy();
+    fireEvent.change(current, { target: { value: "right" } });
+    await click("Save hint");
+    expect(screen.getByText("The password hint is saved.")).toBeTruthy();
+    expect(calls).toContain("PUT /api/account/password-hint");
+  });
+
   it("leaves out what the app does not serve", async () => {
     render(
       <MyAccount
@@ -117,7 +139,7 @@ describe("my account", () => {
       />,
     );
     expect(
-      await screen.findByText(/1 aktiver API-Schlüssel und 1 zugelassener KI-Assistent dürfen/u),
+      await screen.findByText(/2 aktive API-Schlüssel und 1 zugelassener KI-Assistent dürfen/u),
     ).toBeTruthy();
     expect(await screen.findByText("Laptop")).toBeTruthy();
     expect(screen.getByText("synchronisiert")).toBeTruthy();
@@ -148,7 +170,9 @@ describe("my account", () => {
     expect(await screen.findByText("Demo assistant")).toBeTruthy();
     await click(/API keys/u);
     expect(await screen.findByText("Heating controller")).toBeTruthy();
-    expect(screen.getByText("1 of at most 10 keys.")).toBeTruthy();
+    expect(screen.getByText("2 of at most 10 keys.")).toBeTruthy();
+    // The extra right a key was given (#349).
+    expect(screen.getByText("Read + Read passwords")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("What is the key for?"), {
       target: { value: "Garden sensor" },
     });
@@ -156,6 +180,33 @@ describe("my account", () => {
     const link = screen.getByRole("link", { name: "Confirm it is you" });
     expect(link.getAttribute("href")).toBe("/signin/fresh?next=%2Faccount%3Fsection%3Dinterfaces");
     expect(screen.getByRole("link", { name: "Open the API documentation" })).toBeTruthy();
+  });
+
+  it("gives a new key an extra right the level allows (#349)", async () => {
+    const posted: string[] = [];
+    const demo = demoAccountFetcher();
+    render(
+      <MyAccount
+        texts={createTexts("en")}
+        section="interfaces"
+        item="keys"
+        fetcher={async (input, init) => {
+          if (init?.method === "POST") posted.push(String(init.body));
+          return demo(input, init);
+        }}
+      />,
+    );
+    const box = await screen.findByRole("checkbox", { name: /Read passwords/u });
+    fireEvent.change(screen.getByLabelText("What is the key for?"), {
+      target: { value: "Allowed" },
+    });
+    fireEvent.click(box);
+    // A level that does not allow it hides it.
+    fireEvent.change(screen.getByLabelText("What it may do"), { target: { value: "tool" } });
+    expect(screen.queryByRole("checkbox", { name: /Read passwords/u })).toBeNull();
+    fireEvent.change(screen.getByLabelText("What it may do"), { target: { value: "read" } });
+    await click("Make a key");
+    expect(JSON.parse(posted[0]!)).toMatchObject({ level: "read", extras: ["passwords"] });
   });
 
   it("keeps the font size on this device", async () => {

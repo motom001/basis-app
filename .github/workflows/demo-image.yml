@@ -10,10 +10,12 @@ on:
       - "packages/server/**"
       - "packages/ui/**"
       - "packages/rules/**"
+      - "packages/tooling/**"
       - "package-lock.json"
       - ".dockerignore"
       - ".github/workflows/demo-image.yml"
       - ".github/workflows/image.yml"
+      - ".github/image-exceptions.json"
   push:
     branches: [main]
     paths:
@@ -21,10 +23,12 @@ on:
       - "packages/server/**"
       - "packages/ui/**"
       - "packages/rules/**"
+      - "packages/tooling/**"
       - "package-lock.json"
       - ".dockerignore"
       - ".github/workflows/demo-image.yml"
       - ".github/workflows/image.yml"
+      - ".github/image-exceptions.json"
   workflow_dispatch:
 
 permissions:
@@ -44,3 +48,4 @@ jobs:
     permissions:
       contents: read
       packages: write
+      security-events: write

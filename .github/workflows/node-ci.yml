@@ -5,34 +5,46 @@ name: Node CI
 #
 #   on:
 #     pull_request:
-#       types: [opened, synchronize, reopened, ready_for_review, labeled]
+#       types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled]
 #     push:
 #       branches: [main]
 #   permissions:
 #     contents: read
-#     pull-requests: read
+#     issues: read
+#     pull-requests: write   # only to put a pull request back to draft (job Issues)
 #   concurrency:
 #     group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
 #     cancel-in-progress: true
 #   jobs:
 #     ci:
 #       name: CI
-#       uses: motom001/basis-app/.github/workflows/node-ci.yml@main
+#       uses: motom001/basis-app/.github/workflows/node-ci.yml@<commit> # workflows/v1.2.0
 #       with:
 #         slow-command: npm run e2e   # optional
+#         checks-on-draft: false      # the heavy jobs wait for "Ready for review"
 #
 # Jobs:
+#   Issues   reads the issues the pull request names with "Closes #n" (also Fixes, Resolves). If one still
+#            has the issue status Draft (docs/guides/issue-lifecycle.md), it puts the pull request back to
+#            draft, says why in a comment and fails. Every other job waits for it.
 #   Changes  finds out whether anything besides docs changed (input "ignore").
-#   Check    runs the fast checks ("command") when code changed.
+#   Check    runs the fast checks ("command") when code changed; with "checks-on-draft: false" only when ready,
+#            like Audit, Lint and Licenses.
 #   Slow     runs "slow-command" (browser engines, benchmarks, journeys, preview images) when code changed
 #            and the pull request is ready, carries the label "preview", or on main. Drafts skip it.
 #   Audit    runs npm audit when code changed. Advisories in "audit-exceptions" are excepted until their end
 #            date, each with a reason; an exception that ran out fails, so it is looked at again.
-#   Lint     runs oxlint with the repository's .oxlintrc.json, or else the family's (basis-app/.oxlintrc.json):
+#   Lint     runs oxlint with the repository's .oxlintrc.json, or else the family's (@basis-app/tooling, oxlint.json):
 #            ESLint and typescript-eslint "recommended" plus React hooks. Findings appear at the lines of the pull request.
+#            A .oxlintrc.json that extends node_modules/@basis-app/tooling gets that package in the version of its lockfile.
+#   Files    checks workflow files with actionlint (and shellcheck for their scripts) when .github/workflows
+#            changed, and every Dockerfile with hadolint when the repository has one. Fast, so drafts get it too.
 #   Licenses checks the licence of every package in package-lock.json (runtime and build) against the
 #            licences that fit Apache-2.0 (scripts/licenses.mjs, docs/guides/licenses.md) and writes the licence
 #            overview into the job summary. Exceptions in "license-exceptions", each with licence and reason.
+#   Helpers  the family's oxlint.json (Lint) and scripts/licenses.mjs (Licenses) come from basis-app at
+#            the commit this workflow was called with (job.workflow_sha), never from main: a pinned call stays
+#            the same until Dependabot moves the pin (docs/guides/ci.md, "Pinned workflows").
 #   Gate     always reports. A skipped job counts as passed, a failed or cancelled one fails the gate.
 #            This is the one check a ruleset requires, so docs-only pull requests never wait forever.
 
@@ -67,6 +79,14 @@ on:
         description: oxlint version for npx.
         type: string
         default: "1.97.0"
+      actionlint:
+        description: Check workflow files with actionlint and shellcheck when .github/workflows changed.
+        type: boolean
+        default: true
+      hadolint:
+        description: Check every Dockerfile with hadolint (rules in .hadolint.yaml of the repository, if any).
+        type: boolean
+        default: true
       license-check:
         description: Check the licences of all dependencies (docs/guides/licenses.md).
         type: boolean
@@ -79,6 +99,10 @@ on:
         description: JSON list of excepted packages, each with package, license (as declared) and reason.
         type: string
         default: .github/license-exceptions.json
+      checks-on-draft:
+        description: Run Check, Audit, Lint and Licenses on draft pull requests too. false makes them wait for "Ready for review".
+        type: boolean
+        default: true
       ignore:
         description: Extended regular expression of paths that are not code (docs-only changes skip the checks).
         type: string
@@ -88,6 +112,46 @@ permissions:
   contents: read
 
 jobs:
+  issues:
+    name: Issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    # No permissions of its own: it uses what the caller grants, so callers with less keep running.
+    steps:
+      - if: github.event_name == 'pull_request' || github.event_name == 'pull_request_target'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_NODE: ${{ github.event.pull_request.node_id }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          issues=$(printf '%s\n' "${BODY:-}" | grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+' | grep -oE '[0-9]+$' | sort -un || true)
+          if [ -z "$issues" ]; then
+            echo "The pull request closes no issue."
+            exit 0
+          fi
+          drafts=""
+          for n in $issues; do
+            if ! status=$(gh api "repos/$REPO/issues/$n" --jq '.status.name // ""' 2>/dev/null); then
+              echo "::warning::#$n cannot be read (the calling workflow needs \"issues: read\")."
+              continue
+            fi
+            echo "#$n: ${status:-no status}"
+            [ "$status" = "Draft" ] && drafts="$drafts #$n"
+          done
+          [ -z "$drafts" ] && exit 0
+          echo "::error::Still in Draft:$drafts. Move the issue to Backlog first (docs/guides/issue-lifecycle.md)."
+          if [ "$PR_DRAFT" != "true" ]; then
+            # shellcheck disable=SC2016 # $id is a GraphQL variable, not a shell one
+            gh api graphql -f query='mutation($id: ID!) { convertPullRequestToDraft(input: {pullRequestId: $id}) { clientMutationId } }' -f id="$PR_NODE" >/dev/null \
+              || echo "::warning::Could not put the pull request back to draft (needs \"pull-requests: write\")."
+            gh api "repos/$REPO/issues/$PR/comments" -f body="Back to draft: the issue$drafts is still in **Draft**, so it is not ready to be built. Move it to Backlog, then mark this pull request ready again." >/dev/null \
+              || true
+          fi
+          exit 1
+
   changes:
     name: Changes
     runs-on: ubuntu-latest
@@ -97,6 +161,7 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      workflows: ${{ steps.diff.outputs.workflows }}
     steps:
       - id: diff
         env:
@@ -125,13 +190,19 @@ jobs:
           if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -Evq "$IGNORE"; then
             code=false
           fi
-          echo "Code changed: $code"
+          # Without a list of files (first push, very large push), the workflows count as changed too.
+          workflows=true
+          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -q '^\.github/workflows/'; then
+            workflows=false
+          fi
+          echo "Code changed: $code, workflows changed: $workflows"
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "workflows=$workflows" >> "$GITHUB_OUTPUT"
 
   check:
     name: Check
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    needs: [issues, changes]
+    if: needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -149,7 +220,7 @@ jobs:
 
   slow:
     name: Slow checks
-    needs: changes
+    needs: [issues, changes]
     if: >-
       inputs.slow-command != '' && needs.changes.outputs.code == 'true' &&
       (github.event_name != 'pull_request' || !github.event.pull_request.draft ||
@@ -171,8 +242,8 @@ jobs:
 
   audit:
     name: Audit
-    needs: changes
-    if: inputs.audit-level != '' && needs.changes.outputs.code == 'true'
+    needs: [issues, changes]
+    if: inputs.audit-level != '' && needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -238,51 +309,118 @@ jobs:
 
   lint:
     name: Lint
-    needs: changes
-    if: inputs.lint && needs.changes.outputs.code == 'true'
+    needs: [issues, changes]
+    if: inputs.lint && needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Without its own .oxlintrc.json a repository gets the family's rules from basis-app.
-      - if: github.repository != 'motom001/basis-app' && hashFiles('.oxlintrc.json') == ''
+      # Without its own .oxlintrc.json a repository gets the family's rules from basis-app (@basis-app/tooling),
+      # at the commit this workflow was called with, not from main (docs/guides/ci.md, "Pinned workflows").
+      - name: Workflow commit
+        if: job.workflow_repository != github.repository && hashFiles('.oxlintrc.json') == ''
+        env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ -z "$SHA" ]; then echo "::error::job.workflow_sha is empty; the family's rules cannot be pinned."; exit 1; fi
+      - if: job.workflow_repository != github.repository && hashFiles('.oxlintrc.json') == ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: motom001/basis-app
-          ref: main
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: .basis-app
           persist-credentials: false
-          sparse-checkout: .oxlintrc.json
+          sparse-checkout: packages/tooling/oxlint.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
+      # A .oxlintrc.json that extends the shared one needs @basis-app/tooling; only that package is installed,
+      # in the version of the lockfile, instead of all of them (a workspace link, as in basis-app, needs nothing).
+      - name: Shared configuration
+        if: hashFiles('.oxlintrc.json') != '' && hashFiles('package-lock.json') != ''
+        run: |
+          version=$(node -p 'require("./package-lock.json").packages?.["node_modules/@basis-app/tooling"]?.version ?? ""')
+          if [ -n "$version" ] && [ ! -e node_modules/@basis-app/tooling ]; then
+            npm install --prefix "$RUNNER_TEMP/tooling" --no-audit --no-fund --ignore-scripts "@basis-app/tooling@$version"
+            mkdir -p node_modules/@basis-app
+            ln -s "$RUNNER_TEMP/tooling/node_modules/@basis-app/tooling" node_modules/@basis-app/tooling
+          fi
       - name: oxlint
         env:
           VERSION: ${{ inputs.oxlint-version }}
         run: |
           config=.oxlintrc.json
-          [ -f "$config" ] || config=.basis-app/.oxlintrc.json
-          npx --yes "oxlint@$VERSION" --config "$config" --ignore-pattern ".basis-app/**" --format github --deny-warnings .
+          # The family's file goes outside the workspace and the checkout of basis-app is removed, so oxlint
+          # never meets a nested config of basis-app (its root .oxlintrc.json extends a path that is not there).
+          if [ ! -f "$config" ]; then
+            config="$RUNNER_TEMP/oxlint.json"
+            cp .basis-app/packages/tooling/oxlint.json "$config"
+            rm -rf .basis-app
+          fi
+          npx --yes "oxlint@$VERSION" --config "$config" --format github --deny-warnings .
 
-  licenses:
-    name: Licenses
-    needs: changes
-    if: inputs.license-check && needs.changes.outputs.code == 'true'
+  files:
+    name: Workflows and Dockerfiles
+    needs: [issues, changes]
+    if: (inputs.actionlint || inputs.hadolint) && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The check lives in basis-app. basis-app's own pull requests use their own version of it.
-      - if: github.repository != 'motom001/basis-app'
+      # rhysd/actionlint 1.7.12, with shellcheck and pyflakes for the scripts of run steps.
+      - name: actionlint
+        if: inputs.actionlint && needs.changes.outputs.workflows == 'true'
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
+            -color=false \
+            -format '{{range $err := .}}::error file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}},title=actionlint {{$err.Kind}}::{{$err.Message}}\n{{end}}'
+          echo "actionlint: no findings."
+      # hadolint 2.16.1. Findings of every level fail; an exception goes into .hadolint.yaml or, for one line,
+      # into a comment "# hadolint ignore=DL3018" above it, with a reason.
+      - name: hadolint
+        if: inputs.hadolint
+        run: |
+          mapfile -t files < <(git ls-files '*Dockerfile' '*Dockerfile.*' '*.Dockerfile')
+          if [ "${#files[@]}" -eq 0 ]; then echo "No Dockerfile."; exit 0; fi
+          set +e
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            hadolint/hadolint@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d \
+            /bin/hadolint --no-color --format json "${files[@]}" > "$RUNNER_TEMP/hadolint.json"
+          status=$?
+          set -e
+          jq -r '.[] | "::error file=\(.file),line=\(.line),title=hadolint \(.code)::\(.message)"' "$RUNNER_TEMP/hadolint.json"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          echo "hadolint: no findings in ${files[*]}."
+
+  licenses:
+    name: Licenses
+    needs: [issues, changes]
+    if: inputs.license-check && needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The check lives in basis-app and comes from the commit this workflow was called with, not from main
+      # (docs/guides/ci.md, "Pinned workflows"). basis-app's own pull requests use their own version of it.
+      - name: Workflow commit
+        if: job.workflow_repository != github.repository
+        env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ -z "$SHA" ]; then echo "::error::job.workflow_sha is empty; the licence check cannot be pinned."; exit 1; fi
+      - if: job.workflow_repository != github.repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: motom001/basis-app
-          ref: main
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: .basis-app
           persist-credentials: false
           sparse-checkout: scripts/licenses.mjs
@@ -301,7 +439,7 @@ jobs:
 
   gate:
     name: Gate
-    needs: [changes, check, slow, audit, lint, licenses]
+    needs: [issues, changes, check, slow, audit, lint, files, licenses]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2

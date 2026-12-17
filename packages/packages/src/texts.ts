@@ -69,6 +69,7 @@ export const TEXTS_EN: Record<string, string> = {
   "code.toolTexts": "code.tools: the tool {tool} needs title, de.title and description.",
   "code.toolKind": "code.tools: kind of {tool} must be read or write.",
   "code.toolLevel": "code.tools: level of {tool} must be none, read, confirm or write.",
+  "code.toolAssistant": "code.tools: assistant of {tool} must be none, read or confirm.",
   "code.toolInput":
     "code.tools: input of {tool} must be a JSON Schema of type object, at most {max} characters.",
   "code.toolConfirmation":
@@ -108,6 +109,12 @@ export const TEXTS_EN: Record<string, string> = {
   "setting.date": "A date is expected here.",
   "setting.choice": "Please choose from the list.",
   "setting.address": "An address with http:// or https:// is expected here.",
+  "setting.ranges.syntax":
+    "{entry} is no range. Write it like 192.168.1.0/24, several separated by commas.",
+  "setting.ranges.public":
+    "{entry} is no private range. Only ranges of the home network are allowed (10.x, 172.16–31.x, 192.168.x, fd00::/8).",
+  "setting.ranges.wide":
+    "{entry} is wider than the private block {block} and would reach public addresses. Did you mean {meant}?",
   "settings.notInstalled": "The package {id} is not installed.",
   "settings.invalid": "Some settings do not fit; see the fields.",
   "settings.noSecrets": "The app cannot store secrets yet.",
@@ -183,6 +190,7 @@ export const TEXTS_EN: Record<string, string> = {
   "manifest.extends": "extends: the package it extends must also stand in dependencies.",
   "manifest.addonExtends": "An add-on extends its main package {main}.",
   "manifest.replaces": "replaces: up to five earlier ids, not its own.",
+  "manifest.goesWith": "goes_with: up to ten package ids, not its own.",
   "manifest.categories": "categories: at most two, lower-case.",
   "manifest.icon": "icon: the name of a Lucide icon, e.g. package.",
   "manifest.abbreviation": "abbreviation: two or three capitals, only together with icon.",
@@ -303,6 +311,7 @@ export const TEXTS_DE: Record<string, string> = {
   "code.toolTexts": "code.tools: Das Werkzeug {tool} braucht title, de.title und description.",
   "code.toolKind": "code.tools: kind von {tool} muss read oder write sein.",
   "code.toolLevel": "code.tools: level von {tool} muss none, read, confirm oder write sein.",
+  "code.toolAssistant": "code.tools: assistant von {tool} muss none, read oder confirm sein.",
   "code.toolInput":
     "code.tools: input von {tool} muss ein JSON Schema vom Typ object sein, höchstens {max} Zeichen.",
   "code.toolConfirmation":
@@ -343,6 +352,12 @@ export const TEXTS_DE: Record<string, string> = {
   "setting.date": "Hier wird ein Datum erwartet.",
   "setting.choice": "Bitte aus der Liste wählen.",
   "setting.address": "Hier wird eine Adresse mit http:// oder https:// erwartet.",
+  "setting.ranges.syntax":
+    "{entry} ist kein Bereich. Schreibe ihn wie 192.168.1.0/24, mehrere durch Kommas getrennt.",
+  "setting.ranges.public":
+    "{entry} ist kein privater Bereich. Erlaubt sind nur Bereiche des Heimnetzes (10.x, 172.16–31.x, 192.168.x, fd00::/8).",
+  "setting.ranges.wide":
+    "{entry} ist weiter als der private Block {block} und reicht bis zu öffentlichen Adressen. Meintest du {meant}?",
   "settings.notInstalled": "Das Paket {id} ist nicht installiert.",
   "settings.invalid": "Einige Einstellungen passen nicht; siehe die Felder.",
   "settings.noSecrets": "Die App kann noch keine Geheimnisse speichern.",
@@ -420,6 +435,7 @@ export const TEXTS_DE: Record<string, string> = {
   "manifest.extends": "extends: das ergänzte Paket muss auch unter dependencies stehen.",
   "manifest.addonExtends": "Eine Erweiterung ergänzt ihr Hauptpaket {main}.",
   "manifest.replaces": "replaces: bis zu fünf frühere IDs, nicht die eigene.",
+  "manifest.goesWith": "goes_with: bis zu zehn Paket-IDs, nicht die eigene.",
   "manifest.categories": "categories: höchstens zwei, in Kleinbuchstaben.",
   "manifest.icon": "icon: der Name eines Lucide-Symbols, z. B. package.",
   "manifest.abbreviation": "abbreviation: zwei oder drei Großbuchstaben, nur zusammen mit icon.",
