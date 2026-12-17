@@ -4,7 +4,8 @@
 
 Die basis-app stellt wiederverwendbare Workflows bereit. Eine App ruft sie auf, statt sie zu kopieren; so
 wird ein CI-Fix einmal in der basis-app gemacht und erreicht jede App. Die Regeln dahinter stehen in
-`AGENTS.de.md`, Abschnitt „CI“.
+`AGENTS.de.md`, Abschnitt „CI“. Eine App ruft sie an ein Release geheftet auf, nie mit `@main` (siehe
+„Angeheftete Workflows“).
 
 | Workflow                                                    | Was er tut                                                                                                 | Pflichtprüfung                 |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------ |
@@ -16,6 +17,45 @@ wird ein CI-Fix einmal in der basis-app gemacht und erreicht jede App. Die Regel
 | `motom001/basis-app/.github/workflows/labels-sync.yml`      | Gleicht die gemeinsamen Labels der Familie und die eigenen der App mit GitHub ab                           | keine                          |
 | `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Lässt an einem Issue nur ein Label je exklusiver Gruppe (type, size, severity, status)                     | keine                          |
 | `motom001/basis-app/.github/workflows/labels-report.yml`    | Wöchentlich: ein Sammel-Issue mit allen offenen Issues ohne Persona, Art, Umfang oder Meilenstein          | keine                          |
+
+## Angeheftete Workflows
+
+Die basis-app veröffentlicht ihre wiederverwendbaren Workflows mit ihrem wöchentlichen Release (`release.yml`):
+release-please führt sie als Komponente `workflows` (Pfad `.`, ohne die npm-Pakete, `docs/`, `examples/` und
+`registry/`). Ein Release mit Änderungen außerhalb davon (die Workflows, `scripts/`, `packages/tooling`, `.github/` …) bekommt das Tag
+`workflows/v1.2.0` und ein GitHub-Release mit seinen Änderungen (`.github/workflows/CHANGELOG.md`). Die Version
+folgt den Commits: `fix` ein Patch, `feat` ein Minor, eine inkompatible Änderung (`feat!`, ein neuer Pflicht-Input,
+ein entfallener Input oder Output) ein Major.
+
+Eine App heftet jeden Aufruf eines Workflows der basis-app und jede Action an den vollen Commit eines Releases,
+mit dem Tag als Kommentar. Alle Aufrufe einer App nutzen dasselbe Release:
+
+```yaml
+uses: motom001/basis-app/.github/workflows/node-ci.yml@<commit> # workflows/v1.2.0
+```
+
+Der Commit zu einem Tag: `git ls-remote https://github.com/motom001/basis-app refs/tags/workflows/v1.2.0`, oder die
+Release-Seite auf GitHub. **Kein `@main`:** eine Änderung auf `main` der basis-app macht keine App rot. Die eigenen
+Aufrufe der basis-app nutzen die lokalen Dateien (`uses: ./.github/workflows/node-ci.yml`), so läuft jede Änderung
+zuerst an der basis-app selbst.
+
+**Nichts aus `main`.** Was ein Workflow aus der basis-app lädt (die `oxlint.json` der Familie im Job „Lint“,
+`scripts/licenses.mjs` in „Licenses“, die gemeinsamen Labels und ihre Skripte), kommt aus demselben Commit wie der
+Workflow selbst. GitHub nennt ihn im Job-Kontext: `job.workflow_sha` und `job.workflow_repository` sind Commit und
+Repository der Workflow-Datei, die den laufenden Job definiert, in einem aufgerufenen Workflow also des
+aufgerufenen (`github.workflow_sha` wäre der des Aufrufers). So muss kein Input mit dem Pin Schritt halten, und ein
+Job bricht mit einem Fehler ab, statt auf `main` auszuweichen, wenn der Wert fehlt. actionlint 1.7.12 kennt die
+beiden Eigenschaften noch nicht; `.github/actionlint.yaml` nimmt genau sie aus.
+
+**Updates** bringt Dependabot (Abschnitt „Dependabot“): wöchentlich, alle Actions und Workflows der basis-app in
+einem Pull Request, nach 7 Tagen Wartezeit. Über das Tag im Kommentar findet Dependabot das Release des
+angehefteten Commits und geht zum neuesten Release desselben Namens. Darum `workflows/v1.2.0` und nicht
+`workflows-v1.2.0`: an einem angehefteten Commit erkennt Dependabot nur `v1.2.3` oder `<pfad>/v1.2.3` als Version,
+und release-please setzt die Tags aller gemeinsam veröffentlichten Komponenten auf denselben Commit.
+
+**Ein Sicherheits-Fix** wartet nicht auf Montag: die basis-app startet Actions → Release → Run workflow, der
+Release-Pull-Request wird gemergt, sobald seine Prüfungen grün sind, und das Tag folgt. Die Apps heben ihre Pins
+dann sofort in einem eigenen Pull Request an, weil die Wartezeit Dependabot 7 Tage zurückhalten würde.
 
 ## CI mit Gate
 
@@ -38,7 +78,7 @@ concurrency:
 jobs:
   ci:
     name: CI
-    uses: motom001/basis-app/.github/workflows/node-ci.yml@main
+    uses: motom001/basis-app/.github/workflows/node-ci.yml@<commit> # workflows/v1.2.0
     with:
       command: npm run check # schnelle Prüfungen, bei jedem Push mit Code-Änderung
       slow-command: npm run e2e # optional: nur wenn „ready“, mit Label „preview“ oder auf main
@@ -111,7 +151,7 @@ npm install --save-dev @basis-app/tooling
 Die TypeScript-Basis ist `strict` mit `noUncheckedIndexedAccess` und `exactOptionalPropertyTypes`. `extends` von
 oxlint nimmt einen Pfad, keinen Paketnamen, daher `./node_modules/...`. Der Lint-Job von `node-ci.yml` installiert
 genau dieses Paket in der Version der Lockfile, wenn die `.oxlintrc.json` der App darauf aufbaut; eine App ohne
-`.oxlintrc.json` bekommt die neuesten Regeln aus `main` der basis-app. Die basis-app selbst nutzt dieselben Dateien:
+`.oxlintrc.json` bekommt die Regeln des basis-app-Releases, an das ihr Aufruf geheftet ist. Die basis-app selbst nutzt dieselben Dateien:
 ihre `.oxlintrc.json`, `.prettierrc.json` und `tsconfig.base.json` in der Wurzel bauen auf `packages/tooling` auf.
 
 **Eine Regel übersteuern.** Die eigene Datei der App nennt die Regel und den Grund, direkt an der Regel, und das
@@ -141,6 +181,36 @@ Paket bleibt, wie es ist. Gilt der Grund für jede App, wird stattdessen das Pak
 
 Eine einzelne Stelle im Code wird im Code selbst ausgenommen: `// oxlint-disable-next-line regel -- warum`.
 
+## Image
+
+`image.yml` baut das Container-Image der App aus der Wurzel des Repositorys. Es übergibt drei Build-Argumente, die ein
+Dockerfile deklarieren kann (#245): `APP_VERSION`, den nächsten Patch der Version in `version-file` (Standard
+`package.json`) plus `-next.<Datum und Uhrzeit>`, wie der npm-Kanal `next`; `APP_COMMIT`, den Commit; und `APP_BUILT`,
+die Zeit des Builds. Die App übernimmt sie in ihre eigenen Variablen, zum Beispiel `ARG APP_VERSION` und
+`ENV CUSTOSHOME_VERSION=$APP_VERSION`, damit ihre Workbench den Build nennt.
+
+Bevor etwas gepusht wird, prüft [Trivy](https://trivy.dev) das amd64-Image auf bekannte Schwachstellen in seinen
+Betriebssystem- und npm-Paketen (#366). Eine Schwachstelle der Stufe `scan-severity` (Standard `critical`) oder
+schlimmer, für die es einen Fix gibt, lässt den Lauf fehlschlagen, das Image wird also nicht veröffentlicht. Eine, die
+nicht zutrifft, kommt mit Grund und Enddatum in `scan-exceptions` (Standard `.github/image-exceptions.json`), wie die
+Audit-Ausnahmen; ist `until` vorbei, schlägt der Lauf fehl, bis jemand erneut hinschaut:
+
+```json
+[
+  {
+    "vulnerability": "CVE-2026-0000",
+    "reason": "Warum sie hier nicht zutrifft",
+    "until": "2027-01-31"
+  }
+]
+```
+
+Die Anzahl je Stufe steht in der Zusammenfassung des Jobs. Die Funde gehen als SARIF nach **Security → Code scanning**
+(Kategorie `image-<image>`), wenn der aufrufende Job `security-events: write` gewährt; `image.yml` deklariert keine
+eigenen Rechte und übernimmt die seines Aufrufers, sodass ein Aufrufer ohne dieses Recht weiter funktioniert und nur
+das Hochladen entfällt. `scan: false` schaltet die Prüfung ab. Mehrere Images eines Repositorys behalten ihren eigenen
+Build-Cache (`cache-scope`, Standard der Name des Images).
+
 ## PR-Titel
 
 `.github/workflows/title.yml` in der App:
@@ -157,7 +227,7 @@ concurrency:
 jobs:
   title:
     name: Title
-    uses: motom001/basis-app/.github/workflows/pr-title.yml@main
+    uses: motom001/basis-app/.github/workflows/pr-title.yml@<commit> # workflows/v1.2.0
 ```
 
 ## Labels
@@ -231,4 +301,40 @@ Einmal vom Maintainer einzurichten:
 ## Dependabot
 
 `.github/dependabot.yml` aus der basis-app kopieren: gruppiert, 7 Tage Wartezeit, höchstens 3 offene Pull
-Requests, Präfix `chore` (npm) und `ci` (Actions), damit seine Pull Requests die Titelprüfung bestehen.
+Requests, Präfix `chore` (npm) und `ci` (Actions), damit seine Pull Requests die Titelprüfung bestehen. Das
+Ökosystem `github-actions` hebt auch die angehefteten Aufrufe der Workflows der basis-app auf das neueste
+`workflows/v…`-Release (siehe „Angeheftete Workflows“):
+
+```yaml
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      dev:
+        dependency-type: development
+      prod:
+        dependency-type: production
+  # Actions und die wiederverwendbaren Workflows der basis-app, an einen Commit geheftet, mit dem Tag als Kommentar.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]
+```

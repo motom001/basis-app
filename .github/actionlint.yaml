@@ -1,0 +1,6 @@
+# actionlint 1.7.12 does not know job.workflow_repository and job.workflow_sha yet (GitHub's job context of
+# reusable workflows, docs/guides/ci.md, "Pinned workflows"). Remove this once actionlint knows them.
+paths:
+  .github/workflows/**/*.yml:
+    ignore:
+      - 'property "workflow_(sha|repository)" is not defined in object type'

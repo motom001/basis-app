@@ -3,18 +3,56 @@
 **English** · [Deutsch](ci.de.md)
 
 basis-app provides reusable workflows. An app calls them instead of copying them, so a CI fix is made once
-in basis-app and reaches every app. The rules behind them are in `AGENTS.md`, section "CI".
+in basis-app and reaches every app. The rules behind them are in `AGENTS.md`, section "CI". An app calls them
+pinned to a release, never `@main` (see "Pinned workflows").
 
 | Workflow                                                    | What it does                                                                                   | Required check                 |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------ |
 | `motom001/basis-app/.github/workflows/node-ci.yml`          | Finds out what changed, runs fast and slow checks, reports one gate                            | `CI / Gate`                    |
 | `motom001/basis-app/.github/workflows/pr-title.yml`         | Checks the pull request title against Conventional Commits                                     | `Title / Conventional Commits` |
 | `motom001/basis-app/.github/workflows/registry.yml`         | Checks, builds, signs and publishes a package registry (see its comments)                      | none                           |
-| `motom001/basis-app/.github/workflows/image.yml`            | Builds the app's container image; on main pushes it to ghcr.io as `next`                       | none                           |
+| `motom001/basis-app/.github/workflows/image.yml`            | Builds and scans the app's container image; on main pushes it to ghcr.io as `next`             | none                           |
 | `motom001/basis-app/.github/workflows/codeql-scan.yml`      | Code scanning with CodeQL (JavaScript/TypeScript and workflows); call template in its comments | none                           |
 | `motom001/basis-app/.github/workflows/labels-sync.yml`      | Syncs the family's shared labels and the app's own to GitHub                                   | none                           |
 | `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Keeps one label per exclusive group (type, size, severity, status) on an issue                 | none                           |
 | `motom001/basis-app/.github/workflows/labels-report.yml`    | Weekly: one summary issue listing open issues without persona, type, size or milestone         | none                           |
+
+## Pinned workflows
+
+basis-app releases its reusable workflows with its weekly release (`release.yml`): release-please keeps them as
+the component `workflows` (path `.`, without the npm packages, `docs/`, `examples/` and `registry/`). A release
+with changes outside those (the workflows, `scripts/`, `packages/tooling`, `.github/` …) gets the tag `workflows/v1.2.0` and a GitHub release with
+its changes (`.github/workflows/CHANGELOG.md`). The version follows the commits: `fix` a patch, `feat` a minor,
+a breaking change (`feat!`, a new required input, an input or output gone) a major.
+
+An app pins every call of a basis-app workflow, and every action, to the full commit of a release, with the tag
+as a comment. All calls of an app use the same release:
+
+```yaml
+uses: motom001/basis-app/.github/workflows/node-ci.yml@<commit> # workflows/v1.2.0
+```
+
+The commit of a tag: `git ls-remote https://github.com/motom001/basis-app refs/tags/workflows/v1.2.0`, or the
+release page on GitHub. **No `@main`:** a change on basis-app's `main` never turns an app red. basis-app's own
+callers use the local files (`uses: ./.github/workflows/node-ci.yml`), so every change runs on basis-app first.
+
+**Nothing from `main`.** What a workflow loads from basis-app (the family's `oxlint.json` in the job "Lint",
+`scripts/licenses.mjs` in "Licenses", the shared labels and their scripts) comes from the same commit as the
+workflow itself. GitHub names it in the job context: `job.workflow_sha` and `job.workflow_repository` are the
+commit and repository of the workflow file that defines the running job, in a called workflow the called one
+(`github.workflow_sha` would be the caller's). So no input has to be kept in step with the pin, and a job stops
+with an error instead of falling back to `main` when the value is missing. actionlint 1.7.12 does not know the
+two properties yet; `.github/actionlint.yaml` excepts exactly them.
+
+**Updates** come from Dependabot (section "Dependabot"): weekly, all actions and workflows of basis-app in one
+pull request, after 7 days of cooldown. The tag in the comment is how Dependabot finds the release of the pinned
+commit and moves to the newest release of the same name. Hence `workflows/v1.2.0` and not `workflows-v1.2.0`:
+at a pinned commit Dependabot recognizes only `v1.2.3` or `<path>/v1.2.3` as a version, and release-please puts
+the tags of all components released together on the same commit.
+
+**A security fix** does not wait for Monday: basis-app starts Actions → Release → Run workflow, the release pull
+request merges once its checks pass and the tag follows. The apps then move their pins at once in a pull request
+of their own, because the cooldown would hold Dependabot back for 7 days.
 
 ## CI with a gate
 
@@ -37,7 +75,7 @@ concurrency:
 jobs:
   ci:
     name: CI
-    uses: motom001/basis-app/.github/workflows/node-ci.yml@main
+    uses: motom001/basis-app/.github/workflows/node-ci.yml@<commit> # workflows/v1.2.0
     with:
       command: npm run check # fast checks, every push that changes code
       slow-command: npm run e2e # optional: only when ready, with the label "preview", or on main
@@ -109,7 +147,7 @@ npm install --save-dev @basis-app/tooling
 The TypeScript base is `strict` with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. oxlint's
 `extends` takes a path, not a package name, hence `./node_modules/...`. The lint job of `node-ci.yml` installs
 just this package, in the version of the lockfile, when the app's `.oxlintrc.json` extends it; an app without a
-`.oxlintrc.json` gets the newest rules from basis-app's `main`. basis-app itself uses the same files: its root
+`.oxlintrc.json` gets the rules of the basis-app release its call is pinned to. basis-app itself uses the same files: its root
 `.oxlintrc.json`, `.prettierrc.json` and `tsconfig.base.json` extend `packages/tooling`.
 
 **Overriding one rule.** The app's own file names the rule and the reason, next to the rule, and the package
@@ -147,6 +185,28 @@ Dockerfile may declare (#245): `APP_VERSION`, the next patch of the version in `
 `APP_BUILT`, the time of the build. The app copies them into its own variables, for example
 `ARG APP_VERSION` and `ENV CUSTOSHOME_VERSION=$APP_VERSION`, so its Workbench names the build.
 
+Before anything is pushed, the amd64 image is scanned with [Trivy](https://trivy.dev) for known vulnerabilities in its
+OS and npm packages (#366). A vulnerability of `scan-severity` (default `critical`) or worse that has a fix fails the
+run, so the image is not published. One that does not apply goes into `scan-exceptions` (default
+`.github/image-exceptions.json`) with a reason and an end date, like the audit exceptions; when `until` has passed,
+the run fails until someone looks again:
+
+```json
+[
+  {
+    "vulnerability": "CVE-2026-0000",
+    "reason": "Why it does not apply here",
+    "until": "2027-01-31"
+  }
+]
+```
+
+The counts per severity are in the job summary. The findings go as SARIF to **Security → Code scanning** (category
+`image-<image>`) when the calling job grants `security-events: write`; `image.yml` declares no permissions of its own
+and takes those of its caller, so a caller without it keeps working and only the upload is left out. `scan: false`
+turns the scan off. Several images of one repository keep their own build cache (`cache-scope`, default the image
+name).
+
 ## Pull request title
 
 `.github/workflows/title.yml` in the app:
@@ -163,7 +223,7 @@ concurrency:
 jobs:
   title:
     name: Title
-    uses: motom001/basis-app/.github/workflows/pr-title.yml@main
+    uses: motom001/basis-app/.github/workflows/pr-title.yml@<commit> # workflows/v1.2.0
 ```
 
 ## Labels
@@ -237,4 +297,40 @@ Set up once by the maintainer:
 ## Dependabot
 
 Copy `.github/dependabot.yml` from basis-app: grouped, 7 days cooldown, at most 3 open pull requests,
-prefix `chore` (npm) and `ci` (Actions), so that its pull requests pass the title check.
+prefix `chore` (npm) and `ci` (Actions), so that its pull requests pass the title check. The ecosystem
+`github-actions` also moves the pinned calls of basis-app's workflows to the newest `workflows/v…` release
+(see "Pinned workflows"):
+
+```yaml
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      dev:
+        dependency-type: development
+      prod:
+        dependency-type: production
+  # Actions and the reusable workflows of basis-app, pinned to a commit with the tag as a comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]
+```

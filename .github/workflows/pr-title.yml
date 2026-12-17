@@ -14,7 +14,7 @@ name: Pull request title
 #   jobs:
 #     title:
 #       name: Title
-#       uses: motom001/basis-app/.github/workflows/pr-title.yml@main
+#       uses: motom001/basis-app/.github/workflows/pr-title.yml@<commit> # workflows/v1.2.0
 
 on:
   workflow_call:

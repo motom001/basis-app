@@ -277,7 +277,7 @@ function CheckTable({
               {rows.map((c) => (
                 <tr key={c.component}>
                   <th scope="row">
-                    {c.source ? (
+                    {/^https?:\/\//u.test(c.source) ? (
                       <a href={c.source} target="_blank" rel="noreferrer">
                         {c.label}
                       </a>
