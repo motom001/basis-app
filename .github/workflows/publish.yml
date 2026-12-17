@@ -142,6 +142,7 @@ jobs:
           # range like ^0.0.0 no longer matches the prerelease, so npm looks for a package that may not be on
           # npm yet (a new package's first release).
           for dir in $DIRS; do
+            # shellcheck disable=SC2016 # the single quotes hold JavaScript, its ${…} is for node, not the shell
             STAMP="$stamp" node -e '
               const fs = require("node:fs");
               const file = `${process.argv[1]}/package.json`;
@@ -163,6 +164,7 @@ jobs:
             onNpm=$(npm view "$name@next" version 2>/dev/null || true)
             [ -n "$onNpm" ] && unchanged="$unchanged $name=$onNpm"
           done
+          # shellcheck disable=SC2016 # the single quotes hold JavaScript, its ${…} is for node, not the shell
           UNCHANGED="${unchanged# }" node -e '
             const fs = require("node:fs");
             const dirs = process.env.DIRS.split(" ");
