@@ -248,6 +248,8 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
         return {
           content: [{ type: "text", text: value.text }],
           ...(value.data ? { structuredContent: value.data } : {}),
+          // The package says the tool could not do its job: the assistant reads why, marked as an error.
+          ...(value.failed ? { isError: true } : {}),
         };
       } catch (error) {
         // A failure while running is logged already, with its time and steps (#322).

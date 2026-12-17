@@ -90,6 +90,7 @@ export const TEXTS_EN: Record<string, string> = {
   "settings.step": "code.settings/{setting}: step must be above 0.",
   "settings.pattern":
     "code.settings/{setting}: pattern is not a valid expression (at most 300 characters).",
+  "settings.help": "code.settings/{setting}: help (or de.help) is longer than {max} characters.",
   "settings.link":
     "code.settings/{setting}: link is a web address, or starts with the key of an address setting in curly brackets.",
   "settings.default":
@@ -332,6 +333,7 @@ export const TEXTS_DE: Record<string, string> = {
   "settings.step": "code.settings/{setting}: step muss größer als 0 sein.",
   "settings.pattern":
     "code.settings/{setting}: pattern ist kein gültiger Ausdruck (höchstens 300 Zeichen).",
+  "settings.help": "code.settings/{setting}: help (oder de.help) ist länger als {max} Zeichen.",
   "settings.link":
     "code.settings/{setting}: link ist eine Webadresse oder beginnt mit dem Schlüssel einer Adress-Einstellung in geschweiften Klammern.",
   "settings.default":

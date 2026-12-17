@@ -172,6 +172,22 @@ describe("mcpRoutes", () => {
     await client.close();
   });
 
+  it("marks an answer the package says failed as an error, with its text (#399)", async () => {
+    tools.add({
+      name: "shelf.check",
+      title: { en: "Check the shelf", de: "Regal prüfen" },
+      description: "Says why it cannot look.",
+      kind: "read",
+      run: async () => ({ text: "The shelf is out of reach.", failed: true }),
+    });
+    const client = await as(lea);
+    const r = await client.callTool({ name: "shelf_check", arguments: {} });
+    expect(text(r)).toBe("The shelf is out of reach.");
+    expect(r.isError).toBe(true);
+    expect((await client.callTool({ name: "shelf_list", arguments: {} })).isError).toBeFalsy();
+    await client.close();
+  });
+
   it("lists a tool with instances with only the usable ones and checks each call per instance (ADR 0004)", async () => {
     const seen: unknown[] = [];
     tools.add({

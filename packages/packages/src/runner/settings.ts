@@ -73,6 +73,8 @@ const TEXT_MAX = 1000;
 const MULTILINE_MAX = 10_000;
 const SECRET_MAX = 4000;
 const PATTERN_MAX = 300;
+/** The help under a field, in characters. */
+export const HELP_MAX = 1000;
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -110,8 +112,17 @@ export function readSettings(raw: unknown, problems: SettingProblem[]): SettingF
     const de = isObj(f.de) ? f.de : {};
     const field: SettingField = { key, name: str(f.name, 100) || key, type };
     if (str(de.name, 100)) field.nameDe = str(de.name, 100);
-    if (str(f.help)) field.help = str(f.help);
-    if (str(de.help)) field.helpDe = str(de.help);
+    // A help of a few sentences is shown whole (#400); one past HELP_MAX is named, not cut in silence.
+    for (const [from, to] of [
+      [f.help, "help"],
+      [de.help, "helpDe"],
+    ] as const) {
+      const help = str(from, Infinity);
+      if (!help) continue;
+      if (help.length > HELP_MAX)
+        problems.push({ key: "settings.help", values: { setting: key, max: String(HELP_MAX) } });
+      field[to] = help.slice(0, HELP_MAX);
+    }
     if (f.required === true) field.required = true;
     if (type === "choice" || type === "multichoice") {
       const options = (Array.isArray(f.options) ? f.options : [])

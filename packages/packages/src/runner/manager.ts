@@ -257,17 +257,12 @@ export interface ConnectionCheck {
 /** The answer of a connection test shown in the form, in characters, and its log lines. */
 export const CHECK_ANSWER_MAX = 4000;
 export const CHECK_LOG_MAX = 50;
+/** The first line of an answer marked as failed, shown as the reason, in characters. */
+export const CHECK_ERROR_MAX = 300;
 
 /** The text of a tool's answer: `text` of `{"text","data"}`, else the answer as it came. */
 export function answerText(result: string): string {
-  try {
-    const j = JSON.parse(result) as unknown;
-    if (j && typeof j === "object" && typeof (j as { text?: unknown }).text === "string")
-      return (j as { text: string }).text;
-  } catch {
-    // Not JSON: plain text.
-  }
-  return result;
+  return toolAnswer(result).text;
 }
 
 export class PackageRunner {
@@ -594,10 +589,11 @@ export class PackageRunner {
 
   /**
    * Tests the connection of a package, or of one of its instances (ADR 0004), with the settings as saved: calls
-   * its first read tool that needs no input. Read tools change nothing; the call goes into the history like any
-   * other, so it is logged. `tool` is null when the package has no such tool. The answer says what was tested and
-   * what came back: the input, the tool's text, the lines the package logged and its network calls, so that an
-   * admin sees what happened, not only that the package answered.
+   * its first read tool that needs no input; an answer the package marks `failed` is a failed test (#399). Read
+   * tools change nothing; the call goes into the history like any other, so it is logged. `tool` is null when the
+   * package has no such tool. The answer says what was tested and what came back: the input, the tool's text, the
+   * lines the package logged and its network calls, so that an admin sees what happened, not only that the package
+   * answered.
    */
   async checkConnection(id: string, instance?: string): Promise<ConnectionCheck> {
     const l = this.packages.get(id);
@@ -618,13 +614,16 @@ export class PackageRunner {
     });
     try {
       const result = await this.callTool(id, tool.name, input, false, trace, log);
-      const text = answerText(result);
+      const { text, failed } = toolAnswer(result);
+      const cut = (x: string, max: number) => (x.length > max ? `${x.slice(0, max)} …` : x);
       return {
-        ok: true,
+        // An answer the package marks as failed (a refusal, an input the service does not take) is no connection.
+        ok: !failed,
         ms: Date.now() - started,
         tool: tool.name,
+        ...(failed ? { error: cut(text.trim().split("\n")[0] ?? "", CHECK_ERROR_MAX) } : {}),
         ...seen(),
-        answer: text.length > CHECK_ANSWER_MAX ? `${text.slice(0, CHECK_ANSWER_MAX)} …` : text,
+        answer: cut(text, CHECK_ANSWER_MAX),
       };
     } catch (e) {
       const error = e instanceof ToolFailed ? e.reason : String(e);
