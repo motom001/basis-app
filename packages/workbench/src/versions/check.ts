@@ -6,6 +6,27 @@
  */
 import { compareVersions, type BuildInfo, type Comparison, type RuntimeInfo } from "./versions.js";
 
+/**
+ * The web page of the app's image, for the link on its line: an image name such as
+ * "ghcr.io/owner/name" is no address, and as a link it would lead into the app itself.
+ * GitHub's registry shows the package under the repository; other registries are tried as https.
+ */
+export function imagePage(image: string | undefined, repository?: string): string {
+  // Without digest (`@sha256:…`) and tag (`:next`); a registry port (`host:5000/…`) stays.
+  const plain = image?.split("@")[0] ?? "";
+  const slash = plain.lastIndexOf("/");
+  const colon = plain.lastIndexOf(":");
+  const name = colon > slash ? plain.slice(0, colon) : plain;
+  if (!name) return repository ? `https://github.com/${repository}` : "";
+  const ghcr = /^ghcr\.io\/([^/]+)\/(.+)$/u.exec(name);
+  if (ghcr) {
+    const [, owner = "", path = ""] = ghcr;
+    const repo = repository ?? `${owner}/${path.split("/")[0] ?? ""}`;
+    return `https://github.com/${repo}/pkgs/container/${encodeURIComponent(path)}`;
+  }
+  return `https://${name}`;
+}
+
 /** The newest version of the app on its channel, or null when none is known. */
 export type LatestVersion = () => Promise<string | null>;
 
@@ -115,7 +136,7 @@ export async function checkApp(
   const base = { component: "app", label: build.name, installed, group: "self" as const };
   // The app knows where its versions are (e.g. its image on its channel, `registryLatestVersion`).
   if (latestVersion) {
-    const source = build.image ?? (repo ? `https://github.com/${repo}` : "");
+    const source = imagePage(build.image, repo);
     try {
       const latest = await latestVersion();
       if (!latest)

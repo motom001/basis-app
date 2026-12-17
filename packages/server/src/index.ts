@@ -482,6 +482,21 @@ export {
 export { apiKeyRoutes, type ApiKeyRoutesOptions } from "./api-keys/routes.js";
 export { text as apiKeyText, texts as apiKeyTexts, type ApiKeyTextKey } from "./api-keys/texts.js";
 export type { ApiKey, ApiKeyLevel, ApiKeyPatch, ApiKeyRepo } from "./store/types.js";
+
+// take over accounts from an app's own store (#346)
+export {
+  ImportRefused,
+  importAccounts,
+  type ImportCounts,
+  type ImportData,
+  type ImportOptions,
+  type ImportProblem,
+  type ImportReport,
+  type ImportedAccount,
+  type ImportedApiKey,
+  type ImportedPasskey,
+} from "./import/import.js";
+export type { ImportBatch, ImportRepo } from "./store/types.js";
 // admin-mode (#43)
 export {
   ADMIN_MODE_MINUTES,

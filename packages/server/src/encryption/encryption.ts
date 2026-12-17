@@ -4,6 +4,7 @@ import { rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { seal as sealWith, unseal as unsealWith } from "../seal.js";
 import { hashToken, sameSecret } from "../secrets.js";
+import { verifyPassword } from "../signin/password-hash.js";
 import {
   deriveKey,
   fingerprint,
@@ -568,10 +569,18 @@ export class Encryption {
     return null;
   }
 
-  /** Does this input match the emergency code of the last sheet (not used yet)? Constant time. */
+  /**
+   * Does this input match the emergency code of the last sheet (not used yet)? Constant time. The sheet of an
+   * app's earlier version keeps working after an import (#346): its code may be stored as an scrypt hash
+   * (`scrypt$N$r$p$salt$hash`, Ablago), which is checked as such, a full scrypt run even for a wrong input.
+   */
   async emergencyCodeFits(input: unknown): Promise<boolean> {
     const code = normalizeEmergencyCode(input);
     const sheet = await this.sheetRecord();
+    if (sheet?.codeHash?.startsWith("scrypt$")) {
+      const { ok } = await verifyPassword(code ?? "-", sheet.codeHash);
+      return ok && code !== null && sheet.codeUsedAt === null;
+    }
     const hash = hashToken(code ?? "-");
     const fits = !!sheet?.codeHash && sameSecret(hash, sheet.codeHash);
     return fits && code !== null && sheet!.codeUsedAt === null;

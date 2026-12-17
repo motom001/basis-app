@@ -1,6 +1,7 @@
 import type { Clock } from "../clock.js";
 import { Forbidden, NotFresh, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
+import { isEmail } from "../email.js";
 import { newId } from "../secrets.js";
 import {
   type Account,
@@ -65,7 +66,8 @@ export type AccountChange = Partial<Pick<Account, "email" | "name" | "role" | "l
 /** Called when an account loses access (locked or deleted), so that sessions and connections end at once. */
 export type AccessEnded = (accountId: string) => Promise<void>;
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** The check of an e-mail address; addresses ending in `.invalid` (accounts without mail) pass. */
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Accounts and roles (#14). Admins manage every account; a person changes only their own name and language.
@@ -113,7 +115,7 @@ export class Accounts {
     if (input.role === "admin") requireFresh(actor);
     const email = input.email.trim();
     const name = input.name.trim();
-    if (!EMAIL.test(email) || email.length > 254) throw new Refused("invalid", "email");
+    if (!isEmail(email)) throw new Refused("invalid", "email");
     if (!name || name.length > 200) throw new Refused("invalid", "name");
     for (const check of this.newActive) await check(actor);
     try {
@@ -155,7 +157,7 @@ export class Accounts {
     }
     if (change.email !== undefined) {
       const email = change.email.trim();
-      if (!EMAIL.test(email) || email.length > 254) throw new Refused("invalid", "email");
+      if (!isEmail(email)) throw new Refused("invalid", "email");
       patch.email = email;
     }
     if (change.locale !== undefined) patch.locale = change.locale;

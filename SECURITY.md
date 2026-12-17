@@ -18,12 +18,13 @@ basis-app is a preview before 1.0. Fixes go into the newest version only; please
 
 ## What is checked automatically
 
-| What                             | With                                                       | When                                                   |
-| -------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------ |
-| Our code (TypeScript, workflows) | CodeQL (`security-extended`)                               | every ready pull request, every push to `main`, weekly |
-| Libraries                        | Dependabot alerts and updates, `npm audit` from level high | every pull request, weekly                             |
-| Licences of all dependencies     | licence check (Apache-2.0 compatible)                      | every push with code                                   |
-| Secrets (tokens, passwords)      | secret scanning with push protection                       | every push                                             |
+| What                              | With                                                       | When                                                                 |
+| --------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| Our code (TypeScript, workflows)  | CodeQL (`security-extended`)                               | every ready pull request, every push to `main`, weekly               |
+| Libraries                         | Dependabot alerts and updates, `npm audit` from level high | every pull request, weekly                                           |
+| Licences of all dependencies      | licence check (Apache-2.0 compatible)                      | every push with code                                                 |
+| Container images (demo, showcase) | Trivy: a critical vulnerability with a fix stops the image | every ready pull request that changes an image, every push to `main` |
+| Secrets (tokens, passwords)       | secret scanning with push protection                       | every push                                                           |
 
 Findings appear under **Security** in this repository (visible to people with write access).
 

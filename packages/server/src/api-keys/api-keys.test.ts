@@ -194,6 +194,38 @@ describe("API keys", () => {
     expect(await keys.access(bearer(token))).toMatchObject({ reason: "accountLocked" });
   });
 
+  it("accepts keys with a prefix of the earlier version (#346); new keys still get bas_key_", async () => {
+    const earlier = new ApiKeys({ store, clock: () => now, earlierPrefixes: ["dms_"] });
+    expect(earlier.prefixes).toEqual([API_KEY_PREFIX, "dms_"]);
+    const token = "dms_made-up-key-for-a-test-0123456789";
+    await store.apiKeys.create(
+      {
+        id: "k-old",
+        accountId: sam.id,
+        name: "Scanner",
+        prefix: "dms_made-u…",
+        level: "read",
+        tool: null,
+        extras: [],
+        expiresAt: null,
+        createdAt: now - DAY,
+        lastUsedAt: null,
+      },
+      hashToken(token),
+      50,
+    );
+    expect(await earlier.access(bearer(token))).toMatchObject({ ok: true, key: { id: "k-old" } });
+    expect(await earlier.access(bearer("dms_unknown"))).toEqual({
+      ok: false,
+      reason: "invalidKey",
+    });
+    expect(await keys.access(bearer(token))).toBeNull();
+    const made = await earlier.create(fresh(sam), { name: "New" });
+    expect(made.token.startsWith(API_KEY_PREFIX)).toBe(true);
+    for (const bad of ["", "dms", "bas_", "bas_old_", "a b_"])
+      expect(() => new ApiKeys({ store, earlierPrefixes: [bad] })).toThrow(/earlier prefix/u);
+  });
+
   it("ends with the account: locking deletes the keys", async () => {
     const { token } = await keys.create(fresh(sam), { name: "x" });
     await accounts.lock(fresh(ada), sam.id);

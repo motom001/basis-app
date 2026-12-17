@@ -17,7 +17,7 @@ name: Node CI
 #   jobs:
 #     ci:
 #       name: CI
-#       uses: motom001/basis-app/.github/workflows/node-ci.yml@main
+#       uses: motom001/basis-app/.github/workflows/node-ci.yml@<commit> # workflows/v1.2.0
 #       with:
 #         slow-command: npm run e2e   # optional
 #
@@ -36,6 +36,9 @@ name: Node CI
 #   Licenses checks the licence of every package in package-lock.json (runtime and build) against the
 #            licences that fit Apache-2.0 (scripts/licenses.mjs, docs/guides/licenses.md) and writes the licence
 #            overview into the job summary. Exceptions in "license-exceptions", each with licence and reason.
+#   Helpers  the family's oxlint.json (Lint) and scripts/licenses.mjs (Licenses) come from basis-app at
+#            the commit this workflow was called with (job.workflow_sha), never from main: a pinned call stays
+#            the same until Dependabot moves the pin (docs/guides/ci.md, "Pinned workflows").
 #   Gate     always reports. A skipped job counts as passed, a failed or cancelled one fails the gate.
 #            This is the one check a ruleset requires, so docs-only pull requests never wait forever.
 
@@ -264,12 +267,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Without its own .oxlintrc.json a repository gets the family's rules from basis-app (@basis-app/tooling).
-      - if: github.repository != 'motom001/basis-app' && hashFiles('.oxlintrc.json') == ''
+      # Without its own .oxlintrc.json a repository gets the family's rules from basis-app (@basis-app/tooling),
+      # at the commit this workflow was called with, not from main (docs/guides/ci.md, "Pinned workflows").
+      - name: Workflow commit
+        if: job.workflow_repository != github.repository && hashFiles('.oxlintrc.json') == ''
+        env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ -z "$SHA" ]; then echo "::error::job.workflow_sha is empty; the family's rules cannot be pinned."; exit 1; fi
+      - if: job.workflow_repository != github.repository && hashFiles('.oxlintrc.json') == ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: motom001/basis-app
-          ref: main
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: .basis-app
           persist-credentials: false
           sparse-checkout: packages/tooling/oxlint.json
@@ -293,8 +303,14 @@ jobs:
           VERSION: ${{ inputs.oxlint-version }}
         run: |
           config=.oxlintrc.json
-          [ -f "$config" ] || config=.basis-app/packages/tooling/oxlint.json
-          npx --yes "oxlint@$VERSION" --config "$config" --ignore-pattern ".basis-app/**" --format github --deny-warnings .
+          # The family's file goes outside the workspace and the checkout of basis-app is removed, so oxlint
+          # never meets a nested config of basis-app (its root .oxlintrc.json extends a path that is not there).
+          if [ ! -f "$config" ]; then
+            config="$RUNNER_TEMP/oxlint.json"
+            cp .basis-app/packages/tooling/oxlint.json "$config"
+            rm -rf .basis-app
+          fi
+          npx --yes "oxlint@$VERSION" --config "$config" --format github --deny-warnings .
 
   files:
     name: Workflows and Dockerfiles
@@ -342,12 +358,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The check lives in basis-app. basis-app's own pull requests use their own version of it.
-      - if: github.repository != 'motom001/basis-app'
+      # The check lives in basis-app and comes from the commit this workflow was called with, not from main
+      # (docs/guides/ci.md, "Pinned workflows"). basis-app's own pull requests use their own version of it.
+      - name: Workflow commit
+        if: job.workflow_repository != github.repository
+        env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ -z "$SHA" ]; then echo "::error::job.workflow_sha is empty; the licence check cannot be pinned."; exit 1; fi
+      - if: job.workflow_repository != github.repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: motom001/basis-app
-          ref: main
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: .basis-app
           persist-credentials: false
           sparse-checkout: scripts/licenses.mjs
