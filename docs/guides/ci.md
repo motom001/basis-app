@@ -10,7 +10,7 @@ in basis-app and reaches every app. The rules behind them are in `AGENTS.md`, se
 | `motom001/basis-app/.github/workflows/node-ci.yml`          | Finds out what changed, runs fast and slow checks, reports one gate                            | `CI / Gate`                    |
 | `motom001/basis-app/.github/workflows/pr-title.yml`         | Checks the pull request title against Conventional Commits                                     | `Title / Conventional Commits` |
 | `motom001/basis-app/.github/workflows/registry.yml`         | Checks, builds, signs and publishes a package registry (see its comments)                      | none                           |
-| `motom001/basis-app/.github/workflows/image.yml`            | Builds the app's container image; on main pushes it to ghcr.io as `next`                       | none                           |
+| `motom001/basis-app/.github/workflows/image.yml`            | Builds and scans the app's container image; on main pushes it to ghcr.io as `next`             | none                           |
 | `motom001/basis-app/.github/workflows/codeql-scan.yml`      | Code scanning with CodeQL (JavaScript/TypeScript and workflows); call template in its comments | none                           |
 | `motom001/basis-app/.github/workflows/labels-sync.yml`      | Syncs the family's shared labels and the app's own to GitHub                                   | none                           |
 | `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Keeps one label per exclusive group (type, size, severity, status) on an issue                 | none                           |
@@ -144,6 +144,28 @@ Dockerfile may declare (#245): `APP_VERSION`, the next patch of the version in `
 `package.json`) plus `-next.<date and time>`, like the npm `next` channel; `APP_COMMIT`, the commit; and
 `APP_BUILT`, the time of the build. The app copies them into its own variables, for example
 `ARG APP_VERSION` and `ENV CUSTOSHOME_VERSION=$APP_VERSION`, so its Workbench names the build.
+
+Before anything is pushed, the amd64 image is scanned with [Trivy](https://trivy.dev) for known vulnerabilities in its
+OS and npm packages (#366). A vulnerability of `scan-severity` (default `critical`) or worse that has a fix fails the
+run, so the image is not published. One that does not apply goes into `scan-exceptions` (default
+`.github/image-exceptions.json`) with a reason and an end date, like the audit exceptions; when `until` has passed,
+the run fails until someone looks again:
+
+```json
+[
+  {
+    "vulnerability": "CVE-2026-0000",
+    "reason": "Why it does not apply here",
+    "until": "2027-01-31"
+  }
+]
+```
+
+The counts per severity are in the job summary. The findings go as SARIF to **Security → Code scanning** (category
+`image-<image>`) when the calling job grants `security-events: write`; `image.yml` declares no permissions of its own
+and takes those of its caller, so a caller without it keeps working and only the upload is left out. `scan: false`
+turns the scan off. Several images of one repository keep their own build cache (`cache-scope`, default the image
+name).
 
 ## Pull request title
 
