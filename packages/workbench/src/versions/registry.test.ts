@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkApp } from "./check.js";
+import { checkApp, imagePage } from "./check.js";
 import { channelOf, registryLatestVersion } from "./registry.js";
 
 /** A made-up registry: the tag's index needs an anonymous token, as on ghcr.io. */
@@ -92,7 +92,21 @@ describe("the newest version from the image registry", () => {
     expect(line).toMatchObject({
       latest: "0.0.1-next.202612131900",
       status: "newer",
-      source: "registry.example.org/demo/app",
+      source: "https://registry.example.org/demo/app",
     });
+  });
+
+  it("links the image's web page, never the bare image name", () => {
+    expect(imagePage("ghcr.io/motom001/custoshome", "motom001/custoshome")).toBe(
+      "https://github.com/motom001/custoshome/pkgs/container/custoshome",
+    );
+    expect(imagePage("ghcr.io/owner/app:next")).toBe(
+      "https://github.com/owner/app/pkgs/container/app",
+    );
+    expect(imagePage("registry.example.org:5000/demo/app:1.0")).toBe(
+      "https://registry.example.org:5000/demo/app",
+    );
+    expect(imagePage(undefined, "owner/app")).toBe("https://github.com/owner/app");
+    expect(imagePage(undefined)).toBe("");
   });
 });
