@@ -1,6 +1,7 @@
 import type { Clock } from "../clock.js";
 import { Forbidden, NotFresh, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
+import { isEmail } from "../email.js";
 import { newId } from "../secrets.js";
 import {
   type Account,
@@ -67,18 +68,6 @@ export type AccessEnded = (accountId: string) => Promise<void>;
 
 /** The check of an e-mail address; addresses ending in `.invalid` (accounts without mail) pass. */
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/**
- * Is this an e-mail address in the simple form `local@domain.tld` (no spaces, one `@`, a dot inside the domain),
- * at most 254 characters? Same rule as `EMAIL`, without a regular expression, so a long input cannot make it slow.
- */
-export function isEmail(email: string): boolean {
-  if (email.length > 254 || /\s/.test(email)) return false;
-  const at = email.indexOf("@");
-  if (at < 1 || at !== email.lastIndexOf("@")) return false;
-  // A dot with at least one character before and after it.
-  return email.slice(at + 2, -1).includes(".");
-}
 
 /**
  * Accounts and roles (#14). Admins manage every account; a person changes only their own name and language.

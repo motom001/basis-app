@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EMAIL, isEmail } from "./accounts.js";
+import { isEmail } from "../email.js";
+import { EMAIL } from "./accounts.js";
 
 describe("isEmail", () => {
   const cases = [

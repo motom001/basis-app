@@ -8,7 +8,7 @@
  * everything and reports counts and problems without writing. The import is one log entry without any secret.
  */
 import { type Absence, absenceKey } from "../accounts/absence.js";
-import { isEmail } from "../accounts/accounts.js";
+import { isEmail } from "../email.js";
 import { adminAreasKey, cleanAreas } from "../accounts/admin-areas.js";
 import { type Clock, systemClock } from "../clock.js";
 import { ENCRYPTION_KEYS } from "../encryption/ports.js";
