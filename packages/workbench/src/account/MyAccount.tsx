@@ -45,7 +45,9 @@ import {
   type PasskeyLine,
   type PasskeysAnswer,
   type SessionLine,
+  type UserPackageAnswer,
 } from "./account.js";
+import { UserPackagePart, userPackageName, userPackageSub } from "./UserPackages.js";
 
 /**
  * My account (#75). After Ablago (motom001/dms), path web/src/profil/ (Profil.tsx, gliederung.tsx,
@@ -92,8 +94,8 @@ export interface MyAccountProps {
   /** Addresses of groups and items: they become links (opened here, without loading the page). */
   readonly hrefOf?: (group: string, item?: string) => string;
   /**
-   * Items the app does not serve, e.g. `["passkeys", "keys"]` without the passkey or API key routes. A group
-   * whose items are all hidden is left out.
+   * Items the app does not serve, e.g. `["passkeys", "keys"]` without the passkey or API key routes, or
+   * `"packages"` without packages of their own per user (#396). A group whose items are all hidden is left out.
    */
   readonly hide?: readonly string[];
   /** A way back above "My account", e.g. to the Workbench. */
@@ -213,7 +215,22 @@ export function MyAccount(props: MyAccountProps) {
   const [answer, setAnswer] = useState<AccountAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [fresh, setFresh] = useState(false);
+  const [packages, setPackages] = useState<readonly UserPackageAnswer[]>([]);
   const here = props.here ?? (() => `${location.pathname}${location.search}`);
+  // Packages whose connection each person sets up (#396); an app without those routes answers 404: none.
+  useEffect(() => {
+    call<UserPackageAnswer[]>(api.packages).then(
+      (list) => {
+        setPackages(Array.isArray(list) ? list : []);
+      },
+      () => {
+        setPackages([]);
+      },
+    );
+  }, [api.packages, call]);
+  const packageChanged = useCallback((p: UserPackageAnswer) => {
+    setPackages((list) => list.map((x) => (x.id === p.id ? p : x)));
+  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -245,6 +262,8 @@ export function MyAccount(props: MyAccountProps) {
     answer,
     reload,
     pick,
+    packages,
+    packageChanged,
   });
   const group = groups.find((g) => g.id === at.group) ?? groups[0];
   const chosen = group?.items.find((i) => i.id === at.item);
@@ -423,12 +442,17 @@ function accountGroups({
   answer,
   reload,
   pick,
+  packages = [],
+  packageChanged = () => {},
 }: {
   props: MyAccountProps;
   shared: Shared;
   answer: AccountAnswer | null;
   reload: () => Promise<void>;
   pick: (group: string, item?: string) => void;
+  /** Packages whose connection each person sets up (#396), as items of Interfaces. */
+  packages?: readonly UserPackageAnswer[];
+  packageChanged?: (p: UserPackageAnswer) => void;
 }): AccountGroup[] {
   const { texts } = shared;
   const t = texts.t;
@@ -519,7 +543,16 @@ function accountGroups({
       id: "interfaces",
       title: t("workbench.account.section.interfaces"),
       lead: t("workbench.account.interfaces-lead"),
-      items: [item("apps", interfaces("apps")), item("keys", interfaces("keys"))],
+      items: [
+        item("apps", interfaces("apps")),
+        item("keys", interfaces("keys")),
+        ...(hide.has("packages") ? [] : packages).map((p): AccountItem => ({
+          id: `package-${p.id}`,
+          title: userPackageName(p, texts),
+          sub: userPackageSub(p, texts),
+          content: <UserPackagePart key={p.id} {...shared} pkg={p} changed={packageChanged} />,
+        })),
+      ],
     },
     {
       id: "display",

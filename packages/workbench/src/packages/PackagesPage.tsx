@@ -39,6 +39,7 @@ import {
   type InstancesAnswer,
   type ConnectionCheck,
   type PackageItemAnswer,
+  type PackageUsersAnswer,
   type PackageRow,
   type PackageUsage,
   type PackageTest,
@@ -1173,6 +1174,8 @@ function PackageDetail({
   const tabs = packageTabs(installed);
   // Several connections live in the Connections area (ADR 0004); this tab lists them and links there.
   const many = (installed.instances ?? installed.code?.instances) === "many";
+  // Connections of users' own (#396): each person sets theirs up under My account.
+  const perUser = installed.code?.instances === "user";
   const open = tabs.includes(tab) ? tab : "overview";
   return (
     <>
@@ -1221,7 +1224,14 @@ function PackageDetail({
         )}
         {open === "settings" && (
           <>
-            {many ? (
+            {perUser ? (
+              <PackageUsers
+                view={view}
+                texts={texts}
+                id={id}
+                name={localName(installed, texts.language).name}
+              />
+            ) : many ? (
               <PackageConnections
                 view={view}
                 texts={texts}
@@ -1909,6 +1919,113 @@ function CertificateCheck({
       )}
       {problem && <Notice tone="bad">{problem}</Notice>}
     </div>
+  );
+}
+
+/**
+ * A package whose connection each person sets up for themselves (#396): who is connected (never their details) and
+ * which hosts users may enter although they are in the home network.
+ */
+export function PackageUsers({
+  view,
+  texts,
+  id,
+  name,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  name: string;
+}) {
+  const t = texts.t;
+  const ids = useId();
+  const [data, setData] = useState<PackageUsersAnswer | null>(null);
+  const [hosts, setHosts] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const { call } = view;
+  const path = `/item/${encodeURIComponent(id)}/users`;
+  useEffect(() => {
+    call<PackageUsersAnswer>(path).then(
+      (d) => {
+        setData(d);
+        setHosts(d.homeHosts.join("\n"));
+      },
+      (e: unknown) => {
+        setProblem((e as Error).message);
+      },
+    );
+  }, [call, path]);
+  const save = async () => {
+    setBusy(true);
+    setProblem(null);
+    setSaved(false);
+    try {
+      const d = await call<PackageUsersAnswer>(path, {
+        method: "PUT",
+        body: JSON.stringify({ homeHosts: hosts.split(/[\s,]+/u).filter(Boolean) }),
+      });
+      setData(d);
+      setHosts(d.homeHosts.join("\n"));
+      setSaved(true);
+    } catch (e) {
+      setProblem((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="ba-pk-settings ba-pk-users" aria-labelledby={`${ids}-title`}>
+      <SectionTitle id={`${ids}-title`}>
+        {t("workbench.packages.users.title", { name })}
+      </SectionTitle>
+      <p className="ba-pk__quiet">{t("workbench.packages.users.lead", { name })}</p>
+      {data && (
+        <>
+          <h3 className="ba-pk__subtitle">{t("workbench.packages.users.connected")}</h3>
+          {data.connected.length ? (
+            <ul className="ba-pk__plain">
+              {data.connected.map((c) => (
+                <li key={c.user}>
+                  {c.name ?? c.user}{" "}
+                  <span className="ba-pk__quiet">
+                    {t("workbench.packages.users.since", {
+                      time: dateTime(c.since, texts.language),
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="ba-pk__quiet">{t("workbench.packages.users.nobody")}</p>
+          )}
+          <h3 className="ba-pk__subtitle">
+            <label htmlFor={`${ids}-hosts`}>{t("workbench.packages.users.home")}</label>
+          </h3>
+          <textarea
+            id={`${ids}-hosts`}
+            rows={3}
+            aria-describedby={`${ids}-hosts-help`}
+            value={hosts}
+            onChange={(e) => {
+              setSaved(false);
+              setHosts(e.currentTarget.value);
+            }}
+          />
+          <p id={`${ids}-hosts-help`} className="ba-pk__quiet">
+            {t("workbench.packages.users.home-help")}
+          </p>
+          <ButtonRow>
+            <Button small busy={busy} onClick={() => void save()}>
+              {t("workbench.packages.users.save")}
+            </Button>
+          </ButtonRow>
+          {saved && <Notice tone="good">{t("workbench.packages.users.saved")}</Notice>}
+        </>
+      )}
+      {problem && <Notice tone="bad">{problem}</Notice>}
+    </section>
   );
 }
 

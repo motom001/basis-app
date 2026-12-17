@@ -577,6 +577,50 @@ describe("package pages", () => {
     ).toBeTruthy();
   });
 
+  it("shows the admin who connected a package of users and the allowed hosts of the home network (#396)", async () => {
+    const calls: string[] = [];
+    const demo = demoPackagesFetcher();
+    let hosts: string[] = [];
+    const answer = (body: unknown) =>
+      new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+    const fetcher: typeof fetch = async (input, init) => {
+      const path = new URL(String(input), "https://demo.invalid").pathname;
+      if (path.endsWith("/item/weather/users")) {
+        calls.push(`${init?.method ?? "GET"} ${path}`);
+        if (init?.method === "PUT")
+          hosts = (JSON.parse(String(init.body)) as { homeHosts: string[] }).homeHosts;
+        return answer({
+          connected: [
+            { user: "demo-sam", name: "Sam Demo", since: "2026-12-12T10:00:00Z", saved: null },
+          ],
+          homeHosts: hosts,
+        });
+      }
+      const response = await demo(input, init);
+      if (!path.endsWith("/item/weather") && !path.endsWith("/packages")) return response;
+      // The demo weather package, as one each person connects in their account.
+      const body = (await response.json()) as Record<string, unknown>;
+      const asUser = (p: { id: string; code?: Record<string, unknown> }) =>
+        p.id === "weather" ? { ...p, code: { ...p.code, instances: "user" } } : p;
+      if (Array.isArray(body.installed)) body.installed = body.installed.map(asUser);
+      else if (body.installed) body.installed = asUser(body.installed as { id: string });
+      return answer(body);
+    };
+    render(<Area texts={createTexts("de")} id="weather" fetcher={fetcher} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Verbindung" }));
+    expect(await screen.findByText("Sam Demo")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Erlaubte Hosts im Heimnetz"), {
+      target: { value: "nas.home.example" },
+    });
+    await click("Hosts speichern");
+    expect(await screen.findByText("Hosts gespeichert.")).toBeTruthy();
+    expect(hosts).toEqual(["nas.home.example"]);
+    expect(calls).toEqual([
+      "GET /api/workbench/packages/item/weather/users",
+      "PUT /api/workbench/packages/item/weather/users",
+    ]);
+  });
+
   it("says so when a package has no settings", async () => {
     render(<Area texts={createTexts("en")} id="scan_cleanup" fetcher={demoPackagesFetcher()} />);
     fireEvent.click(await screen.findByRole("tab", { name: "Connection" }));

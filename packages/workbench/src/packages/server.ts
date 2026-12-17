@@ -27,6 +27,8 @@
  *   on again that switched itself off after its device refused it again and again (#325).
  * - `POST /packages/item/<id>/check`, `POST /packages/item/<id>/instances/<i>/check`: tests the connection with
  *   the saved settings (its first read tool without input), answers `ConnectionCheck`.
+ * - `GET|PUT /packages/item/<id>/users`: who is connected to a package of users' own connections (#396), and the
+ *   hosts users may enter in the home network; `{ homeHosts }` to set them.
  * - `GET  /packages/instances`: the packages that connect to something (several instances or settings), with their
  *   instances and `many` (ADR 0004).
  * - `POST /packages/item/<id>/instances` `{ name }`: adds one; `PATCH|DELETE /packages/item/<id>/instances/<i>`
@@ -53,6 +55,7 @@ import { rule, type RouteRule } from "../server/routes.js";
 import type {
   InstancesAnswer,
   PackageItemAnswer,
+  PackageUsersAnswer,
   PackagesAnswer,
   StoredDataEntry,
 } from "./packages.js";
@@ -87,6 +90,9 @@ export interface PackagesServerOptions {
         | "renameInstance"
         | "removeInstance"
         | "newerIn"
+        | "connectedUsers"
+        | "homeHosts"
+        | "setHomeHosts"
       >
     >;
   readonly catalogues: Pick<
@@ -114,6 +120,8 @@ export interface PackagesServerOptions {
   readonly store?: Store;
   /** Who acts, for the history and the log. */
   readonly actor: (request: Request) => Promise<Actor>;
+  /** The name of a person by id, for the people connected to a package (#396); without it only ids. */
+  readonly personName?: (id: string) => Promise<string | null>;
   /**
    * The language to answer in (#261): previews, problems and results of the manager. Pass the Workbench's
    * `language(request)`; without it, the first language of the browser (Accept-Language).
@@ -292,6 +300,22 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       out.push({ id: p.id, name: p.name, ...(p.de ? { de: p.de } : {}), many, instances });
     }
     return out;
+  }
+
+  /** Who is connected to a package of users' own connections (#396), with names, and the allowed home hosts. */
+  async function packageUsers(id: string): Promise<PackageUsersAnswer> {
+    const connected = await manager.connectedUsers!(id);
+    return {
+      connected: await Promise.all(
+        connected.map(async (c) => ({
+          user: c.user,
+          name: (await options.personName?.(c.user)) ?? null,
+          since: c.since,
+          saved: c.saved,
+        })),
+      ),
+      homeHosts: await manager.homeHosts!(id),
+    };
   }
 
   async function overview(): Promise<PackagesAnswer> {
@@ -531,6 +555,20 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
           : null;
       if (!values) return problem("values");
       return json(await m.saveSettings(id, values, await by(), instance));
+    }
+    const users = /^\/item\/([^/]+)\/users$/u.exec(rest);
+    if (users) {
+      const id = decodeURIComponent(users[1] ?? "");
+      if (!PACKAGE_ID.test(id)) return problem("id", 404);
+      const m = manager;
+      if (!m.connectedUsers || !m.homeHosts || !m.setHomeHosts) return problem("no-users", 404);
+      if (method === "PUT") {
+        const b = await body(request);
+        if (!Array.isArray(b?.homeHosts) || b.homeHosts.some((h) => typeof h !== "string"))
+          return problem("homeHosts");
+        await m.setHomeHosts(id, b.homeHosts as string[], await by());
+      } else if (method !== "GET") return notAllowed("GET, PUT");
+      return json(await packageUsers(id));
     }
     const pin = /^\/item\/([^/]+)\/settings\/certificate\/([a-z][a-z0-9_]{0,59})$/u.exec(rest);
     if (pin) {

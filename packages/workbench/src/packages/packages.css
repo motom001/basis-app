@@ -395,6 +395,26 @@
   margin-top: 4px;
 }
 
+.ba-pk__subtitle {
+  margin: 16px 0 6px;
+  font-size: 0.95rem;
+}
+
+.ba-pk__plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-pk__plain li {
+  padding: 4px 0;
+}
+
+.ba-pk-users textarea {
+  width: 100%;
+  max-width: 32rem;
+}
+
 .ba-pk-cert__fp {
   overflow-wrap: anywhere;
   font-size: 0.85em;

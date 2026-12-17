@@ -90,7 +90,7 @@ describe("my account", () => {
       <MyAccount
         texts={createTexts("en")}
         section="security"
-        hide={["passkeys", "apps", "keys"]}
+        hide={["passkeys", "apps", "keys", "packages"]}
         fetcher={demoAccountFetcher()}
       />,
     );
@@ -180,6 +180,40 @@ describe("my account", () => {
     const link = screen.getByRole("link", { name: "Confirm it is you" });
     expect(link.getAttribute("href")).toBe("/signin/fresh?next=%2Faccount%3Fsection%3Dinterfaces");
     expect(screen.getByRole("link", { name: "Open the API documentation" })).toBeTruthy();
+  });
+
+  it("connects a package of one's own under Interfaces and shows a field's problem there (#396)", async () => {
+    const calls: string[] = [];
+    render(
+      <MyAccount
+        texts={createTexts("de")}
+        section="interfaces"
+        fetcher={demoAccountFetcher(calls)}
+      />,
+    );
+    expect(await screen.findByRole("button", { name: /Kalender \(CalDAV\)/u })).toBeTruthy();
+    await click(/Kalender \(CalDAV\)/u);
+    expect(screen.getByRole("heading", { name: "Kalender (CalDAV)" })).toBeTruthy();
+    expect(screen.getByText("Nicht verbunden")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Kalenderadresse *"), {
+      target: { value: "http://192.0.2.10/dav/" },
+    });
+    await click("Verbinden");
+    expect(screen.getByLabelText("Kalenderadresse *").getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(screen.getByLabelText("Kalenderadresse *"), {
+      target: { value: "https://calendar.demo.invalid/dav/" },
+    });
+    fireEvent.change(screen.getByLabelText("Benutzername *"), { target: { value: "demo" } });
+    fireEvent.change(screen.getByLabelText("App-Passwort *"), { target: { value: "demo-secret" } });
+    await click("Verbinden");
+    expect(screen.getByText("Gespeichert.")).toBeTruthy();
+    expect(calls.filter((c) => c.startsWith("PUT"))).toEqual([
+      "PUT /api/account/packages/calendar",
+      "PUT /api/account/packages/calendar",
+    ]);
+    await click("Trennen");
+    await click("Trennen");
+    expect(screen.getByText("Getrennt. Deine Angaben sind gelöscht.")).toBeTruthy();
   });
 
   it("gives a new key an extra right the level allows (#349)", async () => {
