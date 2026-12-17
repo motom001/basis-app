@@ -23,6 +23,7 @@ export default defineConfig({
             "@basis-app/ui": source("packages/ui/src/index.ts"),
             "@basis-app/rules": source("packages/rules/src/index.ts"),
             "@basis-app/packages/registry": source("packages/packages/src/registry/index.ts"),
+            "@basis-app/packages/ranges": source("packages/packages/src/runner/ranges.ts"),
           },
         },
         test: { environment: "jsdom", include: ["packages/workbench/src/**/*.test.ts?(x)"] },

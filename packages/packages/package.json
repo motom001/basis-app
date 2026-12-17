@@ -28,6 +28,10 @@
       "types": "./dist/registry/index.d.ts",
       "import": "./dist/registry/index.js"
     },
+    "./ranges": {
+      "types": "./dist/runner/ranges.d.ts",
+      "import": "./dist/runner/ranges.js"
+    },
     "./schema/*": "./schema/*"
   },
   "sideEffects": false,

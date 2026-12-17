@@ -70,6 +70,15 @@ nutzen ihn nicht), `no-useless-spread` (Kopien vor dem Ändern einer Sammlung si
 die `expect` in Setup-Hooks oder Test-Servern und eine Meldung als zweites Argument ablehnen. Eine Ausnahme im Code
 nennt Regel und Grund: `// oxlint-disable-next-line regel -- warum`. Lokal in der basis-app: `npm run lint`.
 
+`actionlint` und `hadolint` (beide Standard `true`) steuern den Job „Workflows and Dockerfiles“. Er ist schnell,
+deshalb läuft er auch in Entwürfen. [actionlint](https://github.com/rhysd/actionlint) prüft die Dateien in
+`.github/workflows`, wenn sich eine davon geändert hat, mit [shellcheck](https://www.shellcheck.net) für die Skripte der
+`run`-Schritte; [hadolint](https://github.com/hadolint/hadolint) prüft jedes Dockerfile des Repositorys, falls es eines
+gibt. Beide laufen aus Images, die auf einen Digest festgelegt sind, und zeigen ihre Befunde an den Zeilen des Pull
+Requests; jeder Befund lässt das Gate fehlschlagen. Eine Ausnahme nennt Regel und Grund: in einem Skript
+`# shellcheck disable=SC2016 # warum` über der Zeile, in einem Dockerfile `# hadolint ignore=DL3018` über der Zeile mit
+dem Grund im Kommentar davor, oder für das ganze Repository in `.hadolint.yaml`.
+
 `license-check` (Standard `true`), `license-allow` und `license-exceptions` (Standard
 `.github/license-exceptions.json`) steuern die Lizenzprüfung: Jedes Paket in `package-lock.json` muss eine Lizenz
 tragen, die zu Apache-2.0 passt. Siehe [Lizenzen, SBOM und Lizenzübersicht](licenses.de.md).

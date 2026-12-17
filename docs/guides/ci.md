@@ -69,6 +69,15 @@ the pull request; warnings fail too. The family's rules: the `correctness` categ
 fake servers and messages as second argument. An exception in code names the rule and a reason:
 `// oxlint-disable-next-line rule -- why`. Locally in basis-app: `npm run lint`.
 
+`actionlint` and `hadolint` (both default `true`) control the job "Workflows and Dockerfiles". It is fast, so drafts
+get it too. [actionlint](https://github.com/rhysd/actionlint) checks the files in `.github/workflows` when one of
+them changed, with [shellcheck](https://www.shellcheck.net) for the scripts of `run` steps;
+[hadolint](https://github.com/hadolint/hadolint) checks every Dockerfile of the repository, if there is one. Both
+run from images pinned to a digest and show their findings at the lines of the pull request; every finding fails the
+gate. An exception names the rule and a reason: in a script `# shellcheck disable=SC2016 # why` above the line, in a
+Dockerfile `# hadolint ignore=DL3018` above the line with the reason in the comment before it, or for the whole
+repository in `.hadolint.yaml`.
+
 `license-check` (default `true`), `license-allow` and `license-exceptions` (default
 `.github/license-exceptions.json`) control the licence check: every package in `package-lock.json` must carry a
 licence that fits Apache-2.0. See [Licences, SBOM and licence overview](licenses.md).
