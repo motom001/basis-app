@@ -4,7 +4,7 @@
 
 - **Status:** angenommen, gebaut: Werkbank → Aufbauen → Verbindungen (Vorführung)
 - **Datum:** 2026-12-13
-- **Issue:** #233
+- **Issue:** #233; Instanzen von Benutzern: #396
 - **Baut auf:** #176 (Paket-Einstellungen), #192 (MCP-Werkzeuge eines Pakets), #193 (bestätigte Adressen), ADR 0003 (Rechte aus Regeln)
 
 ![Instanzen eines Wallbox-Pakets](../screenshots/workbench/instances-de.png)
@@ -75,6 +75,18 @@ Nach dem ersten Bau ergänzt, auf Thomas' Wunsch:
 - `@basis-app/server`: nur dass Werkzeugpfade ein `@`-Segment tragen dürfen: `Rights.register` prüft Namen mit `/^[a-z][a-z0-9_.-]{0,63}$/` und muss `.@` vor einem Segment erlauben. Regelwerke hängen schon am ersten Segment (dem System), und `tool`-Bedingungen vergleichen schon Präfixe des vollen Pfads (#234).
 - `@basis-app/workbench`: der Reiter Instanzen und die Instanzgruppe in der Matrix.
 - CustosHome: das Gateway reicht den Parameter durch; google_cast und printer lassen `address_2`/`address_3` weg und sagen `instances: many`. Reolink behält seine Kanäle (ein Kanal ist Teil eines Geräts); mehrere NVR werden Instanzen.
+
+### 9. Instanzen von Benutzern
+
+Ergänzt mit #396, übernommen aus Ablago (motom001/dms#2163–#2166, Konzept dort `docs/konzept/529-kalender-caldav-paket.md`), für ein Paket, das einen Dienst einer Person anbindet: Kalender, Musik, Benachrichtigungen.
+
+- `code.instances: "user"`: Jeder Benutzer darf **eine eigene Instanz** haben. Sie entsteht mit seinem ersten Speichern (`saveUserSettings`); eine Standard-Instanz gibt es nicht. Ihr Kurzname ist `u_` und 16 Hex-Ziffern eines Hashs der Benutzer-Id (`userInstanceId`), so landet kein Benutzername in Rechtepfaden, Protokoll oder Verlauf; der Verlauf nennt die Instanz, nie den Benutzer.
+- **Nur dieser Benutzer** sieht und ändert sie (`userSettings`, `saveUserSettings`, `disconnectUser`). Die Wege der Verwaltung (`instances`, `settings`, `saveSettings`, `renameInstance`, `removeInstance`) finden sie nie; die Verwaltung sieht nur, wer verbunden ist und seit wann (`connectedUsers`), nie Werte oder Adressen. Die App trennt einen Benutzer, den sie löscht oder der das Paket nicht mehr nutzen darf (`disconnectUser`).
+- **Eine Adresse, die der Benutzer einträgt:** eine Einstellung `type: address` mit `scope: "public"`. Nur `https://`, ohne Zugangsdaten, Abfrage und Anker. Ein Aufruf dieser Instanz erreicht den Host mit Port und Hosts derselben **registrierbaren Domain** mit demselben Port (iCloud leitet auf `p42-caldav.icloud.com` weiter), nach einer eingebauten Kopie der Public Suffix List (`scripts/public-suffix.mjs`); nicht bei IP-Adressen und nicht unter einer privaten Endung (`github.io`). Das Ziel muss **öffentlich** sein, geprüft bei jedem Verbinden (`checkingLookup`), so kann ein Name auch später nicht ins Heimnetz zeigen. Nur für Aufrufe dieser Instanz; Dienst-Adressen der Verwaltung (`code.addresses`) sind daneben nicht erlaubt.
+- **Ausnahmen fürs Heimnetz je Host:** Die Verwaltung darf für ein Paket Hosts freigeben (höchstens 20, ohne Schema und Port, `setHomeHosts`), etwa einen Kalender auf dem NAS. Dann darf nur der genaue Host einer Benutzer-Adresse im Heimnetz liegen, weiter mit HTTPS und einem Zertifikat einer Zertifizierungsstelle; Metadaten-Adressen von Cloud-Anbietern bleiben zu.
+- **Ereignisse und Aufrufe:** Ein Ereignis geht an jede Instanz eines Benutzers, wie an jede Instanz von `many`; ohne ihre Instanz wird keine aufgerufen. **Werkzeuge** eines solchen Pakets bekommen Assistenten noch nicht (nicht jetzt).
+- **Gebündelte Aufrufe:** `PackageRunner.request(package, instance, event, reason)` bittet um ein Ereignis für eine Instanz; viele Bitten hintereinander ergeben einen Aufruf, frühestens zwei Minuten nach der letzten Bitte, höchstens einmal in zehn Minuten und spätestens zehn Minuten nach der ersten (Ablagos Zeiten, `BUNDLE_TIMES`, änderbar mit `bundle`). Der Aufruf trägt die Gründe (`reasons`). Nur im Speicher: Nach einem Neustart bittet die App neu (Ablago: nachts).
+- **Wo:** `@basis-app/packages` (Manifest, Einstellungen, Verwaltung, Läufer, Netz). Das Kontomenü der Werkbank zeigt den Bereich, den ein Paket beschreibt (#396, zweiter Schritt).
 
 ## Folgen
 

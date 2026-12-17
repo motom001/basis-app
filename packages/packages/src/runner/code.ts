@@ -32,8 +32,11 @@ export interface PackageCode {
   settings?: SettingField[];
   /** MCP tools the package answers as the action `tool` (#192). */
   tools?: PackageTool[];
-  /** `many`: the admin may add several instances, each with its own settings (ADR 0004). Default: one. */
-  instances?: "many";
+  /**
+   * `many`: the admin may add several instances, each with its own settings (ADR 0004). `user`: each user may have
+   * one instance of their own, which only they see and edit (#396). Default: one.
+   */
+  instances?: "many" | "user";
 }
 
 /** `code.test` (#178, Ablago's `code.ausprobieren`): what an admin may try on a sample file, without changes. */
@@ -173,7 +176,13 @@ export function readCode(
     for (const a of addresses)
       if (!settings.some((f) => f.key === a && f.type === "address"))
         problems.push({ key: "settings.addressMissing", values: { setting: a } });
-  const many = readInstances(x.instances, !!settings?.length, "code.instances", problems);
+  const instances = readInstances(x.instances, !!settings?.length, "code.instances", problems);
+  // An instance of a user (#396) reaches the addresses its user entered, never service addresses of the admin;
+  // an address a user enters (`scope: public`) belongs to such an instance only.
+  if (instances === "user" && addresses.length)
+    problems.push({ key: "instances.userAddresses", values: {} });
+  if (instances !== "user" && settings?.some((f) => f.scope === "public"))
+    problems.push({ key: "settings.publicOnlyUser", values: {} });
   return {
     code: problems.length
       ? null
@@ -187,11 +196,15 @@ export function readCode(
           ...(test ? { test } : {}),
           ...(settings?.length ? { settings } : {}),
           ...(tools.length ? { tools } : {}),
-          ...(many ? { instances: "many" as const } : {}),
+          ...(instances ? { instances } : {}),
         },
     problems,
   };
 }
+
+/** Keys of the address settings a user enters for their own instance (#396, `scope: public`). */
+export const publicAddresses = (c: PackageCode | null | undefined): string[] =>
+  (c?.settings ?? []).filter((f) => f.type === "address" && f.scope === "public").map((f) => f.key);
 
 /** One line of "what this package may do" in the preview. */
 export interface RightsPoint {
@@ -227,7 +240,7 @@ export function rightsPoints(
       : kind === "network"
         ? before.network.includes(key)
         : kind === "address"
-          ? before.addresses.includes(key)
+          ? before.addresses.includes(key) || publicAddresses(before).includes(key)
           : kind === "event"
             ? before.events.includes(key)
             : kind === "tool"
@@ -263,6 +276,13 @@ export function rightsPoints(
         s ? { name: s.name, nameDe: s.nameDe ?? s.name } : {},
       );
     }),
+    ...publicAddresses(code).map((a) => {
+      const s = setting(a)!;
+      return point("address", a, t("code.point.userAddress", { setting: s.name }), {
+        name: s.name,
+        nameDe: s.nameDe ?? s.name,
+      });
+    }),
     ...(code.tools ?? []).map((x) =>
       point(
         "tool",
@@ -283,7 +303,8 @@ export function rightsPoints(
 }
 
 /**
- * Does an update need a new confirmation? Yes for a new right, a new network address or a new service address;
+ * Does an update need a new confirmation? Yes for a new right, a new network address, a new service address or a new
+ * address a user enters (#396);
  * new events or actions alone do not widen what the package may do.
  */
 export function needsConfirmation(
@@ -296,6 +317,7 @@ export function needsConfirmation(
     after.rights.some((r) => !before.rights.includes(r)) ||
     after.network.some((n) => !before.network.includes(n)) ||
     after.addresses.some((a) => !before.addresses.includes(a)) ||
+    publicAddresses(after).some((a) => !publicAddresses(before).includes(a)) ||
     // A tool that changes something, new or a read tool turned into one.
     (after.tools ?? []).some(
       (x) =>
@@ -307,4 +329,4 @@ export function needsConfirmation(
 
 /** Does the package reach the network at all? Then its level is "network", else "local". */
 export const hasNetwork = (c: PackageCode | null | undefined): boolean =>
-  !!c && (c.network.length > 0 || c.addresses.length > 0);
+  !!c && (c.network.length > 0 || c.addresses.length > 0 || publicAddresses(c).length > 0);

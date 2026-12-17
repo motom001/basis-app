@@ -283,6 +283,8 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
     const out: InstancesAnswer["packages"][number][] = [];
     if (!manager.instances) return out;
     for (const p of await manager.installed()) {
+      // Connections of users (#396) are theirs: the admin sees them on the package's page, never their settings.
+      if (p.code?.instances === "user") continue;
       const many = p.code?.instances === "many" || p.instances === "many";
       // One connection too: the package's settings say how to reach something.
       if (!many && !(p.code?.settings ?? p.settings ?? []).length) continue;

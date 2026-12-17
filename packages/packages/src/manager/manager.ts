@@ -8,6 +8,7 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
+import { isIP } from "node:net";
 import { isBundle, readBundle } from "../bundle.js";
 import type { Catalogue, CatalogueVersion } from "../catalogue.js";
 import { pinnedWithoutUpdate } from "../catalogue.js";
@@ -38,7 +39,14 @@ import {
 } from "../publisher.js";
 import type { Anchor } from "../registry/kinds.js";
 import { defaultContentNames } from "../registry/build.js";
-import { hasNetwork, needsConfirmation, rightsPoints, type RightsPoint } from "../runner/code.js";
+import {
+  hasNetwork,
+  needsConfirmation,
+  publicAddresses,
+  rightsPoints,
+  type RightsPoint,
+} from "../runner/code.js";
+import { addressKind } from "../runner/addresses.js";
 import type { PackageRunner, RunnableInstance } from "../runner/manager.js";
 import {
   type CertificateInfo,
@@ -50,6 +58,7 @@ import {
   checkSettings,
   settingDefaults,
   type SettingField,
+  type SettingProblem,
   type SettingValue,
 } from "../runner/settings.js";
 import { packageTexts } from "../texts.js";
@@ -178,7 +187,31 @@ export interface PackageInstance {
   name: string;
   created: string;
   by: string;
+  /** An instance of a user (#396, `code.instances: user`): only this user sees and edits it. */
+  owner?: string;
 }
+
+/** Short name of a user's instance (#396): from the user id, so no user name lands in rights paths or logs. */
+export const userInstanceId = (user: string) =>
+  `u_${createHash("sha256").update(user).digest("hex").slice(0, 16)}`;
+
+/** Store key of the hosts the admin allows in the home network for users' addresses of a package (#396). */
+export const homeHostsKey = (id: string) => `packages.homeHosts.${id}`;
+/** At most so many such hosts per package. */
+export const HOME_HOSTS_MAX = 20;
+const HOST =
+  /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)*$/u;
+
+/** A user connected to a package (#396), as the admin sees it: never values or addresses. */
+export interface ConnectedUser {
+  user: string;
+  instance: string;
+  since: string;
+  saved: string | null;
+}
+
+/** Does every user get an instance of their own (#396)? */
+export const perUser = (p: Pick<InstalledPackage, "code">) => p.code?.instances === "user";
 
 /** May the package have several instances? */
 export const allowsInstances = (p: Pick<InstalledPackage, "code" | "instances">) =>
@@ -386,10 +419,15 @@ export class PackageManager {
     return (await this.o.store.get<Record<string, unknown>>(contentsKey(id))) ?? {};
   }
 
-  private async settingsOf(id: string, instance: string) {
+  /**
+   * The settings of an instance. A user's instance (#396) is only found with its owner: the admin's paths name none,
+   * so they never see or change it.
+   */
+  private async settingsOf(id: string, instance: string, owner?: string) {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
-    if (!(await this.instancesOf(p)).some((i) => i.id === instance))
+    const found = (await this.instancesOf(p)).find((i) => i.id === instance);
+    if (!found || (found.owner ?? undefined) !== owner)
       this.fail(404, "instances.unknown", { instance });
     const stored = await this.o.store.get<StoredSettings>(settingsKey(id, instance));
     return { p, fields: p.code?.settings ?? p.settings ?? [], stored };
@@ -397,16 +435,21 @@ export class PackageManager {
 
   private async instancesOf(p: InstalledPackage): Promise<PackageInstance[]> {
     const stored = await this.o.store.get<PackageInstance[]>(instancesKey(p.id));
+    // Instances of users (#396): only those who connected, no default one.
+    if (perUser(p)) return stored ?? [];
     return stored?.length
       ? stored
       : [{ id: DEFAULT_INSTANCE, name: p.de?.name ?? p.name, created: p.installed, by: p.by }];
   }
 
-  /** The instances of an installed package (ADR 0004); every package has at least one. */
+  /**
+   * The instances of an installed package (ADR 0004); every package has at least one. Instances of users (#396) are
+   * not listed: see `connectedUsers`.
+   */
   async instances(id: string): Promise<PackageInstance[]> {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
-    return this.instancesOf(p);
+    return (await this.instancesOf(p)).filter((i) => !i.owner);
   }
 
   /** The name is what people tell connections apart by (#332): one per package, whatever the case. */
@@ -464,7 +507,7 @@ export class PackageManager {
     if (!p) this.fail(404, "settings.notInstalled", { id });
     const n = this.instanceName(name);
     const list = await this.instancesOf(p);
-    const at = list.findIndex((i) => i.id === instance);
+    const at = list.findIndex((i) => i.id === instance && !i.owner);
     if (at < 0) this.fail(404, "instances.unknown", { instance });
     this.uniqueName(
       list.filter((i) => i.id !== instance),
@@ -487,7 +530,8 @@ export class PackageManager {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
     const list = await this.instancesOf(p);
-    if (!list.some((i) => i.id === instance)) this.fail(404, "instances.unknown", { instance });
+    if (!list.some((i) => i.id === instance && !i.owner))
+      this.fail(404, "instances.unknown", { instance });
     if (list.length === 1) this.fail(409, "instances.last");
     const rest = list.filter((i) => i.id !== instance);
     await this.o.store.set<PackageInstance[]>(instancesKey(id), rest);
@@ -536,7 +580,15 @@ export class PackageManager {
 
   /** The settings of an installed package (#176): fields, values (defaults until saved), which secrets are set. */
   async settings(id: string, instance: string = DEFAULT_INSTANCE): Promise<PackageSettings> {
-    const { fields, stored } = await this.settingsOf(id, instance);
+    return this.settingsFor(id, instance);
+  }
+
+  private async settingsFor(
+    id: string,
+    instance: string,
+    owner?: string,
+  ): Promise<PackageSettings> {
+    const { fields, stored } = await this.settingsOf(id, instance, owner);
     const values = stored ? { ...stored.values } : settingDefaults(fields);
     const secretsSet: string[] = [];
     for (const f of fields)
@@ -564,8 +616,19 @@ export class PackageManager {
     by: Actor,
     instance: string = DEFAULT_INSTANCE,
   ): Promise<PackageSettings> {
-    const { p, fields, stored } = await this.settingsOf(id, instance);
+    return this.writeSettings(id, input, by, instance);
+  }
+
+  private async writeSettings(
+    id: string,
+    input: Readonly<Record<string, unknown>>,
+    by: Actor,
+    instance: string,
+    owner?: string,
+  ): Promise<PackageSettings> {
+    const { p, fields, stored } = await this.settingsOf(id, instance, owner);
     const checked = checkSettings(fields, input, stored?.values ?? {});
+    if (owner) await this.checkPublic(id, fields, checked);
     const problems = Object.entries(checked.problems);
     if (problems.length)
       this.fail(
@@ -611,7 +674,7 @@ export class PackageManager {
       keys: Object.keys(values).join(","),
       by: who(by),
     });
-    return this.settings(id, instance);
+    return this.settingsFor(id, instance, owner);
   }
 
   /**
@@ -639,6 +702,166 @@ export class PackageManager {
     for (const listener of this.settingsListeners) listener(id);
     this.o.logger.info("Package settings cleared", { package: id, instance, by: who(by) });
     return this.settings(id, instance);
+  }
+
+  /**
+   * The settings of a user's own instance of a package with `code.instances: user` (#396): fields and values
+   * (defaults while not connected), secrets only as "set". Only this user gets them; `connected` says whether they
+   * saved once.
+   */
+  async userSettings(id: string, user: Actor): Promise<PackageSettings & { connected: boolean }> {
+    const p = await this.perUserPackage(id);
+    const mine = (await this.instancesOf(p)).find((i) => i.owner === user.id);
+    if (!mine) {
+      const fields = p.code?.settings ?? [];
+      return {
+        fields,
+        values: settingDefaults(fields),
+        secretsSet: [],
+        saved: null,
+        by: null,
+        pins: {},
+        connected: false,
+      };
+    }
+    return { ...(await this.settingsFor(id, mine.id, user.id)), connected: true };
+  }
+
+  /**
+   * Checks and stores the settings of a user's own instance (#396); the first save connects the user (adds the
+   * instance). An address with `scope: public` must be `https://`; an IP address in the home network only when the
+   * admin allowed it as a host. A line in the history, without values and without the user's name.
+   */
+  async saveUserSettings(
+    id: string,
+    input: Readonly<Record<string, unknown>>,
+    user: Actor,
+  ): Promise<PackageSettings & { connected: boolean }> {
+    const p = await this.perUserPackage(id);
+    const instance = userInstanceId(user.id);
+    const list = await this.instancesOf(p);
+    const added = !list.some((i) => i.id === instance);
+    if (added) {
+      // Checked before the instance is added, so a form that does not fit connects no one.
+      const fields = p.code?.settings ?? [];
+      const checked = checkSettings(fields, input);
+      await this.checkPublic(id, fields, checked);
+      if (Object.keys(checked.problems).length)
+        this.fail(
+          422,
+          "settings.invalid",
+          {},
+          {
+            fields: Object.fromEntries(
+              Object.entries(checked.problems).map(([k, x]) => [k, this.t(x.key, x.values)]),
+            ),
+          },
+        );
+      await this.o.store.set<PackageInstance[]>(instancesKey(id), [
+        ...list,
+        { id: instance, name: instance, created: this.iso(), by: instance, owner: user.id },
+      ]);
+    }
+    const settings = await this.writeSettings(id, input, { id: instance }, instance, user.id);
+    if (added) await this.noteInstance(p, instance, "added", { id: instance });
+    return { ...settings, connected: true };
+  }
+
+  /**
+   * Disconnects a user from a package (#396): their instance goes with its settings and sealed secrets. The user
+   * themselves, or the app when the user was deleted or may no longer use the package. Nothing happens for a user
+   * who was not connected.
+   */
+  async disconnectUser(id: string, user: string): Promise<void> {
+    const p = await this.perUserPackage(id);
+    const instance = userInstanceId(user);
+    const list = await this.instancesOf(p);
+    if (!list.some((i) => i.id === instance && i.owner === user)) return;
+    await this.o.store.set<PackageInstance[]>(
+      instancesKey(id),
+      list.filter((i) => i.id !== instance),
+    );
+    await this.o.store.set(settingsKey(id, instance), undefined);
+    this.o.runner?.forget?.(id, instance);
+    await this.noteInstance(p, instance, "removed", { id: instance });
+    await this.loadRunner();
+    for (const listener of this.settingsListeners) listener(id);
+  }
+
+  /** Who is connected to a package with `code.instances: user` (#396), for the admin: never values or addresses. */
+  async connectedUsers(id: string): Promise<ConnectedUser[]> {
+    const p = await this.perUserPackage(id);
+    const out: ConnectedUser[] = [];
+    for (const i of await this.instancesOf(p)) {
+      if (!i.owner) continue;
+      const stored = await this.o.store.get<StoredSettings>(settingsKey(id, i.id));
+      out.push({ user: i.owner, instance: i.id, since: i.created, saved: stored?.saved ?? null });
+    }
+    return out;
+  }
+
+  /** The hosts the admin allows in the home network for the addresses users enter in a package (#396). */
+  async homeHosts(id: string): Promise<string[]> {
+    await this.perUserPackage(id);
+    return (await this.o.store.get<string[]>(homeHostsKey(id))) ?? [];
+  }
+
+  /**
+   * Sets the hosts users may enter although they are in the home network (#396), e.g. `nas.home.example` for a
+   * calendar on the NAS: host names or IP addresses without scheme and port, at most {@link HOME_HOSTS_MAX}. Users
+   * then send their credentials there; HTTPS with a certificate a CA signed stays the rule. A line in the history.
+   */
+  async setHomeHosts(id: string, hosts: readonly string[], by: Actor): Promise<string[]> {
+    const p = await this.perUserPackage(id);
+    const list = [...new Set(hosts.map((h) => String(h).trim().toLowerCase()).filter(Boolean))];
+    if (
+      list.length > HOME_HOSTS_MAX ||
+      list.some((h) => !HOST.test(h) && isIP(h.replace(/^\[|\]$/gu, "")) === 0)
+    )
+      this.fail(422, "homeHosts.invalid", { max: HOME_HOSTS_MAX });
+    await this.o.store.set(homeHostsKey(id), list.length ? list : undefined);
+    await this.note({
+      at: this.iso(),
+      id,
+      name: p.name,
+      action: "settings",
+      from: null,
+      to: null,
+      by: who(by),
+    });
+    await this.loadRunner();
+    this.o.logger.info("Package home hosts saved", {
+      package: id,
+      count: list.length,
+      by: who(by),
+    });
+    return list;
+  }
+
+  private async perUserPackage(id: string): Promise<InstalledPackage> {
+    const p = (await this.installedMap())[id];
+    if (!p) this.fail(404, "settings.notInstalled", { id });
+    if (!perUser(p)) this.fail(409, "instances.notPerUser", { id });
+    return p;
+  }
+
+  /**
+   * Addresses a user enters (#396): an IP address must be public unless the admin allowed it; a name is checked on
+   * every connect (`checkingLookup`), so it cannot point at the home network later either.
+   */
+  private async checkPublic(
+    id: string,
+    fields: readonly SettingField[],
+    checked: { values: Record<string, SettingValue>; problems: Record<string, SettingProblem> },
+  ): Promise<void> {
+    const allowed = new Set((await this.o.store.get<string[]>(homeHostsKey(id))) ?? []);
+    for (const f of fields) {
+      const v = checked.values[f.key];
+      if (f.scope !== "public" || typeof v !== "string" || checked.problems[f.key]) continue;
+      const host = new URL(v).hostname.replace(/^\[|\]$/gu, "").toLowerCase();
+      if (isIP(host) !== 0 && addressKind(host) !== "public" && !allowed.has(host))
+        checked.problems[f.key] = { key: "setting.publicOnly", values: { host } };
+    }
   }
 
   /** The saved HTTPS address of an address setting, or a 404/422. */
@@ -1607,6 +1830,7 @@ export class PackageManager {
           await this.o.store.set(settingsKey(id, i.id), undefined);
         await this.o.store.set(settingsKey(id), undefined);
         await this.o.store.set(instancesKey(id), undefined);
+        await this.o.store.set(homeHostsKey(id), undefined);
       }
       await this.o.blobs.delete(moduleKey(id));
     };
@@ -1653,6 +1877,18 @@ export class PackageManager {
     await this.o.store.set(HISTORY_KEY, all.slice(-HISTORY_MAX));
   }
 
+  /** The addresses a user entered (#396), each with whether the admin allowed its host in the home network. */
+  private async userAddresses(p: InstalledPackage, instance: string, home: ReadonlySet<string>) {
+    const values = await this.settingValues(p.id, instance);
+    return publicAddresses(p.code)
+      .map((k) => values[k])
+      .filter((v): v is string => typeof v === "string" && v.startsWith("https://"))
+      .map((address) => ({
+        address,
+        home: home.has(new URL(address).hostname.replace(/^\[|\]$/gu, "").toLowerCase()),
+      }));
+  }
+
   /** Hands every installed package with code to the runner. */
   async loadRunner(): Promise<void> {
     if (!this.o.runner) return;
@@ -1668,6 +1904,9 @@ export class PackageManager {
       // Per instance (ADR 0004): service addresses in settings named by code.addresses count as confirmed
       // by the admin (#176), with their confirmed certificates (#193) by origin.
       const instances: RunnableInstance[] = [];
+      const home = perUser(p)
+        ? new Set((await this.o.store.get<string[]>(homeHostsKey(p.id))) ?? [])
+        : new Set<string>();
       for (const i of await this.instancesOf(p)) {
         const values = p.code.addresses.length ? await this.settingValues(p.id, i.id) : {};
         const confirmed = p.code.addresses
@@ -1689,6 +1928,7 @@ export class PackageManager {
           name: i.name,
           ...(confirmed.length ? { confirmed } : {}),
           ...(Object.keys(pinned).length ? { pinned } : {}),
+          ...(i.owner ? { user: await this.userAddresses(p, i.id, home) } : {}),
         });
       }
       const first = instances[0];
@@ -1701,7 +1941,7 @@ export class PackageManager {
         ...(first?.confirmed ? { confirmed: first.confirmed } : {}),
         ...(first?.pinned ? { pinned: first.pinned } : {}),
         ...(trusted.length ? { trusted } : {}),
-        ...(p.code.instances === "many" ? { instances } : {}),
+        ...(p.code.instances ? { instances } : {}),
       });
     }
     await this.o.runner.load(list);

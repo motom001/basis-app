@@ -195,7 +195,12 @@ export function readManifest(
   let many = false;
   if (m.instances !== undefined) {
     if (m.code !== undefined) p("manifest.instancesWithCode");
-    else many = readInstances(m.instances, !!settings?.length, "instances", problems);
+    else {
+      // Instances of users (#396) are for packages with code: the runner calls each one with its user's address.
+      const kind = readInstances(m.instances, !!settings?.length, "instances", problems);
+      if (kind === "user") p("instances.kind", { where: "instances" });
+      many = kind === "many";
+    }
   }
   if (problems.length) return { manifest: null, problems };
   return {

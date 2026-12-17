@@ -12,6 +12,7 @@ import { packageHost } from "./host.js";
 import { loadModule, ModuleError, type ModuleCheck } from "./module.js";
 import type { NetLogEntry, TrustedName } from "./network.js";
 import { DEFAULT_LIMITS, runInWorker, type CallResult, type Limits } from "./run.js";
+import { BUNDLE_TIMES, Bundler, type BundleTimes, type Timers } from "./bundler.js";
 import { type PackageTool, type ToolAnswer, ToolFailed, toolAnswer } from "./tools.js";
 
 /** One instance of a package with several (ADR 0004): its name and what its own settings confirmed. */
@@ -22,6 +23,11 @@ export interface RunnableInstance {
   confirmed?: string[];
   /** Pinned certificates of this instance's confirmed HTTPS addresses: origin → SHA-256 fingerprint. */
   pinned?: Record<string, string>;
+  /**
+   * An instance of a user (#396, `code.instances: user`): the addresses that user entered (`scope: public`), and for
+   * each whether the admin allowed its host in the home network. A call reaches only these and the manifest's.
+   */
+  user?: Array<{ address: string; home: boolean }>;
 }
 
 /** A package with code, as the install step hands it to the runner. */
@@ -40,7 +46,8 @@ export interface RunnablePackage {
   trusted?: TrustedName[];
   /**
    * The instances of a package with `code.instances: many` (ADR 0004), in order. A call names one; it gets the
-   * settings of that instance, may reach only its addresses, and its JSON carries `instance: { id, name }`.
+   * settings of that instance, may reach only its addresses, and its JSON carries `instance: { id, name }`. For
+   * `code.instances: user` (#396) the instances of the users who connected; none is called without one.
    */
   instances?: RunnableInstance[];
 }
@@ -137,9 +144,12 @@ export interface RunnerOptions {
    * `minutes`. Default 10 in 60.
    */
   refusals?: { limit?: number; minutes?: number };
+  /** Bundled calls per instance (#396, `request`): earliest after the last request, at most once per interval. */
+  bundle?: Partial<BundleTimes>;
   /** For tests. */
   fetch?: typeof globalThis.fetch;
   now?: () => string;
+  timers?: Timers;
 }
 
 /** A connection that switched itself off after being refused again and again (#325). */
@@ -279,6 +289,21 @@ export class PackageRunner {
   constructor(private readonly o: RunnerOptions) {
     this.limits = { ...DEFAULT_LIMITS, ...o.limits };
     this.parallel = Math.max(1, o.parallel ?? 2);
+    this.bundler = new Bundler(
+      async (key, reasons) => {
+        const [id, instance, event] = JSON.parse(key) as [string, string, string];
+        const l = this.packages.get(id);
+        if (!l || (instance && !l.pkg.instances?.some((i) => i.id === instance))) return;
+        await this.call(id, {
+          kind: "event",
+          json: JSON.stringify({ event, reasons }),
+          ...(instance ? { instance } : {}),
+        });
+      },
+      { ...BUNDLE_TIMES, ...o.bundle },
+      o.timers,
+      (key, e) => this.o.logger.warn("Bundled package call failed", { key, error: String(e) }),
+    );
   }
 
   private now() {
@@ -346,10 +371,41 @@ export class PackageRunner {
     }
   }
 
-  /** The instances an event goes to: each one of a package with several (ADR 0004), else the package once. */
+  /**
+   * The instances an event goes to: each one of a package with several (ADR 0004) or of users (#396, none while no
+   * user connected), else the package once.
+   */
   private instanceIds(id: string): Array<string | undefined> {
-    const list = this.packages.get(id)?.pkg.instances;
+    const pkg = this.packages.get(id)?.pkg;
+    const list = pkg?.instances;
+    if (pkg?.code.instances === "user") return (list ?? []).map((i) => i.id);
     return list?.length ? list.map((i) => i.id) : [undefined];
+  }
+
+  /**
+   * Asks for a call of one instance (#396), bundled: the event goes to that instance once, at the earliest
+   * `earliestMs` after the last request and at most once per `everyMs`, with the reasons of all requests in
+   * between (`reasons`). Ten changes in a row give one call. Only an event the package asked for.
+   */
+  request(id: string, instance: string | undefined, event: string, reason: string): void {
+    const l = this.packages.get(id);
+    if (!l?.pkg.code.events.includes(event)) return;
+    this.bundler.request(JSON.stringify([id, instance ?? "", event]), reason);
+  }
+
+  /** Drops what is waiting for an instance (#396), e.g. when its user disconnected. */
+  forget(id: string, instance?: string): void {
+    this.bundler.forget((key) => {
+      const [p, i] = JSON.parse(key) as [string, string];
+      return p === id && (instance === undefined || i === instance);
+    });
+  }
+
+  private readonly bundler: Bundler;
+
+  /** Stops the timers of bundled calls (a clean stop). */
+  stop(): void {
+    this.bundler.stop();
   }
 
   /** Waits until the history is written (for tests and a clean stop). */
@@ -500,6 +556,8 @@ export class PackageRunner {
     const out: PackageToolHandle[] = [];
     for (const [id, l] of this.packages) {
       if (!l.module || !l.check?.exports.action) continue;
+      // Tools of users' own instances (#396) are not offered yet: an assistant would need the caller's instance.
+      if (l.pkg.code.instances === "user") continue;
       // A connection switched off after refusals (#325) offers no tools; a package without one left, none at all.
       const on = l.pkg.instances?.filter((i) => !this.isOff(l, i.id));
       if (on ? on.length === 0 : this.isOff(l, undefined)) continue;
@@ -812,11 +870,15 @@ export class PackageRunner {
     if (await this.o.accounts.paused(id))
       return this.failed(`the service account of ${id} is paused`);
     let instance: RunnableInstance | null = null;
-    if (l.pkg.instances) {
+    if (l.pkg.instances || l.pkg.code.instances === "user") {
+      const list = l.pkg.instances ?? [];
+      // An instance of a user (#396) is only ever called by name: the first one is someone else's.
       instance =
         (input.instance
-          ? l.pkg.instances.find((i) => i.id === input.instance)
-          : l.pkg.instances[0]) ?? null;
+          ? list.find((i) => i.id === input.instance)
+          : l.pkg.code.instances === "user"
+            ? undefined
+            : list[0]) ?? null;
       if (!instance) return this.failed(`package ${id} has no instance ${input.instance ?? ""}`);
     }
     if (!input.test && this.isOff(l, instance?.id))
@@ -840,6 +902,7 @@ export class PackageRunner {
         confirmed,
         ...(pinned ? { pinned } : {}),
         ...(l.pkg.trusted?.length ? { trusted: l.pkg.trusted } : {}),
+        ...(instance?.user?.length ? { user: instance.user } : {}),
       },
       ...(input.files ? { files: input.files } : {}),
       callMs: this.limits.seconds * 1000,

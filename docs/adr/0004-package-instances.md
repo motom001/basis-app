@@ -4,7 +4,7 @@
 
 - **Status:** accepted, built: Workbench → Build → Connections (showcase)
 - **Date:** 2026-12-13
-- **Issue:** #233
+- **Issue:** #233; instances of users: #396
 - **Builds on:** #176 (package settings), #192 (MCP tools of a package), #193 (confirmed addresses), ADR 0003 (rights from rules)
 
 ![Instances of a wallbox package](../screenshots/workbench/instances-en.png)
@@ -75,6 +75,18 @@ Added after the first build, at Thomas's wish:
 - `@basis-app/server`: only that tool paths may carry an `@` segment: `Rights.register` checks names with `/^[a-z][a-z0-9_.-]{0,63}$/` and has to allow `.@` before a segment. Rule sets already hang on the first segment (the system) and `tool` conditions already compare prefixes of the full path (#234).
 - `@basis-app/workbench`: the Instances tab and the instance group in the matrix.
 - CustosHome: the gateway passes the parameter through; google_cast and printer drop `address_2`/`address_3` and say `instances: many`. Reolink keeps its channels (a channel is part of one device); several NVRs become instances.
+
+### 9. Instances of users
+
+Added for #396, taken over from Ablago (motom001/dms#2163–#2166, concept `docs/konzept/529-kalender-caldav-paket.md` there), for a package that connects a person's own service: a calendar, music, notifications.
+
+- `code.instances: "user"`: each user may have **one instance of their own**. It exists from the user's first save on (`saveUserSettings`) and has no default instance. Its short name is `u_` and 16 hex digits of a hash of the user id (`userInstanceId`), so no user name lands in rights paths, logs or the history; the history names the instance, never the user.
+- **Only that user** sees and edits it (`userSettings`, `saveUserSettings`, `disconnectUser`). The admin's paths (`instances`, `settings`, `saveSettings`, `renameInstance`, `removeInstance`) never find it; the admin sees only who is connected and since when (`connectedUsers`), never values or addresses. The app disconnects a user it deletes or who may no longer use the package (`disconnectUser`).
+- **An address the user enters:** a setting `type: address` with `scope: "public"`. Only `https://`, no credentials, query or fragment. A call of that instance may reach the host with its port and hosts of the same **registrable domain** with the same port (iCloud redirects to `p42-caldav.icloud.com`), after a built-in copy of the Public Suffix List (`scripts/public-suffix.mjs`); not for IP addresses and not under a private suffix (`github.io`). The target must be **public**, checked on every connect (`checkingLookup`), so a name cannot point at the home network later. Only for calls of that instance; the service addresses of the admin (`code.addresses`) are not allowed next to it.
+- **Home network exceptions per host:** the admin may allow hosts (at most 20, without scheme and port) for a package (`setHomeHosts`), e.g. a calendar on the NAS. Only the exact host of a user's address may then be in the home network, still HTTPS with a certificate a CA signed; addresses of cloud metadata services stay closed.
+- **Events and calls:** an event goes to each user's instance, as to each instance of `many`; none is called without its instance. **Tools** of such a package are not offered to assistants yet (not now).
+- **Bundled calls:** `PackageRunner.request(package, instance, event, reason)` asks for one event of one instance; many requests in a row give one call, at the earliest two minutes after the last request, at most once per ten minutes, and at the latest ten minutes after the first (Ablago's times, `BUNDLE_TIMES`, changeable with `bundle`). The call carries the reasons (`reasons`). Kept in memory: after a restart the app asks again (Ablago: nightly).
+- **Where:** `@basis-app/packages` (manifest, settings, manager, runner, network). The account menu of the Workbench shows the area a package describes (#396, second step).
 
 ## Consequences
 
