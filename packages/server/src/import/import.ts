@@ -8,7 +8,7 @@
  * everything and reports counts and problems without writing. The import is one log entry without any secret.
  */
 import { type Absence, absenceKey } from "../accounts/absence.js";
-import { EMAIL } from "../accounts/accounts.js";
+import { isEmail } from "../email.js";
 import { adminAreasKey, cleanAreas } from "../accounts/admin-areas.js";
 import { type Clock, systemClock } from "../clock.js";
 import { ENCRYPTION_KEYS } from "../encryption/ports.js";
@@ -287,7 +287,7 @@ function prepare(key: ServerKey, data: ImportData, now: number, sealSecrets: boo
     if (ids.has(a.id)) problem("duplicate-id");
     ids.add(a.id);
     const email = typeof a.email === "string" ? normalizeEmail(a.email) : "";
-    if (!EMAIL.test(email) || email.length > 254) problem("invalid-email", "email");
+    if (!isEmail(email)) problem("invalid-email", "email");
     else if (emails.has(email)) problem("duplicate-email", "email");
     emails.add(email);
 

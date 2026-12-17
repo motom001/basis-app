@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { BlockList, isIP } from "node:net";
+import { BlockList, isIP, isIPv4 } from "node:net";
 import type { Clock } from "../clock.js";
 import { Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
@@ -408,8 +408,13 @@ function dayOf(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-const withoutMapping = (ip: string) =>
-  ip.replace(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i, "$1").replace(/%.*$/, "");
+/** Without the zone (`%eth0`) and without the IPv4-mapped prefix `::ffff:`; no regular expression on the input. */
+const withoutMapping = (ip: string) => {
+  const zone = ip.indexOf("%");
+  const a = zone === -1 ? ip : ip.slice(0, zone);
+  const v4 = a.slice(7);
+  return a.slice(0, 7).toLowerCase() === "::ffff:" && isIPv4(v4) ? v4 : a;
+};
 
 /** IPv4 as it is, IPv6 per /64 (a connection usually gets a whole /64). */
 export function addressKey(ip: string): string {

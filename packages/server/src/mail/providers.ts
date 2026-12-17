@@ -176,8 +176,8 @@ export const OAUTH_SENDING_SERVERS: Record<OAuthMailProvider, readonly string[]>
   google: ["smtp.gmail.com"],
 };
 
-/** A rough check of an e-mail address: something, @, a domain with a dot. */
-export const isEmail = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+/** A rough check of an e-mail address: something, @, a domain with a dot (without a slow regular expression). */
+export { isEmail } from "../email.js";
 
 /** Domain of an address in lower case; null when it is no address. */
 export function domainOf(email: string): string | null {

@@ -1,6 +1,7 @@
 import type { Clock } from "../clock.js";
 import { Forbidden, NotFresh, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
+import { isEmail } from "../email.js";
 import { newId } from "../secrets.js";
 import {
   type Account,
@@ -114,7 +115,7 @@ export class Accounts {
     if (input.role === "admin") requireFresh(actor);
     const email = input.email.trim();
     const name = input.name.trim();
-    if (!EMAIL.test(email) || email.length > 254) throw new Refused("invalid", "email");
+    if (!isEmail(email)) throw new Refused("invalid", "email");
     if (!name || name.length > 200) throw new Refused("invalid", "name");
     for (const check of this.newActive) await check(actor);
     try {
@@ -156,7 +157,7 @@ export class Accounts {
     }
     if (change.email !== undefined) {
       const email = change.email.trim();
-      if (!EMAIL.test(email) || email.length > 254) throw new Refused("invalid", "email");
+      if (!isEmail(email)) throw new Refused("invalid", "email");
       patch.email = email;
     }
     if (change.locale !== undefined) patch.locale = change.locale;
