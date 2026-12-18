@@ -225,6 +225,7 @@
   }
 
   .ba-picker__search input {
+    min-height: 44px;
     font-size: 16px;
   }
 }

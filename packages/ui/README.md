@@ -103,7 +103,7 @@ import { Picker, PICKER_TEXTS_DE } from "@basis-app/ui";
 - **Keyboard and screen readers:** a WAI-ARIA combobox with a listbox; ↓/↑ move (wrapping, over headings and `disabled` entries), Enter picks, Esc closes and then clears the search; the number of entries found is read out. The chosen entry (`value`) carries a tick.
 - **Name:** `texts.label` names the field and the list; in a form whose field already has a visible `<label>`, `labelledBy` (the label's id) names both instead, so screen readers read what the person sees.
 - **Drop-down or inline:** without `inline` the list opens below the field on focus (above it when there is no room below, e.g. at the end of a page or dialog; it is cut to the room there and scrolls); with `inline` it stands below the field at once (in a dialog or side panel), `--ba-picker-height` limits its height.
-- **Phone:** rows of at least 44 px and a 16 px field (no zoom) on touch screens.
+- **Phone:** rows and the search field at least 44 px high, and a 16 px field (no zoom) on touch screens.
 - **Large or remote lists:** `filter={false}` with `query`/`onQueryChange` lets the app search itself (e.g. on the server); `busy` shows "Wird geladen …", `foot` a quiet line such as "312 insgesamt – tippe, um einzugrenzen".
 - `picker.css` needs only the `--ba-*` tokens, with fallbacks, so an app with its own design can set the few it uses. `pickerRows()` gives the rows without React, for tests or an app's own list.
 
