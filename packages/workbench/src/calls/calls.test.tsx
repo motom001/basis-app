@@ -91,6 +91,13 @@ describe("calls (#322)", () => {
     expect(screen.getByText("GET carport.home.example")).toBeTruthy();
     expect(screen.getByText("keine Antwort")).toBeTruthy();
     expect(screen.getByText("time limit of 3 s")).toBeTruthy();
+    // The run says what it is, its time is the whole and its memory is in the units of the bytes beside it.
+    expect(screen.getByText("Lauf des Pakets")).toBeTruthy();
+    expect(screen.getByText("3.004 ms insgesamt")).toBeTruthy();
+    expect(screen.getByText("11,5 MB Speicher")).toBeTruthy();
+    expect(screen.getByText(/kein Inhalt/u)).toBeTruthy();
+    expect(screen.getByText(/Der Lauf ist die ganze Arbeit des Pakets/u)).toBeTruthy();
+    expect(screen.getByText(/deshalb sendet sie 0 B/u)).toBeTruthy();
     expect(screen.getByText(/Nicht aufbewahrt/u)).toBeTruthy();
   });
 

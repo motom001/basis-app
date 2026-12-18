@@ -201,8 +201,14 @@ function Step({ step, texts }: { readonly step: CallStepLine; readonly texts: Te
             ? t("workbench.calls.step.run-ok")
             : (step.error ?? t("workbench.calls.result.failed"))}
         </td>
-        <td>{`${step.ms} ms`}</td>
-        <td>{step.memoryMB !== undefined ? `${step.memoryMB} MB` : ""}</td>
+        <td>{t("workbench.calls.step.time", { ms: step.ms.toLocaleString(texts.language) })}</td>
+        <td>
+          {step.memoryMB !== undefined
+            ? t("workbench.calls.step.memory", {
+                size: bytes(Math.round(step.memoryMB * 1048576), texts.language),
+              })
+            : ""}
+        </td>
       </tr>
     );
   return (
@@ -222,7 +228,12 @@ function Step({ step, texts }: { readonly step: CallStepLine; readonly texts: Te
         )}
       </td>
       <td>{step.count > 1 ? `${step.count}×` : ""}</td>
-      <td>{bytes(step.sent, texts.language)} ↑</td>
+      <td>
+        {step.sent === 0 && step.method === "GET"
+          ? t("workbench.calls.step.no-body")
+          : bytes(step.sent, texts.language)}{" "}
+        ↑
+      </td>
       <td>{bytes(step.received, texts.language)} ↓</td>
     </tr>
   );
@@ -384,6 +395,12 @@ export function CallPage({
           </div>
         ) : (
           <p className="ba-calls__quiet">{t("workbench.calls.steps.none")}</p>
+        )}
+        {call.steps.some((s) => s.kind === "run") && (
+          <p className="ba-calls__quiet">{t("workbench.calls.steps.run")}</p>
+        )}
+        {call.steps.some((s) => s.kind === "net") && (
+          <p className="ba-calls__quiet">{t("workbench.calls.steps.body")}</p>
         )}
         <p className="ba-calls__quiet">{t("workbench.calls.steps.private")}</p>
       </section>

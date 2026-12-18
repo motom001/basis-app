@@ -55,11 +55,18 @@ export const callsEn = {
   "workbench.calls.steps.what": "What",
   "workbench.calls.steps.status": "Status",
   "workbench.calls.steps.count": "Count",
-  "workbench.calls.steps.size": "Sent / received",
+  "workbench.calls.steps.size": "Body sent / received",
   "workbench.calls.steps.none": "No steps were recorded for this call.",
   "workbench.calls.steps.private":
     "Requests to the device are summed per host and status; paths, headers and bodies are never kept, so no secret shows up here.",
-  "workbench.calls.step.run": "Run",
+  "workbench.calls.steps.body":
+    "Only the body of a request is counted. A GET request carries what it asks for in its address, so it sends 0 B.",
+  "workbench.calls.steps.run":
+    "The run is the whole work of the package for this call: it takes the input, makes the requests above and writes the answer. Its time includes the requests; its memory is the most the package used. What the package noted meanwhile is in its history (Packages, the package, History).",
+  "workbench.calls.step.run": "Run of the package",
+  "workbench.calls.step.time": "{ms} ms in all",
+  "workbench.calls.step.memory": "{size} memory",
+  "workbench.calls.step.no-body": "no body",
   "workbench.calls.step.run-ok": "finished",
   "workbench.calls.step.refused": "not allowed",
   "workbench.calls.step.no-answer": "no answer",
@@ -191,11 +198,18 @@ export const callsDe: Record<keyof typeof callsEn, string> = {
   "workbench.calls.steps.what": "Was",
   "workbench.calls.steps.status": "Status",
   "workbench.calls.steps.count": "Anzahl",
-  "workbench.calls.steps.size": "Gesendet / empfangen",
+  "workbench.calls.steps.size": "Inhalt gesendet / empfangen",
   "workbench.calls.steps.none": "Für diesen Aufruf wurden keine Schritte aufgezeichnet.",
   "workbench.calls.steps.private":
     "Anfragen an das Gerät werden je Host und Status zusammengezählt; Pfade, Kopfzeilen und Inhalte werden nie aufbewahrt, deshalb erscheint hier kein Geheimnis.",
-  "workbench.calls.step.run": "Lauf",
+  "workbench.calls.steps.body":
+    "Gezählt wird nur der Inhalt einer Anfrage. Eine GET-Anfrage trägt, was sie fragt, in ihrer Adresse, deshalb sendet sie 0 B.",
+  "workbench.calls.steps.run":
+    "Der Lauf ist die ganze Arbeit des Pakets für diesen Aufruf: es nimmt die Eingabe, stellt die Anfragen darüber und schreibt die Antwort. Seine Zeit schließt die Anfragen ein, sein Speicher ist das Meiste, was das Paket dabei belegte. Was das Paket dabei notierte, steht in seinem Verlauf (Pakete, beim Paket, Verlauf).",
+  "workbench.calls.step.run": "Lauf des Pakets",
+  "workbench.calls.step.time": "{ms} ms insgesamt",
+  "workbench.calls.step.memory": "{size} Speicher",
+  "workbench.calls.step.no-body": "kein Inhalt",
   "workbench.calls.step.run-ok": "beendet",
   "workbench.calls.step.refused": "nicht erlaubt",
   "workbench.calls.step.no-answer": "keine Antwort",
