@@ -124,6 +124,20 @@ export {
   type Block as MarkdownBlock,
   type Inline as MarkdownInline,
 } from "./markdown/parse.js";
+// large dialog for flows that need attention, with steps (#413)
+export {
+  DIALOG_TEXTS_DE,
+  DIALOG_TEXTS_EN,
+  Dialog,
+  DialogStep,
+  DialogSteps,
+  wrapFocus as dialogWrapFocus,
+  type DialogProps,
+  type DialogSize,
+  type DialogStepProps,
+  type DialogStepState,
+  type DialogTexts,
+} from "./dialog/Dialog.js";
 // picker with search, groups, indentation, symbols, suggestions and "+ Create …" (#414)
 export {
   PICKER_TEXTS_DE,

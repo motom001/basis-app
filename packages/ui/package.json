@@ -25,6 +25,7 @@
     "./parts.css": "./src/parts/parts.css",
     "./web.css": "./src/web/web.css",
     "./app-bar.css": "./src/app-bar/app-bar.css",
+    "./dialog.css": "./src/dialog/dialog.css",
     "./picker.css": "./src/picker/picker.css"
   },
   "sideEffects": [

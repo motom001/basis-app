@@ -129,6 +129,17 @@ import { Picker, PICKER_TEXTS_DE } from "@basis-app/ui";
 | `SaveBar`, `useDraft`                             | the bar at the foot of every form: "… delete", "Unsaved changes", discard, main button naming the item, Esc                                                   |
 | `Picker`                                          | pick from a long list: search, groups, indentation, symbols, suggestions, "+ Create …" (own `picker.css`, see above)                                          |
 
+## Dialog
+
+`import "@basis-app/ui/dialog.css";`
+
+| Block                       | What for                                                                                                                                                        |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Dialog`                    | one window over the blurred page for a flow that needs attention: title, X, scrolling body, footer with hint and buttons; `medium`, `large`; back button closes |
+| `DialogSteps`, `DialogStep` | the steps inside: done, running, waiting, failed, and "ask" (a card for the decision only the person can make)                                                  |
+
+When to use it and when not: [the dialog guide](../../docs/guides/dialog.md).
+
 ## Web pages
 
 `import "@basis-app/ui/web.css";` (after `tokens.css` and `parts.css`)

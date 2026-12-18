@@ -15,6 +15,7 @@ export function showcaseTours(base: string) {
     { anchor: "rooms.list", page: rooms, description: "The list of rooms" },
     { anchor: "rooms.add", page: rooms, description: "Add a room" },
     { anchor: "blocks.status", page: blocks, description: "The status banners" },
+    { anchor: "blocks.dialog", page: blocks, description: "The dialog" },
     { anchor: "blocks.save", page: blocks, description: "The save bar" },
   ];
   const tours = [
