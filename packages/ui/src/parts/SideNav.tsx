@@ -7,12 +7,18 @@ import { SearchField } from "./SearchField.js";
  * search field on top filters the entries by name; entries stand in groups with small capitals as
  * titles, each with an optional count; the chosen one has a soft accent fill. Below the groups an
  * app can put a note (e.g. "27 areas hidden · Customise the Workbench") and a foot. The search
- * ignores case and accents and also finds entries kept only for it (`searchOnly`).
+ * ignores case and accents and also finds entries kept only for it (`searchOnly`). Groups and entries
+ * may carry an icon (#415, e.g. `<Icon name="users" />`) in front of their name; the name stays the
+ * label, the icon helps to find a place by its look.
  */
 export interface SideNavItem {
   readonly id: string;
   readonly label: string;
   readonly href: string;
+  /** An icon in front of the name (#415), hidden from screen readers. */
+  readonly icon?: ReactNode;
+  /** A tooltip, e.g. "Hidden" for a muted entry. */
+  readonly title?: string;
   readonly count?: number;
   readonly countKind?: CountKind;
   /** What screen readers say for the count. */
@@ -46,6 +52,8 @@ export interface SideNavChild {
 export interface SideNavGroup {
   /** Without a title: entries on top, like "Overview". */
   readonly title?: string;
+  /** An icon in front of the title (#415). */
+  readonly icon?: ReactNode;
   readonly items: readonly SideNavItem[];
 }
 
@@ -123,7 +131,16 @@ export function SideNav({
       {shown.length === 0 && <p className="ba-sidenav__nothing">{texts.nothing}</p>}
       {shown.map((group, index) => (
         <div className="ba-sidenav__group" key={group.title ?? `top-${String(index)}`}>
-          {group.title && <h2 className="ba-sidenav__title">{group.title}</h2>}
+          {group.title && (
+            <h2 className="ba-sidenav__title">
+              {group.icon && (
+                <span className="ba-sidenav__icon" aria-hidden="true">
+                  {group.icon}
+                </span>
+              )}
+              {group.title}
+            </h2>
+          )}
           <ul>
             {group.items.map((item, _index, items) => {
               const kids = item.children ?? [];
@@ -163,6 +180,7 @@ export function SideNav({
                         .filter(Boolean)
                         .join(" ")}
                       href={item.href}
+                      title={item.title}
                       aria-current={item.id === current ? "page" : undefined}
                       onClick={(event) => {
                         // The page already open is not loaded again: a reload would throw away
@@ -173,6 +191,11 @@ export function SideNav({
                       {item.step !== undefined && (
                         <span className="ba-sidenav__step" aria-hidden="true">
                           {item.step}
+                        </span>
+                      )}
+                      {item.icon && (
+                        <span className="ba-sidenav__icon" aria-hidden="true">
+                          {item.icon}
                         </span>
                       )}
                       <span className="ba-sidenav__text">

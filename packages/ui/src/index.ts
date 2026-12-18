@@ -21,6 +21,8 @@ export {
   type TabsProps,
 } from "./parts/Tabs.js";
 export { Facts, type Fact } from "./parts/Facts.js";
+export { Icon, isIconName } from "./parts/Icon.js";
+export { ICON_SHAPES, type IconName, type IconShape } from "./parts/icons.js";
 export { Notice } from "./parts/Notice.js";
 export { SearchField } from "./parts/SearchField.js";
 export { Section, SectionJumps, useSections, type SectionsState } from "./parts/Sections.js";
@@ -136,3 +138,23 @@ export {
   type DialogStepState,
   type DialogTexts,
 } from "./dialog/Dialog.js";
+// picker with search, groups, indentation, symbols, suggestions and "+ Create …" (#414)
+export {
+  PICKER_TEXTS_DE,
+  PICKER_TEXTS_EN,
+  Picker,
+  type PickerProps,
+  type PickerTexts,
+} from "./picker/Picker.js";
+export {
+  firstFit as pickerFirstFit,
+  fits as pickerFits,
+  nextPickable,
+  pickable,
+  pickerRows,
+  simplify as pickerSimplify,
+  type PickerGroup,
+  type PickerItem,
+  type PickerRow,
+  type PickerRowsInput,
+} from "./picker/rows.js";

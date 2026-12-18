@@ -205,7 +205,7 @@ const frame = useFrame(fetchFrame()); // rights and counts in one request
 />;
 ```
 
-- Left the `SideNav` of `@basis-app/ui`: overview on top, groups, a count beside each area (grey amounts, also 0; yellow notices), search over names, "when" and former names.
+- Left the `SideNav` of `@basis-app/ui`: overview on top, groups, an icon in front of each group and area (`icon` of an area, `groupIcons` of the list, names of the family's icon set), a count beside each area (grey amounts, also 0; yellow notices), search over names, "when" and former names.
 - Only areas the person may manage show; another area's page says so instead of its content.
 - Counts appear at once; a page calls `useWorkbench().setCount(area, n)` or `reloadCounts()` after adding or removing.
 - Up to 767 px one column at a time, like a phone's settings: the areas (`/workbench?areas`, "for on the go" first) → list or page → entry, with the way back above (`PhoneHead`).

@@ -13,6 +13,7 @@ import {
   Card,
   EntryList,
   Facts,
+  Icon,
   ListEntry,
   ListHead,
   Notice,
@@ -69,6 +70,8 @@ import { UserPackagePart, userPackageName, userPackageSub } from "./UserPackages
 export interface AccountExtraSection {
   readonly id: string;
   readonly title: string;
+  /** Icon in the navigation (#415): a name of the family's icon set (Lucide), e.g. "bell". */
+  readonly icon?: string;
   /** A sentence above the list of items. */
   readonly lead?: string;
   /** Items in the middle column; without them `content` is the whole page on the right. */
@@ -184,6 +187,7 @@ interface AccountItem {
 interface AccountGroup {
   readonly id: string;
   readonly title: string;
+  readonly icon?: string;
   readonly lead?: string;
   readonly items: readonly AccountItem[];
   /** Without items: the whole page on the right. */
@@ -384,7 +388,10 @@ export function MyAccount(props: MyAccountProps) {
                     undefined,
                     "ba-acc__group",
                     g.id === group?.id && !(narrow && step === "groups"),
-                    g.title,
+                    <>
+                      {g.icon && <Icon name={g.icon} className="ba-acc__icon" />}
+                      {g.title}
+                    </>,
                   )}
                 </li>
               ))}
@@ -500,6 +507,7 @@ function accountGroups({
     {
       id: "account",
       title: t("workbench.account.section.account"),
+      icon: "user",
       lead: t("workbench.account.account-lead"),
       items: [
         item("name", account("name")),
@@ -514,6 +522,7 @@ function accountGroups({
     {
       id: "security",
       title: t("workbench.account.section.security"),
+      icon: "shield",
       lead: t("workbench.account.security-lead"),
       items: [
         item(
@@ -542,6 +551,7 @@ function accountGroups({
     {
       id: "interfaces",
       title: t("workbench.account.section.interfaces"),
+      icon: "plug",
       lead: t("workbench.account.interfaces-lead"),
       items: [
         item("apps", interfaces("apps")),
@@ -557,6 +567,7 @@ function accountGroups({
     {
       id: "display",
       title: t("workbench.account.section.display"),
+      icon: "palette",
       lead: t("workbench.account.display-lead"),
       items: [
         item("font-size", display("font-size")),
@@ -568,6 +579,7 @@ function accountGroups({
     ...(props.sections ?? []).map((s): AccountGroup => ({
       id: s.id,
       title: s.title,
+      ...(s.icon ? { icon: s.icon } : {}),
       ...(s.lead ? { lead: s.lead } : {}),
       items: (s.items ?? []).map((i) => ({
         id: i.id,
@@ -582,6 +594,7 @@ function accountGroups({
           {
             id: "about",
             title: t("workbench.account.section.about"),
+            icon: "info",
             items: [],
             page: <AboutPart texts={texts} about={props.about} />,
           },

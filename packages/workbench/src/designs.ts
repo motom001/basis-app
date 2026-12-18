@@ -12,6 +12,7 @@ import type { AreaDefinition } from "./areas.js";
 export const DESIGNS = "designs";
 export const DESIGNS_AREA: AreaDefinition = {
   path: DESIGNS,
+  icon: "palette",
   group: "settings",
   from: "household",
   middle: true,

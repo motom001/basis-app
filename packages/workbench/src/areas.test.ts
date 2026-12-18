@@ -37,6 +37,17 @@ describe("area list", () => {
     expect(list.groupName("data", de)).toBe("Daten sichern");
   });
 
+  it("names an icon for each default group, and the app's own on top (#415)", () => {
+    const list = createAreaList({
+      groups: [...DEFAULT_GROUPS, "home"],
+      groupIcons: { home: "house", data: "archive" },
+    });
+    expect(list.groupIcon("build")).toBe("hammer");
+    expect(list.groupIcon("data")).toBe("archive");
+    expect(list.groupIcon("home")).toBe("house");
+    expect(list.groupIcon("toString")).toBeUndefined();
+  });
+
   it("refuses unknown groups and levels and the reserved paths", () => {
     const list = createAreaList();
     expect(() => {

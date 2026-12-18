@@ -12,6 +12,7 @@ import type { Dictionary } from "./texts/texts.js";
 export const LANGUAGES = "languages";
 export const LANGUAGES_AREA: AreaDefinition = {
   path: LANGUAGES,
+  icon: "languages",
   group: "settings",
   from: "household",
   help: "languages/",
