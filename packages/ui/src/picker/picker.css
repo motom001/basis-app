@@ -67,6 +67,12 @@
   box-shadow: 0 8px 24px var(--ba-shadow-soft, rgb(15 23 42 / 0.12));
 }
 
+/* No room below (near the end of a page or a dialog): above the field. */
+.ba-picker:not(.ba-picker--inline) .ba-picker__panel[data-side="above"] {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
 .ba-picker__list {
   display: flex;
   flex-direction: column;

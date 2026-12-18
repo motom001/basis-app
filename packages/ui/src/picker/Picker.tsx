@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -140,6 +141,89 @@ function sections(rows: readonly PickerRow[]): Section[] {
   return out;
 }
 
+interface Edge {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** Gap between field and list, and kept free at the edge of the visible area. */
+const GAP = 4;
+const MARGIN = 8;
+
+/** The visible part of the window around `element`: cut by every ancestor that scrolls or clips its content. */
+function visibleAround(element: HTMLElement): Edge {
+  let top = 0;
+  let bottom = window.innerHeight;
+  for (
+    let node = element.parentElement;
+    node && node !== document.body;
+    node = node.parentElement
+  ) {
+    if (!["auto", "scroll", "hidden", "clip"].includes(getComputedStyle(node).overflowY)) continue;
+    const rect = node.getBoundingClientRect();
+    top = Math.max(top, rect.top);
+    bottom = Math.min(bottom, rect.bottom);
+  }
+  return { top, bottom };
+}
+
+/**
+ * Below the field when the list fits there, else on the side with more room; the list is cut to the room left (it
+ * scrolls) and never taller than its CSS allows. `data-side` on the panel says where it is.
+ */
+export function placeAt(
+  field: Edge,
+  visible: Edge,
+  want: { readonly list: number; readonly frame: number; readonly cap: number },
+): { side: "above" | "below"; listHeight: number } {
+  const below = visible.bottom - field.bottom - GAP - MARGIN;
+  const above = field.top - visible.top - GAP - MARGIN;
+  const full = Math.min(want.list, want.cap) + want.frame;
+  const side = full <= below || below >= above ? "below" : "above";
+  const room = side === "below" ? below : above;
+  return { side, listHeight: Math.max(0, Math.min(want.cap, room - want.frame)) };
+}
+
+function place(panel: HTMLElement | null, list: HTMLElement | null) {
+  const field = panel?.previousElementSibling;
+  if (!panel || !list || !(field instanceof HTMLElement)) return;
+  list.style.maxHeight = "";
+  const cap = Number.parseFloat(getComputedStyle(list).maxHeight);
+  const { side, listHeight } = placeAt(field.getBoundingClientRect(), visibleAround(panel), {
+    list: list.scrollHeight,
+    frame: panel.offsetHeight - list.clientHeight,
+    cap: Number.isFinite(cap) ? cap : Number.POSITIVE_INFINITY,
+  });
+  panel.dataset.side = side;
+  list.style.maxHeight = `${String(listHeight)}px`;
+}
+
+/** Places the open drop-down (`place`) when it opens, when its rows change, and on every scroll and resize. */
+function usePlacement(
+  on: boolean,
+  panel: { readonly current: HTMLDivElement | null },
+  list: { readonly current: HTMLDivElement | null },
+  changes: readonly unknown[],
+) {
+  useLayoutEffect(() => {
+    if (!on) return;
+    place(panel.current, list.current);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `changes` are what moves the list: rows, loading, foot
+  }, [on, ...changes]);
+  useLayoutEffect(() => {
+    if (!on) return;
+    const again = () => {
+      place(panel.current, list.current);
+    };
+    window.addEventListener("resize", again);
+    document.addEventListener("scroll", again, true);
+    return () => {
+      window.removeEventListener("resize", again);
+      document.removeEventListener("scroll", again, true);
+    };
+  }, [on, panel, list]);
+}
+
 const Tick = () => (
   <svg
     className="ba-picker__tick"
@@ -189,6 +273,7 @@ export function Picker({
   const [open, setOpen] = useState(inline);
   const [active, setActive] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const shown = inline || open;
 
   const rows = useMemo(
@@ -205,6 +290,7 @@ export function Picker({
       }),
     [groups, suggestions, query, texts.suggestions, filter, onCreate, create, actions, locale],
   );
+  usePlacement(!inline && open, panelRef, listRef, [rows, busy, foot]);
   const found = rows.filter(isFound).length;
   // Nothing to show but the app's own actions (or nothing at all): say so, above them.
   const empty = rows.every((row) => row.kind === "option" && row.action);
@@ -408,7 +494,7 @@ export function Picker({
           onKeyDown={keys}
         />
       </div>
-      <div className="ba-picker__panel" hidden={!shown}>
+      <div ref={panelRef} className="ba-picker__panel" hidden={!shown}>
         {(busy || empty) && (
           <p className="ba-picker__nothing">{busy ? texts.loading : texts.nothing}</p>
         )}

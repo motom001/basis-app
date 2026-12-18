@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PICKER_TEXTS_EN, Picker } from "./Picker.js";
+import { PICKER_TEXTS_EN, Picker, placeAt } from "./Picker.js";
 import { fits, nextPickable, pickerRows, type PickerGroup } from "./rows.js";
 
 afterEach(cleanup);
@@ -296,5 +296,37 @@ describe("Picker", () => {
     expect(pick).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "nothing like it" } });
     expect(screen.getAllByText("Nothing found")[0]?.className).toBe("ba-picker__nothing");
+  });
+});
+
+describe("placeAt", () => {
+  const visible = { top: 0, bottom: 800 };
+  const want = { list: 300, frame: 14, cap: 380 };
+
+  it("opens below the field when the list fits there", () => {
+    expect(placeAt({ top: 100, bottom: 140 }, visible, want)).toEqual({
+      side: "below",
+      listHeight: 380,
+    });
+  });
+
+  it("opens above near the bottom, cut to the room there", () => {
+    expect(placeAt({ top: 700, bottom: 740 }, visible, want)).toEqual({
+      side: "above",
+      listHeight: 380,
+    });
+    expect(placeAt({ top: 250, bottom: 790 }, visible, want)).toEqual({
+      side: "above",
+      listHeight: 224,
+    });
+  });
+
+  it("stays below when there is no more room above", () => {
+    expect(
+      placeAt({ top: 250, bottom: 290 }, { top: 0, bottom: 600 }, { ...want, list: 600 }),
+    ).toEqual({
+      side: "below",
+      listHeight: 284,
+    });
   });
 });
