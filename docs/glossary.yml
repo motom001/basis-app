@@ -102,6 +102,23 @@ terms:
     code: [Log, AuditLog]
     related: [history]
 
+  - id: picker
+    area: basics
+    en:
+      term: Picker
+      meaning: The field for choosing one entry from a long list, the same everywhere (a person, an organisation, a view). Search on top, groups with headings, the likely choices under "Suggestions" on top, and "+ Create …" when nothing fits.
+      avoid: [Drop-down, Combo box (on screens)]
+      others: [select, combobox, autocomplete]
+    de:
+      term: Auswahlfeld
+      meaning: Das Feld, mit dem man einen Eintrag aus einer langen Liste wählt, überall gleich (eine Person, eine Organisation, eine Ansicht). Oben die Suche, Gruppen mit Überschriften, die wahrscheinlichen Einträge unter „Vorschläge“ oben und „+ … anlegen“, wenn nichts passt.
+      avoid: [Klappliste, Dropdown, Combobox (auf Bildschirmen)]
+      others: [Auswahlliste, Auswahlmenü]
+    plain: everyday
+    meets: [sam, lea, dana]
+    code: [Picker, PickerItem, pickerRows]
+    related: [suggestion]
+
   # ---------- Packages ----------
   - id: package
     area: packages

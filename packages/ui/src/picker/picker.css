@@ -1,0 +1,224 @@
+/*
+ * Picker (#414): search field, groups with headings, indented entries with symbols, "Suggestions" on
+ * top, "+ Create …" at the end. Needs only tokens.css; an app without it sets the --ba-* variables
+ * used here (or lives with the fallbacks).
+ */
+.ba-picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ba-ink, #17202b);
+  font-family: var(--ba-font, inherit);
+}
+
+.ba-picker__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: var(--ba-muted, #5a6475);
+}
+
+.ba-picker__search svg {
+  position: absolute;
+  left: 12px;
+  pointer-events: none;
+}
+
+.ba-picker__search input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 12px 8px 36px;
+  color: var(--ba-ink, #17202b);
+  font: inherit;
+  background: var(--ba-surface, #ffffff);
+  border: 1px solid var(--ba-input-border, #868f9d);
+  border-radius: 6px;
+}
+
+.ba-picker__search input:focus-visible {
+  outline: 2px solid var(--ba-accent, #1f4e79);
+  outline-offset: 1px;
+}
+
+.ba-picker__panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ba-picker__panel[hidden] {
+  display: none;
+}
+
+/* As a drop-down: below the field, above what follows. */
+.ba-picker:not(.ba-picker--inline) .ba-picker__panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: var(--ba-layer-dropdown, 20);
+  padding: 6px;
+  background: var(--ba-surface, #ffffff);
+  border: 1px solid var(--ba-line, #d8dde4);
+  border-radius: var(--ba-radius, 8px);
+  box-shadow: 0 8px 24px var(--ba-shadow-soft, rgb(15 23 42 / 0.12));
+}
+
+.ba-picker__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: var(--ba-picker-height, min(60vh, 380px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ba-picker--inline .ba-picker__list {
+  max-height: var(--ba-picker-height, none);
+}
+
+.ba-picker__list:empty {
+  display: none;
+}
+
+.ba-picker__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Headings in small capitals, like the groups of the navigation. */
+.ba-picker__title {
+  padding: 4px 10px 2px;
+  color: var(--ba-muted, #5a6475);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ba-picker__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 6px 10px;
+  /* Nested entries step in like the parts of the navigation. */
+  padding-left: calc(10px + var(--ba-picker-depth, 0) * 18px);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ba-picker__option--active {
+  background: var(--ba-accent-soft, #e4eaef);
+}
+
+/* The ring of the entry Enter would pick, only while the search field has the focus. */
+.ba-picker:focus-within .ba-picker__option--active {
+  outline: 2px solid var(--ba-accent, #1f4e79);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .ba-picker__option:hover {
+    background: var(--ba-accent-soft, #e4eaef);
+  }
+}
+
+.ba-picker__option--chosen {
+  color: var(--ba-accent, #1f4e79);
+  font-weight: 600;
+}
+
+.ba-picker__option--context {
+  color: var(--ba-muted, #5a6475);
+}
+
+.ba-picker__option--disabled {
+  color: var(--ba-muted, #5a6475);
+  cursor: default;
+  opacity: 0.7;
+}
+
+.ba-picker__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--ba-muted, #5a6475);
+}
+
+.ba-picker__option--chosen .ba-picker__icon {
+  color: inherit;
+}
+
+.ba-picker__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.ba-picker__label {
+  overflow-wrap: anywhere;
+}
+
+.ba-picker__hint {
+  color: var(--ba-muted, #5a6475);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.ba-picker__tick {
+  flex: none;
+}
+
+.ba-picker__create {
+  color: var(--ba-good, #2b7656);
+  font-weight: 600;
+}
+
+.ba-picker__plus {
+  display: inline-flex;
+  justify-content: center;
+  width: 20px;
+}
+
+.ba-picker__nothing,
+.ba-picker__foot {
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--ba-muted, #5a6475);
+  font-size: 0.9rem;
+}
+
+.ba-picker__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* On a phone the rows are large enough for a finger and the field does not zoom (16 px). */
+@media (pointer: coarse) {
+  .ba-picker__option {
+    min-height: 44px;
+  }
+
+  .ba-picker__search input {
+    font-size: 16px;
+  }
+}
