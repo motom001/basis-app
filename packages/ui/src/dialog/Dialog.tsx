@@ -281,7 +281,7 @@ export function DialogStep({ state, title, nr, stateLabel, children }: DialogSte
       <div className="ba-dialog-step__text">
         <div className="ba-dialog-step__title">
           {title}
-          {stateLabel && <span className="ba-sr"> ({stateLabel})</span>}
+          {stateLabel && <span className="ba-dialog-step__sr"> ({stateLabel})</span>}
         </div>
         {children && <div className="ba-dialog-step__more">{children}</div>}
       </div>
