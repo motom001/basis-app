@@ -121,9 +121,20 @@ function kept(value: unknown, maxBytes: number): { value: unknown; cut: boolean 
 /** A query value or header under a secret-looking name, masked. */
 function maskUrl(url: unknown): string {
   const x = String(url ?? "");
-  return x.replace(/([?&])([^=&#]+)=([^&#]*)/g, (all, pre: string, k: string, v: string) =>
-    SECRET_NAME.test(k) && v && v !== MASK ? `${pre}${k}=${MASK}` : all,
-  );
+  const q = x.indexOf("?");
+  if (q < 0) return x;
+  const hash = x.indexOf("#", q);
+  const end = hash < 0 ? x.length : hash;
+  const query = x
+    .slice(q + 1, end)
+    .split("&")
+    .map((pair) => {
+      const at = pair.indexOf("=");
+      if (at <= 0 || at === pair.length - 1) return pair;
+      return SECRET_NAME.test(pair.slice(0, at)) ? `${pair.slice(0, at)}=${MASK}` : pair;
+    })
+    .join("&");
+  return `${x.slice(0, q + 1)}${query}${x.slice(end)}`;
 }
 
 function maskHeaders(h: unknown): Record<string, string> {

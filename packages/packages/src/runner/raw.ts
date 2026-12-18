@@ -83,11 +83,17 @@ export function rawMasker(secrets: readonly string[]) {
     if (u.username) u.username = RAW_MASK;
     if (u.password) u.password = RAW_MASK;
     // The query as the module wrote it, only the values of secret-looking names masked.
-    u.search = u.search.replace(
-      /([?&])([^=&]+)=([^&]*)/g,
-      (all, pre: string, k: string, v: string) =>
-        SECRET_NAME.test(safeDecode(k)) && v ? `${pre}${k}=${RAW_MASK}` : all,
-    );
+    if (u.search.length > 1)
+      u.search = u.search
+        .slice(1)
+        .split("&")
+        .map((pair) => {
+          const at = pair.indexOf("=");
+          if (at <= 0 || at === pair.length - 1) return pair;
+          const k = pair.slice(0, at);
+          return SECRET_NAME.test(safeDecode(k)) ? `${k}=${RAW_MASK}` : pair;
+        })
+        .join("&");
     return text(u.toString().split(encodeURIComponent(RAW_MASK)).join(RAW_MASK));
   };
   const headers = (h: Iterable<[string, string]>) => {
@@ -141,7 +147,10 @@ function safeDecode(x: string): string {
 /** Is a content type text (JSON, XML, forms included)? Unknown counts as text when it decodes. */
 function textual(type: string | null): boolean {
   if (!type) return true;
-  return /^text\/|json|xml|javascript|x-www-form-urlencoded|yaml|csv|graphql/i.test(type);
+  return (
+    /^text\//i.test(type) ||
+    /json|xml|javascript|x-www-form-urlencoded|yaml|csv|graphql/i.test(type)
+  );
 }
 
 /** UTF-8 cut inside a character: up to three bytes less. */
