@@ -119,9 +119,8 @@ export const DEMO_INSTALLED: readonly InstalledPackage[] = [
           name: "Networks of the sensors",
           nameDe: "Netze der Sensoren",
           type: "ranges",
-          help: "Private ranges in which the package looks for sensors, separated by commas.",
-          helpDe:
-            "Private Bereiche, in denen das Paket nach Sensoren sucht, durch Kommas getrennt.",
+          help: "Private ranges in which the package looks for sensors.",
+          helpDe: "Private Adressbereiche, in denen das Paket nach Sensoren sucht.",
           example: "192.168.1.0/24",
         },
         {
@@ -556,6 +555,13 @@ export const DEMO_SETTINGS: PackageSettings = {
   saved: at(9, 10),
   by: "demo-anna",
   pins: {},
+  // Networks the app knows (#403), made up.
+  networks: [
+    { range: "192.168.10.0/24", label: "Home network", labelDe: "Heimnetz" },
+    { range: "192.168.21.0/24", label: "Network package: IoT", labelDe: "Netzwerkpaket: IoT" },
+    { range: "192.168.30.0/24", label: "Network package: guests", labelDe: "Netzwerkpaket: Gäste" },
+    { range: "172.18.0.0/16", label: "Docker", labelDe: "Docker" },
+  ],
 };
 
 /** A made-up self-signed certificate of the demo weather station (#193). */

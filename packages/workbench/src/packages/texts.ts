@@ -206,6 +206,12 @@ export const packagesEn = {
   "workbench.packages.connection-test.net": "Network calls",
   "workbench.packages.ranges.ok": "{cidr}: hosts {first} to {last} ({hosts})",
   "workbench.packages.ranges.mask": "mask {mask}",
+  "workbench.packages.ranges.entry": "Address range {n}",
+  "workbench.packages.ranges.add": "+ Add address range",
+  "workbench.packages.ranges.remove": "Remove {entry}",
+  "workbench.packages.ranges.found": "Found networks",
+  "workbench.packages.ranges.found-help":
+    "Networks the app knows: its own and those other packages name. A tap adds or removes one.",
   "workbench.packages.ranges.syntax": "{entry}: no range, write it like 192.168.1.0/24",
   "workbench.packages.ranges.public": "{entry}: not private, not allowed",
   "workbench.packages.ranges.wide":
@@ -666,6 +672,12 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.connection-test.net": "Netzwerkaufrufe",
   "workbench.packages.ranges.ok": "{cidr}: Hosts {first} bis {last} ({hosts})",
   "workbench.packages.ranges.mask": "Maske {mask}",
+  "workbench.packages.ranges.entry": "Adressbereich {n}",
+  "workbench.packages.ranges.add": "+ Adressbereich hinzufügen",
+  "workbench.packages.ranges.remove": "{entry} entfernen",
+  "workbench.packages.ranges.found": "Gefundene Netze",
+  "workbench.packages.ranges.found-help":
+    "Netze, die die App kennt: ihre eigenen und die, die andere Pakete nennen. Antippen fügt eines hinzu oder entfernt es.",
   "workbench.packages.ranges.syntax": "{entry}: kein Bereich, schreibe ihn wie 192.168.1.0/24",
   "workbench.packages.ranges.public": "{entry}: nicht privat, nicht erlaubt",
   "workbench.packages.ranges.wide":

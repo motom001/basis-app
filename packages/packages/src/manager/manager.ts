@@ -47,6 +47,7 @@ import {
   type RightsPoint,
 } from "../runner/code.js";
 import { addressKind } from "../runner/addresses.js";
+import { checkRange } from "../runner/ranges.js";
 import type { PackageRunner, RunnableInstance } from "../runner/manager.js";
 import {
   type CertificateInfo,
@@ -160,6 +161,14 @@ export interface ManagerOptions {
    * setting of type secret cannot be saved.
    */
   secrets?: { seal(plain: string): string; unseal(sealed: string): string };
+  /**
+   * Networks the app knows (#403), offered under every setting of type `ranges` to pick with one tap: its own
+   * networks, those other packages name. Only private ranges are offered, written plainly, at most `NETWORKS_MAX`.
+   */
+  networks?: (
+    id: string,
+    instance: string,
+  ) => readonly KnownNetwork[] | Promise<readonly KnownNetwork[]>;
   /** For tests: what the certificate check of a service address sees (#193). */
   probe?: (url: string) => Promise<CertificateInfo>;
   /** For tests. */
@@ -248,6 +257,18 @@ interface StoredSettings {
   pins?: Record<string, string>;
 }
 
+/** A network the app knows (#403), offered under a setting of type `ranges`. */
+export interface KnownNetwork {
+  /** The range, like 192.168.178.0/24. */
+  range: string;
+  /** Where it comes from, like "Home network" or "Omada: IoT". */
+  label: string;
+  labelDe?: string;
+}
+
+/** At most this many known networks are offered under a setting. */
+export const NETWORKS_MAX = 30;
+
 /** The settings of a package as the Settings tab shows them (#176): secrets only as "set". */
 export interface PackageSettings {
   fields: SettingField[];
@@ -258,6 +279,8 @@ export interface PackageSettings {
   by: string | null;
   /** Confirmed certificates of HTTPS service addresses (#193): setting key → SHA-256 fingerprint. */
   pins: Record<string, string>;
+  /** Networks the app knows (#403), only when a field has the type `ranges`. */
+  networks?: KnownNetwork[];
 }
 
 /** Store key of the list of trusted certificates (#277). */
@@ -596,6 +619,9 @@ export class PackageManager {
         delete values[f.key];
         secretsSet.push(f.key);
       }
+    const networks = fields.some((f) => f.type === "ranges")
+      ? await this.knownNetworks(id, instance)
+      : [];
     return {
       fields,
       values,
@@ -603,7 +629,29 @@ export class PackageManager {
       saved: stored?.saved ?? null,
       by: stored?.by ?? null,
       pins: { ...stored?.pins },
+      ...(networks.length ? { networks } : {}),
     };
+  }
+
+  /** The networks of `networks` that may be offered: private, written plainly, each once (#403). */
+  private async knownNetworks(id: string, instance: string): Promise<KnownNetwork[]> {
+    if (!this.o.networks) return [];
+    let given: readonly KnownNetwork[];
+    try {
+      given = await this.o.networks(id, instance);
+    } catch (e) {
+      this.o.logger.warn("Known networks not read", { package: id, error: String(e) });
+      return [];
+    }
+    const out = new Map<string, KnownNetwork>();
+    for (const n of given) {
+      const r = checkRange(String(n?.range ?? ""));
+      if (!r.ok || out.has(r.cidr) || out.size >= NETWORKS_MAX) continue;
+      const label = String(n.label ?? "").slice(0, 80);
+      const labelDe = typeof n.labelDe === "string" ? n.labelDe.slice(0, 80) : "";
+      out.set(r.cidr, { range: r.cidr, label, ...(labelDe ? { labelDe } : {}) });
+    }
+    return [...out.values()];
   }
 
   /**

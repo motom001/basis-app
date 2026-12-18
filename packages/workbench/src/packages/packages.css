@@ -481,10 +481,67 @@
 }
 
 /* Under a field of type ranges: what each entry means. */
+/* A setting of type ranges as a list (#403): one row per range, then the networks the app knows. */
 .ba-pk-ranges {
-  margin: 0.25rem 0 0;
-  padding-left: 1.1rem;
+  display: grid;
+  gap: 8px;
+}
+
+.ba-pk-ranges__rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-pk-ranges__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  align-items: center;
+}
+
+.ba-pk-ranges__row input[aria-invalid="true"] {
+  border-color: var(--ba-bad);
+}
+
+.ba-pk-ranges__row small {
+  grid-column: 1 / -1;
+}
+
+.ba-pk-ranges__found {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.ba-pk-ranges__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ba-pk-ranges__chip {
+  padding: 3px 10px;
+  font: inherit;
   font-size: 0.875rem;
+  color: var(--ba-ink);
+  background: transparent;
+  border: 1px dashed var(--ba-input-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ba-pk-ranges__chip[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--ba-good);
+  background: var(--ba-good-soft);
+}
+
+.ba-pk-ranges__chip:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
 }
 
 /* What "Test connection" did: tool, input, answer, log. */
