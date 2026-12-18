@@ -124,3 +124,23 @@ export {
   type Block as MarkdownBlock,
   type Inline as MarkdownInline,
 } from "./markdown/parse.js";
+// picker with search, groups, indentation, symbols, suggestions and "+ Create …" (#414)
+export {
+  PICKER_TEXTS_DE,
+  PICKER_TEXTS_EN,
+  Picker,
+  type PickerProps,
+  type PickerTexts,
+} from "./picker/Picker.js";
+export {
+  firstFit as pickerFirstFit,
+  fits as pickerFits,
+  nextPickable,
+  pickable,
+  pickerRows,
+  simplify as pickerSimplify,
+  type PickerGroup,
+  type PickerItem,
+  type PickerRow,
+  type PickerRowsInput,
+} from "./picker/rows.js";

@@ -117,6 +117,23 @@ terms:
     code: [Log, AuditLog]
     related: [history]
 
+  - id: picker
+    area: basics
+    en:
+      term: Picker
+      meaning: The field for choosing one entry from a long list, the same everywhere (a person, an organisation, a view). Search on top, groups with headings, the likely choices under "Suggestions" on top, and "+ Create …" when nothing fits.
+      avoid: [Drop-down, Combo box (on screens)]
+      others: [select, combobox, autocomplete]
+    de:
+      term: Auswahlfeld
+      meaning: Das Feld, mit dem man einen Eintrag aus einer langen Liste wählt, überall gleich (eine Person, eine Organisation, eine Ansicht). Oben die Suche, Gruppen mit Überschriften, die wahrscheinlichen Einträge unter „Vorschläge“ oben und „+ … anlegen“, wenn nichts passt.
+      avoid: [Klappliste, Dropdown, Combobox (auf Bildschirmen)]
+      others: [Auswahlliste, Auswahlmenü]
+    plain: everyday
+    meets: [sam, lea, dana]
+    code: [Picker, PickerItem, pickerRows]
+    related: [suggestion]
+
   # ---------- Packages ----------
   - id: package
     area: packages
@@ -151,6 +168,28 @@ terms:
     meets: [sam, assistant, dana]
     code: [instance, PackageInstance, "code.instances", "<package>.@<instance>.<tool>"]
     related: [package, settings, secret, test]
+
+  - id: services-on-the-network
+    area: packages
+    en:
+      term: Services on the network
+      meaning: What a package asks for outside the app, on the internet or in the home, such as an AI assistant, a language model on the NAS, a mail sending service or a lookup at an authority. Singular "service on the network". A specific service is named after its package.
+      avoid:
+        [
+          AI service (even when it is an AI),
+          'external service (except in the System health list "External services")',
+        ]
+    de:
+      term: Dienste im Netz
+      meaning: Was ein Paket außerhalb der App anfragt, im Internet oder bei euch zu Hause, etwa ein KI-Assistent, ein Sprachmodell auf dem NAS, ein Versanddienst für Mails oder ein Abruf bei einer Behörde. Einzahl „Dienst im Netz“. Ein bestimmter Dienst heißt nach seinem Paket.
+      avoid:
+        [
+          "KI-Dienst (auch nicht, wenn er eine KI ist)",
+          externer Dienst (außer in der Liste „Externe Dienste“ im Systemzustand),
+        ]
+    plain: explain
+    meets: [sam, dana]
+    related: [rights]
 
   - id: home-network-host
     area: packages

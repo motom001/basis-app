@@ -11,12 +11,17 @@ import {
   Disclosure,
   Facts,
   Notice,
+  PICKER_TEXTS_DE,
+  PICKER_TEXTS_EN,
+  Picker,
   SaveBar,
   SAVE_BAR_TEXTS_DE,
   SAVE_BAR_TEXTS_EN,
   SectionTitle,
   Tag,
   useDraft,
+  type PickerGroup,
+  type PickerItem,
   type Reachability,
 } from "@basis-app/ui";
 import { PageHead, anchor, useWorkbench, type Discover, type Texts } from "@basis-app/workbench";
@@ -185,6 +190,12 @@ export function BuildingBlocks({
       </section>
 
       <section>
+        <SectionTitle>{t("showcase.blocks.picker")}</SectionTitle>
+        <p className="showcase-quiet">{t("showcase.blocks.picker.lead")}</p>
+        <PickerDemo t={t} de={de} />
+      </section>
+
+      <section>
         <SectionTitle>{t("showcase.blocks.tips")}</SectionTitle>
         <p className="showcase-quiet">{t("showcase.blocks.tips.lead")}</p>
         <ButtonRow>
@@ -233,5 +244,77 @@ function HouseName({ texts, de }: { readonly texts: Texts; readonly de: boolean 
         invalid={!name.trim()}
       />
     </form>
+  );
+}
+
+/** The picker (#414) twice: a view for the start page (inline, symbols, indented) and a company with "+ Create …". */
+function PickerDemo({ t, de }: { readonly t: Texts["t"]; readonly de: boolean }) {
+  const base = de ? PICKER_TEXTS_DE : PICKER_TEXTS_EN;
+  const [view, setView] = useState("rooms");
+  const [companies, setCompanies] = useState<readonly PickerItem[]>(() => [
+    { id: "c1", label: t("showcase.blocks.picker.c1"), hint: t("showcase.blocks.picker.heating") },
+    { id: "c2", label: t("showcase.blocks.picker.c2"), hint: t("showcase.blocks.picker.windows") },
+    { id: "c3", label: t("showcase.blocks.picker.c3"), hint: t("showcase.blocks.picker.heating") },
+  ]);
+  const [company, setCompany] = useState<string>();
+  const views: PickerGroup[] = [
+    {
+      title: t("showcase.blocks.picker.house"),
+      items: [
+        { id: "rooms", label: t("showcase.blocks.picker.rooms"), icon: "▦" },
+        { id: "ground", label: t("showcase.blocks.picker.ground"), icon: "▭", depth: 1 },
+        { id: "upper", label: t("showcase.blocks.picker.upper"), icon: "▭", depth: 1 },
+        { id: "devices", label: t("showcase.blocks.picker.devices"), icon: "◉" },
+      ],
+    },
+    {
+      title: t("showcase.blocks.picker.lists"),
+      items: [
+        { id: "tasks", label: t("showcase.blocks.picker.tasks"), icon: "✓" },
+        {
+          id: "dates",
+          label: t("showcase.blocks.picker.dates"),
+          icon: "◷",
+          keywords: ["calendar", "Kalender"],
+        },
+      ],
+    },
+  ];
+  const chosen = companies.find((item) => item.id === company);
+  return (
+    <div className="showcase-picker">
+      <div>
+        <p className="showcase-quiet">{t("showcase.blocks.picker.view")}</p>
+        <Picker
+          inline
+          groups={views}
+          value={view}
+          onPick={(item) => setView(item.id)}
+          texts={{ ...base, label: t("showcase.blocks.picker.view") }}
+          {...(de ? { locale: "de" } : {})}
+        />
+      </div>
+      <div>
+        <p className="showcase-quiet">
+          {t("showcase.blocks.picker.company")}: {chosen?.label ?? "–"}
+        </p>
+        <Picker
+          groups={[{ title: t("showcase.blocks.picker.companies"), items: companies }]}
+          suggestions={companies.slice(0, 1)}
+          value={company}
+          onPick={(item) => setCompany(item.id)}
+          onCreate={(text) => {
+            const id = `c${String(companies.length + 1)}`;
+            setCompanies([
+              ...companies,
+              { id, label: text || t("showcase.blocks.picker.unnamed") },
+            ]);
+            setCompany(id);
+          }}
+          texts={{ ...base, label: t("showcase.blocks.picker.company") }}
+          {...(de ? { locale: "de" } : {})}
+        />
+      </div>
+    </div>
   );
 }
