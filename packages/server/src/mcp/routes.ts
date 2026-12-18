@@ -88,6 +88,14 @@ const textResult = (text: string, isError = false): CallToolResult => ({
   ...(isError ? { isError: true } : {}),
 });
 
+/**
+ * The structured answer of a tool, whole on its own. Some assistants (Claude among them) read only
+ * `structuredContent` when it is there and skip the text, so the text goes in as `text` too, unless the
+ * data carries its own.
+ */
+const structuredOf = (text: string, data: Record<string, unknown>): Record<string, unknown> =>
+  data.text === undefined || data.text === null ? { ...data, text } : data;
+
 const NO_INPUT = { type: "object", properties: {} } as const;
 
 /**
@@ -247,7 +255,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
         if (typeof value === "string") return textResult(value);
         return {
           content: [{ type: "text", text: value.text }],
-          ...(value.data ? { structuredContent: value.data } : {}),
+          ...(value.data ? { structuredContent: structuredOf(value.text, value.data) } : {}),
           // The package says the tool could not do its job: the assistant reads why, marked as an error.
           ...(value.failed ? { isError: true } : {}),
         };
