@@ -183,6 +183,14 @@ dialog.ba-dialog::backdrop {
   color: var(--ba-muted);
   font-size: 0.8125rem;
 }
+/* Paragraphs, lists and fields inside a step keep an even gap, whatever the app's own margins. */
+.ba-dialog-step__more > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.ba-dialog-step__more > * + * {
+  margin-top: 8px;
+}
 .ba-dialog-step--done .ba-dialog-step__mark {
   color: var(--ba-good);
   background: var(--ba-good-soft);
