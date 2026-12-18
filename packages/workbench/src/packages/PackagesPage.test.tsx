@@ -149,18 +149,24 @@ describe("package pages", () => {
     history.replaceState(null, "", "/");
   });
 
-  it("links the one connection of a package to the area Connections", async () => {
+  it("lists the one connection of a package like several, without + Connection (#408)", async () => {
     render(
       <Area
         texts={createTexts("de")}
         id="weather"
         fetcher={demoPackagesFetcher()}
-        connectionHref={(e) => `/workbench/connections/${e}`}
+        connectionHref={(e, q) => `/workbench/connections/${e}${q ?? ""}`}
       />,
     );
-    fireEvent.click(await screen.findByRole("tab", { name: "Verbindung" }));
-    const also = await screen.findByRole("link", { name: /auch links unter Verbindungen/u });
-    expect(also.getAttribute("href")).toBe("/workbench/connections/weather:default");
+    fireEvent.click(await screen.findByRole("tab", { name: "Verbindungen" }));
+    const card = await screen.findByRole("region", { name: "Verbindungen dieses Pakets" });
+    const one = await within(card).findByRole("link", { name: /Wettervorhersage/u });
+    expect(one.getAttribute("href")).toBe("/workbench/connections/weather:default");
+    expect(within(card).getByText(/@default/u)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "+ Verbindung" })).toBeNull();
+    expect(screen.getByText(/genau eine Verbindung/u)).toBeTruthy();
+    // The form lives on the connection's page, not here.
+    expect(screen.queryByRole("button", { name: "Verbindung testen" })).toBeNull();
     history.replaceState(null, "", "/");
   });
 

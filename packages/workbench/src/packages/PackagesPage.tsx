@@ -1177,6 +1177,12 @@ function PackageDetail({
   const many = (installed.instances ?? installed.code?.instances) === "many";
   // Connections of users' own (#396): each person sets theirs up under My account.
   const perUser = installed.code?.instances === "user";
+  // The tab looks the same for every package that connects to something (#408): the list of its connections, with
+  // "+ Connection" only where it allows several. Without a Connections area the one connection keeps its form here.
+  const listed =
+    !perUser &&
+    connectionHref !== undefined &&
+    (many || (installed.code?.settings ?? installed.settings ?? []).length > 0);
   const open = tabs.includes(tab) ? tab : "overview";
   return (
     <>
@@ -1189,7 +1195,7 @@ function PackageDetail({
         choices={tabs.map((value) => ({
           value,
           label: t(
-            value === "settings" && many
+            value === "settings" && (many || listed)
               ? "workbench.packages.tab.connections"
               : `workbench.packages.tab.${value}`,
           ),
@@ -1232,31 +1238,23 @@ function PackageDetail({
                 id={id}
                 name={localName(installed, texts.language).name}
               />
-            ) : many ? (
+            ) : many || listed ? (
               <PackageConnections
                 view={view}
                 texts={texts}
                 id={id}
+                many={many}
                 {...(connectionHref ? { connectionHref } : {})}
               />
             ) : (
-              <>
-                <PackageSettingsTab
-                  view={view}
-                  texts={texts}
-                  id={id}
-                  draft={draft}
-                  setDraft={setDraft}
-                  quiet={failure !== null}
-                />
-                {connectionHref && (
-                  <p className="ba-pk__quiet">
-                    <a href={connectionHref(connectionEntry(id, "default"))}>
-                      {t("workbench.connections.also")}
-                    </a>
-                  </p>
-                )}
-              </>
+              <PackageSettingsTab
+                view={view}
+                texts={texts}
+                id={id}
+                draft={draft}
+                setDraft={setDraft}
+                quiet={failure !== null}
+              />
             )}
             {item && item.data.length > 0 && (
               <StoredData
@@ -1294,16 +1292,21 @@ function PackageDetail({
 export type PackageTab = "overview" | "settings" | "test" | "history";
 type PackageInstance = InstancesAnswer["packages"][number]["instances"][number];
 
-/** The Connections tab of a package that allows several (ADR 0004): its connections and "+ Connection". */
+/**
+ * The Connections tab (ADR 0004, #408): the connections of the package, each linked to its page under Connections, and
+ * "+ Connection" when the package allows several. A package that allows only one lists that one the same way.
+ */
 function PackageConnections({
   view,
   texts,
   id,
+  many,
   connectionHref,
 }: {
   view: PackagesView;
   texts: Texts;
   id: string;
+  many: boolean;
   connectionHref?: PackagePageProps["connectionHref"];
 }) {
   const t = texts.t;
@@ -1322,14 +1325,18 @@ function PackageConnections({
     <section className="ba-pk-card" aria-label={t("workbench.connections.list")}>
       <ListHead
         title={t("workbench.connections.list")}
-        action={
-          <a
-            className="ba-button ba-button--create ba-button--small"
-            href={connectionHref(NEW_CONNECTION, connectionPresetQuery({ package: id }))}
-          >
-            {t("workbench.connections.add")}
-          </a>
-        }
+        {...(many
+          ? {
+              action: (
+                <a
+                  className="ba-button ba-button--create ba-button--small"
+                  href={connectionHref(NEW_CONNECTION, connectionPresetQuery({ package: id }))}
+                >
+                  {t("workbench.connections.add")}
+                </a>
+              ),
+            }
+          : {})}
       />
       {list === null ? (
         <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>
@@ -1346,7 +1353,9 @@ function PackageConnections({
           ))}
         </EntryList>
       )}
-      <p className="ba-pk__quiet">{t("workbench.packages.connections.many")}</p>
+      <p className="ba-pk__quiet">
+        {t(many ? "workbench.packages.connections.many" : "workbench.packages.connections.one")}
+      </p>
     </section>
   );
 }

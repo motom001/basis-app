@@ -20,8 +20,6 @@ export const packagesEn = {
     "“{package}” allows only one connection, and it is there already. Open it to set it up.",
   "workbench.connections.open": "Open connection",
   "workbench.connections.list": "Connections of this package",
-  "workbench.connections.also":
-    "You also find this connection under Connections in the navigation.",
   "workbench.connections.unknown": "This connection does not exist (any more).",
   "workbench.connections.new": "New connection",
   "workbench.connections.new.lead":
@@ -189,6 +187,8 @@ export const packagesEn = {
   "workbench.packages.tab.connections": "Connections",
   "workbench.packages.connections.many":
     "This package can have several connections, each with its own name, address and settings. All of them are under Connections in the navigation too.",
+  "workbench.packages.connections.one":
+    "This package has exactly one connection. Open it to set it up; it is under Connections in the navigation too.",
   "workbench.packages.tab.history": "History",
   "workbench.packages.tab.test": "Try out",
   "workbench.packages.settings.saved-by": "Last saved {time} by {by}.",
@@ -482,7 +482,6 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
     "„{package}“ erlaubt nur eine Verbindung, und die gibt es schon. Öffne sie, um sie einzurichten.",
   "workbench.connections.open": "Verbindung öffnen",
   "workbench.connections.list": "Verbindungen dieses Pakets",
-  "workbench.connections.also": "Diese Verbindung findest du auch links unter Verbindungen.",
   "workbench.connections.unknown": "Diese Verbindung gibt es nicht (mehr).",
   "workbench.connections.new": "Neue Verbindung",
   "workbench.connections.new.lead":
@@ -655,6 +654,8 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.tab.connections": "Verbindungen",
   "workbench.packages.connections.many":
     "Dieses Paket kann mehrere Verbindungen haben, jede mit eigenem Namen, eigener Adresse und eigenen Einstellungen. Alle stehen auch links unter Verbindungen.",
+  "workbench.packages.connections.one":
+    "Dieses Paket hat genau eine Verbindung. Öffne sie, um sie einzurichten; sie steht auch links unter Verbindungen.",
   "workbench.packages.tab.history": "Verlauf",
   "workbench.packages.tab.test": "Ausprobieren",
   "workbench.packages.settings.saved-by": "Zuletzt gespeichert {time} von {by}.",
