@@ -40,7 +40,8 @@ const argsHash = (args: unknown) =>
 
 /**
  * One step of a tool call, for the log of requests (#322): a call of the package to its connection, summed per method,
- * host and status (never paths with secrets, never bodies), or the run itself with its time and memory.
+ * host and status, or the run itself with its time and memory. The line never holds a path or a body; its raw
+ * requests (#411, masked) are kept only when the request log is set to.
  */
 export type ToolStep =
   | {
@@ -52,8 +53,37 @@ export type ToolStep =
       sent: number;
       received: number;
       refused?: true;
+      /** The requests raw (#411), masked and cut by the runner; the request log decides whether to keep them. */
+      raw?: readonly RawRequest[];
     }
   | { kind: "run"; ms: number; memoryMB?: number; ok: boolean; error?: string };
+
+/** One request of a package to its device and the device's answer (#411), as the runner takes it. */
+export interface RawRequest {
+  readonly at: string;
+  readonly ms: number;
+  readonly request: {
+    readonly method: string;
+    readonly url: string;
+    readonly headers: Readonly<Record<string, string>>;
+    readonly body?: RawRequestBody;
+  };
+  readonly answer?: {
+    readonly status: number;
+    readonly headers: Readonly<Record<string, string>>;
+    readonly body?: RawRequestBody;
+  };
+  readonly error?: string;
+}
+
+/** A body: its text (masked, maybe cut), or only its size when it is not text. */
+export interface RawRequestBody {
+  readonly bytes: number;
+  readonly text?: string;
+  readonly cut?: true;
+  readonly binary?: true;
+  readonly stream?: true;
+}
 
 /** Steps kept per call; a package that calls many hosts keeps the first ones. */
 export const TOOL_STEPS_MAX = 20;

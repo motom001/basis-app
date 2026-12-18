@@ -257,6 +257,54 @@ describe("connections that are refused again and again (#325)", () => {
       ],
     });
 
+  it("masks the secret settings of the connection in the raw requests of a traced call (#411)", async () => {
+    const runner = new PackageRunner({
+      app,
+      accounts: {
+        ensure: async (p) => ({ id: `svc-${p.id}` }),
+        remove: async () => {},
+        paused: async () => false,
+        call: async () => ({ status: 200, body: new Uint8Array() }),
+      },
+      store: memoryStore(),
+      logger: memoryLogger(),
+      limits: { seconds: 2 },
+      fetch: async () =>
+        new Response('{"echo":"made-up-secret-42"}', {
+          headers: { "Content-Type": "application/json" },
+        }),
+    });
+    runner.useSettings(async () => ({ password: "made-up-secret-42", user: "anna" }));
+    const p = pkg("nas", caller());
+    await runner.load([
+      {
+        ...p,
+        code: {
+          ...p.code,
+          network: ["https://nas.example.org/"],
+          settings: [
+            { key: "user", name: "User", type: "text" },
+            { key: "password", name: "Password", type: "secret" },
+          ],
+        },
+      },
+    ]);
+    const json = JSON.stringify({
+      url: "https://nas.example.org/api?user=anna&pw=made-up-secret-42",
+      headers: { "X-Login": "anna:made-up-secret-42" },
+    });
+    const steps: CallStep[] = [];
+    await runner.call("nas", { kind: "event", json, trace: (s) => steps.push(s) });
+    const net = steps[0] as Extract<CallStep, { kind: "net" }>;
+    expect(net.raw).toHaveLength(1);
+    expect(JSON.stringify(steps)).not.toContain("made-up-secret-42");
+    expect(net.raw![0]!.request.url).toBe("https://nas.example.org/api?user=anna&pw=•••");
+    expect(net.raw![0]!.request.headers["x-login"]).toBe("anna:•••");
+    // Without a trace nothing is taken raw.
+    const untraced = await runner.call("nas", { kind: "event", json });
+    expect(untraced.ok).toBe(true);
+  });
+
   it("logs each refusal and switches the connection off after the limit, until it is switched on", async () => {
     const store = memoryStore();
     const logger = memoryLogger();
@@ -302,14 +350,19 @@ describe("connections that are refused again and again (#325)", () => {
     expect(runner.switchedOff("nas")).toEqual([]);
     expect((await runner.call("nas", { kind: "event", json })).ok).toBe(true);
     expect(fetched).toBe(before + 1);
-    // The steps of a call for the log of requests (#322): the host, never the path.
+    // The steps of a call for the log of requests (#322): the line names the host, never the path; the raw
+    // requests beside it (#411) are for the request log to keep only when it is set to.
     const steps: CallStep[] = [];
     await runner.call("nas", { kind: "event", json, trace: (s) => steps.push(s) });
     expect(steps).toMatchObject([
       { kind: "net", method: "GET", host: "nas.example.org", status: 200, count: 1 },
       { kind: "run", ok: true },
     ]);
-    expect(JSON.stringify(steps)).not.toContain("/api");
+    const { raw, ...line } = steps[0] as Extract<CallStep, { kind: "net" }>;
+    expect(JSON.stringify(line)).not.toContain("/api");
+    expect(raw).toMatchObject([
+      { request: { method: "GET", url: "https://nas.example.org/api" }, answer: { status: 200 } },
+    ]);
   });
 
   it("does not count a challenge the call then answers, as HTTP digest does", async () => {

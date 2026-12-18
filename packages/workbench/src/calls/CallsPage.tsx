@@ -21,6 +21,8 @@ import {
   bytes,
   filterCalls,
   type CallEntry,
+  type CallRawBody,
+  type CallRawRequest,
   type CallResult,
   type CallsView,
   type CallStepLine,
@@ -203,6 +205,7 @@ export function CallList({
 
 function Step({ step, texts }: { readonly step: CallStepLine; readonly texts: Texts }) {
   const t = texts.t;
+  const [open, setOpen] = useState(false);
   if (step.kind === "run")
     return (
       <tr>
@@ -222,10 +225,64 @@ function Step({ step, texts }: { readonly step: CallStepLine; readonly texts: Te
         </td>
       </tr>
     );
+  const raw = step.raw ?? [];
+  return (
+    <>
+      <NetRow
+        step={step}
+        texts={texts}
+        open={open}
+        onOpen={raw.length ? () => setOpen(!open) : null}
+      />
+      {open && raw.length > 0 && (
+        <tr className="ba-calls-raw-row">
+          <td colSpan={5}>
+            {raw.map((r, i) => (
+              <RawRequestView
+                key={i}
+                raw={r}
+                texts={texts}
+                {...(raw.length > 1 || step.count > raw.length
+                  ? { of: { n: i + 1, count: step.count } }
+                  : {})}
+              />
+            ))}
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function NetRow({
+  step,
+  texts,
+  open,
+  onOpen,
+}: {
+  readonly step: Extract<CallStepLine, { kind: "net" }>;
+  readonly texts: Texts;
+  readonly open: boolean;
+  readonly onOpen: (() => void) | null;
+}) {
+  const t = texts.t;
+  const what = <code>{`${step.method} ${step.host}`}</code>;
   return (
     <tr>
       <td>
-        <code>{`${step.method} ${step.host}`}</code>
+        {onOpen ? (
+          <button
+            type="button"
+            className="ba-calls-raw-toggle"
+            aria-expanded={open}
+            title={t(open ? "workbench.calls.step.raw-close" : "workbench.calls.step.raw-open")}
+            onClick={onOpen}
+          >
+            <span aria-hidden="true">{open ? "▾" : "▸"}</span> {what}
+          </button>
+        ) : (
+          what
+        )}
       </td>
       <td>
         {step.refused ? (
@@ -247,6 +304,96 @@ function Step({ step, texts }: { readonly step: CallStepLine; readonly texts: Te
       </td>
       <td>{bytes(step.received, texts.language)} ↓</td>
     </tr>
+  );
+}
+
+/** A body: its text, or what it was when it is not kept as text (#411). */
+function RawBody({
+  body,
+  texts,
+}: {
+  readonly body: CallRawBody | undefined;
+  readonly texts: Texts;
+}) {
+  const t = texts.t;
+  if (!body || (body.bytes === 0 && !body.text && !body.stream))
+    return <p className="ba-calls__quiet">{t("workbench.calls.raw-request.no-body")}</p>;
+  if (body.stream)
+    return (
+      <p className="ba-calls__quiet">
+        {t("workbench.calls.raw-request.stream", { size: bytes(body.bytes, texts.language) })}
+      </p>
+    );
+  if (body.text === undefined)
+    return (
+      <p className="ba-calls__quiet">
+        {t("workbench.calls.raw-request.binary", { size: bytes(body.bytes, texts.language) })}
+      </p>
+    );
+  return (
+    <>
+      <pre className="ba-calls-text ba-calls-raw__body">{body.text}</pre>
+      {body.cut && (
+        <p className="ba-calls__quiet">
+          {t("workbench.calls.raw-request.cut", { size: bytes(body.bytes, texts.language) })}
+        </p>
+      )}
+    </>
+  );
+}
+
+const headerLines = (h: Readonly<Record<string, string>>) =>
+  Object.entries(h)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join("\n");
+
+/** One request of a package and the device's answer, side by side (#411). */
+function RawRequestView({
+  raw,
+  texts,
+  of,
+}: {
+  readonly raw: CallRawRequest;
+  readonly texts: Texts;
+  readonly of?: { readonly n: number; readonly count: number };
+}) {
+  const t = texts.t;
+  const a = raw.answer;
+  return (
+    <div className="ba-calls-raw">
+      {of && <p className="ba-calls-raw__of">{t("workbench.calls.raw-request.of", of)}</p>}
+      <div className="ba-calls-raw__half">
+        <h5>{t("workbench.calls.raw-request.request")}</h5>
+        <pre className="ba-calls-text">
+          <b>{raw.request.method}</b> {raw.request.url}
+        </pre>
+        {Object.keys(raw.request.headers).length > 0 && (
+          <pre className="ba-calls-text">{headerLines(raw.request.headers)}</pre>
+        )}
+        <RawBody body={raw.request.body} texts={texts} />
+      </div>
+      <div className="ba-calls-raw__half">
+        <h5>{t("workbench.calls.raw-request.answer")}</h5>
+        {a ? (
+          <>
+            <pre className="ba-calls-text">
+              <b>{a.status}</b>
+              {raw.ms !== undefined
+                ? ` · ${t("workbench.calls.raw-request.ms", { ms: raw.ms.toLocaleString(texts.language) })}`
+                : ""}
+              {a.body ? ` · ${bytes(a.body.bytes, texts.language)}` : ""}
+            </pre>
+            {Object.keys(a.headers).length > 0 && (
+              <pre className="ba-calls-text">{headerLines(a.headers)}</pre>
+            )}
+            <RawBody body={a.body} texts={texts} />
+          </>
+        ) : (
+          <Notice tone="bad">{raw.error ?? t("workbench.calls.step.no-answer")}</Notice>
+        )}
+        {a && raw.error && <Notice tone="bad">{raw.error}</Notice>}
+      </div>
+    </div>
   );
 }
 
@@ -413,7 +560,13 @@ export function CallPage({
         {call.steps.some((s) => s.kind === "net") && (
           <p className="ba-calls__quiet">{t("workbench.calls.steps.body")}</p>
         )}
-        <p className="ba-calls__quiet">{t("workbench.calls.steps.private")}</p>
+        <p className="ba-calls__quiet">
+          {t(
+            call.steps.some((s) => s.kind === "net" && s.raw?.length)
+              ? "workbench.calls.steps.raw-kept"
+              : "workbench.calls.steps.private",
+          )}
+        </p>
       </section>
 
       <section aria-labelledby="ba-calls-answer">

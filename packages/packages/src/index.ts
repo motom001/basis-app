@@ -77,6 +77,7 @@ export {
   type NetworkGrant,
   type NetLogEntry,
 } from "./runner/network.js";
+export { type NetRaw, type RawBody, RAW_BODY_MAX, RAW_MAX, rawMasker } from "./runner/raw.js";
 export { addressKind, addressAllowed, type AddressKind } from "./runner/addresses.js";
 export { publicSuffix, registrableDomain } from "./runner/public-suffix.js";
 export {

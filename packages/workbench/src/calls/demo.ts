@@ -26,6 +26,51 @@ export const DEMO_CALL_LINES: readonly CallLogLine[] = [
           count: 2,
           sent: 0,
           received: 2140,
+          // Kept by the request log (#411) while the debug mode was on; the key of the connection is masked.
+          raw: [
+            {
+              at: at(2),
+              ms: 96,
+              request: {
+                method: "GET",
+                url: "https://garage.home.example/api/status",
+                headers: { accept: "application/json", authorization: "Bearer •••" },
+              },
+              answer: {
+                status: 200,
+                headers: { "content-type": "application/json" },
+                body: {
+                  bytes: 1210,
+                  text: JSON.stringify(
+                    {
+                      state: "plugged",
+                      charging: false,
+                      current: { l1: 0, l2: 0, l3: 0 },
+                      maxCurrent: 16,
+                      session: "•••",
+                      firmware: "2.4.1",
+                    },
+                    null,
+                    2,
+                  ),
+                },
+              },
+            },
+            {
+              at: at(2),
+              ms: 241,
+              request: {
+                method: "GET",
+                url: "https://garage.home.example/api/meter?from=today",
+                headers: { accept: "application/json", authorization: "Bearer •••" },
+              },
+              answer: {
+                status: 200,
+                headers: { "content-type": "application/json" },
+                body: { bytes: 930, text: '{\n  "today": { "kWh": 0, "sessions": 0 }\n}' },
+              },
+            },
+          ],
         },
         { kind: "run", ms: 398, memoryMB: 12, ok: true },
       ],
@@ -156,6 +201,7 @@ export function demoCallsRequestLog(now: () => number = Date.now): CallsRequestL
     reads: true,
     steps: true,
     input: false,
+    requests: false,
     answer: false,
     storage: "memory",
     keepHours: 24,

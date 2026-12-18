@@ -59,7 +59,9 @@ export const callsEn = {
   "workbench.calls.steps.size": "Body sent / received",
   "workbench.calls.steps.none": "No steps were recorded for this call.",
   "workbench.calls.steps.private":
-    "Requests to the device are summed per host and status; paths, headers and bodies are never kept, so no secret shows up here.",
+    "Requests to the device are summed per host and status. Paths, headers and bodies are kept only with the box “Raw requests to the device” in the call log, and then masked, so no secret shows up here.",
+  "workbench.calls.steps.raw-kept":
+    "Requests to the device are summed per host and status; open one to see it raw. Secrets of the connection and values under names such as password, token or key are masked.",
   "workbench.calls.steps.body":
     "Only the body of a request is counted. A GET request carries what it asks for in its address, so it sends 0 B.",
   "workbench.calls.steps.run":
@@ -71,6 +73,16 @@ export const callsEn = {
   "workbench.calls.step.run-ok": "finished",
   "workbench.calls.step.refused": "not allowed",
   "workbench.calls.step.no-answer": "no answer",
+  "workbench.calls.step.raw-open": "Show the requests raw",
+  "workbench.calls.step.raw-close": "Hide the requests",
+  "workbench.calls.raw-request.request": "Request to the device",
+  "workbench.calls.raw-request.answer": "Answer of the device",
+  "workbench.calls.raw-request.of": "Request {n} of {count}",
+  "workbench.calls.raw-request.ms": "{ms} ms",
+  "workbench.calls.raw-request.no-body": "No body.",
+  "workbench.calls.raw-request.binary": "Not text, {size}: only the size is kept.",
+  "workbench.calls.raw-request.stream": "Read piece by piece, {size}: only the size is kept.",
+  "workbench.calls.raw-request.cut": "Longer than the call log keeps; cut here (of {size}).",
   "workbench.calls.answer": "Answer",
   "workbench.calls.preview": "Preview",
   "workbench.calls.result": "Result",
@@ -81,7 +93,7 @@ export const callsEn = {
   "workbench.calls.settings": "Settings",
   "workbench.calls.settings.title": "Call log",
   "workbench.calls.settings.lead":
-    "What is kept of each call. The line of who called which tool always stays where it must; the steps, the raw input and the raw answer are kept beside it as long and as much as you choose here. When you look for an error, keep everything for a while; the rest of the time the bare line is often enough.",
+    "What is kept of each call. The line of who called which tool always stays where it must; the steps, the raw input, the raw requests to the device and the raw answer are kept beside it as long and as much as you choose here. When you look for an error, keep everything for a while; the rest of the time the bare line is often enough.",
   "workbench.calls.settings.failed": "The settings could not be loaded.",
   "workbench.calls.settings.debug": "Debug mode",
   "workbench.calls.settings.debug.hint":
@@ -101,10 +113,13 @@ export const callsEn = {
     "The package's requests to its device: method, host, status, size.",
   "workbench.calls.settings.input": "Raw input",
   "workbench.calls.settings.input.hint": "The arguments as the caller sent them.",
+  "workbench.calls.settings.requests": "Raw requests to the device",
+  "workbench.calls.settings.requests.hint":
+    "Under every request of a step: address, headers and body, and the device's answer. Needs “Steps”. Mostly the biggest part, often a hundred times the answer to the caller, with data of the device the caller never saw.",
   "workbench.calls.settings.answer": "Raw answer",
   "workbench.calls.settings.answer.hint": "The answer as the tool gave it; can be large.",
   "workbench.calls.settings.masked":
-    "Values under names such as password, token, secret or key are masked before anything is kept.",
+    "Values under names such as password, token, secret or key, and the secrets of the connection, are masked before anything is kept.",
   "workbench.calls.settings.where": "Where and how long",
   "workbench.calls.settings.memory": "Only in memory",
   "workbench.calls.settings.memory.hint":
@@ -203,7 +218,9 @@ export const callsDe: Record<keyof typeof callsEn, string> = {
   "workbench.calls.steps.size": "Inhalt gesendet / empfangen",
   "workbench.calls.steps.none": "Für diesen Aufruf wurden keine Schritte aufgezeichnet.",
   "workbench.calls.steps.private":
-    "Anfragen an das Gerät werden je Host und Status zusammengezählt; Pfade, Kopfzeilen und Inhalte werden nie aufbewahrt, deshalb erscheint hier kein Geheimnis.",
+    "Anfragen an das Gerät werden je Host und Status zusammengezählt. Pfade, Kopfzeilen und Inhalte werden nur mit dem Häkchen „Rohe Anfragen an das Gerät“ im Abfrageprotokoll aufbewahrt, und dann unkenntlich gemacht, deshalb erscheint hier kein Geheimnis.",
+  "workbench.calls.steps.raw-kept":
+    "Anfragen an das Gerät werden je Host und Status zusammengezählt; klappe eine auf, um sie roh zu sehen. Geheimnisse der Verbindung und Werte unter Namen wie Passwort, Token oder Key sind unkenntlich gemacht.",
   "workbench.calls.steps.body":
     "Gezählt wird nur der Inhalt einer Anfrage. Eine GET-Anfrage trägt, was sie fragt, in ihrer Adresse, deshalb sendet sie 0 B.",
   "workbench.calls.steps.run":
@@ -215,6 +232,18 @@ export const callsDe: Record<keyof typeof callsEn, string> = {
   "workbench.calls.step.run-ok": "beendet",
   "workbench.calls.step.refused": "nicht erlaubt",
   "workbench.calls.step.no-answer": "keine Antwort",
+  "workbench.calls.step.raw-open": "Anfragen roh zeigen",
+  "workbench.calls.step.raw-close": "Anfragen ausblenden",
+  "workbench.calls.raw-request.request": "Anfrage an das Gerät",
+  "workbench.calls.raw-request.answer": "Antwort des Geräts",
+  "workbench.calls.raw-request.of": "Anfrage {n} von {count}",
+  "workbench.calls.raw-request.ms": "{ms} ms",
+  "workbench.calls.raw-request.no-body": "Kein Inhalt.",
+  "workbench.calls.raw-request.binary": "Kein Text, {size}: nur die Größe wird aufbewahrt.",
+  "workbench.calls.raw-request.stream":
+    "Stückweise gelesen, {size}: nur die Größe wird aufbewahrt.",
+  "workbench.calls.raw-request.cut":
+    "Länger, als das Abfrageprotokoll behält; hier abgeschnitten (von {size}).",
   "workbench.calls.answer": "Antwort",
   "workbench.calls.preview": "Vorschau",
   "workbench.calls.result": "Ergebnis",
@@ -225,7 +254,7 @@ export const callsDe: Record<keyof typeof callsEn, string> = {
   "workbench.calls.settings": "Einstellungen",
   "workbench.calls.settings.title": "Abfrageprotokoll",
   "workbench.calls.settings.lead":
-    "Was von jedem Aufruf aufbewahrt wird. Die Zeile, wer welches Werkzeug aufgerufen hat, bleibt immer dort, wo sie hingehört; die Schritte, die rohe Eingabe und die rohe Antwort liegen daneben, so lange und so viel, wie du hier wählst. Bei der Fehlersuche alles für eine Weile, sonst reicht oft die bloße Zeile.",
+    "Was von jedem Aufruf aufbewahrt wird. Die Zeile, wer welches Werkzeug aufgerufen hat, bleibt immer dort, wo sie hingehört; die Schritte, die rohe Eingabe, die rohen Anfragen an das Gerät und die rohe Antwort liegen daneben, so lange und so viel, wie du hier wählst. Bei der Fehlersuche alles für eine Weile, sonst reicht oft die bloße Zeile.",
   "workbench.calls.settings.failed": "Die Einstellungen ließen sich nicht laden.",
   "workbench.calls.settings.debug": "Debug-Modus",
   "workbench.calls.settings.debug.hint":
@@ -246,11 +275,14 @@ export const callsDe: Record<keyof typeof callsEn, string> = {
     "Die Anfragen des Pakets an sein Gerät: Methode, Host, Status, Größe.",
   "workbench.calls.settings.input": "Rohe Eingabe",
   "workbench.calls.settings.input.hint": "Die Argumente so, wie der Aufrufer sie geschickt hat.",
+  "workbench.calls.settings.requests": "Rohe Anfragen an das Gerät",
+  "workbench.calls.settings.requests.hint":
+    "Unter jeder Anfrage eines Schritts: Adresse, Kopfzeilen und Inhalt, dazu die Antwort des Geräts. Braucht „Schritte“. Meist der größte Teil, oft hundertmal so viel wie die Antwort an den Aufrufer, und Daten aus dem Gerät, die der Aufrufer nie sah.",
   "workbench.calls.settings.answer": "Rohe Antwort",
   "workbench.calls.settings.answer.hint":
     "Die Antwort so, wie das Werkzeug sie gegeben hat; kann groß werden.",
   "workbench.calls.settings.masked":
-    "Werte unter Namen wie Passwort, Token, Secret oder Key werden unkenntlich gemacht, bevor etwas aufbewahrt wird.",
+    "Werte unter Namen wie Passwort, Token, Secret oder Key und die Geheimnisse der Verbindung werden unkenntlich gemacht, bevor etwas aufbewahrt wird.",
   "workbench.calls.settings.where": "Wo und wie lange",
   "workbench.calls.settings.memory": "Nur im Arbeitsspeicher",
   "workbench.calls.settings.memory.hint":

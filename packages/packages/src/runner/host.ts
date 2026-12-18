@@ -39,6 +39,8 @@ export interface HostOptions {
   fetch?: typeof globalThis.fetch;
   webSocket?: typeof globalThis.WebSocket;
   resolve?: Parameters<typeof packageNetwork>[0]["resolve"];
+  /** Take the requests raw (#411), masking these secrets. */
+  raw?: Parameters<typeof packageNetwork>[0]["raw"];
 }
 
 function parseApi(json: string, binary?: Uint8Array): ApiRequest | null {
@@ -73,6 +75,7 @@ export async function packageHost(
     ...(o.fetch ? { fetch: o.fetch } : {}),
     ...(o.webSocket ? { webSocket: o.webSocket } : {}),
     ...(o.resolve ? { resolve: o.resolve } : {}),
+    ...(o.raw ? { raw: o.raw } : {}),
   });
 
   let overlay: Record<string, string> | null = null;
