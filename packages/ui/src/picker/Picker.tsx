@@ -100,6 +100,11 @@ export interface PickerProps {
   readonly autoFocus?: boolean;
   /** Id of the search field, for a `<label htmlFor>`. */
   readonly id?: string;
+  /**
+   * Id of a visible label that names the field and the list, e.g. a form field's `<label>`.
+   * Without it, `texts.label` names them.
+   */
+  readonly labelledBy?: string | undefined;
   readonly className?: string;
 }
 
@@ -164,6 +169,7 @@ export function Picker({
   foot,
   autoFocus,
   id: givenId,
+  labelledBy,
   className,
 }: PickerProps) {
   const baseId = useId();
@@ -366,7 +372,8 @@ export function Picker({
           spellCheck={false}
           // oxlint-disable-next-line jsx-a11y/no-autofocus -- only where the app asks for it, e.g. in a dialog opened for this choice
           autoFocus={autoFocus}
-          aria-label={texts.label}
+          aria-label={labelledBy ? undefined : texts.label}
+          aria-labelledby={labelledBy}
           aria-autocomplete="list"
           aria-expanded={shown}
           aria-controls={listId}
@@ -391,7 +398,8 @@ export function Picker({
           ref={listRef}
           id={listId}
           role="listbox"
-          aria-label={texts.label}
+          aria-label={labelledBy ? undefined : texts.label}
+          aria-labelledby={labelledBy}
           aria-busy={busy || undefined}
           className="ba-picker__list"
         >

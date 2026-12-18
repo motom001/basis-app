@@ -108,6 +108,23 @@ describe("pickerRows", () => {
 });
 
 describe("Picker", () => {
+  it("takes its name from a visible label when the app names one", () => {
+    render(
+      <>
+        <span id="field-label">Folder</span>
+        <Picker
+          groups={groups}
+          onPick={() => {}}
+          texts={PICKER_TEXTS_EN}
+          labelledBy="field-label"
+          inline
+        />
+      </>,
+    );
+    expect(screen.getByRole("combobox", { name: "Folder" })).toBeTruthy();
+    expect(screen.getByRole("listbox", { name: "Folder" })).toBeTruthy();
+  });
+
   const texts = { ...PICKER_TEXTS_EN, label: "Choose a view" };
 
   it("is a combobox whose list opens on focus and names its groups", () => {
