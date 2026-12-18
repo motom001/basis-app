@@ -290,7 +290,8 @@ describe("mcpRoutes", () => {
       arguments: { item: "Salt", confirmation: token },
     });
     expect(text(done)).toBe("Put Salt on the shelf.");
-    expect(done.structuredContent).toEqual({ count: 1 });
+    // The structured answer carries the text too: some assistants read only that.
+    expect(done.structuredContent).toEqual({ count: 1, text: "Put Salt on the shelf." });
     const twice = await client.callTool({
       name: "shelf_add",
       arguments: { item: "Salt", confirmation: token },

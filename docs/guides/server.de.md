@@ -260,7 +260,7 @@ const handler = chain(
 - Ein Werkzeug mit der Stufe `confirm` bekommt eine optionale Eingabe `confirmation`. Der erste Aufruf antwortet mit Vorschau und Token, in der Sprache der Person, und bittet den Assistenten, damit wiederzukommen, sobald die Person zustimmt.
 - `tools.add(tool)` und `tools.remove(name)` gehen im laufenden Betrieb (Werkzeuge installierter Pakete); `Rights` zieht mit.
 - Ein Werkzeug, das einen Fehler wirft, antwortet „Das Werkzeug ist fehlgeschlagen“; im Protokoll steht `failed` mit dem Namen des Fehlers, nie seine Meldung.
-- `run` darf `{ text, data }` liefern; `data` geht als `structuredContent` hinaus.
+- `run` darf `{ text, data }` liefern; `data` geht als `structuredContent` hinaus, mit dem Text als Feld `text`, sofern `data` kein eigenes hat: Manche Assistenten (Claude darunter) lesen nur `structuredContent`, wenn es da ist.
 - Ein Werkzeug mit `instances` (ein Paket mit mehreren Geräten, ADR 0004) nimmt die Eingabe `instance`. Berechtigungen, Leseregeln und Protokoll sehen jeden Aufruf als `<system>.@<instanz>.<rest>` (`wallbox.@garage.status`); jede Instanz ist eine Gruppe der Matrix mit ihrem Namen als Titel. `tools/list` nennt nur die Instanzen, die die Verbindung nutzen darf, und ein Aufruf ohne `instance` nimmt die einzige nutzbare.
 
 Die Teile unten (Abschnitte 5a, 6 und 7) nutzt `mcpRoutes`; du brauchst sie nur für einen eigenen Endpunkt.
