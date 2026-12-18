@@ -25,7 +25,7 @@
 # says something different for the same thing, the app wins for that app, and its glossary says so.
 # A new word comes here with the pull request that brings it to a screen.
 
-updated: "2026-12-17"
+updated: "2026-12-18"
 
 terms:
   # ---------- Basics ----------
@@ -151,6 +151,22 @@ terms:
     meets: [dana]
     code: [homeHosts, "packages.homeHosts.<package>", userInstanceId]
     related: [connection, package]
+
+  - id: address-range
+    area: packages
+    en:
+      term: Address range
+      meaning: A private network written like 192.168.1.0/24, one per row in a setting such as "Allowed ranges". Each row says which addresses it covers. Below, "Found networks" lists the networks the app knows, its own and those other packages name; a tap adds or removes one.
+      others: [subnet, CIDR, IP range, network]
+    de:
+      term: Adressbereich
+      meaning: Ein privates Netz, geschrieben wie 192.168.1.0/24, eines je Zeile in einer Einstellung wie „Erlaubte Bereiche“. Jede Zeile sagt, welche Adressen sie abdeckt. Darunter nennt „Gefundene Netze“ die Netze, die die App kennt, ihre eigenen und die, die andere Pakete nennen; Antippen fügt eines hinzu oder entfernt es.
+      avoid: ["Bereich (allein: so heißt ein Teil der Navigation)"]
+      others: [Subnetz, CIDR, IP-Bereich, Netz]
+    plain: explain
+    meets: [sam]
+    code: [ranges, RangesInput, KnownNetwork, "ManagerOptions.networks"]
+    related: [settings, package]
 
   - id: trusted-certificate
     area: packages

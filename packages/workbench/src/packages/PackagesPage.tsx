@@ -44,6 +44,7 @@ import {
   type PackageUsage,
   type PackageTest,
   type PackageSettings,
+  type KnownNetwork,
   type AddressCertificate,
   type TrustedCertificateEntry,
   type SettingValue,
@@ -57,7 +58,7 @@ import {
   type UpdateSearch,
 } from "./packages.js";
 import { browserFetch } from "../web/fetch.js";
-import { checkRanges } from "@basis-app/packages/ranges";
+import { checkRange, rangeEntries } from "@basis-app/packages/ranges";
 import { NEW_CONNECTION, connectionEntry, connectionPresetQuery } from "./connections.js";
 import { ConnectionMark } from "./ConnectionMark.js";
 
@@ -2262,7 +2263,22 @@ export function PackageSettingsTab({
                 ))}
               </span>
             );
-          } else if (f.type === "number")
+          } else if (f.type === "ranges")
+            input = (
+              <RangesInput
+                id={fid}
+                labelId={`${fid}-label`}
+                value={typeof value === "string" ? value : ""}
+                example={f.example ?? ""}
+                networks={data.networks ?? []}
+                texts={texts}
+                invalid={!!error}
+                onChange={(v) => {
+                  set(f.key, v);
+                }}
+              />
+            );
+          else if (f.type === "number")
             input = (
               <input
                 {...common}
@@ -2304,7 +2320,7 @@ export function PackageSettingsTab({
             );
           return (
             <div key={f.key} className="ba-pk-settings__field" data-type={f.type}>
-              {f.type === "multichoice" ? (
+              {f.type === "multichoice" || f.type === "ranges" ? (
                 <span id={`${fid}-label`} className="ba-pk-settings__label">
                   {label}
                 </span>
@@ -2313,7 +2329,8 @@ export function PackageSettingsTab({
                   {label}
                 </label>
               )}
-              {input}
+              {/* A list of ranges grows downwards: its help stands above it (#403). */}
+              {f.type !== "ranges" && input}
               {(help || link) && (
                 <small id={`${fid}-help`} className="ba-pk__quiet">
                   {help}
@@ -2325,13 +2342,11 @@ export function PackageSettingsTab({
                   )}
                 </small>
               )}
+              {f.type === "ranges" && input}
               {error && (
                 <small id={`${fid}-error`} className="ba-pk-bad">
                   {error}
                 </small>
-              )}
-              {f.type === "ranges" && typeof value === "string" && value.trim() && (
-                <RangesPreview text={value} texts={texts} />
               )}
               {f.type === "address" && typeof data.values[f.key] === "string" && (
                 <CertificateCheck
@@ -2404,43 +2419,182 @@ export function PackageSettingsTab({
   );
 }
 
-/**
- * What each entry of a `ranges` setting means, as the admin types: the range written plainly, its hosts from–to and
- * how many, or why it is not taken (with the range likely meant).
- */
-export function RangesPreview({ text, texts }: { text: string; texts: Texts }) {
+/** One range of a `ranges` setting: what it covers, or why it is not taken (with the range likely meant). */
+function rangeNote(entry: string, texts: Texts): { bad: boolean; text: string } | null {
   const t = texts.t;
-  const checks = useMemo(() => checkRanges(text), [text]);
-  if (!checks.length) return null;
+  if (!entry.trim()) return null;
+  const r = checkRange(entry);
+  if (!r.ok)
+    return {
+      bad: true,
+      text:
+        r.problem === "wide"
+          ? t("workbench.packages.ranges.wide", { entry: r.entry, block: r.block, meant: r.meant })
+          : t(`workbench.packages.ranges.${r.problem}`, { entry: r.entry }),
+    };
+  const hosts =
+    Number(r.hosts) <= Number.MAX_SAFE_INTEGER
+      ? Number(r.hosts).toLocaleString(texts.language)
+      : r.hosts;
+  const text = t("workbench.packages.ranges.ok", {
+    cidr: r.cidr,
+    first: r.first,
+    last: r.last,
+    hosts,
+  });
+  return {
+    bad: false,
+    text: r.mask ? `${text}, ${t("workbench.packages.ranges.mask", { mask: r.mask })}` : text,
+  };
+}
+
+/** The range an entry means, written plainly, to compare entries with known networks; the entry when not taken. */
+const plainRange = (entry: string) => {
+  const r = checkRange(entry);
+  return r.ok ? r.cidr : entry.trim();
+};
+
+/**
+ * A setting of type `ranges` as a list (#403): one row per range, checked as the admin types, with a button to
+ * remove it and one to add a row; below, the networks the app knows, a tap adds or removes one. It is saved as
+ * the same text as before (entries joined by ", "), so packages read it unchanged.
+ */
+export function RangesInput({
+  id,
+  labelId,
+  value,
+  example,
+  networks,
+  texts,
+  invalid,
+  onChange,
+}: {
+  id: string;
+  labelId: string;
+  value: string;
+  example: string;
+  networks: readonly KnownNetwork[];
+  texts: Texts;
+  invalid?: boolean;
+  onChange: (value: string) => void;
+}) {
+  const t = texts.t;
+  const de = texts.language.startsWith("de");
+  const join = (list: readonly string[]) =>
+    list
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .join(", ");
+  // Rows are kept here, so an empty row stays while the admin types; a new value from outside (discard) wins.
+  const [rows, setRows] = useState<string[]>(() => rangeEntries(value));
+  const focus = useRef<number | null>(null);
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (join(rows) !== join(rangeEntries(value))) setRows(rangeEntries(value));
+    // Only a change of the value from outside resets the rows.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- rows are compared, not followed
+  }, [value]);
+  useEffect(() => {
+    if (focus.current === null) return;
+    list.current?.querySelectorAll("input")[focus.current]?.focus();
+    focus.current = null;
+  });
+  const change = (next: string[]) => {
+    setRows(next);
+    onChange(join(next));
+  };
+  const shown = rows.length ? rows : [""];
+  const chosen = new Set(rows.map(plainRange));
   return (
-    <ul className="ba-pk-ranges" aria-live="polite">
-      {checks.map((r, i) =>
-        r.ok ? (
-          <li key={i} className="ba-pk__quiet">
-            {t("workbench.packages.ranges.ok", {
-              cidr: r.cidr,
-              first: r.first,
-              last: r.last,
-              hosts:
-                Number(r.hosts) <= Number.MAX_SAFE_INTEGER
-                  ? Number(r.hosts).toLocaleString(texts.language)
-                  : r.hosts,
+    <div className="ba-pk-ranges" role="group" aria-labelledby={labelId}>
+      <ol ref={list} className="ba-pk-ranges__rows">
+        {shown.map((row, i) => {
+          const note = rangeNote(row, texts);
+          const rowId = i === 0 ? id : `${id}-${i}`;
+          return (
+            <li key={i} className="ba-pk-ranges__row">
+              <input
+                id={rowId}
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                inputMode="text"
+                aria-label={t("workbench.packages.ranges.entry", { n: String(i + 1) })}
+                {...(note ? { "aria-describedby": `${rowId}-note` } : {})}
+                {...(note?.bad || (invalid && !note) ? { "aria-invalid": true } : {})}
+                placeholder={i === 0 ? example : ""}
+                value={row}
+                onChange={(e) => {
+                  const next = [...shown];
+                  next[i] = e.currentTarget.value;
+                  change(next);
+                }}
+              />
+              <Button
+                small
+                aria-label={t("workbench.packages.ranges.remove", {
+                  entry: row.trim() || String(i + 1),
+                })}
+                disabled={shown.length === 1 && !row}
+                onClick={() => {
+                  focus.current = Math.max(0, i - 1);
+                  change(shown.filter((_, j) => j !== i));
+                }}
+              >
+                ×
+              </Button>
+              {note && (
+                <small id={`${rowId}-note`} className={note.bad ? "ba-pk-bad" : "ba-pk__quiet"}>
+                  {note.text}
+                </small>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <span>
+        <Button
+          small
+          onClick={() => {
+            focus.current = shown.length;
+            setRows([...shown, ""]);
+          }}
+        >
+          {t("workbench.packages.ranges.add")}
+        </Button>
+      </span>
+      {networks.length > 0 && (
+        <div className="ba-pk-ranges__found" role="group" aria-labelledby={`${id}-found`}>
+          <span id={`${id}-found`} className="ba-pk-settings__label">
+            {t("workbench.packages.ranges.found")}
+          </span>
+          <small className="ba-pk__quiet">{t("workbench.packages.ranges.found-help")}</small>
+          <span className="ba-pk-ranges__chips">
+            {networks.map((n) => {
+              const on = chosen.has(n.range);
+              return (
+                <button
+                  key={n.range}
+                  type="button"
+                  className="ba-pk-ranges__chip"
+                  aria-pressed={on}
+                  onClick={() => {
+                    change(
+                      on
+                        ? rows.filter((r) => plainRange(r) !== n.range)
+                        : [...rows.filter((r) => r.trim()), n.range],
+                    );
+                  }}
+                >
+                  <span aria-hidden="true">{on ? "✓" : "+"}</span> {n.range}{" "}
+                  <span className="ba-pk__quiet">· {de && n.labelDe ? n.labelDe : n.label}</span>
+                </button>
+              );
             })}
-            {r.mask && `, ${t("workbench.packages.ranges.mask", { mask: r.mask })}`}
-          </li>
-        ) : (
-          <li key={i} className="ba-pk-bad">
-            {r.problem === "wide"
-              ? t("workbench.packages.ranges.wide", {
-                  entry: r.entry,
-                  block: r.block,
-                  meant: r.meant,
-                })
-              : t(`workbench.packages.ranges.${r.problem}`, { entry: r.entry })}
-          </li>
-        ),
+          </span>
+        </div>
       )}
-    </ul>
+    </div>
   );
 }
 

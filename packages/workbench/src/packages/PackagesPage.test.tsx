@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
 import { DEMO_CERTIFICATE, DEMO_PLAN, demoPackagesFetcher } from "./demo.js";
 import { PACKAGE_PAGES } from "./packages.js";
-import { PackageList, PackagePage, RangesPreview, usePackages } from "./PackagesPage.js";
+import { PackageList, PackagePage, RangesInput, usePackages } from "./PackagesPage.js";
 
 afterEach(cleanup);
 
@@ -563,18 +564,59 @@ describe("package pages", () => {
     expect(screen.getByText("GET weather.demo.invalid: 200")).toBeTruthy();
   });
 
-  it("says under a ranges field what each entry means, and what was meant by one too wide", () => {
-    render(<RangesPreview texts={createTexts("de")} text="192.168.10.0/24, 192.168.0.0/8" />);
+  it("lists the ranges one per row, checks each and picks found networks with a tap (#403)", () => {
+    const seen: string[] = [];
+    function Field() {
+      const [value, setValue] = useState("192.168.10.0/24, 192.168.0.0/8");
+      return (
+        <RangesInput
+          id="r"
+          labelId="r-label"
+          value={value}
+          example="192.168.1.0/24"
+          networks={[
+            { range: "192.168.10.0/24", label: "Home network", labelDe: "Heimnetz" },
+            { range: "192.168.30.0/24", label: "Guests", labelDe: "Gäste" },
+          ]}
+          texts={createTexts("de")}
+          onChange={(v) => {
+            seen.push(v);
+            setValue(v);
+          }}
+        />
+      );
+    }
+    render(<Field />);
     expect(
       screen.getByText(
         "192.168.10.0/24: Hosts 192.168.10.1 bis 192.168.10.254 (254), Maske 255.255.255.0",
       ),
     ).toBeTruthy();
+    // The problem stands at its own row, which is marked.
+    const wide = screen.getByRole("textbox", { name: "Adressbereich 2" });
+    expect(wide.getAttribute("aria-invalid")).toBe("true");
     expect(
       screen.getByText(
         "192.168.0.0/8: weiter als 192.168.0.0/16, reicht bis zu öffentlichen Adressen. Meintest du 192.168.0.0/16?",
       ),
     ).toBeTruthy();
+    fireEvent.change(wide, { target: { value: "192.168.0.0/16" } });
+    expect(seen.at(-1)).toBe("192.168.10.0/24, 192.168.0.0/16");
+
+    // A known network: chosen when listed, a tap adds or removes it.
+    const home = screen.getByRole("button", { name: /192\.168\.10\.0\/24 · Heimnetz/u });
+    expect(home.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /192\.168\.30\.0\/24 · Gäste/u }));
+    expect(seen.at(-1)).toBe("192.168.10.0/24, 192.168.0.0/16, 192.168.30.0/24");
+    fireEvent.click(home);
+    expect(seen.at(-1)).toBe("192.168.0.0/16, 192.168.30.0/24");
+
+    // A row is added empty and saved only once it holds something; × removes one.
+    fireEvent.click(screen.getByRole("button", { name: "+ Adressbereich hinzufügen" }));
+    expect(screen.getAllByRole("textbox")).toHaveLength(3);
+    expect(seen.at(-1)).toBe("192.168.0.0/16, 192.168.30.0/24");
+    fireEvent.click(screen.getByRole("button", { name: "192.168.0.0/16 entfernen" }));
+    expect(seen.at(-1)).toBe("192.168.30.0/24");
   });
 
   it("shows the admin who connected a package of users and the allowed hosts of the home network (#396)", async () => {

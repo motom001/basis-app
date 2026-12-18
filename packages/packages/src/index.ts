@@ -141,6 +141,8 @@ export {
   type ConnectedUser,
   type PackageInstance,
   type PackageSettings,
+  type KnownNetwork,
+  NETWORKS_MAX,
   type AddressCertificate,
   CERTIFICATES_KEY,
   type TrustedCertificate,

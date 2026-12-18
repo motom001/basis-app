@@ -8,7 +8,7 @@ Diese Seite entsteht aus [`glossary.yml`](glossary.yml) mit `node scripts/glossa
 
 **Verständlich** sagt, wie gut Sam und Lea ([Personas](personas.de.md)) das Wort ohne Hilfe verstehen: _Alltag_ sofort, _erklären_ mit einer Zeile in der Oberfläche, _Fachwort_ nur mit Erklärung oder nur für Entwickler.
 
-Stand: 2026-12-17
+Stand: 2026-12-18
 
 ## Grundbegriffe
 
@@ -33,6 +33,7 @@ Stand: 2026-12-17
 
 | Wort | Bedeutung | Verständlich | Begegnet | Nicht | Code |
 | --- | --- | --- | --- | --- | --- |
+| <a id="wort-address-range"></a>**Adressbereich** (Address range) | Ein privates Netz, geschrieben wie 192.168.1.0/24, eines je Zeile in einer Einstellung wie „Erlaubte Bereiche“. Jede Zeile sagt, welche Adressen sie abdeckt. Darunter nennt „Gefundene Netze“ die Netze, die die App kennt, ihre eigenen und die, die andere Pakete nennen; Antippen fügt eines hinzu oder entfernt es. Auch bekannt als: Subnetz, CIDR, IP-Bereich, Netz. → [Einstellungen](#wort-settings), [Paket](#wort-package) | erklären | Sam | Bereich (allein: so heißt ein Teil der Navigation) | `ranges`, `RangesInput`, `KnownNetwork`, `ManagerOptions.networks` |
 | <a id="wort-test"></a>**Ausprobieren** (Try out) | Der Reiter eines Pakets, das es anbietet. Man gibt ihm eine Beispieldatei, mit den Einstellungen im Formular, auch ungespeichert, und sieht, was es tun würde. In der App ändert sich nichts; die Datei wird danach verworfen. Wie bei Ablago. → [Verbindung](#wort-connection), [Einstellungen](#wort-settings) | Alltag | Sam, Dana | Testen (am Paket), Trockenlauf | `code.test` |
 | <a id="wort-clear-match"></a>**Eindeutig erkannt** (Clear match) | Ein Fund, der sicher zu einem Paket passt, etwa ein Docker-Container mit bekanntem Image. Sagt, wie sicher die Zuordnung ist, nichts über Sicherheit; ob das Paket installiert ist, steht daneben. Nur in CustosHome. → [Gefunden](#wort-found), [Nur Hinweis](#wort-hint-only) | Alltag | Sam | Sicher (für einen Fund; wird als Sicherheit gelesen) | `confidence` |
 | <a id="wort-home-network-host"></a>**Erlaubter Host im Heimnetz** (Allowed host in the home network) | Ein Gerät im Heimnetz, das der Admin nennt und das Benutzer als eigene Adresse für ein Paket eintragen dürfen, das jede Person in ihrem Konto verbindet. Ohne ihn sind dort nur öffentliche Adressen erlaubt. Auch bekannt als: Freigabeliste, LAN-Ausnahme. → [Verbindung](#wort-connection), [Paket](#wort-package) | erklären | Dana |  | `homeHosts`, `packages.homeHosts.<package>`, `userInstanceId` |

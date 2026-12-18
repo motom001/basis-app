@@ -89,6 +89,7 @@ export function setup(
     secrets?: { seal(plain: string): string; unseal(sealed: string): string };
     runner?: ManagerOptions["runner"];
     probe?: ManagerOptions["probe"];
+    networks?: ManagerOptions["networks"];
     /** The manager uses its own texts, in the language of each request (`speaking`). */
     ownTexts?: true;
   } = {},
@@ -140,6 +141,7 @@ export function setup(
     ...(o.secrets ? { secrets: o.secrets } : {}),
     ...(o.runner ? { runner: o.runner } : {}),
     ...(o.probe ? { probe: o.probe } : {}),
+    ...(o.networks ? { networks: o.networks } : {}),
   });
   const packages: Made[] = [];
   const publish = (list: Made[]) => {

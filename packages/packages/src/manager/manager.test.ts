@@ -266,6 +266,42 @@ describe("settings (#176)", () => {
     unseal: (sealed: string) => Buffer.from(sealed.slice(7), "base64").toString(),
   };
 
+  it("offers the networks the app knows under a setting of type ranges (#403)", async () => {
+    const asked: string[] = [];
+    const s = setup({
+      networks: (id, instance) => {
+        asked.push(`${id}/${instance}`);
+        return [
+          { range: "192.168.178.7/24", label: "Home network", labelDe: "Heimnetz" },
+          { range: "192.168.178.0/24", label: "Twice" },
+          { range: "203.0.113.0/24", label: "Public" },
+          { range: "nonsense", label: "Typo" },
+          { range: "10.20.0.0/24", label: "Omada: IoT" },
+        ];
+      },
+    });
+    const scan = [
+      "code:",
+      "  module: code/package.wasm",
+      "  actions: true",
+      "  settings:",
+      "    - { key: ranges, name: Allowed ranges, type: ranges }",
+    ].join("\n");
+    s.publish([
+      { id: "scan", version: "1.0.0", code: scan },
+      { id: "weather", version: "1.0.0", code },
+    ]);
+    const plan = await s.manager.planInstall([{ id: "scan" }, { id: "weather" }], admin);
+    await s.manager.run(plan.id, { rights: true }, admin);
+    expect((await s.manager.settings("scan")).networks).toEqual([
+      { range: "192.168.178.0/24", label: "Home network", labelDe: "Heimnetz" },
+      { range: "10.20.0.0/24", label: "Omada: IoT" },
+    ]);
+    // Only asked where a field takes ranges.
+    expect((await s.manager.settings("weather")).networks).toBeUndefined();
+    expect(asked).toEqual(["scan/default"]);
+  });
+
   it("shows defaults, refuses wrong values per field, seals secrets and notes the change", async () => {
     const s = setup({ secrets });
     s.publish([{ id: "weather", version: "1.0.0", code }]);
