@@ -1081,6 +1081,10 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
             }
           : { ok: true, ms: 95, tool: "status" },
       );
+    // The one connection of a package that allows only one (#408): its Connections tab lists it like the wallbox's.
+    const one = /^\/item\/([a-z][a-z0-9_]*)\/instances$/u.exec(rest);
+    const single = one && connections.packages.find((p) => p.id === one[1] && !p.many);
+    if (single && method === "GET") return answer(single.instances);
     if (rest.startsWith("/item/weather")) return answer(DEMO_ITEM);
     // Several instances (ADR 0004): the demo wallbox.
     if (rest === "/instances") return answer(connections);
