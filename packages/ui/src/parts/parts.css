@@ -493,6 +493,142 @@
   overflow-wrap: anywhere;
 }
 
+/* Log view (LogLines.tsx, #406), after Ablago's log: time, tag and source on the first line, the
+   message below, who in a third line; warnings and errors with a bar on the left. */
+.ba-logline {
+  gap: 3px;
+  padding: 8px 10px;
+}
+
+.ba-logline__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.ba-logline__time {
+  font-family: var(--ba-mono);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ba-logline__source {
+  min-width: 0;
+  color: var(--ba-muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.ba-logline__title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ba-logline--warn {
+  border-left-color: var(--ba-warn);
+}
+
+.ba-logline--bad {
+  border-left-color: var(--ba-bad);
+}
+
+.ba-logline.ba-entry--current.ba-logline--warn {
+  border-left-color: var(--ba-warn);
+}
+
+.ba-logline.ba-entry--current.ba-logline--bad {
+  border-left-color: var(--ba-bad);
+}
+
+.ba-logfilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.ba-logfilter__select {
+  flex: 1 1 140px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  color: var(--ba-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-input-border);
+  border-radius: 6px;
+}
+
+.ba-logfilter__select:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 1px;
+}
+
+.ba-logfilter .ba-search {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.ba-logfilter .ba-search input {
+  min-height: 36px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 0.9rem;
+}
+
+.ba-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 4px;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ba-live input {
+  margin: 0;
+  accent-color: var(--ba-accent);
+}
+
+.ba-live__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ba-line);
+}
+
+.ba-live--on {
+  color: var(--ba-ink);
+}
+
+.ba-live--on .ba-live__dot {
+  background: var(--ba-good);
+  animation: ba-live-pulse 2s ease-in-out infinite;
+}
+
+@keyframes ba-live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-live--on .ba-live__dot {
+    animation: none;
+  }
+}
+
 /* Heads and section titles. */
 .ba-head {
   display: flex;

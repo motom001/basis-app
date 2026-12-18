@@ -235,7 +235,7 @@ export function bytes(n: number, language: string): string {
   return `${f(n / 1_000_000)} MB`;
 }
 
-/** What the list and the page share: the loaded calls, and loading older ones. */
+/** What the list and the page share: the loaded calls, loading older ones, and live (#406). */
 export interface CallsView {
   readonly calls: readonly CallEntry[] | null;
   readonly more: boolean;
@@ -243,4 +243,18 @@ export interface CallsView {
   readonly loading: boolean;
   reload(): Promise<void>;
   older(): Promise<void>;
+  /** New calls arrive on their own while the list is open; missing where the app has no live. */
+  readonly live?: boolean;
+  setLive?(on: boolean): void;
+}
+
+/** The newest calls put on top of the loaded ones; older ones already loaded stay below. */
+export function newestOnTop(
+  fresh: readonly CallEntry[],
+  loaded: readonly CallEntry[] | null,
+): readonly CallEntry[] {
+  if (!loaded?.length) return fresh;
+  if (!fresh.length) return loaded;
+  const oldest = Math.min(...fresh.map((c) => c.seq));
+  return [...fresh, ...loaded.filter((c) => c.seq < oldest)];
 }

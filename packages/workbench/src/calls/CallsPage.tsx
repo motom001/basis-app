@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
 import {
   Button,
-  EntryList,
   Facts,
-  ListEntry,
+  LiveSwitch,
+  LogFilter,
+  LogLine,
+  LogLines,
+  LogSelect,
   ListHead,
   Notice,
   SearchField,
@@ -36,6 +39,8 @@ const TONE = {
   refused: "warn",
   failed: "bad",
 } as const;
+/** Refused and failed calls get a bar on the left, like warnings and errors in the log (#406). */
+const EDGE = { refused: "warn", failed: "bad" } as const;
 const RESULTS: readonly CallResult[] = ["ok", "previewed", "refused", "failed"];
 /** The entry of the settings of the request log (#338). */
 export const CALLS_SETTINGS = "settings";
@@ -46,6 +51,9 @@ const rawText = (x: unknown) => (typeof x === "string" ? x : JSON.stringify(x, n
 
 const time = (at: string, language: string) =>
   new Date(at).toLocaleString(language, { dateStyle: "short", timeStyle: "medium" });
+
+const edgeOf = (result: CallResult) =>
+  result === "refused" || result === "failed" ? EDGE[result] : undefined;
 
 function ResultTag({ call, texts }: { readonly call: CallEntry; readonly texts: Texts }) {
   return (
@@ -111,7 +119,6 @@ export function CallList({
       {all && all.length === 0 && <p className="ba-calls__quiet">{t("workbench.calls.none")}</p>}
       {all && all.length > 0 && (
         <div className="ba-calls-find">
-          <SearchField label={t("workbench.calls.search")} value={search} onChange={setSearch} />
           <div className="ba-pk-chips" role="group" aria-label={t("workbench.calls.filter")}>
             <button
               type="button"
@@ -133,50 +140,54 @@ export function CallList({
               </button>
             ))}
           </div>
-          <div className="ba-calls-selects">
-            <label>
-              <span>{t("workbench.calls.who")}</span>
-              <select value={who} onChange={(e) => setWho(e.currentTarget.value)}>
-                <option value="">{t("workbench.calls.everyone")}</option>
-                {callers.map(([key, w]) => (
-                  <option key={key} value={key}>
-                    {`${w.name} (${t(`workbench.calls.kind.${w.kind}`)})`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>{t("workbench.calls.package")}</span>
-              <select value={pkg} onChange={(e) => setPkg(e.currentTarget.value)}>
-                <option value="">{t("workbench.calls.every-package")}</option>
-                {packages.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <LogFilter>
+            <LogSelect label={t("workbench.calls.who")} value={who} onChange={setWho}>
+              <option value="">{t("workbench.calls.everyone")}</option>
+              {callers.map(([key, w]) => (
+                <option key={key} value={key}>
+                  {`${w.name} (${t(`workbench.calls.kind.${w.kind}`)})`}
+                </option>
+              ))}
+            </LogSelect>
+            <LogSelect label={t("workbench.calls.package")} value={pkg} onChange={setPkg}>
+              <option value="">{t("workbench.calls.every-package")}</option>
+              {packages.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </LogSelect>
+            <SearchField label={t("workbench.calls.search")} value={search} onChange={setSearch} />
+            {view.setLive && (
+              <LiveSwitch
+                label={t("workbench.calls.live")}
+                on={view.live ?? false}
+                onChange={view.setLive}
+              />
+            )}
+          </LogFilter>
           <p className="ba-calls__quiet">
             {t("workbench.calls.count", { shown: shown.length, count: all.length })}
           </p>
         </div>
       )}
       {shown.length > 0 && (
-        <EntryList label={t("workbench.calls.title")}>
+        <LogLines label={t("workbench.calls.title")}>
           {shown.map((c) => (
-            <ListEntry
+            <LogLine
               key={c.seq}
-              title={c.tool}
+              at={c.at}
+              language={texts.language}
               tag={<ResultTag call={c} texts={texts} />}
-              sub={[time(c.at, texts.language), c.who.name, c.ms !== null ? `${c.ms} ms` : null]
-                .filter(Boolean)
-                .join(" · ")}
+              tone={edgeOf(c.result)}
+              {...(c.ms !== null ? { source: `${c.ms} ms` } : {})}
+              title={c.tool}
+              sub={c.who.name}
               current={String(c.seq) === current}
               href={hrefOf(String(c.seq))}
             />
           ))}
-        </EntryList>
+        </LogLines>
       )}
       {all && all.length > 0 && shown.length === 0 && (
         <p className="ba-calls__quiet">{t("workbench.calls.none-found")}</p>

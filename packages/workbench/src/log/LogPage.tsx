@@ -1,12 +1,18 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Button,
   ButtonRow,
-  EntryList,
   Facts,
-  ListEntry,
+  LiveSwitch,
+  LogFilter,
+  LogLine,
+  LogLines,
+  LogSelect,
   Notice,
+  SearchField,
   Tag,
+  useLive,
+  type LogTone,
   type Tone,
   ListHead,
 } from "@basis-app/ui";
@@ -41,6 +47,7 @@ const LEVEL_TONE: Partial<Record<Level, Tone>> = {
   error: "bad",
   fatal: "bad",
 };
+const LEVEL_EDGE: Partial<Record<Level, LogTone>> = { warn: "warn", error: "bad", fatal: "bad" };
 
 export interface LogFilterState {
   readonly level: Level;
@@ -127,15 +134,7 @@ export function useLog({
   useEffect(() => {
     if (visible) void load(false);
   }, [load, visible]);
-  useEffect(() => {
-    if (!live || !visible) return;
-    const timer = setInterval(() => {
-      if (typeof document === "undefined" || document.visibilityState !== "hidden") void load(true);
-    }, every);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [live, load, visible, every]);
+  useLive(() => load(true), { on: live, visible, every });
 
   const setDebug = useCallback(
     async (on: boolean) => {
@@ -167,12 +166,6 @@ export function useLog({
 }
 export type LogView = ReturnType<typeof useLog>;
 
-const time = (iso: string, language: string) =>
-  new Date(iso).toLocaleTimeString(language, {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
 const dateTime = (iso: string, language: string) =>
   new Date(iso).toLocaleString(language, { dateStyle: "medium", timeStyle: "medium" });
 
@@ -193,7 +186,6 @@ export interface LogListProps {
 
 export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogListProps) {
   const t = texts.t;
-  const ids = useId();
   const f = log.filter;
   const set = (x: Partial<LogFilterState>) => {
     log.setFilter({ ...f, ...x });
@@ -214,15 +206,12 @@ export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogL
           n: (log.answer?.kept ?? 0).toLocaleString(texts.language),
         })}
       </p>
-      <div className="ba-log-filter">
-        <label htmlFor={`${ids}-level`} className="ba-log__hidden">
-          {t("workbench.log.level")}
-        </label>
-        <select
-          id={`${ids}-level`}
+      <LogFilter label={t("workbench.log.filter")}>
+        <LogSelect
+          label={t("workbench.log.level")}
           value={f.level}
-          onChange={(e) => {
-            set({ level: e.currentTarget.value as Level });
+          onChange={(level) => {
+            set({ level: level as Level });
           }}
         >
           {FILTER_LEVELS.map((level) => (
@@ -230,15 +219,12 @@ export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogL
               {t(`workbench.log.from.${level}`)}
             </option>
           ))}
-        </select>
-        <label htmlFor={`${ids}-module`} className="ba-log__hidden">
-          {t("workbench.log.module")}
-        </label>
-        <select
-          id={`${ids}-module`}
+        </LogSelect>
+        <LogSelect
+          label={t("workbench.log.module")}
           value={f.module}
-          onChange={(e) => {
-            set({ module: e.currentTarget.value });
+          onChange={(module) => {
+            set({ module });
           }}
         >
           <option value="">{t("workbench.log.all-modules")}</option>
@@ -248,15 +234,12 @@ export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogL
               {perModule[m] ? "" : ` ${t("workbench.log.module.empty")}`}
             </option>
           ))}
-        </select>
-        <label htmlFor={`${ids}-account`} className="ba-log__hidden">
-          {t("workbench.log.account")}
-        </label>
-        <select
-          id={`${ids}-account`}
+        </LogSelect>
+        <LogSelect
+          label={t("workbench.log.account")}
           value={f.account}
-          onChange={(e) => {
-            set({ account: e.currentTarget.value });
+          onChange={(account) => {
+            set({ account });
           }}
         >
           <option value="">{t("workbench.log.all-accounts")}</option>
@@ -265,30 +248,16 @@ export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogL
               {nameOf(a)}
             </option>
           ))}
-        </select>
-        <label htmlFor={`${ids}-search`} className="ba-log__hidden">
-          {t("workbench.log.search")}
-        </label>
-        <input
-          id={`${ids}-search`}
-          type="search"
-          placeholder={t("workbench.log.search-placeholder")}
+        </LogSelect>
+        <SearchField
+          label={t("workbench.log.search-placeholder")}
           value={f.search}
-          onChange={(e) => {
-            set({ search: e.currentTarget.value });
+          onChange={(search) => {
+            set({ search });
           }}
         />
-        <label className="ba-log-filter__live">
-          <input
-            type="checkbox"
-            checked={log.live}
-            onChange={(e) => {
-              log.setLive(e.currentTarget.checked);
-            }}
-          />{" "}
-          {t("workbench.log.live")}
-        </label>
-      </div>
+        <LiveSwitch label={t("workbench.log.live")} on={log.live} onChange={log.setLive} />
+      </LogFilter>
       {f.request && (
         <Notice tone="info">
           {t("workbench.log.only-request", { request: f.request })}{" "}
@@ -314,32 +283,34 @@ export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogL
         </p>
       )}
       {log.entries.length > 0 && (
-        <EntryList label={t("workbench.log.title")}>
+        <LogLines label={t("workbench.log.title")}>
           {log.entries.map((e) => {
             const id = entryId(e);
             return (
-              <ListEntry
+              <LogLine
                 key={id}
                 href={hrefOf(id)}
                 current={id === current}
-                title={e.text}
+                at={e.at}
+                language={texts.language}
+                tone={LEVEL_EDGE[e.level]}
                 tag={
                   <Tag tone={LEVEL_TONE[e.level] ?? "muted"} small>
                     {levelName(texts, e.level)}
                   </Tag>
                 }
-                sub={[
-                  time(e.at, texts.language),
+                source={[
                   moduleName(texts, e.module),
                   ...(e.process === undefined
                     ? []
                     : [t("workbench.log.process", { nr: e.process })]),
-                  ...(e.account ? [nameOf(e.account)] : []),
                 ].join(" · ")}
+                title={e.text}
+                {...(e.account ? { sub: nameOf(e.account) } : {})}
               />
             );
           })}
-        </EntryList>
+        </LogLines>
       )}
     </div>
   );

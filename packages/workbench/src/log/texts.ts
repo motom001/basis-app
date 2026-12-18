@@ -6,8 +6,8 @@ export const logEn = {
   "workbench.log.title": "Log",
   "workbench.log.lead":
     "What the app did, step by step. Choose an entry on the left; here you switch the debug mode on while you search for a fault.",
-  "workbench.log.kept_one": "Last 24 hours, 1 entry kept (at most 10,000).",
-  "workbench.log.kept_other": "Last 24 hours, {n} entries kept (at most 10,000).",
+  "workbench.log.kept_one": "Last 24 hours, 1 entry kept (at most 10,000). Newest on top.",
+  "workbench.log.kept_other": "Last 24 hours, {n} entries kept (at most 10,000). Newest on top.",
   "workbench.log.level": "Level",
   "workbench.log.from.trace": "Everything",
   "workbench.log.from.debug": "From debug",
@@ -35,6 +35,7 @@ export const logEn = {
   "workbench.log.module.packages": "Packages",
   "workbench.log.account": "Account",
   "workbench.log.all-accounts": "All accounts",
+  "workbench.log.filter": "Filter the log",
   "workbench.log.search": "Text",
   "workbench.log.search-placeholder": "Search in text and details",
   "workbench.log.live": "Live",
@@ -85,8 +86,10 @@ export const logDe: Record<keyof typeof logEn, string> = {
   "workbench.log.title": "Protokoll",
   "workbench.log.lead":
     "Was die App getan hat, Schritt für Schritt. Wähle links einen Eintrag; hier schaltest du den Debug-Modus ein, während du einen Fehler suchst.",
-  "workbench.log.kept_one": "Letzte 24 Stunden, 1 Eintrag gespeichert (höchstens 10.000).",
-  "workbench.log.kept_other": "Letzte 24 Stunden, {n} Einträge gespeichert (höchstens 10.000).",
+  "workbench.log.kept_one":
+    "Letzte 24 Stunden, 1 Eintrag gespeichert (höchstens 10.000). Neueste oben.",
+  "workbench.log.kept_other":
+    "Letzte 24 Stunden, {n} Einträge gespeichert (höchstens 10.000). Neueste oben.",
   "workbench.log.level": "Stufe",
   "workbench.log.from.trace": "Alles",
   "workbench.log.from.debug": "Ab Debug",
@@ -114,6 +117,7 @@ export const logDe: Record<keyof typeof logEn, string> = {
   "workbench.log.module.packages": "Pakete",
   "workbench.log.account": "Benutzerkonto",
   "workbench.log.all-accounts": "Alle Benutzerkonten",
+  "workbench.log.filter": "Protokoll filtern",
   "workbench.log.search": "Text",
   "workbench.log.search-placeholder": "In Text und Angaben suchen",
   "workbench.log.live": "Live",
