@@ -14,6 +14,7 @@ Stand: 2026-12-18
 
 | Wort | Bedeutung | Verständlich | Begegnet | Nicht | Code |
 | --- | --- | --- | --- | --- | --- |
+| <a id="wort-hidden"></a>**Ausgeblendet** (Hidden) | Ein Bereich, der in der Navigation fehlt, durch die Stufe oder die eigene Wahl. Die Suche findet ihn trotzdem; ist er offen oder hat er einen Hinweis, steht er kursiv mit dem Tooltip „Ausgeblendet“. → [Bereich](#wort-area) | Alltag | Sam, Dana | Unsichtbar, Versteckt | `workbench.nav.hidden`, `muted` |
 | <a id="wort-picker"></a>**Auswahlfeld** (Picker) | Das Feld, mit dem man einen Eintrag aus einer langen Liste wählt, überall gleich (eine Person, eine Organisation, eine Ansicht). Oben die Suche, Gruppen mit Überschriften, die wahrscheinlichen Einträge unter „Vorschläge“ oben und „+ … anlegen“, wenn nichts passt. Auch bekannt als: Auswahlliste, Auswahlmenü. → [Vorschläge](#wort-suggestion) | Alltag | Sam, Lea, Dana | Klappliste, Dropdown, Combobox (auf Bildschirmen) | `Picker`, `PickerItem`, `pickerRows` |
 | <a id="wort-area"></a>**Bereich** (Area) | Ein Eintrag in der Navigation der Werkbank, etwa Pakete oder Sicherung. Jeder Bereich füllt die mittlere und die rechte Spalte. → [Werkbank](#wort-workbench) | Alltag | Sam, Dana |  | `WorkbenchArea`, `workbench.area.<id>` |
 | <a id="wort-display"></a>**Darstellung** (Display) | Der Bereich unter Mein Konto, in dem jeder einstellt, wie die App für ihn aussieht: Design, Schriftgröße und Breite der Spalten (je Gerät). → [Design](#wort-design) | Alltag | Sam, Lea | Theme, Ansicht (für das Aussehen) |  |

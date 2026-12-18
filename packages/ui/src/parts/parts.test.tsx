@@ -7,6 +7,7 @@ import { Facts } from "./Facts.js";
 import { EntryList, ListEntry } from "./ListEntry.js";
 import { Notice } from "./Notice.js";
 import { SideNav } from "./SideNav.js";
+import { Icon, isIconName } from "./Icon.js";
 import { TabPanel, Tabs } from "./Tabs.js";
 
 afterEach(cleanup);
@@ -162,6 +163,37 @@ describe("SideNav", () => {
     expect(screen.getByRole("link", { name: "Log" }).className).toContain("muted");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "REGION" } });
     expect(screen.getByRole("link", { name: "Région" })).toBeTruthy();
+  });
+});
+
+describe("SideNav with icons (#415)", () => {
+  it("draws the icon of a group and an entry, hidden from screen readers, the name as label", () => {
+    render(
+      <SideNav
+        groups={[
+          {
+            title: "Data",
+            icon: <Icon name="database" />,
+            items: [
+              { id: "backup", label: "Backup", href: "#backup", icon: <Icon name="archive" /> },
+              { id: "log", label: "Log", href: "#log", muted: true, title: "Hidden" },
+            ],
+          },
+        ]}
+        texts={{ label: "Views", search: "Search", nothing: "Nothing" }}
+      />,
+    );
+    const backup = screen.getByRole("link", { name: "Backup" });
+    expect(backup.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("heading", { name: "Data" }).querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Log" }).getAttribute("title")).toBe("Hidden");
+    expect(screen.getByRole("link", { name: "Log" }).querySelector("svg")).toBeNull();
+  });
+
+  it("draws nothing for a name outside the icon set", () => {
+    const { container } = render(<Icon name="no-such-icon" />);
+    expect(container.innerHTML).toBe("");
+    expect(isIconName("users")).toBe(true);
   });
 });
 
