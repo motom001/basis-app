@@ -239,11 +239,14 @@ export function Picker({
         return;
       }
       case "Escape": {
+        // Esc that closes the list or clears the search stops here, so a dialog or form around it does not react too.
         if (!inline && open) {
           event.preventDefault();
+          event.stopPropagation();
           setOpen(false);
         } else if (query !== "") {
           event.preventDefault();
+          event.stopPropagation();
           setQuery("");
         }
         return;

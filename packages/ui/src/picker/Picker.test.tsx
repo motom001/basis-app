@@ -108,6 +108,22 @@ describe("pickerRows", () => {
 });
 
 describe("Picker", () => {
+  it("keeps Esc to itself while it closes the list, so a dialog around it stays open", () => {
+    const outside = vi.fn();
+    render(
+      // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- only listens, like a dialog would
+      <div onKeyDown={outside}>
+        <Picker groups={groups} onPick={() => {}} texts={PICKER_TEXTS_EN} />
+      </div>,
+    );
+    const box = screen.getByRole("combobox");
+    fireEvent.focus(box);
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(outside).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(outside).toHaveBeenCalledTimes(1);
+  });
+
   it("takes its name from a visible label when the app names one", () => {
     render(
       <>
