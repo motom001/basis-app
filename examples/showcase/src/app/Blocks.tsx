@@ -8,6 +8,11 @@ import {
   ButtonRow,
   Card,
   Count,
+  DIALOG_TEXTS_DE,
+  DIALOG_TEXTS_EN,
+  Dialog,
+  DialogStep,
+  DialogSteps,
   Disclosure,
   Facts,
   Notice,
@@ -131,6 +136,12 @@ export function BuildingBlocks({
         </Card>
       </section>
 
+      <section {...anchor("blocks.dialog")}>
+        <SectionTitle>{t("showcase.blocks.dialog")}</SectionTitle>
+        <p className="showcase-quiet">{t("showcase.blocks.dialog.lead")}</p>
+        <UpdateAll texts={texts} de={de} />
+      </section>
+
       <section {...anchor("blocks.save")}>
         <SectionTitle>{t("showcase.blocks.save")}</SectionTitle>
         <p className="showcase-quiet">{t("showcase.blocks.save.lead")}</p>
@@ -233,5 +244,54 @@ function HouseName({ texts, de }: { readonly texts: Texts; readonly de: boolean 
         invalid={!name.trim()}
       />
     </form>
+  );
+}
+
+/** The dialog with steps, as "Update all" uses it (#413). */
+function UpdateAll({ texts, de }: { readonly texts: Texts; readonly de: boolean }) {
+  const t = texts.t;
+  const [open, setOpen] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <Button kind="primary" onClick={() => setOpen(true)}>
+        {t("showcase.blocks.dialog.open")}
+      </Button>
+      {open && (
+        <Dialog
+          title={t("showcase.blocks.dialog.title")}
+          intro={t("showcase.blocks.dialog.intro")}
+          texts={de ? DIALOG_TEXTS_DE : DIALOG_TEXTS_EN}
+          onClose={close}
+          hint={t(agreed ? "showcase.blocks.dialog.hint.yes" : "showcase.blocks.dialog.hint.no")}
+          actions={
+            <>
+              <Button onClick={close}>{t("showcase.blocks.dialog.cancel")}</Button>
+              <Button kind="primary" onClick={close}>
+                {t(agreed ? "showcase.blocks.dialog.all" : "showcase.blocks.dialog.some")}
+              </Button>
+            </>
+          }
+        >
+          <DialogSteps>
+            <DialogStep state="done" title={t("showcase.blocks.dialog.quiet")}>
+              {t("showcase.blocks.dialog.quiet.more")}
+            </DialogStep>
+            <DialogStep state="ask" nr={1} title={t("showcase.blocks.dialog.ask")}>
+              <p>{t("showcase.blocks.dialog.ask.more")}</p>
+              <label className="showcase-row">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                />
+                {t("showcase.blocks.dialog.agree")}
+              </label>
+            </DialogStep>
+          </DialogSteps>
+        </Dialog>
+      )}
+    </>
   );
 }
