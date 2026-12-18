@@ -584,3 +584,12 @@ body {
   color: var(--ba-accent);
   text-decoration-color: currentColor;
 }
+
+/* The picker demo (#414): two pickers side by side, one below the other on a phone. */
+.showcase-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  align-items: start;
+  max-width: 760px;
+}

@@ -64,6 +64,48 @@ import { AppBar, AdminModeBar, APP_BAR_TEXTS_DE } from "@basis-app/ui";
 - `AdminModeBar` goes above the bar while the admin mode runs: red with the reason in the work area, a quiet line with the minutes left (`quiet`) in the Workbench and My account.
 - The bar renders plain links; the app's router decides how they open.
 
+## Picker
+
+One way to pick from a long list, the same in every app (#414): a person, an organisation for a link field, a view for the start page. Learned once, it works everywhere.
+
+![Picker: a view for the start page, inline and searched; a company with "+ Create …"](../../docs/screenshots/showcase/picker-de.png)
+
+```tsx
+import "@basis-app/ui/picker.css";
+import { Picker, PICKER_TEXTS_DE } from "@basis-app/ui";
+
+<Picker
+  groups={[
+    {
+      title: "Ablage",
+      items: [
+        { id: "vehicles", label: "Fahrzeuge", icon: <CarIcon /> },
+        { id: "inspections", label: "Prüfberichte", depth: 1, icon: <CheckIcon /> },
+      ],
+    },
+    {
+      title: "Organisationen",
+      items: organisations.map((o) => ({ id: o.id, label: o.name, hint: o.kind })),
+    },
+  ]}
+  suggestions={recent}
+  value={chosen}
+  onPick={(item) => setChosen(item.id)}
+  onCreate={(text) => openNewOrganisation(text)}
+  texts={{ ...PICKER_TEXTS_DE, label: "Prüfstelle wählen", search: "Prüfstelle suchen …" }}
+/>;
+```
+
+- **Search** on top filters while typing; case and accents do not matter, every word must fit the label, the `hint` or a keyword.
+- **Groups** with headings in small capitals, like the navigation; `depth` indents an entry below the one before it, and a nested entry that fits keeps its parents visible (quiet) so the person sees where it belongs. `icon` puts the navigation's symbol before an entry.
+- **Suggestions** (`suggestions`) stand on top under "Vorschläge" while nothing is typed; while searching they are left out, so no entry stands twice.
+- **"+ … anlegen"** (`onCreate`) is the last line when nothing fits (`create="always"`: always), and hands over the typed text.
+- **Keyboard and screen readers:** a WAI-ARIA combobox with a listbox; ↓/↑ move (wrapping, over headings and `disabled` entries), Enter picks, Esc closes and then clears the search; the number of entries found is read out. The chosen entry (`value`) carries a tick.
+- **Drop-down or inline:** without `inline` the list opens below the field on focus; with `inline` it stands below the field at once (in a dialog or side panel), `--ba-picker-height` limits its height.
+- **Phone:** rows of at least 44 px and a 16 px field (no zoom) on touch screens.
+- **Large or remote lists:** `filter={false}` with `query`/`onQueryChange` lets the app search itself (e.g. on the server); `busy` shows "Wird geladen …", `foot` a quiet line such as "312 insgesamt – tippe, um einzugrenzen".
+- `picker.css` needs only the `--ba-*` tokens, with fallbacks, so an app with its own design can set the few it uses. `pickerRows()` gives the rows without React, for tests or an app's own list.
+
 ## Tokens
 
 `tokens.css` sets `--ba-*` variables for light and dark (system setting, or `data-ba-scheme="light|dark"` on `<html>`). Colours, font, radius and the z-index layers live only there.
@@ -84,6 +126,7 @@ import { AppBar, AdminModeBar, APP_BAR_TEXTS_DE } from "@basis-app/ui";
 | `SideNav`                                         | views of an area: search (case and accents ignored, `searchOnly` entries), groups with titles, counts, steps, hints, foldable parts, a note and a foot |
 | `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card` | heads with over-line, small-capital section titles with an action, button rows, quiet cards                                                            |
 | `SaveBar`, `useDraft`                             | the bar at the foot of every form: "… delete", "Unsaved changes", discard, main button naming the item, Esc                                            |
+| `Picker`                                          | pick from a long list: search, groups, indentation, symbols, suggestions, "+ Create …" (own `picker.css`, see above)                                   |
 
 ## Web pages
 

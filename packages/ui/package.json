@@ -24,7 +24,8 @@
     "./three-columns.css": "./src/three-columns/three-columns.css",
     "./parts.css": "./src/parts/parts.css",
     "./web.css": "./src/web/web.css",
-    "./app-bar.css": "./src/app-bar/app-bar.css"
+    "./app-bar.css": "./src/app-bar/app-bar.css",
+    "./picker.css": "./src/picker/picker.css"
   },
   "sideEffects": [
     "*.css"
