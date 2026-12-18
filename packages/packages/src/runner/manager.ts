@@ -214,7 +214,7 @@ export interface CallInput {
 
 /**
  * A step of a call, in the shape `ToolStep` of `@basis-app/server` takes: the calls to one host with one method and
- * status, summed (no paths, no bodies), or the run with its time and memory.
+ * status, summed, with the requests raw (masked and cut, #411), or the run with its time and memory.
  */
 export type CallStep =
   | ({ kind: "net" } & Omit<NetLogEntry, "from" | "until">)
@@ -349,8 +349,8 @@ export class PackageRunner {
     id: string,
     json: string,
     instance: RunnableInstance | null,
-  ): Promise<string> {
-    if (!this.settingsOf && !instance) return json;
+  ): Promise<{ json: string; secrets: string[] }> {
+    if (!this.settingsOf && !instance) return { json, secrets: [] };
     try {
       const x = JSON.parse(json) as Record<string, unknown>;
       const given =
@@ -360,14 +360,23 @@ export class PackageRunner {
       const saved = this.settingsOf
         ? await (instance ? this.settingsOf(id, instance.id) : this.settingsOf(id))
         : {};
-      return JSON.stringify({
-        ...x,
-        settings: { ...saved, ...given },
-        ...(instance ? { instance: { id: instance.id, name: instance.name } } : {}),
-      });
+      // The secret settings, so that the raw requests of a traced call mask them (#411).
+      const fields = this.packages.get(id)?.pkg.code.settings ?? [];
+      const secrets = fields
+        .filter((f) => f.type === "secret")
+        .map((f) => saved[f.key])
+        .filter((v): v is string => typeof v === "string" && v !== "");
+      return {
+        json: JSON.stringify({
+          ...x,
+          settings: { ...saved, ...given },
+          ...(instance ? { instance: { id: instance.id, name: instance.name } } : {}),
+        }),
+        secrets,
+      };
     } catch (e) {
       this.o.logger.warn("Package settings not added", { package: id, error: String(e) });
-      return json;
+      return { json, secrets: [] };
     }
   }
 
@@ -891,6 +900,7 @@ export class PackageRunner {
     l.open++;
     const free = await this.slot();
     l.open--;
+    const prepared = await this.withSettings(id, input.json, instance);
     const host = await packageHost({
       pkg: { id, name: l.pkg.name },
       account: l.account,
@@ -908,12 +918,14 @@ export class PackageRunner {
       callMs: this.limits.seconds * 1000,
       ...(input.test || input.readOnly ? { readOnly: true } : {}),
       ...(this.o.fetch ? { fetch: this.o.fetch } : {}),
+      // A traced call takes its requests raw (#411); the request log keeps them only when it is set to.
+      ...(input.trace ? { raw: { secrets: prepared.secrets } } : {}),
     });
     try {
       const r = await runInWorker({
         module: l.module,
         check: l.check,
-        input: { kind: input.kind, json: await this.withSettings(id, input.json, instance) },
+        input: { kind: input.kind, json: prepared.json },
         limits: this.limits,
         host,
         log: (level, text) => {

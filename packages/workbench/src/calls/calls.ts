@@ -2,8 +2,8 @@
  * Workbench → Calls (#322): every call of a tool, like the network panel of a browser. One row per call in the
  * middle (when, who, tool, connection, outcome, time), and on the right what it was: the input as the tool lets the
  * log keep it, the steps (the package's requests to its device, summed per host and status, and the run), and for a
- * change its preview and result. A read keeps no answer (#293), and no step keeps a path, a header or a body, so no
- * secret ends up here.
+ * change its preview and result. A read keeps no answer (#293). A step keeps a path, headers and bodies only when the
+ * request log is set to keep the raw requests to the device (#411), and then masked, so no secret ends up here.
  *
  * The lines come from the log of who did what (`tool.call`); the app passes them in (`createCallsServer`).
  */
@@ -22,6 +22,8 @@ export type CallStepLine =
       readonly sent: number;
       readonly received: number;
       readonly refused?: true;
+      /** The requests raw (#411), when the request log keeps them; masked, maybe cut. */
+      readonly raw?: readonly CallRawRequest[];
     }
   | {
       readonly kind: "run";
@@ -30,6 +32,33 @@ export type CallStepLine =
       readonly ok: boolean;
       readonly error?: string;
     };
+
+/** One request of a package to its device and the device's answer (#411), as `RawRequest` of `@basis-app/server`. */
+export interface CallRawRequest {
+  readonly at?: string;
+  readonly ms?: number;
+  readonly request: {
+    readonly method: string;
+    readonly url: string;
+    readonly headers: Readonly<Record<string, string>>;
+    readonly body?: CallRawBody;
+  };
+  readonly answer?: {
+    readonly status: number;
+    readonly headers: Readonly<Record<string, string>>;
+    readonly body?: CallRawBody;
+  };
+  readonly error?: string;
+}
+
+/** A body: its text (masked, maybe cut), or only its size when it is not text. */
+export interface CallRawBody {
+  readonly bytes: number;
+  readonly text?: string;
+  readonly cut?: true;
+  readonly binary?: true;
+  readonly stream?: true;
+}
 
 export type CallResult = "ok" | "refused" | "previewed" | "confirmed" | "failed";
 
@@ -78,6 +107,8 @@ export interface CallsSettings {
   readonly reads: boolean;
   readonly steps: boolean;
   readonly input: boolean;
+  /** The requests of the package to its device raw (#411); needs `steps`. */
+  readonly requests: boolean;
   readonly answer: boolean;
   readonly storage: "memory" | "disk";
   readonly keepHours: number;
@@ -144,6 +175,63 @@ const isStep = (x: unknown): x is CallStepLine =>
   typeof x === "object" &&
   ((x as { kind?: unknown }).kind === "net" || (x as { kind?: unknown }).kind === "run");
 
+const isObj = (x: unknown): x is Record<string, unknown> =>
+  !!x && typeof x === "object" && !Array.isArray(x);
+const headersOf = (x: unknown): Record<string, string> =>
+  isObj(x) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, String(v)])) : {};
+const bodyOf = (x: unknown): CallRawBody | undefined =>
+  isObj(x) && typeof x.bytes === "number"
+    ? {
+        bytes: x.bytes,
+        ...(typeof x.text === "string" ? { text: x.text } : {}),
+        ...(x.cut ? { cut: true as const } : {}),
+        ...(x.binary ? { binary: true as const } : {}),
+        ...(x.stream ? { stream: true as const } : {}),
+      }
+    : undefined;
+
+/** The raw requests of a step as the request log keeps them (#411); anything not in that shape is left out. */
+function rawRequestsOf(x: unknown): CallRawRequest[] {
+  if (!Array.isArray(x)) return [];
+  return x.flatMap((r): CallRawRequest[] => {
+    if (!isObj(r) || !isObj(r.request)) return [];
+    const q = r.request;
+    const a = isObj(r.answer) && typeof r.answer.status === "number" ? r.answer : null;
+    const qBody = bodyOf(q.body);
+    const aBody = a ? bodyOf(a.body) : undefined;
+    return [
+      {
+        ...(typeof r.at === "string" ? { at: r.at } : {}),
+        ...(typeof r.ms === "number" ? { ms: r.ms } : {}),
+        request: {
+          method: String(q.method ?? "?"),
+          url: String(q.url ?? ""),
+          headers: headersOf(q.headers),
+          ...(qBody ? { body: qBody } : {}),
+        },
+        ...(a
+          ? {
+              answer: {
+                status: a.status as number,
+                headers: headersOf(a.headers),
+                ...(aBody ? { body: aBody } : {}),
+              },
+            }
+          : {}),
+        ...(typeof r.error === "string" ? { error: r.error } : {}),
+      },
+    ];
+  });
+}
+
+/** A step as the page shows it: a net step's raw requests checked (#411). */
+function stepOf(s: CallStepLine): CallStepLine {
+  if (s.kind !== "net" || s.raw === undefined) return s;
+  const { raw, ...line } = s;
+  const list = rawRequestsOf(raw);
+  return list.length ? { ...line, raw: list } : line;
+}
+
 function rawOf(x: unknown): CallRaw | null {
   if (!x || typeof x !== "object") return null;
   const r = x as Record<string, unknown>;
@@ -177,7 +265,7 @@ export function callOf(
     viewedAs: text(d.viewedAs),
     ms: typeof d.ms === "number" ? d.ms : null,
     input,
-    steps: Array.isArray(d.steps) ? d.steps.filter(isStep) : [],
+    steps: Array.isArray(d.steps) ? d.steps.filter(isStep).map(stepOf) : [],
     preview: text(d.preview),
     answer: text(d.result),
     error: text(d.error),

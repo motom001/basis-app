@@ -2,7 +2,8 @@
  * Network of packages: only to addresses named in the manifest (HTTPS, public addresses) and to service addresses
  * the admin confirmed (HTTP or HTTPS, may be in the home network), and in a call of a user's instance to the
  * addresses that user entered (#396: HTTPS, public addresses). No credentials in the address, no redirects,
- * size and time limits, answers piece by piece. Only the host goes to the log, never path, query or contents.
+ * size and time limits, answers piece by piece. Only the host goes to the log, never path, query or contents; a
+ * traced call also takes its requests raw (#411), masked and cut, for the request log to keep when it is set to.
  * From Ablago (motom001/dms), path server/src/laeufer/prozess.ts (netz, netzWeiter, netzZiel, netzSammler).
  */
 import { isIP } from "node:net";
@@ -15,6 +16,7 @@ import {
   type Resolve,
 } from "./addresses.js";
 import { registrableDomain } from "./public-suffix.js";
+import { type NetRaw, RAW_MAX, rawMasker } from "./raw.js";
 import type { HostAnswer } from "./worker.js";
 
 const MB = 1048576;
@@ -77,6 +79,8 @@ export interface NetLogEntry {
   sent: number;
   received: number;
   refused?: true;
+  /** The requests of this line raw (#411), when the call was traced; masked and cut. */
+  raw?: NetRaw[];
 }
 
 const fail = (status: number, text: string): HostAnswer => ({
@@ -209,6 +213,7 @@ const homeOf = (t: NetTarget) => t === "confirmed" || t === "userHome";
 /** Collects the network calls of one call: same method, host, status and refusal add up. */
 export function netLog(now: () => string = () => new Date().toISOString()) {
   const m = new Map<string, NetLogEntry>();
+  let raws = 0;
   return {
     add(x: {
       method: string;
@@ -217,6 +222,7 @@ export function netLog(now: () => string = () => new Date().toISOString()) {
       sent: number;
       received: number;
       refused?: boolean;
+      raw?: NetRaw;
     }) {
       const host = netHost(x.url);
       const method = /^[A-Z]{1,10}$/.test(x.method) ? x.method : "?";
@@ -241,12 +247,22 @@ export function netLog(now: () => string = () => new Date().toISOString()) {
       e.sent += x.sent;
       e.received += x.received;
       e.until = t;
+      if (x.raw && raws < RAW_MAX) {
+        raws++;
+        (e.raw ??= []).push(x.raw);
+      }
       return e;
     },
     list: () => [...m.values()],
   };
 }
 export type NetLog = ReturnType<typeof netLog>;
+
+/** A header of a plain record, by name in any case. */
+function headerOf(h: Record<string, string>, name: string): string | null {
+  for (const [k, v] of Object.entries(h)) if (k.toLowerCase() === name) return v;
+  return null;
+}
 
 /* ---------- Checked connections ---------- */
 
@@ -577,6 +593,7 @@ interface Stream {
   read: number;
   end: AbortController;
   entry: NetLogEntry;
+  raw?: NetRaw;
 }
 
 export interface NetworkOptions {
@@ -590,6 +607,11 @@ export interface NetworkOptions {
   fetch?: typeof globalThis.fetch;
   webSocket?: typeof globalThis.WebSocket;
   resolve?: Resolve;
+  /**
+   * Take the requests raw (#411): the secret settings of the connection are masked wherever they appear. Only for
+   * a traced call; the request log decides whether anything of it is kept.
+   */
+  raw?: { secrets: readonly string[] };
 }
 
 /**
@@ -601,6 +623,7 @@ export function packageNetwork(o: NetworkOptions) {
   const log = o.log ?? netLog();
   const doFetch = o.fetch ?? globalThis.fetch;
   const cookies = cookieJar();
+  const masker = o.raw ? rawMasker(o.raw.secrets) : null;
   let stream: Stream | null = null;
   /** Headers of the last answer; a new call or a failed one forgets them. */
   let lastHeaders: Headers | null = null;
@@ -658,6 +681,24 @@ export function packageNetwork(o: NetworkOptions) {
           headers[k] = String(v);
     const cookie = cookies.header(url);
     if (cookie) headers.Cookie = cookie;
+    const started = Date.now();
+    const raw: NetRaw | undefined = masker
+      ? {
+          at: new Date(started).toISOString(),
+          ms: 0,
+          request: {
+            method,
+            url: masker.url(url),
+            headers: masker.headers(Object.entries(headers)),
+            ...(sent
+              ? { body: masker.body(body, headerOf(headers, "content-type")) ?? { bytes: sent } }
+              : {}),
+          },
+        }
+      : undefined;
+    const took = () => {
+      if (raw) raw.ms = Date.now() - started;
+    };
     const end = new AbortController();
     const clock = setTimeout(
       () => end.abort(new Error("time limit reached")),
@@ -689,14 +730,29 @@ export function packageNetwork(o: NetworkOptions) {
           url,
           `network refused: the certificate of ${netHost(url)} changed (now ${cause.seen}); an admin must confirm it`,
         );
-      log.add({ method, url, status: null, sent, received: 0 });
+      if (raw) {
+        took();
+        raw.error = masker!.text(errorText(e));
+      }
+      log.add({ method, url, status: null, sent, received: 0, ...(raw ? { raw } : {}) });
       return fail(-4, `network error: ${errorText(e)}`);
     }
-    const entry = log.add({ method, url, status: r.status, sent, received: 0 });
+    if (raw && masker)
+      raw.answer = { status: r.status, headers: masker.headers(r.headers.entries()) };
+    const entry = log.add({
+      method,
+      url,
+      status: r.status,
+      sent,
+      received: 0,
+      ...(raw ? { raw } : {}),
+    });
     lastHeaders = r.headers;
     cookies.take(url, r);
     if (streamed && r.body) {
-      stream = { reader: r.body.getReader(), read: 0, end, entry };
+      took();
+      if (raw?.answer) raw.answer.body = { bytes: 0, stream: true };
+      stream = { reader: r.body.getReader(), read: 0, end, entry, ...(raw ? { raw } : {}) };
       return { status: r.status, body: new Uint8Array(0) };
     }
     try {
@@ -707,9 +763,19 @@ export function packageNetwork(o: NetworkOptions) {
         (b) => (entry.received += b.length),
       );
       clearTimeout(clock);
+      took();
+      if (raw?.answer && masker) {
+        const b = buf ? masker.body(buf, r.headers.get("content-type")) : undefined;
+        if (b) raw.answer.body = b;
+        if (!buf) raw.error = "answer too large";
+      }
       return buf ? { status: r.status, body: buf } : fail(-3, "answer too large");
     } catch (e) {
       clearTimeout(clock);
+      if (raw) {
+        took();
+        raw.error = masker!.text(errorText(e));
+      }
       return fail(-4, `network error: ${errorText(e)}`);
     }
   }
@@ -731,6 +797,7 @@ export function packageNetwork(o: NetworkOptions) {
       }
       s.read += r.value.length;
       s.entry.received += r.value.length;
+      if (s.raw?.answer?.body) s.raw.answer.body.bytes = s.read;
       if (s.read > NET_MAX) {
         s.end.abort();
         stream = null;

@@ -127,3 +127,59 @@
   font-size: 0.9rem;
   margin-bottom: 0.2rem;
 }
+
+/* The raw requests of a step (#411): request and answer side by side. */
+.ba-calls-raw-toggle {
+  all: unset;
+  cursor: pointer;
+}
+.ba-calls-raw-toggle:focus-visible {
+  outline: 2px solid var(--ba-highlight);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.ba-calls-table .ba-calls-raw-row td {
+  white-space: normal;
+  padding: 0 0.6rem 0.8rem 1.4rem;
+}
+.ba-calls-raw {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: var(--ba-radius);
+  background: var(--ba-sunken);
+  padding: 0.6rem 0.8rem;
+  margin-top: 0.5rem;
+}
+.ba-calls-raw__of {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ba-muted);
+}
+.ba-calls-raw__half {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  min-width: 0;
+}
+.ba-calls-raw__half h5 {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ba-muted);
+}
+.ba-calls-raw .ba-calls-text {
+  font-size: 0.8125rem;
+}
+.ba-calls-raw__body {
+  max-height: 24rem;
+  overflow: auto;
+}
+@media (max-width: 720px) {
+  .ba-calls-raw {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -2,7 +2,14 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts } from "../texts/texts.js";
 import { CallList, CallPage } from "./CallsPage.js";
-import { filterCalls, newestOnTop, toolParts, type CallEntry, type CallsView } from "./calls.js";
+import {
+  callOf,
+  filterCalls,
+  newestOnTop,
+  toolParts,
+  type CallEntry,
+  type CallsView,
+} from "./calls.js";
 import { DEMO_CALL_LINES, DEMO_CALLER_NAMES, demoCallsRequestLog } from "./demo.js";
 import { createCallsServer, type CallsRequestLog } from "./server.js";
 
@@ -118,6 +125,57 @@ describe("calls (#322)", () => {
     expect(screen.getAllByText("Raw")).toHaveLength(2);
     expect(screen.getByText(/not charging, 0 A of 16 A/u)).toBeTruthy();
   });
+
+  it("opens a step to show its raw requests and the device's answers (#411)", async () => {
+    const { calls } = await answer();
+    const step = calls[0]!.steps[0]!;
+    expect(step.kind === "net" && step.raw).toHaveLength(2);
+    render(<CallPage view={viewOf(calls)} texts={createTexts("de")} entry="108" />);
+    expect(screen.queryByText("Anfrage an das Gerät")).toBeNull();
+    expect(screen.getByText(/klappe eine auf, um sie roh zu sehen/u)).toBeTruthy();
+    const toggle = screen.getByRole("button", { name: /GET garage\.home\.example/u });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByText("Anfrage an das Gerät")).toHaveLength(2);
+    expect(screen.getByText("Anfrage 1 von 2")).toBeTruthy();
+    expect(screen.getByText("https://garage.home.example/api/status")).toBeTruthy();
+    expect(screen.getAllByText(/authorization: Bearer •••/u)).toHaveLength(2);
+    expect(screen.getByText(/"maxCurrent": 16/u)).toBeTruthy();
+    expect(screen.getAllByText("Kein Inhalt.")).toHaveLength(2);
+  });
+
+  it("leaves out raw requests that are not in their shape (#411)", () => {
+    const entry = callOf(
+      {
+        seq: 1,
+        at: 0,
+        actor: null,
+        via: "api",
+        target: "x.y",
+        result: "ok",
+        details: {
+          steps: [
+            {
+              kind: "net",
+              method: "GET",
+              host: "h",
+              status: 200,
+              count: 1,
+              sent: 0,
+              received: 1,
+              raw: [null, { request: "no" }, { request: { method: "GET", url: "https://h/" } }],
+            },
+          ],
+        },
+      },
+      { kind: "key", name: "k", id: null },
+    );
+    const [step] = entry.steps;
+    expect(step!.kind === "net" && step!.raw).toEqual([
+      { request: { method: "GET", url: "https://h/", headers: {} } },
+    ]);
+  });
 });
 
 describe("settings of the request log (#338)", () => {
@@ -186,12 +244,25 @@ describe("settings of the request log (#338)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Alles für 30 Minuten" }));
     await screen.findByText("Debug-Modus an");
     fireEvent.click(screen.getByRole("switch", { name: /Rohe Antwort/u }));
+    // The raw requests ride on the steps (#411): without them the box cannot be ticked.
+    const requests = screen.getByRole("switch", {
+      name: /Rohe Anfragen an das Gerät/u,
+    }) as HTMLInputElement;
+    fireEvent.click(screen.getByRole("switch", { name: /^Schritte/u }));
+    expect(requests.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("switch", { name: /^Schritte/u }));
+    fireEvent.click(requests);
     fireEvent.click(screen.getByRole("radio", { name: /Auf der Platte/u }));
     fireEvent.click(screen.getByRole("checkbox", { name: "wallbox" }));
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await screen.findByText("Gespeichert.");
     const saved = (await call(s, "GET", "settings")).body.settings as Record<string, unknown>;
-    expect(saved).toMatchObject({ answer: true, storage: "disk", packages: ["wallbox"] });
+    expect(saved).toMatchObject({
+      answer: true,
+      requests: true,
+      storage: "disk",
+      packages: ["wallbox"],
+    });
     expect(saved.debugUntil).toBeGreaterThan(Date.now() + 29 * 60_000);
     fireEvent.click(screen.getByRole("button", { name: "Jetzt leeren" }));
     await waitFor(() =>

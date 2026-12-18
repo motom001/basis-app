@@ -6,7 +6,8 @@ import type { AuditLog } from "./audit.js";
 
 /**
  * The request log (#338): how much of a tool call is kept besides the bare line of who called what. The line stays
- * in the chained log of who did what (#27); the steps, the raw input and the raw answer are details beside it, kept
+ * in the chained log of who did what (#27); the steps, the raw input, the raw requests to the device (#411) and the
+ * raw answer are details beside it, kept
  * only as long and as much as the admin chose, on the disk or only in memory (so that a busy home spares its SSD).
  * A debug mode keeps everything for a while and then falls back by itself. Values under names such as password,
  * token, secret or key are masked before anything is kept.
@@ -20,6 +21,8 @@ export interface RequestLogSettings {
   readonly steps: boolean;
   /** The arguments as the caller sent them. */
   readonly input: boolean;
+  /** The requests of the package to its device raw (#411): address, headers, bodies, answers; needs `steps`. */
+  readonly requests: boolean;
   /** The answer as the tool gave it. */
   readonly answer: boolean;
   /** `memory`: lost on restart, nothing written to the disk. `disk`: in the store. */
@@ -42,6 +45,7 @@ export const REQUEST_LOG_DEFAULTS: RequestLogSettings = {
   reads: true,
   steps: true,
   input: false,
+  requests: false,
   answer: false,
   storage: "disk",
   keepHours: 7 * 24,
@@ -112,6 +116,90 @@ function kept(value: unknown, maxBytes: number): { value: unknown; cut: boolean 
   let end = Math.min(text.length, maxBytes);
   while (end > 0 && Buffer.byteLength(text.slice(0, end)) > maxBytes) end--;
   return { value: `${text.slice(0, end)}…`, cut: true };
+}
+
+/** A query value or header under a secret-looking name, masked. */
+function maskUrl(url: unknown): string {
+  const x = String(url ?? "");
+  return x.replace(/([?&])([^=&#]+)=([^&#]*)/g, (all, pre: string, k: string, v: string) =>
+    SECRET_NAME.test(k) && v && v !== MASK ? `${pre}${k}=${MASK}` : all,
+  );
+}
+
+function maskHeaders(h: unknown): Record<string, string> {
+  if (!h || typeof h !== "object") return {};
+  return Object.fromEntries(
+    Object.entries(h as Record<string, unknown>).map(([k, v]) => {
+      const value = String(v ?? "");
+      if (!SECRET_NAME.test(k)) return [k, value];
+      // `Bearer •••` keeps the scheme, which tells how the package signed in.
+      const scheme = /^authori[sz]ation$/i.test(k) ? /^(\w+)\s/.exec(value)?.[1] : undefined;
+      return [k, scheme ? `${scheme} ${MASK}` : MASK];
+    }),
+  );
+}
+
+/** A raw body as it is kept: its text masked once more (JSON by names) and cut to `maxBytes`. */
+function maskBody(b: unknown, maxBytes: number): unknown {
+  if (!b || typeof b !== "object") return undefined;
+  const body = b as {
+    bytes?: unknown;
+    text?: unknown;
+    cut?: unknown;
+    binary?: unknown;
+    stream?: unknown;
+  };
+  const bytes = typeof body.bytes === "number" ? body.bytes : 0;
+  if (typeof body.text !== "string")
+    return {
+      bytes,
+      ...(body.binary ? { binary: true } : {}),
+      ...(body.stream ? { stream: true } : {}),
+    };
+  let text = body.text;
+  try {
+    text = JSON.stringify(maskSecrets(JSON.parse(text)), null, 2);
+  } catch {
+    /* not whole JSON: the runner masked its pairs */
+  }
+  const k = kept(text, maxBytes);
+  return { bytes, text: k.value as string, ...(k.cut || body.cut ? { cut: true } : {}) };
+}
+
+/** A step as it is kept: a net step keeps its raw requests only when `raw`, masked once more and cut (#411). */
+function keptStep(step: unknown, raw: boolean, maxBytes: number): unknown {
+  if (!step || typeof step !== "object" || !("raw" in step)) return step;
+  const { raw: list, ...line } = step as { raw?: unknown };
+  if (!raw || !Array.isArray(list)) return line;
+  return {
+    ...line,
+    raw: list.map((x: Record<string, unknown>) => {
+      const req = (x?.request ?? {}) as Record<string, unknown>;
+      const ans = x?.answer as Record<string, unknown> | undefined;
+      const reqBody = maskBody(req.body, maxBytes);
+      const ansBody = ans ? maskBody(ans.body, maxBytes) : undefined;
+      return {
+        at: x?.at,
+        ms: x?.ms,
+        request: {
+          method: req.method,
+          url: maskUrl(req.url),
+          headers: maskHeaders(req.headers),
+          ...(reqBody ? { body: reqBody } : {}),
+        },
+        ...(ans
+          ? {
+              answer: {
+                status: ans.status,
+                headers: maskHeaders(ans.headers),
+                ...(ansBody ? { body: ansBody } : {}),
+              },
+            }
+          : {}),
+        ...(typeof x?.error === "string" ? { error: x.error } : {}),
+      };
+    }),
+  };
 }
 
 /** Details in memory: gone with the process, nothing on the disk. */
@@ -231,6 +319,7 @@ export class RequestLog {
       typeof next.reads === "boolean" &&
       typeof next.steps === "boolean" &&
       typeof next.input === "boolean" &&
+      typeof next.requests === "boolean" &&
       typeof next.answer === "boolean" &&
       (next.storage === "memory" || next.storage === "disk") &&
       inRange(next.keepHours, L.keepHours) &&
@@ -246,6 +335,7 @@ export class RequestLog {
       (next.reads && !before.reads) ||
       (next.steps && !before.steps) ||
       (next.input && !before.input) ||
+      (next.requests && !before.requests) ||
       (next.answer && !before.answer) ||
       next.keepHours > before.keepHours ||
       (next.debugUntil !== null &&
@@ -324,8 +414,11 @@ export class RequestLog {
       if (k.cut) cut.push(name);
       return { [name]: k.value };
     };
+    // The raw requests ride on the steps (#411); without their box they are dropped here, before anything is kept.
+    const raw = debug || (s.steps && s.requests);
+    const steps = call.steps?.map((step) => keptStep(step, raw, max));
     const details: RequestDetails = {
-      ...((s.steps || debug) && call.steps?.length ? { steps: call.steps } : {}),
+      ...((s.steps || debug) && steps?.length ? { steps } : {}),
       ...part("input", s.input, call.input),
       ...part("answer", s.answer, call.answer),
     };

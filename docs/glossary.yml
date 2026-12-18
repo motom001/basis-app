@@ -508,11 +508,11 @@ terms:
     area: rights
     en:
       term: Call log
-      meaning: What is kept of each call besides the line of who called what, its steps, its raw input and its raw answer, and where, how long and how much. Set under Calls, Settings.
+      meaning: What is kept of each call besides the line of who called what, its steps, its raw input, the raw requests of its package to the device and its raw answer, and where, how long and how much. Set under Calls, Settings.
       avoid: [Request log, Query log]
     de:
       term: Abfrageprotokoll
-      meaning: Was von jedem Aufruf neben der Zeile, wer was aufgerufen hat, aufbewahrt wird, seine Schritte, seine rohe Eingabe und seine rohe Antwort, und wo, wie lange und wie viel. Einzustellen unter Aufrufe, Einstellungen.
+      meaning: Was von jedem Aufruf neben der Zeile, wer was aufgerufen hat, aufbewahrt wird, seine Schritte, seine rohe Eingabe, die rohen Anfragen seines Pakets an das Gerät und seine rohe Antwort, und wo, wie lange und wie viel. Einzustellen unter Aufrufe, Einstellungen.
       avoid: [Anfrageprotokoll, Request-Log]
     plain: technical
     meets: [mo]

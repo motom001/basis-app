@@ -53,6 +53,26 @@ async function setup(store: Store = memoryStore()) {
           count: 1,
           sent: 10,
           received: 90,
+          // The runner masked already (#411); the request log masks once more and keeps it only when set to.
+          raw: [
+            {
+              at: "2026-12-18T10:00:00.000Z",
+              ms: 12,
+              request: {
+                method: "GET",
+                url: "https://shelf.home.example/api/items?shelf=top&token=leaked",
+                headers: { accept: "application/json", authorization: "Bearer leaked" },
+              },
+              answer: {
+                status: 200,
+                headers: { "content-type": "application/json" },
+                body: {
+                  bytes: 2100,
+                  text: JSON.stringify({ items: "y".repeat(2000), session: "leaked" }),
+                },
+              },
+            },
+          ],
         });
         return answer as string;
       },
@@ -104,8 +124,34 @@ describe("RequestLog (#338)", () => {
     expect(line!.details).not.toHaveProperty("steps");
     const [joined] = await requests.join([line!]);
     expect((joined!.details as { steps: unknown[] }).steps).toHaveLength(1);
-    // Raw parts are off by default.
+    // Raw parts are off by default, the raw requests too (#411): nothing of them is kept.
     expect(joined!.details).not.toHaveProperty("raw");
+    expect(JSON.stringify(joined!.details)).not.toContain("/api/items");
+    expect(JSON.stringify(await requests.details([line!.seq]))).not.toContain("leaked");
+  });
+
+  it("keeps the raw requests to the device when asked, masked once more and cut (#411)", async () => {
+    const { call, lines, requests, actor } = await setup();
+    await requests.save(actor, { requests: true, entryKB: 1 });
+    await call();
+    const [joined] = await requests.join(await lines());
+    const [step] = (joined!.details as { steps: Array<{ raw: Array<Record<string, any>> }> }).steps;
+    const [raw] = step!.raw;
+    expect(raw!.request).toEqual({
+      method: "GET",
+      url: `https://shelf.home.example/api/items?shelf=top&token=${MASK}`,
+      headers: { accept: "application/json", authorization: `Bearer ${MASK}` },
+    });
+    expect(raw!.answer.status).toBe(200);
+    expect(raw!.answer.body.bytes).toBe(2100);
+    expect(raw!.answer.body.cut).toBe(true);
+    expect(raw!.answer.body.text.length).toBeLessThanOrEqual(1025);
+    expect(JSON.stringify(joined)).not.toContain("leaked");
+    // Without the steps there is nothing to hang them on.
+    await requests.save(actor, { steps: false });
+    await call();
+    const [later] = await requests.join((await lines()).slice(0, 1));
+    expect(later!.details).not.toHaveProperty("steps");
   });
 
   it("keeps raw input and answer when asked, masked and cut", async () => {
@@ -160,6 +206,9 @@ describe("RequestLog (#338)", () => {
     const [joined] = await requests.join(await lines());
     expect(joined!.details).toHaveProperty("steps");
     expect((joined!.details as { raw: unknown }).raw).toMatchObject({ input: { shelf: "top" } });
+    expect((joined!.details as { steps: Array<{ raw?: unknown[] }> }).steps[0]!.raw).toHaveLength(
+      1,
+    );
     tick(31 * 60_000);
     await requests.run();
     expect((await requests.settings()).debugUntil).toBeNull();
@@ -171,6 +220,7 @@ describe("RequestLog (#338)", () => {
     const { requests, actor } = await setup();
     const stale = { ...actor, fresh: false };
     await expect(requests.save(stale, { input: true })).rejects.toBeInstanceOf(NotFresh);
+    await expect(requests.save(stale, { requests: true })).rejects.toBeInstanceOf(NotFresh);
     await expect(requests.save(stale, { steps: false, keepHours: 1 })).resolves.toMatchObject({
       steps: false,
     });

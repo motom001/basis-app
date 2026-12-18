@@ -165,12 +165,14 @@ export function CallsSettingsPage({
     on ? [...list, item] : list.filter((x) => x !== item);
   const debugging = answer.settings.debugUntil !== null && answer.settings.debugUntil > now();
   const changed = JSON.stringify(draft) !== JSON.stringify(answer.settings);
-  const check = (key: "reads" | "steps" | "input" | "answer") => (
+  const check = (key: "reads" | "steps" | "input" | "requests" | "answer") => (
     <label className="ba-calls-check">
       <input
         type="checkbox"
         role="switch"
-        checked={draft[key]}
+        // The raw requests ride on the steps (#411).
+        checked={key === "requests" ? draft.requests && draft.steps : draft[key]}
+        disabled={key === "requests" && !draft.steps}
         onChange={(e) => set({ [key]: e.currentTarget.checked })}
       />
       <span>
@@ -255,6 +257,7 @@ export function CallsSettingsPage({
           {check("reads")}
           {check("steps")}
           {check("input")}
+          {check("requests")}
           {check("answer")}
           <p className="ba-calls__quiet">{t("workbench.calls.settings.masked")}</p>
         </section>

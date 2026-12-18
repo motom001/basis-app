@@ -396,6 +396,8 @@ export {
   type GuardedResult,
   LOGGED_TEXT_MAX,
   type ToolStep,
+  type RawRequest,
+  type RawRequestBody,
   TOOL_STEPS_MAX,
   ToolRunFailed,
 } from "./rights/confirm.js";
