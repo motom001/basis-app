@@ -38,21 +38,21 @@ export const DIALOG_TEXTS_EN: DialogTexts = { close: "Close" };
 export interface DialogProps {
   readonly title: ReactNode;
   /** One sentence under the title: what happens here. */
-  readonly intro?: ReactNode;
+  readonly intro?: ReactNode | undefined;
   /** Closes the dialog (X, Esc, back button). Leave out while it must not be closed. */
-  readonly onClose?: () => void;
-  readonly size?: DialogSize;
+  readonly onClose?: () => void | undefined;
+  readonly size?: DialogSize | undefined;
   /** A hint over the buttons, on a row of its own, such as "Without your consent … stays on 1.2.1." */
-  readonly hint?: ReactNode;
+  readonly hint?: ReactNode | undefined;
   /** The buttons, main action last. */
-  readonly actions?: ReactNode;
+  readonly actions?: ReactNode | undefined;
   /** Address while the dialog is open, such as "#/packages/update-all"; so a link can open it. */
-  readonly address?: string;
+  readonly address?: string | undefined;
   /** Whether opening adds a history entry, so the back button closes it. Default: yes. */
-  readonly history?: boolean;
-  readonly texts?: DialogTexts;
-  readonly className?: string;
-  readonly children?: ReactNode;
+  readonly history?: boolean | undefined;
+  readonly texts?: DialogTexts | undefined;
+  readonly className?: string | undefined;
+  readonly children?: ReactNode | undefined;
 }
 
 /** A dialog that just closed and goes back in the history in a moment. */
@@ -230,10 +230,10 @@ export interface DialogStepProps {
   readonly state: DialogStepState;
   readonly title: ReactNode;
   /** Number shown in the mark of a step that needs the person. */
-  readonly nr?: number;
+  readonly nr?: number | undefined;
   /** Words for screen readers on the state, such as "done" or "needs your consent". */
-  readonly stateLabel?: string;
-  readonly children?: ReactNode;
+  readonly stateLabel?: string | undefined;
+  readonly children?: ReactNode | undefined;
 }
 
 /** A list of steps in a dialog, after the step list of the package flows. */
