@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts } from "../texts/texts.js";
 import { CallList, CallPage } from "./CallsPage.js";
-import { filterCalls, toolParts, type CallEntry, type CallsView } from "./calls.js";
+import { filterCalls, newestOnTop, toolParts, type CallEntry, type CallsView } from "./calls.js";
 import { DEMO_CALL_LINES, DEMO_CALLER_NAMES, demoCallsRequestLog } from "./demo.js";
 import { createCallsServer, type CallsRequestLog } from "./server.js";
 
@@ -99,6 +99,16 @@ describe("calls (#322)", () => {
     expect(screen.getByText(/Der Lauf ist die ganze Arbeit des Pakets/u)).toBeTruthy();
     expect(screen.getByText(/deshalb sendet sie 0 B/u)).toBeTruthy();
     expect(screen.getByText(/Nicht aufbewahrt/u)).toBeTruthy();
+  });
+
+  it("puts new calls on top while live and keeps the older ones (#406)", async () => {
+    const { calls } = await answer();
+    const loaded = calls.slice(2);
+    expect(newestOnTop(calls.slice(0, 3), loaded).map((c) => c.seq)).toEqual([
+      108, 107, 106, 105, 104, 103,
+    ]);
+    expect(newestOnTop([], loaded)).toBe(loaded);
+    expect(newestOnTop(calls, null)).toBe(calls);
   });
 
   it("shows the raw input and answer the request log kept (#338)", async () => {

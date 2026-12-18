@@ -57,6 +57,15 @@ const server = createShowcaseServer({
 });
 installFetch((request) => server.handle(request), session ? toServer : undefined);
 server.log.module("system").info("Showcase started in the browser", { version: build.version });
+// A few made-up lines of the demo house, so the log shows its levels from the start (#406).
+const packagesLog = server.log.module("packages");
+packagesLog.info("Package demo-weather started", { version: "1.2.0" });
+packagesLog.warn("Weather service answered slowly", { service: "weather.demo.invalid", ms: 4200 });
+packagesLog.error("Weather service did not answer in time", {
+  service: "weather.demo.invalid",
+  ms: 10000,
+});
+server.log.module("accounts").info("Signed in with a passkey");
 
 const router = createRouter(base);
 router.start();
