@@ -38,6 +38,8 @@ export type PickerRow =
       readonly suggested: boolean;
       /** Shown only because an entry below it fits the search. */
       readonly context: boolean;
+      /** One of the app's `actions`: always last, not counted as found. */
+      readonly action?: boolean;
     }
   | { readonly kind: "create"; readonly key: string; readonly text: string };
 
@@ -51,6 +53,8 @@ export interface PickerRowsInput {
   readonly filter?: boolean;
   /** Offer "+ Create …": only when nothing fits the search (default) or always, as the last line. */
   readonly create?: "nothing" | "always";
+  /** Lines that always stand last, whatever is typed, e.g. several "+ Create …" for different kinds. */
+  readonly actions?: readonly PickerItem[];
   readonly locale?: string;
 }
 
@@ -134,7 +138,22 @@ export function pickerRows(input: PickerRowsInput): PickerRow[] {
   if (input.create === "always" || (input.create === "nothing" && query !== "" && !found)) {
     rows.push({ kind: "create", key: "create", text: query });
   }
+  for (const item of input.actions ?? []) {
+    rows.push({
+      kind: "option",
+      key: `a-${item.id}`,
+      item,
+      suggested: false,
+      context: false,
+      action: true,
+    });
+  }
   return rows;
+}
+
+/** Whether a row is an entry the search found: not a parent shown as context, not one of the app's `actions`. */
+export function isFound(row: PickerRow): boolean {
+  return row.kind === "option" && !row.context && !row.action;
 }
 
 /** Whether a row can be picked with Enter or a click. */
@@ -155,8 +174,13 @@ export function nextPickable(rows: readonly PickerRow[], from: number, step: 1 |
   return -1;
 }
 
-/** The row Enter picks right after typing: the first entry that fits itself (not a parent shown as context), else "+ Create …". */
+/**
+ * The row Enter picks right after typing: the first entry that fits itself (not a parent shown as context), else
+ * "+ Create …". An app's `actions` wait for the arrow keys.
+ */
 export function firstFit(rows: readonly PickerRow[]): number {
-  const fit = rows.findIndex((row) => row.kind === "option" && !row.context && !row.item.disabled);
+  const fit = rows.findIndex(
+    (row) => row.kind === "option" && !row.context && !row.action && !row.item.disabled,
+  );
   return fit >= 0 ? fit : rows.findIndex((row) => row.kind === "create");
 }

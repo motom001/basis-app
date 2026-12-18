@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PICKER_TEXTS_EN, Picker } from "./Picker.js";
+import { PICKER_TEXTS_EN, Picker, placeAt } from "./Picker.js";
 import { fits, nextPickable, pickerRows, type PickerGroup } from "./rows.js";
 
 afterEach(cleanup);
@@ -108,6 +108,66 @@ describe("pickerRows", () => {
 });
 
 describe("Picker", () => {
+  it("keeps the app's actions last, says when nothing fits above them and leaves them to the arrows", () => {
+    const onPick = vi.fn();
+    const actions = [
+      { id: "new-garage", label: "+ Create garage …" },
+      { id: "new-school", label: "+ Create school …" },
+    ];
+    render(
+      <Picker groups={groups} actions={actions} onPick={onPick} texts={PICKER_TEXTS_EN} inline />,
+    );
+    const box = screen.getByRole("combobox");
+    expect(screen.getAllByRole("option").at(-1)?.textContent).toBe("+ Create school …");
+    fireEvent.change(box, { target: { value: "Gar" } });
+    expect(box.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: /Garage Example/ }).id,
+    );
+    fireEvent.change(box, { target: { value: "nowhere" } });
+    expect(document.querySelector(".ba-picker__nothing")?.textContent).toBe("Nothing found");
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "+ Create garage …",
+      "+ Create school …",
+    ]);
+    expect(box.getAttribute("aria-activedescendant")).toBeNull();
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(onPick).toHaveBeenCalledWith(actions[0]);
+  });
+
+  it("keeps Esc to itself while it closes the list, so a dialog around it stays open", () => {
+    const outside = vi.fn();
+    render(
+      // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- only listens, like a dialog would
+      <div onKeyDown={outside}>
+        <Picker groups={groups} onPick={() => {}} texts={PICKER_TEXTS_EN} />
+      </div>,
+    );
+    const box = screen.getByRole("combobox");
+    fireEvent.focus(box);
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(outside).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(outside).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes its name from a visible label when the app names one", () => {
+    render(
+      <>
+        <span id="field-label">Folder</span>
+        <Picker
+          groups={groups}
+          onPick={() => {}}
+          texts={PICKER_TEXTS_EN}
+          labelledBy="field-label"
+          inline
+        />
+      </>,
+    );
+    expect(screen.getByRole("combobox", { name: "Folder" })).toBeTruthy();
+    expect(screen.getByRole("listbox", { name: "Folder" })).toBeTruthy();
+  });
+
   const texts = { ...PICKER_TEXTS_EN, label: "Choose a view" };
 
   it("is a combobox whose list opens on focus and names its groups", () => {
@@ -236,5 +296,37 @@ describe("Picker", () => {
     expect(pick).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "nothing like it" } });
     expect(screen.getAllByText("Nothing found")[0]?.className).toBe("ba-picker__nothing");
+  });
+});
+
+describe("placeAt", () => {
+  const visible = { top: 0, bottom: 800 };
+  const want = { list: 300, frame: 14, cap: 380 };
+
+  it("opens below the field when the list fits there", () => {
+    expect(placeAt({ top: 100, bottom: 140 }, visible, want)).toEqual({
+      side: "below",
+      listHeight: 380,
+    });
+  });
+
+  it("opens above near the bottom, cut to the room there", () => {
+    expect(placeAt({ top: 700, bottom: 740 }, visible, want)).toEqual({
+      side: "above",
+      listHeight: 380,
+    });
+    expect(placeAt({ top: 250, bottom: 790 }, visible, want)).toEqual({
+      side: "above",
+      listHeight: 224,
+    });
+  });
+
+  it("stays below when there is no more room above", () => {
+    expect(
+      placeAt({ top: 250, bottom: 290 }, { top: 0, bottom: 600 }, { ...want, list: 600 }),
+    ).toEqual({
+      side: "below",
+      listHeight: 284,
+    });
   });
 });
