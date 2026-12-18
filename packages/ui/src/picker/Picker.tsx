@@ -1,0 +1,428 @@
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import {
+  firstFit,
+  nextPickable,
+  pickable,
+  pickerRows,
+  type PickerGroup,
+  type PickerItem,
+  type PickerRow,
+} from "./rows.js";
+
+/**
+ * Picker (#414): one way to pick from a long list, the same in every app of the family. A search field
+ * on top filters while typing; entries stand in groups with headings and are indented like the parts
+ * of the navigation, each with an optional symbol; "Suggestions" stand on top while nothing is typed;
+ * "+ Create …" is the last line when nothing fits. Arrows, Enter and Esc work as in a combobox
+ * (WAI-ARIA), and the rows are large enough for a finger.
+ *
+ * `inline` shows the list at once (in a dialog or a side panel); without it the list opens below the
+ * field when it gets the focus, like a drop-down.
+ */
+export interface PickerTexts {
+  /** Name of the field for screen readers, e.g. "Choose a view". */
+  readonly label: string;
+  /** Placeholder of the search field, e.g. "Search …". */
+  readonly search: string;
+  /** Title of the group on top. */
+  readonly suggestions: string;
+  /** Shown when nothing fits the search. */
+  readonly nothing: string;
+  /** The line "+ Create …" for the typed text; `{text}` stands for it. */
+  readonly create: string;
+  /** The line "+ Create …" while nothing is typed. */
+  readonly createNew: string;
+  /** Said by screen readers after each search; `{count}` stands for the number of entries. */
+  readonly count: string;
+  /** Said for exactly one entry. */
+  readonly one: string;
+  /** Shown while the app loads entries (`busy`). */
+  readonly loading: string;
+}
+
+export const PICKER_TEXTS_EN: PickerTexts = {
+  label: "Choose",
+  search: "Search …",
+  suggestions: "Suggestions",
+  nothing: "Nothing found",
+  create: "Create “{text}”",
+  createNew: "Create new",
+  count: "{count} entries",
+  one: "1 entry",
+  loading: "Loading …",
+};
+
+export const PICKER_TEXTS_DE: PickerTexts = {
+  label: "Auswählen",
+  search: "Suchen …",
+  suggestions: "Vorschläge",
+  nothing: "Nichts gefunden",
+  create: "„{text}“ anlegen",
+  createNew: "Neu anlegen",
+  count: "{count} Einträge",
+  one: "1 Eintrag",
+  loading: "Wird geladen …",
+};
+
+export interface PickerProps {
+  readonly groups: readonly PickerGroup[];
+  /** Likely choices, shown on top under "Suggestions" while nothing is typed. */
+  readonly suggestions?: readonly PickerItem[] | undefined;
+  /** Id of the chosen entry: it carries a tick. */
+  readonly value?: string | undefined;
+  readonly onPick: (item: PickerItem) => void;
+  /** Offers "+ Create …" and is called with the typed text (may be empty). */
+  readonly onCreate?: ((text: string) => void) | undefined;
+  /** "nothing" (default): "+ Create …" only when nothing fits; "always": as the last line. */
+  readonly create?: "nothing" | "always";
+  readonly texts: PickerTexts;
+  readonly locale?: string | undefined;
+  /** Show the list at once, below the search field, instead of opening it on focus. */
+  readonly inline?: boolean;
+  /** `false` when the app filters itself (e.g. on the server, through `onQueryChange`). */
+  readonly filter?: boolean;
+  /** The typed text, when the app wants to keep it; otherwise the picker keeps it. */
+  readonly query?: string | undefined;
+  readonly onQueryChange?: (query: string) => void;
+  /** The app is loading entries for the typed text. */
+  readonly busy?: boolean;
+  /** A quiet line below the list, e.g. "312 in all – type to narrow down". */
+  readonly foot?: ReactNode;
+  readonly autoFocus?: boolean;
+  /** Id of the search field, for a `<label htmlFor>`. */
+  readonly id?: string;
+  readonly className?: string;
+}
+
+interface Section {
+  readonly key: string;
+  readonly title?: string;
+  readonly rows: { readonly row: PickerRow; readonly index: number }[];
+}
+
+/** The flat rows as groups for the listbox: each title starts one. */
+function sections(rows: readonly PickerRow[]): Section[] {
+  const out: { key: string; title?: string; rows: Section["rows"] }[] = [];
+  rows.forEach((row, index) => {
+    if (row.kind === "title") {
+      out.push({ key: row.key, title: row.text, rows: [] });
+      return;
+    }
+    const last = out.at(-1);
+    if (!last || (row.kind === "create" && last.title !== undefined)) {
+      out.push({ key: `plain-${String(index)}`, rows: [{ row, index }] });
+    } else {
+      last.rows.push({ row, index });
+    }
+  });
+  return out;
+}
+
+const Tick = () => (
+  <svg
+    className="ba-picker__tick"
+    viewBox="0 0 16 16"
+    width="16"
+    height="16"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path
+      d="M3 8.5 6.5 12 13 4.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export function Picker({
+  groups,
+  suggestions,
+  value,
+  onPick,
+  onCreate,
+  create = "nothing",
+  texts,
+  locale,
+  inline = false,
+  filter = true,
+  query: givenQuery,
+  onQueryChange,
+  busy = false,
+  foot,
+  autoFocus,
+  id: givenId,
+  className,
+}: PickerProps) {
+  const baseId = useId();
+  const inputId = givenId ?? `${baseId}-search`;
+  const listId = `${baseId}-list`;
+  const [ownQuery, setOwnQuery] = useState("");
+  const query = givenQuery ?? ownQuery;
+  const [open, setOpen] = useState(inline);
+  const [active, setActive] = useState(-1);
+  const listRef = useRef<HTMLDivElement>(null);
+  const shown = inline || open;
+
+  const rows = useMemo(
+    () =>
+      pickerRows({
+        groups,
+        query,
+        suggestionsTitle: texts.suggestions,
+        filter,
+        ...(suggestions ? { suggestions } : {}),
+        ...(onCreate ? { create } : {}),
+        ...(locale ? { locale } : {}),
+      }),
+    [groups, suggestions, query, texts.suggestions, filter, onCreate, create, locale],
+  );
+  const found = rows.filter((row) => row.kind === "option" && !row.context).length;
+
+  // While typing, the first entry that fits is ready for Enter; without a search nothing is.
+  useEffect(() => {
+    setActive(query.trim() === "" ? -1 : firstFit(rows));
+  }, [rows, query]);
+
+  useEffect(() => {
+    if (active < 0) return;
+    const element = listRef.current?.querySelector(`[data-row="${String(active)}"]`);
+    // jsdom and old browsers have no scrollIntoView.
+    (element as HTMLElement | null)?.scrollIntoView?.({ block: "nearest" });
+  }, [active]);
+
+  const setQuery = (next: string) => {
+    if (givenQuery === undefined) setOwnQuery(next);
+    onQueryChange?.(next);
+  };
+
+  const pick = (row: PickerRow | undefined) => {
+    if (!pickable(row) || !row) return;
+    if (row.kind === "option") onPick(row.item);
+    else if (row.kind === "create") onCreate?.(row.text.trim());
+    setQuery("");
+    if (!inline) setOpen(false);
+  };
+
+  const keys = (event: KeyboardEvent<HTMLInputElement>) => {
+    switch (event.key) {
+      case "ArrowDown":
+      case "ArrowUp": {
+        event.preventDefault();
+        if (!shown) setOpen(true);
+        setActive(nextPickable(rows, active, event.key === "ArrowDown" ? 1 : -1));
+        return;
+      }
+      case "Enter": {
+        if (shown && active >= 0) {
+          event.preventDefault();
+          pick(rows[active]);
+        }
+        return;
+      }
+      case "Escape": {
+        if (!inline && open) {
+          event.preventDefault();
+          setOpen(false);
+        } else if (query !== "") {
+          event.preventDefault();
+          setQuery("");
+        }
+        return;
+      }
+      case "Tab": {
+        if (!inline) setOpen(false);
+        return;
+      }
+      default:
+    }
+  };
+
+  const optionId = (index: number) => `${baseId}-row-${String(index)}`;
+  const status = busy
+    ? texts.loading
+    : found === 0
+      ? texts.nothing
+      : found === 1
+        ? texts.one
+        : texts.count.replace("{count}", found.toLocaleString(locale));
+
+  const option = ({ row, index }: { row: PickerRow; index: number }) => {
+    if (row.kind === "title") return null;
+    if (row.kind === "create") {
+      return (
+        <div
+          key={row.key}
+          id={optionId(index)}
+          data-row={index}
+          role="option"
+          aria-selected={false}
+          className={[
+            "ba-picker__option",
+            "ba-picker__create",
+            index === active && "ba-picker__option--active",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          onMouseDown={(event) => {
+            event.preventDefault();
+          }}
+          onMouseEnter={() => {
+            setActive(index);
+          }}
+          onClick={() => {
+            pick(row);
+          }}
+        >
+          <span className="ba-picker__plus" aria-hidden="true">
+            +
+          </span>
+          <span className="ba-picker__label">
+            {row.text.trim() ? texts.create.replace("{text}", row.text.trim()) : texts.createNew}
+          </span>
+        </div>
+      );
+    }
+    const { item } = row;
+    const chosen = item.id === value;
+    return (
+      <div
+        key={row.key}
+        id={optionId(index)}
+        data-row={index}
+        role="option"
+        aria-selected={chosen}
+        aria-disabled={item.disabled ? true : undefined}
+        className={[
+          "ba-picker__option",
+          index === active && "ba-picker__option--active",
+          chosen && "ba-picker__option--chosen",
+          row.context && "ba-picker__option--context",
+          item.disabled && "ba-picker__option--disabled",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        style={item.depth ? ({ "--ba-picker-depth": item.depth } as CSSProperties) : undefined}
+        onMouseDown={(event) => {
+          event.preventDefault();
+        }}
+        onMouseEnter={() => {
+          if (!item.disabled) setActive(index);
+        }}
+        onClick={() => {
+          pick(row);
+        }}
+      >
+        {item.icon !== undefined && (
+          <span className="ba-picker__icon" aria-hidden="true">
+            {item.icon}
+          </span>
+        )}
+        <span className="ba-picker__text">
+          <span className="ba-picker__label">{item.label}</span>
+          {item.hint && <span className="ba-picker__hint">{item.hint}</span>}
+        </span>
+        {chosen && <Tick />}
+      </div>
+    );
+  };
+
+  return (
+    <div
+      className={["ba-picker", inline && "ba-picker--inline", className].filter(Boolean).join(" ")}
+      onBlur={(event) => {
+        if (!inline && !event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setOpen(false);
+        }
+      }}
+    >
+      <div className="ba-picker__search">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+          <circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path
+            d="M10.5 10.5 14 14"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </svg>
+        <input
+          id={inputId}
+          type="text"
+          role="combobox"
+          autoComplete="off"
+          spellCheck={false}
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- only where the app asks for it, e.g. in a dialog opened for this choice
+          autoFocus={autoFocus}
+          aria-label={texts.label}
+          aria-autocomplete="list"
+          aria-expanded={shown}
+          aria-controls={listId}
+          aria-activedescendant={shown && active >= 0 ? optionId(active) : undefined}
+          placeholder={texts.search}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.currentTarget.value);
+            if (!inline) setOpen(true);
+          }}
+          onFocus={() => {
+            if (!inline) setOpen(true);
+          }}
+          onClick={() => {
+            if (!inline) setOpen(true);
+          }}
+          onKeyDown={keys}
+        />
+      </div>
+      <div className="ba-picker__panel" hidden={!shown}>
+        <div
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-label={texts.label}
+          aria-busy={busy || undefined}
+          className="ba-picker__list"
+        >
+          {sections(rows).map((section) =>
+            section.title ? (
+              <div
+                key={section.key}
+                role="group"
+                aria-labelledby={`${baseId}-${section.key}`}
+                className="ba-picker__group"
+              >
+                <div id={`${baseId}-${section.key}`} className="ba-picker__title">
+                  {section.title}
+                </div>
+                {section.rows.map(option)}
+              </div>
+            ) : (
+              <div key={section.key} role="presentation" className="ba-picker__group">
+                {section.rows.map(option)}
+              </div>
+            ),
+          )}
+        </div>
+        {(busy || rows.length === 0) && (
+          <p className="ba-picker__nothing">{busy ? texts.loading : texts.nothing}</p>
+        )}
+        {foot && <div className="ba-picker__foot">{foot}</div>}
+        <span className="ba-picker__sr" role="status" aria-live="polite">
+          {shown && query.trim() !== "" ? status : ""}
+        </span>
+      </div>
+    </div>
+  );
+}
