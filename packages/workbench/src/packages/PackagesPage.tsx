@@ -2,6 +2,11 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import {
   Button,
   ButtonRow,
+  DIALOG_TEXTS_DE,
+  DIALOG_TEXTS_EN,
+  Dialog,
+  DialogStep,
+  DialogSteps,
   Disclosure,
   EntryList,
   Facts,
@@ -444,10 +449,8 @@ export function PackageList({ view, texts, current, hrefOf, connections }: Packa
   const installedRows = rows.filter((r) => r.installed);
   const availableRows = rows.filter((r) => !r.installed && r.offered);
   const updateRows = installedRows.filter((r) => r.newer);
-  // The tab "New versions" is there only while there are some; after the last update the list goes back.
-  const tab: Shown = shown === "updates" && updateRows.length === 0 ? "installed" : shown;
-  const tabs: readonly Shown[] =
-    updateRows.length > 0 ? ["installed", "updates", "available"] : ["installed", "available"];
+  // Three tabs with a count each, the same in every app (#416); "New versions" says 0 when all is current.
+  const tab: Shown = shown;
   const rowsOf = (which: Shown) =>
     which === "installed" ? installedRows : which === "updates" ? updateRows : availableRows;
   const categories = useMemo(
@@ -488,22 +491,12 @@ export function PackageList({ view, texts, current, hrefOf, connections }: Packa
             busy={view.busy === "search"}
             busyText={t("workbench.packages.searching")}
             onClick={() => {
-              void view.searchUpdates();
+              void view.searchUpdates().then((found) => {
+                if (found && found.updates.length > 0) setShown("updates");
+              });
             }}
           >
             {t("workbench.packages.search-updates")}
-          </Button>
-        )}
-        {newer.length > 0 && (
-          <Button
-            small
-            kind="primary"
-            busy={view.busy === "plan"}
-            onClick={() => {
-              void view.planUpdates();
-            }}
-          >
-            {t("workbench.packages.update-all", { count: newer.length })}
           </Button>
         )}
       </ButtonRow>
@@ -531,111 +524,115 @@ export function PackageList({ view, texts, current, hrefOf, connections }: Packa
             {t("workbench.packages.catalogue-failed", { url: c.url, error: c.error ?? "" })}
           </Notice>
         ))}
-      <div className="ba-pk-tabs" role="group" aria-label={t("workbench.packages.show")}>
-        {tabs.map((which) => (
-          <button
-            key={which}
-            type="button"
-            className="ba-pk-tabs__tab"
-            aria-pressed={tab === which}
-            onClick={() => {
-              setShown(which);
-            }}
-          >
-            {t(`workbench.packages.tab.${which}`)}{" "}
-            <span
-              className={
-                which === "updates"
-                  ? "ba-pk-tabs__count ba-pk-tabs__count--new"
-                  : "ba-pk-tabs__count"
-              }
-            >
-              {rowsOf(which).length}
-            </span>
-          </button>
-        ))}
-      </div>
-      <div className="ba-pk-filter">
-        <label htmlFor={`${ids}-search`} className="ba-pk__hidden">
-          {t("workbench.packages.search")}
-        </label>
-        <input
-          id={`${ids}-search`}
-          type="search"
-          placeholder={t("workbench.packages.search")}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.currentTarget.value);
-          }}
-        />
-        {tab === "available" && categories.length > 0 && (
-          <>
-            <label htmlFor={`${ids}-category`} className="ba-pk__hidden">
-              {t("workbench.packages.category")}
-            </label>
-            <select
-              id={`${ids}-category`}
-              value={category}
-              onChange={(e) => {
-                setCategory(e.currentTarget.value);
+      <Tabs
+        id={`${ids}-shown`}
+        label={t("workbench.packages.show")}
+        value={tab}
+        onChange={setShown}
+        choices={(["installed", "updates", "available"] as const).map((which) => ({
+          value: which,
+          label: t(`workbench.packages.tab.${which}`),
+          count: rowsOf(which).length,
+        }))}
+      />
+      <TabPanel id={`${ids}-shown`} value={tab}>
+        {tab === "updates" && newer.length > 0 && (
+          <div className="ba-pk-update-all">
+            <Button
+              kind="primary"
+              busy={view.busy === "plan"}
+              onClick={() => {
+                void view.planUpdates();
               }}
             >
-              <option value="">{t("workbench.packages.all-categories")}</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {texts.has(`workbench.packages.categories.${c}`)
-                    ? t(`workbench.packages.categories.${c}`)
-                    : c}
-                </option>
-              ))}
-            </select>
-          </>
+              {t("workbench.packages.update-all", { count: newer.length })}
+            </Button>
+          </div>
         )}
-      </div>
-      {view.failed && (
-        <LoadFailed
-          texts={texts}
-          failure={view.failed}
-          retry={() => {
-            void view.reload();
-          }}
-        />
-      )}
-      {view.answer && list.length === 0 && (
-        <p className="ba-pk__quiet">
-          {t(
-            query || category
-              ? "workbench.packages.none-found"
-              : tab !== "available"
-                ? "workbench.packages.none-installed"
-                : view.catalogues
-                  ? "workbench.packages.none-available"
-                  : "workbench.packages.fetch-first",
+        <div className="ba-pk-filter">
+          <label htmlFor={`${ids}-search`} className="ba-pk__hidden">
+            {t("workbench.packages.search")}
+          </label>
+          <input
+            id={`${ids}-search`}
+            type="search"
+            placeholder={t("workbench.packages.search")}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.currentTarget.value);
+            }}
+          />
+          {tab === "available" && categories.length > 0 && (
+            <>
+              <label htmlFor={`${ids}-category`} className="ba-pk__hidden">
+                {t("workbench.packages.category")}
+              </label>
+              <select
+                id={`${ids}-category`}
+                value={category}
+                onChange={(e) => {
+                  setCategory(e.currentTarget.value);
+                }}
+              >
+                <option value="">{t("workbench.packages.all-categories")}</option>
+                {categories.map((c) => (
+                  <option key={c} value={c}>
+                    {texts.has(`workbench.packages.categories.${c}`)
+                      ? t(`workbench.packages.categories.${c}`)
+                      : c}
+                  </option>
+                ))}
+              </select>
+            </>
           )}
-        </p>
-      )}
-      {list.length > 0 && (
-        <EntryList label={t(`workbench.packages.tab.${tab}`)}>
-          {list.map((row) => (
-            <ListEntry
-              key={row.id}
-              href={hrefOf(row.id)}
-              current={row.id === current}
-              title={row.name}
-              tag={
-                row.installed && uses.has(row.id) ? (
-                  <>
-                    {rowTag(row, texts)} <UseTag count={uses.get(row.id) ?? 0} texts={texts} />
-                  </>
-                ) : (
-                  rowTag(row, texts)
-                )
-              }
-              sub={rowSub(row, texts)}
-            />
-          ))}
-        </EntryList>
-      )}
+        </div>
+        {view.failed && (
+          <LoadFailed
+            texts={texts}
+            failure={view.failed}
+            retry={() => {
+              void view.reload();
+            }}
+          />
+        )}
+        {view.answer && list.length === 0 && (
+          <p className="ba-pk__quiet">
+            {t(
+              query || category
+                ? "workbench.packages.none-found"
+                : tab === "updates"
+                  ? "workbench.packages.all-current"
+                  : tab !== "available"
+                    ? "workbench.packages.none-installed"
+                    : view.catalogues
+                      ? "workbench.packages.none-available"
+                      : "workbench.packages.fetch-first",
+            )}
+          </p>
+        )}
+        {list.length > 0 && (
+          <EntryList label={t(`workbench.packages.tab.${tab}`)}>
+            {list.map((row) => (
+              <ListEntry
+                key={row.id}
+                href={hrefOf(row.id)}
+                current={row.id === current}
+                title={row.name}
+                tag={
+                  row.installed && uses.has(row.id) ? (
+                    <>
+                      {rowTag(row, texts)} <UseTag count={uses.get(row.id) ?? 0} texts={texts} />
+                    </>
+                  ) : (
+                    rowTag(row, texts)
+                  )
+                }
+                sub={rowSub(row, texts)}
+              />
+            ))}
+          </EntryList>
+        )}
+      </TabPanel>
       <nav className="ba-pk-more" aria-label={t("workbench.packages.more")}>
         <a
           href={hrefOf(PACKAGE_PAGES.upload)}
@@ -751,10 +748,7 @@ export function PackagePage(props: PackagePageProps) {
     if (busy !== "run") closePlan();
   }, [id, busy, closePlan]);
   let page: ReactNode;
-  if (view.plan) page = <PlanPreview view={view} texts={texts} plan={view.plan} />;
-  else if (view.result) page = <RunSummary view={view} texts={texts} result={view.result} />;
-  else if (id === PACKAGE_PAGES.sources)
-    page = <SourcesPage view={view} texts={texts} head={head} />;
+  if (id === PACKAGE_PAGES.sources) page = <SourcesPage view={view} texts={texts} head={head} />;
   else if (id === PACKAGE_PAGES.certificates)
     page = <CertificatesPage view={view} texts={texts} head={head} />;
   else if (id === PACKAGE_PAGES.history)
@@ -773,9 +767,11 @@ export function PackagePage(props: PackagePageProps) {
   else page = <StartPage view={view} texts={texts} head={head} />;
   return (
     <div className="ba-wb-page ba-pk">
-      {view.error && <Notice tone="bad">{view.error}</Notice>}
+      {view.error && !view.plan && <Notice tone="bad">{view.error}</Notice>}
       {page}
-      {!view.plan && !view.result && !view.answer && !view.failed && (
+      {/* Installing, updating and removing run in one window over the page, like a setup wizard (#416). */}
+      {(view.plan ?? view.result) && <PackageFlow view={view} texts={texts} />}
+      {!view.answer && !view.failed && (
         <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>
       )}
     </div>
@@ -3204,12 +3200,43 @@ function MayDo({ texts, code }: { texts: Texts; code: PlanCode }) {
   );
 }
 
-function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; plan: Plan }) {
+/**
+ * The window of a package flow (#416, after the dialog of #413): the preview of installing, updating or removing,
+ * then the run, then what came of it, all in one window over the page. Only what the app's own settings do not
+ * already allow is asked: a doubtful origin or a newly named publisher (#261). While it runs it cannot be closed.
+ */
+function PackageFlow({ view, texts }: { view: PackagesView; texts: Texts }) {
   const t = texts.t;
   const lang = texts.language;
-  const needed = confirmationsOf(plan);
+  const plan = view.plan;
+  const result = view.result;
+  const needed = plan ? confirmationsOf(plan) : [];
   const [given, setGiven] = useState<Record<string, boolean>>({});
   const [keepData, setKeepData] = useState(true);
+  const dialogTexts = lang.split("-")[0] === "de" ? DIALOG_TEXTS_DE : DIALOG_TEXTS_EN;
+  const running = view.busy === "run";
+  const close = running ? undefined : view.closePlan;
+
+  if (result && !plan) {
+    const counts = resultCounts(result);
+    return (
+      <Dialog
+        title={t("workbench.packages.done")}
+        intro={<span role="status">{t("workbench.packages.done-lead", counts)}</span>}
+        texts={dialogTexts}
+        onClose={view.closePlan}
+        actions={
+          <Button kind="primary" onClick={view.closePlan}>
+            {t("workbench.packages.close")}
+          </Button>
+        }
+      >
+        <RunSteps texts={texts} result={result} />
+      </Dialog>
+    );
+  }
+  if (!plan) return null;
+
   const ready = plan.problems.length === 0 && needed.every((k) => given[k] === true);
   const updating = plan.kind === "install" && plan.items.every((i) => i.action !== "install");
   const title =
@@ -3224,64 +3251,70 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
       : updating
         ? t("workbench.packages.update")
         : t("workbench.packages.install");
-  // Pressing the button confirms what the preview lists; only a doubtful origin or a newly named publisher asks
-  // for a tick of its own (#261). The buttons stay at the top, so they do not move with the length of the list.
-  // A preview that cannot run offers only "Close", with the reasons above it.
+  // Pressing the button confirms what the preview lists; a preview that cannot run offers only "Close", with the
+  // reasons above it.
   const blocked = plan.problems.length > 0 || plan.items.length === 0;
-  const buttons = (
-    <div className="ba-pk-actions">
-      <ButtonRow>
-        {blocked ? (
-          <Button onClick={view.closePlan}>{t("workbench.packages.close")}</Button>
-        ) : (
-          <>
-            <Button
-              kind={plan.kind === "remove" ? "danger" : "primary"}
-              disabled={!ready}
-              busy={view.busy === "run"}
-              busyText={t("workbench.packages.running")}
-              onClick={() => {
-                void view.run(
-                  plan.kind === "remove"
-                    ? { keepData }
-                    : {
-                        origin: given.origin === true,
-                        rights: true,
-                        publisher: given.publisher === true,
-                      },
-                );
-              }}
-            >
-              {action}
-            </Button>
-            <Button onClick={view.closePlan}>{t("workbench.packages.cancel")}</Button>
-          </>
-        )}
-      </ButtonRow>
-    </div>
+  const hint = blocked
+    ? undefined
+    : !ready
+      ? t("workbench.packages.preview.tick-first")
+      : undefined;
+  const actions = blocked ? (
+    <Button kind="primary" onClick={view.closePlan}>
+      {t("workbench.packages.close")}
+    </Button>
+  ) : (
+    <>
+      <Button onClick={view.closePlan} disabled={running}>
+        {t("workbench.packages.cancel")}
+      </Button>
+      <Button
+        kind={plan.kind === "remove" ? "danger" : "primary"}
+        disabled={!ready}
+        busy={running}
+        busyText={t("workbench.packages.running")}
+        onClick={() => {
+          void view.run(
+            plan.kind === "remove"
+              ? { keepData }
+              : {
+                  origin: given.origin === true,
+                  rights: true,
+                  publisher: given.publisher === true,
+                },
+          );
+        }}
+      >
+        {action}
+      </Button>
+    </>
   );
 
   return (
-    <>
-      <PageHead title={title} over={t("workbench.packages.title")} texts={texts}>
-        <p>
-          {blocked
-            ? t("workbench.packages.preview.blocked")
-            : plan.kind === "remove"
-              ? t("workbench.packages.preview.remove-lead")
-              : t("workbench.packages.preview.lead", {
-                  count: plan.items.length,
-                  size: size(plan.size, lang),
-                  action,
-                })}
-        </p>
-      </PageHead>
+    <Dialog
+      title={title}
+      intro={
+        blocked
+          ? t("workbench.packages.preview.blocked")
+          : plan.kind === "remove"
+            ? t("workbench.packages.preview.remove-lead")
+            : t("workbench.packages.preview.lead", {
+                count: plan.items.length,
+                size: size(plan.size, lang),
+                action,
+              })
+      }
+      texts={dialogTexts}
+      onClose={close}
+      hint={hint}
+      actions={actions}
+    >
+      {view.error && <Notice tone="bad">{view.error}</Notice>}
       {plan.problems.map((p) => (
         <Notice key={p} tone="bad">
           {p}
         </Notice>
       ))}
-      {buttons}
       {plan.kind === "remove" && (
         <label className="ba-pk-check">
           <input
@@ -3295,10 +3328,15 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
         </label>
       )}
       {needed.length > 0 && plan.kind === "install" && (
-        <fieldset className="ba-pk-confirm">
-          <legend>{t("workbench.packages.preview.confirm")}</legend>
-          {needed.map((k) => (
-            <div key={k}>
+        <DialogSteps>
+          {needed.map((k, i) => (
+            <DialogStep
+              key={k}
+              state="ask"
+              nr={i + 1}
+              title={t(`workbench.packages.confirm.${k}`, { ids: plan.confirm[k].join(", ") })}
+            >
+              <p>{t(`workbench.packages.confirm.${k}-why`)}</p>
               <label className="ba-pk-check">
                 <input
                   type="checkbox"
@@ -3307,12 +3345,11 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
                     setGiven({ ...given, [k]: e.currentTarget.checked });
                   }}
                 />{" "}
-                {t(`workbench.packages.confirm.${k}`, { ids: plan.confirm[k].join(", ") })}
+                {t("workbench.packages.preview.agree")}
               </label>
-              <p className="ba-pk__quiet">{t(`workbench.packages.confirm.${k}-why`)}</p>
-            </div>
+            </DialogStep>
           ))}
-        </fieldset>
+        </DialogSteps>
       )}
       {plan.kind === "install"
         ? plan.items.map((item) => (
@@ -3431,50 +3468,32 @@ function PlanPreview({ view, texts, plan }: { view: PackagesView; texts: Texts; 
               </ul>
             </section>
           ))}
-    </>
+    </Dialog>
   );
 }
 
-function RunSummary({
-  view,
-  texts,
-  result,
-}: {
-  view: PackagesView;
-  texts: Texts;
-  result: RunResult;
-}) {
+/** What came of a run, one step per package: done, skipped (waiting) or failed. */
+function RunSteps({ texts, result }: { texts: Texts; result: RunResult }) {
   const t = texts.t;
-  const counts = resultCounts(result);
   return (
-    <>
-      <PageHead
-        title={t("workbench.packages.done")}
-        over={t("workbench.packages.title")}
-        texts={texts}
-      >
-        <p role="status">{t("workbench.packages.done-lead", counts)}</p>
-      </PageHead>
-      <ul className="ba-pk-result">
-        {result.packages.map((p) => (
-          <li key={p.id}>
-            <Tag small tone={p.ok ? "good" : p.skipped ? "muted" : "bad"}>
-              {t(
-                p.ok
-                  ? "workbench.packages.result.ok"
-                  : p.skipped
-                    ? "workbench.packages.result.skipped"
-                    : "workbench.packages.result.failed",
-              )}
-            </Tag>{" "}
-            {p.name}
-            {p.version ? ` ${p.version}` : ""}
-            {p.message && <span className="ba-pk__quiet"> · {p.message}</span>}
-          </li>
-        ))}
-      </ul>
-      <Button onClick={view.closePlan}>{t("workbench.packages.close")}</Button>
-    </>
+    <DialogSteps label={t("workbench.packages.done")}>
+      {result.packages.map((p) => (
+        <DialogStep
+          key={p.id}
+          state={p.ok ? "done" : p.skipped ? "waiting" : "failed"}
+          stateLabel={t(
+            p.ok
+              ? "workbench.packages.result.ok"
+              : p.skipped
+                ? "workbench.packages.result.skipped"
+                : "workbench.packages.result.failed",
+          )}
+          title={`${p.name}${p.version ? ` ${p.version}` : ""}`}
+        >
+          {p.message}
+        </DialogStep>
+      ))}
+    </DialogSteps>
   );
 }
 

@@ -40,33 +40,6 @@
   font-size: 1.1rem;
 }
 
-.ba-pk-tabs {
-  display: flex;
-  gap: 4px;
-  margin: 10px 0 8px;
-  padding: 3px;
-  border-radius: var(--ba-radius);
-  background: var(--ba-sunken);
-}
-
-.ba-pk-tabs__tab {
-  flex: 1;
-  padding: 5px 8px;
-  border: 0;
-  border-radius: var(--ba-radius);
-  background: transparent;
-  color: var(--ba-muted);
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-
-.ba-pk-tabs__tab[aria-pressed="true"] {
-  background: var(--ba-surface);
-  color: var(--ba-ink);
-  font-weight: 600;
-}
-
 .ba-pk-tabs__count {
   color: var(--ba-muted);
   font-weight: 400;
@@ -127,7 +100,6 @@
 
 .ba-pk-contents,
 .ba-pk-versions,
-.ba-pk-result,
 .ba-pk-history,
 .ba-pk-sources {
   margin: 6px 0;
@@ -136,7 +108,6 @@
 
 .ba-pk-contents li,
 .ba-pk-versions li,
-.ba-pk-result li,
 .ba-pk-history li {
   margin: 3px 0;
 }
@@ -188,32 +159,28 @@
   margin: 8px 0;
 }
 
-/* The buttons of a preview stay at the top while the list scrolls (#261). */
-.ba-pk-actions {
-  position: sticky;
-  top: 0;
-  z-index: var(--ba-layer-sticky);
-  margin: 0 0 8px;
-  padding: 10px 0;
-  background: var(--ba-surface);
-  border-bottom: 1px solid var(--ba-line);
+/* The three tabs of the list share its width, so a narrow column shows all of them (#416). */
+.ba-pk-list .ba-tabrow {
+  margin: 10px 0 8px;
+}
+.ba-pk-list .ba-tabrow .ba-tabrow__tab {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 6px;
+  white-space: normal;
+  text-align: center;
 }
 
-.ba-pk-actions .ba-button-row,
-.ba-pk-confirm .ba-pk__quiet {
+/* "Update all" heads the tab "New versions" (#416). */
+.ba-pk-update-all {
+  margin: 8px 0;
+}
+
+/* A step of a package flow in the dialog: its tick sits right under the reason. */
+.ba-dialog-step .ba-pk-check {
   margin: 0;
-}
-
-.ba-pk-confirm {
-  margin: 16px 0;
-  padding: 10px 14px;
-  border: 1px solid var(--ba-warn);
-  border-radius: var(--ba-radius);
-}
-
-.ba-pk-confirm legend {
-  padding: 0 4px;
-  font-weight: 600;
 }
 
 .ba-pk-add,

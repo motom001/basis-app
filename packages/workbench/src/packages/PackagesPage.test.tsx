@@ -180,13 +180,13 @@ describe("package pages", () => {
 
     await click("Fetch catalogue");
     expect(calls.at(-1)).toBe("POST /api/workbench/packages/catalogues");
-    // Newer versions of installed packages come first, in their own tab.
+    // Newer versions of installed packages come first, in their own tab (#416).
     expect(
-      screen.getByRole("button", { name: "New versions 2" }).getAttribute("aria-pressed"),
+      screen.getByRole("tab", { name: /^New versions\s*2$/u }).getAttribute("aria-selected"),
     ).toBe("true");
     expect(screen.getByText("1.3.0 available")).toBeTruthy();
     expect(screen.queryByText("Heating schedule")).toBeNull();
-    await click(/^Available \d+$/u);
+    fireEvent.click(screen.getByRole("tab", { name: /^Available\s*\d+$/u }));
     expect(screen.getByText("Heating schedule")).toBeTruthy();
     expect(screen.getByText("for the start")).toBeTruthy();
     expect(screen.getByText(/garden-club\.demo\.invalid.*no answer within 10 s/u)).toBeTruthy();
@@ -209,10 +209,12 @@ describe("package pages", () => {
     render(<Area texts={createTexts("de")} fetcher={fetcher} />);
     await screen.findByText("Wettervorhersage");
     expect(screen.queryByText("Nach neuen Versionen suchen")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Neue Versionen/u })).toBeNull();
+    // Three tabs with a count each, the same in every app (#416).
+    expect(screen.getByRole("tab", { name: /^Neue Versionen\s*0$/u })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Alle aktualisieren/u })).toBeNull();
     await click("Katalog abrufen");
     expect(
-      screen.getByRole("button", { name: "Neue Versionen 2" }).getAttribute("aria-pressed"),
+      screen.getByRole("tab", { name: /^Neue Versionen\s*2$/u }).getAttribute("aria-selected"),
     ).toBe("true");
     expect(screen.getByText("1.3.0 verfügbar")).toBeTruthy();
     await click("Alle aktualisieren (2)");
@@ -228,7 +230,8 @@ describe("package pages", () => {
     expect(screen.getByText("1.3.0 available")).toBeTruthy();
     await click("Update all (2)");
     expect(calls.at(-1)).toBe("POST /api/workbench/packages/plan");
-    expect(screen.getByRole("heading", { name: "Preview: install" })).toBeTruthy();
+    // The preview opens in the dialog over the page (#416).
+    expect(screen.getByRole("dialog", { name: "Preview: install" })).toBeTruthy();
     expect(screen.getByText("1.2.0 → 1.3.0")).toBeTruthy();
     expect(
       screen.getByText(
@@ -259,6 +262,7 @@ describe("package pages", () => {
     expect((run as HTMLButtonElement).disabled).toBe(false);
     await click("Install");
     expect(calls).toContain("POST /api/workbench/packages/run");
+    expect(screen.getByRole("dialog", { name: "Done" })).toBeTruthy();
     expect(screen.getByText("1 done, 1 failed, 0 skipped.")).toBeTruthy();
     expect(screen.getByText(/does not match its checksum/u)).toBeTruthy();
     // Choosing a package in the list shows that package; the summary does not wait for "Close".
@@ -267,7 +271,7 @@ describe("package pages", () => {
     expect(await screen.findByRole("heading", { name: "Weather forecast" })).toBeTruthy();
   });
 
-  it("shows in German what a package may do, with the buttons above the list", async () => {
+  it("shows in German what a package may do, the buttons at the foot of the dialog", async () => {
     render(<Area texts={createTexts("de")} fetcher={demoPackagesFetcher()} />);
     await screen.findByText("Wettervorhersage");
     await click("Nach neuen Versionen suchen");
@@ -281,11 +285,12 @@ describe("package pages", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/Tool for AI assistants/u)).toBeNull();
-    const bar = document.querySelector(".ba-pk-actions");
-    const list = document.querySelector(".ba-pk-item");
-    expect(
-      bar && list && bar.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    // The buttons stay at the foot of the dialog, the main action last; the list scrolls above them.
+    const dialog = screen.getByRole("dialog", { name: "Vorschau: installieren" });
+    const foot = dialog.querySelector(".ba-dialog__foot");
+    const buttons = [...(foot?.querySelectorAll("button") ?? [])].map((b) => b.textContent);
+    expect(buttons).toEqual(["Abbrechen", "Installieren"]);
+    expect(dialog.querySelector(".ba-dialog__body .ba-pk-item")).toBeTruthy();
   });
 
   it("shows one package in the tabs Overview, Connection and History, in German", async () => {

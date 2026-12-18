@@ -403,6 +403,8 @@ export const packagesEn = {
     "Its tours and tips do not bring {languages}: people who chose it see them in English.",
   "workbench.packages.preview.confirm": "Please confirm first",
   "workbench.packages.preview.blocked": "This cannot be done right now. Here is why:",
+  "workbench.packages.preview.tick-first": "Tick what only you can decide first.",
+  "workbench.packages.preview.agree": "I agree",
   "workbench.packages.confirm.origin": "I trust the source of {ids}",
   "workbench.packages.confirm.origin-why":
     "The project has not vouched for it (see “Origin”). Install only what you got from a source you trust.",
@@ -872,6 +874,8 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
     "Seine Rundgänge und Tipps bringen kein {languages} mit: Wer das gewählt hat, sieht sie auf Englisch.",
   "workbench.packages.preview.confirm": "Bitte erst bestätigen",
   "workbench.packages.preview.blocked": "Das geht gerade nicht. Woran es liegt:",
+  "workbench.packages.preview.tick-first": "Hake zuerst an, was nur du entscheiden kannst.",
+  "workbench.packages.preview.agree": "Ich stimme zu",
   "workbench.packages.confirm.origin": "Ich vertraue der Quelle von {ids}",
   "workbench.packages.confirm.origin-why":
     "Das Projekt hat es nicht geprüft (siehe „Herkunft“). Installiere nur, was du aus einer Quelle hast, der du vertraust.",
