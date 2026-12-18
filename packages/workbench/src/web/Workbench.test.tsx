@@ -130,6 +130,28 @@ describe("Workbench frame", () => {
     const log = within(nav).getByRole("link", { name: /Log/ });
     expect(log.querySelector("[data-count]")?.getAttribute("data-count")).toBe("warning");
     expect(within(log).getByText("2 – Errors in the last hour")).toBeTruthy();
+    expect(log.getAttribute("title")).toBe("Hidden");
+  });
+
+  it("shows an icon in front of every group and area that names one (#415)", () => {
+    phone(false);
+    const areas = demoAreaList();
+    render(
+      <Workbench
+        areas={areas}
+        texts={en}
+        location={parseLocation(areas, "/workbench")}
+        frame={frame()}
+        content={content}
+      />,
+    );
+    const nav = screen.getByRole("navigation", { name: "Areas of the Workbench" });
+    for (const heading of within(nav).getAllByRole("heading"))
+      expect(heading.querySelector("svg.ba-icon")).not.toBeNull();
+    const backup = within(nav).getByRole("link", { name: "Backup" });
+    expect(backup.querySelector("svg.ba-icon")).not.toBeNull();
+    expect(backup.querySelector(".ba-sidenav__icon")?.getAttribute("aria-hidden")).toBe("true");
+    expect(within(nav).getByRole("link", { name: "Overview" }).querySelector("svg")).not.toBeNull();
   });
 
   it("shows things to do in bold and something new as a dot, also beside the overview", () => {

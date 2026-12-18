@@ -14,6 +14,7 @@ Stand: 2026-12-18
 
 | Wort | Bedeutung | Verständlich | Begegnet | Nicht | Code |
 | --- | --- | --- | --- | --- | --- |
+| <a id="wort-hidden"></a>**Ausgeblendet** (Hidden) | Ein Bereich, der in der Navigation fehlt, durch die Stufe oder die eigene Wahl. Die Suche findet ihn trotzdem; ist er offen oder hat er einen Hinweis, steht er kursiv mit dem Tooltip „Ausgeblendet“. → [Bereich](#wort-area) | Alltag | Sam, Dana | Unsichtbar, Versteckt | `workbench.nav.hidden`, `muted` |
 | <a id="wort-area"></a>**Bereich** (Area) | Ein Eintrag in der Navigation der Werkbank, etwa Pakete oder Sicherung. Jeder Bereich füllt die mittlere und die rechte Spalte. → [Werkbank](#wort-workbench) | Alltag | Sam, Dana |  | `WorkbenchArea`, `workbench.area.<id>` |
 | <a id="wort-display"></a>**Darstellung** (Display) | Der Bereich unter Mein Konto, in dem jeder einstellt, wie die App für ihn aussieht: Design, Schriftgröße und Breite der Spalten (je Gerät). → [Design](#wort-design) | Alltag | Sam, Lea | Theme, Ansicht (für das Aussehen) |  |
 | <a id="wort-design"></a>**Design** (Design) | Wie die Oberfläche aussieht: Logo, Farben (hell, dunkel, hoher Kontrast oder nach Gerät) und eigenes CSS. Admins legen Designs an; jeder wählt seines unter Darstellung. → [Darstellung](#wort-display) | Alltag | Sam, Lea | Theme |  |

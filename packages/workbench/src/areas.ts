@@ -24,6 +24,19 @@ export const CUSTOMISE = "customise";
 export const DEFAULT_GROUPS = ["build", "accounts", "data", "settings", "maintenance"] as const;
 
 /**
+ * Icons of the groups every app has and of the overview (#415), names of the family's icon set
+ * (`Icon` of `@basis-app/ui`, Lucide names). An app names icons for its own groups in `groupIcons`.
+ */
+export const DEFAULT_GROUP_ICONS: Readonly<Record<string, string>> = {
+  build: "hammer",
+  accounts: "users",
+  data: "database",
+  settings: "settings",
+  maintenance: "wrench",
+};
+export const OVERVIEW_ICON = "layout-dashboard";
+
+/**
  * Levels (presets) along the personas, rising, each holding the one before (after Ablago's
  * Einsteiger, Haushalt, Selbständig, Betrieb, Alles). The app may choose its own (#52).
  */
@@ -33,6 +46,8 @@ export interface AreaDefinition {
   /** Path under /workbench, also the id of the area and of its right. Lower case, digits, "-" and ".". */
   readonly path: string;
   readonly group: string;
+  /** Icon in the navigation (#415): a name of the family's icon set (Lucide), e.g. "users". */
+  readonly icon?: string;
   /** From which level the area shows in the navigation; default the first level. */
   readonly from?: string;
   /** Key of the area's page in the manual (#53). */
@@ -71,6 +86,8 @@ export interface AreaListOptions {
   /** Levels, rising; default `DEFAULT_LEVELS`. The last one shows everything. */
   readonly levels?: readonly string[];
   readonly areas?: readonly AreaDefinition[];
+  /** Icons of the groups (#415), on top of `DEFAULT_GROUP_ICONS`; names of the family's icon set. */
+  readonly groupIcons?: Readonly<Record<string, string>>;
   /** Old path → new path; old links and stored choices follow (Ablago's `UMGEZOGEN`). */
   readonly moved?: Readonly<Record<string, string>>;
   /** Where the Workbench lives in the browser; default "/workbench". */
@@ -121,6 +138,8 @@ export interface AreaList {
   onTheGo(): readonly string[];
   /** Name of a group, e.g. "Settings". */
   groupName(group: string, texts: Texts): string;
+  /** Icon of a group (#415), a name of the family's icon set; `undefined` without one. */
+  groupIcon(group: string): string | undefined;
   /** Name of an area for headings, links and search. */
   name(path: string, texts: Texts): string;
   /** Name in the navigation, where the group stands above it already (falls back to `name`). */
@@ -147,6 +166,10 @@ export function createAreaList(options: AreaListOptions = {}): AreaList {
   if (levels.length === 0) throw new Error("A Workbench needs at least one level");
   const base = (options.base ?? "/workbench").replace(/\/$/u, "");
   const moved = { ...options.moved };
+  const groupIcons: Readonly<Record<string, string>> = {
+    ...DEFAULT_GROUP_ICONS,
+    ...options.groupIcons,
+  };
   const firstLevel = levels[0] as string;
   let areas: Area[] = [];
   let changes = 0;
@@ -228,6 +251,7 @@ export function createAreaList(options: AreaListOptions = {}): AreaList {
         .map((a) => a.path),
     ],
     groupName: (group, texts) => texts.t(groupKey(group)),
+    groupIcon: (group) => (Object.hasOwn(groupIcons, group) ? groupIcons[group] : undefined),
     name: (path, texts) => texts.t(areaKey(path, "name")),
     shortName: (path, texts) =>
       texts.has(areaKey(path, "short")) ? texts.t(areaKey(path, "short")) : list.name(path, texts),

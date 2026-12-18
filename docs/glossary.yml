@@ -57,6 +57,21 @@ terms:
     code: [WorkbenchArea, "workbench.area.<id>"]
     related: [workbench]
 
+  - id: hidden
+    area: basics
+    en:
+      term: Hidden
+      meaning: An area left out of the navigation, by the level or by one's own choice. The search still finds it; while it is open or has a notice it shows in italics with the tooltip "Hidden".
+      avoid: [Invisible]
+    de:
+      term: Ausgeblendet
+      meaning: Ein Bereich, der in der Navigation fehlt, durch die Stufe oder die eigene Wahl. Die Suche findet ihn trotzdem; ist er offen oder hat er einen Hinweis, steht er kursiv mit dem Tooltip „Ausgeblendet“.
+      avoid: [Unsichtbar, Versteckt]
+    plain: everyday
+    meets: [sam, dana]
+    code: ["workbench.nav.hidden", muted]
+    related: [area]
+
   - id: settings
     area: basics
     en:

@@ -25,6 +25,7 @@ export const TIPS = "tips";
 /** The areas as the Workbench brings them (group "build"); an app may place them elsewhere. */
 export const TOURS_AREA: AreaDefinition = {
   path: TOURS,
+  icon: "map",
   group: "build",
   from: "business",
   help: "tours/",
@@ -34,6 +35,7 @@ export const TOURS_AREA: AreaDefinition = {
 };
 export const TIPS_AREA: AreaDefinition = {
   path: TIPS,
+  icon: "lightbulb",
   group: "build",
   from: "business",
   help: "tips/",

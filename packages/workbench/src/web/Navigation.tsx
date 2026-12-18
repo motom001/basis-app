@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { SideNav, type SideNavGroup, type SideNavItem } from "@basis-app/ui";
-import { areaKey, OVERVIEW, type AreaList } from "../areas.js";
+import { Icon, SideNav, type SideNavGroup, type SideNavItem } from "@basis-app/ui";
+import { areaKey, OVERVIEW, OVERVIEW_ICON, type AreaList } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
 import type { CountValue } from "../server/counts.js";
 
@@ -10,6 +10,9 @@ import type { CountValue } from "../server/counts.js";
  * `SideNav` of `@basis-app/ui`: the overview on top, then the groups with their areas, a count
  * beside each area (grey amounts, bold things to do, a dot for something new, yellow notices), a
  * search over names, "when" and former names.
+ *
+ * Each area and group shows its icon (#415) in front of the name; a hidden area shown anyway is
+ * muted (italics) and says so in its tooltip.
  *
  * On the phone the areas are a step of their own: the areas "for on the go" first, below "All
  * areas" by group. Each area stands exactly once.
@@ -85,8 +88,10 @@ export function navigationGroups({
     const count = counts[path];
     const also = texts.has(areaKey(path, "also")) ? texts.t(areaKey(path, "also")).split("|") : [];
     const when = path === OVERVIEW ? "" : areas.when(path, texts);
+    const icon = path === OVERVIEW ? OVERVIEW_ICON : areas.get(path)?.icon;
     return {
       id: path,
+      ...(icon ? { icon: <Icon name={icon} /> } : {}),
       label: path === OVERVIEW ? areas.name(path, texts) : areas.shortName(path, texts),
       href: areas.href(path),
       keywords: [areas.name(path, texts), when, ...also].filter(Boolean),
@@ -111,9 +116,15 @@ export function navigationGroups({
     const show = shown(path);
     if (show === true) return base;
     const anyway = show === "muted" || path === current || (notices[path]?.count ?? 0) > 0;
-    return anyway ? { ...base, muted: true } : { ...base, searchOnly: true };
+    return anyway
+      ? { ...base, muted: true, title: texts.t("workbench.nav.hidden") }
+      : { ...base, searchOnly: true };
   };
   const top: SideNavGroup = { items: [item(OVERVIEW)] };
+  const groupIcon = (g: string) => {
+    const name = areas.groupIcon(g);
+    return name ? { icon: <Icon name={name} /> } : {};
+  };
   if (phone) {
     const first = areas
       .onTheGo()
@@ -124,6 +135,7 @@ export function navigationGroups({
       ...areas.groups
         .map((g) => ({
           title: areas.groupName(g, texts),
+          ...groupIcon(g),
           items: rest.filter((a) => a.group === g).map((a) => entry(a.path)),
         }))
         .filter((g) => g.items.length > 0),
@@ -134,6 +146,7 @@ export function navigationGroups({
     ...areas.groups
       .map((g) => ({
         title: areas.groupName(g, texts),
+        ...groupIcon(g),
         items: visible.filter((a) => a.group === g).map((a) => entry(a.path)),
       }))
       .filter((g) => g.items.length > 0),

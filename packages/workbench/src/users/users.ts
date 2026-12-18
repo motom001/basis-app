@@ -9,6 +9,7 @@ import { browserFetch } from "../web/fetch.js";
 
 export const USERS_AREA: AreaDefinition = {
   path: "users",
+  icon: "user",
   group: "accounts",
   middle: true,
   counter: "users",

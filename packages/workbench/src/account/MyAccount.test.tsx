@@ -33,15 +33,26 @@ describe("my account", () => {
         hrefOf={(g, i) => `/account/${g}${i ? `/${i}` : ""}`}
         onSection={(g, i) => picked.push(`${g}/${i ?? ""}`)}
         back={{ href: "/workbench", label: "Back to the Workbench" }}
-        sections={[{ id: "absence", title: "Absence", content: <p>Away from home</p> }]}
+        sections={[
+          { id: "absence", title: "Absence", icon: "house", content: <p>Away from home</p> },
+        ]}
         about={{ name: "Demo House", version: "0.42.0", licence: "Apache-2.0" }}
       />,
     );
     expect(await screen.findByText(/anna@demo\.invalid/u)).toBeTruthy();
-    const groups = within(screen.getByRole("navigation", { name: "My account" }))
-      .getAllByRole("link")
-      .map((a) => a.textContent);
-    expect(groups).toEqual(["Account", "Security", "Interfaces", "Display", "Absence", "About"]);
+    const links = within(screen.getByRole("navigation", { name: "My account" })).getAllByRole(
+      "link",
+    );
+    expect(links.map((a) => a.textContent)).toEqual([
+      "Account",
+      "Security",
+      "Interfaces",
+      "Display",
+      "Absence",
+      "About",
+    ]);
+    // Every group with an icon in front (#415), the app's own section too.
+    for (const a of links) expect(a.querySelector("svg.ba-icon")).not.toBeNull();
     // Without a choice: Account, its items in the middle, Name on the right.
     const items = within(screen.getByRole("list", { name: "Account" }))
       .getAllByRole("link")

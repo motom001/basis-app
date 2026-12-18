@@ -16,6 +16,7 @@ import {
 export const REGION = "region";
 export const REGION_AREA: AreaDefinition = {
   path: REGION,
+  icon: "globe",
   group: "settings",
   help: "region/",
 };

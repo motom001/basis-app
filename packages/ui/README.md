@@ -72,18 +72,19 @@ import { AppBar, AdminModeBar, APP_BAR_TEXTS_DE } from "@basis-app/ui";
 
 `import "@basis-app/ui/parts.css";`
 
-| Block                                             | What for                                                                                                                                               |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Button`                                          | primary (blue), create (green, "+ …"), secondary (border), danger (red on hover and focus), link; `small`, `busy`                                      |
-| `Tag`                                             | a plain mark without border: muted, info, good, warn, bad; `dot`, `small`                                                                              |
-| `Count`                                           | the number after a navigation entry: amount, waiting, warning                                                                                          |
-| `Disclosure`                                      | head that opens a section ("Expert mode"), `framed` with `.ba-disclosure-body` below                                                                   |
-| `Facts`                                           | label–value rows at the top of a chosen item                                                                                                           |
-| `Notice`                                          | one calm line with a soft fill: info, good, warn, bad                                                                                                  |
-| `EntryList`, `ListEntry`                          | the list in the middle: "Name · id", tag, quiet line, chosen with an accent bar                                                                        |
-| `SideNav`                                         | views of an area: search (case and accents ignored, `searchOnly` entries), groups with titles, counts, steps, hints, foldable parts, a note and a foot |
-| `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card` | heads with over-line, small-capital section titles with an action, button rows, quiet cards                                                            |
-| `SaveBar`, `useDraft`                             | the bar at the foot of every form: "… delete", "Unsaved changes", discard, main button naming the item, Esc                                            |
+| Block                                             | What for                                                                                                                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                                          | primary (blue), create (green, "+ …"), secondary (border), danger (red on hover and focus), link; `small`, `busy`                                             |
+| `Tag`                                             | a plain mark without border: muted, info, good, warn, bad; `dot`, `small`                                                                                     |
+| `Count`                                           | the number after a navigation entry: amount, waiting, warning                                                                                                 |
+| `Disclosure`                                      | head that opens a section ("Expert mode"), `framed` with `.ba-disclosure-body` below                                                                          |
+| `Icon`                                            | one of the family's icons (Lucide shapes, `ICON_SHAPES`, made by `scripts/icons.mjs`), as tall as the text, hidden from screen readers                        |
+| `Facts`                                           | label–value rows at the top of a chosen item                                                                                                                  |
+| `Notice`                                          | one calm line with a soft fill: info, good, warn, bad                                                                                                         |
+| `EntryList`, `ListEntry`                          | the list in the middle: "Name · id", tag, quiet line, chosen with an accent bar                                                                               |
+| `SideNav`                                         | views of an area: search (case and accents ignored, `searchOnly` entries), groups with titles, icons, counts, steps, hints, foldable parts, a note and a foot |
+| `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card` | heads with over-line, small-capital section titles with an action, button rows, quiet cards                                                                   |
+| `SaveBar`, `useDraft`                             | the bar at the foot of every form: "… delete", "Unsaved changes", discard, main button naming the item, Esc                                                   |
 
 ## Web pages
 

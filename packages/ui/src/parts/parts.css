@@ -1006,6 +1006,36 @@ a.ba-sidenav__part[aria-current] {
   }
 }
 
+/* Icons (#415): as tall as the text, in its colour; in front of an entry and a group title. */
+.ba-icon {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+
+.ba-sidenav__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--ba-muted);
+  font-size: 1rem;
+}
+
+.ba-sidenav__item--current .ba-sidenav__icon {
+  color: inherit;
+}
+
+.ba-sidenav__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ba-sidenav__title .ba-sidenav__icon {
+  font-size: 0.85rem;
+}
+
 /* An entry that is hidden but shown anyway (open, or with a warning). */
 .ba-sidenav__item--muted .ba-sidenav__label {
   color: var(--ba-muted);

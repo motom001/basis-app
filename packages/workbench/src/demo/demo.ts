@@ -12,6 +12,7 @@ export const DEMO_AREAS: readonly AreaDefinition[] = [
   {
     path: "packages",
     group: "build",
+    icon: "package",
     middle: true,
     counter: "packages",
     onTheGo: 4,
@@ -20,20 +21,35 @@ export const DEMO_AREAS: readonly AreaDefinition[] = [
   {
     path: "tours",
     group: "build",
+    icon: "map",
     from: "business",
     middle: true,
     counter: "tours",
     easierOnDesk: true,
   },
-  { path: "rooms", group: "home", middle: true, counter: "rooms", easierOnDesk: true },
-  { path: "accounts", group: "accounts", middle: true, counter: "accounts", onTheGo: 3 },
-  { path: "sign-in", group: "accounts", from: "household" },
-  { path: "backup", group: "data", onTheGo: 1, help: "backup" },
+  {
+    path: "rooms",
+    group: "home",
+    icon: "door-open",
+    middle: true,
+    counter: "rooms",
+    easierOnDesk: true,
+  },
+  {
+    path: "accounts",
+    group: "accounts",
+    icon: "user",
+    middle: true,
+    counter: "accounts",
+    onTheGo: 3,
+  },
+  { path: "sign-in", group: "accounts", icon: "log-in", from: "household" },
+  { path: "backup", group: "data", icon: "archive", onTheGo: 1, help: "backup" },
   REGION_AREA,
   LANGUAGES_AREA,
   DESIGNS_AREA,
-  { path: "log", group: "maintenance", from: "household", middle: true },
-  { path: "health", group: "maintenance", onTheGo: 2, help: "health" },
+  { path: "log", group: "maintenance", icon: "scroll-text", from: "household", middle: true },
+  { path: "health", group: "maintenance", icon: "activity", onTheGo: 2, help: "health" },
 ];
 
 export const DEMO_TEXTS: Readonly<Record<"de" | "en", Dictionary>> = {
@@ -82,6 +98,7 @@ export const DEMO_TEXTS: Readonly<Record<"de" | "en", Dictionary>> = {
 export const demoAreaList = () =>
   createAreaList({
     groups: ["build", "home", "accounts", "data", "settings", "maintenance"],
+    groupIcons: { home: "house" },
     areas: DEMO_AREAS,
     moved: { restore: "backup" },
   });

@@ -21,6 +21,8 @@ export {
   type TabsProps,
 } from "./parts/Tabs.js";
 export { Facts, type Fact } from "./parts/Facts.js";
+export { Icon, isIconName } from "./parts/Icon.js";
+export { ICON_SHAPES, type IconName, type IconShape } from "./parts/icons.js";
 export { Notice } from "./parts/Notice.js";
 export { SearchField } from "./parts/SearchField.js";
 export { Section, SectionJumps, useSections, type SectionsState } from "./parts/Sections.js";
