@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   firstFit,
+  isFound,
   nextPickable,
   pickable,
   pickerRows,
@@ -84,6 +85,11 @@ export interface PickerProps {
   readonly onCreate?: ((text: string) => void) | undefined;
   /** "nothing" (default): "+ Create …" only when nothing fits; "always": as the last line. */
   readonly create?: "nothing" | "always";
+  /**
+   * Lines that always stand last, whatever is typed, and are picked through `onPick` like an entry: e.g. one
+   * "+ … anlegen" per kind. They do not count as found, so "Nothing found" still shows above them.
+   */
+  readonly actions?: readonly PickerItem[] | undefined;
   readonly texts: PickerTexts;
   readonly locale?: string | undefined;
   /** Show the list at once, below the search field, instead of opening it on focus. */
@@ -123,7 +129,9 @@ function sections(rows: readonly PickerRow[]): Section[] {
       return;
     }
     const last = out.at(-1);
-    if (!last || (row.kind === "create" && last.title !== undefined)) {
+    const own = row.kind === "create" || (row.kind === "option" && row.action === true);
+    // "+ Create …" and the app's actions stand apart from the last group, not under its title.
+    if (!last || (own && last.title !== undefined)) {
       out.push({ key: `plain-${String(index)}`, rows: [{ row, index }] });
     } else {
       last.rows.push({ row, index });
@@ -159,6 +167,7 @@ export function Picker({
   onPick,
   onCreate,
   create = "nothing",
+  actions,
   texts,
   locale,
   inline = false,
@@ -191,11 +200,14 @@ export function Picker({
         filter,
         ...(suggestions ? { suggestions } : {}),
         ...(onCreate ? { create } : {}),
+        ...(actions ? { actions } : {}),
         ...(locale ? { locale } : {}),
       }),
-    [groups, suggestions, query, texts.suggestions, filter, onCreate, create, locale],
+    [groups, suggestions, query, texts.suggestions, filter, onCreate, create, actions, locale],
   );
-  const found = rows.filter((row) => row.kind === "option" && !row.context).length;
+  const found = rows.filter(isFound).length;
+  // Nothing to show but the app's own actions (or nothing at all): say so, above them.
+  const empty = rows.every((row) => row.kind === "option" && row.action);
 
   // While typing, the first entry that fits is ready for Enter; without a search nothing is.
   useEffect(() => {
@@ -397,6 +409,9 @@ export function Picker({
         />
       </div>
       <div className="ba-picker__panel" hidden={!shown}>
+        {(busy || empty) && (
+          <p className="ba-picker__nothing">{busy ? texts.loading : texts.nothing}</p>
+        )}
         <div
           ref={listRef}
           id={listId}
@@ -426,9 +441,6 @@ export function Picker({
             ),
           )}
         </div>
-        {(busy || rows.length === 0) && (
-          <p className="ba-picker__nothing">{busy ? texts.loading : texts.nothing}</p>
-        )}
         {foot && <div className="ba-picker__foot">{foot}</div>}
         <span className="ba-picker__sr" role="status" aria-live="polite">
           {shown && query.trim() !== "" ? status : ""}

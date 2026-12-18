@@ -108,6 +108,33 @@ describe("pickerRows", () => {
 });
 
 describe("Picker", () => {
+  it("keeps the app's actions last, says when nothing fits above them and leaves them to the arrows", () => {
+    const onPick = vi.fn();
+    const actions = [
+      { id: "new-garage", label: "+ Create garage …" },
+      { id: "new-school", label: "+ Create school …" },
+    ];
+    render(
+      <Picker groups={groups} actions={actions} onPick={onPick} texts={PICKER_TEXTS_EN} inline />,
+    );
+    const box = screen.getByRole("combobox");
+    expect(screen.getAllByRole("option").at(-1)?.textContent).toBe("+ Create school …");
+    fireEvent.change(box, { target: { value: "Gar" } });
+    expect(box.getAttribute("aria-activedescendant")).toBe(
+      screen.getByRole("option", { name: /Garage Example/ }).id,
+    );
+    fireEvent.change(box, { target: { value: "nowhere" } });
+    expect(document.querySelector(".ba-picker__nothing")?.textContent).toBe("Nothing found");
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "+ Create garage …",
+      "+ Create school …",
+    ]);
+    expect(box.getAttribute("aria-activedescendant")).toBeNull();
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(onPick).toHaveBeenCalledWith(actions[0]);
+  });
+
   it("keeps Esc to itself while it closes the list, so a dialog around it stays open", () => {
     const outside = vi.fn();
     render(
