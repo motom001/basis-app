@@ -40,7 +40,7 @@ export interface DialogProps {
   /** One sentence under the title: what happens here. */
   readonly intro?: ReactNode | undefined;
   /** Closes the dialog (X, Esc, back button). Leave out while it must not be closed. */
-  readonly onClose?: () => void | undefined;
+  readonly onClose?: (() => void) | undefined;
   readonly size?: DialogSize | undefined;
   /** A hint over the buttons, on a row of its own, such as "Without your consent … stays on 1.2.1." */
   readonly hint?: ReactNode | undefined;
