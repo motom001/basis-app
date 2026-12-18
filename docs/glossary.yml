@@ -433,6 +433,21 @@ terms:
     code: [CallEntry, "createCallsServer", "tool.call"]
     related: [tool, log, caller]
 
+  - id: run
+    area: rights
+    en:
+      term: Run
+      meaning: The whole work of a package for one call, from the input through its requests to the device to the answer. Among the steps of a call it shows how it ended, how long it took in all and the most memory it used.
+      avoid: [Execution, Job]
+    de:
+      term: Lauf
+      meaning: Die ganze Arbeit eines Pakets für einen Aufruf, von der Eingabe über seine Anfragen an das Gerät bis zur Antwort. Unter den Schritten eines Aufrufs zeigt er, wie er ausging, wie lange er insgesamt dauerte und wie viel Speicher er höchstens belegte.
+      avoid: [Ausführung, Job]
+    plain: explain
+    meets: [mo]
+    code: ['kind: "run"', CallStepLine]
+    related: [call, package]
+
   - id: caller
     area: rights
     en:
