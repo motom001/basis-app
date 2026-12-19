@@ -53,8 +53,10 @@ jobs:
         if: steps.please.outputs.pr != ''
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          PR: ${{ fromJSON(steps.please.outputs.pr).number }}
-        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --auto --squash
+          # Read in the shell, not with fromJSON(): GitHub evaluates the expression even when the step is
+          # skipped, and fromJSON('') fails the whole job.
+          PR_JSON: ${{ steps.please.outputs.pr }}
+        run: gh pr merge "$(jq -r .number <<<"$PR_JSON")" --repo "$GITHUB_REPOSITORY" --auto --squash
       - if: steps.please.outputs.releases_created == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

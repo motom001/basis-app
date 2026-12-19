@@ -22,8 +22,11 @@ pinned to a release, never `@main` (see "Pinned workflows").
 basis-app releases its reusable workflows with its weekly release (`release.yml`): release-please keeps them as
 the component `workflows` (path `.`, without the npm packages, `docs/`, `examples/` and `registry/`). A release
 with changes outside those (the workflows, `scripts/`, `packages/tooling`, `.github/` …) gets the tag `workflows/v1.2.0` and a GitHub release with
-its changes (`.github/workflows/CHANGELOG.md`). The version follows the commits: `fix` a patch, `feat` a minor,
+its changes (`.github/workflows-release/CHANGELOG.md`). The version follows the commits: `fix` a patch, `feat` a minor,
 a breaking change (`feat!`, a new required input, an input or output gone) a major.
+Its version file and changelog live in `.github/workflows-release/`, not in `.github/workflows/`: GitHub lets a
+token change files there only with the extra permission Workflows, and the release token has only Contents and
+Pull requests.
 
 An app pins every call of a basis-app workflow, and every action, to the full commit of a release, with the tag
 as a comment. All calls of an app use the same release:
