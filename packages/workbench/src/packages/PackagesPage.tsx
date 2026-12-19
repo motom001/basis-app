@@ -2852,8 +2852,16 @@ export function languageNames(codes: readonly string[], language: string): strin
   }
 }
 
-const kindName = (kind: string, texts: Texts) =>
-  texts.has(`workbench.packages.kind.${kind}`) ? texts.t(`workbench.packages.kind.${kind}`) : kind;
+/**
+ * The name of a content kind: the Workbench's own text, else the app's text that the kind names as its label (an
+ * app's own kind such as `custoshome.kind.discovery`), else the label or the kind as it is.
+ */
+const kindName = (kind: string, texts: Texts, label?: string) =>
+  texts.has(`workbench.packages.kind.${kind}`)
+    ? texts.t(`workbench.packages.kind.${kind}`)
+    : label && texts.has(label)
+      ? texts.t(label)
+      : (label ?? kind);
 
 function CodeRights({
   texts,
@@ -3403,11 +3411,7 @@ function PackageFlow({ view, texts }: { view: PackagesView; texts: Texts }) {
                 <ul className="ba-pk-contents">
                   {item.contents.map((c) => (
                     <li key={c.kind}>
-                      <strong>
-                        {texts.has(`workbench.packages.kind.${c.kind}`)
-                          ? kindName(c.kind, texts)
-                          : c.label}
-                      </strong>
+                      <strong>{kindName(c.kind, texts, c.label)}</strong>
                       {c.added.length > 0 &&
                         ` · ${t("workbench.packages.preview.added")}: ${c.added.join(", ")}`}
                       {c.changed.length > 0 &&
@@ -3454,11 +3458,7 @@ function PackageFlow({ view, texts }: { view: PackagesView; texts: Texts }) {
               <ul className="ba-pk-contents">
                 {item.contents.map((c) => (
                   <li key={c.kind}>
-                    <strong>
-                      {texts.has(`workbench.packages.kind.${c.kind}`)
-                        ? kindName(c.kind, texts)
-                        : c.label}
-                    </strong>
+                    <strong>{kindName(c.kind, texts, c.label)}</strong>
                     {c.removed.length > 0 &&
                       ` · ${t("workbench.packages.preview.goes")}: ${c.removed.join(", ")}`}
                     {c.kept.length > 0 &&
