@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.1.0](https://github.com/motom001/basis-app/compare/server-v1.0.0...server-v1.1.0) (2026-12-19)
+
+
+### Features
+
+* **packages:** keep the raw requests of a package to its device in the call log ([#412](https://github.com/motom001/basis-app/issues/412)) ([a6606c1](https://github.com/motom001/basis-app/commit/a6606c1399913c6743e6e503817cd7d953cd941b)), closes [#411](https://github.com/motom001/basis-app/issues/411)
+* **packages:** tools locked for AI assistants until allowed ([#374](https://github.com/motom001/basis-app/issues/374)) ([4f5009a](https://github.com/motom001/basis-app/commit/4f5009af86471d5f677a64e3fa0ca5af06a9337f)), closes [#344](https://github.com/motom001/basis-app/issues/344)
+* **server,workbench:** sign in as another person, visibly and logged ([#382](https://github.com/motom001/basis-app/issues/382)) ([3286a0c](https://github.com/motom001/basis-app/commit/3286a0ccbe424411aba706ee79290b1d9b608995)), closes [#347](https://github.com/motom001/basis-app/issues/347)
+* **server:** API keys with an extra right the app defines ([#381](https://github.com/motom001/basis-app/issues/381)) ([879fca0](https://github.com/motom001/basis-app/commit/879fca09734db34b3563e460a4c035287479ce78)), closes [#349](https://github.com/motom001/basis-app/issues/349)
+* **server:** start problems on the page instead of a stopped container ([#390](https://github.com/motom001/basis-app/issues/390)) ([6dd7ab3](https://github.com/motom001/basis-app/commit/6dd7ab362f5b0c1a0624c0f756cb9f796a8c8118)), closes [#388](https://github.com/motom001/basis-app/issues/388)
+* **server:** switch the password off for one person, and a password hint ([#380](https://github.com/motom001/basis-app/issues/380)) ([2acd102](https://github.com/motom001/basis-app/commit/2acd102e5b6e98c8eee829cfc8a9ff0a2787ce69)), closes [#348](https://github.com/motom001/basis-app/issues/348)
+* **server:** take over accounts and sign-in data from an app's own store ([#378](https://github.com/motom001/basis-app/issues/378)) ([56f41a5](https://github.com/motom001/basis-app/commit/56f41a59db23301c2cc271455dabfdc4689d4f54)), closes [#346](https://github.com/motom001/basis-app/issues/346)
+* **server:** the RESCUE file takes the keyword of the app's earlier version ([#383](https://github.com/motom001/basis-app/issues/383)) ([4ebb69e](https://github.com/motom001/basis-app/commit/4ebb69e0717e161ad8e65e598b48be6cb9eada35)), closes [#351](https://github.com/motom001/basis-app/issues/351)
+* **server:** trusted people on the emergency sheet ([#384](https://github.com/motom001/basis-app/issues/384)) ([5ba383c](https://github.com/motom001/basis-app/commit/5ba383c43ae8af988658f64417e2d4786e067524)), closes [#350](https://github.com/motom001/basis-app/issues/350)
+* **workbench:** admins see and revoke every API key ([#343](https://github.com/motom001/basis-app/issues/343)) ([754ae89](https://github.com/motom001/basis-app/commit/754ae8915ec6254077bb015e85f59251d852d9eb)), closes [#319](https://github.com/motom001/basis-app/issues/319)
+* **workbench:** rights overview without role columns, with a column per API key ([#373](https://github.com/motom001/basis-app/issues/373)) ([36ba5a5](https://github.com/motom001/basis-app/commit/36ba5a561ceed589d9c1d334044a999900f79d96)), closes [#321](https://github.com/motom001/basis-app/issues/321)
+
+
+### Bug Fixes
+
+* **packages:** a connection test is red when the tool says it failed, and a setting's help is shown whole ([#401](https://github.com/motom001/basis-app/issues/401)) ([33ebd79](https://github.com/motom001/basis-app/commit/33ebd79866a3556e199efa19589dfa22861092b6))
+* **server:** check e-mail and IP addresses without slow regular expressions ([#394](https://github.com/motom001/basis-app/issues/394)) ([e86b035](https://github.com/motom001/basis-app/commit/e86b0352e1fa02d74f3a0cf7c1398f5d082781e0))
+* **server:** the structured answer of a tool carries its text ([#404](https://github.com/motom001/basis-app/issues/404)) ([835eac7](https://github.com/motom001/basis-app/commit/835eac709e767ad2c355275dc9c254dfbc6b75b8))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/ui bumped from ^0.7.0 to ^0.8.0
+
 ## 1.0.0 (2026-12-14)
 
 

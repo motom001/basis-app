@@ -1,6 +1,6 @@
 {
   "name": "@basis-app/tooling",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "The family's shared configuration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser and gitleaks",
   "license": "Apache-2.0",
   "type": "module",

@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.13.0](https://github.com/motom001/basis-app/compare/packages-v0.12.0...packages-v0.13.0) (2026-12-19)
+
+
+### Features
+
+* a settings type for address ranges, and Test connection shows what it did ([#387](https://github.com/motom001/basis-app/issues/387)) ([4572799](https://github.com/motom001/basis-app/commit/457279989fe6298b02a6a31b6b8a8033e9283cad))
+* **packages:** anchors of the shared UI for tours and tips ([#370](https://github.com/motom001/basis-app/issues/370)) ([50ac347](https://github.com/motom001/basis-app/commit/50ac347a4dd18140bcc062bf4107367550ac497c)), closes [#59](https://github.com/motom001/basis-app/issues/59)
+* **packages:** keep the raw requests of a package to its device in the call log ([#412](https://github.com/motom001/basis-app/issues/412)) ([a6606c1](https://github.com/motom001/basis-app/commit/a6606c1399913c6743e6e503817cd7d953cd941b)), closes [#411](https://github.com/motom001/basis-app/issues/411)
+* **packages:** settings per user for packages ([#402](https://github.com/motom001/basis-app/issues/402)) ([4b13f36](https://github.com/motom001/basis-app/commit/4b13f3653a92a3f3ed04b8b25b4858094e300788))
+* **packages:** tools locked for AI assistants until allowed ([#374](https://github.com/motom001/basis-app/issues/374)) ([4f5009a](https://github.com/motom001/basis-app/commit/4f5009af86471d5f677a64e3fa0ca5af06a9337f)), closes [#344](https://github.com/motom001/basis-app/issues/344)
+* **workbench:** allowed ranges as a list with found networks to pick ([#405](https://github.com/motom001/basis-app/issues/405)) ([5960a61](https://github.com/motom001/basis-app/commit/5960a61701d9f383378194b7d2dd245d89994303))
+* **workbench:** the overview suggests packages that may fit ([#369](https://github.com/motom001/basis-app/issues/369)) ([81b2d72](https://github.com/motom001/basis-app/commit/81b2d723a74b95ba5fcf5375a7bd7d76a978799a)), closes [#311](https://github.com/motom001/basis-app/issues/311)
+
+
+### Bug Fixes
+
+* **packages:** a connection test is red when the tool says it failed, and a setting's help is shown whole ([#401](https://github.com/motom001/basis-app/issues/401)) ([33ebd79](https://github.com/motom001/basis-app/commit/33ebd79866a3556e199efa19589dfa22861092b6))
+* **packages:** a digest challenge the call answers is no refusal ([#398](https://github.com/motom001/basis-app/issues/398)) ([e353ca5](https://github.com/motom001/basis-app/commit/e353ca5f1b164ad99f0a8d98fb5e4686f2c07ae5)), closes [#397](https://github.com/motom001/basis-app/issues/397)
+
 ## [0.12.0](https://github.com/motom001/basis-app/compare/packages-v0.11.0...packages-v0.12.0) (2026-12-14)
 
 
