@@ -11,6 +11,8 @@
  * No React and no network here: the browser and tests use it alike.
  */
 
+import { withoutTrailing } from "../trim.js";
+
 /** One section of the manual, as the search needs it. */
 export interface ManualSection {
   /** Place in the manual, relative to its start, e.g. "backup/#restore" ("" = the start page). */
@@ -50,7 +52,7 @@ const ENTITIES: Readonly<Record<string, string>> = {
 /** HTML as plain text: tags gone, entities resolved, white space folded. */
 export function withoutHtml(html: string): string {
   return html
-    .replace(/<[^>]*>/gu, " ")
+    .replace(/<[^<>]*>/gu, " ")
     .replace(/&(#x?[0-9a-f]+|[a-z]+);/giu, (whole, name: string) => {
       if (name.startsWith("#")) {
         const hex = name[1] === "x" || name[1] === "X";
@@ -122,13 +124,24 @@ export function markdownText(markdown: string): string {
   return withoutHtml(
     markdown
       .replace(/```[\s\S]*?```/gu, " ")
-      .replace(/!\[[^\]]*\]\([^)]*\)/gu, " ")
-      .replace(/\[([^\]]*)\]\([^)]*\)/gu, "$1")
+      .replace(/!\[[^[\]]*\]\([^()]*\)/gu, " ")
+      .replace(/\[([^[\]]*)\]\([^()]*\)/gu, "$1")
       .replace(/^\s*\|?\s*:?-{3,}.*$/gmu, " ")
       .replace(/[`*]/gu, "")
       .replace(/(^|\s)_+|_+(?=\s|$)/gmu, "$1")
       .replace(/[>|#]/gu, " "),
   );
+}
+
+/**
+ * The text of a Markdown heading of level 1 to 3 (`## Title ##` → `Title`), else `null`. Without one pattern for the
+ * whole line, which took quadratic time on long lines (CodeQL js/polynomial-redos).
+ */
+function headingText(line: string): string | null {
+  const level = /^#{1,3}(?=\s)/u.exec(line);
+  if (!level) return null;
+  const text = withoutTrailing(line.slice(level[0].length).trim(), "#").trim();
+  return text || null;
 }
 
 /**
@@ -154,9 +167,9 @@ export function manualFromMarkdown(
     };
     for (const line of markdown.split(/\r?\n/u)) {
       if (/^\s*```/u.test(line)) fenced = !fenced;
-      const heading = fenced ? null : /^(#{1,3})\s+(.+?)\s*#*\s*$/u.exec(line);
-      if (heading?.[2]) {
-        const text = markdownText(heading[2]);
+      const heading = fenced ? null : headingText(line);
+      if (heading) {
+        const text = markdownText(heading);
         if (!title) {
           title = text;
           lines = [];
@@ -164,7 +177,7 @@ export function manualFromMarkdown(
         }
         flush();
         title = text;
-        anchor = headingAnchor(heading[2].replace(/\[([^\]]*)\]\([^)]*\)/gu, "$1"));
+        anchor = headingAnchor(heading.replace(/\[([^[\]]*)\]\([^()]*\)/gu, "$1"));
         lines = [];
         continue;
       }

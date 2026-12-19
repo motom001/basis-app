@@ -43,6 +43,16 @@ on:
         description: CodeQL query suite (security-extended adds more security queries to the default).
         type: string
         default: security-extended
+      paths-ignore:
+        description: >-
+          Paths CodeQL leaves out, one glob per line. By default the tests: they never run in a published app, and
+          their made-up keys, tokens and files only raise false alerts (weak test keys, hashes of test tokens).
+        type: string
+        default: |
+          **/*.test.ts
+          **/*.test.tsx
+          **/*.test.js
+          **/*.test.mjs
 
 permissions:
   contents: read
@@ -67,11 +77,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: CodeQL configuration
+        env:
+          PATHS_IGNORE: ${{ inputs.paths-ignore }}
+        run: |
+          {
+            echo "name: basis-app family"
+            if [ -n "${PATHS_IGNORE//[[:space:]]/}" ]; then
+              echo "paths-ignore:"
+              while IFS= read -r path; do
+                if [ -n "$path" ]; then printf '  - "%s"\n' "$path"; fi
+              done <<< "$PATHS_IGNORE"
+            fi
+          } > "$RUNNER_TEMP/codeql-config.yml"
+          cat "$RUNNER_TEMP/codeql-config.yml"
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
           build-mode: none
           queries: ${{ inputs.queries }}
+          config-file: ${{ runner.temp }}/codeql-config.yml
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}

@@ -20,6 +20,7 @@ import { SignedInAs } from "../accounts/accounts.js";
 import { type ApiKeys, ApiKeyError, levelTitle } from "./api-keys.js";
 import { text } from "./texts.js";
 import { signInHeaders } from "../http/sign-in.js";
+import { withoutSlash } from "../trim.js";
 
 export interface ApiKeyRoutesOptions {
   keys: ApiKeys;
@@ -51,7 +52,7 @@ async function body(request: Request): Promise<Record<string, unknown>> {
 
 /** The routes as one `handle(request)`. */
 export function apiKeyRoutes(options: ApiKeyRoutesOptions) {
-  const prefix = (options.prefix ?? "/api/keys").replace(/\/+$/, "");
+  const prefix = withoutSlash(options.prefix ?? "/api/keys");
   const { keys } = options;
 
   async function route(request: Request, rest: string, actor: Actor): Promise<Response> {
@@ -118,7 +119,7 @@ export function apiKeyRoutes(options: ApiKeyRoutesOptions) {
       try {
         const actor = await options.authenticate(request);
         if (!actor) throw new ApiKeyError(401, "signInRequired");
-        return await route(request, path.slice(prefix.length).replace(/\/+$/, ""), actor);
+        return await route(request, withoutSlash(path.slice(prefix.length)), actor);
       } catch (error) {
         if (error instanceof NotFresh)
           return json({ error: text(locale, "freshSignIn"), code: "not-fresh" }, 403);

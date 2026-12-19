@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, fchmodSync, openSync, readFileSync, writeFileSync } from "node:fs";
 
 /**
  * The server key: 32 random bytes that encrypt secrets the server must read back (TOTP secrets, later client
@@ -10,14 +10,27 @@ export type ServerKey = Buffer;
 
 /** Reads the key file, or creates it (mode 0600) on first start. The file holds the key in base64. */
 export function loadServerKey(path: string): ServerKey {
-  if (existsSync(path)) {
-    const key = Buffer.from(readFileSync(path, "utf8").trim(), "base64");
+  // Read first and create only when it is missing, with "wx" so a key written in between is never overwritten:
+  // no gap between a check and the use of the file (CodeQL js/file-system-race).
+  let text: string | null = null;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  if (text !== null) {
+    const key = Buffer.from(text.trim(), "base64");
     if (key.length !== 32) throw new Error(`The server key in ${path} is not 32 bytes`);
     return key;
   }
   const key = randomBytes(32);
-  writeFileSync(path, `${key.toString("base64")}\n`, { mode: 0o600, flag: "wx" });
-  chmodSync(path, 0o600);
+  const fd = openSync(path, "wx", 0o600);
+  try {
+    fchmodSync(fd, 0o600);
+    writeFileSync(fd, `${key.toString("base64")}\n`);
+  } finally {
+    closeSync(fd);
+  }
   return key;
 }
 

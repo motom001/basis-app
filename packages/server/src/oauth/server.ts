@@ -12,6 +12,7 @@ import {
 } from "./client-document.js";
 import { CHALLENGE, pkceMatches } from "./pkce.js";
 import { goodRedirect, hostOf, isLoopback, redirectAllowed, withParams } from "./redirects.js";
+import { withoutSlash } from "../trim.js";
 
 /**
  * The OAuth 2.1 authorization server for MCP connectors (#20, #21, #22), taken over from DomusVox
@@ -198,7 +199,7 @@ export class OAuthServer {
     private readonly log: AuditLog,
     private readonly options: OAuthOptions,
   ) {
-    this.issuer = options.issuer.replace(/\/+$/u, "");
+    this.issuer = withoutSlash(options.issuer);
     this.resource = this.issuer + (options.resourcePath ?? "/mcp");
     this.scopes = options.scopes ?? MCP_SCOPES;
     this.clock = options.clock ?? systemClock;
@@ -1003,7 +1004,7 @@ function tokenBody(access: string, refresh: string, scopes: readonly string[]) {
 
 /** Same server: the resource an app names may differ in a trailing slash only. */
 function sameResource(given: string, resource: string): boolean {
-  const strip = (s: string) => s.replace(/\/+$/u, "");
+  const strip = withoutSlash;
   return strip(given) === strip(resource);
 }
 

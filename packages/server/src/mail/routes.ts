@@ -5,6 +5,7 @@ import type { Actor } from "./ports.js";
 import { MAIL_PROVIDERS } from "./providers.js";
 import { localeOf, text, type Locale } from "./texts.js";
 import { signInHeaders } from "../http/sign-in.js";
+import { withoutSlash } from "../trim.js";
 
 export interface MailRoutesOptions {
   service: MailService;
@@ -77,7 +78,7 @@ function explainDiscovery(d: Discovery, locale: Locale, app: string) {
 export function mailRoutes(
   o: MailRoutesOptions,
 ): (request: Request) => Promise<Response | undefined> {
-  const prefix = (o.prefix ?? "/api/mail").replace(/\/+$/, "");
+  const prefix = withoutSlash(o.prefix ?? "/api/mail");
   const routes: Record<string, string> = {
     "GET /settings": "view",
     "PUT /settings": "save",

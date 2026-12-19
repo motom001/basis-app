@@ -17,6 +17,7 @@ import type { BatchResult, RecycleBin } from "./recycle-bin.js";
 import { text } from "./texts.js";
 import { type Actor, RecycleBinError } from "./types.js";
 import { signInHeaders } from "../http/sign-in.js";
+import { withoutSlash } from "../trim.js";
 
 export interface RecycleBinRoutesOptions {
   bin: RecycleBin;
@@ -61,7 +62,7 @@ const number = (v: string | null): number | undefined => {
 
 /** The routes as one `handle(request)`. */
 export function recycleBinRoutes(options: RecycleBinRoutesOptions) {
-  const prefix = (options.prefix ?? "/api/recycle-bin").replace(/\/+$/, "");
+  const prefix = withoutSlash(options.prefix ?? "/api/recycle-bin");
   const { bin } = options;
 
   async function route(request: Request, rest: string, actor: Actor): Promise<Response> {
@@ -137,7 +138,7 @@ export function recycleBinRoutes(options: RecycleBinRoutesOptions) {
       try {
         const actor = await options.authenticate(request);
         if (!actor) throw new RecycleBinError(401, "signInRequired");
-        return await route(request, path.slice(prefix.length).replace(/\/+$/, ""), actor);
+        return await route(request, withoutSlash(path.slice(prefix.length)), actor);
       } catch (error) {
         if (!(error instanceof RecycleBinError)) throw error;
         return json(

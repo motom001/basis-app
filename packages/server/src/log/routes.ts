@@ -14,6 +14,7 @@ import type { LogQuery } from "../store/types.js";
 import type { AuditLog } from "./audit.js";
 import { type LogRetention, MAX_RETENTION_DAYS, MIN_RETENTION_DAYS } from "./retention.js";
 import { signInHeaders } from "../http/sign-in.js";
+import { withoutSlash } from "../trim.js";
 
 export interface LogRoutesOptions {
   log: AuditLog;
@@ -36,7 +37,7 @@ const json = (body: unknown, status = 200) =>
 export function logRoutes(
   options: LogRoutesOptions,
 ): (request: Request) => Promise<Response | undefined> {
-  const prefix = (options.prefix ?? "/api/log").replace(/\/+$/u, "");
+  const prefix = withoutSlash(options.prefix ?? "/api/log");
   const { log, retention } = options;
   return async (request) => {
     const url = new URL(request.url);

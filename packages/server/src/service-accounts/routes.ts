@@ -15,6 +15,7 @@ import type { AuditLog } from "../log/audit.js";
 import { type ServiceAccounts, serviceAccountsSummary } from "./service-accounts.js";
 import { type Locale, type TextKey, text } from "./texts.js";
 import { signInHeaders } from "../http/sign-in.js";
+import { withoutSlash } from "../trim.js";
 
 export interface ServiceAccountRoutesOptions {
   accounts: ServiceAccounts;
@@ -54,7 +55,7 @@ const number = (v: string | null): number | undefined => {
 export function serviceAccountRoutes(
   options: ServiceAccountRoutesOptions,
 ): (request: Request) => Promise<Response | undefined> {
-  const prefix = (options.prefix ?? "/api/service-accounts").replace(/\/+$/, "");
+  const prefix = withoutSlash(options.prefix ?? "/api/service-accounts");
   const { accounts } = options;
 
   return async (request) => {

@@ -95,9 +95,14 @@ export function readNetwork(text: string | null): { rx: number; tx: number } | n
   let tx = 0;
   let found = false;
   for (const line of text.split("\n").slice(2)) {
-    const match = line.match(/^\s*([^:]+):\s*(.*)$/u);
-    if (!match || match[1]?.trim() === "lo") continue;
-    const fields = (match[2] ?? "").trim().split(/\s+/u).map(Number);
+    const colon = line.indexOf(":");
+    const name = line.slice(0, colon).trim();
+    if (colon < 0 || !name || name === "lo") continue;
+    const fields = line
+      .slice(colon + 1)
+      .trim()
+      .split(/\s+/u)
+      .map(Number);
     const r = fields[0];
     const t = fields[8];
     if (fields.length < 9 || r === undefined || t === undefined) continue;

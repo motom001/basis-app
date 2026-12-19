@@ -184,7 +184,7 @@ export const anchor = (name: string) => ({ [ANCHOR_ATTRIBUTE]: name });
 /** A visible element with this anchor, else `null`. */
 export function findAnchor(name: string): HTMLElement | null {
   const escaped =
-    typeof CSS !== "undefined" && CSS.escape ? CSS.escape(name) : name.replace(/"/gu, '\\"');
+    typeof CSS !== "undefined" && CSS.escape ? CSS.escape(name) : name.replace(/["\\]/gu, "\\$&");
   for (const el of document.querySelectorAll<HTMLElement>(`[${ANCHOR_ATTRIBUTE}="${escaped}"]`)) {
     if (el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden") return el;
   }

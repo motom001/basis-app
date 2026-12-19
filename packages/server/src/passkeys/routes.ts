@@ -15,6 +15,7 @@ import { PASSKEY_SCRIPT } from "./script.js";
 import { type Locale, type TextKey, text } from "./texts.js";
 import { signInHeaders } from "../http/sign-in.js";
 import { normalBase, withinBase } from "../pages/respond.js";
+import { withoutSlash } from "../trim.js";
 
 /**
  * Routes and pages of passkeys (#44). Add them to `chain(…)` next to `pageRoutes`.
@@ -157,7 +158,7 @@ const answerOf = (body: Record<string, unknown>): PasskeyAnswer => ({
 
 export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
   const { passkeys, flow, sessions, site } = options;
-  const prefix = (options.prefix ?? "/api/passkeys").replace(/\/+$/u, "");
+  const prefix = withoutSlash(options.prefix ?? "/api/passkeys");
   const home = options.home ?? "/";
   const b = normalBase(options.base);
   const t = (locale: Locale, key: TextKey, values: Record<string, string | number> = {}) =>

@@ -18,7 +18,7 @@
  */
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { open, stat } from "node:fs/promises";
+import { open } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { createGunzip, createGzip } from "node:zlib";
 import { BackupError } from "./ports.js";
@@ -259,11 +259,13 @@ export async function* readArchive(
   progress: (bytes: number) => void = () => {},
 ): AsyncGenerator<ReadEntry> {
   const { preamble, header } = await readHeader(path);
-  const size = (await stat(path)).size;
-  if (size < preamble.length + 16) throw new BackupError(422, "format.truncated");
+  // Size and tag from one handle, so the file cannot change between them (CodeQL js/file-system-race).
   const tag = Buffer.alloc(16);
   const f = await open(path, "r");
+  let size: number;
   try {
+    size = (await f.stat()).size;
+    if (size < preamble.length + 16) throw new BackupError(422, "format.truncated");
     await f.read(tag, 0, 16, size - 16);
   } finally {
     await f.close();

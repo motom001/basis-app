@@ -10,6 +10,7 @@ import {
   type SessionLine,
   type UserRow,
 } from "./users.js";
+import { withoutSlash } from "../trim.js";
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
@@ -206,7 +207,7 @@ export function demoUsersHandler(
   });
   return async (request: Request): Promise<Response | null> => {
     const url = new URL(request.url);
-    const path = url.pathname.replace(/\/+$/u, "");
+    const path = withoutSlash(url.pathname);
     const m = request.method;
     const body = async () =>
       m === "GET" || m === "DELETE"

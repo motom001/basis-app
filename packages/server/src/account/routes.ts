@@ -67,6 +67,7 @@ import { MIN_LENGTH } from "../signin/password-policy.js";
 import type { Account, Session, Store } from "../store/types.js";
 import { type Locale, type TextKey, pickLocale, text } from "../pages/texts.js";
 import { signInHeaders } from "../http/sign-in.js";
+import { withoutSlash } from "../trim.js";
 
 export interface AccountRoutesOptions {
   store: Store;
@@ -165,8 +166,8 @@ function sessionView(s: Session, currentId: string | null, now: number): Session
 export function accountRoutes(
   options: AccountRoutesOptions,
 ): (request: Request) => Promise<Response | undefined> {
-  const prefix = (options.prefix ?? "/api/account").replace(/\/+$/u, "");
-  const adminPrefix = (options.adminPrefix ?? "/api/accounts").replace(/\/+$/u, "");
+  const prefix = withoutSlash(options.prefix ?? "/api/account");
+  const adminPrefix = withoutSlash(options.adminPrefix ?? "/api/accounts");
   const {
     store,
     accounts,

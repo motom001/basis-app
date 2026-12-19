@@ -99,13 +99,19 @@ async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
 
 /** Outgoing server from an autoconfig file (config-v1.1.xml); prefers SSL/TLS, then STARTTLS. */
 export function fromAutoconfig(xml: string): Omit<DiscoveredServer, "source" | "provider"> | null {
-  const blocks = [
-    ...xml.matchAll(
-      /<outgoingServer\b[^>]*type\s*=\s*["']smtp["'][^>]*>([\s\S]*?)<\/outgoingServer>/gi,
-    ),
-  ].map((m) => m[1] ?? "");
+  // Opening tag and its attributes first, then the closing tag by position: one pattern for the whole block took
+  // quadratic time on a long file without closing tags (CodeQL js/polynomial-redos).
+  const blocks: string[] = [];
+  const lower = xml.toLowerCase();
+  const open = /<outgoingServer\b([^<>]*)>/gi;
+  for (let m = open.exec(xml); m; m = open.exec(xml)) {
+    const end = lower.indexOf("</outgoingserver>", open.lastIndex);
+    if (end < 0) break;
+    if (/\btype\s*=\s*["']smtp["']/i.test(m[1] ?? "")) blocks.push(xml.slice(open.lastIndex, end));
+    open.lastIndex = end;
+  }
   const field = (b: string, n: string) =>
-    new RegExp(`<${n}>\\s*([^<]*?)\\s*</${n}>`, "i").exec(b)?.[1] ?? "";
+    (new RegExp(`<${n}>([^<]*)</${n}>`, "i").exec(b)?.[1] ?? "").trim();
   const candidates = blocks
     .map((b) => {
       const type = field(b, "socketType").toUpperCase();

@@ -222,13 +222,22 @@ export async function checkApp(
 /** endoflife.date product and cycle of a base image name such as "Alpine Linux v3.22" or "Debian GNU/Linux 13". */
 export function baseImageCycle(name: string | null): { product: string; version: string } | null {
   if (!name) return null;
-  const alpine = name.match(/alpine[^\d]*(\d+\.\d+(?:\.\d+)?)/iu);
-  if (alpine?.[1]) return { product: "alpine-linux", version: alpine[1] };
-  const debian = name.match(/debian[^\d]*(\d+(?:\.\d+)?)/iu);
-  if (debian?.[1]) return { product: "debian", version: debian[1] };
-  const ubuntu = name.match(/ubuntu[^\d]*(\d+\.\d+)/iu);
-  if (ubuntu?.[1]) return { product: "ubuntu", version: ubuntu[1] };
+  const alpine = versionAfter(name, "alpine", /^\D*(\d+\.\d+(?:\.\d+)?)/u);
+  if (alpine) return { product: "alpine-linux", version: alpine };
+  const debian = versionAfter(name, "debian", /^\D*(\d+(?:\.\d+)?)/u);
+  if (debian) return { product: "debian", version: debian };
+  const ubuntu = versionAfter(name, "ubuntu", /^\D*(\d+\.\d+)/u);
+  if (ubuntu) return { product: "ubuntu", version: ubuntu };
   return null;
+}
+
+/**
+ * The version after the first `word` (any case) in `name`. The word is found by position and the pattern anchored
+ * behind it: an unanchored /alpine\D*(\d+)/ took quadratic time on a name with the word many times over.
+ */
+function versionAfter(name: string, word: string, pattern: RegExp): string | null {
+  const at = name.toLowerCase().indexOf(word);
+  return at < 0 ? null : (pattern.exec(name.slice(at + word.length))?.[1] ?? null);
 }
 
 /** Every component at once; each line on its own. */

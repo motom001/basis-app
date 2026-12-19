@@ -6,6 +6,7 @@
  */
 import type { AreaDefinition } from "../areas.js";
 import { browserFetch } from "../web/fetch.js";
+import { withoutSlash } from "../trim.js";
 
 export const USERS_AREA: AreaDefinition = {
   path: "users",
@@ -159,7 +160,7 @@ export function usersApi(
   options: { readonly fetcher?: typeof fetch; readonly api?: string } = {},
 ): UsersApi {
   const fetcher = options.fetcher ?? browserFetch;
-  const api = (options.api ?? "/api").replace(/\/+$/u, "");
+  const api = withoutSlash(options.api ?? "/api");
   const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const response = await fetcher(`${api}${path}`, {
       method,
