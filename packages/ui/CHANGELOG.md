@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.0](https://github.com/motom001/basis-app/compare/ui-v0.7.0...ui-v0.8.0) (2026-12-19)
+
+
+### Features
+
+* **packages:** anchors of the shared UI for tours and tips ([#370](https://github.com/motom001/basis-app/issues/370)) ([50ac347](https://github.com/motom001/basis-app/commit/50ac347a4dd18140bcc062bf4107367550ac497c)), closes [#59](https://github.com/motom001/basis-app/issues/59)
+* **server,workbench:** sign in as another person, visibly and logged ([#382](https://github.com/motom001/basis-app/issues/382)) ([3286a0c](https://github.com/motom001/basis-app/commit/3286a0ccbe424411aba706ee79290b1d9b608995)), closes [#347](https://github.com/motom001/basis-app/issues/347)
+* **ui:** a large dialog for flows that need attention ([#418](https://github.com/motom001/basis-app/issues/418)) ([966754e](https://github.com/motom001/basis-app/commit/966754e8c562f70fbf9bf5e4198e36316fdaaa79)), closes [#413](https://github.com/motom001/basis-app/issues/413)
+* **ui:** icons in the side navigation of the Workbench and My account ([#417](https://github.com/motom001/basis-app/issues/417)) ([46f1663](https://github.com/motom001/basis-app/commit/46f1663055583176e1f4de3f7cca8e3ce84015f5)), closes [#415](https://github.com/motom001/basis-app/issues/415)
+* **ui:** one log view for every log, with live ([#409](https://github.com/motom001/basis-app/issues/409)) ([71fe907](https://github.com/motom001/basis-app/commit/71fe9075cf5f141c91c8c575189228aeec68aec7)), closes [#406](https://github.com/motom001/basis-app/issues/406)
+* **ui:** one picker with search, groups, symbols and suggestions ([#419](https://github.com/motom001/basis-app/issues/419)) ([930ab8d](https://github.com/motom001/basis-app/commit/930ab8ded146ffda7f4bbbbd3c9cdb5ed41ed3b6)), closes [#414](https://github.com/motom001/basis-app/issues/414)
+* **ui:** picker for form fields: visible label, own last lines, Esc, opens above ([#422](https://github.com/motom001/basis-app/issues/422)) ([9c91efa](https://github.com/motom001/basis-app/commit/9c91efa09b0d5f88b7fb24136edb39cfa7d896bc))
+
+
+### Bug Fixes
+
+* **ui:** give the picker's search field 44 px on touch screens ([#423](https://github.com/motom001/basis-app/issues/423)) ([5a2ee65](https://github.com/motom001/basis-app/commit/5a2ee65cc3cd64c93aa6dd435b274e815eb2381f))
+
 ## [0.7.0](https://github.com/motom001/basis-app/compare/ui-v0.6.0...ui-v0.7.0) (2026-12-14)
 
 

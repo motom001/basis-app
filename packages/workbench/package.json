@@ -1,6 +1,6 @@
 {
   "name": "@basis-app/workbench",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "The Workbench of Ablago, DomusVox, laserlog and CustosHome: frame, areas, counts and search in the browser, rights per area on the server",
   "license": "Apache-2.0",
   "type": "module",
@@ -62,7 +62,7 @@
   },
   "dependencies": {
     "@basis-app/rules": "^1.0.0",
-    "@basis-app/ui": "^0.7.0",
+    "@basis-app/ui": "^0.8.0",
     "yaml": "^2.9.1"
   },
   "peerDependencies": {
@@ -78,6 +78,6 @@
     }
   },
   "devDependencies": {
-    "@basis-app/packages": "0.12.0"
+    "@basis-app/packages": "0.13.0"
   }
 }

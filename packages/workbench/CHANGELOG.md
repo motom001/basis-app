@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.9.0](https://github.com/motom001/basis-app/compare/workbench-v0.8.0...workbench-v0.9.0) (2026-12-19)
+
+
+### Features
+
+* a settings type for address ranges, and Test connection shows what it did ([#387](https://github.com/motom001/basis-app/issues/387)) ([4572799](https://github.com/motom001/basis-app/commit/457279989fe6298b02a6a31b6b8a8033e9283cad))
+* **packages:** anchors of the shared UI for tours and tips ([#370](https://github.com/motom001/basis-app/issues/370)) ([50ac347](https://github.com/motom001/basis-app/commit/50ac347a4dd18140bcc062bf4107367550ac497c)), closes [#59](https://github.com/motom001/basis-app/issues/59)
+* **packages:** keep the raw requests of a package to its device in the call log ([#412](https://github.com/motom001/basis-app/issues/412)) ([a6606c1](https://github.com/motom001/basis-app/commit/a6606c1399913c6743e6e503817cd7d953cd941b)), closes [#411](https://github.com/motom001/basis-app/issues/411)
+* **packages:** settings per user for packages ([#402](https://github.com/motom001/basis-app/issues/402)) ([4b13f36](https://github.com/motom001/basis-app/commit/4b13f3653a92a3f3ed04b8b25b4858094e300788))
+* **packages:** tools locked for AI assistants until allowed ([#374](https://github.com/motom001/basis-app/issues/374)) ([4f5009a](https://github.com/motom001/basis-app/commit/4f5009af86471d5f677a64e3fa0ca5af06a9337f)), closes [#344](https://github.com/motom001/basis-app/issues/344)
+* **server,workbench:** sign in as another person, visibly and logged ([#382](https://github.com/motom001/basis-app/issues/382)) ([3286a0c](https://github.com/motom001/basis-app/commit/3286a0ccbe424411aba706ee79290b1d9b608995)), closes [#347](https://github.com/motom001/basis-app/issues/347)
+* **server:** API keys with an extra right the app defines ([#381](https://github.com/motom001/basis-app/issues/381)) ([879fca0](https://github.com/motom001/basis-app/commit/879fca09734db34b3563e460a4c035287479ce78)), closes [#349](https://github.com/motom001/basis-app/issues/349)
+* **server:** switch the password off for one person, and a password hint ([#380](https://github.com/motom001/basis-app/issues/380)) ([2acd102](https://github.com/motom001/basis-app/commit/2acd102e5b6e98c8eee829cfc8a9ff0a2787ce69)), closes [#348](https://github.com/motom001/basis-app/issues/348)
+* **server:** trusted people on the emergency sheet ([#384](https://github.com/motom001/basis-app/issues/384)) ([5ba383c](https://github.com/motom001/basis-app/commit/5ba383c43ae8af988658f64417e2d4786e067524)), closes [#350](https://github.com/motom001/basis-app/issues/350)
+* **ui:** icons in the side navigation of the Workbench and My account ([#417](https://github.com/motom001/basis-app/issues/417)) ([46f1663](https://github.com/motom001/basis-app/commit/46f1663055583176e1f4de3f7cca8e3ce84015f5)), closes [#415](https://github.com/motom001/basis-app/issues/415)
+* **ui:** one log view for every log, with live ([#409](https://github.com/motom001/basis-app/issues/409)) ([71fe907](https://github.com/motom001/basis-app/commit/71fe9075cf5f141c91c8c575189228aeec68aec7)), closes [#406](https://github.com/motom001/basis-app/issues/406)
+* **workbench:** admins see and revoke every API key ([#343](https://github.com/motom001/basis-app/issues/343)) ([754ae89](https://github.com/motom001/basis-app/commit/754ae8915ec6254077bb015e85f59251d852d9eb)), closes [#319](https://github.com/motom001/basis-app/issues/319)
+* **workbench:** AI assistants appear as accounts under Users ([#352](https://github.com/motom001/basis-app/issues/352)) ([e5b6cb2](https://github.com/motom001/basis-app/commit/e5b6cb2c6083c7899acaee9ed10de7a3a437d299)), closes [#318](https://github.com/motom001/basis-app/issues/318)
+* **workbench:** allowed ranges as a list with found networks to pick ([#405](https://github.com/motom001/basis-app/issues/405)) ([5960a61](https://github.com/motom001/basis-app/commit/5960a61701d9f383378194b7d2dd245d89994303))
+* **workbench:** history per connection and rules of removed connections ([#354](https://github.com/motom001/basis-app/issues/354)) ([8ccaf15](https://github.com/motom001/basis-app/commit/8ccaf15ec9efb975000ed11df55517685ffd3206)), closes [#233](https://github.com/motom001/basis-app/issues/233)
+* **workbench:** package list with three tabs, flows in the large dialog ([#421](https://github.com/motom001/basis-app/issues/421)) ([1bbe22e](https://github.com/motom001/basis-app/commit/1bbe22e5f34d865ba536273e5cc326c2b0e73aec)), closes [#416](https://github.com/motom001/basis-app/issues/416)
+* **workbench:** rights overview without role columns, with a column per API key ([#373](https://github.com/motom001/basis-app/issues/373)) ([36ba5a5](https://github.com/motom001/basis-app/commit/36ba5a561ceed589d9c1d334044a999900f79d96)), closes [#321](https://github.com/motom001/basis-app/issues/321)
+* **workbench:** the Connections tab looks the same for every package ([#410](https://github.com/motom001/basis-app/issues/410)) ([b0f147b](https://github.com/motom001/basis-app/commit/b0f147bddea94efea263aced2ae32f8d28c263f1)), closes [#408](https://github.com/motom001/basis-app/issues/408)
+* **workbench:** the overview suggests packages that may fit ([#369](https://github.com/motom001/basis-app/issues/369)) ([81b2d72](https://github.com/motom001/basis-app/commit/81b2d723a74b95ba5fcf5375a7bd7d76a978799a)), closes [#311](https://github.com/motom001/basis-app/issues/311)
+
+
+### Bug Fixes
+
+* **workbench:** link the app's image page on the versions page ([#389](https://github.com/motom001/basis-app/issues/389)) ([833aa51](https://github.com/motom001/basis-app/commit/833aa512f8a1202ac95c8f1fca2432469e8307d2))
+* **workbench:** name an app's own content kind by its text in the package preview ([#424](https://github.com/motom001/basis-app/issues/424)) ([138f684](https://github.com/motom001/basis-app/commit/138f684702f5308670cb1e8621d298bdec757616))
+* **workbench:** the steps of a call say what the run is and what is counted ([#407](https://github.com/motom001/basis-app/issues/407)) ([e05a076](https://github.com/motom001/basis-app/commit/e05a07679c728ffe9e522010b12c91d39be6d73e))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/ui bumped from ^0.7.0 to ^0.8.0
+  * devDependencies
+    * @basis-app/packages bumped from 0.12.0 to 0.13.0
+  * peerDependencies
+    * @basis-app/packages bumped from >=0.11.0 to >=0.13.0
+
 ## [0.8.0](https://github.com/motom001/basis-app/compare/workbench-v0.7.0...workbench-v0.8.0) (2026-12-14)
 
 
