@@ -23,9 +23,12 @@ wird ein CI-Fix einmal in der basis-app gemacht und erreicht jede App. Die Regel
 Die basis-app veröffentlicht ihre wiederverwendbaren Workflows mit ihrem wöchentlichen Release (`release.yml`):
 release-please führt sie als Komponente `workflows` (Pfad `.`, ohne die npm-Pakete, `docs/`, `examples/` und
 `registry/`). Ein Release mit Änderungen außerhalb davon (die Workflows, `scripts/`, `packages/tooling`, `.github/` …) bekommt das Tag
-`workflows/v1.2.0` und ein GitHub-Release mit seinen Änderungen (`.github/workflows/CHANGELOG.md`). Die Version
+`workflows/v1.2.0` und ein GitHub-Release mit seinen Änderungen (`.github/workflows-release/CHANGELOG.md`). Die Version
 folgt den Commits: `fix` ein Patch, `feat` ein Minor, eine inkompatible Änderung (`feat!`, ein neuer Pflicht-Input,
 ein entfallener Input oder Output) ein Major.
+Versionsdatei und Changelog liegen in `.github/workflows-release/`, nicht in `.github/workflows/`: Dort darf ein
+Token Dateien nur mit der zusätzlichen Berechtigung Workflows ändern, und der Release-Token hat nur Contents und
+Pull requests.
 
 Eine App heftet jeden Aufruf eines Workflows der basis-app und jede Action an den vollen Commit eines Releases,
 mit dem Tag als Kommentar. Alle Aufrufe einer App nutzen dasselbe Release:

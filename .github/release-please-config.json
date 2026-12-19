@@ -13,8 +13,8 @@
       "component": "workflows",
       "tag-separator": "/",
       "initial-version": "1.0.0",
-      "version-file": ".github/workflows/version.txt",
-      "changelog-path": ".github/workflows/CHANGELOG.md",
+      "version-file": ".github/workflows-release/version.txt",
+      "changelog-path": ".github/workflows-release/CHANGELOG.md",
       "exclude-paths": [
         "packages/packages",
         "packages/rules",
