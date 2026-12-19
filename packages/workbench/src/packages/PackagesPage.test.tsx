@@ -293,6 +293,33 @@ describe("package pages", () => {
     expect(dialog.querySelector(".ba-dialog__body .ba-pk-item")).toBeTruthy();
   });
 
+  it("names an app's own content kind by the app's text in the preview", async () => {
+    const demo = demoPackagesFetcher();
+    const fetcher: typeof fetch = async (input, init) => {
+      const answer = await demo(input, init);
+      if (!String(input).endsWith("/plan")) return answer;
+      const plan = (await answer.json()) as {
+        items: { contents: { kind: string; label: string; added: string[] }[] }[];
+      };
+      plan.items[0]!.contents.push({
+        kind: "discovery",
+        label: "app.kind.discovery",
+        added: ["Heizung"],
+        changed: [],
+        removed: [],
+      } as never);
+      return new Response(JSON.stringify(plan), { headers: answer.headers });
+    };
+    const texts = createTexts("de", { de: { "app.kind.discovery": "Woran die App es erkennt" } });
+    render(<Area texts={texts} fetcher={fetcher} />);
+    await screen.findByText("Wettervorhersage");
+    await click("Nach neuen Versionen suchen");
+    await click("Alle aktualisieren (2)");
+    const dialog = screen.getByRole("dialog", { name: "Vorschau: installieren" });
+    expect(dialog.textContent).toContain("Woran die App es erkennt");
+    expect(dialog.textContent).not.toContain("app.kind.discovery");
+  });
+
   it("shows one package in the tabs Overview, Connection and History, in German", async () => {
     render(<Area texts={createTexts("de")} id="weather" fetcher={demoPackagesFetcher()} />);
     expect(await screen.findByRole("heading", { name: "Wettervorhersage" })).toBeTruthy();
