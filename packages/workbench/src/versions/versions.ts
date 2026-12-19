@@ -262,13 +262,12 @@ export interface LicenceProblem {
 
 /** Licences of an SPDX expression ("MIT OR Apache-2.0", "(BSD-3-Clause AND MIT)"). */
 const spdx = (expression: string) => {
-  const or = expression.split(/\s+OR\s+/u).map((part) =>
-    part
-      .replace(/[()]/gu, "")
-      .split(/\s+AND\s+/u)
-      .map((x) => x.trim())
-      .filter(Boolean),
-  );
+  // Word by word: splitting at /\s+OR\s+/ took quadratic time on long runs of spaces (CodeQL js/polynomial-redos).
+  const or: string[][] = [[]];
+  for (const word of expression.replace(/[()]/gu, " ").split(/\s+/u)) {
+    if (word === "OR") or.push([]);
+    else if (word && word !== "AND") or[or.length - 1]!.push(word);
+  }
   return or;
 };
 

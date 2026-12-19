@@ -2,6 +2,8 @@
 // shared/src/heimnetz.ts (home network rule for http).
 import { type KeyObject, constants, createPublicKey, verify } from "node:crypto";
 import type { TextKey } from "./texts.js";
+import { withoutSlash } from "../trim.js";
+import { isEmail } from "../email.js";
 
 /** A public key in JWK form (RFC 7517). */
 export interface JsonWebKey {
@@ -51,7 +53,7 @@ export class KeyMissing extends OidcError {
   }
 }
 
-export const withoutSlash = (s: string): string => s.replace(/\/+$/u, "");
+export { withoutSlash };
 
 const HOME_ENDINGS = ["local", "lan", "internal", "home.arpa"];
 const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/u;
@@ -200,8 +202,6 @@ export interface ProviderIdentity {
   groups: string[];
 }
 
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/u;
-
 /**
  * E-mail, name and groups from the claims. Only a verified e-mail counts: `email` with `email_verified: true`.
  * Microsoft Entra ID sends no `email_verified`; with `signInName` on (the Entra preset turns it on) the sign-in
@@ -222,7 +222,7 @@ export function identityFrom(
     : flag === undefined && options.signInName
       ? [claims.preferred_username, claims.upn]
       : [];
-  const found = candidates.find((x) => typeof x === "string" && EMAIL.test(x));
+  const found = candidates.find((x) => typeof x === "string" && isEmail(x));
   if (!found) {
     if (!verified && typeof claims.email === "string")
       throw new OidcError(403, "emailUnverified", {}, "email-missing");

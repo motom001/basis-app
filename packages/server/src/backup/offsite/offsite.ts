@@ -31,6 +31,7 @@ import {
 } from "./ports.js";
 import { text, type TextKey, type TextValues } from "./texts.js";
 import { WebdavTarget, webdavFolderUrl, type WebdavConfig } from "./webdav.js";
+import { withoutAround } from "../../trim.js";
 
 /** Settings keys of the off-site copy. */
 export const OFFSITE_KEYS = {
@@ -181,8 +182,7 @@ export class Offsite implements OffsiteHook {
     const previous = await this.config();
     const base = previous ?? { ...OFFSITE_DEFAULT, url: "", user: "", password: "" };
     const url = typeof i.url === "string" ? i.url.trim() : base.url;
-    const folder =
-      typeof i.folder === "string" ? i.folder.trim().replace(/^\/+|\/+$/g, "") : base.folder;
+    const folder = typeof i.folder === "string" ? withoutAround(i.folder.trim(), "/") : base.folder;
     webdavFolderUrl(url, folder);
     const user = typeof i.user === "string" ? i.user.trim() : base.user;
     if (!user || user.length > 200 || user.includes(":")) throw new OffsiteError(422, "error.user");

@@ -1,4 +1,5 @@
-import { chmod, readFile, rm, stat, writeFile } from "node:fs/promises";
+import type { Stats } from "node:fs";
+import { chmod, open as openFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { type Accounts, type Actor, isAdmin } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
@@ -9,6 +10,7 @@ import { WeakPassword, type PasswordSignIn } from "../signin/signin.js";
 import { passwordProblem } from "../signin/password-policy.js";
 import { hashToken, newToken } from "../secrets.js";
 import type { Account, Store } from "../store/types.js";
+import { withoutSlash } from "../trim.js";
 
 /** The word that asks for emergency access, alone on the first line of the `RESCUE` file. */
 export const RESCUE_KEYWORD = "EMERGENCY_ACCESS";
@@ -157,7 +159,7 @@ export class Rescue {
     await store.settings.set(HISTORY, history.slice(-HISTORY_MAX));
     await this.record("rescue.link", account.id, "ok", { created, expiresAt });
     await this.tell({ kind: "link", account, created, at: now });
-    const base = this.options.publicUrl.replace(/\/+$/u, "");
+    const base = withoutSlash(this.options.publicUrl);
     return { account, created, link: `${base}/rescue/${token}`, expiresAt };
   }
 
@@ -229,11 +231,17 @@ export class Rescue {
   private async checkFile(file: string): Promise<RescueCheck> {
     const { clock } = this.options;
     let content: string;
-    let info: Awaited<ReturnType<typeof stat>>;
+    let info: Stats;
     try {
-      info = await stat(file);
-      if (!info.isFile() || info.size > 4096) return this.report(file, info);
-      content = await readFile(file, "utf8");
+      // One handle for the check and the read, so the file cannot be swapped in between (CodeQL js/file-system-race).
+      const handle = await openFile(file, "r");
+      try {
+        info = await handle.stat();
+        if (info.isFile() && info.size <= 4096) content = await handle.readFile("utf8");
+        else return this.report(file, info);
+      } finally {
+        await handle.close();
+      }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return "nothing";
       throw error;

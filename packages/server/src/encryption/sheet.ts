@@ -2,6 +2,7 @@
 import { randomInt } from "node:crypto";
 import { type PdfBlock, textPdf } from "./pdf.js";
 import { type Locale, type TextKey, text } from "./texts.js";
+import { withoutSlash } from "../trim.js";
 
 /** Characters of an emergency code: digits 2–9 and capitals without I and O – 32, so 5 bits each. */
 export const EMERGENCY_CODE_CHARACTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -68,7 +69,7 @@ export function sheetAddress(address: string): string {
     const url = new URL(value);
     url.username = "";
     url.password = "";
-    value = url.toString().replace(/\/+$/u, "");
+    value = withoutSlash(url.toString());
   } catch {
     // not a URL: as typed
   }

@@ -30,6 +30,7 @@ import {
   columnKey,
   columnOf,
 } from "./rights.js";
+import { withoutSlash } from "../trim.js";
 
 export interface RightsRoutesOptions {
   rights: Rights;
@@ -92,7 +93,7 @@ const json = (body: unknown, status = 200) =>
 export function rightsRoutes(
   options: RightsRoutesOptions,
 ): (request: Request) => Promise<Response | undefined> {
-  const prefix = (options.prefix ?? "/api/rights").replace(/\/+$/u, "");
+  const prefix = withoutSlash(options.prefix ?? "/api/rights");
   const { rights, oauth, store } = options;
   const roles = options.roles ?? [];
 

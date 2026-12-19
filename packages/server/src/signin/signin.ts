@@ -7,6 +7,7 @@ import { normalizeEmail } from "../store/types.js";
 import { hashPassword, verifyPassword } from "./password-hash.js";
 import { type PasswordProblem, passwordProblem } from "./password-policy.js";
 import { type RequestContext, shortenAddress } from "./sessions.js";
+import { isEmail } from "../email.js";
 
 /** A new password does not meet the policy; `problem` says why, for a fixed sentence on the page. */
 export class WeakPassword extends Refused {
@@ -133,8 +134,7 @@ export class PasswordSignIn {
     if (!stored || !(await verifyPassword(password, stored.hash)).ok)
       throw new Refused("forbidden", "current");
     const trimmed = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) || trimmed.length > 254)
-      throw new Refused("invalid", "email");
+    if (!isEmail(trimmed)) throw new Refused("invalid", "email");
     if (await this.store.accounts.findByEmail(trimmed)) throw new Refused("conflict", "email");
     const updated = await this.store.accounts.update(
       actor.account.id,

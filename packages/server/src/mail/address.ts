@@ -1,5 +1,6 @@
 // From Ablago (motom001/dms), server/src/einstellungen/betrieb.ts (pruefeAdresse).
 import { MailError } from "./mail-error.js";
+import { withoutSlash } from "../trim.js";
 
 /**
  * Normalises the public address of the installation: `nas:8080` becomes `http://nas:8080`, a trailing slash goes,
@@ -20,7 +21,7 @@ export function checkPublicUrl(value: unknown): string {
   if (u.search || u.hash || withScheme.includes("?") || withScheme.includes("#"))
     throw new MailError(422, { key: "address.queryOrHash" });
   if (u.username || u.password) throw new MailError(422, { key: "address.invalid" });
-  return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, "")}`;
+  return `${u.protocol}//${u.host}${withoutSlash(u.pathname)}`;
 }
 
 /** True for `localhost`, `*.localhost` and loopback addresses: links with it work only on this device. */

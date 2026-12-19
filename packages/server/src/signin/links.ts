@@ -7,6 +7,7 @@ import { hashToken, newToken } from "../secrets.js";
 import type { Account, Store } from "../store/types.js";
 import { passwordProblem } from "./password-policy.js";
 import { type PasswordSignIn, WeakPassword } from "./signin.js";
+import { withoutSlash } from "../trim.js";
 
 /** An invitation (no password yet) or a link to set a new password. */
 export type LinkPurpose = "invite" | "reset";
@@ -120,7 +121,7 @@ export class PasswordLinks {
       expiresAt,
     );
     await store.short.set(BY_ACCOUNT, accountId, hashToken(token), expiresAt);
-    const link = `${this.options.publicUrl.replace(/\/+$/u, "")}/password/${token}`;
+    const link = `${withoutSlash(this.options.publicUrl)}/password/${token}`;
 
     let mailError: string | undefined;
     if (!show && send) {
