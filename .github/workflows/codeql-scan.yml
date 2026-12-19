@@ -77,7 +77,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Passed inline (input config): init refuses a configuration file outside the workspace.
       - name: CodeQL configuration
+        id: config
         env:
           PATHS_IGNORE: ${{ inputs.paths-ignore }}
         run: |
@@ -91,12 +93,17 @@ jobs:
             fi
           } > "$RUNNER_TEMP/codeql-config.yml"
           cat "$RUNNER_TEMP/codeql-config.yml"
+          {
+            echo "yaml<<CODEQL_CONFIG_END"
+            cat "$RUNNER_TEMP/codeql-config.yml"
+            echo "CODEQL_CONFIG_END"
+          } >> "$GITHUB_OUTPUT"
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
           build-mode: none
           queries: ${{ inputs.queries }}
-          config-file: ${{ runner.temp }}/codeql-config.yml
+          config: ${{ steps.config.outputs.yaml }}
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}
