@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   type CallToolResult,
   type JsonSchemaValidator,
@@ -141,7 +141,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
     return v;
   };
 
-  function serverFor(access: OAuthAccess): Server {
+  function serverFor(access: OAuthAccess, session: McpSession = { protocol: "2026" }): Server {
     const server = new Server(options.server, { capabilities: { tools: { listChanged: true } } });
     const lang = langOf(access);
     const say = SAY[lang];
@@ -224,8 +224,13 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
       }
       const checked = validatorOf(tool)(given);
       if (!checked.valid) return textResult(say.input(checked.errorMessage ?? "?"), true);
-      // The log names the connected app with every call (#293).
-      const summary = { ...tool.summary?.(given), app: access.client.name };
+      // The log names the connected app with every call (#293),
+      // and the protocol and session it came through (#429), to learn how assistants use sessions.
+      const summary = {
+        ...tool.summary?.(given),
+        app: access.client.name,
+        mcp: sessionLabel(session),
+      };
       try {
         const result = await confirmations.run<string, McpToolResult>({
           actor: access.actor,
@@ -336,12 +341,14 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
         const oldest = ofGrant.sort((a, b) => a[1].seen - b[1].seen)[0];
         if (oldest) endSession(oldest[0]);
       }
-      const server = serverFor(access);
+      const session: McpSession = { protocol: "2025" };
+      const server = serverFor(access, session);
       const transport: WebStandardStreamableHTTPServerTransport =
         new WebStandardStreamableHTTPServerTransport({
           sessionIdGenerator: () => randomUUID(),
           enableJsonResponse: true,
           onsessioninitialized: (sessionId) => {
+            session.id = sessionId;
             sessions.set(sessionId, {
               server,
               transport,
@@ -358,7 +365,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
     }
     // Without a session: answered on its own, as before (#191).
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
-    await serverFor(access).connect(transport);
+    await serverFor(access, { protocol: "2025" }).connect(transport);
     return transport.handleRequest(req, body === undefined ? {} : { parsedBody: body });
   }
 
@@ -380,6 +387,22 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
     });
   };
 }
+
+/** The protocol revision a call came through and, for a 2025 session, its id once it is known (#429). */
+interface McpSession {
+  readonly protocol: "2025" | "2026";
+  id?: string;
+}
+
+/**
+ * How the log names the session of a call (#429): `2026` (no sessions), `2025` (a 2025 call without a session), or
+ * `2025 a1b2c3d4`: the first 8 hex digits of the SHA-256 of the session id, so the line tells sessions apart
+ * without keeping the id, which a client could send again.
+ */
+export const sessionLabel = (session: McpSession): string =>
+  session.id
+    ? `${session.protocol} ${createHash("sha256").update(session.id).digest("hex").slice(0, 8)}`
+    : session.protocol;
 
 /** A 2025-protocol session: its server, its transport, the OAuth connection it belongs to, its last request. */
 interface LegacySession {

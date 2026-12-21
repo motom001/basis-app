@@ -12,7 +12,7 @@ import { Confirmations } from "../rights/confirm.js";
 import { Rights } from "../rights/rights.js";
 import { memoryStore } from "../store/memory.js";
 import type { Account, Store } from "../store/types.js";
-import { mcpRoutes } from "./routes.js";
+import { mcpRoutes, sessionLabel } from "./routes.js";
 import { type McpTool, McpTools } from "./tools.js";
 
 /** Tools over MCP with rights, confirmation and log (#191). Made-up shelf data only. */
@@ -309,17 +309,24 @@ describe("mcpRoutes", () => {
     expect(previewed!.details).toEqual({
       item: "Salt",
       app: "Shelf assistant",
+      mcp: expect.stringMatching(/^2025 [0-9a-f]{8}$/u),
       preview: "Would put Salt on the shelf.",
     });
     expect(confirmed!.details).toEqual({
       item: "Salt",
       app: "Shelf assistant",
+      mcp: previewed!.details!.mcp,
       preview: "Would put Salt on the shelf.",
       result: "Put Salt on the shelf.",
       // How long it ran (#322); a package tool adds its steps.
       ms: expect.any(Number),
     });
-    expect(refused!.details).toEqual({ item: "Salt", app: "Shelf assistant", reason: "token" });
+    expect(refused!.details).toEqual({
+      item: "Salt",
+      app: "Shelf assistant",
+      mcp: previewed!.details!.mcp,
+      reason: "token",
+    });
     await client.close();
   });
 
@@ -333,7 +340,11 @@ describe("mcpRoutes", () => {
     expect(await toolCalls()).toEqual(["shelf.list ok"]);
     // A read keeps no result in the log.
     const [read] = await log.read(ada, { action: "tool.call" });
-    expect(read!.details).toEqual({ app: "Shelf assistant", ms: expect.any(Number) });
+    expect(read!.details).toEqual({
+      app: "Shelf assistant",
+      mcp: expect.stringMatching(/^2025 /u),
+      ms: expect.any(Number),
+    });
     await client.close();
   });
 
@@ -424,6 +435,33 @@ describe("mcpRoutes", () => {
     expect(other.status).toBe(404);
     signIn(lea);
     await client.close();
+  });
+
+  it("names the protocol and the session of each call in the log, the session only hashed (#429)", async () => {
+    const latest = async () =>
+      (await log.read(ada, { action: "tool.call" }))[0]!.details as Record<string, unknown>;
+    // 2026 has no sessions; a 2025 call without one names only the revision.
+    expect(sessionLabel({ protocol: "2026" })).toBe("2026");
+    expect(sessionLabel({ protocol: "2025" })).toBe("2025");
+    signIn(lea);
+    // 2025 with a session: the same short hash for every call of it, never the id.
+    const client = new Client1({ name: "legacy", version: "0.0.0" });
+    const transport = new Transport1(new URL(`${base}/mcp`));
+    await client.connect(transport);
+    await client.callTool({ name: "shelf_list", arguments: {} });
+    const first = (await latest()).mcp;
+    expect(first).toMatch(/^2025 [0-9a-f]{8}$/u);
+    expect(first).toBe(sessionLabel({ protocol: "2025", id: transport.sessionId! }));
+    expect(JSON.stringify(await latest())).not.toContain(transport.sessionId!);
+    await client.callTool({ name: "shelf_list", arguments: {} });
+    expect((await latest()).mcp).toBe(first);
+    await client.close();
+    // A second session of the same connection gets another name.
+    const again = new Client1({ name: "legacy", version: "0.0.0" });
+    await again.connect(new Transport1(new URL(`${base}/mcp`)));
+    await again.callTool({ name: "shelf_list", arguments: {} });
+    expect((await latest()).mcp).not.toBe(first);
+    await again.close();
   });
 
   it.each(["2025-03-26", "2025-06-18", "2025-11-25"])(
