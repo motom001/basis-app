@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTexts } from "../texts/texts.js";
 import { deviceName, refusal, readFontSize } from "./account.js";
 import { demoAccountFetcher } from "./demo.js";
@@ -24,6 +24,15 @@ const click = async (name: string | RegExp) => {
 };
 
 describe("my account", () => {
+  // The demo account lives in December 2026 (its keys run out on fixed days): its clock stands still on the 12th.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.UTC(2026, 11, 12, 10));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("stands in three columns: groups, their items, the chosen item", async () => {
     const picked: string[] = [];
     render(
