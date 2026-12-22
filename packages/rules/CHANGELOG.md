@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/motom001/basis-app/compare/rules-v1.0.0...rules-v1.1.0) (2026-12-22)
+
+
+### Features
+
+* **ui:** automations as cards that read like sentences ([#431](https://github.com/motom001/basis-app/issues/431)) ([996c2c4](https://github.com/motom001/basis-app/commit/996c2c41f1feeed07c9cec663f8a590bc6cb2a15))
+
 ## 1.0.0 (2026-12-14)
 
 

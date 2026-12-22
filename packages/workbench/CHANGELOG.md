@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.10.0](https://github.com/motom001/basis-app/compare/workbench-v0.9.0...workbench-v0.10.0) (2026-12-22)
+
+
+### Features
+
+* **server:** name the protocol and session of each MCP call in the log ([#430](https://github.com/motom001/basis-app/issues/430)) ([90a0719](https://github.com/motom001/basis-app/commit/90a0719ed92cba97f2c9c611c449b0f02d680e4d)), closes [#429](https://github.com/motom001/basis-app/issues/429)
+
+
+### Bug Fixes
+
+* close the code scanning alerts of the images and the server ([#427](https://github.com/motom001/basis-app/issues/427)) ([b13fd70](https://github.com/motom001/basis-app/commit/b13fd7072a0d16e4328ebe6cd2b8023a751f87bd))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/rules bumped from ^1.0.0 to ^1.1.0
+    * @basis-app/ui bumped from ^0.8.0 to ^0.9.0
+
 ## [0.9.0](https://github.com/motom001/basis-app/compare/workbench-v0.8.0...workbench-v0.9.0) (2026-12-19)
 
 
