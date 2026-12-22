@@ -158,3 +158,8 @@ export {
   type PickerRow,
   type PickerRowsInput,
 } from "./picker/rows.js";
+// automations as cards that read like sentences, with their catalogue (motom001/dms#2310)
+export { CardChoices, CardFlow, type CardChoice, type CardFlowProps } from "./cards/CardFlow.js";
+export { CardCatalog } from "./cards/CardCatalog.js";
+export { CARD_FLOW_TEXTS_DE, CARD_FLOW_TEXTS_EN, type CardFlowTexts } from "./cards/texts.js";
+export type { CardPlace, CardValue, FlowCard, FlowLane } from "./cards/model.js";

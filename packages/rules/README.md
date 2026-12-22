@@ -27,4 +27,21 @@ evaluate(docker, { app: "claude", tool: "docker.containers.list" }, tests).resul
 - A condition of a kind the app does not know makes a rule apply only what it takes away: it never grants more.
 - `parseRuleSet(value, rights)` checks a rule set from a browser or a store and returns null if it does not fit.
 
+## Automations as cards
+
+For automations built from cards that read like sentences (`CardFlow` of `@basis-app/ui`), the part without a screen:
+
+```ts
+import { moveCard, sentenceParts } from "@basis-app/rules";
+
+sentenceParts("Give {who} the task {text}.");
+// [{ text: "Give " }, { value: "who" }, { text: " the task " }, { value: "text" }, { text: "." }]
+
+moveCard({ do: ["a", "b"], else: [] }, { lane: "do", index: 0 }, { lane: "else", index: 0 });
+// { do: ["b"], else: ["a"] }
+```
+
+- `sentenceParts` keeps the sentence whole in the language files, so each language orders its values as it needs them.
+- `insertCard`, `removeCard`, `moveCard` and `duplicateCard` work on cards of any shape, never change what they were given, and leave everything as it is for a place that does not exist. The target position counts without the moved card.
+
 No dependencies; runs in the browser and on the server.

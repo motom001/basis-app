@@ -9,6 +9,7 @@ import "@basis-app/ui/three-columns.css";
 import "@basis-app/ui/app-bar.css";
 import "@basis-app/ui/dialog.css";
 import "@basis-app/ui/picker.css";
+import "@basis-app/ui/cards.css";
 import "@basis-app/workbench/workbench.css";
 import "@basis-app/workbench/log.css";
 import "@basis-app/workbench/versions.css";

@@ -13,3 +13,14 @@ export {
   type Tests,
   type Trace,
 } from "./rules.js";
+// automations as cards that read like sentences (motom001/dms#2310)
+export {
+  duplicateCard,
+  insertCard,
+  moveCard,
+  removeCard,
+  sentenceParts,
+  type CardLanes,
+  type CardPlace,
+  type SentencePart,
+} from "./cards.js";

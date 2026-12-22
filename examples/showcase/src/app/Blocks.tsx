@@ -30,6 +30,7 @@ import {
   type Reachability,
 } from "@basis-app/ui";
 import { PageHead, anchor, useWorkbench, type Discover, type Texts } from "@basis-app/workbench";
+import { CardsDemo } from "./Cards.js";
 
 /** The server's side of the status banners, played from this page. */
 export interface StatusPlay {
@@ -204,6 +205,12 @@ export function BuildingBlocks({
         <SectionTitle>{t("showcase.blocks.picker")}</SectionTitle>
         <p className="showcase-quiet">{t("showcase.blocks.picker.lead")}</p>
         <PickerDemo t={t} de={de} />
+      </section>
+
+      <section>
+        <SectionTitle>{t("showcase.blocks.cards")}</SectionTitle>
+        <p className="showcase-quiet">{t("showcase.blocks.cards.lead")}</p>
+        <CardsDemo key={texts.language} t={t} de={de} />
       </section>
 
       <section>
