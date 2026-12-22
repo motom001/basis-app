@@ -38,14 +38,17 @@
   visibility: hidden;
 }
 
-/* The grip: a round pill with an arrow, centred on the line, 44 px wide to grab. */
+/*
+ * The grip: half a pill with an arrow. It starts at the line and reaches only to the right, so the
+ * scrollbar of the column on its left stays visible and free.
+ */
 .ba-grip {
   position: absolute;
   top: 50%;
   z-index: var(--ba-layer-grip, 15);
   display: grid;
   place-items: center;
-  width: 22px;
+  width: 16px;
   min-width: 0;
   height: 48px;
   min-height: 0;
@@ -54,16 +57,29 @@
   color: var(--ba-muted);
   background: var(--ba-surface);
   border: 1px solid var(--ba-line-strong);
-  border-radius: 999px;
+  border-left: 0;
+  border-radius: 0 999px 999px 0;
   cursor: col-resize;
   touch-action: none;
-  transform: translate(-50%, -50%);
+  transform: translateY(-50%);
 }
 
 .ba-grip::before {
   content: "";
   position: absolute;
-  inset: -4px -11px;
+  inset: -4px -8px -4px 0;
+}
+
+/* A finger gets 44 px; it swipes and does not drag the scrollbar. */
+@media (pointer: coarse) {
+  .ba-grip::before {
+    inset: -4px -14px;
+  }
+}
+
+.ba-grip > svg {
+  width: 14px;
+  height: 14px;
 }
 
 .ba-grip.ba-grip:hover,
@@ -71,7 +87,7 @@
   color: var(--ba-accent);
   border-color: var(--ba-accent);
   outline: none;
-  box-shadow: 0 0 0 3px var(--ba-accent-soft);
+  box-shadow: 2px 0 0 2px var(--ba-accent-soft);
 }
 
 /* While dragging, nothing else reacts and no text gets selected. */
