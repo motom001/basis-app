@@ -134,6 +134,23 @@ terms:
     code: [Picker, PickerItem, pickerRows]
     related: [suggestion]
 
+  - id: automation-card
+    area: basics
+    en:
+      term: Card
+      meaning: One step of an automation, written as a sentence whose highlighted values are chosen with a click. Cards stand below one another under When, And, Then and Else.
+      avoid: [Node, Block, Step (for the card itself)]
+      others: [flow card, action, trigger, condition]
+    de:
+      term: Karte
+      meaning: Ein Schritt einer Automatisierung, geschrieben als Satz, dessen hervorgehobene Werte man anklickt und auswählt. Karten stehen untereinander unter Wenn, Und, Dann und Sonst.
+      avoid: [Knoten, Block, Baustein (auf Bildschirmen)]
+      others: [Flow-Karte, Aktion, Auslöser, Bedingung]
+    plain: everyday
+    meets: [sam, dana]
+    code: [CardFlow, FlowCard, CardCatalog]
+    related: [picker]
+
   # ---------- Packages ----------
   - id: package
     area: packages

@@ -107,6 +107,64 @@ import { Picker, PICKER_TEXTS_DE } from "@basis-app/ui";
 - **Large or remote lists:** `filter={false}` with `query`/`onQueryChange` lets the app search itself (e.g. on the server); `busy` shows "Wird geladen …", `foot` a quiet line such as "312 insgesamt – tippe, um einzugrenzen".
 - `picker.css` needs only the `--ba-*` tokens, with fallbacks, so an app with its own design can set the few it uses. `pickerRows()` gives the rows without React, for tests or an app's own list.
 
+## Automations as cards
+
+One vertical page instead of a free canvas: when, and, then, else. Each card reads like a sentence.
+
+![CardFlow: when, and, then and else as sentences, with the choice open at a value](../../docs/screenshots/showcase/cards-de.png)
+
+```tsx
+import "@basis-app/ui/cards.css";
+import "@basis-app/ui/dialog.css"; // for the catalogue
+import "@basis-app/ui/picker.css";
+import { duplicateCard, moveCard, removeCard, sentenceParts } from "@basis-app/rules";
+import { CARD_FLOW_TEXTS_DE, CardChoices, CardFlow } from "@basis-app/ui";
+
+<CardFlow
+  label="Automatisierung"
+  texts={CARD_FLOW_TEXTS_DE}
+  lanes={[
+    {
+      id: "do",
+      title: "Dann",
+      moves: "steps", // moves freely between lanes with the same word
+      add: "Karte hinzufügen",
+      cards: lanes.do.map((card) => ({
+        id: card.id,
+        name: "Aufgabe geben",
+        // "Gib {who} die Aufgabe {text}." from the language file
+        sentence: sentenceParts(t("card.task")).map((part) =>
+          "text" in part
+            ? part.text
+            : {
+                id: part.value,
+                label: "Wer bekommt sie?",
+                text: nameOf(card, part.value),
+                edit: (close) => (
+                  <CardChoices options={people} onPick={(id) => (change(card, id), close())} />
+                ),
+              },
+        ),
+      })),
+    },
+  ]}
+  onAdd={openCatalog}
+  onMove={(from, to) => setLanes(moveCard(lanes, from, to))}
+  onDuplicate={(place) => setLanes(duplicateCard(lanes, place, withNewId))}
+  onRemove={(place) => setLanes(removeCard(lanes, place))}
+  onTestFrom={testFrom}
+/>;
+```
+
+- **Values** are highlighted; a click opens a small choice right there (`edit`), on a phone a sheet at the bottom edge. `CardChoices` is a short list, `Picker` with `inline` a long one, `wide` gives a text more room. `empty` marks a value still to be chosen; a value without `edit` is plain text.
+- **Dragging** by the symbol of a card, with mouse, pen or finger, within a lane and into another one with the same `moves`; the page scrolls along, Esc leaves the card where it is.
+- **"…"** does the same without a mouse: up, down, into another lane, duplicate, test from here, delete. The focus follows the card and a screen reader hears where it is now. Only what has a callback is offered; `own: false` keeps a card in place (the one trigger).
+- **Passed on:** `outputs` names the values later cards can use. `result` says at the card what a test run did, `problem` what is missing, `extra` holds what does not fit into a sentence.
+- **Groups:** a card with a `lane` of its own holds cards one level deep.
+- **`CardCatalog`** is the large window behind "add a card": the `Dialog` with the `Picker` inside.
+- **Headings:** the lanes are `h3`, or `h2` with `headingLevel={2}`; nested lanes are one level below.
+- `cards.css` needs only the `--ba-*` tokens, with fallbacks.
+
 ## Tokens
 
 `tokens.css` sets `--ba-*` variables for light and dark (system setting, or `data-ba-scheme="light|dark"` on `<html>`). Colours, font, radius and the z-index layers live only there.
@@ -118,6 +176,7 @@ import { Picker, PICKER_TEXTS_DE } from "@basis-app/ui";
 | Block                                             | What for                                                                                                                                                      |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Button`                                          | primary (blue), create (green, "+ …"), secondary (border), danger (red on hover and focus), link; `small`, `busy`                                             |
+| `CardFlow`, `CardCatalog`, `CardChoices`          | an automation as cards that read like sentences, with their catalogue (own `cards.css`, see above)                                                            |
 | `Tag`                                             | a plain mark without border: muted, info, good, warn, bad; `dot`, `small`                                                                                     |
 | `Count`                                           | the number after a navigation entry: amount, waiting, warning                                                                                                 |
 | `Disclosure`                                      | head that opens a section ("Expert mode"), `framed` with `.ba-disclosure-body` below                                                                          |

@@ -593,3 +593,15 @@ body {
   align-items: start;
   max-width: 760px;
 }
+
+/* The card demo: the free text of a card. */
+.showcase-cards__text {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  color: inherit;
+  font: inherit;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-input-border);
+  border-radius: 6px;
+}

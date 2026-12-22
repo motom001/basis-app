@@ -1,0 +1,537 @@
+/*
+ * CardFlow: an automation as cards that read like sentences, on one vertical page (when, and, then,
+ * else). Needs only tokens.css; an app without it sets the --ba-* variables used here (or lives
+ * with the fallbacks). The catalogue uses dialog.css and picker.css.
+ */
+.ba-flow {
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+  min-width: 0;
+  color: var(--ba-ink, #17202b);
+  font-family: var(--ba-font, inherit);
+}
+
+/* A step: its name, its cards, and the line that leads on to the next one. */
+.ba-flow__lane {
+  position: relative;
+  min-width: 0;
+  padding: 0 0 22px 34px;
+}
+
+.ba-flow__lane::before {
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  background: var(--ba-line-strong, #c3cad4);
+  content: "";
+}
+
+.ba-flow > .ba-flow__lane:last-of-type::before,
+.ba-flow__lane--nested::before {
+  display: none;
+}
+
+.ba-flow > .ba-flow__lane:last-of-type {
+  padding-bottom: 0;
+}
+
+.ba-flow__head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.ba-flow__dot {
+  position: absolute;
+  top: 0;
+  left: -34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--ba-accent, #1f4e79);
+  background: var(--ba-accent-soft, #e4eaef);
+  border-radius: 50%;
+}
+
+.ba-flow__dot svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ba-flow__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.ba-flow__hint,
+.ba-flow__empty {
+  margin: 0;
+  color: var(--ba-muted, #5a6475);
+  font-size: 0.87rem;
+}
+
+.ba-flow__empty {
+  padding: 12px 14px;
+  border: 1px dashed var(--ba-line-strong, #c3cad4);
+  border-radius: var(--ba-radius, 8px);
+}
+
+.ba-flow__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-flow__lane--nested {
+  margin-top: 10px;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--ba-line, #d8dde4);
+}
+
+/* A card: grip, symbol, sentence, menu. */
+.ba-flow__card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 10px;
+  padding: 10px 8px 10px 12px;
+  background: var(--ba-surface, #ffffff);
+  border: 1px solid var(--ba-line, #d8dde4);
+  border-radius: var(--ba-radius, 8px);
+}
+
+.ba-flow__card:focus {
+  outline: none;
+}
+
+.ba-flow__card:focus-visible {
+  outline: 2px solid var(--ba-accent, #1f4e79);
+  outline-offset: 2px;
+}
+
+.ba-flow__card--bad {
+  border-color: var(--ba-bad, #b42318);
+}
+
+.ba-flow__card--dragged {
+  opacity: 0.45;
+}
+
+/* Where a dragged card would land. */
+.ba-flow__card[data-drop="before"]::before,
+.ba-flow__card[data-drop="after"]::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: var(--ba-accent, #1f4e79);
+  border-radius: 2px;
+  content: "";
+}
+
+.ba-flow__card[data-drop="before"]::before {
+  top: -7px;
+}
+
+.ba-flow__card[data-drop="after"]::after {
+  bottom: -7px;
+}
+
+.ba-flow__empty[data-drop] {
+  background: var(--ba-accent-soft, #e4eaef);
+  border-color: var(--ba-accent, #1f4e79);
+}
+
+.ba-flow__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: var(--ba-accent, #1f4e79);
+  background: var(--ba-accent-soft, #e4eaef);
+  border-radius: 8px;
+}
+
+.ba-flow__icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.ba-flow__icon--grip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.ba-flow__icon--grip:active {
+  cursor: grabbing;
+}
+
+/* On hover the symbol shows that the card can be taken there. */
+.ba-flow__icon .ba-flow__grip {
+  display: none;
+}
+
+.ba-flow__card:hover > .ba-flow__icon--grip > .ba-flow__grip {
+  display: block;
+}
+
+.ba-flow__card:hover > .ba-flow__icon--grip > :not(.ba-flow__grip) {
+  display: none;
+}
+
+.ba-flow__body {
+  align-self: center;
+  min-width: 0;
+}
+
+.ba-flow__sentence {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+/* A value in the sentence: looks like a link, works like a button. */
+.ba-flow__value {
+  display: inline;
+  margin: 0;
+  padding: 2px 5px;
+  color: var(--ba-accent, #1f4e79);
+  font: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  text-align: left;
+  background: var(--ba-accent-soft, #e4eaef);
+  border: 0;
+  border-radius: 5px;
+  box-decoration-break: clone;
+  cursor: pointer;
+}
+
+/* A value and the comma or full stop after it. */
+.ba-flow__bound {
+  white-space: nowrap;
+}
+
+.ba-flow__bound > * {
+  max-width: calc(100% - 0.7em);
+  white-space: normal;
+}
+
+.ba-flow__value:hover,
+.ba-flow__value[aria-expanded="true"] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ba-flow__value:focus-visible {
+  outline: 2px solid var(--ba-accent, #1f4e79);
+  outline-offset: 1px;
+}
+
+.ba-flow__value--empty {
+  color: var(--ba-warn, #835700);
+  background: var(--ba-warn-soft, #faf0d9);
+}
+
+/* The small choice right at the value. */
+.ba-flow__pop {
+  position: absolute;
+  z-index: var(--ba-layer-dropdown, 20);
+  box-sizing: border-box;
+  width: 320px;
+  max-width: 100%;
+  padding: 12px;
+  background: var(--ba-surface, #ffffff);
+  border: 1px solid var(--ba-line-strong, #c3cad4);
+  border-radius: var(--ba-radius, 8px);
+  box-shadow: 0 8px 24px var(--ba-shadow-soft, rgb(15 23 42 / 0.12));
+  --ba-picker-height: min(44vh, 300px);
+}
+
+.ba-flow__pop--wide {
+  width: 520px;
+}
+
+.ba-flow__pophead {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  color: var(--ba-muted, #5a6475);
+  font-size: 0.87rem;
+  font-weight: 600;
+}
+
+.ba-flow__pophead .ba-flow__button {
+  flex: none;
+  margin: -6px -6px -6px 0;
+}
+
+/* A value that cannot be changed here. */
+.ba-flow__fixed {
+  font-weight: 600;
+}
+
+.ba-flow__outputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+  margin: 6px 0 0;
+  color: var(--ba-muted, #5a6475);
+  font-size: 0.8rem;
+}
+
+.ba-flow__output {
+  padding: 1px 8px;
+  background: var(--ba-sunken, #f5f6f8);
+  border: 1px solid var(--ba-line, #d8dde4);
+  border-radius: 999px;
+}
+
+.ba-flow__more {
+  padding: 1px 4px;
+  color: var(--ba-accent, #1f4e79);
+  font: inherit;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ba-flow__more:focus-visible,
+.ba-flow__button:focus-visible,
+.ba-flow__add:focus-visible {
+  outline: 2px solid var(--ba-accent, #1f4e79);
+  outline-offset: 1px;
+}
+
+.ba-flow__problem {
+  margin: 4px 0 0;
+  color: var(--ba-bad, #b42318);
+  font-size: 0.87rem;
+}
+
+/* What a test run would do at this card. */
+.ba-flow__result {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  font-size: 0.87rem;
+  background: var(--ba-sunken, #f5f6f8);
+  border-radius: 6px;
+}
+
+.ba-flow__result--good {
+  background: var(--ba-good-soft, #e1f0e8);
+}
+
+.ba-flow__result--bad {
+  background: var(--ba-bad-soft, #fbe9e7);
+}
+
+.ba-flow__extra {
+  margin-top: 8px;
+  font-size: 0.87rem;
+}
+
+.ba-flow__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--ba-muted, #5a6475);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ba-flow__button:hover {
+  color: var(--ba-ink, #17202b);
+  background: var(--ba-sunken, #f5f6f8);
+}
+
+.ba-flow__menu {
+  position: absolute;
+  top: 44px;
+  right: 8px;
+  z-index: var(--ba-layer-dropdown, 20);
+  min-width: 210px;
+  margin: 0;
+  padding: 6px;
+  background: var(--ba-surface, #ffffff);
+  border: 1px solid var(--ba-line-strong, #c3cad4);
+  border-radius: var(--ba-radius, 8px);
+  box-shadow: 0 8px 24px var(--ba-shadow-soft, rgb(15 23 42 / 0.12));
+}
+
+.ba-flow__item {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  color: inherit;
+  font: inherit;
+  font-size: 0.93rem;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ba-flow__item:hover,
+.ba-flow__item:focus-visible {
+  background: var(--ba-accent-soft, #e4eaef);
+  outline: none;
+}
+
+.ba-flow__item[aria-pressed="true"] {
+  color: var(--ba-accent, #1f4e79);
+  font-weight: 600;
+}
+
+.ba-flow__item[aria-pressed="true"]::after {
+  float: right;
+  content: "✓";
+  content: "✓" / "";
+}
+
+.ba-flow__itemhint {
+  display: block;
+  color: var(--ba-muted, #5a6475);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.ba-flow__item--bad {
+  color: var(--ba-bad, #b42318);
+}
+
+.ba-flow__item--apart {
+  margin-top: 4px;
+  border-top: 1px solid var(--ba-line, #d8dde4);
+  border-radius: 0 0 6px 6px;
+}
+
+.ba-flow__add {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 34px;
+  margin-top: 8px;
+  padding: 4px 12px;
+  color: var(--ba-accent, #1f4e79);
+  font: inherit;
+  font-size: 0.93rem;
+  font-weight: 600;
+  background: none;
+  border: 1px dashed var(--ba-line-strong, #c3cad4);
+  border-radius: var(--ba-radius, 8px);
+  cursor: pointer;
+}
+
+.ba-flow__add:hover {
+  background: var(--ba-accent-soft, #e4eaef);
+  border-style: solid;
+}
+
+.ba-flow__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The catalogue: the large window, with the entries as calm rows that carry a line of help. */
+.ba-catalog .ba-picker {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.ba-catalog .ba-picker__option {
+  min-height: 44px;
+}
+
+/* Fingers: 44 px, also for the values, which stand further apart then. */
+@media (pointer: coarse) {
+  .ba-flow__sentence {
+    line-height: 46px;
+  }
+
+  .ba-flow__value {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 4px 8px;
+    line-height: 1.35;
+    vertical-align: middle;
+  }
+
+  .ba-flow__button,
+  .ba-flow__icon--grip {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ba-flow__add,
+  .ba-flow__item,
+  .ba-flow__more {
+    min-height: 44px;
+  }
+}
+
+/* A phone: less margin, and the choice comes up from the bottom edge. */
+@media (max-width: 600px) {
+  .ba-flow__lane:not(.ba-flow__lane--nested) {
+    padding-left: 0;
+  }
+
+  .ba-flow__lane::before {
+    display: none;
+  }
+
+  .ba-flow__dot {
+    position: static;
+    align-self: center;
+  }
+
+  .ba-flow__card {
+    gap: 0 8px;
+    padding: 8px 4px 8px 8px;
+  }
+
+  .ba-flow__pop {
+    position: fixed;
+    inset: auto 0 0 !important;
+    z-index: var(--ba-layer-sheet, 40);
+    width: 100%;
+    max-height: 80vh;
+    padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -8px 32px var(--ba-shadow, rgb(15 23 42 / 0.3));
+  }
+}
