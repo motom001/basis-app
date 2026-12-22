@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/motom001/basis-app/compare/workflows/v1.0.0...workflows/v1.0.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* close the code scanning alerts of the images and the server ([#427](https://github.com/motom001/basis-app/issues/427)) ([b13fd70](https://github.com/motom001/basis-app/commit/b13fd7072a0d16e4328ebe6cd2b8023a751f87bd))
+
 ## 1.0.0 (2026-12-19)
 
 

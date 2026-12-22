@@ -1,9 +1,9 @@
 {
   "packages/packages": "0.13.0",
-  "packages/rules": "1.0.0",
-  "packages/server": "1.1.0",
+  "packages/rules": "1.1.0",
+  "packages/server": "1.2.0",
   "packages/tooling": "1.0.0",
-  "packages/ui": "0.8.0",
-  "packages/workbench": "0.9.0",
-  ".": "1.0.0"
+  "packages/ui": "0.9.0",
+  "packages/workbench": "0.10.0",
+  ".": "1.0.1"
 }
