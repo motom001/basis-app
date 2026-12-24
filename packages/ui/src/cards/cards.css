@@ -68,7 +68,7 @@
 
 .ba-flow__title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: calc(1.05rem * var(--ba-scale, 1));
   font-weight: 700;
   line-height: 24px;
 }
@@ -77,7 +77,7 @@
 .ba-flow__empty {
   margin: 0;
   color: var(--ba-muted, #5a6475);
-  font-size: 0.87rem;
+  font-size: calc(0.87rem * var(--ba-scale, 1));
 }
 
 .ba-flow__empty {
@@ -201,7 +201,7 @@
 
 .ba-flow__sentence {
   margin: 0;
-  font-size: 1rem;
+  font-size: calc(1rem * var(--ba-scale, 1));
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
@@ -275,7 +275,7 @@
   justify-content: space-between;
   margin: 0 0 8px;
   color: var(--ba-muted, #5a6475);
-  font-size: 0.87rem;
+  font-size: calc(0.87rem * var(--ba-scale, 1));
   font-weight: 600;
 }
 
@@ -296,7 +296,7 @@
   align-items: center;
   margin: 6px 0 0;
   color: var(--ba-muted, #5a6475);
-  font-size: 0.8rem;
+  font-size: calc(0.8rem * var(--ba-scale, 1));
 }
 
 .ba-flow__output {
@@ -326,14 +326,14 @@
 .ba-flow__problem {
   margin: 4px 0 0;
   color: var(--ba-bad, #b42318);
-  font-size: 0.87rem;
+  font-size: calc(0.87rem * var(--ba-scale, 1));
 }
 
 /* What a test run would do at this card. */
 .ba-flow__result {
   margin: 8px 0 0;
   padding: 6px 10px;
-  font-size: 0.87rem;
+  font-size: calc(0.87rem * var(--ba-scale, 1));
   background: var(--ba-sunken, #f5f6f8);
   border-radius: 6px;
 }
@@ -348,7 +348,7 @@
 
 .ba-flow__extra {
   margin-top: 8px;
-  font-size: 0.87rem;
+  font-size: calc(0.87rem * var(--ba-scale, 1));
 }
 
 .ba-flow__button {
@@ -390,7 +390,7 @@
   padding: 6px 10px;
   color: inherit;
   font: inherit;
-  font-size: 0.93rem;
+  font-size: calc(0.93rem * var(--ba-scale, 1));
   text-align: left;
   background: none;
   border: 0;
@@ -418,7 +418,7 @@
 .ba-flow__itemhint {
   display: block;
   color: var(--ba-muted, #5a6475);
-  font-size: 0.85rem;
+  font-size: calc(0.85rem * var(--ba-scale, 1));
   font-weight: 400;
 }
 
@@ -441,7 +441,7 @@
   padding: 4px 12px;
   color: var(--ba-accent, #1f4e79);
   font: inherit;
-  font-size: 0.93rem;
+  font-size: calc(0.93rem * var(--ba-scale, 1));
   font-weight: 600;
   background: none;
   border: 1px dashed var(--ba-line-strong, #c3cad4);

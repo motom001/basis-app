@@ -100,7 +100,7 @@
 .ba-picker__title {
   padding: 4px 10px 2px;
   color: var(--ba-muted, #5a6475);
-  font-size: 0.72rem;
+  font-size: calc(0.72rem * var(--ba-scale, 1));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -179,7 +179,7 @@
 
 .ba-picker__hint {
   color: var(--ba-muted, #5a6475);
-  font-size: 0.85rem;
+  font-size: calc(0.85rem * var(--ba-scale, 1));
   font-weight: 400;
 }
 
@@ -203,7 +203,7 @@
   margin: 0;
   padding: 6px 10px;
   color: var(--ba-muted, #5a6475);
-  font-size: 0.9rem;
+  font-size: calc(0.9rem * var(--ba-scale, 1));
 }
 
 .ba-picker__sr {
