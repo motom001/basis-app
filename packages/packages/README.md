@@ -36,6 +36,22 @@ const { catalogue, check } = await catalogues.fetchCatalogue();
 
 A package names the packages it goes well with in its manifest (`goes_with: [weather, heating]`, at most ten ids, not its own); the catalogue carries them as `goesWith`. `suggestPackages(catalogue, { installed, hints, dismissed })` picks from a catalogue the packages not installed yet that may fit, strongest reason first: a hint of the app (e.g. a system it found), a relation with an installed package (read in both directions), the catalogue's packages "for the start" while little is installed. Add-ons whose main package is missing and language packs are left out; nothing is fetched. `catalogues.suggest(options)` does the same with the official catalogue last fetched, and gives none before a fetch. The Workbench shows them on the overview (`createPackagesServer(…).overview`, #311).
 
+## Address check for the app's own calls
+
+The runner's address check is there for an app's own calls too (a webhook, a picture from an address someone typed), without loading the package manager:
+
+```ts
+import { AddressBlocked, checkingLookup } from "@basis-app/packages/addresses";
+import { registrableDomain } from "@basis-app/packages/public-suffix";
+
+// `false`: public addresses only. Checked on connect, so DNS rebinding does not work.
+https.request(url, { agent: false, lookup: checkingLookup(false) });
+```
+
+- A `lookup` runs only for host names. When the address holds an IP itself, ask `addressAllowed(ip, home)` first.
+- `AddressBlocked` carries the `host`, so the app words its own message. Do not retry it.
+- `registrableDomain("p42-caldav.icloud.com")` is `icloud.com`, after the built-in Public Suffix List (`scripts/public-suffix.mjs` renews it).
+
 ## Publishers
 
 - An installed package is never replaced by one with the same id from another publisher.

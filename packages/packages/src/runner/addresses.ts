@@ -3,6 +3,7 @@
  * CGNAT and documentation networks only for an address the admin confirmed (a service in the home network);
  * metadata services of cloud providers, `0.0.0.0/8`, multicast and broadcast never. Checked on connect through
  * our own `lookup`, with no second lookup afterwards, so DNS rebinding does not work.
+ * Apps use it for their own calls through `@basis-app/packages/addresses`.
  * From Ablago (motom001/dms), path server/src/grundlagen/netzadressen.ts.
  */
 import { lookup as dnsLookup, type LookupAddress } from "node:dns";
@@ -74,9 +75,9 @@ export const addressAllowed = (ip: string, home: boolean): boolean => {
   return k === "public" || (k === "home" && home);
 };
 
-/** "Address blocked": permanent, never retried. */
+/** "Address blocked": permanent, never retried. `host` lets an app word its own message. */
 export class AddressBlocked extends Error {
-  constructor(host: string) {
+  constructor(readonly host: string) {
     super(`address of ${host} not allowed`);
   }
 }
