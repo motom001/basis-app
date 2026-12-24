@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addressAllowed, addressKind, checkingLookup, type Resolve } from "./addresses.js";
+import {
+  AddressBlocked,
+  addressAllowed,
+  addressKind,
+  checkingLookup,
+  type Resolve,
+} from "./addresses.js";
 import { netMethod, netTarget, packageNetwork } from "./network.js";
 
 const dec = (b: Uint8Array) => new TextDecoder().decode(b);
@@ -29,7 +35,8 @@ describe("addresses", () => {
     const r = await new Promise<Error | null>((ok) =>
       checkingLookup(false, mixed)("x.example", {}, (e) => ok(e)),
     );
-    expect(r?.message).toContain("not allowed");
+    expect(r).toBeInstanceOf(AddressBlocked);
+    expect((r as AddressBlocked).host).toBe("x.example");
     const fine = await new Promise<string>((ok) =>
       checkingLookup(false, publicDns)("x.example", {}, (_e, a) => ok(a as string)),
     );

@@ -32,6 +32,14 @@
       "types": "./dist/runner/ranges.d.ts",
       "import": "./dist/runner/ranges.js"
     },
+    "./addresses": {
+      "types": "./dist/runner/addresses.d.ts",
+      "import": "./dist/runner/addresses.js"
+    },
+    "./public-suffix": {
+      "types": "./dist/runner/public-suffix.d.ts",
+      "import": "./dist/runner/public-suffix.js"
+    },
     "./schema/*": "./schema/*"
   },
   "sideEffects": false,
