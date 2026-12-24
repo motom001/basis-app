@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "./Button.js";
-import { Count } from "./Count.js";
+import { Count, CountPending } from "./Count.js";
 import { Disclosure } from "./Disclosure.js";
 import { Facts } from "./Facts.js";
 import { EntryList, ListEntry } from "./ListEntry.js";
@@ -9,6 +9,7 @@ import { Notice } from "./Notice.js";
 import { SideNav } from "./SideNav.js";
 import { Icon, isIconName } from "./Icon.js";
 import { TabPanel, Tabs } from "./Tabs.js";
+import { Tag } from "./Tag.js";
 
 afterEach(cleanup);
 
@@ -45,11 +46,54 @@ describe("Count", () => {
     expect(screen.getByText("5 new versions")).toBeTruthy();
   });
 
+  it("shows a short text as it is", () => {
+    render(<Count value="!" kind="warning" title="Look" />);
+    expect(screen.getByText("!").title).toBe("Look");
+  });
+
   it("shows a dot without the number", () => {
     const { container } = render(<Count value={1} kind="dot" label="A newer version is out" />);
     const dot = container.querySelector("[data-count]") as HTMLElement;
     expect(dot.dataset.count).toBe("dot");
     expect(dot.textContent).toBe("A newer version is out");
+  });
+});
+
+describe("CountPending", () => {
+  it("says that it is being counted, without a live region", () => {
+    const { container } = render(<CountPending label="being counted" title="Counting" />);
+    const mark = container.querySelector("[data-count]") as HTMLElement;
+    expect(mark.dataset.count).toBe("pending");
+    expect(mark.title).toBe("Counting");
+    expect(screen.getByText("being counted")).toBeTruthy();
+    expect(container.querySelector("[aria-live], [role=status]")).toBeNull();
+  });
+});
+
+describe("Tag", () => {
+  it("is a plain mark that takes a class and attributes of its surroundings", () => {
+    render(
+      <Tag tone="warn" dot small className="mine" data-mark="x">
+        beta
+      </Tag>,
+    );
+    const tag = screen.getByText("beta");
+    expect(tag.className).toBe("ba-tag ba-tag--warn ba-tag--dot ba-tag--small mine");
+    expect(tag.dataset.mark).toBe("x");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("removes a chosen entry by its named button only", () => {
+    const remove = vi.fn();
+    render(
+      <Tag onRemove={remove} removeLabel="Remove Car">
+        Car
+      </Tag>,
+    );
+    fireEvent.click(screen.getByText("Car"));
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Car" }));
+    expect(remove).toHaveBeenCalledOnce();
   });
 });
 

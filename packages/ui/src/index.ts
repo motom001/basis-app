@@ -8,8 +8,14 @@ export {
 } from "./three-columns/ThreeColumns.js";
 export { layout, defaults, LIMITS, type ColumnsState } from "./three-columns/layout.js";
 export { Button, type ButtonKind, type ButtonProps } from "./parts/Button.js";
-export { Tag, type Tone } from "./parts/Tag.js";
-export { Count, type CountKind } from "./parts/Count.js";
+export { Tag, type TagProps, type Tone } from "./parts/Tag.js";
+export {
+  Count,
+  CountPending,
+  PendingDots,
+  type CountKind,
+  type CountProps,
+} from "./parts/Count.js";
 export { Disclosure } from "./parts/Disclosure.js";
 export {
   Tabs,

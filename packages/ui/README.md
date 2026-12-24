@@ -169,6 +169,8 @@ import { CARD_FLOW_TEXTS_DE, CardChoices, CardFlow } from "@basis-app/ui";
 
 `tokens.css` sets `--ba-*` variables for light and dark (system setting, or `data-ba-scheme="light|dark"` on `<html>`). Colours, font, radius and the z-index layers live only there.
 
+The building blocks size their text in `rem`, so they follow the font size of `<html>`. An app that scales its text with a variable of its own sets `--ba-scale` to it (`--ba-scale: var(--my-scale)`; default 1).
+
 ## Building blocks
 
 `import "@basis-app/ui/parts.css";`
@@ -177,8 +179,8 @@ import { CARD_FLOW_TEXTS_DE, CardChoices, CardFlow } from "@basis-app/ui";
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Button`                                          | primary (blue), create (green, "+ …"), secondary (border), danger (red on hover and focus), link; `small`, `busy`                                             |
 | `CardFlow`, `CardCatalog`, `CardChoices`          | an automation as cards that read like sentences, with their catalogue (own `cards.css`, see above)                                                            |
-| `Tag`                                             | a plain mark without border: muted, info, good, warn, bad; `dot`, `small`                                                                                     |
-| `Count`                                           | the number after a navigation entry: amount, waiting, warning                                                                                                 |
+| `Tag`                                             | a plain mark without border: muted, info, good, warn, bad; `dot`, `small`; a chosen entry with ✕ (`onRemove`, `removeLabel`)                                  |
+| `Count`, `CountPending`                           | the number after a navigation entry: amount, waiting, warning, dot; "…" while it is still being counted (`PendingDots` for a tile)                            |
 | `Disclosure`                                      | head that opens a section ("Expert mode"), `framed` with `.ba-disclosure-body` below                                                                          |
 | `Icon`                                            | one of the family's icons (Lucide shapes, `ICON_SHAPES`, made by `scripts/icons.mjs`), as tall as the text, hidden from screen readers                        |
 | `Facts`                                           | label–value rows at the top of a chosen item                                                                                                                  |

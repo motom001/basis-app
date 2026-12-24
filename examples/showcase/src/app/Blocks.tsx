@@ -8,6 +8,7 @@ import {
   ButtonRow,
   Card,
   Count,
+  CountPending,
   DIALOG_TEXTS_DE,
   DIALOG_TEXTS_EN,
   Dialog,
@@ -60,6 +61,7 @@ export function BuildingBlocks({
   const { narrow } = useWorkbench();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState(true);
   const de = texts.language.startsWith("de");
 
   return (
@@ -107,6 +109,11 @@ export function BuildingBlocks({
           <Tag tone="bad">offline</Tag>
           <Tag tone="info">{t("showcase.blocks.new")}</Tag>
           <Tag>v1.4.0</Tag>
+          {chosen && (
+            <Tag onRemove={() => setChosen(false)} removeLabel={t("showcase.blocks.remove-room")}>
+              {t("showcase.blocks.room")}
+            </Tag>
+          )}
           <span>
             <Count value={12} />
           </span>
@@ -115,6 +122,9 @@ export function BuildingBlocks({
           </span>
           <span>
             <Count value={1} kind="warning" />
+          </span>
+          <span>
+            <CountPending label={t("showcase.blocks.counting")} />
           </span>
         </p>
       </section>

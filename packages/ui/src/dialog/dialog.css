@@ -62,13 +62,13 @@ dialog.ba-dialog::backdrop {
 }
 .ba-dialog__title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: calc(1.25rem * var(--ba-scale, 1));
   line-height: 1.3;
 }
 .ba-dialog__intro {
   margin: 6px 0 0;
   color: var(--ba-muted);
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--ba-scale, 1));
 }
 .ba-dialog__close.ba-dialog__close {
   flex: none;
@@ -118,7 +118,7 @@ dialog.ba-dialog::backdrop {
 }
 .ba-dialog__hint {
   color: var(--ba-muted);
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem * var(--ba-scale, 1));
 }
 .ba-dialog__actions {
   display: flex;
@@ -170,7 +170,7 @@ dialog.ba-dialog::backdrop {
   justify-content: center;
   width: 28px;
   height: 28px;
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--ba-scale, 1));
   font-weight: 700;
   color: var(--ba-muted);
   background: var(--ba-sunken);
@@ -181,7 +181,7 @@ dialog.ba-dialog::backdrop {
   min-width: 0;
 }
 .ba-dialog-step__title {
-  font-size: 0.9375rem;
+  font-size: calc(0.9375rem * var(--ba-scale, 1));
   font-weight: 600;
   line-height: 1.35;
   padding-top: 4px;
@@ -189,7 +189,7 @@ dialog.ba-dialog::backdrop {
 .ba-dialog-step__more {
   margin-top: 2px;
   color: var(--ba-muted);
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem * var(--ba-scale, 1));
 }
 /* Paragraphs, lists and fields inside a step keep an even gap, whatever the app's own margins. */
 .ba-dialog-step__more > * {
