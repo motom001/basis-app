@@ -4,7 +4,7 @@ How a package's WebAssembly code talks to the app. Compatible with Ablago's "DMS
 
 ## Module
 
-- Built for `wasm32-wasi` (wasi-sdk) as a reactor, with `-Wl,--import-memory`. The memory is imported as `env.memory`; the runner sets its upper limit. A module with its own memory is refused, and so are shared or 64-bit memory.
+- Built for `wasm32-wasi` (wasi-sdk) as a reactor, with `-Wl,--import-memory`. The memory is imported as `env.memory`; the runner sets its upper limit. A module with its own memory is refused, and so are shared or 64-bit memory. Tables need a maximum (wasi-sdk sets it), 100,000 entries together at most. Of the extensions, vectors (SIMD) and C++ exceptions work, GC types do not.
 - Imports only from `env` (only `memory`), `wasi_snapshot_preview1` and the host module `basis`. Anything else is refused before the module runs.
 - WASI is minimal: no file system (no preopened directories, `path_*` answer `ENOTCAPABLE`), no network (`sock_*` answer `ENOTCAPABLE`), no arguments, no environment. Clocks and random numbers work. stdout and stderr go line by line to the package's log, at most 200 lines of 2,000 characters per call.
 
@@ -38,7 +38,7 @@ All pointers and lengths are `i32` into the imported memory. Requests that retur
 | `answer_length()`                                     | `antwort_laenge`     | length of the answer                                                                              |
 | `answer_read(ptr, max)`                               | `antwort_lesen`      | bytes copied                                                                                      |
 | `result(ptr, len)`                                    | `ergebnis`           | 0; sets the result of the call (at most 64,000 characters)                                        |
-| `log(level, ptr, len)`                                | `log`                | 0; a line in the package's log                                                                    |
+| `log(level, ptr, len)`                                | `log`                | 0; a line in the package's log, 1,000 per call                                                    |
 | `store_read(key_ptr, key_len)`                        | `speicher_lesen`     | length of the stored value, or -1                                                                 |
 | `store_write(key_ptr, key_len, value_ptr, value_len)` | `speicher_schreiben` | 0, or -1                                                                                          |
 

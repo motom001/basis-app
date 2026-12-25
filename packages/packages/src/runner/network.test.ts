@@ -6,7 +6,7 @@ import {
   checkingLookup,
   type Resolve,
 } from "./addresses.js";
-import { netMethod, netTarget, packageNetwork } from "./network.js";
+import { NET_ENTRIES_MAX, netLog, netMethod, netTarget, packageNetwork } from "./network.js";
 
 const dec = (b: Uint8Array) => new TextDecoder().decode(b);
 const publicDns: Resolve = (_h, cb) => cb(null, [{ address: "93.184.216.34", family: 4 }]);
@@ -91,6 +91,21 @@ describe("network target", () => {
     expect(netMethod(undefined)).toBe("GET");
     expect(netMethod("post")).toBe("POST");
     expect(netMethod("GET\r\nX: y")).toBeNull();
+  });
+});
+
+describe("log of network calls", () => {
+  it("adds up what goes beyond the entries of a call, done and refused apart", () => {
+    const log = netLog();
+    const call = { method: "GET", sent: 0, received: 1 };
+    for (let i = 0; i < 1000; i++)
+      log.add({ ...call, url: `https://h${i}.example.net/`, status: null, refused: true });
+    log.add({ ...call, url: "https://api.example.org/", status: 200 });
+    const list = log.list();
+    expect(list).toHaveLength(NET_ENTRIES_MAX + 2);
+    expect(list.reduce((sum, e) => sum + e.count, 0)).toBe(1001);
+    expect(list.at(-2)).toMatchObject({ host: "…", count: 950, refused: true });
+    expect(list.at(-1)).toMatchObject({ host: "api.example.org", status: 200 });
   });
 });
 

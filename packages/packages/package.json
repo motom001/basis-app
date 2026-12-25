@@ -44,6 +44,18 @@
       "types": "./dist/texts.d.ts",
       "import": "./dist/texts.js"
     },
+    "./module": {
+      "types": "./dist/runner/module.d.ts",
+      "import": "./dist/runner/module.js"
+    },
+    "./call": {
+      "types": "./dist/runner/run.d.ts",
+      "import": "./dist/runner/run.js"
+    },
+    "./worker": {
+      "types": "./dist/runner/worker.d.ts",
+      "import": "./dist/runner/worker.js"
+    },
     "./ranges": {
       "types": "./dist/runner/ranges.d.ts",
       "import": "./dist/runner/ranges.js"
@@ -58,7 +70,9 @@
     },
     "./schema/*": "./schema/*"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/runner/worker.js"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"

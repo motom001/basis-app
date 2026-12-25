@@ -210,9 +210,15 @@ export function netTarget(url: string, grant: NetworkGrant): NetTarget | null {
 /** May the target reach the home network: a confirmed service address, or a user's host the admin allowed. */
 const homeOf = (t: NetTarget) => t === "confirmed" || t === "userHome";
 
+/** Different entries per call, done and refused each on their own; the rest adds up in one entry. */
+export const NET_ENTRIES_MAX = 50;
+/** Characters of a host in the log (a DNS name has 253 at most, plus the port). */
+const HOST_MAX = 260;
+
 /** Collects the network calls of one call: same method, host, status and refusal add up. */
 export function netLog(now: () => string = () => new Date().toISOString()) {
   const m = new Map<string, NetLogEntry>();
+  const different = { done: 0, refused: 0 };
   let raws = 0;
   return {
     add(x: {
@@ -224,9 +230,15 @@ export function netLog(now: () => string = () => new Date().toISOString()) {
       refused?: boolean;
       raw?: NetRaw;
     }) {
-      const host = netHost(x.url);
-      const method = /^[A-Z]{1,10}$/.test(x.method) ? x.method : "?";
-      const k = `${method}|${host}|${x.status}|${x.refused ? 1 : 0}`;
+      const kind = x.refused ? "refused" : "done";
+      let method = /^[A-Z]{1,10}$/.test(x.method) ? x.method : "?";
+      let host = netHost(x.url).slice(0, HOST_MAX);
+      let status = x.status;
+      let k = `${method}|${host}|${status}|${kind}`;
+      if (!m.has(k) && different[kind]++ >= NET_ENTRIES_MAX) {
+        [method, host, status] = ["*", "…", null];
+        k = kind;
+      }
       const t = now();
       let e = m.get(k);
       if (!e) {
@@ -235,7 +247,7 @@ export function netLog(now: () => string = () => new Date().toISOString()) {
           until: t,
           method,
           host,
-          status: x.status,
+          status,
           count: 0,
           sent: 0,
           received: 0,

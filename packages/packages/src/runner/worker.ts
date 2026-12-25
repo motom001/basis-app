@@ -55,9 +55,34 @@ export interface HostAnswer {
 
 export type WorkerMessage =
   | { kind: "ask"; request: HostRequest }
-  | { kind: "log"; level: number; text: string }
+  /** `reason` only on a line of the runner itself. */
+  | { kind: "log"; level: number; text: string; reason?: CallReason }
   | { kind: "part"; text: string }
-  | { kind: "end"; rc: number | null; result: string; memory: number; error?: string };
+  | {
+      kind: "end";
+      rc: number | null;
+      result: string;
+      memory: number;
+      error?: string;
+      reason?: CallReason;
+    };
+
+/** Why a call failed: a key of `packageTexts` with its values, so the app can word its own message. */
+export interface CallReason {
+  key: string;
+  values: Record<string, string>;
+}
+
+/** Raised while a call runs: the English message and its reason. */
+class CallError extends Error {
+  key: string;
+  values: Record<string, string>;
+  constructor(key: string, message: string, values: Record<string, string> = {}) {
+    super(message);
+    this.key = key;
+    this.values = values;
+  }
+}
 
 /** Result of a call (characters): enough for a vector as JSON. */
 export const RESULT_MAX = 64_000;
@@ -66,6 +91,8 @@ export const PART_MAX = 8_000;
 /** Lines of stdout and stderr per call, and characters per line. */
 export const OUTPUT_LINES_MAX = 200;
 export const OUTPUT_LINE_MAX = 2_000;
+/** Lines a call may log, `log` and WASI together. */
+export const LOG_LINES_MAX = 1_000;
 
 /* ---------- WASI ---------- */
 
@@ -180,7 +207,7 @@ export function wasiImports(
   const out: Record<string, (...a: number[]) => number> = {};
   for (const n of names)
     out[n] =
-      f[n] ??
+      (Object.hasOwn(f, n) ? f[n] : undefined) ??
       (n.startsWith("path_") || n.startsWith("sock_")
         ? () => ENOTCAPABLE
         : n.startsWith("fd_")
@@ -190,6 +217,23 @@ export function wasiImports(
 }
 
 /* ---------- One call ---------- */
+
+/** Error and reason of what a call threw; nothing for `proc_exit(0)`. */
+function failure(e: unknown): { error?: string; reason?: CallReason } {
+  const message = (e as Error).message;
+  const of = (error: string, key: string, values: Record<string, string>) => ({
+    error,
+    reason: { key, values },
+  });
+  if (e instanceof WasiExit)
+    return e.code === 0 ? {} : of(message, "call.exited", { code: String(e.code) });
+  if (e instanceof CallError) return of(message, e.key, e.values);
+  if (e instanceof RangeError && /memory|stack/i.test(message))
+    return of(`memory limit reached: ${message}`, "call.memoryLimit", { reason: message });
+  if (e instanceof WebAssembly.RuntimeError)
+    return of(`stopped in the module: ${message}`, "call.trap", { reason: message });
+  return of(message, "call.failed", { reason: message });
+}
 
 /** Runs one call; posts log lines, parts and the end to the port. */
 export function runCall(d: WorkerData): void {
@@ -201,9 +245,20 @@ export function runCall(d: WorkerData): void {
   let result = "";
   let parts = 0;
   const post = (m: WorkerMessage) => d.port.postMessage(m);
+  let lines = 0;
+  const log = (level: number, line: () => string) => {
+    if (++lines <= LOG_LINES_MAX) post({ kind: "log", level, text: line() });
+    else if (lines === LOG_LINES_MAX + 1)
+      post({
+        kind: "log",
+        level: 2,
+        text: `more than ${LOG_LINES_MAX} lines, the rest is left out`,
+        reason: { key: "call.logLines", values: { max: String(LOG_LINES_MAX) } },
+      });
+  };
   const bytes = (p: number, l: number) => {
     if (!memory || p < 0 || l < 0 || p + l > memory.buffer.byteLength)
-      throw new Error("pointer outside the memory");
+      throw new CallError("call.pointer", "pointer outside the memory");
     return new Uint8Array(memory.buffer, p, l);
   };
   const text = (p: number, l: number) => dec.decode(bytes(p, l));
@@ -213,9 +268,9 @@ export function runCall(d: WorkerData): void {
     Atomics.store(sig, 0, 0);
     post({ kind: "ask", request });
     if (Atomics.wait(sig, 0, 0, d.waitMs) === "timed-out")
-      throw new Error("no answer from the app");
+      throw new CallError("call.noAnswer", "no answer from the app");
     const m = receiveMessageOnPort(d.port);
-    if (!m) throw new Error("answer of the app missing");
+    if (!m) throw new CallError("call.noAnswer", "answer of the app missing");
     return m.message as HostAnswer;
   };
   const keep = (r: HostAnswer) => {
@@ -284,11 +339,7 @@ export function runCall(d: WorkerData): void {
       return 0;
     },
     log: (level, p, l) => {
-      post({
-        kind: "log",
-        level: level!,
-        text: text(p!, Math.min(l!, 8000)).slice(0, OUTPUT_LINE_MAX),
-      });
+      log(level!, () => text(p!, Math.min(l!, 8000)).slice(0, OUTPUT_LINE_MAX));
       return 0;
     },
     store_read: (p, l) => {
@@ -303,14 +354,19 @@ export function runCall(d: WorkerData): void {
   };
   try {
     const max = Math.min(d.memoryPages, d.check.memoryMax ?? d.memoryPages);
-    if (d.check.memoryMin > max)
-      throw new Error(
-        `the module needs at least ${Math.ceil((d.check.memoryMin * PAGE) / 1048576)} MB of memory, ${Math.floor((max * PAGE) / 1048576)} MB are allowed`,
+    if (d.check.memoryMin > max) {
+      const needed = String(Math.ceil((d.check.memoryMin * PAGE) / 1048576));
+      const allowed = String(Math.floor((max * PAGE) / 1048576));
+      throw new CallError(
+        "call.memoryNeeded",
+        `the module needs at least ${needed} MB of memory, ${allowed} MB are allowed`,
+        { needed, allowed },
       );
+    }
     memory = new WebAssembly.Memory({ initial: d.check.memoryMin, maximum: max });
     const wasi = wasiImports(
       () => memory!,
-      (line, fd) => post({ kind: "log", level: fd === 2 ? 2 : 1, text: line }),
+      (line, fd) => log(fd === 2 ? 2 : 1, () => line),
       d.check.wasi,
     );
     const hostModules: Record<string, Record<string, (...a: number[]) => number>> = {};
@@ -324,29 +380,21 @@ export function runCall(d: WorkerData): void {
     x._initialize?.();
     const input = enc.encode(d.input.json);
     const ptr = x[d.check.exports.buffer]!(input.length);
-    if (!ptr) throw new Error("buffer gave no room");
+    if (!ptr) throw new CallError("call.noRoom", "buffer gave no room");
     bytes(ptr, input.length).set(input);
     const name = d.input.kind === "action" ? d.check.exports.action : d.check.exports.event;
-    if (!name) throw new Error("the package has no actions (export action missing)");
+    if (!name)
+      throw new CallError("call.noActions", "the package has no actions (export action missing)");
     const rc = x[name]!(ptr, input.length);
     post({ kind: "end", rc, result, memory: memory.buffer.byteLength });
   } catch (e) {
-    const error =
-      e instanceof WasiExit
-        ? e.code === 0
-          ? ""
-          : e.message
-        : e instanceof RangeError && /memory|stack/i.test(e.message)
-          ? `memory limit reached: ${e.message}`
-          : e instanceof WebAssembly.RuntimeError
-            ? `stopped in the module: ${e.message}`
-            : (e as Error).message;
+    const failed = failure(e);
     post({
       kind: "end",
       rc: e instanceof WasiExit ? e.code : null,
       result,
       memory: memory?.buffer.byteLength ?? 0,
-      ...(error ? { error } : {}),
+      ...failed,
     });
   }
 }
