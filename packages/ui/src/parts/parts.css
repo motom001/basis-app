@@ -420,14 +420,9 @@
     min-height: 44px;
   }
 
+  /* A button centres its block content in the 44 px; the arrow stays at the first line. */
   .ba-disclosure.ba-disclosure--row {
-    flex-wrap: nowrap;
-    gap: 0;
-  }
-
-  .ba-disclosure--row .ba-disclosure__title {
-    flex: 1;
-    min-width: 0;
+    display: block;
   }
 }
 
@@ -1344,6 +1339,11 @@ a.ba-sidenav__part[aria-current] {
 .ba-tabrow__count {
   color: var(--ba-muted);
   background: var(--ba-sunken);
+}
+
+.ba-tabrow__tab--open .ba-tabrow__count {
+  color: var(--ba-ink);
+  background: var(--ba-accent-soft);
 }
 
 .ba-tabrow__errors {
