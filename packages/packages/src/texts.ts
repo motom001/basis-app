@@ -273,6 +273,7 @@ export const TEXTS_EN: Record<string, string> = {
   "module.missingExport": "The code module lacks the export {name}.",
   "module.noMemoryImport": "The code module must import its memory (env.memory).",
   "module.ownMemory": "The code module must not bring its own memory.",
+  "module.noProcess": "The process that runs packages does not start or does not answer.",
   "module.processEnded": "Checking the code module ended the process that runs packages.",
   "module.sharedMemory": "The code module must not use shared or 64-bit memory.",
   "module.lists": "The code module brings lists of functions that are too long (1 MB at most).",
@@ -557,6 +558,7 @@ export const TEXTS_DE: Record<string, string> = {
   "module.missingExport": "Dem Code-Modul fehlt der Export {name}.",
   "module.noMemoryImport": "Das Code-Modul muss seinen Speicher importieren (env.memory).",
   "module.ownMemory": "Das Code-Modul darf keinen eigenen Speicher mitbringen.",
+  "module.noProcess": "Der Prozess, der Pakete ausführt, startet nicht oder antwortet nicht.",
   "module.processEnded":
     "Die Prüfung des Code-Moduls hat den Prozess beendet, der Pakete ausführt.",
   "module.sharedMemory": "Das Code-Modul darf keinen geteilten oder 64-Bit-Speicher nutzen.",

@@ -185,6 +185,12 @@ export const historyKey = (packageId: string) => `packages.history.${packageId}`
 
 interface Loaded {
   pkg: RunnablePackage;
+  /** Name of its code in the engine, new with every load: until everything is replaced, calls run the old code. */
+  code: string;
+  /** Calls that have begun, waiting ones included. */
+  active: number;
+  /** Replaced or removed; its code goes with the last call. */
+  retired: boolean;
   /** The checked module; null when it was refused or has no account, then `error` says why. */
   check: ModuleCheck | null;
   error: string | null;
@@ -283,6 +289,8 @@ export class PackageRunner {
   readonly limits: Limits;
   private readonly parallel: number;
   private readonly engine: CallEngine;
+  /** Modules loaded so far. */
+  private loads = 0;
   private saving: Promise<void> = Promise.resolve();
   private settingsOf: ((id: string, instance?: string) => Promise<Record<string, unknown>>) | null =
     null;
@@ -439,10 +447,11 @@ export class PackageRunner {
         before.pkg = pkg;
         continue;
       }
+      const code = `${pkg.id}@${pkg.version}#${++this.loads}`;
       let check: ModuleCheck | null = null;
       let error: string | null = null;
       try {
-        check = await this.engine.load(pkg.id, pkg.module);
+        check = await this.engine.load(code, pkg.module);
       } catch (e) {
         error =
           e instanceof ModuleError ? `${e.key} ${JSON.stringify(e.values)}` : (e as Error).message;
@@ -455,13 +464,16 @@ export class PackageRunner {
         } catch (e) {
           error = `service account: ${(e as Error).message}`;
           check = null;
-          this.engine.unload(pkg.id);
+          this.engine.unload(code);
         }
       }
       const history =
         before?.history ?? (await this.o.store.get<HistoryLine[]>(historyKey(pkg.id))) ?? [];
       const loaded: Loaded = {
         pkg,
+        code,
+        active: 0,
+        retired: false,
         check,
         error,
         account,
@@ -475,14 +487,21 @@ export class PackageRunner {
       };
       this.trim(loaded);
       this.packages.set(pkg.id, loaded);
+      if (before) this.retire(before);
     }
     this.toolsChanged();
     return this.states();
   }
 
   private forgetCode(id: string): void {
+    const l = this.packages.get(id);
     this.packages.delete(id);
-    this.engine.unload(id);
+    if (l) this.retire(l);
+  }
+
+  private retire(l: Loaded): void {
+    l.retired = true;
+    if (!l.active) this.engine.unload(l.code);
   }
 
   /** Unloads a package (it was removed); its service account and its history go with it. */
@@ -882,7 +901,17 @@ export class PackageRunner {
   /** One call of one package, queued behind the limit of parallel calls. */
   async call(id: string, input: CallInput): Promise<CallResult> {
     const l = this.packages.get(id);
-    if (!l?.check || !l.account) return this.failed(l?.error ?? `package ${id} is not loaded`);
+    if (!l) return this.failed(`package ${id} is not loaded`);
+    l.active++;
+    try {
+      return await this.callLoaded(id, l, input);
+    } finally {
+      if (--l.active === 0 && l.retired) this.engine.unload(l.code);
+    }
+  }
+
+  private async callLoaded(id: string, l: Loaded, input: CallInput): Promise<CallResult> {
+    if (!l.check || !l.account) return this.failed(l.error ?? `package ${id} is not loaded`);
     if (await this.o.accounts.paused(id))
       return this.failed(`the service account of ${id} is paused`);
     let instance: RunnableInstance | null = null;
@@ -929,7 +958,7 @@ export class PackageRunner {
       ...(input.trace ? { raw: { secrets: prepared.secrets } } : {}),
     });
     try {
-      const r = await this.engine.run(id, {
+      const r = await this.engine.run(l.code, {
         input: { kind: input.kind, json: prepared.json },
         limits: this.limits,
         host,

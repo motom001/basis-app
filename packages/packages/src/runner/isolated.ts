@@ -82,6 +82,8 @@ export class IsolatedProcess<Out extends object, In> {
     const { o } = this;
     const file = fileURLToPath(o.file);
     const child = fork(file, [], {
+      // Node 22 and 24 let worker threads read the working directory too, so it is the folder of the file.
+      cwd: dirname(file),
       serialization: "advanced",
       execArgv: [
         ...(o.execArgv ?? []),
@@ -131,7 +133,7 @@ export class IsolatedProcess<Out extends object, In> {
     this.restarts = 0;
   }
 
-  /** Sends a message; false when there is no process to take it. */
+  /** Sends a message; false when there is no process to take it. Throws when the message cannot be copied. */
   send(m: Out): boolean {
     if (!this.child?.connected) return false;
     // An error here means the process is going; its exit tells the rest.

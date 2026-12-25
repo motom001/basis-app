@@ -2,7 +2,7 @@
  * Where the code of packages runs: in a process of its own with few rights (`ProcessEngine`, the default), or in
  * worker threads of the app (`LocalEngine`). From Ablago (motom001/dms), path server/src/laeufer.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Logger } from "../ports.js";
 import { IsolatedProcess, type ProcessExit } from "./isolated.js";
@@ -26,6 +26,7 @@ export interface CallEngine {
   unload(id: string): void;
   /** Runs one call. Never throws: what fails gives `ok: false` with the reason. */
   run(id: string, call: EngineCall): Promise<CallResult>;
+  /** Ends everything for good: later modules and calls are refused. */
   stop(): void;
 }
 
@@ -73,20 +74,32 @@ export interface ProcessEngineOptions {
   started?: (pid: number) => void;
   /** How long the process may be silent after the time limit of a call before it is replaced (ms). */
   graceMs?: number;
+  /** How long starting the process and checking a module may take (ms). */
+  loadMs?: number;
 }
 
 /** The process answers this long after the time limit of a call at the latest (ms). */
 export const GRACE_MS = 10_000;
+/** Starting the process and checking a module take this long at most (ms). */
+export const LOAD_MS = 30_000;
+/** After so many failed starts in a row waiting modules are refused. */
+const STARTS_MAX = 2;
 
 interface Module {
   id: string;
   bytes: Uint8Array;
   options: ModuleCheckOptions;
-  /** Number of the last attempt; answers to earlier ones no longer count. */
+  /** Number of the attempt in the running process, 0 without one; answers to others do not count. */
   load: number;
   /** Waiting for the first check; a module that passed it is only loaded again after a restart. */
-  first: { resolve: (c: ModuleCheck) => void; reject: (e: Error) => void } | null;
+  first: {
+    resolve: (c: ModuleCheck) => void;
+    reject: (e: Error) => void;
+    clock: ReturnType<typeof setTimeout>;
+  } | null;
   answered: boolean;
+  /** The process ended during its check while calls were running, so either may be the reason. */
+  suspect: boolean;
 }
 
 interface Running {
@@ -106,6 +119,10 @@ export class ProcessEngine implements CallEngine {
   private readonly calls = new Map<number, Running>();
   private readonly child: IsolatedProcess<ToProcess, FromProcess>;
   private ready = false;
+  private stopped = false;
+  private failedStarts = 0;
+  /** Replaced because of a module that is already refused, so no other one is to blame. */
+  private replaced = false;
   private next = 1;
 
   constructor(private readonly o: ProcessEngineOptions) {
@@ -126,11 +143,13 @@ export class ProcessEngine implements CallEngine {
   }
 
   load(id: string, bytes: Uint8Array, options: ModuleCheckOptions = {}): Promise<ModuleCheck> {
+    if (this.stopped) return Promise.reject(new Error("the app is stopping"));
     this.drop(id);
     return new Promise((resolve, reject) => {
+      const clock = setTimeout(() => this.unanswered(m), this.o.loadMs ?? LOAD_MS);
       const m: Module = {
-        ...{ id, bytes, options, load: 0, answered: false },
-        first: { resolve, reject },
+        ...{ id, bytes, options, load: 0, answered: false, suspect: false },
+        first: { resolve, reject, clock },
       };
       this.modules.set(id, m);
       if (this.ready) this.sendModule(m);
@@ -148,17 +167,13 @@ export class ProcessEngine implements CallEngine {
     if (!this.modules.has(id)) return Promise.resolve(notStarted("the module is not loaded"));
     return new Promise((resolve) => {
       const nr = this.next++;
-      const seconds = call.limits?.seconds ?? DEFAULT_LIMITS.seconds;
-      const clock = setTimeout(
-        () => this.overdue(nr),
-        seconds * 1000 + (this.o.graceMs ?? GRACE_MS),
-      );
-      this.calls.set(nr, { id, call, sent: false, clock, resolve });
+      this.calls.set(nr, { id, call, sent: false, clock: this.clock(nr, call), resolve });
       if (this.ready) this.sendCall(nr);
     });
   }
 
   stop(): void {
+    this.stopped = true;
     for (const id of [...this.modules.keys()]) this.drop(id);
     this.end("the app is stopping");
   }
@@ -172,8 +187,30 @@ export class ProcessEngine implements CallEngine {
 
   private drop(id: string): void {
     const m = this.modules.get(id);
-    this.modules.delete(id);
-    m?.first?.reject(new Error("the module was replaced or removed"));
+    if (m) this.refuse(m, new Error("the module was replaced or removed"));
+  }
+
+  private refuse(m: Module, reason: Error): void {
+    if (this.modules.get(m.id) === m) this.modules.delete(m.id);
+    if (!m.first) return;
+    clearTimeout(m.first.clock);
+    m.first.reject(reason);
+    m.first = null;
+  }
+
+  /** The process did not start, or it hangs in the check: the module is refused and the process replaced. */
+  private unanswered(m: Module): void {
+    this.refuse(m, new ModuleError("module.noProcess"));
+    if (this.modules.size) {
+      this.replaced = this.ready;
+      this.child.kill();
+    } else this.end("the process for packages does not answer");
+  }
+
+  /** A call has its time limit and the grace, once for waiting and again for running. */
+  private clock(nr: number, call: EngineCall): ReturnType<typeof setTimeout> {
+    const seconds = call.limits?.seconds ?? DEFAULT_LIMITS.seconds;
+    return setTimeout(() => this.overdue(nr), seconds * 1000 + (this.o.graceMs ?? GRACE_MS));
   }
 
   private sendModule(m: Module): void {
@@ -191,6 +228,8 @@ export class ProcessEngine implements CallEngine {
   private sendCall(nr: number): void {
     const c = this.calls.get(nr)!;
     c.sent = true;
+    clearTimeout(c.clock);
+    c.clock = this.clock(nr, c.call);
     this.child.send({
       kind: "call",
       call: nr,
@@ -216,6 +255,7 @@ export class ProcessEngine implements CallEngine {
   }
 
   private crashed(exit: ProcessExit): void {
+    const wasReady = this.ready;
     this.ready = false;
     const { code, signal, restarts } = exit;
     const reason = String(signal ?? code ?? exit.output);
@@ -223,25 +263,38 @@ export class ProcessEngine implements CallEngine {
       ...{ code, signal, restarts },
       output: exit.output.slice(-300),
     });
-    for (const [nr, c] of [...this.calls])
-      if (c.sent)
-        this.finish(
-          nr,
-          failed(`the process for packages ended: ${reason}`, "call.processEnded", { reason }),
-        );
-    // Modules are checked in order: the first without an answer ended the process. It is not tried again.
+    const running = [...this.calls].filter(([, c]) => c.sent);
+    for (const [nr] of running)
+      this.finish(
+        nr,
+        failed(`the process for packages ended: ${reason}`, "call.processEnded", { reason }),
+      );
+    if (wasReady) {
+      if (!this.replaced) this.blame(running.length > 0);
+    } else if (++this.failedStarts >= STARTS_MAX)
+      for (const m of [...this.modules.values()])
+        if (m.first) this.refuse(m, new ModuleError("module.noProcess"));
+    this.replaced = false;
+    for (const m of this.modules.values()) m.load = 0;
+  }
+
+  /**
+   * Modules are checked in order: the first without an answer ended the process and is not tried again. When calls
+   * were running, one of them may have done it, so the module gets a second try.
+   */
+  private blame(callsRunning: boolean): void {
     const open = [...this.modules.values()].filter((m) => m.load > 0 && !m.answered);
     const guilty = open.find((m) => m.load === Math.min(...open.map((x) => x.load)));
-    if (guilty?.first) {
-      this.modules.delete(guilty.id);
-      guilty.first.reject(new ModuleError("module.processEnded"));
-    }
+    if (!guilty?.first) return;
+    if (callsRunning && !guilty.suspect) guilty.suspect = true;
+    else this.refuse(guilty, new ModuleError("module.processEnded"));
   }
 
   private take(m: FromProcess): void {
     switch (m.kind) {
       case "ready":
         this.ready = true;
+        this.failedStarts = 0;
         for (const x of this.modules.values()) this.sendModule(x);
         for (const nr of this.calls.keys()) this.sendCall(nr);
         return;
@@ -268,34 +321,37 @@ export class ProcessEngine implements CallEngine {
     const x = [...this.modules.values()].find((y) => y.load === m.load);
     if (!x) return;
     x.answered = true;
-    const { first } = x;
-    x.first = null;
-    if (m.kind === "loaded") {
-      first?.resolve(m.check);
+    if (m.kind === "refused") {
+      if (!x.first)
+        this.o.logger.error("Package code refused after a restart", { module: x.id, key: m.key });
+      this.refuse(x, new ModuleError(m.key, m.values));
+      if (!this.modules.size) this.end("the module was refused");
       return;
     }
-    this.modules.delete(x.id);
-    first?.reject(new ModuleError(m.key, m.values));
-    if (!this.modules.size) this.end("the module was refused");
+    if (x.first) clearTimeout(x.first.clock);
+    x.first?.resolve(m.check);
+    x.first = null;
   }
 
   private async answer({ call, ask, request }: Extract<FromProcess, { kind: "ask" }>) {
     const c = this.calls.get(call);
     if (!c) return;
-    let answer: HostAnswer;
+    // The call may have ended meanwhile, with its process.
+    const reply = (answer: HostAnswer) => {
+      if (this.calls.has(call)) this.child.send({ kind: "answer", call, ask, answer });
+    };
     try {
       const { status, body } = await c.call.host(request);
-      answer = { status, body };
+      // Throws when the answer cannot be copied to the process.
+      reply({ status, body });
     } catch (e) {
-      if (e instanceof CallStopped) {
+      if (e instanceof CallStopped)
         this.child.send({ kind: "stop", call, ask, message: e.message });
-        return;
+      else {
+        const text = e instanceof Error ? e.message : String(e);
+        reply({ status: 500, body: new TextEncoder().encode(text) });
       }
-      const text = e instanceof Error ? e.message : String(e);
-      answer = { status: 500, body: new TextEncoder().encode(text) };
     }
-    // The call may have ended meanwhile, with its process.
-    if (this.calls.has(call)) this.child.send({ kind: "answer", call, ask, answer });
   }
 }
 
@@ -305,14 +361,24 @@ export function defaultEngine(logger: Logger): CallEngine {
   if (import.meta.url.endsWith(".ts")) return new LocalEngine();
   const file = new URL("./process.js", import.meta.url);
   const pkg = new URL("../../package.json", import.meta.url);
-  if (existsSync(file) && existsSync(pkg))
+  if (existsSync(file) && isThisPackage(pkg))
     return new ProcessEngine({
       file,
       read: [fileURLToPath(new URL(".", file)), fileURLToPath(pkg)],
       logger,
     });
-  logger.warn(
-    "Package code runs inside the app: the file of its own process is missing (bundled server?)",
+  logger.error(
+    "Package code cannot run: the server is bundled without the files of the package process (see README of @basis-app/packages)",
   );
   return new LocalEngine();
+}
+
+/** In a bundle the same paths may lead to files of the app. */
+function isThisPackage(file: URL): boolean {
+  try {
+    const { name } = JSON.parse(readFileSync(file, "utf8")) as { name?: unknown };
+    return name === "@basis-app/packages";
+  } catch {
+    return false;
+  }
 }

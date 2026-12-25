@@ -67,7 +67,7 @@ const engines: CallEngine[] = [];
 afterEach(() => {
   for (const e of engines.splice(0)) e.stop();
 });
-const start = (extra: { graceMs?: number } = {}) => {
+const start = (extra: { graceMs?: number; loadMs?: number; file?: URL } = {}) => {
   const logger = memoryLogger();
   const engine = new ProcessEngine({ file, logger, ...extra });
   engines.push(engine);
@@ -182,20 +182,98 @@ describe("process of the packages", () => {
     expect(r.reason?.key).toBe("call.processEnded");
   });
 
+  it("lets a call that waited for the process run its full time", async () => {
+    const { engine } = start({ graceMs: 100 });
+    const loaded = engine.load("ask", ASK);
+    // Waits for the start of the process, then runs nearly as long as it may.
+    const r = engine.run(
+      "ask",
+      call({
+        limits: { seconds: 0.6 },
+        host: () => new Promise((ok) => setTimeout(ok, 450, { status: 0, body: new Uint8Array() })),
+      }),
+    );
+    await loaded;
+    expect(await r).toMatchObject({ ok: true });
+  });
+
+  it("answers 500 when the app's answer cannot be copied", async () => {
+    const { engine } = start();
+    await engine.load("ask", ASK);
+    const body = (() => 1) as unknown as Uint8Array;
+    const r = await engine.run("ask", call({ host: async () => ({ status: 200, body }) }));
+    expect(r.rc).toBe(500);
+  });
+
+  it("refuses modules when the process does not start or says nothing", async () => {
+    const write = (name: string, code: string) => {
+      writeFileSync(join(dir, name), code);
+      return pathToFileURL(join(dir, name));
+    };
+    const broken = start({ file: write("broken.mjs", "process.exit(1);") });
+    const refused = { key: "module.noProcess" };
+    await expect(broken.engine.load("a", ECHO)).rejects.toMatchObject(refused);
+    await expect(broken.engine.load("b", ECHO)).rejects.toMatchObject(refused);
+    const mute = start({ file: write("mute.mjs", "setInterval(() => {}, 1e3);"), loadMs: 300 });
+    await expect(mute.engine.load("a", ECHO)).rejects.toMatchObject(refused);
+    expect(mute.engine.pid).toBeNull();
+  });
+
+  it("tries a module again when a running call may have ended the process", async () => {
+    const { engine } = start();
+    await engine.load("ask", ASK);
+    let asked = () => {};
+    const waiting = new Promise<void>((ok) => (asked = ok));
+    const host = () => {
+      asked();
+      return new Promise<never>(() => {});
+    };
+    const open = engine.run("ask", call({ host }));
+    await waiting;
+    const second = engine.load("a", ECHO);
+    process.kill(engine.pid!, "SIGKILL");
+    expect((await open).reason?.key).toBe("call.processEnded");
+    expect((await second).exports.event).toBe("event");
+  });
+
+  it("refuses a module that ends the process on its own", async () => {
+    const { engine } = start();
+    await engine.load("a", ECHO);
+    const second = engine.load("b", ECHO);
+    process.kill(engine.pid!, "SIGKILL");
+    await expect(second).rejects.toMatchObject({ key: "module.processEnded" });
+    expect(await engine.run("a", call())).toMatchObject({ ok: true });
+  });
+
+  it("starts nothing more once it is stopped", async () => {
+    const { engine } = start();
+    const first = engine.load("a", ECHO);
+    engine.stop();
+    await expect(first).rejects.toThrow();
+    await expect(engine.load("b", ECHO)).rejects.toThrow("stopping");
+    expect(engine.pid).toBeNull();
+  });
+
   it("reads only its folder and does nothing else", async () => {
     const probe = join(dir, "probe.mjs");
     writeFileSync(
       probe,
       `import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { Worker, isMainThread, parentPort } from "node:worker_threads";
 const code = (f) => { try { f(); return "ok"; } catch (e) { return e.code; } };
-process.send({
+const seen = {
   own: code(() => readFileSync(new URL(import.meta.url))),
+  // The working directory of the app, and a file elsewhere.
+  app: code(() => readFileSync("${join(process.cwd(), "package.json")}")),
   other: code(() => readFileSync("/etc/hostname")),
   write: code(() => writeFileSync(new URL("./x", import.meta.url), "")),
   spawn: code(() => spawnSync("true")),
   env: Object.keys(process.env).sort(),
-});`,
+};
+if (isMainThread)
+  new Worker(new URL(import.meta.url)).on("message", (worker) => process.send({ ...seen, worker }));
+else parentPort.postMessage(seen);`,
     );
     const seen = await new Promise<Record<string, unknown>>((resolve) => {
       const p = new IsolatedProcess<object, Record<string, unknown>>({
@@ -209,7 +287,8 @@ process.send({
       p.start();
     });
     const denied = "ERR_ACCESS_DENIED";
-    expect(seen).toMatchObject({ own: "ok", other: denied, write: denied, spawn: denied });
+    const rights = { own: "ok", app: denied, other: denied, write: denied, spawn: denied };
+    expect(seen).toMatchObject({ ...rights, worker: rights });
     expect(seen.env).not.toContain("HOME");
   });
 

@@ -116,7 +116,7 @@ const engine = new ProcessEngine({
 const runner = new PackageRunner({ ...options, engine });
 ```
 
-Without the file the code runs in worker threads of the app, as `LocalEngine` does, and a warning is logged. Call `runner.stop()` when the app stops.
+Without these files the app starts, but the code of packages does not run, and an error is logged. `LocalEngine` runs the code in worker threads of the app instead, for tests from source. Call `runner.stop()` when the app stops.
 
 `IsolatedProcess` (`@basis-app/packages/isolated`) is the part that starts, restricts, restarts and stops such a process, for an app with a file of its own.
 
