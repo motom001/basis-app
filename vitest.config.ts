@@ -15,6 +15,7 @@ export default defineConfig({
         resolve: { alias: { "@basis-app/rules": source("packages/rules/src/index.ts") } },
         test: { include: ["packages/server/src/**/*.test.ts"] },
       }),
+      project("create", { test: { include: ["packages/create/src/**/*.test.ts"] } }),
       project("packages", { test: { include: ["packages/packages/src/**/*.test.ts"] } }),
       // The Workbench tests against the sources of @basis-app/ui, so no build is needed first.
       project("workbench", {

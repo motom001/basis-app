@@ -9,7 +9,7 @@ import { createOverview, OverviewError } from "./overview.js";
 import { createViews, ViewError } from "./customise.js";
 import { safeLink, type HelpInfo, type HelpMode } from "../help.js";
 import { createDesigns, DesignError } from "./designs.js";
-import { DESIGNS, LOGO_MAX } from "../designs.js";
+import { DESIGNS, LOGO_MAX, type AppBrand } from "../designs.js";
 import { createRegions, RegionError } from "./region.js";
 import { createLanguages, LanguageError } from "./languages.js";
 import { LANGUAGES, type LanguagePack, type LanguageSetting } from "../languages.js";
@@ -42,6 +42,8 @@ export interface WorkbenchServerOptions {
   /** Where acceptances and other Workbench settings are kept; default in memory (lost on restart). */
   readonly store?: Store;
   readonly app?: AppInfo;
+  /** The app's own colours and mark, for every built-in design nobody has changed yet (#356). */
+  readonly brand?: AppBrand;
   /** Areas that can say "I am set up", for "27 areas hidden, 3 of them set up" (#52). */
   readonly setUp?: Readonly<Record<string, () => Promise<boolean>>>;
   /** Level of the navigation before anyone chose one; default the last (everything). */
@@ -148,7 +150,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   };
 
   const look = (options.lookApi ?? "/api/look").replace(/\/$/u, "");
-  const designs = createDesigns({ store: options.store ?? fallbackStore, logger, api: look });
+  const designs = createDesigns({
+    store: options.store ?? fallbackStore,
+    logger,
+    api: look,
+    ...(options.brand ? { brand: options.brand } : {}),
+  });
   const holidays = [...(options.holidays ?? []), ...BUILT_IN_HOLIDAYS];
   const regions = createRegions({ store: options.store ?? fallbackStore, logger, rules: holidays });
   const languages = createLanguages({

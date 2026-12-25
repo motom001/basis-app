@@ -26,6 +26,8 @@ export interface DesignLogo {
   readonly sha256: string;
   readonly mime: string;
   readonly size: number;
+  /** The app's own mark (`AppBrand`), not one somebody uploaded: it follows the app's updates. */
+  readonly app?: true;
 }
 
 export interface Design {
@@ -70,6 +72,19 @@ export const BUILT_IN_DESIGNS: readonly Design[] = BASES.map((base) => ({
   wordmark: null,
   logo: null,
 }));
+
+/**
+ * An app's own look (#356): its colours and its mark in every design nobody has changed yet, so an
+ * installation starts in the app's look and not in the family's.
+ */
+export interface AppBrand {
+  /** "#RRGGBB" */
+  readonly primary?: string;
+  /** "#RRGGBB" */
+  readonly secondary?: string;
+  /** The mark as an SVG document or as the bytes of an image. */
+  readonly logo?: string | Uint8Array;
+}
 
 /* ---------- Colours ---------- */
 
@@ -309,8 +324,14 @@ export type LogoCheck =
   | { readonly mime: (typeof LOGO_TYPES)[number] }
   | { readonly problem: "logo-empty" | "logo-too-big" | "logo-type" | "logo-svg-unsafe" };
 
-/** The image type from the content; SVG only without scripts, events and outside references. */
-export function checkLogo(bytes: Uint8Array): LogoCheck {
+/**
+ * The image type from the content; SVG only without scripts, events and outside references.
+ * `trusted`: the app's own mark, whose SVG may hold a `<style>` that follows light and dark.
+ */
+export function checkLogo(
+  bytes: Uint8Array,
+  { trusted = false }: { readonly trusted?: boolean } = {},
+): LogoCheck {
   if (bytes.length === 0) return { problem: "logo-empty" };
   if (bytes.length > LOGO_MAX) return { problem: "logo-too-big" };
   const head = String.fromCharCode(...bytes.subarray(0, 12));
@@ -319,7 +340,7 @@ export function checkLogo(bytes: Uint8Array): LogoCheck {
   if (head.startsWith("RIFF") && head.slice(8, 12) === "WEBP") return { mime: "image/webp" };
   const text = new TextDecoder().decode(bytes);
   if (isSvg(text))
-    return SVG_REFUSED.some((r) => r.test(text))
+    return !trusted && SVG_REFUSED.some((r) => r.test(text))
       ? { problem: "logo-svg-unsafe" }
       : { mime: "image/svg+xml" };
   return { problem: "logo-type" };
