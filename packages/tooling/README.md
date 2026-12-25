@@ -27,4 +27,8 @@ npm install --save-dev @basis-app/tooling
 - **knip** (dead code and unused packages) and **gitleaks** (secrets) are bases that the shared workflow
   `node-ci.yml` will use; **dependency-cruiser** (layers) is optional, for apps that have grown.
 
-No code runs at install; the package holds only configuration.
+The command `basis-baseline` keeps the list of findings a repository already had when a stricter rule came
+(`.github/findings-baseline.json`): new code is fully strict, and the list may only get shorter. See
+[Baseline](../../docs/guides/ci.md#baseline-of-existing-findings).
+
+No code runs at install.

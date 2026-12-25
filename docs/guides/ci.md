@@ -180,6 +180,53 @@ stays as it is. When the reason holds for every app, change the package instead.
 
 A single place in code is excepted in the code itself: `// oxlint-disable-next-line rule -- why`.
 
+## Baseline of existing findings
+
+A stricter rule would turn every repository red that already has code. The baseline lets it start anyway: the
+findings of today are listed in `.github/findings-baseline.json`, new code is fully strict, and the count may never
+rise. A repository without findings needs no such file; then every finding fails, as before.
+
+**Create it.** Once, with the stricter configuration in place, and commit the file:
+
+```sh
+npx basis-baseline write oxlint
+```
+
+The command comes with `@basis-app/tooling` and runs the oxlint installed in the repository. Keep it at the version of
+`oxlint-version`, so that both find the same.
+
+**What it holds.** Per file and rule the number of findings:
+
+```json
+{
+  "oxlint": {
+    "src/import.ts": { "typescript/no-explicit-any": 3 }
+  }
+}
+```
+
+**What the job "Lint" checks** as soon as the file exists:
+
+- A finding that is not listed fails, at its line. With more findings of a rule in a file than listed, all of them are
+  shown, because nobody can tell which one is new.
+- A listed finding that is fixed must leave the list in the same pull request: `npx basis-baseline write oxlint`.
+- The count of a rule must not be higher than on the target branch. Entries may move to another file, for example when
+  code moves.
+- A syntax error can never be listed.
+
+**A new or stricter rule** brings findings nobody has just written. Only then a count may rise, with a reason under
+`raised`, new in the same pull request (`"<tool> <rule>"`). It counts once; the next rise needs a new reason:
+
+```json
+{
+  "raised": { "oxlint eslint/complexity": "New limit of 20 (#123)" },
+  "oxlint": {}
+}
+```
+
+**Shrink it.** Fix a few findings whenever a file is touched anyway, write the baseline again and commit both. When it is
+empty, delete the file.
+
 ## Image
 
 `image.yml` builds the app's container image from the repository root. It passes three build arguments that a
