@@ -68,6 +68,28 @@ const files = readZip(data); // at most 500 files, 20 MB, and 128 MB under code/
 - `limits.parts` lets files count toward a limit of their own: `{ path: /^samples\//, max, key }`. Without `parts` every file counts toward `unpacked`.
 - Errors carry a `key` and `values`; the app words its own message or uses `packageTexts(language)` of `@basis-app/packages/texts`.
 
+## Module check and worker on their own
+
+An app that runs package code in a process of its own (Ablago) uses the same check and the same worker there:
+
+```ts
+import { CallStopped, runInWorker } from "@basis-app/packages/call";
+import { loadModule } from "@basis-app/packages/module";
+
+const { module, check } = loadModule(bytes, { abi: "dms" }); // throws a ModuleError with key and values
+const r = await runInWorker({
+  module,
+  check,
+  input: { kind: "event", json },
+  limits: { memoryMB: 256, seconds: 120, stackMB: 32 },
+  host: async (request) => answer(request), // decides everything the package may do
+});
+if (!r.ok) show(r.reason ? texts(r.reason.key, r.reason.values) : r.error);
+```
+
+- The worker grants nothing. Every wish of the module reaches `host`; a `CallStopped` thrown there ends the call.
+- An app that bundles its server builds a second file whose entry is `import "@basis-app/packages/worker"` and passes its address as `workerUrl`.
+
 ## Publishers
 
 - An installed package is never replaced by one with the same id from another publisher.

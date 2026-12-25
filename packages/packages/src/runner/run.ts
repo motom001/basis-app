@@ -8,23 +8,31 @@
  */
 import { MessageChannel, Worker } from "node:worker_threads";
 import type { ModuleCheck } from "./module.js";
-import type { HostAnswer, HostRequest, WorkerData, WorkerMessage } from "./worker.js";
+import type { CallReason, HostAnswer, HostRequest, WorkerData, WorkerMessage } from "./worker.js";
 
-export type { HostAnswer, HostRequest } from "./worker.js";
+export type { CallReason, HostAnswer, HostRequest } from "./worker.js";
 
 export interface Limits {
   /** Memory of the module in MB. */
   memoryMB: number;
   /** Time for one call in seconds. */
   seconds: number;
+  /** Stack of the worker in MB; deep recursion (e.g. text recognition) needs more. Default 4. */
+  stackMB?: number;
 }
 
 export const DEFAULT_LIMITS: Limits = { memoryMB: 256, seconds: 120 };
 /** How long a module waits for one answer of the host. */
 export const HOST_WAIT_MS = 60_000;
 
-/** Answers the module's requests; called on the main thread while the worker waits. */
+/**
+ * Answers the module's requests; called on the main thread while the worker waits. A rejection is answered to the
+ * module with status 500; a `CallStopped` ends the call with its message.
+ */
 export type RunnerHost = (request: HostRequest) => Promise<HostAnswer>;
+
+/** Thrown by the host: the call ends, the module gets no answer. */
+export class CallStopped extends Error {}
 
 export interface CallResult {
   ok: boolean;
@@ -34,6 +42,8 @@ export interface CallResult {
   ms: number;
   memoryMB: number;
   error: string | null;
+  /** The same as key and values of `packageTexts`; none without an error or when the host stopped the call. */
+  reason?: CallReason | null;
 }
 
 export interface CallOptions {
@@ -46,6 +56,15 @@ export interface CallOptions {
   log?: (level: number, text: string) => void;
   /** Parts of the answer while it is being written. */
   part?: (text: string) => void;
+  /** How long the module waits for one answer of the host (ms). Default `HOST_WAIT_MS`. */
+  waitMs?: number;
+  /**
+   * The worker file, for an app that bundles its server: a bundle whose entry imports `@basis-app/packages/worker`.
+   * Default: the file of this package.
+   */
+  workerUrl?: URL;
+  /** Node options of the worker. Default: those of the process. */
+  execArgv?: string[];
 }
 
 const PAGE = 65536;
@@ -59,6 +78,36 @@ const answerOf = (status: number, text: string): HostAnswer => ({
   body: new TextEncoder().encode(text),
 });
 
+const MB = 1048576;
+/** The end comes over its own channel and may arrive after the worker is gone (ms). */
+const EXIT_WAIT_MS = 250;
+
+type Outcome = Pick<CallResult, "rc" | "result" | "memoryMB" | "error" | "reason">;
+
+const failed = (error: string, key: string, values: Record<string, string> = {}): Outcome => ({
+  rc: null,
+  result: "",
+  memoryMB: 0,
+  error,
+  reason: { key, values },
+});
+
+function startWorker(o: CallOptions, limits: Limits, data: WorkerData): Worker {
+  return new Worker(o.workerUrl ?? workerUrl, {
+    workerData: data,
+    transferList: [data.port],
+    // The heap of the worker itself stays small; the module's memory is limited by `memoryPages`.
+    resourceLimits: {
+      maxOldGenerationSizeMb: 64,
+      maxYoungGenerationSizeMb: 16,
+      stackSizeMb: limits.stackMB ?? 4,
+    },
+    ...(o.execArgv ? { execArgv: o.execArgv } : {}),
+    stdout: true,
+    stderr: true,
+  });
+}
+
 /** Runs one call. Never throws: a failing module gives `ok: false` with the reason. */
 export function runInWorker(o: CallOptions): Promise<CallResult> {
   const limits = { ...DEFAULT_LIMITS, ...o.limits };
@@ -66,82 +115,83 @@ export function runInWorker(o: CallOptions): Promise<CallResult> {
   const channel = new MessageChannel();
   const signal = new SharedArrayBuffer(4);
   const sig = new Int32Array(signal);
-  const data: WorkerData = {
-    module: o.module,
-    check: o.check,
-    memoryPages: Math.floor((limits.memoryMB * 1048576) / PAGE),
-    input: o.input,
-    signal,
-    port: channel.port2,
-    waitMs: HOST_WAIT_MS,
-  };
   return new Promise((resolve) => {
     let done = false;
-    const worker = new Worker(workerUrl, {
-      workerData: data,
-      transferList: [channel.port2],
-      // The heap of the worker itself stays small; the module's memory is limited above.
-      resourceLimits: { maxOldGenerationSizeMb: 64, maxYoungGenerationSizeMb: 16, stackSizeMb: 4 },
-      stdout: true,
-      stderr: true,
-    });
-    const finish = (r: Omit<CallResult, "ms" | "ok"> & { ok?: boolean }) => {
+    let clock: ReturnType<typeof setTimeout> | undefined;
+    let worker: Worker | undefined;
+    const finish = (r: Outcome) => {
       if (done) return;
       done = true;
       clearTimeout(clock);
       channel.port1.close();
-      void worker.terminate();
+      void worker?.terminate();
       resolve({
-        ok: r.ok ?? (r.error === null && r.rc === 0),
+        ok: r.error === null && r.rc === 0,
         ms: Math.round(performance.now() - start),
         ...r,
-      } as CallResult);
+      });
     };
-    const clock = setTimeout(
-      () =>
-        finish({
-          rc: null,
-          result: "",
-          memoryMB: 0,
-          error: `time limit of ${limits.seconds} s reached`,
-        }),
+    try {
+      worker = startWorker(o, limits, {
+        module: o.module,
+        check: o.check,
+        memoryPages: Math.floor((limits.memoryMB * MB) / PAGE),
+        input: o.input,
+        signal,
+        port: channel.port2,
+        waitMs: o.waitMs ?? HOST_WAIT_MS,
+      });
+    } catch (e) {
+      const reason = (e as Error).message;
+      finish(failed(`the call could not be started: ${reason}`, "call.notStarted", { reason }));
+      return;
+    }
+    const seconds = String(limits.seconds);
+    clock = setTimeout(
+      () => finish(failed(`time limit of ${seconds} s reached`, "call.timeLimit", { seconds })),
       limits.seconds * 1000,
     );
+    const answer = (a: HostAnswer) => {
+      if (done) return;
+      channel.port1.postMessage(a);
+      Atomics.store(sig, 0, 1);
+      Atomics.notify(sig, 0);
+    };
+    const refuse = (e: unknown) => {
+      if (e instanceof CallStopped) finish({ ...failed(e.message, ""), reason: null });
+      else answer(answerOf(500, (e as Error).message));
+    };
     channel.port1.on("message", (m: WorkerMessage) => {
+      // A call that has ended says nothing more.
+      if (done) return;
       if (m.kind === "log") o.log?.(m.level, m.text);
       else if (m.kind === "part") o.part?.(m.text);
       else if (m.kind === "end")
         finish({
           rc: m.rc,
           result: m.result,
-          memoryMB: Math.round((m.memory / 1048576) * 10) / 10,
+          memoryMB: Math.round((m.memory / MB) * 10) / 10,
           error: m.error ?? null,
+          reason: m.reason ?? null,
         });
-      else if (m.kind === "ask")
-        void o
-          .host(m.request)
-          .catch((e: unknown) => answerOf(500, (e as Error).message))
-          .then((a) => {
-            if (done) return;
-            channel.port1.postMessage(a);
-            Atomics.store(sig, 0, 1);
-            Atomics.notify(sig, 0);
-          });
+      else if (m.kind === "ask") o.host(m.request).then(answer, refuse);
     });
-    worker.on("error", (e: Error) =>
-      finish({
-        rc: null,
-        result: "",
-        memoryMB: 0,
-        error: /memory/i.test(e.message) ? `memory limit reached: ${e.message}` : e.message,
-      }),
-    );
+    worker.on("error", (e: Error) => {
+      const reason = e.message;
+      finish(
+        /memory|heap/i.test(`${(e as NodeJS.ErrnoException).code} ${reason}`)
+          ? failed(`memory limit reached: ${reason}`, "call.memoryLimit", { reason })
+          : failed(reason, "call.failed", { reason }),
+      );
+    });
     // Messages still on their way are read first.
-    worker.on("exit", () =>
+    worker.on("exit", (code) =>
       setTimeout(
         () =>
-          finish({ rc: null, result: "", memoryMB: 0, error: "the worker ended without a result" }),
-        50,
+          finish(
+            failed("the worker ended without a result", "call.noResult", { code: String(code) }),
+          ),
+        EXIT_WAIT_MS,
       ),
     );
   });

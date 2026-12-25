@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ModuleError } from "./module.js";
 import { checkModule, loadModule, memoryImport as readMemoryImport } from "./module.js";
-import { runInWorker, type HostRequest } from "./run.js";
+import { packageTexts, TEXTS_DE } from "../texts.js";
+import { CallStopped, runInWorker, type HostRequest } from "./run.js";
 import { buildModule, I, memoryImport, op } from "./wasm-builder.js";
 import { wasiImports } from "./worker.js";
 
@@ -62,6 +63,36 @@ describe("module check", () => {
     );
     expect(check.host).toEqual([{ module: "dms", name: "ergebnis", fn: "result" }]);
     expect(check.exports).toEqual({ buffer: "dms_puffer", event: "dms_ereignis", action: null });
+  });
+
+  it("calls Ablago's packages through Ablago's names, whatever else they export", () => {
+    const returns = (rc: number, name: string) => ({
+      type: I(2),
+      body: op.i32(rc),
+      export: name,
+    });
+    const m = buildModule({
+      imports: [memoryImport(), { ...result, module: "dms", name: "ergebnis" }],
+      funcs: [
+        { ...buffer, export: "dms_puffer" },
+        returns(0, "dms_ereignis"),
+        returns(1, "event"),
+        returns(1, "action"),
+        { ...buffer, export: "buffer" },
+      ],
+    });
+    const names = { buffer: "dms_puffer", event: "dms_ereignis" };
+    expect(loadModule(m).check.exports).toEqual({ ...names, action: "action" });
+    expect(loadModule(m, { abi: "dms" }).check.exports).toEqual({ ...names, action: null });
+  });
+
+  it("accepts one ABI only when asked to", () => {
+    const names = { buffer: "dms_puffer", event: "dms_ereignis", result: "ergebnis" };
+    expect(loadModule(echo("dms", names), { abi: "dms" }).check.host).toHaveLength(1);
+    expect(() => loadModule(echo(), { abi: "dms" })).toThrow("module.unknownImports");
+    expect(() => loadModule(echo("dms", names), { abi: "basis" })).toThrow("module.unknownImports");
+    const wrongExports = echo("dms", { ...names, event: "event" });
+    expect(() => loadModule(wrongExports, { abi: "dms" })).toThrow("dms_ereignis");
   });
 
   it("refuses imports from anywhere else", () => {
@@ -250,6 +281,65 @@ describe("running a call", () => {
       host: async () => ({ status: 404, body: new Uint8Array() }),
     });
     expect(r.error).toContain("no actions");
+  });
+});
+
+describe("a failed call", () => {
+  const event = (body: number[]) =>
+    buildModule({
+      imports: [memoryImport(), { module: "basis", name: "file", kind: "func", type: I(2) }],
+      funcs: [buffer, { type: I(2), body, export: "event" }],
+    });
+  const readsFile = event([...op.get(0), ...op.get(1), ...op.call(0)]);
+
+  it("names its reason in English and German", async () => {
+    const loop = event([...op.loopForever, ...op.i32(0)]);
+    const r = await run(loop, { limits: { seconds: 1 } });
+    expect(r.reason).toEqual({ key: "call.timeLimit", values: { seconds: "1" } });
+    expect(packageTexts("de")(r.reason!.key, r.reason!.values)).toBe(
+      "Zeitgrenze erreicht (1 s), abgebrochen.",
+    );
+    const trap = await run(event([0x00]));
+    expect(trap.reason?.key).toBe("call.trap");
+    expect(TEXTS_DE[trap.reason!.key]).toBeDefined();
+  });
+
+  it("has no reason when the module itself reports an error", async () => {
+    const r = await run(event(op.i32(3)));
+    expect(r).toMatchObject({ ok: false, rc: 3, error: null, reason: null });
+  });
+
+  it("ends when the host stops it, without an answer to the module", async () => {
+    const r = await run(readsFile, {
+      host: async () => {
+        throw new CallStopped("the file cannot be read");
+      },
+    });
+    expect(r).toMatchObject({ ok: false, rc: null, error: "the file cannot be read" });
+  });
+
+  it("goes on when the host fails otherwise", async () => {
+    const r = await run(readsFile, {
+      host: async () => {
+        throw new Error("broken");
+      },
+    });
+    expect(r).toMatchObject({ rc: -1, error: null });
+  });
+
+  it("gives up waiting for the host after `waitMs`", async () => {
+    const r = await run(readsFile, { waitMs: 50, host: () => new Promise(() => {}) });
+    expect(r.reason?.key).toBe("call.noAnswer");
+  });
+
+  it("says when the worker cannot be started", async () => {
+    const r = await run(readsFile, { execArgv: ["--no-such-option"] });
+    expect(r.reason?.key).toBe("call.notStarted");
+  });
+
+  it("runs a worker file of the app", async () => {
+    const workerUrl = new URL("./worker.ts", import.meta.url);
+    expect(await run(echo(), { workerUrl, limits: { stackMB: 32 } })).toMatchObject({ ok: true });
   });
 });
 

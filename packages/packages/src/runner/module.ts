@@ -60,6 +60,14 @@ export const EXPORTS = {
   action: ["action", "dms_aktion"],
 } as const;
 
+/** Names of one ABI only: ABI 1 (`basis`) or Ablago's (`dms`). */
+export type Abi = "basis" | "dms";
+
+export interface ModuleCheckOptions {
+  /** Accept only modules of this ABI. Default: both. */
+  abi?: Abi;
+}
+
 export interface ModuleCheck {
   /** Smallest size of the imported memory in pages. */
   memoryMin: number;
@@ -141,17 +149,25 @@ export function memoryImport(
   return null;
 }
 
-const firstExport = (exports: Map<string, string>, names: readonly string[]) =>
-  names.find((n) => exports.get(n) === "function") ?? null;
+/** Export names to look for. A `dms` module may export a helper named `event`; its entry is `dms_ereignis`. */
+function exportNames(kind: keyof typeof EXPORTS, abi: Abi | undefined, dms: boolean): string[] {
+  const [basis, ablago] = EXPORTS[kind];
+  if (abi) return [abi === "dms" ? ablago : basis];
+  return dms ? [ablago, basis] : [basis, ablago];
+}
 
 /** Checks imports and exports; throws a ModuleError naming what is wrong. */
-export function checkModule(module: WebAssembly.Module, bytes: Uint8Array): ModuleCheck {
+export function checkModule(
+  module: WebAssembly.Module,
+  bytes: Uint8Array,
+  { abi }: ModuleCheckOptions = {},
+): ModuleCheck {
   const imports = WebAssembly.Module.imports(module);
   const exports = new Map(
     WebAssembly.Module.exports(module).map((e) => [e.name, e.kind as string]),
   );
   const hostFn = (i: WebAssembly.ModuleImportDescriptor): HostFunction | null => {
-    if (i.kind !== "function") return null;
+    if (i.kind !== "function" || (abi && i.module !== abi)) return null;
     if (i.module === "basis")
       return (HOST_FUNCTIONS as readonly string[]).includes(i.name)
         ? (i.name as HostFunction)
@@ -179,10 +195,17 @@ export function checkModule(module: WebAssembly.Module, bytes: Uint8Array): Modu
   const mem = memoryImport(bytes);
   if (!mem) throw new ModuleError("module.noMemoryImport");
   if (mem.shared || mem.bit64) throw new ModuleError("module.sharedMemory");
-  const buffer = firstExport(exports, EXPORTS.buffer);
-  const event = firstExport(exports, EXPORTS.event);
-  if (!buffer) throw new ModuleError("module.missingExport", { name: "buffer" });
-  if (!event) throw new ModuleError("module.missingExport", { name: "event" });
+  const dms = imports.some((i) => i.module === "dms");
+  const find = (kind: keyof typeof EXPORTS) =>
+    exportNames(kind, abi, dms).find((n) => exports.get(n) === "function") ?? null;
+  const needed = (kind: keyof typeof EXPORTS) => {
+    const name = find(kind);
+    if (!name)
+      throw new ModuleError("module.missingExport", { name: exportNames(kind, abi, dms)[0]! });
+    return name;
+  };
+  const buffer = needed("buffer");
+  const event = needed("event");
   return {
     memoryMin: mem.min,
     memoryMax: mem.max,
@@ -191,17 +214,20 @@ export function checkModule(module: WebAssembly.Module, bytes: Uint8Array): Modu
       const fn = hostFn(i);
       return fn ? [{ module: i.module as "basis" | "dms", name: i.name, fn }] : [];
     }),
-    exports: { buffer, event, action: firstExport(exports, EXPORTS.action) },
+    exports: { buffer, event, action: find("action") },
   };
 }
 
 /** Compiles and checks a module. */
-export function loadModule(bytes: Uint8Array): { module: WebAssembly.Module; check: ModuleCheck } {
+export function loadModule(
+  bytes: Uint8Array,
+  options?: ModuleCheckOptions,
+): { module: WebAssembly.Module; check: ModuleCheck } {
   let module: WebAssembly.Module;
   try {
     module = new WebAssembly.Module(bytes as Uint8Array<ArrayBuffer>);
   } catch (e) {
     throw new ModuleError("module.notWasm", { reason: (e as Error).message });
   }
-  return { module, check: checkModule(module, bytes) };
+  return { module, check: checkModule(module, bytes, options) };
 }
