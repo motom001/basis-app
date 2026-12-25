@@ -26,6 +26,30 @@ describe("addresses", () => {
     expect(addressAllowed("169.254.169.254", true)).toBe(false);
   });
 
+  it("keeps local NAT64 and old site-local addresses in the home network (#441)", () => {
+    for (const ip of [
+      "64:ff9b:1::1",
+      "64:ff9b:1:ffff::a00:1",
+      "[64:FF9B:1::1]",
+      "fec0::1",
+      "feff::1",
+    ]) {
+      expect(addressKind(ip)).toBe("home");
+      expect(addressAllowed(ip, false)).toBe(false);
+    }
+    // The neighbours stay as they were: the next /48, and NAT64 of a public address.
+    expect(addressKind("64:ff9b:2::1")).toBe("public");
+    expect(addressKind("64:ff9b::5db8:d822")).toBe("public");
+  });
+
+  it("never reaches Azure's service address, in no notation (#441)", () => {
+    for (const ip of ["168.63.129.16", "::ffff:168.63.129.16", "64:ff9b::a83f:8110"]) {
+      expect(addressKind(ip)).toBe("never");
+      expect(addressAllowed(ip, true)).toBe(false);
+    }
+    expect(addressKind("168.63.129.17")).toBe("public");
+  });
+
   it("checks every resolved address on connect", async () => {
     const mixed: Resolve = (_h, cb) =>
       cb(null, [
