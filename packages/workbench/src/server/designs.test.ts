@@ -166,3 +166,61 @@ describe("designs on the server", () => {
     });
   });
 });
+
+describe("the app's own look (#356)", () => {
+  const mark = (colour: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg"><style>.a { fill: ${colour}; }</style><rect class="a"/></svg>`;
+  const start = (store = memoryStore(), logo: string | undefined = mark("green")) => {
+    const server = createWorkbenchServer({
+      areas: demoAreaList(),
+      rights,
+      store,
+      brand: { primary: "#2f6f4f", ...(logo ? { logo } : {}) },
+    });
+    const call = (method: string, path: string, body?: unknown) =>
+      server.handle(
+        new Request(`http://demo.invalid${path}`, {
+          method,
+          headers: { "x-areas": "all", "x-person": "sam" },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        }),
+      ) as Promise<Response>;
+    const designs = async () =>
+      ((await (await call("GET", "/api/workbench/designs")).json()) as { designs: Design[] })
+        .designs;
+    return { call, designs, store };
+  };
+
+  it("fills every built-in design, and its mark is served before sign-in", async () => {
+    const { designs, call } = start();
+    for (const design of await designs())
+      expect(design).toMatchObject({
+        primary: "#2F6F4F",
+        secondary: expect.stringMatching(/^#/u),
+        logo: { mime: "image/svg+xml", app: true },
+      });
+    const look = (await (await call("GET", "/api/look")).json()) as { brand: { logo: string } };
+    const response = await call("GET", look.brand.logo);
+    expect(await response.text()).toBe(mark("green"));
+    expect(response.headers.get("content-security-policy")).toContain("sandbox");
+  });
+
+  it("follows an update of the app, also in designs somebody changed", async () => {
+    const { store, call } = start();
+    await call("POST", "/api/workbench/designs", forest);
+    const later = start(store, mark("blue"));
+    const all = await later.designs();
+    expect(all).toHaveLength(5);
+    const own = all[4] as Design;
+    expect(await (await later.call("GET", `/api/look/logo/${own.id}`)).text()).toBe(mark("blue"));
+    await later.call("DELETE", `/api/workbench/designs/${own.id}/logo`);
+    expect((await later.designs())[4]?.logo).toBeNull();
+  });
+
+  it("refuses a wrong colour or mark at the start", () => {
+    expect(() => start(memoryStore(), "no picture")).toThrow(/logo-type/u);
+    expect(() =>
+      createWorkbenchServer({ areas: demoAreaList(), rights, brand: { primary: "green" } }),
+    ).toThrow(/green/u);
+  });
+});

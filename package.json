@@ -7,6 +7,7 @@
   "workspaces": [
     "examples/demo",
     "examples/showcase",
+    "packages/create",
     "packages/packages",
     "packages/rules",
     "packages/server",

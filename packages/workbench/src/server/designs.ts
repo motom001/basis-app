@@ -6,9 +6,12 @@ import {
   BUILT_IN_DESIGNS,
   checkLogo,
   cleanDesign,
+  isColour,
   summary,
+  type AppBrand,
   type Brand,
   type Design,
+  type DesignLogo,
   type DesignSummary,
 } from "../designs.js";
 import type { Logger, Store } from "../ports.js";
@@ -57,17 +60,54 @@ async function sha256(bytes: Uint8Array): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Checks the app's own look once, at the start: a mistake there is the developer's, not a person's. */
+function readBrand(brand: AppBrand) {
+  for (const colour of [brand.primary, brand.secondary])
+    if (colour !== undefined && !isColour(colour))
+      throw new TypeError(`Brand colour must look like #1F4E79: ${colour}`);
+  if (brand.logo === undefined) return null;
+  const bytes = typeof brand.logo === "string" ? new TextEncoder().encode(brand.logo) : brand.logo;
+  const checked = checkLogo(bytes, { trusted: true });
+  if ("problem" in checked) throw new TypeError(`Brand logo: ${checked.problem}`);
+  return { bytes: Uint8Array.from(bytes), mime: checked.mime };
+}
+
 export function createDesigns({
   store,
   logger,
   api,
+  brand = {},
 }: {
   readonly store: Store;
   readonly logger: Logger;
   readonly api: string;
+  /** The app's own look for the built-in designs. */
+  readonly brand?: AppBrand;
 }) {
+  const own = readBrand(brand);
+  const ownLogo: Promise<DesignLogo> | null = own
+    ? sha256(own.bytes).then((sha) => ({
+        sha256: sha,
+        mime: own.mime,
+        size: own.bytes.length,
+        app: true as const,
+      }))
+    : null;
+  const builtIn = async (): Promise<Design[]> => {
+    const logo = await ownLogo;
+    return BUILT_IN_DESIGNS.map((d) => ({
+      ...d,
+      primary: brand.primary?.toUpperCase() ?? d.primary,
+      secondary: brand.secondary?.toUpperCase() ?? d.secondary,
+      logo,
+    }));
+  };
   async function designs(): Promise<Design[]> {
-    return [...((await store.get<Design[]>(LIST)) ?? BUILT_IN_DESIGNS)];
+    const stored = await store.get<Design[]>(LIST);
+    if (!stored) return builtIn();
+    // The app's mark may have changed with an update since the list was kept.
+    const logo = await ownLogo;
+    return stored.map((d) => (d.logo?.app ? { ...d, logo } : d));
   }
   async function list(): Promise<DesignList> {
     const all = await designs();
@@ -93,7 +133,7 @@ export function createDesigns({
 
   const brandOf = (d: Design | undefined): Brand => ({
     wordmark: d?.wordmark ?? null,
-    logo: d?.logo ? `${api}/look/logo/${d.id}?v=${d.logo.sha256.slice(0, 8)}` : null,
+    logo: d?.logo ? `${api}/logo/${d.id}?v=${d.logo.sha256.slice(0, 8)}` : null,
   });
 
   return {
@@ -104,7 +144,7 @@ export function createDesigns({
       if (problems.length) throw new DesignError(422, "design-invalid", problems);
       const all = await designs();
       if (nameTaken(all, design.name)) throw new DesignError(409, "name-taken");
-      const created: Design = { id: crypto.randomUUID(), ...design, logo: null };
+      const created: Design = { id: crypto.randomUUID(), ...design, logo: await ownLogo };
       await save([...all, created]);
       logger.info("Design created", { id: created.id, by: actor });
       return created;
@@ -172,6 +212,7 @@ export function createDesigns({
       const design = all.find((d) => d.id === id);
       if (!design?.logo || (!signedIn && id !== standard))
         throw new DesignError(404, "logo-unknown");
+      if (design.logo.app && own) return own;
       const stored = await store.get<string>(logoKey(design.logo.sha256));
       if (!stored) throw new DesignError(404, "logo-unknown");
       return { mime: design.logo.mime, bytes: fromBase64(stored) };

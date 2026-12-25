@@ -16,6 +16,7 @@
       "version-file": ".github/workflows-release/version.txt",
       "changelog-path": ".github/workflows-release/CHANGELOG.md",
       "exclude-paths": [
+        "packages/create",
         "packages/packages",
         "packages/rules",
         "packages/server",
