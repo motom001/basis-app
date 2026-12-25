@@ -90,6 +90,8 @@
       "additionalProperties": false,
       "required": ["provider", "seat", "costs", "privacy"],
       "description": "The service on the internet the version talks to.",
+      "if": { "properties": { "costs": { "not": { "contains": { "const": "free" } } } } },
+      "then": { "required": ["prices"] },
       "properties": {
         "provider": { "type": "string", "maxLength": 100 },
         "seat": { "type": "string", "maxLength": 100, "description": "Country of the provider." },
@@ -97,9 +99,14 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "enum": ["free", "allowance", "once", "subscription", "usage"] }
+          "items": { "enum": ["free", "allowance", "once", "subscription", "usage"] },
+          "if": { "contains": { "const": "free" } },
+          "then": { "maxItems": 1 },
+          "description": "`free` stands alone."
         },
-        "costsText": { "$ref": "#/$defs/texts" },
+        "costsText": {
+          "allOf": [{ "$ref": "#/$defs/texts" }, { "additionalProperties": { "maxLength": 200 } }]
+        },
         "prices": { "$ref": "#/$defs/https", "description": "Needed unless the service is free." },
         "privacy": { "$ref": "#/$defs/https" },
         "imprint": { "$ref": "#/$defs/https" },

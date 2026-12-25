@@ -24,7 +24,7 @@ const service: CatalogueService = {
 };
 const access = {
   network: ["https://example.org"],
-  addresses: [{ key: "box", name: "Box" }],
+  addresses: [{ key: "box", name: "Box", de: "Kasten" }],
   userAddresses: [{ key: "phone", name: "Phone" }],
   interfaces: ["mail"],
   publisher: "app.example",
@@ -76,7 +76,7 @@ describe("details in the catalogue", () => {
     expect(
       readAccess({
         netz: access.network,
-        adressen: [{ schluessel: "box", name: "Box" }],
+        adressen: [{ schluessel: "box", name: "Box", de: "Kasten" }],
         adressenJeBenutzer: [{ schluessel: "phone", name: "Phone" }],
         schnittstellen: ["mail"],
         herausgeber: "app.example",

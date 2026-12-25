@@ -143,7 +143,8 @@ function readAddresses(v: unknown): Named[] | null {
     if (!isObj(x)) return null;
     const key = pick(x, "key", "schluessel");
     if (typeof key !== "string" || typeof x.name !== "string") return null;
-    r.push({ key, name: x.name || key });
+    const de = typeof x.de === "string" ? x.de.trim() : "";
+    r.push({ key, name: x.name || key, ...(de ? { de } : {}) });
   }
   return r;
 }
