@@ -6,7 +6,10 @@ import { DEMO_CERTIFICATE, DEMO_PLAN, demoPackagesFetcher } from "./demo.js";
 import { PACKAGE_PAGES } from "./packages.js";
 import { PackageList, PackagePage, RangesInput, usePackages } from "./PackagesPage.js";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 function Area({
   texts,
@@ -468,8 +471,9 @@ describe("package pages", () => {
     fireEvent.change(input, {
       target: { files: [new File(["%PDF"], "scan.pdf", { type: "application/pdf" })] },
     });
-    URL.createObjectURL ??= () => "blob:demo";
-    URL.revokeObjectURL ??= () => {};
+    // Always a stand-in: Vitest's own version cannot read the Blob of newer jsdom releases.
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:demo");
+    vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
     fireEvent.click(screen.getByRole("button", { name: "Ausprobieren" }));
     expect(await screen.findByText("blank, would be removed")).toBeTruthy();
     expect(screen.getByText("scan-cleaned.pdf")).toBeTruthy();
