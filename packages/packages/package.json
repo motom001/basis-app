@@ -56,6 +56,18 @@
       "types": "./dist/runner/worker.d.ts",
       "import": "./dist/runner/worker.js"
     },
+    "./engine": {
+      "types": "./dist/runner/engine.d.ts",
+      "import": "./dist/runner/engine.js"
+    },
+    "./process": {
+      "types": "./dist/runner/process.d.ts",
+      "import": "./dist/runner/process.js"
+    },
+    "./isolated": {
+      "types": "./dist/runner/isolated.d.ts",
+      "import": "./dist/runner/isolated.js"
+    },
     "./ranges": {
       "types": "./dist/runner/ranges.d.ts",
       "import": "./dist/runner/ranges.js"
@@ -71,6 +83,7 @@
     "./schema/*": "./schema/*"
   },
   "sideEffects": [
+    "./dist/runner/process.js",
     "./dist/runner/worker.js"
   ],
   "scripts": {

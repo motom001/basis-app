@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { memoryLogger, memoryStore } from "../memory.js";
 import type { ServiceAccounts } from "../ports.js";
+import { LocalEngine } from "./engine.js";
 import {
   historyKey,
   PackageRunner,
@@ -8,6 +9,7 @@ import {
   type RunnablePackage,
   type CallStep,
 } from "./manager.js";
+import type { CallResult } from "./run.js";
 import { buildModule, I, memoryImport, op } from "./wasm-builder.js";
 
 const app = {
@@ -133,6 +135,38 @@ describe("package runner", () => {
     await s.runner.unload("garden");
     expect(s.removed).toEqual(["garden"]);
     expect(s.runner.states()).toEqual([]);
+  });
+
+  it("runs the old code until an update has its rights, and to the end of its call", async () => {
+    let during: Promise<CallResult> | null = null;
+    const input = { kind: "event" as const, json: "{}" };
+    const engine = new LocalEngine();
+    const unloaded: string[] = [];
+    engine.unload = (id) => {
+      unloaded.push(id);
+      LocalEngine.prototype.unload.call(engine, id);
+    };
+    const runner: PackageRunner = new PackageRunner({
+      app,
+      accounts: {
+        ensure: async (p) => {
+          if (runner.states().length) during = runner.call("garden", input);
+          return { id: `svc-${p.id}` };
+        },
+        remove: async () => {},
+        paused: async () => false,
+        call: async () => ({ status: 200, body: new Uint8Array() }),
+      },
+      store: memoryStore(),
+      logger: memoryLogger(),
+      limits: { seconds: 1 },
+      engine,
+    });
+    await runner.load([pkg("garden", echo())]);
+    await runner.load([{ ...pkg("garden", loop()), version: "1.1.0" }]);
+    expect(await during).toMatchObject({ ok: true });
+    expect(unloaded).toEqual(["garden@1.0.0#1"]);
+    expect((await runner.call("garden", input)).error).toContain("time limit");
   });
 
   it("refuses actions of a package without actions", async () => {

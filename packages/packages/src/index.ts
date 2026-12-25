@@ -45,6 +45,14 @@ export {
   type Limits,
   type RunnerHost,
 } from "./runner/run.js";
+export {
+  defaultEngine,
+  LocalEngine,
+  ProcessEngine,
+  type CallEngine,
+  type EngineCall,
+  type ProcessEngineOptions,
+} from "./runner/engine.js";
 export type { ApiRequest, RunnerApp, ServiceAccounts } from "./ports.js";
 export {
   readCode,

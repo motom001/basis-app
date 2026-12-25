@@ -92,6 +92,34 @@ if (!r.ok) show(r.reason ? texts(r.reason.key, r.reason.values) : r.error);
 - The worker grants nothing. Every wish of the module reaches `host`; a `CallStopped` thrown there ends the call.
 - An app that bundles its server builds a second file whose entry is `import "@basis-app/packages/worker"` and passes its address as `workerUrl`.
 
+## The process of the packages
+
+`PackageRunner` runs the code of packages in a process of its own (`ProcessEngine`). With Node's permission model it reads only its own files and may start worker threads: no writing, no other processes, no keys and data of the app, and since Node 25 no network. It decides nothing: each request of a module (API, network, storage, files) comes to the app, which answers it as before. A crash fails only the calls that were running; the process starts again with the same packages, with growing pauses from 1 to 60 seconds. A process that hangs is replaced 10 seconds after the time limit of the call.
+
+An app that starts the installed package needs to do nothing. An app that **bundles** its server builds two more files into one folder and names the first:
+
+```ts
+// package-process.ts → dist/packages/process.mjs
+import "@basis-app/packages/process";
+// package-worker.ts → dist/packages/worker.mjs
+import "@basis-app/packages/worker";
+```
+
+```ts
+import { PackageRunner, ProcessEngine } from "@basis-app/packages";
+
+const engine = new ProcessEngine({
+  file: new URL("./packages/process.mjs", import.meta.url), // the process may read only this folder
+  logger,
+  started: (pid) => os.setPriority(pid, 10), // optional
+});
+const runner = new PackageRunner({ ...options, engine });
+```
+
+Without these files the app starts, but the code of packages does not run, and an error is logged. `LocalEngine` runs the code in worker threads of the app instead, for tests from source. Call `runner.stop()` when the app stops.
+
+`IsolatedProcess` (`@basis-app/packages/isolated`) is the part that starts, restricts, restarts and stops such a process, for an app with a file of its own.
+
 ## Publishers
 
 - An installed package is never replaced by one with the same id from another publisher.
