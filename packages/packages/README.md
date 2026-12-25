@@ -65,7 +65,7 @@ const data = await fetchBytes(url, { max, userAgent: "garden (https://example.or
 const files = readZip(data); // at most 500 files, 20 MB, and 128 MB under code/
 ```
 
-- `limits.parts` lets files count toward a limit of their own: `{ path: /^samples\//, max, key }`. Without `parts` every file counts toward `unpacked`.
+- `limits.parts` lets files count toward a limit of their own: `{ path: /^samples\//, max, key }`. Without `parts` every file counts toward `unpacked`. Your parts replace the default ones, so name `code/` again if it should keep its own limit.
 - Errors carry a `key` and `values`; the app words its own message or uses `packageTexts(language)` of `@basis-app/packages/texts`.
 
 ## Publishers

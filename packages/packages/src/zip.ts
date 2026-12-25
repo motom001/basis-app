@@ -111,7 +111,8 @@ export function readZip(
     if (name.startsWith("/") || /^[A-Za-z]:/.test(name) || name.split("/").includes(".."))
       throw new ZipError("zip.badName", { name });
     if (files.has(name)) throw new ZipError("zip.twice", { name });
-    const part = parts.find((p) => p.path.test(name));
+    // Not `test`: with the flag `g` or `y` it remembers its position and skips files.
+    const part = parts.find((p) => name.search(p.path) >= 0);
     if (part) {
       part.size += usize;
       if (part.size > part.max)
