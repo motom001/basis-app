@@ -116,6 +116,7 @@ export {
   ZipError,
   PACKAGE_ZIP_LIMITS,
   type ZipLimits,
+  type ZipPart,
 } from "./zip.js";
 export * from "./bundle.js";
 export {

@@ -52,6 +52,22 @@ https.request(url, { agent: false, lookup: checkingLookup(false) });
 - `AddressBlocked` carries the `host`, so the app words its own message. Do not retry it.
 - `registrableDomain("p42-caldav.icloud.com")` is `icloud.com`, after the built-in Public Suffix List (`scripts/public-suffix.mjs` renews it).
 
+## Archive, download and signature on their own
+
+An app with a package manager of its own (Ablago) uses the same checks without loading this one:
+
+```ts
+import { PACKAGE_ZIP_LIMITS, readZip, ZipError } from "@basis-app/packages/archive";
+import { fetchBytes, FetchError } from "@basis-app/packages/download";
+import { readPublicKey, verifySignature } from "@basis-app/packages/signature";
+
+const data = await fetchBytes(url, { max, userAgent: "garden (https://example.org)" });
+const files = readZip(data); // at most 500 files, 20 MB, and 128 MB under code/
+```
+
+- `limits.parts` lets files count toward a limit of their own: `{ path: /^samples\//, max, key }`. Without `parts` every file counts toward `unpacked`.
+- Errors carry a `key` and `values`; the app words its own message or uses `packageTexts`.
+
 ## Publishers
 
 - An installed package is never replaced by one with the same id from another publisher.

@@ -26,6 +26,8 @@ export interface FetchOptions {
   max?: number;
   /** For tests: a fetch in place of the global one. */
   fetch?: typeof globalThis.fetch;
+  /** `User-Agent` of the request; default `basis-app-packages`. */
+  userAgent?: string;
   /** Until the headers arrive. */
   headerTimeoutMs?: number;
   /** For the whole transfer. */
@@ -61,7 +63,7 @@ export async function fetchBytes(url: string, o: FetchOptions = {}): Promise<Uin
         r = await doFetch(u, {
           signal: AbortSignal.any([head.signal, all.signal]),
           redirect: "manual",
-          headers: { "user-agent": "basis-app-packages" },
+          headers: { "user-agent": o.userAgent ?? "basis-app-packages" },
         });
       } catch (e) {
         throw new FetchError("fetch.failed", { url, reason: (e as Error).message });

@@ -9,14 +9,34 @@ import { MB } from "./fetch.js";
 
 export { MB };
 
-/** Limits when unpacking; `budget` is shared by several archives (bundle). */
+/** Files of an archive that count toward a limit of their own instead of `unpacked`, e.g. everything under `code/`. */
+export interface ZipPart {
+  /** Which paths belong to it; tested on the path in the archive. */
+  path: RegExp;
+  /** Unpacked size of its files together. */
+  max: number;
+  /** Key of the `ZipError` when there is more; its value `max` is in MB. */
+  key: string;
+}
+
+/** Limits when unpacking; `budget` is shared by several archives (bundle) and counts every file. */
 export interface ZipLimits {
   files: number;
   unpacked: number;
+  /** A file counts toward the first part its path fits, else toward `unpacked`. */
+  parts?: readonly ZipPart[];
   budget?: { rest: number };
 }
 
-export const PACKAGE_ZIP_LIMITS: ZipLimits = { files: 500, unpacked: 20 * MB };
+/**
+ * Limits of a package. Code counts on its own: the manifest check allows `CODE_MAX` (64 MB) and names what is too
+ * large; twice that is only the guard while unpacking.
+ */
+export const PACKAGE_ZIP_LIMITS: ZipLimits = {
+  files: 500,
+  unpacked: 20 * MB,
+  parts: [{ path: /^code\//, max: 128 * MB, key: "zip.codeTooLarge" }],
+};
 
 /** Why an archive is refused; the caller translates `key`. */
 export class ZipError extends Error {
@@ -83,6 +103,7 @@ export function readZip(
 ): Map<string, Uint8Array> {
   const buf = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
   const files = new Map<string, Uint8Array>();
+  const parts = (limits.parts ?? []).map((part) => ({ ...part, size: 0 }));
   let total = 0;
   for (const { name, flags, method, crc, csize, usize, local } of entries(buf, limits.files)) {
     if (name.endsWith("/")) continue;
@@ -90,9 +111,16 @@ export function readZip(
     if (name.startsWith("/") || /^[A-Za-z]:/.test(name) || name.split("/").includes(".."))
       throw new ZipError("zip.badName", { name });
     if (files.has(name)) throw new ZipError("zip.twice", { name });
-    total += usize;
-    if (total > limits.unpacked)
-      throw new ZipError("zip.tooLarge", { max: String(Math.round(limits.unpacked / MB)) });
+    const part = parts.find((p) => p.path.test(name));
+    if (part) {
+      part.size += usize;
+      if (part.size > part.max)
+        throw new ZipError(part.key, { max: String(Math.round(part.max / MB)) });
+    } else {
+      total += usize;
+      if (total > limits.unpacked)
+        throw new ZipError("zip.tooLarge", { max: String(Math.round(limits.unpacked / MB)) });
+    }
     if (limits.budget && (limits.budget.rest -= usize) < 0) throw new ZipError("zip.budget");
     if (local + 30 > buf.length || buf.readUInt32LE(local) !== 0x04034b50)
       throw new ZipError("zip.broken");

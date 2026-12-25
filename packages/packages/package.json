@@ -28,6 +28,18 @@
       "types": "./dist/registry/index.d.ts",
       "import": "./dist/registry/index.js"
     },
+    "./archive": {
+      "types": "./dist/zip.d.ts",
+      "import": "./dist/zip.js"
+    },
+    "./download": {
+      "types": "./dist/fetch.d.ts",
+      "import": "./dist/fetch.js"
+    },
+    "./signature": {
+      "types": "./dist/signature.d.ts",
+      "import": "./dist/signature.js"
+    },
     "./ranges": {
       "types": "./dist/runner/ranges.d.ts",
       "import": "./dist/runner/ranges.js"

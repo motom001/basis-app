@@ -40,6 +40,17 @@ describe("fetchBytes", () => {
     });
   });
 
+  it("sends the app's own user agent", async () => {
+    const seen: unknown[] = [];
+    const f = async (_u: unknown, i?: RequestInit) => {
+      seen.push(new Headers(i?.headers).get("user-agent"));
+      return reply("x");
+    };
+    await fetchBytes("https://example.org/a", { fetch: f as typeof fetch });
+    await fetchBytes("https://example.org/a", { fetch: f as typeof fetch, userAgent: "garden/1" });
+    expect(seen).toEqual(["basis-app-packages", "garden/1"]);
+  });
+
   it("keeps the HTTP status of a missing file", async () => {
     const f = async () => reply("gone", { status: 404 });
     await expect(

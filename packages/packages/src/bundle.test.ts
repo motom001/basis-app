@@ -4,7 +4,7 @@ import type { BundleError } from "./bundle.js";
 import { isBundle, readBundle } from "./bundle.js";
 import { readCatalogue } from "./catalogue.js";
 import { bytes, demoCatalogue, signatureFile, testKey } from "./test-support.js";
-import { writeZip, readZip, ZipError } from "./zip.js";
+import { PACKAGE_ZIP_LIMITS, writeZip, readZip, ZipError } from "./zip.js";
 
 const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 const key = testKey();
@@ -223,6 +223,48 @@ describe("zip", () => {
       ),
     ).toThrow("zip.tooManyFiles");
     expect(() => readZip(bytes("not a zip"))).toThrow("zip.broken");
+  });
+
+  it("counts code on its own, other parts as the app names them", () => {
+    const z = writeZip([
+      ["code/model.bin", new Uint8Array(30 * 1048576)],
+      ["contents/a.yaml", bytes("a")],
+    ]);
+    expect(readZip(z).get("code/model.bin")!.length).toBe(30 * 1048576);
+    // Only the folder at the top is the package's code.
+    expect(() => readZip(writeZip([["x/code/a", new Uint8Array(21 * 1048576)]]))).toThrow(
+      "zip.tooLarge",
+    );
+    const parts = [
+      { path: /^code\//, max: 100, key: "zip.codeTooLarge" },
+      { path: /^samples\//, max: 200, key: "samples" },
+    ];
+    const read = (files: Array<[string, number]>) =>
+      readZip(writeZip(files.map(([n, size]) => [n, new Uint8Array(size)])), {
+        files: 5,
+        unpacked: 50,
+        parts,
+      });
+    expect(
+      read([
+        ["code/a", 100],
+        ["samples/a", 200],
+        ["b", 50],
+      ]).size,
+    ).toBe(3);
+    expect(() =>
+      read([
+        ["code/a", 60],
+        ["code/b", 60],
+      ]),
+    ).toThrow("zip.codeTooLarge");
+    expect(() => read([["samples/a", 201]])).toThrow("samples");
+    expect(() => read([["b", 51]])).toThrow("zip.tooLarge");
+  });
+
+  it("a shared budget counts every part", () => {
+    const z = writeZip([["code/a", new Uint8Array(100)]]);
+    expect(() => readZip(z, { ...PACKAGE_ZIP_LIMITS, budget: { rest: 99 } })).toThrow("zip.budget");
   });
 
   it("notices a damaged archive", () => {
