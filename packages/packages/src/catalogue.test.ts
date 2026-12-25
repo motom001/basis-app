@@ -38,7 +38,9 @@ describe("catalogue", () => {
               dms: ">=0.200.0",
               abhaengigkeiten: { basis: "^1.0.0" },
               inhalt: {
-                mappentypen: [{ schluessel: "vertrag", name: "Vertrag" }],
+                mappentypen: [
+                  { schluessel: "vertrag", name: "Vertrag", erkennbarAn: "Vertrag: Laufzeit" },
+                ],
                 sichten: [],
                 beispiele: 2,
               },
@@ -72,7 +74,10 @@ describe("catalogue", () => {
     expect(p.versions[0]).toMatchObject({
       app: ">=0.200.0",
       dependencies: { basis: "^1.0.0" },
-      contents: { folderTypes: [{ key: "vertrag", name: "Vertrag" }], views: [] },
+      contents: {
+        folderTypes: [{ key: "vertrag", name: "Vertrag", recognizedBy: "Vertrag: Laufzeit" }],
+        views: [],
+      },
       samples: 2,
       level: "templates",
       size: 4096,

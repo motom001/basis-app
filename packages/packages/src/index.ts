@@ -18,6 +18,7 @@ export { PackageError } from "./errors.js";
 export * from "./ids.js";
 export * from "./versions.js";
 export * from "./catalogue.js";
+export * from "./catalogue-details.js";
 export * from "./signature.js";
 export * from "./fetch.js";
 export * from "./publisher.js";

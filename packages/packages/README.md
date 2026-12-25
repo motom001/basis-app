@@ -27,6 +27,7 @@ const { catalogue, check } = await catalogues.fetchCatalogue();
 ## Catalogues and signatures
 
 - `catalogue.json` (schema in `schema/catalogue.schema.json`) lists every package with all versions, the needed app version, dependencies, a content summary per content kind, whether it brings code, the archive with SHA-256 and size, and links. The reader also takes Ablago's German `katalog.json`.
+- A catalogue may also say for which `countries` a package is made, its `badges` (maintenance, fits the newest app version, tests) and per version its `access` (hosts, addresses to fill in, built-in helpers), where it can `help` and the `service` it talks to with provider, costs and privacy policy. All of it is optional; what is not valid counts as missing.
 - `catalogue.sig` holds an Ed25519 signature over the exact bytes of the catalogue. Only `node:crypto` checks it.
 - The official catalogue is official only when signed by one of the app's project keys (`AppInfo.catalogueKeys`, built into the app, never from settings). Unsigned, not valid or not fetchable: the origin must be confirmed.
 - Further catalogues are added by address. If one publishes `catalogue.key`, the admin confirms its fingerprint first. A new key counts only when `catalogue.key.sig` signs it with the previous key; otherwise the catalogue is locked until an admin confirms the new key.

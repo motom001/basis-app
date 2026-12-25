@@ -5,6 +5,17 @@
  * Schema: `schema/catalogue.schema.json`.
  */
 import { compareVersions } from "./versions.js";
+import {
+  readAccess,
+  readBadges,
+  readCountries,
+  readHelp,
+  readService,
+  type CatalogueAccess,
+  type CatalogueBadges,
+  type CatalogueHelp,
+  type CatalogueService,
+} from "./catalogue-details.js";
 import { PACKAGE_ID, VERSION, isPublisher } from "./ids.js";
 
 /** A thing a package brings, with its key and display name. */
@@ -13,6 +24,8 @@ export interface Named {
   name: string;
   /** German name, where the content gives one (`de: { name }`, or `title.de`). */
   de?: string;
+  /** How a document of this folder type is recognised, in words and phrases. */
+  recognizedBy?: string;
 }
 
 /** The package extends another one (`extends` in the manifest), e.g. an extra language of the OCR. */
@@ -56,6 +69,12 @@ export interface CatalogueVersion {
   de?: { readme: string; changelog: string };
   extends?: Extension;
   language?: CatalogueLanguage;
+  /** What its code reaches; only for versions with code, missing in older catalogues. */
+  access?: CatalogueAccess;
+  /** Where it helps, for an offer at that place. */
+  help?: CatalogueHelp;
+  /** The service on the internet it talks to. */
+  service?: CatalogueService;
 }
 
 export interface CataloguePackage {
@@ -83,6 +102,9 @@ export interface CataloguePackage {
    * whoever runs them. Ids only; they may live in another catalogue.
    */
   goesWith?: string[];
+  /** Countries it is made for (ISO 3166-1); missing: it fits everywhere. */
+  countries?: string[];
+  badges?: CatalogueBadges;
 }
 
 export interface Catalogue {
@@ -112,10 +134,12 @@ function readNamed(v: unknown): Named[] {
   if (!Array.isArray(v)) return [];
   return v.filter(isObj).map((x) => {
     const de = text(x.de).trim();
+    const recognizedBy = text(pick(x, "recognizedBy", "erkennbarAn")).trim();
     return {
       key: text(pick(x, "key", "schluessel")),
       name: text(x.name),
       ...(de ? { de } : {}),
+      ...(recognizedBy ? { recognizedBy } : {}),
     };
   });
 }
@@ -185,6 +209,9 @@ function readVersion(v: Obj): CatalogueVersion | null {
   };
   const ext = readExtension(pick(v, "extends", "ergaenzt"), dependencies);
   const language = readLanguage(pick(v, "language", "sprache"));
+  const access = v.code === true ? readAccess(pick(v, "access", "darf")) : undefined;
+  const help = readHelp(pick(v, "help", "bedarf"));
+  const service = readService(pick(v, "service", "dienst"));
   const lv = typeof level === "string" ? levels[level] : undefined;
   return {
     version,
@@ -204,6 +231,9 @@ function readVersion(v: Obj): CatalogueVersion | null {
     ...readGermanTexts(v.de),
     ...(ext ? { extends: ext } : {}),
     ...(language ? { language } : {}),
+    ...(access ? { access } : {}),
+    ...(help ? { help } : {}),
+    ...(service ? { service } : {}),
   };
 }
 
@@ -305,6 +335,8 @@ export function readCatalogue(json: unknown): Catalogue {
     const id = text(p.id);
     const replaces = readReplaces(pick(p, "replaces", "ersetzt"), id);
     const goesWith = readGoesWith(p.goesWith ?? p.goes_with, id);
+    const countries = readCountries(pick(p, "countries", "laender"));
+    const badges = readBadges(pick(p, "badges", "plaketten"));
     const publisher = pick(p, "publisher", "herausgeber");
     const author = isObj(pick(p, "author", "autor")) ? (pick(p, "author", "autor") as Obj) : {};
     const current = text(pick(p, "current", "aktuell"));
@@ -321,6 +353,8 @@ export function readCatalogue(json: unknown): Catalogue {
       ...(isPublisher(publisher) ? { publisher } : {}),
       ...(replaces.length ? { replaces } : {}),
       ...(goesWith.length ? { goesWith } : {}),
+      ...(countries ? { countries } : {}),
+      ...(badges ? { badges } : {}),
     });
   }
   const rec = pick(json, "recommended", "empfohlen");
