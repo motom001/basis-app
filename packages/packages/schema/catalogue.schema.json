@@ -25,7 +25,11 @@
       "properties": {
         "key": { "type": "string" },
         "name": { "type": "string" },
-        "de": { "type": "string", "description": "German name, where the content gives one." }
+        "de": { "type": "string", "description": "German name, where the content gives one." },
+        "recognizedBy": {
+          "type": "string",
+          "description": "How a document of this folder type is recognised, in words and phrases."
+        }
       }
     },
     "country": { "type": "string", "pattern": "^[A-Z]{2}$" },

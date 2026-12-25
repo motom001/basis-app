@@ -24,6 +24,8 @@ export interface Named {
   name: string;
   /** German name, where the content gives one (`de: { name }`, or `title.de`). */
   de?: string;
+  /** How a document of this folder type is recognised, in words and phrases. */
+  recognizedBy?: string;
 }
 
 /** The package extends another one (`extends` in the manifest), e.g. an extra language of the OCR. */
@@ -132,10 +134,12 @@ function readNamed(v: unknown): Named[] {
   if (!Array.isArray(v)) return [];
   return v.filter(isObj).map((x) => {
     const de = text(x.de).trim();
+    const recognizedBy = text(pick(x, "recognizedBy", "erkennbarAn")).trim();
     return {
       key: text(pick(x, "key", "schluessel")),
       name: text(x.name),
       ...(de ? { de } : {}),
+      ...(recognizedBy ? { recognizedBy } : {}),
     };
   });
 }
