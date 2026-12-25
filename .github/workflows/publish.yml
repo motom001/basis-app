@@ -190,8 +190,10 @@ jobs:
             # version takes over (job "latest"), newer nightly versions move it along.
             name=$(node -p "require('./$dir/package.json').name")
             version=$(node -p "require('./$dir/package.json').version")
-            case "$(npm view "$name" dist-tags.latest 2>/dev/null || true)" in
-              *-next.*) npm dist-tag add "$name@$version" latest || echo "::warning::$name: latest was not moved" ;;
+            stable=$(npm view "$name" versions --json 2>/dev/null |
+              node -p '[].concat(JSON.parse(fs.readFileSync(0, "utf8") || "[]")).some((v) => !v.includes("-"))')
+            case "$stable" in
+              false) npm dist-tag add "$name@$version" latest || echo "::warning::$name: latest was not moved" ;;
             esac
           done
           if [ -n "$failed" ]; then
@@ -236,7 +238,9 @@ jobs:
             # The newest version without a prerelease part that is at least 7 days old and newer than latest.
             pick=$(node -e '
               const v = require(process.argv[1]);
-              const latest = v["dist-tags"].latest;
+              // A new package starts with a nightly version as latest; every stable one is newer.
+              const tagged = v["dist-tags"].latest;
+              const latest = tagged.includes("-") ? "0.0.0" : tagged;
               const cmp = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number);
                 return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
               const old = Date.now() - 7 * 24 * 3600 * 1000;
