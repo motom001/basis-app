@@ -57,6 +57,19 @@ describe("SearchField", () => {
     expect(outside).toHaveBeenCalledOnce();
   });
 
+  it("Esc on the × clears too and goes back to the field", () => {
+    const outside = vi.fn();
+    render(
+      <div onKeyDown={outside}>
+        <Field start="ada" clearText="Clear search" />
+      </div>,
+    );
+    fireEvent.keyDown(screen.getByRole("button"), { key: "Escape" });
+    expect(input().value).toBe("");
+    expect(document.activeElement).toBe(input());
+    expect(outside).not.toHaveBeenCalled();
+  });
+
   it("Enter hands the value on; Tab stays only when it was used, never with Shift", () => {
     const enter = vi.fn();
     const tab = vi.fn(() => true);

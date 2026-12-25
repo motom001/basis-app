@@ -23,7 +23,7 @@ export function SearchField({
   readonly onChange: (value: string) => void;
   /** Seen in the empty field, e.g. "Search in name and role …"; the label without it. */
   readonly placeholder?: string | undefined;
-  /** Name of the "×", e.g. "Clear search"; without it there is none. */
+  /** Name of the "×", e.g. "Clear search"; without it only the browser's own shows, if it has one. */
   readonly clearText?: string | undefined;
   readonly onEnter?: ((value: string) => void) | undefined;
   /** Tab without Shift, e.g. to complete a word: `true` keeps the focus in the field. */
@@ -35,6 +35,10 @@ export function SearchField({
 }) {
   const own = useRef<HTMLInputElement>(null);
   const input = inputRef ?? own;
+  const clear = () => {
+    onChange("");
+    input.current?.focus();
+  };
   return (
     <div
       className={["ba-search", clearText && "ba-search--clears", className]
@@ -82,9 +86,12 @@ export function SearchField({
           className="ba-search__clear"
           aria-label={clearText}
           title={clearText}
-          onClick={() => {
-            onChange("");
-            input.current?.focus();
+          onClick={clear}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            event.stopPropagation();
+            clear();
           }}
         >
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">

@@ -1219,7 +1219,8 @@
 }
 
 @media (pointer: coarse) {
-  .ba-search .ba-search__field input {
+  .ba-search .ba-search__field input,
+  .ba-logfilter .ba-logfilter__select {
     min-height: 44px;
   }
 
