@@ -9,9 +9,10 @@
 import type { Actor, Logger, RunnerApp, ServiceAccounts, Store } from "../ports.js";
 import { fileTypeFits, type PackageCode } from "./code.js";
 import { packageHost } from "./host.js";
-import { loadModule, ModuleError, type ModuleCheck } from "./module.js";
+import { defaultEngine, type CallEngine } from "./engine.js";
+import { ModuleError, type ModuleCheck } from "./module.js";
 import type { NetLogEntry, TrustedName } from "./network.js";
-import { DEFAULT_LIMITS, runInWorker, type CallResult, type Limits } from "./run.js";
+import { DEFAULT_LIMITS, type CallResult, type Limits } from "./run.js";
 import { BUNDLE_TIMES, Bundler, type BundleTimes, type Timers } from "./bundler.js";
 import { type PackageTool, type ToolAnswer, ToolFailed, toolAnswer } from "./tools.js";
 
@@ -140,6 +141,11 @@ export interface RunnerOptions {
   /** Calls at once over all packages. */
   parallel?: number;
   /**
+   * Where the code runs. Default: a process of its own with few rights (`ProcessEngine`). An app that bundles its
+   * server passes one with its own file, else the code runs in worker threads of the app and a warning is logged.
+   */
+  engine?: CallEngine;
+  /**
    * When a connection switches itself off (#325): refused `limit` times (its device answered 401 or 403) within
    * `minutes`. Default 10 in 60.
    */
@@ -179,7 +185,7 @@ export const historyKey = (packageId: string) => `packages.history.${packageId}`
 
 interface Loaded {
   pkg: RunnablePackage;
-  module: WebAssembly.Module | null;
+  /** The checked module; null when it was refused or has no account, then `error` says why. */
   check: ModuleCheck | null;
   error: string | null;
   account: Actor | null;
@@ -276,6 +282,7 @@ export class PackageRunner {
   private readonly waiting: Array<() => void> = [];
   readonly limits: Limits;
   private readonly parallel: number;
+  private readonly engine: CallEngine;
   private saving: Promise<void> = Promise.resolve();
   private settingsOf: ((id: string, instance?: string) => Promise<Record<string, unknown>>) | null =
     null;
@@ -284,6 +291,7 @@ export class PackageRunner {
   constructor(private readonly o: RunnerOptions) {
     this.limits = { ...DEFAULT_LIMITS, ...o.limits };
     this.parallel = Math.max(1, o.parallel ?? 2);
+    this.engine = o.engine ?? defaultEngine(o.logger);
     this.bundler = new Bundler(
       async (key, reasons) => {
         const [id, instance, event] = JSON.parse(key) as [string, string, string];
@@ -407,9 +415,10 @@ export class PackageRunner {
 
   private readonly bundler: Bundler;
 
-  /** Stops the timers of bundled calls (a clean stop). */
+  /** Stops the timers of bundled calls and the process of the packages (a clean stop). */
   stop(): void {
     this.bundler.stop();
+    this.engine.stop();
   }
 
   /** Waits until the history is written (for tests and a clean stop). */
@@ -423,37 +432,36 @@ export class PackageRunner {
    */
   async load(list: readonly RunnablePackage[]): Promise<PackageState[]> {
     const ids = new Set(list.map((p) => p.id));
-    for (const id of [...this.packages.keys()]) if (!ids.has(id)) this.packages.delete(id);
+    for (const id of [...this.packages.keys()]) if (!ids.has(id)) this.forgetCode(id);
     for (const pkg of list) {
       const before = this.packages.get(pkg.id);
-      if (before && before.pkg.version === pkg.version && before.module) {
+      if (before && before.pkg.version === pkg.version && before.check) {
         before.pkg = pkg;
         continue;
       }
-      let module: WebAssembly.Module | null = null;
       let check: ModuleCheck | null = null;
       let error: string | null = null;
       try {
-        ({ module, check } = loadModule(pkg.module));
+        check = await this.engine.load(pkg.id, pkg.module);
       } catch (e) {
         error =
           e instanceof ModuleError ? `${e.key} ${JSON.stringify(e.values)}` : (e as Error).message;
         this.o.logger.warn("Package code not loaded", { package: pkg.id, error });
       }
       let account: Actor | null = null;
-      if (module) {
+      if (check) {
         try {
           account = await this.o.accounts.ensure({ id: pkg.id, name: pkg.name }, pkg.code.rights);
         } catch (e) {
           error = `service account: ${(e as Error).message}`;
-          module = null;
+          check = null;
+          this.engine.unload(pkg.id);
         }
       }
       const history =
         before?.history ?? (await this.o.store.get<HistoryLine[]>(historyKey(pkg.id))) ?? [];
       const loaded: Loaded = {
         pkg,
-        module,
         check,
         error,
         account,
@@ -472,9 +480,14 @@ export class PackageRunner {
     return this.states();
   }
 
+  private forgetCode(id: string): void {
+    this.packages.delete(id);
+    this.engine.unload(id);
+  }
+
   /** Unloads a package (it was removed); its service account and its history go with it. */
   async unload(id: string): Promise<void> {
-    this.packages.delete(id);
+    this.forgetCode(id);
     this.toolsChanged();
     await this.o.accounts.remove(id);
     await this.saving;
@@ -513,7 +526,7 @@ export class PackageRunner {
       id: l.pkg.id,
       name: l.pkg.name,
       version: l.pkg.version,
-      loaded: !!l.module,
+      loaded: !!l.check,
       error: l.error,
       account: l.account,
       events: l.pkg.code.events,
@@ -528,7 +541,7 @@ export class PackageRunner {
   subscribers(event: string): string[] {
     if (!(event in this.o.app.events)) return [];
     return [...this.packages.values()]
-      .filter((l) => l.module && l.pkg.code.events.includes(event))
+      .filter((l) => l.check && l.pkg.code.events.includes(event))
       .map((l) => l.pkg.id);
   }
 
@@ -559,7 +572,7 @@ export class PackageRunner {
   tools(): PackageToolHandle[] {
     const out: PackageToolHandle[] = [];
     for (const [id, l] of this.packages) {
-      if (!l.module || !l.check?.exports.action) continue;
+      if (!l.check?.exports.action) continue;
       // Tools of users' own instances (#396) are not offered yet: an assistant would need the caller's instance.
       if (l.pkg.code.instances === "user") continue;
       // A connection switched off after refusals (#325) offers no tools; a package without one left, none at all.
@@ -623,7 +636,7 @@ export class PackageRunner {
     log?: string[],
   ): Promise<string> {
     const l = this.packages.get(id);
-    if (!l?.module || !l.check?.exports.action || !l.pkg.code.tools?.some((t) => t.name === tool))
+    if (!l?.check?.exports.action || !l.pkg.code.tools?.some((t) => t.name === tool))
       throw new ToolFailed(`${id}.${tool}`, "not loaded");
     // A package with several instances: `instance` names one and is not part of the tool's own input.
     let instance: string | undefined;
@@ -660,7 +673,7 @@ export class PackageRunner {
   async checkConnection(id: string, instance?: string): Promise<ConnectionCheck> {
     const l = this.packages.get(id);
     const tool = l?.pkg.code.tools?.find((t) => t.kind === "read" && !t.input?.required?.length);
-    if (!l?.module || !tool) return { ok: false, ms: 0, tool: null, error: "no tool to test with" };
+    if (!l?.check || !tool) return { ok: false, ms: 0, tool: null, error: "no tool to test with" };
     const started = Date.now();
     const input = instance ? { instance } : {};
     const log: string[] = [];
@@ -701,7 +714,7 @@ export class PackageRunner {
     instance?: string,
   ): Promise<CallResult> {
     const l = this.packages.get(id);
-    if (!l?.module || !l.pkg.code.actions || !l.check?.exports.action)
+    if (!l?.check?.exports.action || !l.pkg.code.actions)
       return Promise.resolve(this.failed(`package ${id} offers no actions`));
     return this.call(id, {
       kind: "action",
@@ -730,7 +743,7 @@ export class PackageRunner {
       error,
       ...empty,
     });
-    if (!l?.module || !test) return refuse(`package ${id} offers no test`);
+    if (!l?.check || !test) return refuse(`package ${id} offers no test`);
     if (test.action && !l.check?.exports.action) return refuse(`package ${id} offers no actions`);
     if (!fileTypeFits(test.fileTypes, file.type))
       return refuse(`the file type ${file.type || "?"} does not fit ${test.fileTypes.join(", ")}`);
@@ -869,8 +882,7 @@ export class PackageRunner {
   /** One call of one package, queued behind the limit of parallel calls. */
   async call(id: string, input: CallInput): Promise<CallResult> {
     const l = this.packages.get(id);
-    if (!l?.module || !l.check || !l.account)
-      return this.failed(l?.error ?? `package ${id} is not loaded`);
+    if (!l?.check || !l.account) return this.failed(l?.error ?? `package ${id} is not loaded`);
     if (await this.o.accounts.paused(id))
       return this.failed(`the service account of ${id} is paused`);
     let instance: RunnableInstance | null = null;
@@ -917,9 +929,7 @@ export class PackageRunner {
       ...(input.trace ? { raw: { secrets: prepared.secrets } } : {}),
     });
     try {
-      const r = await runInWorker({
-        module: l.module,
-        check: l.check,
+      const r = await this.engine.run(id, {
         input: { kind: input.kind, json: prepared.json },
         limits: this.limits,
         host,
