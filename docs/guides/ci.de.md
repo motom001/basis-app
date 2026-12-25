@@ -261,6 +261,54 @@ export default {
 Die eigene Konfiguration von basis-app ist ein Beispiel mit mehreren Paketen: [`knip.config.ts`](../../knip.config.ts),
 lokal `npm run knip`.
 
+## Geheimnisse und persönliche Daten
+
+Der Job „Secrets and personal data“ sieht sich jede Datei des Repositorys an, auch bei Entwürfen und reinen
+Doku-Änderungen: Was in einem öffentlichen Repository landet, ist öffentlich, egal wofür es gedacht war. Sein Bericht
+nennt Stelle und Art, nie den Fund selbst.
+
+**Geheimnisse.** [gitleaks](https://github.com/gitleaks/gitleaks) findet mit den Regeln aus `@basis-app/tooling` Tokens,
+Schlüssel und Passwörter, und jeder Fund schlägt fehl. **Ein echtes:** zuerst sperren, dann entfernen. Ein ausgedachtes in
+einem Test kommt in die eigene `.gitleaks.toml` des Repositorys, so eng wie möglich und mit Begründung;
+`secret-scan: false` schaltet die Suche ab:
+
+```toml
+[extend]
+path = "node_modules/@basis-app/tooling/gitleaks.toml"
+
+[[allowlists]]
+description = "Made-up key that the test of the import has to refuse."
+paths = ['^src/import\.test\.ts$']
+```
+
+**Persönliche Daten.** `scripts/personal-data.mjs` findet Telefonnummern, IBANs mit gültiger Prüfziffer, E-Mail-Adressen
+und deutsche Postanschriften. Diese Daten gehen von selbst durch:
+
+| Art            | Ausgedacht und erlaubt                                                                                                                                                                 |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Telefonnummer  | `+49 351 1234567`, die [Nummern für Filme](https://bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Nummerierung/DramaNumbers/artikel.html) wie `030 23125 000`, `+1 212 555 0123` |
+| IBAN           | `DE89 3704 0044 0532 0130 00` und andere Beispiele der Banken, oder eine falsche Prüfziffer                                                                                            |
+| E-Mail-Adresse | `anna@example.org`, `anna@shop.invalid`                                                                                                                                                |
+| Postanschrift  | `Musterstraße 1, 12345 Musterstadt`                                                                                                                                                    |
+
+Solange es `.github/personal-data-exceptions.json` nicht gibt, sind Funde nur Warnungen, damit ein Repository sie erst
+ansehen kann. Danach die Datei anlegen (`[]` reicht), und sie schlagen fehl. Ausgedachte Daten, die trotzdem nötig sind,
+kommen mit Begründung hinein, mit ihrem Text oder, bei einem Test voller Beispiele, mit Datei und Art:
+
+```json
+[
+  { "text": "<the text as it stands in the file>", "reason": "Example of the notation" },
+  {
+    "file": "src/mail.test.ts",
+    "kind": "e-mail address",
+    "reason": "Made-up names at real providers"
+  }
+]
+```
+
+`personal-data: false` schaltet die Prüfung ab, `personal-data-exceptions` nennt eine andere Datei. Die Prüfung kennt nur
+Muster: Namen, Fotos und Grundrisse findet sie nicht, also auch selbst hinsehen.
+
 ## Image
 
 `image.yml` baut das Container-Image der App aus der Wurzel des Repositorys. Es übergibt drei Build-Argumente, die ein

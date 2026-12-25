@@ -1,0 +1,22 @@
+[
+  {
+    "file": "packages/server/src/mail/discovery.test.ts",
+    "kind": "e-mail address",
+    "reason": "Made-up names at real mail providers: the test is about recognising the provider."
+  },
+  {
+    "file": "packages/server/src/mail/mail.test.ts",
+    "kind": "e-mail address",
+    "reason": "Made-up name at a real mail provider, for its hint."
+  },
+  {
+    "file": "packages/server/src/mail/routes.test.ts",
+    "kind": "e-mail address",
+    "reason": "Made-up name at a real mail provider, for the discovery."
+  },
+  {
+    "file": "packages/packages/src/registry/registry.test.ts",
+    "kind": "e-mail address",
+    "reason": "Made-up addresses that the check of a registry has to refuse."
+  }
+]

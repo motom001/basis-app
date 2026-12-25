@@ -41,10 +41,12 @@ name: Node CI
 #            Findings listed in .github/findings-baseline.json do not fail; the list may only get shorter.
 #   Files    checks workflow files with actionlint (and shellcheck for their scripts) when .github/workflows
 #            changed, and every Dockerfile with hadolint when the repository has one. Fast, so drafts get it too.
+#   Secrets  looks for tokens and keys with gitleaks and for personal data (phone numbers, IBANs, e-mail and
+#            postal addresses) with scripts/personal-data.mjs. Runs in drafts and for docs-only changes too.
 #   Licenses checks the licence of every package in package-lock.json (runtime and build) against the
 #            licences that fit Apache-2.0 (scripts/licenses.mjs, docs/guides/licenses.md) and writes the licence
 #            overview into the job summary. Exceptions in "license-exceptions", each with licence and reason.
-#   Helpers  the family's oxlint.json (Lint) and scripts/licenses.mjs (Licenses) come from basis-app at
+#   Helpers  the family's oxlint.json (Lint), gitleaks.toml (Secrets) and the scripts of Lint, Secrets and Licenses come from basis-app at
 #            the commit this workflow was called with (job.workflow_sha), never from main: a pinned call stays
 #            the same until Dependabot moves the pin (docs/guides/ci.md, "Pinned workflows").
 #   Gate     always reports. A skipped job counts as passed, a failed or cancelled one fails the gate.
@@ -97,6 +99,18 @@ on:
         description: Check every Dockerfile with hadolint (rules in .hadolint.yaml of the repository, if any).
         type: boolean
         default: true
+      secret-scan:
+        description: Look for tokens, keys and passwords with gitleaks (docs/guides/ci.md, "Secrets and personal data").
+        type: boolean
+        default: true
+      personal-data:
+        description: Look for phone numbers, IBANs, e-mail and postal addresses. Fails once the exceptions file exists, warns before.
+        type: boolean
+        default: true
+      personal-data-exceptions:
+        description: JSON list of made-up data the check may meet, each with a reason and text, or file and kind.
+        type: string
+        default: .github/personal-data-exceptions.json
       license-check:
         description: Check the licences of all dependencies (docs/guides/licenses.md).
         type: boolean
@@ -437,6 +451,72 @@ jobs:
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           echo "hadolint: no findings in ${files[*]}."
 
+  secrets:
+    name: Secrets and personal data
+    needs: [issues]
+    # Also in drafts and for docs-only changes: a key or an address in a text is public just the same.
+    if: inputs.secret-scan || inputs.personal-data
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Rules and script come from basis-app at the commit this workflow was called with, not from main
+      # (docs/guides/ci.md, "Pinned workflows"). basis-app's own pull requests use their own version.
+      - name: Workflow commit
+        if: job.workflow_repository != github.repository
+        env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ -z "$SHA" ]; then echo "::error::job.workflow_sha is empty; the rules cannot be pinned."; exit 1; fi
+      - if: job.workflow_repository != github.repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .basis-app
+          persist-credentials: false
+          sparse-checkout: |
+            packages/tooling/gitleaks.toml
+            scripts/personal-data.mjs
+          sparse-checkout-cone-mode: false
+      # Outside the workspace, so the scan reads only the repository's own files.
+      - name: Rules and script
+        run: |
+          from=.
+          if [ -d .basis-app ]; then from=.basis-app; fi
+          mkdir -p "$RUNNER_TEMP/family"
+          cp "$from/packages/tooling/gitleaks.toml" "$from/scripts/personal-data.mjs" "$RUNNER_TEMP/family/"
+          rm -rf .basis-app
+      # gitleaks 8.30.1. The report holds no secret (--redact): logs of public repositories are public.
+      - name: gitleaks
+        if: inputs.secret-scan
+        run: |
+          config=/family/gitleaks.toml
+          if [ -f .gitleaks.toml ]; then
+            # The repository's own file extends the family's under this path; nothing is installed for it.
+            mkdir -p node_modules/@basis-app/tooling
+            cp "$RUNNER_TEMP/family/gitleaks.toml" node_modules/@basis-app/tooling/
+            config=.gitleaks.toml
+          fi
+          mkdir -m 777 "$RUNNER_TEMP/report"
+          status=0
+          docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/family:/family:ro" -v "$RUNNER_TEMP/report:/report" -w /repo \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            dir . --config "$config" --no-banner --redact --report-format json --report-path /report/gitleaks.json || status=$?
+          jq -r '.[] | "::error file=\(.File),line=\(.StartLine),title=gitleaks \(.RuleID)::\(.Description) Revoke it first, then remove it. If it is made up, see docs/guides/ci.md of basis-app, Secrets and personal data."' "$RUNNER_TEMP/report/gitleaks.json"
+          exit "$status"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: "!cancelled() && inputs.personal-data"
+        with:
+          node-version: ${{ inputs.node-version }}
+      - name: Personal data
+        if: "!cancelled() && inputs.personal-data"
+        env:
+          EXCEPTIONS: ${{ inputs.personal-data-exceptions }}
+        run: node "$RUNNER_TEMP/family/personal-data.mjs" --exceptions "$EXCEPTIONS"
+
   licenses:
     name: Licenses
     needs: [issues, changes]
@@ -478,7 +558,7 @@ jobs:
 
   gate:
     name: Gate
-    needs: [issues, changes, check, slow, audit, lint, files, licenses]
+    needs: [issues, changes, check, slow, audit, lint, files, secrets, licenses]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
