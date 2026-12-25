@@ -1,5 +1,5 @@
 /**
- * The made-up packages that bring the systems of the rules mockup (ADR 0003): Docker, Home Assistant,
+ * The made-up packages that bring the systems of the rights matrix (ADR 0003): Docker, Home Assistant,
  * Omada and a wallbox with several instances (ADR 0004). The overview links each system to its package. No real data.
  */
 import { DEMO_INSTALLED } from "@basis-app/workbench/demo";

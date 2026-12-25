@@ -52,7 +52,7 @@ import type { AreaList, BackupAnswer, BackupOffsiteAnswer } from "@basis-app/wor
 import { SHOWCASE_TEXTS } from "../app/texts.js";
 import { showcaseTours } from "../app/tours.js";
 import { createRooms } from "./rooms.js";
-import { SYSTEM_PACKAGES } from "../app/rules/packages.js";
+import { SYSTEM_PACKAGES } from "../app/system-packages.js";
 import type { RightsAnswer } from "@basis-app/workbench";
 
 /** What the build tells about itself (`vite.config.ts`). */
@@ -194,7 +194,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   let readRules: Rules | null = null;
   const german = async (request: Request) => (await workbench.language(request)).startsWith("de");
   const demoPackages = demoPackagesFetcher();
-  // Docker, Home Assistant and Omada as installed packages, so the rules mockup can link its systems.
+  // Docker, Home Assistant and Omada as installed packages, so the rights matrix has systems to show.
   const packages: typeof fetch = async (input, init) => {
     const url = new URL(String(input), "https://demo.invalid");
     const rest = url.pathname.replace(/^.*\/packages/u, "");

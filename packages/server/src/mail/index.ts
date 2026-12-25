@@ -3,14 +3,11 @@ export {
   defaultDiscovery,
   discoverMailServer,
   fromAutoconfig,
-  DISCOVERY_MAX_RESPONSE,
-  DISCOVERY_TIMEOUT_MS,
   type DiscoveredServer,
   type Discovery,
   type DiscoveryDeps,
-  type DiscoverySource,
 } from "./discovery.js";
-export { MailError, type Problem } from "./mail-error.js";
+export { MailError } from "./mail-error.js";
 export {
   cleanSettings,
   explainMailError,
@@ -30,7 +27,6 @@ export {
 export {
   memorySettings,
   type Actor,
-  type Clock,
   type EventLog,
   type MailAttachment,
   type MailOAuth,
@@ -42,7 +38,6 @@ export {
 } from "./ports.js";
 export {
   domainOf,
-  isEmail,
   MAIL_PROVIDERS,
   OAUTH_SENDING_SERVERS,
   providerForAddress,
@@ -50,11 +45,9 @@ export {
   providerForServer,
   senderName,
   senderSuggestion,
-  type MailHint,
   type MailProvider,
-  type MailProviderId,
   type MailSecurity,
   type OAuthMailProvider,
 } from "./providers.js";
 export { mailRoutes, type MailRoutesOptions } from "./routes.js";
-export { localeOf, text, texts, type Locale, type TextKey } from "./texts.js";
+export { text, texts } from "./texts.js";

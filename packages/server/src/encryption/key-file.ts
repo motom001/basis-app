@@ -3,9 +3,9 @@ import { hkdfSync } from "node:crypto";
 import { statSync } from "node:fs";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { fingerprint, keyFromText } from "../backup/format.js";
+import { fingerprint } from "../backup/format.js";
 
-export { fingerprint, keyFromText };
+export { fingerprint };
 
 /** The key in its text form, as on the emergency sheet and in the key file: base64url, 43 characters. */
 export const keyToText = (key: Buffer): string => key.toString("base64url");

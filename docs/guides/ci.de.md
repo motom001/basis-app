@@ -232,6 +232,35 @@ Anstieg braucht eine neue:
 **Verkleinern.** Ein paar Funde beheben, wenn eine Datei ohnehin angefasst wird, den Bestand neu schreiben und beides
 committen. Ist er leer, die Datei löschen.
 
+## Toter Code und unbenutzte Pakete
+
+Mit einer `knip.config.ts` im Hauptordner startet der Job „Lint“ auch [knip](https://knip.dev): Dateien, die niemand
+einbindet, Exporte, die niemand nutzt, Pakete, die aufgeführt, aber unbenutzt sind oder umgekehrt. Ein Repository ohne
+die Datei wird nicht geprüft; `knip: false` schaltet es ab, `knip-version` bestimmt die Version.
+
+```ts
+// knip.config.ts
+import base from "@basis-app/tooling/knip.json" with { type: "json" };
+
+export default {
+  ...base,
+  // Where the app starts; everything that cannot be reached from here is dead.
+  entry: ["src/main.tsx", "server/main.ts", "src/**/*.test.{ts,tsx}"],
+  project: ["src/**/*.{ts,tsx}", "server/**"],
+};
+```
+
+- **In einem Paket, das andere installieren,** sind die Quellen hinter seinen `exports` die Einstiege: Was sie exportieren,
+  gilt als benutzt.
+- **Was schon vorher unbenutzt war,** kommt in den Bestand (siehe oben): `npx basis-baseline write knip`. Dort können nur
+  Exporte, Typen und Enum-Mitglieder stehen, mit Namen. Unbenutzte Dateien und Pakete sind wenige und werden gleich
+  behoben oder ausgenommen.
+- **Eine Ausnahme** steht in der `knip.config.ts` mit einer Begründung daneben (`ignoreDependencies`, `ignoreBinaries`,
+  `ignoreIssues`), etwa eine Datei, die nur ein Alias des Bundlers kennt.
+
+Die eigene Konfiguration von basis-app ist ein Beispiel mit mehreren Paketen: [`knip.config.ts`](../../knip.config.ts),
+lokal `npm run knip`.
+
 ## Image
 
 `image.yml` baut das Container-Image der App aus der Wurzel des Repositorys. Es übergibt drei Build-Argumente, die ein

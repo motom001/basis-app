@@ -34,12 +34,12 @@
   },
   "dependencies": {
     "@basis-app/rules": "^1.1.0",
-    "@basis-app/ui": "^0.9.0",
     "@modelcontextprotocol/server": "^2.5.0",
     "@simplewebauthn/server": "^14.2.1",
     "uqr": "^0.1.3"
   },
   "devDependencies": {
+    "@basis-app/ui": "^0.9.0",
     "@modelcontextprotocol/client": "^2.5.0",
     "@modelcontextprotocol/sdk": "^1.32.2"
   }

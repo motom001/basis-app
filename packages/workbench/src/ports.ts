@@ -4,9 +4,6 @@
  */
 import type { AreaDefinition } from "./areas.js";
 import type { OverviewCard, OverviewNotice, OverviewSuggestion } from "./overview.js";
-import type { Texts } from "./texts/texts.js";
-
-export type { Texts };
 
 /**
  * Rights: which areas may the account behind this request manage? `null` = full admin rights

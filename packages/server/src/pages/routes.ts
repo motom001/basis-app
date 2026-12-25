@@ -47,7 +47,7 @@ import {
   sessionCookie,
   withinBase,
 } from "./respond.js";
-export { normalBase, withinBase } from "./respond.js";
+export { normalBase } from "./respond.js";
 
 /**
  * The server's own pages (#28, #23, #24): sign-in with password and second factor, sign-out, the consent page

@@ -26,7 +26,8 @@
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run typecheck && npm test && npm run build",
     "lint": "oxlint --deny-warnings",
-    "demo": "npm run build -w packages/rules -w packages/ui -w packages/server && npm start -w examples/demo"
+    "demo": "npm run build -w packages/rules -w packages/ui -w packages/server && npm start -w examples/demo",
+    "knip": "knip"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.0",
@@ -34,11 +35,13 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "jsdom": "^31.0.1",
+    "knip": "^6.58.0",
     "oxlint": "^1.97.0",
     "prettier": "^3.6.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }
