@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import {
-  Button,
+  Icon,
   ColumnHead,
   EntryList,
   ListEntry,
@@ -254,11 +254,13 @@ function RoomForm({
         busy={busy}
         invalid={!form.name.trim()}
         remove={
-          isNew ? undefined : (
-            <Button kind="danger" small onClick={() => void remove()}>
-              {t("showcase.rooms.remove")}
-            </Button>
-          )
+          isNew
+            ? undefined
+            : {
+                label: t("showcase.rooms.remove"),
+                icon: <Icon name="trash-2" />,
+                onClick: () => remove(),
+              }
         }
       />
     </form>

@@ -30,6 +30,7 @@ export const NAMES = [
   "scroll-text",
   "settings",
   "shield",
+  "trash-2",
   "triangle-alert",
   "user",
   "users",
