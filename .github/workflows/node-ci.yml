@@ -37,6 +37,7 @@ name: Node CI
 #   Lint     runs oxlint with the repository's .oxlintrc.json, or else the family's (@basis-app/tooling, oxlint.json):
 #            ESLint and typescript-eslint "recommended" plus React hooks. Findings appear at the lines of the pull request.
 #            A .oxlintrc.json that extends node_modules/@basis-app/tooling gets that package in the version of its lockfile.
+#            Findings listed in .github/findings-baseline.json do not fail; the list may only get shorter.
 #   Files    checks workflow files with actionlint (and shellcheck for their scripts) when .github/workflows
 #            changed, and every Dockerfile with hadolint when the repository has one. Fast, so drafts get it too.
 #   Licenses checks the licence of every package in package-lock.json (runtime and build) against the
@@ -316,23 +317,26 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2 # the commit before, to see whether the baseline grew
           persist-credentials: false
       # Without its own .oxlintrc.json a repository gets the family's rules from basis-app (@basis-app/tooling),
       # at the commit this workflow was called with, not from main (docs/guides/ci.md, "Pinned workflows").
       - name: Workflow commit
-        if: job.workflow_repository != github.repository && hashFiles('.oxlintrc.json') == ''
+        if: job.workflow_repository != github.repository && (hashFiles('.oxlintrc.json') == '' || hashFiles('.github/findings-baseline.json') != '')
         env:
           SHA: ${{ job.workflow_sha }}
         run: |
           if [ -z "$SHA" ]; then echo "::error::job.workflow_sha is empty; the family's rules cannot be pinned."; exit 1; fi
-      - if: job.workflow_repository != github.repository && hashFiles('.oxlintrc.json') == ''
+      - if: job.workflow_repository != github.repository && (hashFiles('.oxlintrc.json') == '' || hashFiles('.github/findings-baseline.json') != '')
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: .basis-app
           persist-credentials: false
-          sparse-checkout: packages/tooling/oxlint.json
+          sparse-checkout: |
+            packages/tooling/oxlint.json
+            packages/tooling/baseline.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -358,9 +362,21 @@ jobs:
           if [ ! -f "$config" ]; then
             config="$RUNNER_TEMP/oxlint.json"
             cp .basis-app/packages/tooling/oxlint.json "$config"
-            rm -rf .basis-app
           fi
-          npx --yes "oxlint@$VERSION" --config "$config" --format github --deny-warnings .
+          baseline=packages/tooling/baseline.mjs
+          if [ -f ".basis-app/$baseline" ]; then
+            cp ".basis-app/$baseline" "$RUNNER_TEMP/baseline.mjs"
+            baseline="$RUNNER_TEMP/baseline.mjs"
+          fi
+          rm -rf .basis-app
+          if [ ! -f .github/findings-baseline.json ]; then
+            npx --yes "oxlint@$VERSION" --config "$config" --format github --deny-warnings .
+            exit 0
+          fi
+          # Existing findings are listed; only new ones fail, and the list may not grow (docs/guides/ci.md, "Baseline of existing findings").
+          # oxlint ends with 1 when it finds something; a missing or broken report fails in the script.
+          npx --yes "oxlint@$VERSION" --config "$config" --format json . > "$RUNNER_TEMP/oxlint-report.json" || true
+          node "$baseline" check oxlint --report "$RUNNER_TEMP/oxlint-report.json" --base HEAD^1
 
   files:
     name: Workflows and Dockerfiles
