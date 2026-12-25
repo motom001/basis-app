@@ -185,7 +185,14 @@ jobs:
           # others: each is tried, and the job fails at the end naming those that did not go out.
           failed=""
           for dir in $DIRS; do
-            npm publish --workspace "$dir" --access public --provenance --tag next || failed="$failed $dir"
+            npm publish --workspace "$dir" --access public --provenance --tag next || { failed="$failed $dir"; continue; }
+            # npm makes the first version of a new package "latest", here a nightly one. Until a stable
+            # version takes over (job "latest"), newer nightly versions move it along.
+            name=$(node -p "require('./$dir/package.json').name")
+            version=$(node -p "require('./$dir/package.json').version")
+            case "$(npm view "$name" dist-tags.latest 2>/dev/null || true)" in
+              *-next.*) npm dist-tag add "$name@$version" latest || echo "::warning::$name: latest was not moved" ;;
+            esac
           done
           if [ -n "$failed" ]; then
             echo "::error::not published:$failed"
