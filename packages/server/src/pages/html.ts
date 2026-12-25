@@ -57,6 +57,10 @@ export interface Brand {
   accent?: string;
   /** Text on the accent; default white. */
   accentInk?: string;
+  /** The accent in dark mode, usually lighter; without it `accent` holds there too. */
+  accentDark?: string;
+  /** Text on `accentDark`; default white. */
+  accentDarkInk?: string;
   /**
    * The app's mark as an SVG document (`<svg …>…</svg>`), square, shown at 28 px beside the name and as the tab's
    * icon. A `@media (prefers-color-scheme: dark)` rule inside it follows dark mode.
@@ -68,12 +72,19 @@ const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/iu;
 
 /** The style sheet for a brand; throws on a colour that is not `#hex`, so nothing else reaches the CSS. */
 export function brandCss(brand: Brand): string {
-  if (brand.accent === undefined) return "";
-  const ink = brand.accentInk ?? "#ffffff";
-  for (const colour of [brand.accent, ink]) {
-    if (!HEX.test(colour)) throw new TypeError(`Brand colour must be #rgb or #rrggbb: ${colour}`);
+  const colours = (accent: string, ink: string) => {
+    for (const colour of [accent, ink]) {
+      if (!HEX.test(colour)) throw new TypeError(`Brand colour must be #rgb or #rrggbb: ${colour}`);
+    }
+    return `:root { --ba-accent: ${accent}; --ba-accent-ink: ${ink}; }`;
+  };
+  const css: string[] = [];
+  if (brand.accent !== undefined) css.push(colours(brand.accent, brand.accentInk ?? "#ffffff"));
+  if (brand.accentDark !== undefined) {
+    const dark = colours(brand.accentDark, brand.accentDarkInk ?? "#ffffff");
+    css.push(`@media (prefers-color-scheme: dark) { ${dark} }`);
   }
-  return `:root { --ba-accent: ${brand.accent}; --ba-accent-ink: ${ink}; }\n`;
+  return css.map((rule) => `${rule}\n`).join("");
 }
 
 /** The mark of a brand, checked to be one SVG document of at most 64 KB; throws otherwise. */

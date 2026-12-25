@@ -55,6 +55,7 @@
 # Package: where it belongs (each repository its own)
 - {group: "package", own: true}
 - { name: "package:ui", color: "bfdadc", description: "@basis-app/ui" }
+- { name: "package:create", color: "bfdadc", description: "@basis-app/create: the starter for new apps" }
 - { name: "package:server", color: "bfdadc", description: "@basis-app/server" }
 - { name: "package:workbench", color: "bfdadc", description: "@basis-app/workbench" }
 - { name: "package:packages", color: "bfdadc", description: "@basis-app/packages: package manager, runner, registry tools" }

@@ -115,6 +115,7 @@ export {
   readable,
   type Base,
   type Brand,
+  type AppBrand,
   type Design,
   type DesignInput,
   type DesignSummary,

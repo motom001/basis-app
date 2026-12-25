@@ -72,6 +72,7 @@ export {
   palette,
   type Base,
   type Brand,
+  type AppBrand,
   type Design,
   type DesignInput,
 } from "./designs.js";
