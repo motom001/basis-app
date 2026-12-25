@@ -11,6 +11,7 @@ import { join } from "node:path";
 export const NAMES = [
   "activity",
   "archive",
+  "check",
   "door-open",
   "database",
   "globe",
@@ -20,6 +21,7 @@ export const NAMES = [
   "languages",
   "layout-dashboard",
   "lightbulb",
+  "lock",
   "log-in",
   "map",
   "package",
@@ -28,6 +30,7 @@ export const NAMES = [
   "scroll-text",
   "settings",
   "shield",
+  "triangle-alert",
   "user",
   "users",
   "wrench",

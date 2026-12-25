@@ -4,6 +4,9 @@
  */
 import { useState } from "react";
 import {
+  ACTION_BUTTON_TEXTS_DE,
+  ACTION_BUTTON_TEXTS_EN,
+  ActionButton,
   Button,
   ButtonRow,
   Card,
@@ -43,6 +46,8 @@ export interface StatusPlay {
   /** "Reload page" after a new version: back to the version the page has. */
   reload(): void;
 }
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 const HOUSE = "basis-app-showcase:showcase.house";
 
@@ -92,6 +97,42 @@ export function BuildingBlocks({
           >
             {t("showcase.blocks.try-busy")}
           </Button>
+        </ButtonRow>
+      </section>
+
+      <section>
+        <SectionTitle>{t("showcase.blocks.actions")}</SectionTitle>
+        <ButtonRow>
+          <ActionButton
+            kind="primary"
+            texts={de ? ACTION_BUTTON_TEXTS_DE : ACTION_BUTTON_TEXTS_EN}
+            onClick={async () => {
+              await wait(1200);
+              return { tone: "good", text: t("showcase.blocks.actions.good") };
+            }}
+          >
+            {t("showcase.blocks.actions.check")}
+          </ActionButton>
+          <ActionButton
+            texts={de ? ACTION_BUTTON_TEXTS_DE : ACTION_BUTTON_TEXTS_EN}
+            onClick={async () => {
+              await wait(1200);
+              throw new Error(t("showcase.blocks.actions.error"));
+            }}
+          >
+            {t("showcase.blocks.actions.connect")}
+          </ActionButton>
+          <ActionButton
+            texts={de ? ACTION_BUTTON_TEXTS_DE : ACTION_BUTTON_TEXTS_EN}
+            locked={{
+              reason: t("showcase.blocks.actions.reason"),
+              entries: [t("showcase.blocks.actions.entry1"), t("showcase.blocks.actions.entry2")],
+              instead: <ActionButton small>{t("showcase.blocks.actions.instead")}</ActionButton>,
+            }}
+          >
+            {t("showcase.blocks.actions.remove")}
+          </ActionButton>
+          <ActionButton locked>{t("showcase.blocks.actions.nothing")}</ActionButton>
         </ButtonRow>
       </section>
 

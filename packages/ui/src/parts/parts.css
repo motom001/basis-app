@@ -27,11 +27,11 @@
      padding and border: 10 px taller than a real button (#172). */
   box-sizing: border-box;
   min-width: 0;
-  line-height: 1.2;
+  line-height: var(--ba-button-line, 1.2);
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: calc(0.875rem * 1.45 + 16px);
+  min-height: calc(0.875rem * 1.45 * var(--ba-scale, 1) + 16px);
   padding: 7px 13px;
   color: var(--ba-ink);
   font: inherit;
@@ -50,7 +50,7 @@
 }
 
 .ba-button--small {
-  min-height: calc(0.78rem * 1.45 + 10px);
+  min-height: calc(0.78rem * 1.45 * var(--ba-scale, 1) + 10px);
   padding: 4px 10px;
   font-size: calc(0.78rem * var(--ba-scale, 1));
 }
@@ -75,20 +75,29 @@
   border: 0;
 }
 
-.ba-button.ba-button:is(.ba-button--secondary, .ba-button--danger):hover:not(:disabled) {
+.ba-button.ba-button:is(.ba-button--secondary, .ba-button--danger):hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
   background: var(--ba-sunken);
   border-color: var(--ba-muted);
 }
 
-.ba-button.ba-button:is(.ba-button--primary, .ba-button--create):hover:not(:disabled) {
-  filter: brightness(0.9);
+.ba-button.ba-button:is(.ba-button--primary, .ba-button--create, .ba-button--decision):hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  filter: var(--ba-button-hover, brightness(0.9));
 }
 
-.ba-button--link:hover:not(:disabled) {
+.ba-button--link:hover:not(:disabled, [aria-disabled="true"]) {
   text-decoration: underline;
 }
 
-.ba-button--danger:is(:hover, :focus-visible):not(:disabled) {
+.ba-button.ba-button.ba-button--danger:is(:hover, :focus-visible):not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
   color: var(--ba-bad);
   border-color: var(--ba-bad);
 }
@@ -98,7 +107,7 @@
   outline-offset: 2px;
 }
 
-.ba-button--danger:focus-visible {
+.ba-button.ba-button--danger.ba-button--danger:focus-visible {
   outline-color: var(--ba-bad);
 }
 
@@ -151,6 +160,334 @@
 @media (pointer: coarse) {
   .ba-button {
     min-height: 44px;
+  }
+}
+
+/*
+ * ActionButton (after Ablago's Knopf, #448): the look of Button, plus running, locked and result.
+ * `ba-plain` is a button or link without frame: `own` gets its look from the app, `link` reads like
+ * a link in the text. An app adapts a button in one place with `[data-button="…"].class`.
+ */
+.ba-button--decision {
+  color: var(--ba-bad-ink, var(--ba-accent-ink));
+  background: var(--ba-bad);
+  border-color: var(--ba-bad);
+}
+
+.ba-plain {
+  padding: 0;
+  color: var(--ba-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ba-plain:disabled {
+  color: var(--ba-muted);
+}
+
+.ba-action.ba-action.ba-plain--link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.ba-action {
+  position: static;
+  min-width: auto;
+  transition:
+    filter 0.12s,
+    background-color 0.12s,
+    border-color 0.12s;
+}
+
+.ba-action.ba-action:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
+}
+
+.ba-button--decision.ba-button--decision:focus-visible {
+  outline-color: var(--ba-bad);
+}
+
+.ba-action.ba-action:is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+.ba-action.ba-action[aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+}
+
+/* Locked for a reason: dashed and quiet but readable, for every kind; a click explains. */
+.ba-action.ba-action.ba-action--locked[aria-disabled="true"]:not([aria-busy="true"]) {
+  color: var(--ba-muted);
+  background: transparent;
+  border-color: var(--ba-input-border);
+  border-style: dashed;
+  cursor: pointer;
+}
+
+.ba-action.ba-action.ba-plain.ba-action--locked {
+  padding: 3px 8px;
+  border: 1px dashed var(--ba-input-border);
+  border-radius: 6px;
+}
+
+.ba-action.ba-action--icon {
+  min-width: 24px;
+  padding-inline: 8px;
+}
+
+/* The label stays while it runs (width and name), the spinner and "Running …" lie on top. */
+.ba-action__stack {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.ba-action__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* An underline reaches the children of a flex box only like this. */
+.ba-action__stack,
+.ba-action__label {
+  text-decoration: inherit;
+}
+
+.ba-action[aria-busy="true"] .ba-action__label {
+  opacity: 0;
+}
+
+.ba-action__busy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.ba-action__busy > .ba-spinner {
+  flex: none;
+}
+
+.ba-action__busy-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ba-lock {
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  max-width: 100%;
+}
+
+.ba-lock .ba-lock__why {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  color: var(--ba-muted);
+  font: inherit;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ba-lock .ba-lock__why:is(:hover, [aria-expanded="true"]) {
+  color: var(--ba-accent);
+}
+
+.ba-lock .ba-lock__why:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
+}
+
+.ba-lock__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: var(--ba-layer-menu);
+  width: min(380px, calc(100vw - 32px));
+  padding: 10px 12px;
+  color: var(--ba-ink);
+  font-size: calc(0.8125rem * var(--ba-scale, 1));
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line-strong);
+  border-radius: var(--ba-radius);
+  box-shadow: 0 6px 20px var(--ba-shadow);
+}
+
+.ba-lock__panel--above {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.ba-lock__panel p {
+  margin: 0;
+}
+
+.ba-lock__panel ul {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+}
+
+.ba-lock__quiet {
+  color: var(--ba-muted);
+}
+
+.ba-lock__ways {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ba-line);
+}
+
+/* The outcome: in a row of buttons below all of them, else right below the button. */
+.ba-result {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 8px;
+  align-items: baseline;
+  order: 1;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 8px 12px;
+  font-size: calc(0.8125rem * var(--ba-scale, 1));
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-radius: var(--ba-radius);
+}
+
+.ba-result-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Empty they stay in the page (for aria-live) but take no room. */
+.ba-result.ba-result:empty,
+.ba-result-block.ba-result-block:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.ba-result__icon {
+  align-self: center;
+}
+
+.ba-result--good {
+  color: var(--ba-good);
+  background: var(--ba-good-soft);
+}
+
+.ba-result--info {
+  color: var(--ba-ink);
+  background: var(--ba-accent-soft);
+}
+
+.ba-result--warn {
+  color: var(--ba-warn);
+  background: var(--ba-warn-soft);
+}
+
+.ba-result--bad {
+  color: var(--ba-bad);
+  background: var(--ba-bad-soft);
+}
+
+/*
+ * Touch: every target is at least 44 px. A small button stays small to the eye; an invisible area
+ * around it takes the finger, and the margin keeps neighbours out of it. The repeated class lets the
+ * size for a finger win over the size an app gives a special form.
+ */
+@media (pointer: coarse) {
+  .ba-action.ba-action.ba-action {
+    min-height: 44px;
+  }
+
+  .ba-plain.ba-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ba-plain.ba-action.ba-action {
+    min-width: 44px;
+  }
+
+  .ba-action--icon.ba-action.ba-action {
+    min-width: 44px;
+  }
+
+  .ba-action.ba-action:is(.ba-button--small, .ba-plain--small) {
+    position: relative;
+    min-width: 44px;
+    min-height: 28px;
+    margin-block: 8px;
+  }
+
+  .ba-action.ba-action:is(.ba-button--small, .ba-plain--small)::before {
+    position: absolute;
+    inset: -9px -1px;
+    content: "";
+  }
+
+  .ba-action--icon.ba-action.ba-action:is(.ba-button--small, .ba-plain--small) {
+    min-width: 28px;
+    margin-inline: 8px;
+  }
+
+  .ba-action--icon.ba-action.ba-action:is(.ba-button--small, .ba-plain--small)::before {
+    inset: -9px;
+  }
+
+  .ba-lock .ba-lock__why {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-action {
+    transition: none;
+  }
+
+  .ba-action .ba-spinner {
+    border-inline-end-color: currentColor;
+    opacity: 0.6;
+    animation: none;
   }
 }
 
