@@ -1652,6 +1652,17 @@ a.ba-sidenav__part[aria-current] {
   border-color: var(--ba-bad);
 }
 
+.ba-jumps__problem {
+  display: inline-block;
+  min-width: 18px;
+  margin-inline-start: 5px;
+  color: var(--ba-surface);
+  font-size: calc(0.6875rem * var(--ba-scale, 1));
+  text-align: center;
+  background: var(--ba-bad);
+  border-radius: 999px;
+}
+
 .ba-jumps__all {
   margin-left: auto;
   border-radius: 6px;
@@ -1669,6 +1680,10 @@ a.ba-sidenav__part[aria-current] {
 }
 
 .ba-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
   margin: 0;
   font-size: calc(1rem * var(--ba-scale, 1));
 }
@@ -1684,6 +1699,20 @@ a.ba-sidenav__part[aria-current] {
   background: none;
   border: 0;
   cursor: pointer;
+}
+
+.ba-section__title {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+}
+
+.ba-section__description {
+  max-width: 75ch;
+  margin: 0;
+  color: var(--ba-muted);
+  font-size: calc(0.875rem * var(--ba-scale, 1));
 }
 
 .ba-section__summary {

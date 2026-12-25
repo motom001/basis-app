@@ -47,7 +47,15 @@ export { Icon, isIconName } from "./parts/Icon.js";
 export { ICON_SHAPES, type IconName, type IconShape } from "./parts/icons.js";
 export { Notice } from "./parts/Notice.js";
 export { SearchField } from "./parts/SearchField.js";
-export { Section, SectionJumps, useSections, type SectionsState } from "./parts/Sections.js";
+export {
+  Section,
+  SectionJumps,
+  sectionsMemory,
+  useSections,
+  type SectionsMemory,
+  type SectionsOptions,
+  type SectionsState,
+} from "./parts/Sections.js";
 export { ListEntry, EntryList } from "./parts/ListEntry.js";
 export {
   LogLine,
