@@ -184,6 +184,83 @@ Paket bleibt, wie es ist. Gilt der Grund für jede App, wird stattdessen das Pak
 
 Eine einzelne Stelle im Code wird im Code selbst ausgenommen: `// oxlint-disable-next-line regel -- warum`.
 
+## Bestand alter Funde
+
+Eine strengere Regel würde jedes Repository rot machen, in dem schon Code steht. Mit dem Bestand kann sie trotzdem
+starten: Die Funde von heute stehen in `.github/findings-baseline.json`, neuer Code ist voll streng, und die Zahl darf
+nie steigen. Ein Repository ohne Funde braucht die Datei nicht; dann schlägt wie bisher jeder Fund fehl.
+
+**Anlegen.** Einmal, wenn die strengere Konfiguration steht, und die Datei committen:
+
+```sh
+npx basis-baseline write oxlint
+```
+
+Der Befehl kommt mit `@basis-app/tooling` und startet das oxlint, das im Repository installiert ist. Es sollte dieselbe
+Version haben wie `oxlint-version`, damit beide dasselbe finden.
+
+**Was darin steht.** Je Datei und Regel die Zahl der Funde:
+
+```json
+{
+  "oxlint": {
+    "src/import.ts": { "typescript/no-explicit-any": 3 }
+  }
+}
+```
+
+**Was der Job „Lint“ prüft,** sobald es die Datei gibt:
+
+- Ein Fund, der nicht im Bestand steht, schlägt fehl, an seiner Zeile. Gibt es in einer Datei mehr Funde einer Regel
+  als im Bestand, erscheinen alle, denn welcher davon neu ist, lässt sich nicht sagen.
+- Ein behobener Fund muss im selben Pull Request aus dem Bestand: `npx basis-baseline write oxlint`.
+- Die Zahl einer Regel darf nicht höher sein als im Zielbranch. Einträge dürfen in eine andere Datei wandern, etwa wenn
+  Code umzieht.
+- Ein Syntaxfehler kann nie im Bestand stehen.
+
+**Eine neue oder strengere Regel** bringt Funde mit, die niemand gerade geschrieben hat. Nur dann darf eine Zahl steigen,
+mit einer Begründung unter `raised`, neu im selben Pull Request (`"<Werkzeug> <Regel>"`). Sie gilt einmal; der nächste
+Anstieg braucht eine neue:
+
+```json
+{
+  "raised": { "oxlint eslint/complexity": "New limit of 20 (#123)" },
+  "oxlint": {}
+}
+```
+
+**Verkleinern.** Ein paar Funde beheben, wenn eine Datei ohnehin angefasst wird, den Bestand neu schreiben und beides
+committen. Ist er leer, die Datei löschen.
+
+## Toter Code und unbenutzte Pakete
+
+Mit einer `knip.config.ts` im Hauptordner startet der Job „Lint“ auch [knip](https://knip.dev): Dateien, die niemand
+einbindet, Exporte, die niemand nutzt, Pakete, die aufgeführt, aber unbenutzt sind oder umgekehrt. Ein Repository ohne
+die Datei wird nicht geprüft; `knip: false` schaltet es ab, `knip-version` bestimmt die Version.
+
+```ts
+// knip.config.ts
+import base from "@basis-app/tooling/knip.json" with { type: "json" };
+
+export default {
+  ...base,
+  // Where the app starts; everything that cannot be reached from here is dead.
+  entry: ["src/main.tsx", "server/main.ts", "src/**/*.test.{ts,tsx}"],
+  project: ["src/**/*.{ts,tsx}", "server/**"],
+};
+```
+
+- **In einem Paket, das andere installieren,** sind die Quellen hinter seinen `exports` die Einstiege: Was sie exportieren,
+  gilt als benutzt.
+- **Was schon vorher unbenutzt war,** kommt in den Bestand (siehe oben): `npx basis-baseline write knip`. Dort können nur
+  Exporte, Typen und Enum-Mitglieder stehen, mit Namen. Unbenutzte Dateien und Pakete sind wenige und werden gleich
+  behoben oder ausgenommen.
+- **Eine Ausnahme** steht in der `knip.config.ts` mit einer Begründung daneben (`ignoreDependencies`, `ignoreBinaries`,
+  `ignoreIssues`), etwa eine Datei, die nur ein Alias des Bundlers kennt.
+
+Die eigene Konfiguration von basis-app ist ein Beispiel mit mehreren Paketen: [`knip.config.ts`](../../knip.config.ts),
+lokal `npm run knip`.
+
 ## Image
 
 `image.yml` baut das Container-Image der App aus der Wurzel des Repositorys. Es übergibt drei Build-Argumente, die ein

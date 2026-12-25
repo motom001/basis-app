@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Button } from "./Button.js";
+import {
+  isValidElement,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { ActionButton, type ActionButtonProps, type ActionButtonTexts } from "./ActionButton.js";
 
 /**
  * SaveBar (after Ablago's Speicherleiste, #370, #1210): one pattern for every form that creates or
@@ -173,6 +180,9 @@ export function useDraft<T>(
   }
   function onKeyDown(event: KeyboardEvent) {
     if (event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    // A dialog opened from the form closes itself with Esc; the draft stays.
+    const dialog = event.target instanceof Element ? event.target.closest("dialog") : null;
+    if (dialog && !dialog.contains(event.currentTarget)) return;
     event.preventDefault();
     void discard("esc");
   }
@@ -225,6 +235,23 @@ export function useAtWindowEdge(ref: { readonly current: HTMLElement | null }): 
   return atEdge;
 }
 
+/** "… delete" at its fixed place: on a phone only the icon shows, the name stays. */
+export interface SaveBarRemove<Answer = unknown> extends Pick<
+  ActionButtonProps<Answer>,
+  "confirm" | "locked"
+> {
+  /** With the item: "Delete number sequence". */
+  readonly label: string;
+  readonly icon: ReactNode;
+  /** After the question; with a promise the button shows "Running …" and an error. */
+  readonly onClick: (answer?: Answer) => unknown;
+}
+
+const isRemove = <Answer,>(
+  remove: ReactNode | SaveBarRemove<Answer>,
+): remove is SaveBarRemove<Answer> =>
+  typeof remove === "object" && remove !== null && !isValidElement(remove) && "label" in remove;
+
 const fill = (text: string, item: string) => text.replace("{item}", item);
 
 /** Labels and state of the two buttons and the status line. */
@@ -264,7 +291,7 @@ export function saveBarState(
   };
 }
 
-export function SaveBar({
+export function SaveBar<Answer = unknown>({
   draft,
   item,
   texts = SAVE_BAR_TEXTS_EN,
@@ -278,6 +305,9 @@ export function SaveBar({
   mainLabel,
   form,
   readOnly,
+  buttonTexts,
+  className,
+  anchor,
 }: {
   readonly draft: Draft;
   /** Named in the main button: "Save {item}". */
@@ -290,9 +320,9 @@ export function SaveBar({
   /** The main button is on even without a change (e.g. take over defaults the first time). */
   readonly savable?: boolean;
   /** Without it the main button submits the surrounding form. */
-  readonly onSave?: () => void;
-  /** The fixed place on the left for "… delete" (usually a danger `Button`). */
-  readonly remove?: ReactNode;
+  readonly onSave?: () => unknown;
+  /** The fixed place on the left for "… delete": as data, or an element of your own. */
+  readonly remove?: ReactNode | SaveBarRemove<Answer>;
   /** More buttons on the right, before "Discard". */
   readonly extra?: ReactNode;
   /** A message instead of the state, e.g. "Saved." or an error. */
@@ -303,6 +333,11 @@ export function SaveBar({
   readonly form?: string;
   /** Only reading: only "… delete" and the state, no discard and save. */
   readonly readOnly?: boolean;
+  /** Texts of the buttons themselves: "Running …", "Why locked?". */
+  readonly buttonTexts?: ActionButtonTexts;
+  readonly className?: string;
+  /** Target for tours (`data-anchor`). */
+  readonly anchor?: string;
 }) {
   const state = saveBarState(
     { isNew: draft.isNew, changed: draft.changed, busy, invalid, savable },
@@ -312,8 +347,29 @@ export function SaveBar({
   const bar = useRef<HTMLDivElement>(null);
   const atEdge = useAtWindowEdge(bar);
   return (
-    <div ref={bar} className={`ba-savebar${atEdge ? " ba-savebar--at-edge" : ""}`}>
-      {remove && <div className="ba-savebar__remove">{remove}</div>}
+    <div
+      ref={bar}
+      className={["ba-savebar", atEdge && "ba-savebar--at-edge", className]
+        .filter(Boolean)
+        .join(" ")}
+      data-anchor={anchor}
+    >
+      {isRemove<Answer>(remove) ? (
+        <ActionButton<Answer>
+          kind="danger"
+          className="ba-savebar__delete"
+          icon={remove.icon}
+          title={remove.label}
+          confirm={remove.confirm}
+          locked={remove.locked}
+          texts={buttonTexts}
+          onClick={(_event, answer) => remove.onClick(answer)}
+        >
+          <span className="ba-savebar__delete-text">{remove.label}</span>
+        </ActionButton>
+      ) : (
+        remove && <div className="ba-savebar__remove">{remove}</div>
+      )}
       <span
         className={`ba-savebar__status${message?.tone === "bad" ? " ba-savebar__status--bad" : ""}`}
         role="status"
@@ -323,25 +379,27 @@ export function SaveBar({
       {readOnly !== true && (
         <div className="ba-savebar__buttons">
           {extra}
-          <Button
+          <ActionButton
             className="ba-savebar__discard"
-            disabled={!state.discard.active}
+            locked={!state.discard.active}
             title={state.discard.active ? state.discard.hint : undefined}
+            texts={buttonTexts}
             onClick={() => void draft.discard()}
           >
             {state.discard.label}
-          </Button>
-          <Button
+          </ActionButton>
+          <ActionButton
             kind="primary"
             type={onSave ? "button" : "submit"}
             form={onSave ? undefined : form}
-            disabled={!state.main.active && busy !== true}
+            locked={!state.main.active && busy !== true}
             busy={busy === true}
             busyText={state.main.busyLabel}
-            onClick={onSave}
+            texts={buttonTexts}
+            onClick={onSave && (() => onSave())}
           >
             {mainLabel ?? state.main.label}
-          </Button>
+          </ActionButton>
         </div>
       )}
     </div>

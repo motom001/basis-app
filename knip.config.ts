@@ -1,0 +1,78 @@
+/**
+ * Dead code and unused packages (#365), checked by the job "Knip" of node-ci.yml; locally `npm run knip`.
+ * The entries are what others call: the exports of a package.json point to dist/, knip reads the sources.
+ */
+import base from "@basis-app/tooling/knip.json" with { type: "json" };
+
+const tests = "src/**/*.test.{ts,tsx}";
+
+export default {
+  ...base,
+  ignoreBinaries: [
+    // Brought by the system: the tests make certificates with it.
+    "openssl",
+    // Alpine's package list, read only inside a container.
+    "apk",
+  ],
+  ignoreIssues: {
+    // Stands in for node:path as well, where the two names are two functions.
+    "examples/showcase/src/browser/node.ts": ["duplicates"],
+  },
+  workspaces: {
+    // The scripts are started by workflows and by hand.
+    ".": { entry: ["scripts/*.mjs"], project: ["scripts/**/*.mjs"] },
+    "packages/create": {
+      entry: ["src/cli.ts", "src/logo/{index,cli}.ts", tests],
+      project: ["src/**"],
+      // The versions a new app gets, read from package.json by src/create.ts.
+      ignoreDependencies: [".*"],
+    },
+    "packages/packages": {
+      entry: [
+        "src/index.ts",
+        "src/registry/{index,cli}.ts",
+        "src/runner/{ranges,addresses,public-suffix,worker}.ts",
+        // Read as files and served as they are, never imported.
+        "site/*.js",
+        tests,
+      ],
+      project: ["src/**", "site/**/*.js"],
+    },
+    "packages/rules": { entry: ["src/index.ts", tests], project: ["src/**"] },
+    "packages/server": {
+      entry: ["src/index.ts", "src/backup/index.ts", tests],
+      project: ["src/**"],
+      // A test reads its tokens.css through createRequire, which knip does not see.
+      ignoreDependencies: ["@basis-app/ui"],
+    },
+    "packages/tooling": {
+      entry: ["*.{js,cjs,mjs}", "test/**/*.test.mjs"],
+      project: ["**/*.{js,cjs,mjs}"],
+      // Only named in a type comment; an app that uses the rules brings the tool itself.
+      ignoreDependencies: ["dependency-cruiser"],
+    },
+    "packages/ui": {
+      entry: ["src/index.ts", tests],
+      project: ["src/**/*.{ts,tsx}"],
+      // Optional peer: only an app that uses the React parts needs it.
+      ignoreDependencies: ["react"],
+    },
+    "packages/workbench": {
+      entry: ["src/{index,server,demo}.ts", "src/versions/components-cli.ts", tests],
+      project: ["src/**/*.{ts,tsx}"],
+      // Optional peer: only an app that uses the React parts needs it.
+      ignoreDependencies: ["react"],
+    },
+    "examples/demo": { entry: ["src/main.ts", tests], project: ["src/**"] },
+    "examples/showcase": {
+      entry: [
+        "src/main.tsx",
+        "server/main.ts",
+        // The stand-in for node:*, set as an alias in vite.config.ts.
+        "src/browser/node.ts",
+        "**/*.test.{ts,tsx}",
+      ],
+      project: ["src/**/*.{ts,tsx}", "server/**"],
+    },
+  },
+};

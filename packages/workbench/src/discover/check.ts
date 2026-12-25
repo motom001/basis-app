@@ -305,12 +305,6 @@ export function tourYaml(tour: Tour): string {
   return stringify(raw, { lineWidth: 0 });
 }
 
-/** A tour as an own one: start by hand, no first-visit page. */
-export function asOwnYaml(tour: Tour): string {
-  const { page: _page, ...rest } = tour;
-  return tourYaml({ ...rest, start: "manual", origin: OWN });
-}
-
 /* ---------- Tips in the Workbench ---------- */
 
 /** The fields of a tip as the Workbench shows them. */

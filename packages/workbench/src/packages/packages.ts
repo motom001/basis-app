@@ -4,7 +4,6 @@
  */
 import type {
   CallResult,
-  Catalogue,
   CataloguePackage,
   CatalogueVersion,
   FetchedCatalogue,
@@ -24,7 +23,6 @@ import type {
   TrustedCertificateEntry,
   TrustedCertificate,
   CertificateUse,
-  SettingField,
   SettingValue,
   HistoryLine,
   RemovePlan,
@@ -40,7 +38,6 @@ export type {
   TrustedCertificate,
   CertificateUse,
   CallResult,
-  Catalogue,
   CataloguePackage,
   CatalogueVersion,
   FetchedCatalogue,
@@ -55,7 +52,6 @@ export type {
   PackageSettings,
   KnownNetwork,
   ConnectionCheck,
-  SettingField,
   SettingValue,
   HistoryLine,
   RemovePlan,

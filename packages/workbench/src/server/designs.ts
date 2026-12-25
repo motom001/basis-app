@@ -235,5 +235,3 @@ export function createDesigns({
     },
   };
 }
-
-export type Designs = ReturnType<typeof createDesigns>;

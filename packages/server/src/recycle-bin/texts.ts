@@ -79,7 +79,6 @@ const de: Record<keyof typeof en, string> = {
 };
 
 export const texts = { en, de } as const;
-export type Locale = keyof typeof texts;
 /** A key without its plural ending. */
 export type TextKey = keyof typeof en extends infer K
   ? K extends `${infer B}_one` | `${infer B}_other`
