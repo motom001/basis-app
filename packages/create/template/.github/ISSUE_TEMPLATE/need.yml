@@ -1,0 +1,36 @@
+name: Need or problem
+description: Something is missing, hard or broken
+type: Bug
+labels: ["type:bug"]
+body:
+  - type: dropdown
+    id: persona
+    attributes:
+      label: Persona
+      description: Who needs it? See docs/personas.md.
+      options:
+        - Alex, uses the app every day
+        - Sam, the admin
+        - Dana, the developer
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: The need or problem
+      value: "As <persona> I have <need or problem>, so that I <…>, and what matters to me is <…>."
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How do we see that it is finished? A few short points.
+      placeholder: |
+        - …
+        - …
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Steps, screenshots with made-up data, versions. Never real names, addresses or keys.

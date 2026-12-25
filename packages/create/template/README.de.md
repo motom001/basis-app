@@ -1,0 +1,63 @@
+# {{name}}
+
+[English](README.md) · **Deutsch**
+
+_Ein oder zwei Sätze: Was macht {{name}}, und für wen?_
+
+**Stand:** gerade begonnen.
+
+## Ausprobieren
+
+```sh
+npm install
+npm run dev
+```
+
+Im Terminal stehen die Adresse und das erste Konto (`admin@example.org` mit einem Passwort, das nur einmal gezeigt wird). Die Notizen sind ausgedacht. Um neu anzufangen, lösche den Ordner `.data`.
+
+## Für den Betrieb
+
+```sh
+npm run build
+npm start
+```
+
+Jede Einstellung ist freiwillig und kommt aus der Umgebung, mit `{{prefix}}_` davor (`{{prefix}}_PORT=8080 npm start`):
+
+| Einstellung   | Vorgabe                 | Was es ist                                                  |
+| ------------- | ----------------------- | ----------------------------------------------------------- |
+| `PORT`        | `3000`                  | Der Port                                                    |
+| `DATA_DIR`    | `.data`                 | Datenbank und Server-Schlüssel; beide zusammen sichern      |
+| `PUBLIC_URL`  | `http://localhost:PORT` | Die Adresse für die Menschen, etwa die deines Reverse Proxy |
+| `ADMIN_EMAIL` | `admin@example.org`     | Das erste Konto, beim ersten Start angelegt                 |
+| `TRUST_PROXY` | `auto`                  | Wessen `X-Forwarded-For` zählt                              |
+| `DEMO`        | aus                     | `1` beginnt mit ausgedachten Notizen                        |
+
+## Was ist wo
+
+| Ordner    | Inhalt                                                                  |
+| --------- | ----------------------------------------------------------------------- |
+| `shared/` | Name, Bereiche, Texte auf Deutsch und Englisch, was eine Notiz ist      |
+| `server/` | Konten, Werkbank und die Notizen, zusammengesetzt in `app.ts`           |
+| `src/`    | Die Seite im Browser                                                    |
+| `public/` | Das Logo; ersetze `logo.svg` durch dein eigenes, später auch die Bilder |
+| `docs/`   | [Personas](docs/personas.de.md)                                         |
+
+Die Notizen sind ein Beispiel. Ersetze `shared/notes.ts`, `server/notes.ts` und `src/Notes.tsx` durch das, worum es in deiner App geht; die [Anleitung von basis-app](https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.de.md) führt von dort weiter.
+
+## Erste Schritte auf GitHub
+
+1. Lege das Repository `{{repository}}` an und lade den ersten Commit hoch.
+2. Geh die [Checkliste für ein neues Repository](https://github.com/motom001/basis-app/blob/main/docs/new-repository.de.md) durch: Einstellungen, Schutz von `main`, Sicherheit.
+3. Lege die Labels an: Actions → Labels → Run workflow.
+4. Lege den ersten Meilenstein an:
+
+   ```sh
+   gh api repos/{{repository}}/milestones -f title="First version" -f description="The smallest version somebody can use every day."
+   ```
+
+5. Fülle die [Personas](docs/personas.de.md) aus und schreibe das erste Issue.
+
+## Lizenz
+
+[Apache-2.0](LICENSE)

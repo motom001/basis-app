@@ -1,4 +1,5 @@
 /** @basis-app/workbench in the browser (React API; Preact apps alias `react` to `preact/compat`). */
+export { createRouter, type Router, type RouterOptions, type Where } from "./web/router.js";
 export {
   createAreaList,
   areaKey,

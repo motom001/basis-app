@@ -106,7 +106,7 @@ describe("account pages (#28)", () => {
     expect(css).not.toContain("prefers-color-scheme");
     expect(brandCss({ accent: "#2f6f4f", accentDark: "#6cc39b", accentDarkInk: "#111111" })).toBe(
       ":root { --ba-accent: #2f6f4f; --ba-accent-ink: #ffffff; }\n" +
-        "@media (prefers-color-scheme: dark) { :root { --ba-accent: #6cc39b; --ba-accent-ink: #111111; } }\n",
+        '@media (prefers-color-scheme: dark) { :root:not([data-ba-scheme="light"]) { --ba-accent: #6cc39b; --ba-accent-ink: #111111; } }\n',
     );
     expect(() => brandCss({ accentDark: "blue" })).toThrow(TypeError);
     expect(() => brandCss({ accent: "red; } body { display: none" })).toThrow(TypeError);

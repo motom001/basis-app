@@ -320,6 +320,7 @@ export {
   type NodeOptions,
   type RequestInfo,
 } from "./http/node.js";
+export { siteFiles, type SiteFilesOptions } from "./http/site-files.js";
 export {
   freshSignIn,
   pageAssets,

@@ -25,3 +25,5 @@ jobs:
     uses: ./.github/workflows/node-ci.yml
     with:
       checks-on-draft: false
+      # Writes an app with the starter, installs and checks it, starts it and signs in.
+      slow-command: npm run starter:check

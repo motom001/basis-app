@@ -1,0 +1,237 @@
+/**
+ * The app's server, put together from the packages: accounts and sign-in pages, the Workbench, and the
+ * app's own part (`notes.ts`). It knows no port and no folder, so tests run it as a function.
+ */
+import { readFileSync } from "node:fs";
+import {
+  AdminAreas,
+  Accounts,
+  AuditLog,
+  PasswordLinks,
+  PasswordSignIn,
+  SecondFactor,
+  Sessions,
+  SignInFlow,
+  SignInGuard,
+  accountRoutes,
+  chain,
+  pageRoutes,
+  sessionOf,
+  signInHeaders,
+  signInRedirect,
+  type Handler,
+  type RequestInfo,
+  type ServerKey,
+  type Store,
+} from "@basis-app/server";
+import {
+  createErrorsServer,
+  createLog,
+  createLogServer,
+  createVersionsServer,
+  createWorkbenchServer,
+  installedVersion,
+  rule,
+} from "@basis-app/workbench/server";
+import { APP } from "../shared/app.ts";
+import { areas } from "../shared/areas.ts";
+import { TEXTS } from "../shared/texts.ts";
+import { createNotes } from "./notes.ts";
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+const { version, repository } = JSON.parse(read("../package.json")) as {
+  version: string;
+  repository: string;
+};
+
+export interface AppOptions {
+  readonly store: Store;
+  readonly key: ServerKey;
+  readonly publicUrl: string;
+  /** Start with made-up notes. */
+  readonly demo?: boolean;
+  /** Where the technical log goes besides the Workbench; default the console. */
+  readonly out?: (line: string) => void;
+}
+
+type Session = Awaited<ReturnType<typeof sessionOf>>;
+
+export function createApp({ store, key, publicUrl, demo = false, out }: AppOptions) {
+  const clock = Date.now;
+  const settings = store.settings;
+  const log = createLog({ modules: ["notes"], ...(out ? { out } : {}) });
+
+  // Accounts and sign-in.
+  const audit = new AuditLog(store, clock);
+  const accounts = new Accounts(store, audit, clock);
+  const passwords = new PasswordSignIn(store, audit, clock);
+  const sessions = new Sessions(store, audit, clock);
+  const secondFactor = new SecondFactor(store, audit, clock, key, APP.name);
+  const guard = new SignInGuard(store, audit, clock);
+  const flow = new SignInFlow(store, audit, clock, passwords, secondFactor, sessions, guard);
+  // No mail yet: an admin passes invitation and password links on by hand.
+  const links = new PasswordLinks({ store, log: audit, clock, passwords, publicUrl });
+  const adminAreas = new AdminAreas(store, audit, clock);
+  accounts.onAccessEnded((id) => sessions.endAccount(id));
+  accounts.onAccessEnded((id) => links.end(id));
+
+  // Who is behind a request, looked up once.
+  const people = new WeakMap<Request, Promise<Session>>();
+  const session = async (request: Request) => (await people.get(request)) ?? null;
+  const authenticate = async (request: Request) => (await session(request))?.actor ?? null;
+  const person = async (request: Request) => (await session(request))?.account.id ?? null;
+  const actor = async (request: Request) => (await session(request))?.account.name ?? "unknown";
+
+  const pages = pageRoutes({
+    site: APP.name,
+    flow,
+    sessions,
+    links,
+    home: "/workbench",
+    account: { accounts, passwords, secondFactor },
+    brand: {
+      accent: APP.colour,
+      accentInk: APP.colourInk,
+      accentDark: APP.colourDark,
+      accentDarkInk: APP.colourDarkInk,
+      logo: read("../public/logo.svg"),
+    },
+  });
+  const accountApi = accountRoutes({
+    store,
+    accounts,
+    passwords,
+    sessions,
+    secondFactor,
+    links,
+    adminAreas,
+    authenticate,
+    clock,
+  });
+
+  // The Workbench with its standard areas, and the app's own.
+  const notes = createNotes({
+    store: settings,
+    logger: log.module("notes"),
+    demo,
+    language: (request) => workbench.language(request),
+  });
+  const errors = createErrorsServer({ version, actor, logger: log.module("workbench") });
+  const versions = createVersionsServer({
+    build: { name: APP.name, version, built: null, commit: null, repository },
+    libraries: Object.fromEntries(
+      ["@basis-app/server", "@basis-app/ui", "@basis-app/workbench", "react"].map((name) => [
+        name,
+        installedVersion(name),
+      ]),
+    ),
+    logger: log.module("workbench"),
+  });
+  const logServer = createLogServer({ log, store: settings, actor });
+  const workbench = createWorkbenchServer({
+    areas,
+    store: settings,
+    logger: log.module("workbench"),
+    rights: {
+      // Everyone who is signed in may work with notes; admins manage what their account allows.
+      async managedAreas(request) {
+        const who = await authenticate(request);
+        if (!who) return false;
+        const managed = await adminAreas.managedAreas(who);
+        return managed === null ? null : [...new Set([...(managed || []), "notes"])];
+      },
+      actor,
+      person,
+    },
+    app: { name: APP.name, version, repository: `https://github.com/${repository}` },
+    brand: { primary: APP.colour, logo: read("../public/logo.svg") },
+    counters: {
+      notes: async () => (await notes.list()).length,
+      errors: () => errors.counter(),
+      users: async () => (await store.accounts.list()).filter((a) => !a.locked).length,
+    },
+    overview: [
+      {
+        area: "notes",
+        cards: async () => [
+          {
+            id: "notes",
+            area: "notes",
+            title: { key: "notes.card" },
+            value: (await notes.list()).length,
+            href: "/workbench/notes",
+          },
+        ],
+      },
+      errors.overview,
+    ],
+    // Every route of the app belongs to an area; without a rule only full admins get in.
+    rules: [
+      rule("*", "/api/notes*", "notes"),
+      ...errors.rules,
+      ...versions.rules,
+      ...logServer.rules,
+    ],
+    languages: { texts: TEXTS.de },
+  });
+
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "content-type": "application/json; charset=utf-8", ...signInHeaders(status) },
+    });
+
+  /** The JSON routes, for signed-in people only. */
+  const api: Handler = async (request) => {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith("/api/")) return null;
+    if (url.pathname === "/api/status") return json({ state: "running", version });
+    if (!(await session(request))) return json({ error: "not-signed-in" }, 401);
+    try {
+      return (
+        (await accountApi(request)) ??
+        (await workbench.handle(request)) ??
+        (url.pathname === "/api/client-errors" ? await errors.handle(request) : null) ??
+        (await workbench.guard(request)) ??
+        (await notes.handle(request)) ??
+        (await logServer.handle(request)) ??
+        (await errors.handle(request)) ??
+        (await versions.handle(request)) ??
+        json({ error: "not-found" }, 404)
+      );
+    } catch (error) {
+      log.module("system").error("A request failed", { path: url.pathname, error: String(error) });
+      await errors.capture(error);
+      return json({ error: "failed" }, 500);
+    }
+  };
+
+  /** The page itself opens only after sign-in. */
+  const start: Handler = async (request) => {
+    const { pathname } = new URL(request.url);
+    if (pathname !== "/" && !/^\/workbench(\/|$)/u.test(pathname)) return null;
+    if (!(await session(request))) return signInRedirect(request);
+    if (pathname !== "/") return null;
+    return new Response(null, { status: 303, headers: { Location: "/workbench" } });
+  };
+
+  const handler: Handler = async (request, info: RequestInfo) => {
+    people.set(request, sessionOf(sessions, request, info));
+    return chain(pages, api, start)(request, info);
+  };
+
+  return {
+    handler,
+    rules: workbench.rules,
+    log,
+
+    /** The first account, once: an admin whose password is shown only now. */
+    async firstAccount(email: string, password: string): Promise<boolean> {
+      if ((await store.accounts.list()).length > 0) return false;
+      const system = { account: null, via: "system", viaId: null } as const;
+      const admin = await accounts.create(system, { email, name: "Admin", role: "admin" });
+      await passwords.setPassword(system, admin.id, password);
+      return true;
+    },
+  };
+}

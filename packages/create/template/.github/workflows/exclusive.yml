@@ -1,0 +1,23 @@
+name: Exclusive labels
+
+# An issue keeps one label of each group such as type and size: the one put on last.
+on:
+  issues:
+    types: [labeled]
+  pull_request_target:
+    types: [labeled]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  exclusive:
+    name: Exclusive labels
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: motom001/basis-app/.github/workflows/labels-exclusive.yml@18737bae9278c52585f9538eafada7ed6b4601db # workflows/v1.0.1

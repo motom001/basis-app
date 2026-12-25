@@ -1,0 +1,4 @@
+dist/
+.data/
+.github/labels.yml
+CHANGELOG.md

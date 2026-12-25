@@ -1,0 +1,56 @@
+/* The app's own few styles; everything else comes from the packages. Colours only from `--ba-*`. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--ba-ground);
+  color: var(--ba-ink);
+  font-family: var(--ba-font);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0;
+}
+
+.app-quiet {
+  color: var(--ba-muted);
+}
+
+.app-form {
+  display: grid;
+  gap: 14px;
+  max-width: 34rem;
+}
+
+.app-field {
+  display: grid;
+  gap: 4px;
+}
+
+.app-field span {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.app-field input,
+.app-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  font: inherit;
+}

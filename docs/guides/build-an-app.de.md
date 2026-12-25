@@ -10,7 +10,7 @@ Alle Namen und Daten hier sind ausgedacht.
 
 ## Die Idee in drei Sätzen
 
-1. **Pakete, keine Vorlage.** Deine App hängt von `@basis-app/*` ab und bekommt Korrekturen über neue Versionen; nichts wird kopiert ([README](../../README.de.md)).
+1. **Pakete, keine Kopie.** Deine App hängt von `@basis-app/*` ab und bekommt Korrekturen über neue Versionen; nichts wird kopiert ([README](../../README.de.md)).
 2. **Ports statt Framework.** Jeder Serverteil nimmt einen Web-`Request` und gibt eine `Response` zurück; was er von deiner App braucht (wo gespeichert wird, wer was darf, das Protokoll), bekommt er über kleine Schnittstellen, die Ports ([ADR 0002](../adr/0002-workbench-from-ablago.de.md), Abschnitt 3). Einfaches `node:http`, Fastify oder ein Browser-Tab, alles geht.
 3. **Überall dieselben Seiten.** Die Browserteile sind React-Komponenten (Preact über `preact/compat`); die Leute treffen in jeder App der Familie dieselbe Werkbank, Speicherleiste und Verbindungsleiste.
 
@@ -20,6 +20,26 @@ Alle Namen und Daten hier sind ausgedacht.
 | `@basis-app/workbench` | Der Verwaltungsbereich: Bereiche, Übersicht, Anpassen, Designs, Region, Sprachen, Protokoll, Versionen, Rundgänge | [README](../../packages/workbench/README.md)                         |
 | `@basis-app/server`    | Konten, Anmeldung, OAuth für KI-Konnektoren, Berechtigungen, Prüfprotokoll, Sicherung, Wartung                    | [Anleitung](server.de.md), [README](../../packages/server/README.md) |
 | `@basis-app/packages`  | Pakete aus signierten Katalogen, der WebAssembly-Läufer, Werkzeuge für Kataloge                                   | [README](../../packages/packages/README.md)                          |
+
+## 0. Mit einem Befehl anfangen
+
+```sh
+npm create @basis-app
+```
+
+Der Starter fragt nach dem Namen der App, dem Präfix ihrer Einstellungen (`PANTRY`) und einer Farbe und schreibt eine laufende App in einen neuen Ordner: Server mit Anmeldeseiten, die Werkbank mit ihren Standardbereichen, einen kleinen eigenen Bereich mit ausgedachten Notizen, Texte auf Englisch und Deutsch, Tests, CI, ein [Platzhalter-Logo](logo.de.md), Personas, Labels und Issue-Formulare.
+
+```sh
+cd demo-pantry
+npm run dev      # http://localhost:3000, das Terminal zeigt das erste Konto
+npm run check    # Format, Lint, Typen, Tests und Build, wie in der CI
+```
+
+![Die App, die der Starter schreibt: ihre Anmeldeseite und die Werkbank mit den Notizen](images/starter.png)
+
+Ihre README sagt, was wo steht. Ersetze die Notizen (`shared/notes.ts`, `server/notes.ts`, `src/Notes.tsx`) durch das, worum es in deiner App geht, und geh auf GitHub die [Checkliste für ein neues Repository](../new-repository.de.md) durch. Was die Apps teilen, bleibt in den Paketen; in der neuen App steht also keine Kopie, die man zweimal korrigieren müsste. Optionen: [`@basis-app/create`](../../packages/create/README.md).
+
+**Die Schritte darunter erklären, was der Starter zusammengesetzt hat,** und was es sonst noch gibt. In einer App, die es schon gibt, geh sie einzeln durch.
 
 ## 1. Installieren
 
@@ -176,7 +196,7 @@ function Admin() {
 }
 ```
 
-- Die Werkbank zeigt einfache Links. Dein Router entscheidet, wie sie sich öffnen; die Vorführung ändert die Adresse ohne Neuladen ([`router.ts`](../../examples/showcase/src/app/router.ts)).
+- Die Werkbank zeigt einfache Links. Dein Router entscheidet, wie sie sich öffnen; `createRouter()` aus dem Werkbank-Paket ändert die Adresse ohne Neuladen und reicht den meisten Apps.
 - Unter 768 px zeigt die Werkbank eine Spalte nach der anderen, wie die Einstellungen eines Handys; du musst dafür nichts tun.
 - Die Übersicht füllt die mittlere und die rechte Spalte, deshalb steht sie in `list`.
 

@@ -1,0 +1,100 @@
+import { randomBytes } from "node:crypto";
+import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
+import { unboundRoutes } from "@basis-app/workbench/server";
+import { APP } from "../shared/app.ts";
+import { createApp } from "./app.ts";
+
+const ORIGIN = "http://app.invalid";
+const PASSWORD = "a made-up password 42";
+
+describe("the server", () => {
+  let app: ReturnType<typeof createApp>;
+  let cookie = "";
+
+  const call = (path: string, init: RequestInit = {}) =>
+    app.handler(
+      new Request(`${ORIGIN}${path}`, {
+        ...init,
+        headers: { cookie, origin: ORIGIN, ...init.headers },
+      }),
+      { address: "127.0.0.1", origin: ORIGIN, https: false },
+    );
+  const send = (path: string, method: string, body: unknown) =>
+    call(path, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const json = async <T>(answer: ReturnType<typeof call>) => (await answer)?.json() as Promise<T>;
+  const signIn = async () => {
+    const response = await call("/signin", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ email: "admin@example.org", password: PASSWORD }).toString(),
+    });
+    cookie = response?.headers.get("set-cookie")?.split(";")[0] ?? "";
+    return response;
+  };
+
+  // Cheap password hashes, so the tests are fast.
+  beforeAll(() => setPasswordTestParameters({ m: 64, t: 1, p: 1 }));
+  afterAll(() => setPasswordTestParameters(null));
+  beforeEach(async () => {
+    cookie = "";
+    app = createApp({
+      store: memoryStore(),
+      key: randomBytes(32),
+      publicUrl: ORIGIN,
+      demo: true,
+      out: () => {},
+    });
+    await app.firstAccount("admin@example.org", PASSWORD);
+  });
+
+  it("shows nothing before sign-in", async () => {
+    const page = await call("/workbench/notes");
+    expect(page?.status).toBe(303);
+    expect(page?.headers.get("location")).toBe("/signin?next=%2Fworkbench%2Fnotes");
+    expect((await call("/api/notes"))?.status).toBe(401);
+    expect(await (await call("/signin"))?.text()).toContain(APP.name);
+  });
+
+  it("signs in and shows the Workbench with every area", async () => {
+    const response = await signIn();
+    expect(response?.status).toBe(303);
+    expect(response?.headers.get("location")).toBe("/workbench");
+    for (const path of ["frame", "overview", "designs", "region", "languages", "log", "errors"])
+      expect((await call(`/api/workbench/${path}`))?.status, path).toBe(200);
+    expect((await call("/api/workbench/versions"))?.status).toBe(200);
+    expect((await call("/api/accounts"))?.status).toBe(200);
+  });
+
+  it("carries the app's own logo and colour", async () => {
+    const look = (await (await call("/_basis/brand.css"))?.text()) ?? "";
+    expect(look).toContain(APP.colour);
+    expect(await (await call("/_basis/logo.svg"))?.text()).toContain("<svg");
+    await signIn();
+    const { brand } = await json<{ brand: { logo: string } }>(call("/api/look"));
+    expect(await (await call(brand.logo))?.text()).toContain("<svg");
+  });
+
+  it("adds, changes and removes notes", async () => {
+    await signIn();
+    expect((await send("/api/notes", "POST", { title: " " }))?.status).toBe(422);
+    const added = await json<{ id: string }>(send("/api/notes", "POST", { title: "Tea" }));
+    expect((await send(`/api/notes/${added.id}`, "PUT", { title: "Green tea" }))?.status).toBe(200);
+    const { notes } = await json<{ notes: { title: string }[] }>(call("/api/notes"));
+    expect(notes.map((n) => n.title)).toContain("Green tea");
+    expect((await call(`/api/notes/${added.id}`, { method: "DELETE" }))?.status).toBe(204);
+    expect((await call(`/api/notes/${added.id}`, { method: "DELETE" }))?.status).toBe(404);
+  });
+
+  it("binds every route of the app to an area", () => {
+    expect(
+      unboundRoutes(app.rules, [
+        { method: "GET", path: "/api/notes" },
+        { method: "PUT", path: "/api/notes/1" },
+      ]),
+    ).toEqual([]);
+  });
+});

@@ -1,0 +1,10 @@
+# Working rules for {{name}}
+
+**English** · [Deutsch](AGENTS.de.md)
+
+The [rules of the family](https://github.com/motom001/basis-app/blob/main/AGENTS.md) hold here: language, commits and pull requests, issues, personal data, CI, operations. This file adds only what is special to {{name}}.
+
+- **Personas:** [docs/personas.md](docs/personas.md). Every issue names one.
+- **Check before a pull request:** `npm run check`.
+- **Settings** from the environment start with `{{prefix}}_`; none is required (`server/settings.ts`).
+- **What more than one app needs** goes into basis-app as a package, not into this repository.

@@ -18,7 +18,10 @@ updates:
       prod:
         dependency-type: production
   - package-ecosystem: github-actions
-    directory: /
+    # The second folder is what the starter writes into a new app (packages/create).
+    directories:
+      - /
+      - /packages/create/template/.github/workflows
     schedule:
       interval: weekly
     cooldown:

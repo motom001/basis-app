@@ -27,6 +27,9 @@
         "registry"
       ]
     },
+    "packages/create": {
+      "component": "create"
+    },
     "packages/packages": {
       "component": "packages"
     },

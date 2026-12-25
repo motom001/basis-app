@@ -21,7 +21,12 @@ export default {
   workspaces: {
     // The scripts are started by workflows and by hand.
     ".": { entry: ["scripts/*.mjs"], project: ["scripts/**/*.mjs"] },
-    "packages/create": { entry: ["src/logo/{index,cli}.ts", tests], project: ["src/**"] },
+    "packages/create": {
+      entry: ["src/cli.ts", "src/logo/{index,cli}.ts", tests],
+      project: ["src/**"],
+      // The versions a new app gets, read from package.json by src/create.ts.
+      ignoreDependencies: [".*"],
+    },
     "packages/packages": {
       entry: [
         "src/index.ts",

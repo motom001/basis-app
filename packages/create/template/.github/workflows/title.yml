@@ -1,0 +1,17 @@
+name: Title
+
+# The title of a pull request becomes the commit message, so it follows Conventional Commits.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: Title
+    uses: motom001/basis-app/.github/workflows/pr-title.yml@18737bae9278c52585f9538eafada7ed6b4601db # workflows/v1.0.1

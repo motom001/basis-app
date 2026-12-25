@@ -1,0 +1,36 @@
+name: Wish
+description: Something new or better
+type: Feature
+labels: ["type:feature"]
+body:
+  - type: dropdown
+    id: persona
+    attributes:
+      label: Persona
+      description: Who needs it? See docs/personas.md.
+      options:
+        - Alex, uses the app every day
+        - Sam, the admin
+        - Dana, the developer
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: The wish
+      value: "As <persona> I wish for <…>, so that I <…>."
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How do we see that it is finished? A few short points.
+      placeholder: |
+        - …
+        - …
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Steps, screenshots with made-up data, versions. Never real names, addresses or keys.
