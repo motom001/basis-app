@@ -39,6 +39,7 @@ export const en = {
   "workbench.nav.hidden": "Hidden",
   "workbench.search.placeholder": "Find area …",
   "workbench.search.nothing": "No area found.",
+  "workbench.search.clear": "Clear search",
   "workbench.count.amount": "{count} entries",
   "workbench.count.notice_one": "{count} notice",
   "workbench.count.notice_other": "{count} notices",

@@ -251,6 +251,7 @@ export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogL
         </LogSelect>
         <SearchField
           label={t("workbench.log.search-placeholder")}
+          clearText={t("workbench.search.clear")}
           value={f.search}
           onChange={(search) => {
             set({ search });

@@ -125,7 +125,12 @@ export function ToolList({
       )}
       {all && all.length > 0 && (
         <div className="ba-tools-find">
-          <SearchField label={t("workbench.tools.search")} value={query} onChange={setQuery} />
+          <SearchField
+            label={t("workbench.tools.search")}
+            clearText={t("workbench.search.clear")}
+            value={query}
+            onChange={setQuery}
+          />
           {(allSystems.length > 1 || levels.length > 1) && (
             <div className="ba-pk-chips" role="group" aria-label={t("workbench.tools.filter")}>
               <button

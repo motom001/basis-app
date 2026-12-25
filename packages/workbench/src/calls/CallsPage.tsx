@@ -159,7 +159,12 @@ export function CallList({
                 </option>
               ))}
             </LogSelect>
-            <SearchField label={t("workbench.calls.search")} value={search} onChange={setSearch} />
+            <SearchField
+              label={t("workbench.calls.search")}
+              clearText={t("workbench.search.clear")}
+              value={search}
+              onChange={setSearch}
+            />
             {view.setLive && (
               <LiveSwitch
                 label={t("workbench.calls.live")}

@@ -187,6 +187,7 @@ export function ConnectionList({
         <div className="ba-pk-find">
           <SearchField
             label={t("workbench.connections.search")}
+            clearText={t("workbench.search.clear")}
             value={query}
             onChange={setQuery}
           />

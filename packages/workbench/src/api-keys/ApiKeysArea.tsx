@@ -57,7 +57,12 @@ export function ApiKeyList({ view, texts, current, hrefOf, now = Date.now }: Api
       )}
       {view.keys && view.keys.length > 0 && (
         <>
-          <SearchField label={t("workbench.api-keys.search")} value={search} onChange={setSearch} />
+          <SearchField
+            label={t("workbench.api-keys.search")}
+            clearText={t("workbench.search.clear")}
+            value={search}
+            onChange={setSearch}
+          />
           <EntryList label={t("workbench.api-keys.title")}>
             {shown.map((k) => (
               <ListEntry

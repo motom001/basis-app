@@ -166,6 +166,7 @@ export function Navigation(props: NavigationProps) {
           label: texts.t("workbench.nav.label"),
           search: texts.t("workbench.search.placeholder"),
           nothing: texts.t("workbench.search.nothing"),
+          clearSearch: texts.t("workbench.search.clear"),
         }}
         note={
           loading || note ? (

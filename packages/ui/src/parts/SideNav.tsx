@@ -68,6 +68,8 @@ export interface SideNavTexts {
   readonly parts?: string;
   /** Said after a part that is still to come, e.g. "later". */
   readonly later?: string;
+  /** Name of the "×" in the search field; without it there is none. */
+  readonly clearSearch?: string;
 }
 
 export function SideNav({
@@ -125,6 +127,7 @@ export function SideNav({
       <SearchField
         className="ba-sidenav__search"
         label={texts.search}
+        clearText={texts.clearSearch}
         value={query}
         onChange={setQuery}
       />
