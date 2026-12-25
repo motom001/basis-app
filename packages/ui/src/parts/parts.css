@@ -1423,6 +1423,13 @@ a.ba-sidenav__part[aria-current] {
   font-size: 0.9em;
 }
 
+/* "Unsaved changes" takes the room that is left, in two lines if need be: the bar must not grow
+   with the first letter typed. */
+.ba-savebar__status:not(.ba-savebar__status--bad) {
+  flex-basis: 0;
+  min-width: min-content;
+}
+
 .ba-savebar__status--bad {
   color: var(--ba-bad);
 }
@@ -1458,9 +1465,9 @@ a.ba-sidenav__part[aria-current] {
 
   .ba-savebar__buttons {
     flex: 1 1 100%;
-    flex-wrap: nowrap;
   }
 
+  /* Side by side without a line break; the outcome of saving takes a line of its own. */
   .ba-savebar__buttons > .ba-button {
     flex: 1 1 0;
     min-width: 0;

@@ -359,6 +359,7 @@ export function SaveBar<Answer = unknown>({
           kind="danger"
           className="ba-savebar__delete"
           icon={remove.icon}
+          title={remove.label}
           confirm={remove.confirm}
           locked={remove.locked}
           texts={buttonTexts}
