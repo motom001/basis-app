@@ -16,7 +16,7 @@
  * in full: logs of public repositories are public.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -166,24 +166,34 @@ export function applyExceptions(findings, exceptions) {
   return { open, broken, unused: exceptions.filter((e) => !used.has(e) && !broken.includes(e)) };
 }
 
+function readIfThere(file) {
+  try {
+    return readFileSync(file);
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
 function main(args) {
   const at = args.indexOf("--exceptions");
   const exceptionsFile = at < 0 ? ".github/personal-data-exceptions.json" : args[at + 1];
-  const strict = existsSync(exceptionsFile);
-  const exceptions = strict ? JSON.parse(readFileSync(exceptionsFile, "utf8")) : [];
+  const listed = readIfThere(exceptionsFile);
+  const strict = listed !== null;
+  const exceptions = strict ? JSON.parse(listed.toString("utf8")) : [];
 
-  const files = execFileSync("git", ["ls-files", "-z"], {
+  const files = execFileSync("git", ["ls-files", "-s", "-z"], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
   const findings = [];
-  for (const file of files.split("\0")) {
-    if (!file || file === exceptionsFile || SKIPPED.test(file)) continue;
-    const info = lstatSync(file, { throwIfNoEntry: false });
-    if (!info?.isFile() || info.size > MAX_BYTES) continue;
-    const content = readFileSync(file);
-    // Pictures and other binary files.
-    if (content.includes(0)) continue;
+  for (const entry of files.split("\0")) {
+    // "100644 <hash> 0<tab>path"; links (120000) and submodules (160000) hold no content of their own.
+    const file = entry.slice(entry.indexOf("\t") + 1);
+    if (!entry.startsWith("100") || file === exceptionsFile || SKIPPED.test(file)) continue;
+    const content = readIfThere(file);
+    // Deleted but not committed yet, very large, or a picture or other binary file.
+    if (!content || content.length > MAX_BYTES || content.includes(0)) continue;
     for (const f of findPersonalData(content.toString("utf8"))) findings.push({ ...f, file });
   }
 
