@@ -13,7 +13,6 @@
     "serve": "node --experimental-strip-types server/main.ts"
   },
   "dependencies": {
-    "@basis-app/packages": "*",
     "@basis-app/rules": "*",
     "@basis-app/server": "*",
     "@basis-app/ui": "*",

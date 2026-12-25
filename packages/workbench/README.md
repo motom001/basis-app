@@ -507,7 +507,7 @@ A package each person connects in their own account (`code.instances: "user"`, #
 
 ![Settings of the users of a package](../../docs/screenshots/workbench/packages-users-de.png)
 
-`@basis-app/packages` is a peer that npm installs along: the checks of tours, tips and version ranges come from it, also in an app without a package manager. Give the `PackageManager` the allowed languages (`languages: () => allowed`, #62) and the preview warns when tours and tips of a package do not bring one of them.
+`@basis-app/packages` is a dependency: the checks of tours, tips and version ranges come from it, also in an app without a package manager. Give the `PackageManager` the allowed languages (`languages: () => allowed`, #62) and the preview warns when tours and tips of a package do not bring one of them.
 
 | One package                                                   | Preview of "Update all"                                              | Phone                                                                                      |
 | ------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |

@@ -61,20 +61,17 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@basis-app/packages": "^0.13.0",
     "@basis-app/rules": "^1.1.0",
     "@basis-app/ui": "^0.9.0",
     "yaml": "^2.9.1"
   },
   "peerDependencies": {
-    "react": ">=18",
-    "@basis-app/packages": ">=0.11.0"
+    "react": ">=18"
   },
   "peerDependenciesMeta": {
     "react": {
       "optional": true
     }
-  },
-  "devDependencies": {
-    "@basis-app/packages": "0.13.0"
   }
 }
