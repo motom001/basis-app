@@ -1412,11 +1412,22 @@ a.ba-sidenav__part[aria-current] {
   flex: none;
 }
 
+.ba-savebar .ba-savebar__delete {
+  flex: none;
+}
+
 .ba-savebar__status {
   flex: 1 1 auto;
   min-width: 0;
   color: var(--ba-muted);
   font-size: 0.9em;
+}
+
+/* "Unsaved changes" takes the room that is left, in two lines if need be: the bar must not grow
+   with the first letter typed. */
+.ba-savebar__status:not(.ba-savebar__status--bad) {
+  flex-basis: 0;
+  min-width: min-content;
 }
 
 .ba-savebar__status--bad {
@@ -1438,15 +1449,25 @@ a.ba-sidenav__part[aria-current] {
 }
 
 @container ba-savebar (max-width: 30rem) {
+  /* Only the icon; the name stays for screen readers. */
+  .ba-savebar__delete-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .ba-savebar__status:empty {
     display: none;
   }
 
   .ba-savebar__buttons {
     flex: 1 1 100%;
-    flex-wrap: nowrap;
   }
 
+  /* Side by side without a line break; the outcome of saving takes a line of its own. */
   .ba-savebar__buttons > .ba-button {
     flex: 1 1 0;
     min-width: 0;

@@ -77,6 +77,7 @@ export {
   SAVE_BAR_TEXTS_DE,
   SAVE_BAR_TEXTS_EN,
   type Draft,
+  type SaveBarRemove,
   type SaveBarTexts,
   type DiscardQuestion,
   type Ask,

@@ -190,7 +190,7 @@ The building blocks size their text in `rem`, so they follow the font size of `<
 | `EntryList`, `ListEntry`                                      | the list in the middle: "Name · id", tag, quiet line, chosen with an accent bar                                                                               |
 | `SideNav`                                                     | views of an area: search (case and accents ignored, `searchOnly` entries), groups with titles, icons, counts, steps, hints, foldable parts, a note and a foot |
 | `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card`             | heads with over-line, small-capital section titles with an action, button rows, quiet cards                                                                   |
-| `SaveBar`, `useDraft`                                         | the bar at the foot of every form: "… delete", "Unsaved changes", discard, main button naming the item, Esc                                                   |
+| `SaveBar`, `useDraft`                                         | the bar at the foot of every form: "… delete" (`remove`, as data with question and lock), "Unsaved changes", discard, main button naming the item, Esc        |
 | `Picker`                                                      | pick from a long list: search, groups, indentation, symbols, suggestions, "+ Create …" (own `picker.css`, see above)                                          |
 
 ### ActionButton
