@@ -16,7 +16,7 @@ export {
   type CountKind,
   type CountProps,
 } from "./parts/Count.js";
-export { Disclosure } from "./parts/Disclosure.js";
+export { Disclosure, type DisclosureProps } from "./parts/Disclosure.js";
 export {
   Tabs,
   TabPanel,

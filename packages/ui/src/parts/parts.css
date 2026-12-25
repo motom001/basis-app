@@ -384,6 +384,8 @@
 
 .ba-disclosure__arrow {
   flex: none;
+  width: calc(0.6875rem * var(--ba-scale, 1));
+  height: calc(0.6875rem * var(--ba-scale, 1));
   align-self: center;
   color: var(--ba-accent);
 }
@@ -391,6 +393,42 @@
 .ba-disclosure__hint {
   color: var(--ba-muted);
   font-weight: 400;
+}
+
+/* A row of a list: as quiet as its surroundings, the text wraps under the arrow. */
+.ba-disclosure.ba-disclosure--row {
+  display: block;
+  padding: 7px 12px;
+  color: inherit;
+  font-weight: inherit;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+}
+
+.ba-disclosure--row .ba-disclosure__arrow {
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 4px;
+  color: var(--ba-muted);
+  vertical-align: -2px;
+}
+
+@media (pointer: coarse) {
+  .ba-disclosure.ba-disclosure {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .ba-disclosure.ba-disclosure--row {
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  .ba-disclosure--row .ba-disclosure__title {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 .ba-disclosure--framed {
@@ -1248,6 +1286,7 @@ a.ba-sidenav__part[aria-current] {
 /* Tabs (after Ablago's Reiter): the open tab looks like the content, with an accent line on top. */
 .ba-tabrow {
   display: flex;
+  flex: none;
   gap: 2px;
   padding: 0 2px;
   overflow-x: auto;
@@ -1313,7 +1352,7 @@ a.ba-sidenav__part[aria-current] {
 }
 
 .ba-tabrow-panel {
-  padding-top: 14px;
+  padding-top: 12px;
 }
 
 @media (pointer: coarse) {

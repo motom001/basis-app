@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 
 /**
  * Tabs (after Ablago's Reiter, #1210 there): tabs over one content, exactly one is open, its content stands below
@@ -6,8 +6,11 @@ import { useRef, type KeyboardEvent, type ReactNode } from "react";
  *
  * For screen readers a tab list after WAI-ARIA (`role="tablist"`, each tab `role="tab"` with `aria-selected` and
  * `aria-controls`, the content `role="tabpanel"`). Keyboard: Tab reaches only the open tab, the arrow keys (and
- * Home/End) choose the next one. Wider than the room: the row scrolls sideways, the page does not.
+ * Home/End) choose the next one. Wider than the room: the row scrolls sideways to the open tab, the page
+ * does not move.
  */
+export type DataAttributes = { readonly [name: `data-${string}`]: string | undefined };
+
 export interface TabChoice<T extends string> {
   readonly value: T;
   readonly label: ReactNode;
@@ -16,9 +19,14 @@ export interface TabChoice<T extends string> {
   /** Errors on this tab, in red so it is found; `errorLabel` says it for screen readers. */
   readonly errors?: number;
   readonly errorLabel?: string;
+  /** `data-*` attributes of this tab, such as an anchor for tours. */
+  readonly data?: DataAttributes | undefined;
 }
 
-export interface TabsProps<T extends string> {
+export interface TabsProps<T extends string> extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  "id" | "role" | "onChange" | "onKeyDown" | "children" | "className"
+> {
   /** Id of the row; the ids of the tabs and of the panel come from it. */
   readonly id: string;
   readonly value: T;
@@ -26,6 +34,8 @@ export interface TabsProps<T extends string> {
   readonly choices: ReadonlyArray<TabChoice<T>>;
   /** Name of the row for screen readers, such as "Tabs of the package". */
   readonly label: string;
+  /** For the place of the row in its surroundings, never for the look of a tab. */
+  readonly className?: string | undefined;
 }
 
 export const tabId = (id: string, value: string) => `${id}-tab-${value}`;
@@ -41,12 +51,32 @@ export function tabForKey(key: string, now: number, count: number): number {
   return -1;
 }
 
-export function Tabs<T extends string>({ id, value, onChange, choices, label }: TabsProps<T>) {
+const classes = (...names: Array<string | undefined>) => names.filter(Boolean).join(" ");
+
+export function Tabs<T extends string>({
+  id,
+  value,
+  onChange,
+  choices,
+  label,
+  className,
+  ...rest
+}: TabsProps<T>) {
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
   const now = Math.max(
     0,
     choices.findIndex((c) => c.value === value),
   );
+  // Only the row scrolls; `scrollIntoView` would move the page as well.
+  useEffect(() => {
+    const tab = buttons.current[now];
+    const row = tab?.parentElement;
+    if (!tab || !row || row.scrollWidth <= row.clientWidth) return;
+    const room = row.getBoundingClientRect();
+    const own = tab.getBoundingClientRect();
+    if (own.left < room.left) row.scrollLeft -= room.left - own.left;
+    else if (own.right > room.right) row.scrollLeft += own.right - room.right;
+  }, [now, choices.length]);
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const to = tabForKey(e.key, now, choices.length);
     if (to < 0) return;
@@ -55,11 +85,18 @@ export function Tabs<T extends string>({ id, value, onChange, choices, label }: 
     buttons.current[to]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className="ba-tabrow" onKeyDown={key}>
+    <div
+      {...rest}
+      role="tablist"
+      aria-label={label}
+      className={classes("ba-tabrow", className)}
+      onKeyDown={key}
+    >
       {choices.map((c, i) => {
         const open = c.value === value;
         return (
           <button
+            {...c.data}
             key={c.value}
             ref={(el) => {
               buttons.current[i] = el;
@@ -94,18 +131,22 @@ export function Tabs<T extends string>({ id, value, onChange, choices, label }: 
 export function TabPanel({
   id,
   value,
+  className,
   children,
-}: {
+  ...rest
+}: Omit<HTMLAttributes<HTMLDivElement>, "id" | "role" | "className"> & {
   readonly id: string;
   readonly value: string;
+  readonly className?: string | undefined;
   readonly children: ReactNode;
 }) {
   return (
     <div
+      {...rest}
       role="tabpanel"
       id={tabPanelId(id)}
       aria-labelledby={tabId(id, value)}
-      className="ba-tabrow-panel"
+      className={classes("ba-tabrow-panel", className)}
     >
       {children}
     </div>
