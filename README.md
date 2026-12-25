@@ -26,7 +26,7 @@ This is not a template repository. Nothing is copied; every app depends on the p
 | `@basis-app/packages`  | Package manager, signed catalogues, WebAssembly package runner, registry tools                     | planned     |
 | `@basis-app/server`    | Accounts, sign-in protection, emergency access, backup, recycle bin, e-mail, log, maintenance mode | planned     |
 | `@basis-app/rules`     | Rights from rules: a standard, rules from top to bottom and a test run (ADR 0003)                  | in progress |
-| `@basis-app/create`    | Starts a new app: a placeholder logo from its name and one colour, soon the whole app              | in progress |
+| `@basis-app/create`    | Starts a new app with one command: server, sign-in, Workbench, tests, CI, logo                     | in progress |
 | `@basis-app/tooling`   | Shared configuration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser, gitleaks     | in progress |
 
 The building blocks are written against the React API. Preact apps (DomusVox) use them through `preact/compat`.

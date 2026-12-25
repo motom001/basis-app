@@ -100,6 +100,7 @@ import {
   type AreaContent,
   type AreaList,
   type Discover,
+  type Router,
 } from "@basis-app/workbench";
 import { SHOWCASE_TEXTS } from "./texts.js";
 import { showcaseAsk, showcaseManual } from "./assistant.js";
@@ -107,7 +108,6 @@ import { RoomList, RoomPage } from "./Rooms.js";
 import { Home } from "./Home.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
-import type { Router } from "./router.js";
 import type { ServerSession } from "../browser/fetch.js";
 
 export interface AppProps {

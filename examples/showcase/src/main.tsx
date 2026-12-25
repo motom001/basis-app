@@ -32,10 +32,9 @@ import "./showcase.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserReachability, signInFetch } from "@basis-app/ui";
-import { createDiscover, installErrorReporter } from "@basis-app/workbench";
+import { createDiscover, createRouter, installErrorReporter } from "@basis-app/workbench";
 import { App } from "./app/App.js";
 import { showcaseAreas } from "./app/areas.js";
-import { createRouter } from "./app/router.js";
 import { findServer, installFetch } from "./browser/fetch.js";
 import { createShowcaseServer, type ShowcaseBuild } from "./browser/server.js";
 import { browserStore, forget } from "./browser/store.js";
@@ -70,7 +69,12 @@ packagesLog.error("Weather service did not answer in time", {
 });
 server.log.module("accounts").info("Signed in with a passkey");
 
-const router = createRouter(base);
+// The work area (`rooms`, #181) and the Workbench; everything else leads into the Workbench.
+const router = createRouter({
+  base,
+  startAt: (path) =>
+    path.startsWith(`${base}workbench`) || path === `${base}rooms` ? null : `${base}workbench`,
+});
 router.start();
 const discover = createDiscover({ navigate: (path) => router.go(path) });
 const reachability = browserReachability({ clientVersion: build.version });

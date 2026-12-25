@@ -57,7 +57,7 @@ export interface Brand {
   accent?: string;
   /** Text on the accent; default white. */
   accentInk?: string;
-  /** The accent in dark mode, usually lighter; without it `accent` holds there too. */
+  /** The accent in dark mode, usually lighter; without it dark mode keeps the accent of `@basis-app/ui`. */
   accentDark?: string;
   /** Text on `accentDark`; default white. */
   accentDarkInk?: string;
@@ -72,16 +72,19 @@ const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/iu;
 
 /** The style sheet for a brand; throws on a colour that is not `#hex`, so nothing else reaches the CSS. */
 export function brandCss(brand: Brand): string {
-  const colours = (accent: string, ink: string) => {
+  const colours = (selector: string, accent: string, ink: string) => {
     for (const colour of [accent, ink]) {
       if (!HEX.test(colour)) throw new TypeError(`Brand colour must be #rgb or #rrggbb: ${colour}`);
     }
-    return `:root { --ba-accent: ${accent}; --ba-accent-ink: ${ink}; }`;
+    return `${selector} { --ba-accent: ${accent}; --ba-accent-ink: ${ink}; }`;
   };
   const css: string[] = [];
-  if (brand.accent !== undefined) css.push(colours(brand.accent, brand.accentInk ?? "#ffffff"));
+  if (brand.accent !== undefined)
+    css.push(colours(":root", brand.accent, brand.accentInk ?? "#ffffff"));
   if (brand.accentDark !== undefined) {
-    const dark = colours(brand.accentDark, brand.accentDarkInk ?? "#ffffff");
+    // The selector of tokens.css, which would win over a plain ":root".
+    const root = ':root:not([data-ba-scheme="light"])';
+    const dark = colours(root, brand.accentDark, brand.accentDarkInk ?? "#ffffff");
     css.push(`@media (prefers-color-scheme: dark) { ${dark} }`);
   }
   return css.map((rule) => `${rule}\n`).join("");

@@ -1,0 +1,8 @@
+# The app's own labels. The shared groups (type, size, severity, status) come from basis-app;
+# .github/workflows/labels.yml syncs both to GitHub on every change. One label per line, in this form.
+# How it works: https://github.com/motom001/basis-app/blob/main/docs/guides/ci.md#labels
+
+# Personas: who the issue is for (docs/personas.md)
+- { name: "persona:alex", color: "1d76db", description: "Alex, uses the app every day" }
+- { name: "persona:sam", color: "1d76db", description: "Sam, the admin: runs the app and looks after the accounts" }
+- { name: "persona:dana", color: "1d76db", description: "Dana, the developer: builds and maintains the app" }

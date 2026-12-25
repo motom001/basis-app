@@ -72,9 +72,6 @@
   "peerDependenciesMeta": {
     "react": {
       "optional": true
-    },
-    "@basis-app/packages": {
-      "optional": true
     }
   },
   "devDependencies": {

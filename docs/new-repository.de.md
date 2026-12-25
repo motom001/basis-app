@@ -12,7 +12,7 @@ Jedes Repository der Familie (Ablago, DomusVox, laserlog, CustosHome, basis-app 
 
 ## 2. Erster Commit
 
-Direkt auf `main`, bevor das Ruleset aktiv ist:
+Direkt auf `main`, bevor das Ruleset aktiv ist. **Für eine App schreibt `npm create @basis-app` das alles** ([Anleitung](guides/build-an-app.de.md#0-mit-einem-befehl-anfangen)); dann bleiben nur README und Personas auszufüllen. Sonst von Hand:
 
 - [ ] `README.md` und `README.de.md`: was es ist, warum, Stand, Regeln, Lizenz; jede verweist auf die andere.
 - [ ] `LICENSE`: Apache-2.0, unveränderter Text.
@@ -62,9 +62,13 @@ Direkt auf `main`, bevor das Ruleset aktiv ist:
 
 ## 7. Workflows und Labels
 
+Der Starter hat Workflows, Labels, Issue-Formulare und das Gerüst der Personas schon geschrieben; in seiner README („Erste Schritte auf GitHub“) steht der Befehl für den ersten Meilenstein.
+
 - [ ] `ci.yml` und die Titel-Prüfung rufen die wiederverwendbaren Workflows von basis-app auf, wie in der [CI-Anleitung](guides/ci.de.md); reine Doku-Änderungen überspringen die Code-Prüfungen, das Gate meldet sich trotzdem.
 - [ ] `.github/labels.yml` nur mit den `persona:*`- und `package:*`-Labels der App (die gemeinsamen Gruppen kommen aus basis-app) und die Aufrufer `labels.yml` und `exclusive.yml` der wiederverwendbaren Label-Workflows ([CI-Anleitung](guides/ci.de.md#labels)).
-- [ ] Personas in der Doku der App, Meilensteine angelegt.
+- [ ] Personas in der Doku der App (`docs/personas.md` und die deutsche Fassung), ihre Labels und die beiden Issue-Formulare (`.github/ISSUE_TEMPLATE/`) nennen dieselben Leute.
+- [ ] Labels auf GitHub angelegt: Actions → Labels → Run workflow.
+- [ ] Ersten Meilenstein angelegt.
 - [ ] Releases in den drei Kanälen `next`, `beta`, `latest`, sobald es etwas zu veröffentlichen gibt (siehe [AGENTS.de.md](../AGENTS.de.md)).
 - [ ] Beim Veröffentlichen auf npm: Trusted Publishing für den Scope, kein Token in den Secrets.
 

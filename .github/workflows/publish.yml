@@ -175,7 +175,8 @@ jobs:
             ]);
             for (const d of dirs) {
               const pkg = read(d);
-              for (const field of ["dependencies", "optionalDependencies"])
+              // The starter (packages/create) reads the versions of a new app from its devDependencies.
+              for (const field of ["dependencies", "optionalDependencies", "devDependencies"])
                 for (const name of Object.keys(pkg[field] ?? {}))
                   if (next[name]) pkg[field][name] = next[name];
               fs.writeFileSync(`${d}/package.json`, JSON.stringify(pkg, null, 2) + "\n");

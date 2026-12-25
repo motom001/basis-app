@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, statSync } from "node:fs";
-import { extname, join, normalize, resolve } from "node:path";
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 import {
   Absences,
   Accounts,
@@ -24,6 +24,7 @@ import {
   parseTrust,
   serviceAccountRoutes,
   sessionOf,
+  siteFiles,
   sqliteStore,
 } from "@basis-app/server";
 import { createServer } from "node:http";
@@ -111,36 +112,6 @@ const accountApi = accountRoutes({
 });
 const serviceApi = serviceAccountRoutes({ accounts: serviceAccounts, authenticate, log });
 
-const TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".ico": "image/x-icon",
-  ".woff2": "font/woff2",
-  ".webmanifest": "application/manifest+json",
-};
-
-/** The built page: files as they are, every other path gets index.html (the router takes over). */
-const page: Handler = async (request) => {
-  if (request.method !== "GET" && request.method !== "HEAD") return null;
-  const path = decodeURIComponent(new URL(request.url).pathname);
-  if (path.startsWith("/api/")) return null;
-  const file = normalize(join(site, path));
-  const inside = file.startsWith(site);
-  const found = inside && statSync(file, { throwIfNoEntry: false })?.isFile();
-  const target = found ? file : join(site, "index.html");
-  const immutable = found && path.startsWith("/assets/");
-  return new Response(readFileSync(target), {
-    headers: {
-      "content-type": TYPES[extname(target)] ?? "application/octet-stream",
-      "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache",
-    },
-  });
-};
-
 const root: Handler = async (request, info) => {
   if (new URL(request.url).pathname !== "/") return null;
   const me = await sessionOf(sessions, request, info);
@@ -165,7 +136,7 @@ const handler: Handler = async (request, info) => {
     }),
     async (r) => (await accountApi(r)) ?? null,
     async (r) => (await serviceApi(r)) ?? null,
-    page,
+    siteFiles({ folder: site }),
   )(request, info);
 };
 

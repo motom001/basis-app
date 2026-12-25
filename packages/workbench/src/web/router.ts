@@ -1,7 +1,7 @@
 /**
- * A small router for the showcase (#166). The Workbench renders plain links; the app decides how
- * they open. Here a click on a link of the app changes the address without loading the page again,
- * so the "server" in the tab and what it keeps in memory (the log, reported errors) stay.
+ * A small router for an app without one of its own. The Workbench and the app bar render plain links;
+ * with this router a click on a link of the app changes the address without loading the page again.
+ * From the showcase (#166), shared with the starter for new apps (#355).
  */
 import { useSyncExternalStore } from "react";
 
@@ -19,7 +19,22 @@ export interface Router {
   start(): () => void;
 }
 
-export function createRouter(base: string, win: Window = window): Router {
+export interface RouterOptions {
+  /** Path the app is served under; default "/". */
+  readonly base?: string;
+  /**
+   * Is this path a page of the app in the browser? The others (sign-in, account pages of the server)
+   * open as usual. Default: everything below `base` except `assets/`.
+   */
+  readonly owns?: (pathname: string) => boolean;
+  /** Where a path leads that is no page, asked once at the start; default nowhere. */
+  readonly startAt?: (pathname: string) => string | null;
+  readonly win?: Window;
+}
+
+export function createRouter(options: RouterOptions = {}): Router {
+  const { base = "/", startAt, win = window } = options;
+  const owns = options.owns ?? ((path: string) => !path.startsWith(`${base}assets/`));
   const listeners = new Set<() => void>();
   let where: Where = { pathname: win.location.pathname, search: win.location.search };
   const tell = () => {
@@ -27,9 +42,7 @@ export function createRouter(base: string, win: Window = window): Router {
     for (const l of listeners) l();
   };
   const ours = (url: URL) =>
-    url.origin === win.location.origin &&
-    url.pathname.startsWith(base) &&
-    !url.pathname.startsWith(`${base}assets/`);
+    url.origin === win.location.origin && url.pathname.startsWith(base) && owns(url.pathname);
   const go = (path: string, replace = false) => {
     const url = new URL(path, win.location.href);
     if (url.pathname === where.pathname && url.search === where.search) return;
@@ -67,9 +80,8 @@ export function createRouter(base: string, win: Window = window): Router {
       };
       win.document.addEventListener("click", click);
       win.addEventListener("popstate", tell);
-      // The work area (`rooms`, #181) and the Workbench; everything else leads into the Workbench.
-      if (!where.pathname.startsWith(`${base}workbench`) && where.pathname !== `${base}rooms`)
-        go(`${base}workbench`, true);
+      const first = startAt?.(where.pathname);
+      if (first) go(first, true);
       return () => {
         win.document.removeEventListener("click", click);
         win.removeEventListener("popstate", tell);

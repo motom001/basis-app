@@ -1,0 +1,12 @@
+{
+  "extends": "@basis-app/tooling/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    // Node runs the server's TypeScript as it is, so only types may disappear.
+    "erasableSyntaxOnly": true,
+    "types": ["node", "vite/client", "vitest/globals"]
+  },
+  "include": ["shared", "server", "src", "*.config.ts"]
+}

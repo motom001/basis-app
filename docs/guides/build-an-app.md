@@ -10,7 +10,7 @@ All names and data below are made up.
 
 ## The idea in three sentences
 
-1. **Packages, not a template.** Your app depends on `@basis-app/*` and gets fixes through new versions; nothing is copied ([README](../../README.md)).
+1. **Packages, not a copy.** Your app depends on `@basis-app/*` and gets fixes through new versions; nothing is copied ([README](../../README.md)).
 2. **Ports instead of a framework.** Every server part takes a Web `Request` and returns a `Response`; what it needs from your app (where to store, who may do what, the log) it gets through small interfaces, the ports ([ADR 0002](../adr/0002-workbench-from-ablago.md), section 3). Plain `node:http`, Fastify or a browser tab all work.
 3. **The same pages everywhere.** The browser parts are React components (Preact through `preact/compat`); people meet the same Workbench, save bar and connection bar in every app of the family.
 
@@ -20,6 +20,26 @@ All names and data below are made up.
 | `@basis-app/workbench` | The admin area: areas, overview, customise, designs, region, languages, log, versions, tours | [README](../../packages/workbench/README.md)                  |
 | `@basis-app/server`    | Accounts, sign-in, OAuth for AI connectors, rights, audit log, backup, maintenance           | [Guide](server.md), [README](../../packages/server/README.md) |
 | `@basis-app/packages`  | Packages from signed catalogues, the WebAssembly runner, registry tools                      | [README](../../packages/packages/README.md)                   |
+
+## 0. Start with one command
+
+```sh
+npm create @basis-app
+```
+
+The starter asks for the app's name, the prefix of its settings (`PANTRY`) and one colour, and writes a running app into a new folder: server with sign-in pages, the Workbench with its standard areas, a small area of its own with made-up notes, English and German texts, tests, CI, a [placeholder logo](logo.md), personas, labels and issue forms.
+
+```sh
+cd demo-pantry
+npm run dev      # http://localhost:3000, the terminal shows the first account
+npm run check    # format, lint, types, tests and build, as in CI
+```
+
+![The app the starter writes: its sign-in page and the Workbench with the notes](images/starter.png)
+
+Its README says what is where. Replace the notes (`shared/notes.ts`, `server/notes.ts`, `src/Notes.tsx`) with what your app is about, and go through the [checklist for a new repository](../new-repository.md) on GitHub. Everything the apps share stays in the packages, so nothing in the new app is a copy that needs fixing twice. Options: [`@basis-app/create`](../../packages/create/README.md).
+
+**The steps below explain what the starter has put together,** and what else there is. In an app that exists already, follow them one by one.
 
 ## 1. Install
 
@@ -176,7 +196,7 @@ function Admin() {
 }
 ```
 
-- The Workbench renders plain links. Your router decides how they open; the showcase changes the address without a reload ([`router.ts`](../../examples/showcase/src/app/router.ts)).
+- The Workbench renders plain links. Your router decides how they open; `createRouter()` of the Workbench package changes the address without a reload and is enough for most apps.
 - Below 768 px the Workbench shows one column at a time, like a phone's settings; nothing to do on your side.
 - The overview fills the middle and the right column, so it goes into `list`.
 

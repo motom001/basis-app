@@ -12,7 +12,7 @@ Every repository of the family (Ablago, DomusVox, laserlog, CustosHome, basis-ap
 
 ## 2. First commit
 
-Straight to `main`, before the ruleset is active:
+Straight to `main`, before the ruleset is active. **For an app, `npm create @basis-app` writes all of this** ([guide](guides/build-an-app.md#0-start-with-one-command)); then only fill in the README and the personas. Otherwise by hand:
 
 - [ ] `README.md` and `README.de.md`: what it is, why, status, rules, licence; each links to the other.
 - [ ] `LICENSE`: Apache-2.0, unchanged text.
@@ -62,9 +62,13 @@ Straight to `main`, before the ruleset is active:
 
 ## 7. Workflows and labels
 
+The starter has written the workflows, labels, issue forms and the skeleton of the personas; its README ("First steps on GitHub") has the command for the first milestone.
+
 - [ ] `ci.yml` and the title check calling the reusable workflows of basis-app, as in the [CI guide](guides/ci.md); docs-only changes skip the code checks, the gate still reports.
 - [ ] `.github/labels.yml` with only the app's `persona:*` and `package:*` labels (the shared groups come from basis-app), and the callers `labels.yml` and `exclusive.yml` of the reusable label workflows ([CI guide](guides/ci.md#labels)).
-- [ ] Personas in the app's docs, milestones created.
+- [ ] Personas in the app's docs (`docs/personas.md` and its German twin), their labels, and the two issue forms (`.github/ISSUE_TEMPLATE/`) name the same people.
+- [ ] Labels created on GitHub: Actions → Labels → Run workflow.
+- [ ] First milestone created.
 - [ ] Releases in the three channels `next`, `beta`, `latest` as soon as there is something to release (see [AGENTS.md](../AGENTS.md#releases)).
 - [ ] When publishing to npm: trusted publishing for the scope, no token in the secrets.
 
