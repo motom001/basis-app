@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ModuleError } from "./module.js";
 import { checkModule, loadModule, memoryImport as readMemoryImport } from "./module.js";
@@ -335,6 +336,16 @@ describe("a failed call", () => {
   it("says when the worker cannot be started", async () => {
     const r = await run(readsFile, { execArgv: ["--no-such-option"] });
     expect(r.reason?.key).toBe("call.notStarted");
+  });
+
+  it("keeps the worker in an app's bundle: the file starts by itself", () => {
+    const pkg = JSON.parse(
+      readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+    ) as {
+      exports: Record<string, { import: string }>;
+      sideEffects: string[];
+    };
+    expect(pkg.sideEffects).toContain(pkg.exports["./worker"]!.import);
   });
 
   it("runs a worker file of the app", async () => {

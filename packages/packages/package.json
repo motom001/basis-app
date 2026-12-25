@@ -70,7 +70,9 @@
     },
     "./schema/*": "./schema/*"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/runner/worker.js"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
