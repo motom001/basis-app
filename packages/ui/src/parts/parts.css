@@ -324,6 +324,7 @@
   top: calc(100% + 6px);
   inset-inline-start: 0;
   z-index: var(--ba-layer-menu);
+  box-sizing: border-box;
   width: min(380px, calc(100vw - 32px));
   padding: 10px 12px;
   color: var(--ba-ink);

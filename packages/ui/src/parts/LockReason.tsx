@@ -36,16 +36,18 @@ function usePlace(
     if (!open || !group.current || !panel.current) return;
     const around = group.current.getBoundingClientRect();
     const { left: now, width, height } = panel.current.getBoundingClientRect();
+    // The shift counts from the start side, so to the left in a language read from the right.
+    const forward = getComputedStyle(panel.current).direction === "rtl" ? -1 : 1;
     const roomAbove = around.top - 8;
     const roomBelow = window.innerHeight - around.bottom - 8;
     setPlace((last) => {
       // Where the panel stands without a shift from the last time it was open.
-      const left = now - last.shift;
+      const left = now - last.shift * forward;
       let shift = Math.min(0, window.innerWidth - EDGE - width - left);
       if (left + shift < EDGE) shift = EDGE - left;
       return {
         above: roomAbove >= height || roomAbove >= roomBelow,
-        shift: Math.round(shift),
+        shift: Math.round(shift) * forward,
       };
     });
   }, [open, group, panel]);
@@ -130,7 +132,8 @@ export function LockReason({
           role="region"
           aria-labelledby={`${why} ${ids.button}`}
           className={above ? "ba-lock__panel ba-lock__panel--above" : "ba-lock__panel"}
-          style={shift ? { translate: `${String(shift)}px` } : undefined}
+          // Not `translate`: the page would still scroll sideways as far as the unmoved panel reaches.
+          style={shift ? { insetInlineStart: shift } : undefined}
         >
           <p>
             <strong>{lock.title ?? texts.notNow}</strong> {lock.reason}

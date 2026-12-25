@@ -119,6 +119,7 @@ describe("ActionButton", () => {
       </form>,
     );
     const locked = button("Delete");
+    expect(locked.getAttribute("type")).toBe("submit");
     expect(locked.hasAttribute("disabled")).toBe(false);
     expect(locked.getAttribute("aria-disabled")).toBe("true");
     const reason = document.getElementById(locked.getAttribute("aria-describedby") ?? "");
@@ -162,12 +163,78 @@ describe("ActionButton", () => {
       </ActionButton>,
     );
     expect(button("Delete").getAttribute("aria-haspopup")).toBe("dialog");
-    expect(button("Delete").getAttribute("type")).toBe("button");
+    // Stays a submit button, or Enter in the only field would send the form without asking.
+    expect(button("Delete").getAttribute("type")).toBe("submit");
     await act(async () => fireEvent.click(button("Delete")));
     expect(click).not.toHaveBeenCalled();
     await act(async () => fireEvent.click(button("Delete")));
     expect(click).toHaveBeenCalledOnce();
     expect(click.mock.calls[0]?.[1]).toEqual({ why: "old" });
+  });
+
+  it("with a question the click never sends the form", async () => {
+    const send = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const confirm = vi.fn(() => Promise.resolve(true as const));
+    render(
+      <form onSubmit={send}>
+        <ActionButton type="submit" confirm={confirm} onClick={() => {}}>
+          Delete
+        </ActionButton>
+      </form>,
+    );
+    await act(async () => fireEvent.click(button("Delete")));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("shows errors and outcomes without a promise, and a question that fails", async () => {
+    const fail = (): never => {
+      throw new Error("Broken");
+    };
+    render(
+      <>
+        <ActionButton onClick={fail}>One</ActionButton>
+        <ActionButton onClick={() => ({ tone: "good", text: "Done" })}>Two</ActionButton>
+        <ActionButton confirm={() => Promise.reject(new Error("No dialog"))} onClick={fail}>
+          Three
+        </ActionButton>
+      </>,
+    );
+    for (const name of ["One", "Two", "Three"])
+      await act(async () => fireEvent.click(button(name)));
+    expect(screen.getAllByRole("status").map((status) => status.textContent)).toEqual([
+      "Broken",
+      "Done",
+      "No dialog",
+    ]);
+  });
+
+  it("keeps the focus when a lock comes or goes, and never takes it from elsewhere", () => {
+    const view = (locked: string) => (
+      <>
+        <input aria-label="Name" />
+        <ActionButton locked={locked}>Save</ActionButton>
+      </>
+    );
+    const { rerender } = render(view(""));
+    button("Save").focus();
+    rerender(view("Nothing has changed."));
+    expect(document.activeElement).toBe(button("Save"));
+    button("Why locked? Save").focus();
+    rerender(view(""));
+    expect(document.activeElement).toBe(button("Save"));
+    screen.getByLabelText("Name").focus();
+    rerender(view("Nothing has changed."));
+    expect(document.activeElement).toBe(screen.getByLabelText("Name"));
+  });
+
+  it("an open explanation does not come back with the next lock", () => {
+    const { rerender } = render(<ActionButton locked="No name">Save</ActionButton>);
+    fireEvent.click(button("Save"));
+    expect(screen.getByRole("region")).toBeTruthy();
+    rerender(<ActionButton>Save</ActionButton>);
+    rerender(<ActionButton locked="No name">Save</ActionButton>);
+    expect(screen.queryByRole("region")).toBeNull();
   });
 
   it("a click while busy from outside does nothing", () => {

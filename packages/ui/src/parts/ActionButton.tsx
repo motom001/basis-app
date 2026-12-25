@@ -18,7 +18,7 @@ import type { Tone } from "./Tag.js";
  * ActionButton (after Ablago's Knopf, #448): looks like `Button` and carries its whole action.
  *
  * - `onClick` may return a promise: while it runs the button shows "Running …", keeps its width and
- *   the focus and takes no second click. An error, or an `ActionOutcome` it returns, stands right
+ *   the focus and takes no second click. An error, or an `ActionOutcome` it returns (also without a promise), stands right
  *   below the button.
  * - `locked`: `true` is "nothing to do" (pale, no explanation); a text or a `ButtonLock` is "locked
  *   for a reason": dashed with a lock and an "i", still reachable, a click opens the explanation.
@@ -261,28 +261,27 @@ function useAction<Answer>({
       event.preventDefault();
       return;
     }
-    let answer: Answer | undefined;
-    if (confirm) {
-      taken.current = true;
-      try {
+    // The question comes first, so the click itself never sends the form.
+    if (confirm) event.preventDefault();
+    taken.current = true;
+    try {
+      let answer: Answer | undefined;
+      if (confirm) {
         const given = await confirm();
         if (given === false || given === null || given === undefined) return;
         answer = given;
-      } finally {
-        taken.current = false;
       }
-    }
-    if (!onClick) return;
-    setOwn(null);
-    setHidden(true);
-    const result = onClick(event, answer);
-    if (!isPromise(result)) return;
-    taken.current = true;
-    setRunning(true);
-    try {
-      const value = await result;
+      if (!onClick) return;
+      setOwn(null);
+      setHidden(true);
+      let value = onClick(event, answer);
+      if (isPromise(value)) {
+        setRunning(true);
+        value = await value;
+      }
       if (isActionOutcome(value)) setOwn(value);
     } catch (error) {
+      setHidden(true);
       setOwn({ tone: "bad", text: errorMessage(error, errorText) });
     } finally {
       taken.current = false;
@@ -315,7 +314,13 @@ export function ActionButton<Answer = unknown>({
   const base = useId();
   const lock = lockOf(locked);
   const [open, setOpen] = useState(lockOpen === true);
+  const isLocked = lock !== null;
+  // An explanation that was open does not come back by itself with the next lock.
+  useEffect(() => {
+    if (!isLocked) setOpen(lockOpen === true);
+  }, [isLocked, lockOpen]);
   const button = useRef<HTMLButtonElement | null>(null);
+  const last = useRef<{ node: HTMLButtonElement; focus: boolean } | null>(null);
   const action = useAction<Answer>({
     onClick,
     confirm,
@@ -345,12 +350,21 @@ export function ActionButton<Answer = unknown>({
         className: classes(iconOnly && "ba-action--icon", lock && "ba-action--locked", className),
       })}
       ref={(node) => {
+        // A lock that comes or goes makes a new button: it takes the focus over from the old one.
+        const old = button.current;
+        if (!node && old) {
+          const around = old.closest(".ba-lock") ?? old;
+          last.current = { node: old, focus: around.contains(document.activeElement) };
+        } else if (node && last.current?.focus && last.current.node !== node) {
+          node.focus({ preventScroll: true });
+        }
         button.current = node;
         if (typeof ref === "function") ref(node);
         else if (ref) ref.current = node;
       }}
-      // A question or an explanation comes first: such a button never sends a form.
-      type={lock || confirm ? "button" : type}
+      // Also with a lock or a question: without a submit button, Enter in the only field of a form
+      // would send it past both. The click stops the sending instead.
+      type={type}
       // While it runs it stays reachable, or it would lose the keyboard focus.
       disabled={locked === true && !busy}
       aria-disabled={busy || lock !== null || undefined}
@@ -366,8 +380,10 @@ export function ActionButton<Answer = unknown>({
           }
         : confirm && { "aria-haspopup": "dialog" as const })}
       onClick={(event) => {
-        if (lock && !busy) setOpen(!open);
-        else void action.press(event);
+        if (lock && !busy) {
+          event.preventDefault();
+          setOpen(!open);
+        } else void action.press(event);
       }}
     >
       <span className="ba-action__stack">
@@ -401,7 +417,7 @@ export function ActionButton<Answer = unknown>({
       ) : (
         element
       )}
-      {(onClick !== undefined || outcome !== undefined) && (
+      {(onClick !== undefined || confirm !== undefined || outcome !== undefined) && (
         <ActionResult outcome={action.shown} id={ids.result} />
       )}
     </>
