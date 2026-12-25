@@ -18,7 +18,7 @@
  *     stricter needs its reason under "raised", new in the same pull request.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export const BASELINE_FILE = ".github/findings-baseline.json";
@@ -51,7 +51,7 @@ export function oxlintFindings(report) {
   return report.diagnostics.map((d) => ({
     file: d.filename.replaceAll("\\", "/"),
     // "eslint(no-var)" becomes "eslint/no-var", the name the configuration uses.
-    rule: d.code ? d.code.replace(/^(.+)\((.+)\)$/u, "$1/$2") : null,
+    rule: d.code ? d.code.replace(/^([^()]+)\(([^()]+)\)$/u, "$1/$2") : null,
     line: d.labels?.[0]?.span?.line,
     message: d.message,
   }));
@@ -84,14 +84,17 @@ const TOOLS = {
 
 /** Findings as the baseline lists them: file → rule → count, sorted. */
 export function baselineOf(findings) {
-  const files = {};
+  const files = new Map();
   for (const { file, rule } of findings) {
     if (rule === null) continue;
-    files[file] ??= {};
-    files[file][rule] = (files[file][rule] ?? 0) + 1;
+    if (!files.has(file)) files.set(file, new Map());
+    const rules = files.get(file);
+    rules.set(rule, (rules.get(rule) ?? 0) + 1);
   }
-  const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
-  return sorted(Object.fromEntries(Object.entries(files).map(([f, rules]) => [f, sorted(rules)])));
+  const sorted = (map) => [...map].sort(([a], [b]) => (a < b ? -1 : 1));
+  return Object.fromEntries(
+    sorted(files).map(([file, rules]) => [file, Object.fromEntries(sorted(rules))]),
+  );
 }
 
 /** What the baseline does not list (`added`), and what it lists but nobody finds any more (`gone`). */
@@ -112,13 +115,13 @@ export function compare(findings, listed) {
 
 /** Count per rule over all files; knip's names count under their kind. */
 export function countRules(listed) {
-  const counts = {};
+  const counts = new Map();
   for (const rules of Object.values(listed))
     for (const [rule, count] of Object.entries(rules)) {
       const key = rule.split(":")[0];
-      counts[key] = (counts[key] ?? 0) + count;
+      counts.set(key, (counts.get(key) ?? 0) + count);
     }
-  return counts;
+  return Object.fromEntries(counts);
 }
 
 /** Rules whose count rose from `before` to `now` without a new reason under "raised". */
@@ -133,6 +136,16 @@ export function risen(tool, before, now) {
       return !reason?.trim() || reason === before.raised?.[`${tool} ${rule}`];
     })
     .map(([rule, count]) => ({ rule, before: old[rule] ?? 0, now: count }));
+}
+
+function readBaseline() {
+  try {
+    return JSON.parse(readFileSync(BASELINE_FILE, "utf8"));
+  } catch (error) {
+    // No file: nothing is listed. A broken one has to fail.
+    if (error.code === "ENOENT") return {};
+    throw error;
+  }
 }
 
 function run(tool) {
@@ -185,7 +198,7 @@ function main(args) {
     throw new Error(
       "Usage: basis-baseline check|write [oxlint] [knip] [--base ref] [--report file]",
     );
-  const listed = existsSync(BASELINE_FILE) ? JSON.parse(readFileSync(BASELINE_FILE, "utf8")) : {};
+  const listed = readBaseline();
   if (tools.length === 0)
     tools.push(...(command === "write" ? ["oxlint"] : Object.keys(TOOLS).filter((t) => listed[t])));
   if (report && tools.length !== 1) throw new Error("--report needs exactly one tool.");
