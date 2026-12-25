@@ -1412,6 +1412,10 @@ a.ba-sidenav__part[aria-current] {
   flex: none;
 }
 
+.ba-savebar .ba-savebar__delete {
+  flex: none;
+}
+
 .ba-savebar__status {
   flex: 1 1 auto;
   min-width: 0;
@@ -1438,6 +1442,16 @@ a.ba-sidenav__part[aria-current] {
 }
 
 @container ba-savebar (max-width: 30rem) {
+  /* Only the icon; the name stays for screen readers. */
+  .ba-savebar__delete-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .ba-savebar__status:empty {
     display: none;
   }
