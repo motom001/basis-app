@@ -40,6 +40,7 @@ export function AnchorHelp({
       <SearchField
         className="ba-anchor-help__search"
         label={t("workbench.discover.anchors.search")}
+        clearText={t("workbench.search.clear")}
         value={search}
         onChange={setSearch}
       />

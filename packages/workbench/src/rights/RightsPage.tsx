@@ -196,7 +196,12 @@ export function RightsPage({
       {head}
       <p className="ba-wb-quiet">{t("workbench.rights.cap")}</p>
       <div className="ba-rights__tools">
-        <SearchField label={t("workbench.rights.search")} value={search} onChange={setSearch} />
+        <SearchField
+          label={t("workbench.rights.search")}
+          clearText={t("workbench.search.clear")}
+          value={search}
+          onChange={setSearch}
+        />
         <Button small onClick={() => setOpen(new Set(groups))}>
           {t("workbench.rights.open-all")}
         </Button>

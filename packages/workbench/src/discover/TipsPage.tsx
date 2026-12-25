@@ -108,6 +108,7 @@ export function TipList({
       <SearchField
         className="ba-discover-list__search"
         label={t("workbench.discover.search")}
+        clearText={t("workbench.search.clear")}
         value={search}
         onChange={setSearch}
       />

@@ -40,6 +40,7 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.nav.hidden": "Ausgeblendet",
   "workbench.search.placeholder": "Bereich suchen …",
   "workbench.search.nothing": "Kein Bereich gefunden.",
+  "workbench.search.clear": "Suche leeren",
   "workbench.count.amount": "{count} Einträge",
   "workbench.count.notice_one": "{count} Hinweis",
   "workbench.count.notice_other": "{count} Hinweise",
