@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -129,6 +129,12 @@ describe.each(["process", "local"] as const)("engine: %s", (kind) => {
   });
 });
 
+it("the engine without a process takes no module once it is stopped", async () => {
+  const engine = new LocalEngine();
+  engine.stop();
+  await expect(engine.load("a", ECHO)).rejects.toThrow("stopping");
+});
+
 describe("process of the packages", () => {
   it("starts with the first module and ends with the last", async () => {
     const { engine } = start();
@@ -242,6 +248,20 @@ describe("process of the packages", () => {
     const second = engine.load("b", ECHO);
     process.kill(engine.pid!, "SIGKILL");
     await expect(second).rejects.toMatchObject({ key: "module.processEnded" });
+    expect(await engine.run("a", call())).toMatchObject({ ok: true });
+  });
+
+  it("replaces a process that says nothing after a restart", async () => {
+    const copy = join(dir, "copy.mjs");
+    copyFileSync(file, copy);
+    const { engine } = start({ file: pathToFileURL(copy), graceMs: 1000 });
+    await engine.load("a", ECHO);
+    writeFileSync(copy, "setInterval(() => {}, 1e3);");
+    process.kill(engine.pid!, "SIGKILL");
+    await expect.poll(() => engine.pid).toBeNull();
+    const mute = await engine.run("a", call({ limits: { seconds: 1 } }));
+    expect(mute.reason?.key).toBe("call.notStarted");
+    copyFileSync(file, copy);
     expect(await engine.run("a", call())).toMatchObject({ ok: true });
   });
 

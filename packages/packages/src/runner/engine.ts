@@ -45,8 +45,10 @@ const notStarted = (reason: string) =>
 /** Runs calls in worker threads of the app itself. */
 export class LocalEngine implements CallEngine {
   private readonly modules = new Map<string, ReturnType<typeof loadModule>>();
+  private stopped = false;
 
   async load(id: string, bytes: Uint8Array, options?: ModuleCheckOptions): Promise<ModuleCheck> {
+    if (this.stopped) throw new Error("the app is stopping");
     this.modules.delete(id);
     const loaded = loadModule(bytes, options);
     this.modules.set(id, loaded);
@@ -60,6 +62,7 @@ export class LocalEngine implements CallEngine {
     return loaded ? runInWorker({ ...call, ...loaded }) : notStarted("the module is not loaded");
   }
   stop(): void {
+    this.stopped = true;
     this.modules.clear();
   }
 }
@@ -248,10 +251,11 @@ export class ProcessEngine implements CallEngine {
     c.resolve(result);
   }
 
-  /** No end long after the time limit: the process hangs and is replaced, or it never came up. */
+  /** No end long after the time limit: the process hangs or never came up, and is replaced. */
   private overdue(nr: number): void {
-    if (this.calls.get(nr)?.sent) this.child.kill();
-    else this.finish(nr, notStarted("the process for packages does not start"));
+    if (!this.calls.get(nr)?.sent)
+      this.finish(nr, notStarted("the process for packages does not start"));
+    this.child.kill();
   }
 
   private crashed(exit: ProcessExit): void {
