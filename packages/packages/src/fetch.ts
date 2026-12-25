@@ -17,8 +17,9 @@ export class FetchError extends Error {
     readonly key: string,
     readonly values: Record<string, string> = {},
     readonly status?: number,
+    options?: ErrorOptions,
   ) {
-    super(`${key} ${JSON.stringify(values)}`);
+    super(`${key} ${JSON.stringify(values)}`, options);
   }
 }
 
@@ -48,14 +49,14 @@ export async function fetchBytes(url: string, o: FetchOptions = {}): Promise<Uin
   if (u.protocol !== "https:" && !local(u)) throw new FetchError("fetch.httpsOnly", { url });
   const all = new AbortController();
   const clock = setTimeout(
-    () => all.abort(new Error("time limit reached")),
+    () => all.abort(new FetchError("fetch.timeLimit", { url })),
     o.totalTimeoutMs ?? 300_000,
   );
   try {
     for (let n = 0; ; n++) {
       const head = new AbortController();
       const headClock = setTimeout(
-        () => head.abort(new Error("no answer in time")),
+        () => head.abort(new FetchError("fetch.noAnswer", { url })),
         o.headerTimeoutMs ?? 20_000,
       );
       let r: Response;
@@ -66,7 +67,10 @@ export async function fetchBytes(url: string, o: FetchOptions = {}): Promise<Uin
           headers: { "user-agent": o.userAgent ?? "basis-app-packages" },
         });
       } catch (e) {
-        throw new FetchError("fetch.failed", { url, reason: (e as Error).message });
+        if (e instanceof FetchError) throw e;
+        throw new FetchError("fetch.failed", { url, reason: (e as Error).message }, undefined, {
+          cause: e,
+        });
       } finally {
         clearTimeout(headClock);
       }
@@ -82,12 +86,18 @@ export async function fetchBytes(url: string, o: FetchOptions = {}): Promise<Uin
       }
       if (!r.ok) {
         await r.body?.cancel().catch(() => {});
-        throw new FetchError("fetch.status", { url, status: String(r.status) }, r.status);
+        throw new FetchError(
+          "fetch.status",
+          { url, status: String(r.status), reason: r.statusText },
+          r.status,
+        );
       }
+      const tooLarge = (size: number) =>
+        new FetchError("fetch.tooLarge", { url, max: String(max), size: String(size) });
       const length = Number(r.headers.get("content-length") ?? Number.NaN);
       if (length > max) {
         await r.body?.cancel().catch(() => {});
-        throw new FetchError("fetch.tooLarge", { url, max: String(max) });
+        throw tooLarge(length);
       }
       const pieces: Uint8Array[] = [];
       let total = 0;
@@ -96,7 +106,7 @@ export async function fetchBytes(url: string, o: FetchOptions = {}): Promise<Uin
           total += s.length;
           if (total > max) {
             all.abort();
-            throw new FetchError("fetch.tooLarge", { url, max: String(max) });
+            throw tooLarge(total);
           }
           pieces.push(s);
         }

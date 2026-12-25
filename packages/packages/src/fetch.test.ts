@@ -40,6 +40,32 @@ describe("fetchBytes", () => {
     });
   });
 
+  it("says how large an answer is", async () => {
+    const f = async () => reply("x".repeat(100), { headers: { "content-length": "100" } });
+    await expect(
+      fetchBytes("https://example.org/a", { max: 10, fetch: f as typeof fetch }),
+    ).rejects.toMatchObject({ key: "fetch.tooLarge", values: { max: "10", size: "100" } });
+  });
+
+  it("tells no answer, a slow transfer and a broken connection apart", async () => {
+    const hanging = (_u: unknown, i?: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        i?.signal?.addEventListener("abort", () => reject(i.signal!.reason as Error));
+      });
+    const o = { fetch: hanging as typeof fetch };
+    await expect(
+      fetchBytes("https://example.org/a", { ...o, headerTimeoutMs: 5 }),
+    ).rejects.toMatchObject({ key: "fetch.noAnswer" });
+    await expect(
+      fetchBytes("https://example.org/a", { ...o, totalTimeoutMs: 5 }),
+    ).rejects.toMatchObject({ key: "fetch.timeLimit" });
+    const cause = new TypeError("fetch failed");
+    const broken = () => Promise.reject(cause);
+    await expect(
+      fetchBytes("https://example.org/a", { fetch: broken as typeof fetch }),
+    ).rejects.toMatchObject({ key: "fetch.failed", cause });
+  });
+
   it("sends the app's own user agent", async () => {
     const seen: unknown[] = [];
     const f = async (_u: unknown, i?: RequestInit) => {
