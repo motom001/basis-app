@@ -111,6 +111,25 @@ describe("Disclosure", () => {
     fireEvent.click(head);
     expect(toggle).toHaveBeenCalledOnce();
   });
+
+  it("can be a row of a list and passes attributes on", () => {
+    render(
+      <Disclosure
+        open
+        onToggle={() => {}}
+        shape="row"
+        className="mine"
+        title="Details"
+        data-anchor="x"
+      >
+        Row
+      </Disclosure>,
+    );
+    const row = screen.getByRole("button", { name: "Row" });
+    expect(row.className).toBe("ba-disclosure ba-disclosure--row mine");
+    expect(row.title).toBe("Details");
+    expect(row.dataset.anchor).toBe("x");
+  });
 });
 
 describe("Facts", () => {
@@ -319,5 +338,63 @@ describe("Tabs", () => {
     expect(change).toHaveBeenCalledWith("history");
     fireEvent.keyDown(open, { key: "End" });
     expect(change).toHaveBeenLastCalledWith("history");
+  });
+
+  it("passes data attributes and class names on", () => {
+    render(
+      <>
+        <Tabs
+          id="a"
+          label="Tabs"
+          value="one"
+          onChange={() => {}}
+          className="row"
+          data-anchor="tabs"
+          choices={[{ value: "one", label: "One", data: { "data-anchor": "tabs.one" } }]}
+        />
+        <TabPanel id="a" value="one" className="panel" data-anchor="tabs.panel">
+          Text
+        </TabPanel>
+      </>,
+    );
+    const row = screen.getByRole("tablist");
+    expect(row.className).toBe("ba-tabrow row");
+    expect(row.dataset.anchor).toBe("tabs");
+    expect(screen.getByRole("tab").dataset.anchor).toBe("tabs.one");
+    expect(screen.getByRole("tabpanel").className).toBe("ba-tabrow-panel panel");
+    expect(screen.getByRole("tabpanel").dataset.anchor).toBe("tabs.panel");
+  });
+
+  it("scrolls the row, not the page, to the open tab", () => {
+    // jsdom has no layout: a row of 100 px with tabs of 80 px each.
+    const box = (left: number, right: number) => ({ left, right }) as DOMRect;
+    const wide = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(240);
+    const room = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
+    const rects = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.getAttribute("role") !== "tab") return box(0, 100);
+        const at = [...this.parentElement!.children].indexOf(this) * 80;
+        return box(at - this.parentElement!.scrollLeft, at + 80 - this.parentElement!.scrollLeft);
+      });
+    const tabs = (value: "a" | "b" | "c") => (
+      <Tabs
+        id="wide"
+        label="Tabs"
+        value={value}
+        onChange={() => {}}
+        choices={[
+          { value: "a", label: "A" },
+          { value: "b", label: "B" },
+          { value: "c", label: "C" },
+        ]}
+      />
+    );
+    const { rerender } = render(tabs("c"));
+    const row = screen.getByRole("tablist");
+    expect(row.scrollLeft).toBe(140);
+    rerender(tabs("a"));
+    expect(row.scrollLeft).toBe(0);
+    for (const spy of [wide, room, rects]) spy.mockRestore();
   });
 });

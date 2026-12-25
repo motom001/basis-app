@@ -24,6 +24,8 @@ import {
   SAVE_BAR_TEXTS_DE,
   SAVE_BAR_TEXTS_EN,
   SectionTitle,
+  Tabs,
+  TabPanel,
   Tag,
   useDraft,
   type PickerGroup,
@@ -62,6 +64,8 @@ export function BuildingBlocks({
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState(true);
+  const [tab, setTab] = useState<"rooms" | "devices" | "history">("rooms");
+  const [row, setRow] = useState(false);
   const de = texts.language.startsWith("de");
 
   return (
@@ -149,7 +153,39 @@ export function BuildingBlocks({
             {t("showcase.blocks.disclosure")}
           </Disclosure>
           {open && <p id="showcase-details">{t("showcase.blocks.disclosure.body")}</p>}
+          <Disclosure
+            shape="row"
+            open={row}
+            onToggle={() => setRow(!row)}
+            controls="showcase-row-details"
+          >
+            {t("showcase.blocks.disclosure.row")}
+          </Disclosure>
+          {row && <p id="showcase-row-details">{t("showcase.blocks.disclosure.body")}</p>}
         </Card>
+      </section>
+
+      <section>
+        <SectionTitle>{t("showcase.blocks.tabs")}</SectionTitle>
+        <Tabs
+          id="showcase-tabs"
+          label={t("showcase.blocks.tabs")}
+          value={tab}
+          onChange={setTab}
+          choices={[
+            { value: "rooms", label: t("showcase.blocks.tabs.rooms"), count: 5 },
+            { value: "devices", label: t("showcase.blocks.tabs.devices"), count: 12 },
+            {
+              value: "history",
+              label: t("showcase.blocks.tabs.history"),
+              errors: 2,
+              errorLabel: t("showcase.blocks.tabs.errors"),
+            },
+          ]}
+        />
+        <TabPanel id="showcase-tabs" value={tab}>
+          {t(`showcase.blocks.tabs.${tab}`)}
+        </TabPanel>
       </section>
 
       <section {...anchor("blocks.dialog")}>

@@ -1,31 +1,52 @@
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 /**
  * Disclosure (after Ablago's Aufklapper, #1270): the head of a section that opens and closes it,
  * e.g. "Expert mode". Arrow, `aria-expanded` and `aria-controls` come with it; the content stands
  * below, at the caller. `framed` draws the quiet frame Ablago uses for the expert mode.
+ * `shape="row"` is a quiet row of a list instead of a head, e.g. an entry of a log.
  */
+export interface DisclosureProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  "type" | "onClick" | "aria-expanded" | "aria-controls" | "className" | "children"
+> {
+  readonly open: boolean;
+  readonly onToggle: () => void;
+  /** Id of the content it shows. */
+  readonly controls?: string | undefined;
+  /** Quiet text after the title, e.g. "More sources, upload a package". */
+  readonly hint?: ReactNode;
+  readonly shape?: "head" | "row" | undefined;
+  readonly framed?: boolean | undefined;
+  /** For the place in its surroundings, never for colour or a border. */
+  readonly className?: string | undefined;
+  readonly children: ReactNode;
+}
+
 export function Disclosure({
   open,
   onToggle,
   controls,
   hint,
+  shape = "head",
   framed,
+  className,
   children,
-}: {
-  readonly open: boolean;
-  readonly onToggle: () => void;
-  /** Id of the content it shows. */
-  readonly controls?: string;
-  /** Quiet text after the title, e.g. "More sources, upload a package". */
-  readonly hint?: ReactNode;
-  readonly framed?: boolean;
-  readonly children: ReactNode;
-}) {
+  ...rest
+}: DisclosureProps) {
+  const classes = [
+    "ba-disclosure",
+    shape === "row" ? "ba-disclosure--row" : "",
+    framed ? "ba-disclosure--framed" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <button
+      {...rest}
       type="button"
-      className={framed ? "ba-disclosure ba-disclosure--framed" : "ba-disclosure"}
+      className={classes}
       aria-expanded={open}
       aria-controls={controls}
       onClick={onToggle}
@@ -33,8 +54,6 @@ export function Disclosure({
       <svg
         className="ba-disclosure__arrow"
         viewBox="0 0 16 16"
-        width="12"
-        height="12"
         aria-hidden="true"
         focusable="false"
       >
