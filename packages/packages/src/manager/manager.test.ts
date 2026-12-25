@@ -210,6 +210,35 @@ describe("uploads", () => {
     expect((await s.manager.installed()).map((p) => p.id)).toEqual(["garden", "herbs"]);
   });
 
+  it("limits what the packages of a bundle unpack to together", async () => {
+    const s = setup();
+    const ids = [..."abcdefghi"].map((x) => `bed${x}`);
+    const large: Array<[string, Uint8Array]> = [["code/data.bin", new Uint8Array(60 * 1048576)]];
+    s.publish(ids.map((id) => ({ id, version: "1.0.0", files: large })));
+    const files = s.web.files as Record<string, Uint8Array>;
+    const data = buildBundle({
+      catalogue: files[OFFICIAL]!,
+      signature: files["https://catalogue.example.org/catalogue.sig"]!,
+      archive: (name) => files[`https://catalogue.example.org/archives/${name}`] ?? null,
+      ids,
+      created: "2026-12-02T00:00:00Z",
+    });
+    const { problems } = await s.manager.planUpload(data, admin);
+    // Eight packages of 60 MB fit into 512 MB, the ninth does not.
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("unpack to too much together");
+  }, 30_000);
+
+  it("limits code/ of a package without a code section too", async () => {
+    const files: Array<[string, Uint8Array]> = [["code/data.bin", new Uint8Array(65 * 1048576)]];
+    const plan = await setup().manager.planUpload(
+      archive({ id: "garden", version: "1.0.0", files }),
+      admin,
+    );
+    expect(plan.problems).toHaveLength(1);
+    expect(plan.problems[0]).toContain("65.0 MB");
+  });
+
   it("refuses an upload that claims the app's own publisher", async () => {
     const s = setup();
     const plan = await s.manager.planUpload(

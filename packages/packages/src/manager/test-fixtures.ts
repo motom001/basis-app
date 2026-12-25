@@ -31,6 +31,8 @@ export interface Made {
   /** Further manifest lines, e.g. top-level `settings` of a package without code. */
   extra?: string;
   publisher?: string;
+  /** Further files, e.g. large ones for the size limits. */
+  files?: Array<[string, Uint8Array]>;
 }
 
 /** A made-up package archive. */
@@ -79,7 +81,7 @@ export function archive(p: Made): Uint8Array {
         ],
       }),
     ]);
-  return writeZip(files);
+  return writeZip([...files, ...(p.files ?? [])]);
 }
 
 export function setup(

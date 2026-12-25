@@ -41,6 +41,8 @@ export interface ArchiveCheckOptions {
   anchors?: readonly Anchor[];
   /** What the catalogue says about this archive. */
   expected?: { id: string; version: string; sha256: string; size: number };
+  /** What the packages of a bundle may still unpack to together (`bundleBudget()`). */
+  budget?: { rest: number };
 }
 
 /** All problems of an archive, translated; empty: it can be installed. */
@@ -66,7 +68,7 @@ export function checkArchive(data: Uint8Array, o: ArchiveCheckOptions): CheckedP
   }
   let files: Map<string, Uint8Array>;
   try {
-    files = readZip(data, PACKAGE_ZIP_LIMITS);
+    files = readZip(data, { ...PACKAGE_ZIP_LIMITS, ...(o.budget ? { budget: o.budget } : {}) });
   } catch (e) {
     throw new ArchiveError([e instanceof ZipError ? t(e.key, e.values) : t("archive.notZip")]);
   }
@@ -123,23 +125,22 @@ export function checkArchive(data: Uint8Array, o: ArchiveCheckOptions): CheckedP
 
   let code: PackageCode | null = null;
   let module: Uint8Array | null = null;
-  if (m.code !== undefined && !m.german) {
-    const c = readCode(
-      m.code,
-      o.runner ?? { events: {}, rights: {} },
-      [...files].map(([name, b]) => ({ name, size: b.length })),
-    );
-    for (const p of c.problems) problems.push(t(p.key, p.values));
-    if (c.code) {
-      code = c.code;
-      module = files.get(c.code.module) ?? null;
-      if (module)
-        try {
-          loadModule(module);
-        } catch (e) {
-          problems.push(e instanceof ModuleError ? t(e.key, e.values) : (e as Error).message);
-        }
-    }
+  // Also without a `code` section: the size limit of `code/` holds for every package.
+  const c = readCode(
+    m.german ? undefined : m.code,
+    o.runner ?? { events: {}, rights: {} },
+    [...files].map(([name, b]) => ({ name, size: b.length })),
+  );
+  for (const p of c.problems) problems.push(t(p.key, p.values));
+  if (c.code) {
+    code = c.code;
+    module = files.get(c.code.module) ?? null;
+    if (module)
+      try {
+        loadModule(module);
+      } catch (e) {
+        problems.push(e instanceof ModuleError ? t(e.key, e.values) : (e as Error).message);
+      }
   }
   if (problems.length) throw new ArchiveError(problems);
   return {

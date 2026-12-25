@@ -9,7 +9,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
-import { isBundle, readBundle } from "../bundle.js";
+import { bundleBudget, isBundle, readBundle } from "../bundle.js";
 import type { Catalogue, CatalogueVersion } from "../catalogue.js";
 import { pinnedWithoutUpdate } from "../catalogue.js";
 import type { Catalogues } from "../catalogues.js";
@@ -1347,8 +1347,10 @@ export class PackageManager {
           },
         );
       }
+      const budget = bundleBudget();
       for (const p of bundle.packages) {
         const r = await this.prepare(p.archive, {
+          budget,
           origin: { kind: "bundle", by: who(by), at },
           check: p.check,
           chosen: p.entry.chosen,
@@ -1395,6 +1397,7 @@ export class PackageManager {
       expected?: { id: string; version: string; sha256: string; size: number };
       installed: Record<string, InstalledPackage>;
       catalogue?: Catalogue;
+      budget?: { rest: number };
     },
   ): Promise<Prepared | { problems: string[] }> {
     let pkg: CheckedPackage;
@@ -1406,6 +1409,7 @@ export class PackageManager {
         ...(this.o.runnerApp ? { runner: this.o.runnerApp } : {}),
         ...(this.o.anchors ? { anchors: this.o.anchors } : {}),
         ...(o.expected ? { expected: o.expected } : {}),
+        ...(o.budget ? { budget: o.budget } : {}),
       });
     } catch (e) {
       if (e instanceof ArchiveError) return { problems: e.problems };
