@@ -21,6 +21,7 @@ export default {
   workspaces: {
     // The scripts are started by workflows and by hand.
     ".": { entry: ["scripts/*.mjs"], project: ["scripts/**/*.mjs"] },
+    "packages/create": { entry: ["src/logo/{index,cli}.ts", tests], project: ["src/**"] },
     "packages/packages": {
       entry: [
         "src/index.ts",
@@ -28,10 +29,9 @@ export default {
         "src/runner/{ranges,addresses,public-suffix,worker}.ts",
         // Read as files and served as they are, never imported.
         "site/*.js",
-        "scripts/*.mjs",
         tests,
       ],
-      project: ["src/**", "site/**/*.js", "scripts/**"],
+      project: ["src/**", "site/**/*.js"],
     },
     "packages/rules": { entry: ["src/index.ts", tests], project: ["src/**"] },
     "packages/server": {

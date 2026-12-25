@@ -116,7 +116,7 @@ createWorkbenchServer({ …, app: { name: "Demo", version: "1.2.0",
 
 ![Designs](../../docs/screenshots/workbench/designs-de.png)
 
-Built in: automatic (follows the device), light, dark and high contrast; one design is the default, each person may choose their own. An own design has a base, a primary and a secondary colour; every other colour is derived and pushed lighter or darker until it is readable (WCAG 4.5:1, 7:1 in high contrast). The result overrides the `--ba-*` tokens of `@basis-app/ui`. Each design has a logo (PNG, JPEG, WebP or SVG up to 1 MB; SVG with scripts, events or outside references is refused), a wordmark (up to 30 characters) and own CSS (up to 50,000 characters, no `<`). `?design=standard` in the address loads the default design without own CSS.
+Built in: automatic (follows the device), light, dark and high contrast; one design is the default, each person may choose their own. An own design has a base, a primary and a secondary colour; every other colour is derived and pushed lighter or darker until it is readable (WCAG 4.5:1, 7:1 in high contrast). The result overrides the `--ba-*` tokens of `@basis-app/ui`. Each design has a logo (PNG, JPEG, WebP or SVG up to 1 MB; SVG with scripts, events or outside references is refused), a wordmark (up to 30 characters) and own CSS (up to 50,000 characters, no `<`). An app brings its own look with `createWorkbenchServer({ …, brand: { primary, secondary, logo } })`: the built-in designs nobody has changed start with its colours and mark, and the mark follows the app's updates ([guide](../../docs/guides/logo.md)). `?design=standard` in the address loads the default design without own CSS.
 
 ```ts
 // server: add the area, and let the Rights port name the signed-in person

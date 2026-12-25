@@ -1,0 +1,33 @@
+{
+  "name": "@basis-app/create",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Starts a new app of the family: a placeholder logo from its name and one colour, and soon the whole app",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/basis-app.git",
+    "directory": "packages/create"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "basis-logo": "dist/logo/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./logo": {
+      "types": "./dist/logo/index.d.ts",
+      "import": "./dist/logo/index.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

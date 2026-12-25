@@ -12,6 +12,8 @@ import { BlockList, isIP } from "node:net";
 const NEVER = new BlockList();
 for (const a of ["169.254.169.254", "169.254.170.2", "169.254.169.123", "100.100.100.200"])
   NEVER.addAddress(a, "ipv4");
+// Azure's own service address (DNS, health probes, agent), the same in every region and never a public service.
+NEVER.addAddress("168.63.129.16", "ipv4");
 NEVER.addAddress("fd00:ec2::254", "ipv6");
 NEVER.addSubnet("0.0.0.0", 8, "ipv4");
 NEVER.addSubnet("224.0.0.0", 4, "ipv4");
@@ -38,6 +40,9 @@ HOME.addAddress("::1", "ipv6");
 HOME.addSubnet("fc00::", 7, "ipv6");
 HOME.addSubnet("fe80::", 10, "ipv6");
 HOME.addSubnet("2001:db8::", 32, "ipv6");
+// Local NAT64 (RFC 8215) and the old site-local addresses (deprecated by RFC 3879): never on the internet.
+HOME.addSubnet("64:ff9b:1::", 48, "ipv6");
+HOME.addSubnet("fec0::", 10, "ipv6");
 
 /** IPv4 out of IPv4-in-IPv6 (`::ffff:a.b.c.d`, also hex) and NAT64 (`64:ff9b::a.b.c.d`); else unchanged. */
 function asIpv4(ip: string): string {
