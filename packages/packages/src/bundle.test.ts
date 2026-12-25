@@ -262,6 +262,16 @@ describe("zip", () => {
     expect(() => read([["b", 51]])).toThrow("zip.tooLarge");
   });
 
+  it("counts every file of a part, whatever flags its pattern has", () => {
+    const z = writeZip(
+      ["a", "b", "c", "d"].map((n) => [`samples/${n}`, new Uint8Array(10)] as [string, Uint8Array]),
+    );
+    for (const path of [/^samples\//g, /^samples\//y])
+      expect(() =>
+        readZip(z, { files: 5, unpacked: 1000, parts: [{ path, max: 30, key: "samples" }] }),
+      ).toThrow("samples");
+  });
+
   it("a shared budget counts every part", () => {
     const z = writeZip([["code/a", new Uint8Array(100)]]);
     expect(() => readZip(z, { ...PACKAGE_ZIP_LIMITS, budget: { rest: 99 } })).toThrow("zip.budget");

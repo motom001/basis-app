@@ -66,11 +66,6 @@ export async function fetchBytes(url: string, o: FetchOptions = {}): Promise<Uin
           redirect: "manual",
           headers: { "user-agent": o.userAgent ?? "basis-app-packages" },
         });
-      } catch (e) {
-        if (e instanceof FetchError) throw e;
-        throw new FetchError("fetch.failed", { url, reason: (e as Error).message }, undefined, {
-          cause: e,
-        });
       } finally {
         clearTimeout(headClock);
       }
@@ -118,6 +113,12 @@ export async function fetchBytes(url: string, o: FetchOptions = {}): Promise<Uin
       }
       return out;
     }
+  } catch (e) {
+    // The request, a transfer that breaks off, or a redirect to an invalid address.
+    if (e instanceof FetchError) throw e;
+    throw new FetchError("fetch.failed", { url, reason: (e as Error).message }, undefined, {
+      cause: e,
+    });
   } finally {
     clearTimeout(clock);
   }

@@ -66,6 +66,24 @@ describe("fetchBytes", () => {
     ).rejects.toMatchObject({ key: "fetch.failed", cause });
   });
 
+  it("names a transfer that breaks off and an invalid redirect", async () => {
+    const cause = new TypeError("terminated");
+    const cut = async () =>
+      new Response(
+        new ReadableStream({
+          start: (c) => c.enqueue(new Uint8Array([1])),
+          pull: () => Promise.reject(cause),
+        }),
+      );
+    await expect(
+      fetchBytes("https://example.org/a", { fetch: cut as typeof fetch }),
+    ).rejects.toMatchObject({ key: "fetch.failed", cause });
+    const lost = async () => reply("", { status: 302, headers: { location: "https://" } });
+    await expect(
+      fetchBytes("https://example.org/a", { fetch: lost as typeof fetch }),
+    ).rejects.toMatchObject({ key: "fetch.failed" });
+  });
+
   it("sends the app's own user agent", async () => {
     const seen: unknown[] = [];
     const f = async (_u: unknown, i?: RequestInit) => {
