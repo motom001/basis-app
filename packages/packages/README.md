@@ -87,6 +87,8 @@ const r = await runInWorker({
 if (!r.ok) show(r.reason ? texts(r.reason.key, r.reason.values) : r.error);
 ```
 
+- A module brings no memory of its own, and its tables have a maximum (100,000 entries together).
+- Leave `execArgv` out unless the worker needs other Node options than the process.
 - The worker grants nothing. Every wish of the module reaches `host`; a `CallStopped` thrown there ends the call.
 - An app that bundles its server builds a second file whose entry is `import "@basis-app/packages/worker"` and passes its address as `workerUrl`.
 

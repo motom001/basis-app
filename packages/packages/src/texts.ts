@@ -259,6 +259,7 @@ export const TEXTS_EN: Record<string, string> = {
   "call.noRoom": "The code module gave no room for the input.",
   "call.noActions": "The package has no actions.",
   "call.exited": "The code module ended itself with code {code}.",
+  "call.logLines": "More than {max} lines, the rest is missing in the log.",
   "call.memoryLimit": "Memory limit reached: {reason}",
   "call.trap": "The code module stopped: {reason}",
   "call.failed": "The call failed: {reason}",
@@ -271,6 +272,9 @@ export const TEXTS_EN: Record<string, string> = {
   "module.noMemoryImport": "The code module must import its memory (env.memory).",
   "module.ownMemory": "The code module must not bring its own memory.",
   "module.sharedMemory": "The code module must not use shared or 64-bit memory.",
+  "module.lists": "The code module brings lists of functions that are too long (1 MB at most).",
+  "module.extension": "The code module uses WebAssembly extensions that this app does not support.",
+  "module.tables": "The code module needs tables with a maximum, {max} entries together at most.",
   "module.twoHosts": "The code module imports from both basis and dms.",
   "module.unknownImports":
     "This package needs a newer version of the app: its code uses {imports}, which this version does not know yet. Update the app first.",
@@ -536,6 +540,7 @@ export const TEXTS_DE: Record<string, string> = {
   "call.noRoom": "Das Code-Modul gab keinen Platz für die Eingabe.",
   "call.noActions": "Das Paket hat keine Aktionen.",
   "call.exited": "Das Code-Modul hat sich mit Code {code} beendet.",
+  "call.logLines": "Mehr als {max} Zeilen, der Rest fehlt im Protokoll.",
   "call.memoryLimit": "Speichergrenze erreicht: {reason}",
   "call.trap": "Das Code-Modul ist abgebrochen: {reason}",
   "call.failed": "Der Aufruf ist gescheitert: {reason}",
@@ -548,6 +553,11 @@ export const TEXTS_DE: Record<string, string> = {
   "module.noMemoryImport": "Das Code-Modul muss seinen Speicher importieren (env.memory).",
   "module.ownMemory": "Das Code-Modul darf keinen eigenen Speicher mitbringen.",
   "module.sharedMemory": "Das Code-Modul darf keinen geteilten oder 64-Bit-Speicher nutzen.",
+  "module.lists": "Das Code-Modul bringt zu lange Funktionslisten mit (höchstens 1 MB).",
+  "module.extension":
+    "Das Code-Modul nutzt Erweiterungen von WebAssembly, die diese App nicht unterstützt.",
+  "module.tables":
+    "Das Code-Modul braucht Tabellen mit einer Obergrenze, zusammen höchstens {max} Einträge.",
   "module.twoHosts": "Das Code-Modul importiert sowohl aus basis als auch aus dms.",
   "module.unknownImports":
     "Dieses Paket braucht eine neuere Version der App: Sein Code nutzt {imports}, das diese Version noch nicht kennt. Aktualisiere zuerst die App.",

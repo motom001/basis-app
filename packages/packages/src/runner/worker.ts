@@ -55,7 +55,8 @@ export interface HostAnswer {
 
 export type WorkerMessage =
   | { kind: "ask"; request: HostRequest }
-  | { kind: "log"; level: number; text: string }
+  /** `reason` only on a line of the runner itself. */
+  | { kind: "log"; level: number; text: string; reason?: CallReason }
   | { kind: "part"; text: string }
   | {
       kind: "end";
@@ -90,6 +91,8 @@ export const PART_MAX = 8_000;
 /** Lines of stdout and stderr per call, and characters per line. */
 export const OUTPUT_LINES_MAX = 200;
 export const OUTPUT_LINE_MAX = 2_000;
+/** Lines a call may log, `log` and WASI together. */
+export const LOG_LINES_MAX = 1_000;
 
 /* ---------- WASI ---------- */
 
@@ -204,7 +207,7 @@ export function wasiImports(
   const out: Record<string, (...a: number[]) => number> = {};
   for (const n of names)
     out[n] =
-      f[n] ??
+      (Object.hasOwn(f, n) ? f[n] : undefined) ??
       (n.startsWith("path_") || n.startsWith("sock_")
         ? () => ENOTCAPABLE
         : n.startsWith("fd_")
@@ -242,6 +245,17 @@ export function runCall(d: WorkerData): void {
   let result = "";
   let parts = 0;
   const post = (m: WorkerMessage) => d.port.postMessage(m);
+  let lines = 0;
+  const log = (level: number, line: () => string) => {
+    if (++lines <= LOG_LINES_MAX) post({ kind: "log", level, text: line() });
+    else if (lines === LOG_LINES_MAX + 1)
+      post({
+        kind: "log",
+        level: 2,
+        text: `more than ${LOG_LINES_MAX} lines, the rest is left out`,
+        reason: { key: "call.logLines", values: { max: String(LOG_LINES_MAX) } },
+      });
+  };
   const bytes = (p: number, l: number) => {
     if (!memory || p < 0 || l < 0 || p + l > memory.buffer.byteLength)
       throw new CallError("call.pointer", "pointer outside the memory");
@@ -325,11 +339,7 @@ export function runCall(d: WorkerData): void {
       return 0;
     },
     log: (level, p, l) => {
-      post({
-        kind: "log",
-        level: level!,
-        text: text(p!, Math.min(l!, 8000)).slice(0, OUTPUT_LINE_MAX),
-      });
+      log(level!, () => text(p!, Math.min(l!, 8000)).slice(0, OUTPUT_LINE_MAX));
       return 0;
     },
     store_read: (p, l) => {
@@ -356,7 +366,7 @@ export function runCall(d: WorkerData): void {
     memory = new WebAssembly.Memory({ initial: d.check.memoryMin, maximum: max });
     const wasi = wasiImports(
       () => memory!,
-      (line, fd) => post({ kind: "log", level: fd === 2 ? 2 : 1, text: line }),
+      (line, fd) => log(fd === 2 ? 2 : 1, () => line),
       d.check.wasi,
     );
     const hostModules: Record<string, Record<string, (...a: number[]) => number>> = {};

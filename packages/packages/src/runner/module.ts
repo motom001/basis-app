@@ -90,63 +90,142 @@ export class ModuleError extends Error {
   }
 }
 
-/** Limits of the imported memory, read from the binary (the JS API does not tell them). */
-export function memoryImport(
-  bytes: Uint8Array,
-): { min: number; max: number | null; shared: boolean; bit64: boolean } | null {
-  let p = 8;
-  const at = (i: number) => {
-    if (i >= bytes.length) throw new ModuleError("module.broken");
-    return bytes[i]!;
-  };
-  const leb = () => {
+/** What a package may put into tables (function pointers), all tables together. The largest package has 971. */
+export const TABLES_MAX = 4;
+export const TABLE_ENTRIES_MAX = 100_000;
+
+/** Reads numbers and names of a WebAssembly binary. */
+class Reader {
+  p = 8;
+  constructor(readonly bytes: Uint8Array) {}
+  get more(): boolean {
+    return this.p < this.bytes.length;
+  }
+  byte(): number {
+    const b = this.bytes[this.p++];
+    if (b === undefined) throw new ModuleError("module.broken");
+    return b;
+  }
+  leb(): number {
     let r = 0;
     let s = 0;
     let b: number;
     do {
-      b = at(p++);
+      b = this.byte();
       r |= (b & 0x7f) << s;
       s += 7;
     } while (b & 0x80 && s < 35);
     return r >>> 0;
-  };
-  const name = () => {
-    const n = leb();
-    const t = new TextDecoder().decode(bytes.subarray(p, p + n));
-    p += n;
-    return t;
-  };
-  while (p < bytes.length) {
-    const id = at(p++);
-    const size = leb();
-    const end = p + size;
-    if (id === 2) {
-      const count = leb();
-      for (let i = 0; i < count; i++) {
-        const mod = name();
-        const field = name();
-        const kind = at(p++);
-        if (kind === 0) leb();
-        else if (kind === 1) {
-          p++;
-          const f = at(p++);
-          leb();
-          if (f & 1) leb();
-        } else if (kind === 2) {
-          const f = at(p++);
-          const min = leb();
-          const max = f & 1 ? leb() : null;
-          if (mod === "env" && field === "memory")
-            return { min, max, shared: !!(f & 2), bit64: !!(f & 4) };
-        } else if (kind === 3) {
-          p += 2;
-        } else return null;
-      }
-      return null;
-    }
-    p = end;
   }
-  return null;
+  name(): string {
+    const n = this.leb();
+    this.p += n;
+    return new TextDecoder().decode(this.bytes.subarray(this.p - n, this.p));
+  }
+  /** Flags, minimum and maximum of a memory or table. */
+  limits(): { flags: number; min: number; max: number | null } {
+    const flags = this.byte();
+    return { flags, min: this.leb(), max: flags & 1 ? this.leb() : null };
+  }
+}
+
+/** Calls `read` at the start of every section with its id and size. */
+function eachSection(bytes: Uint8Array, read: (id: number, r: Reader, size: number) => void): void {
+  const r = new Reader(bytes);
+  while (r.more) {
+    const id = r.byte();
+    const size = r.leb();
+    const end = r.p + size;
+    read(id, r, size);
+    r.p = end;
+  }
+}
+
+/** Limits of the imported memory, read from the binary (the JS API does not tell them). */
+export function memoryImport(
+  bytes: Uint8Array,
+): { min: number; max: number | null; shared: boolean; bit64: boolean } | null {
+  let found: ReturnType<typeof memoryImport> = null;
+  eachSection(bytes, (id, r) => {
+    if (id !== 2) return;
+    for (let count = r.leb(); count > 0 && !found; count--) {
+      const mod = r.name();
+      const field = r.name();
+      const kind = r.byte();
+      if (kind === 0) r.leb();
+      else if (kind === 1) {
+        r.byte();
+        r.limits();
+      } else if (kind === 2) {
+        const { flags, min, max } = r.limits();
+        if (mod === "env" && field === "memory")
+          found = { min, max, shared: !!(flags & 2), bit64: !!(flags & 4) };
+      } else if (kind === 3) r.p += 2;
+      else return;
+    }
+  });
+  return found;
+}
+
+/** Lists of functions for the tables, in bytes (at least one per entry). The largest package has 2 kB. */
+const LISTS_MAX = 1024 * 1024;
+/** Values per exception; C++ needs one. */
+const EXCEPTION_VALUES_MAX = 8;
+/** Plain tables and references: functions and host values. */
+const PLAIN_REFERENCES = [0x70, 0x6f];
+/** Numbers and vectors (0x7b–0x7f), plain references and caught exceptions (0x69, C++). */
+const plain = (type: number) =>
+  (type >= 0x7b && type <= 0x7f) || type === 0x69 || PLAIN_REFERENCES.includes(type);
+
+/**
+ * ABI 1: what C, C++ and Rust produce for `wasm32-wasi`: function types with plain values, tables with a maximum and
+ * C++ exceptions, and no memory besides the imported one.
+ */
+function checkSections(bytes: Uint8Array): void {
+  const tables = new ModuleError("module.tables", { max: String(TABLE_ENTRIES_MAX) });
+  const extension = new ModuleError("module.extension");
+  /** Number of parameters per function type. */
+  const parameters: number[] = [];
+  const values = (r: Reader): number => {
+    const count = r.leb();
+    for (let i = 0; i < count; i++) if (!plain(r.byte())) throw extension;
+    return count;
+  };
+  const sections: Record<number, (r: Reader, size: number) => void> = {
+    1: (r) => {
+      for (let count = r.leb(); count > 0; count--) {
+        if (r.byte() !== 0x60) throw extension;
+        parameters.push(values(r));
+        values(r);
+      }
+    },
+    4: (r) => {
+      const count = r.leb();
+      if (count > TABLES_MAX) throw tables;
+      let entries = 0;
+      for (let i = 0; i < count; i++) {
+        if (!PLAIN_REFERENCES.includes(r.byte())) throw tables;
+        const { flags, max } = r.limits();
+        if (flags !== 1 || max === null) throw tables;
+        entries += max;
+      }
+      if (entries > TABLE_ENTRIES_MAX) throw tables;
+    },
+    5: (r) => {
+      if (r.leb() > 0) throw new ModuleError("module.ownMemory");
+    },
+    9: (_r, size) => {
+      if (size > LISTS_MAX) throw new ModuleError("module.lists");
+    },
+    13: (r) => {
+      for (let count = r.leb(); count > 0; count--) {
+        const attribute = r.byte();
+        const carried = parameters[r.leb()] ?? Infinity;
+        if (attribute !== 0 || carried > EXCEPTION_VALUES_MAX) throw extension;
+      }
+    },
+  };
+  eachSection(bytes, (id, r, size) => sections[id]?.(r, size));
 }
 
 /** Export names to look for. A `dms` module may export a helper named `event`; its entry is `dms_ereignis`. */
@@ -172,7 +251,8 @@ export function checkModule(
       return (HOST_FUNCTIONS as readonly string[]).includes(i.name)
         ? (i.name as HostFunction)
         : null;
-    if (i.module === "dms") return DMS_HOST_FUNCTIONS[i.name] ?? null;
+    if (i.module === "dms" && Object.hasOwn(DMS_HOST_FUNCTIONS, i.name))
+      return DMS_HOST_FUNCTIONS[i.name]!;
     return null;
   };
   const foreign = imports.filter(
@@ -190,8 +270,9 @@ export function checkModule(
     });
   if (imports.some((i) => i.module === "basis") && imports.some((i) => i.module === "dms"))
     throw new ModuleError("module.twoHosts");
-  if (exports.get("memory") === "memory" && !imports.some((i) => i.kind === "memory"))
+  if (imports.filter((i) => i.kind === "memory").length > 1)
     throw new ModuleError("module.ownMemory");
+  checkSections(bytes);
   const mem = memoryImport(bytes);
   if (!mem) throw new ModuleError("module.noMemoryImport");
   if (mem.shared || mem.bit64) throw new ModuleError("module.sharedMemory");

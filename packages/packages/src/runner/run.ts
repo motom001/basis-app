@@ -53,7 +53,8 @@ export interface CallOptions {
   limits?: Partial<Limits>;
   host: RunnerHost;
   /** Log lines of the package: 1 stdout or info, 2 stderr or warning, other levels as the module names them. */
-  log?: (level: number, text: string) => void;
+  /** A line the package logs; a line of the runner itself also has a `reason`. */
+  log?: (level: number, text: string, reason?: CallReason) => void;
   /** Parts of the answer while it is being written. */
   part?: (text: string) => void;
   /** How long the module waits for one answer of the host (ms). Default `HOST_WAIT_MS`. */
@@ -63,7 +64,7 @@ export interface CallOptions {
    * Default: the file of this package.
    */
   workerUrl?: URL;
-  /** Node options of the worker. Default: those of the process. */
+  /** Node options of the worker. Default, and right for almost every app: those of the process. */
   execArgv?: string[];
 }
 
@@ -159,12 +160,12 @@ export function runInWorker(o: CallOptions): Promise<CallResult> {
     };
     const refuse = (e: unknown) => {
       if (e instanceof CallStopped) finish({ ...failed(e.message, ""), reason: null });
-      else answer(answerOf(500, (e as Error).message));
+      else answer(answerOf(500, e instanceof Error ? e.message : String(e)));
     };
     channel.port1.on("message", (m: WorkerMessage) => {
       // A call that has ended says nothing more.
       if (done) return;
-      if (m.kind === "log") o.log?.(m.level, m.text);
+      if (m.kind === "log") o.log?.(m.level, m.text, m.reason);
       else if (m.kind === "part") o.part?.(m.text);
       else if (m.kind === "end")
         finish({
@@ -174,7 +175,12 @@ export function runInWorker(o: CallOptions): Promise<CallResult> {
           error: m.error ?? null,
           reason: m.reason ?? null,
         });
-      else if (m.kind === "ask") o.host(m.request).then(answer, refuse);
+      // Whatever the host does wrong (throws at once, answers with something that cannot be sent) is answered too.
+      else if (m.kind === "ask")
+        Promise.resolve()
+          .then(() => o.host(m.request))
+          .then(answer)
+          .catch(refuse);
     });
     worker.on("error", (e: Error) => {
       const reason = e.message;

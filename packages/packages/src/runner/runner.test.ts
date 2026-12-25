@@ -4,7 +4,7 @@ import type { ModuleError } from "./module.js";
 import { checkModule, loadModule, memoryImport as readMemoryImport } from "./module.js";
 import { packageTexts, TEXTS_DE } from "../texts.js";
 import { CallStopped, runInWorker, type HostRequest } from "./run.js";
-import { buildModule, I, memoryImport, op } from "./wasm-builder.js";
+import { buildModule, I, memoryImport, op, uleb } from "./wasm-builder.js";
 import { wasiImports } from "./worker.js";
 
 const BUF = 1024;
@@ -127,6 +127,58 @@ describe("module check", () => {
     expect(refused(new Uint8Array([1, 2, 3]))).toBe("module.notWasm");
   });
 
+  it("accepts tables with a maximum only, and one memory", () => {
+    const base = {
+      imports: [memoryImport()],
+      funcs: [buffer, { type: I(2), body: op.i32(0), export: "event" }],
+    };
+    expect(refused(buildModule({ ...base, tables: [{ min: 971, max: 971 }] }))).toBeNull();
+    expect(refused(buildModule({ ...base, tables: [{ min: 1 }] }))).toBe("module.tables");
+    const half = { min: 1, max: 60_000 };
+    expect(refused(buildModule({ ...base, tables: [half] }))).toBeNull();
+    expect(refused(buildModule({ ...base, tables: [half, half] }))).toBe("module.tables");
+    const many = Array.from({ length: 5 }, () => ({ min: 1, max: 1 }));
+    expect(refused(buildModule({ ...base, tables: many }))).toBe("module.tables");
+    const two = { ...base, imports: [memoryImport(), memoryImport()] };
+    expect(refused(buildModule(two))).toBe("module.ownMemory");
+  });
+
+  it("knows C++ exceptions, but no other extensions", () => {
+    const base = {
+      imports: [memoryImport()],
+      funcs: [buffer, { type: I(2), body: op.i32(0), export: "event" }],
+    };
+    const carrying = (n: number) => [0x60, n, ...Array<number>(n).fill(0x7f), 0];
+    expect(
+      refused(buildModule({ ...base, extraTypes: [carrying(1)], exceptions: [0] })),
+    ).toBeNull();
+    expect(refused(buildModule({ ...base, extraTypes: [carrying(9)], exceptions: [0] }))).toBe(
+      "module.extension",
+    );
+    expect(refused(buildModule({ ...base, extraTypes: [[0x5e, 0x7f, 1]] }))).toBe(
+      "module.extension",
+    );
+  });
+
+  it("takes lists of functions up to 1 MB", () => {
+    const listing = (n: number) =>
+      buildModule({
+        imports: [memoryImport()],
+        funcs: [buffer, { type: I(2), body: op.i32(0), export: "event" }],
+        lists: [1, 1, 0, ...uleb(n), ...Array<number>(n).fill(0)],
+      });
+    expect(refused(listing(1000))).toBeNull();
+    expect(refused(listing(1024 * 1024))).toBe("module.lists");
+  });
+
+  it("knows only the names of the ABI", () => {
+    const m = buildModule({
+      imports: [memoryImport(), { module: "dms", name: "toString", kind: "func", type: I(0) }],
+      funcs: [buffer, { type: I(2), body: op.i32(0), export: "event" }],
+    });
+    expect(refused(m)).toBe("module.unknownImports");
+  });
+
   it("reads the memory limits from the binary", () => {
     const m = buildModule({
       imports: [memoryImport(3, 10)],
@@ -141,6 +193,30 @@ describe("running a call", () => {
   it("hands the input to the module and returns its result", async () => {
     const r = await run(echo());
     expect(r).toMatchObject({ ok: true, rc: 0, result: '{"event":"door.opened"}', error: null });
+  });
+
+  it("keeps the first 1000 lines of a call's log", async () => {
+    // Logs once per count, down from the pointer of the input (1024).
+    const m = buildModule({
+      imports: [memoryImport(), { module: "basis", name: "log", kind: "func", type: I(3) }],
+      funcs: [
+        buffer,
+        {
+          type: I(2),
+          body: [
+            ...[0x03, 0x40, ...op.i32(1), ...op.i32(BUF), ...op.get(1), ...op.call(0), ...op.drop],
+            ...[...op.get(0), ...op.i32(1), 0x6b, 0x22, 0, 0x0d, 0, 0x0b],
+            ...op.i32(0),
+          ],
+          export: "event",
+        },
+      ],
+    });
+    const lines: Array<[string, string | undefined]> = [];
+    await run(m, { log: (_level, text, reason) => lines.push([text, reason?.key]) });
+    expect(lines).toHaveLength(1001);
+    expect(lines[0]).toEqual(['{"event":"door.opened"}', undefined]);
+    expect(lines[1000]![1]).toBe("call.logLines");
   });
 
   it("runs Ablago's packages", async () => {
@@ -326,6 +402,18 @@ describe("a failed call", () => {
       },
     });
     expect(r).toMatchObject({ rc: -1, error: null });
+  });
+
+  it("goes on when the host throws at once, rejects with nothing or sends a wrong answer", async () => {
+    const hosts = [
+      () => {
+        throw new Error("broken");
+      },
+      () => Promise.reject(undefined),
+      async () => ({ status: 200, body: (() => {}) as unknown as Uint8Array }),
+    ];
+    for (const host of hosts)
+      expect(await run(readsFile, { host })).toMatchObject({ rc: -1, error: null });
   });
 
   it("gives up waiting for the host after `waitMs`", async () => {

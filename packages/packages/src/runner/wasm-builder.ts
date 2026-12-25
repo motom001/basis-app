@@ -22,7 +22,7 @@ export interface Func {
   export?: string;
 }
 
-const uleb = (n: number): number[] => {
+export const uleb = (n: number): number[] => {
   const out: number[] = [];
   do {
     let b = n & 0x7f;
@@ -73,6 +73,13 @@ export function buildModule(o: {
   imports?: Import[];
   funcs: Func[];
   ownMemory?: { min: number };
+  /** Tables of functions. */
+  tables?: Array<{ min: number; max?: number }>;
+  /** More types as raw bytes, and per exception (C++) the index of its type counted from the first of them. */
+  extraTypes?: number[][];
+  exceptions?: number[];
+  /** Section 9 (lists of functions) as raw bytes. */
+  lists?: number[];
   data?: Array<{ at: number; bytes: number[] }>;
 }): Uint8Array<ArrayBuffer> {
   const types: string[] = [];
@@ -109,11 +116,19 @@ export function buildModule(o: {
     0x00,
     0x00,
     0x00,
-    ...section(1, vec(types.map((t) => typeBytes(JSON.parse(t) as FuncType)))),
+    ...section(
+      1,
+      vec([...types.map((t) => typeBytes(JSON.parse(t) as FuncType)), ...(o.extraTypes ?? [])]),
+    ),
     ...(imports.length ? section(2, vec(importBytes)) : []),
     ...section(3, vec(funcTypes)),
+    ...(o.tables ? section(4, vec(o.tables.map((t) => [0x70, ...limits(t)]))) : []),
     ...(o.ownMemory ? section(5, vec([limits(o.ownMemory)])) : []),
+    ...(o.exceptions
+      ? section(13, vec(o.exceptions.map((n) => [0, ...uleb(types.length + n)])))
+      : []),
     ...section(7, vec(exports)),
+    ...(o.lists ? section(9, o.lists) : []),
     ...section(10, vec(code)),
     ...(o.data?.length
       ? section(
