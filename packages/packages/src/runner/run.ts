@@ -117,7 +117,7 @@ export function runInWorker(o: CallOptions): Promise<CallResult> {
   const sig = new Int32Array(signal);
   return new Promise((resolve) => {
     let done = false;
-    let clock: ReturnType<typeof setTimeout> | undefined;
+    let clock: ReturnType<typeof setTimeout> | undefined = undefined;
     let worker: Worker | undefined;
     const finish = (r: Outcome) => {
       if (done) return;
