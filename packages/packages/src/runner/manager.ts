@@ -270,11 +270,6 @@ export const CHECK_LOG_MAX = 50;
 /** The first line of an answer marked as failed, shown as the reason, in characters. */
 export const CHECK_ERROR_MAX = 300;
 
-/** The text of a tool's answer: `text` of `{"text","data"}`, else the answer as it came. */
-export function answerText(result: string): string {
-  return toolAnswer(result).text;
-}
-
 export class PackageRunner {
   private readonly packages = new Map<string, Loaded>();
   private running = 0;

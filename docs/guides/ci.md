@@ -227,6 +227,33 @@ The command comes with `@basis-app/tooling` and runs the oxlint installed in the
 **Shrink it.** Fix a few findings whenever a file is touched anyway, write the baseline again and commit both. When it is
 empty, delete the file.
 
+## Dead code and unused packages
+
+With a `knip.config.ts` in its root, the job "Lint" also runs [knip](https://knip.dev): files nobody imports, exports
+nobody uses, packages that are listed but unused or used but not listed. A repository without the file is not checked;
+`knip: false` turns it off, `knip-version` sets the version.
+
+```ts
+// knip.config.ts
+import base from "@basis-app/tooling/knip.json" with { type: "json" };
+
+export default {
+  ...base,
+  // Where the app starts; everything that cannot be reached from here is dead.
+  entry: ["src/main.tsx", "server/main.ts", "src/**/*.test.{ts,tsx}"],
+  project: ["src/**/*.{ts,tsx}", "server/**"],
+};
+```
+
+- **In a package that others install,** the entries are the sources behind its `exports`: what they export counts as used.
+- **What was unused before** goes into the baseline (above): `npx basis-baseline write knip`. Only exports, types and enum
+  members can be listed, by name. Unused files and packages are few, so they are fixed or excepted at once.
+- **An exception** goes into `knip.config.ts` with a reason next to it (`ignoreDependencies`, `ignoreBinaries`,
+  `ignoreIssues`), for example a file only a bundler alias knows.
+
+basis-app's own configuration is an example with several packages: [`knip.config.ts`](../../knip.config.ts), locally
+`npm run knip`.
+
 ## Image
 
 `image.yml` builds the app's container image from the repository root. It passes three build arguments that a

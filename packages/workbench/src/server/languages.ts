@@ -12,7 +12,6 @@ import {
   languageFor,
   languageName,
   readLanguageSetting,
-  SOURCE_LANGUAGE,
   type Coverage,
   type LanguagePack,
   type LanguageSetting,
@@ -234,5 +233,3 @@ export function createLanguages({
     },
   };
 }
-
-export { SOURCE_LANGUAGE };
