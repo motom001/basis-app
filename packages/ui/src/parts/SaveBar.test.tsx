@@ -113,6 +113,24 @@ describe("SaveBar", () => {
     expect(screen.getByText("Server is gone")).toBeTruthy();
   });
 
+  it("the browser asks before leaving, unless the app has a guard of its own", () => {
+    function Changed({ leaveGuard }: { leaveGuard?: boolean }) {
+      useDraft(
+        { a: 1 },
+        { a: 2 },
+        { reset: () => {}, ...(leaveGuard === false && { leaveGuard }) },
+      );
+      return null;
+    }
+    // dispatchEvent returns false when the default was prevented, i.e. the browser asks.
+    const leave = () => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    const { unmount } = render(<Changed />);
+    expect(leave()).toBe(false);
+    unmount();
+    render(<Changed leaveGuard={false} />);
+    expect(leave()).toBe(true);
+  });
+
   it("Esc in a dialog over the form leaves the draft alone", () => {
     const ask = vi.fn(() => true);
     function Over() {

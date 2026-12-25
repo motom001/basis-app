@@ -157,11 +157,13 @@ export function useDraft<T>(
     readonly texts?: SaveBarTexts;
     /** Off: the form counts as unchanged (e.g. read only). */
     readonly off?: boolean;
+    /** Off: the app has a guard of its own; the browser does not ask through this one. */
+    readonly leaveGuard?: boolean;
   },
 ): Draft {
   const isNew = options.isNew === true;
   const changed = options.off !== true && !sameState(saved, current);
-  useLeaveGuard(changed);
+  useLeaveGuard(changed && options.leaveGuard !== false);
   const texts = options.texts ?? SAVE_BAR_TEXTS_EN;
   async function discard(trigger: "button" | "esc" = "button") {
     const { step, ask } = discardStep({ isNew, changed }, trigger);
