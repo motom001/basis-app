@@ -14,6 +14,6 @@
     "@basis-app/server": "*"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "^2.5.0"
+    "@modelcontextprotocol/client": "^2.6.0"
   }
 }
