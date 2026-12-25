@@ -40,6 +40,10 @@
       "types": "./dist/signature.d.ts",
       "import": "./dist/signature.js"
     },
+    "./texts": {
+      "types": "./dist/texts.d.ts",
+      "import": "./dist/texts.js"
+    },
     "./ranges": {
       "types": "./dist/runner/ranges.d.ts",
       "import": "./dist/runner/ranges.js"

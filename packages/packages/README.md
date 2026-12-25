@@ -66,7 +66,7 @@ const files = readZip(data); // at most 500 files, 20 MB, and 128 MB under code/
 ```
 
 - `limits.parts` lets files count toward a limit of their own: `{ path: /^samples\//, max, key }`. Without `parts` every file counts toward `unpacked`.
-- Errors carry a `key` and `values`; the app words its own message or uses `packageTexts`.
+- Errors carry a `key` and `values`; the app words its own message or uses `packageTexts(language)` of `@basis-app/packages/texts`.
 
 ## Publishers
 
