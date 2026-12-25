@@ -25,7 +25,7 @@ npm install --save-dev @basis-app/tooling
 - **TypeScript:** `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`.
 - **Vitest:** globals and Node by default; `project(name, config)` for one project of several.
 - **knip** (dead code and unused packages) is what the shared workflow `node-ci.yml` runs when an app has a
-  `knip.config.ts`; **gitleaks** (secrets) follows; **dependency-cruiser** (layers) is optional, for apps that have grown.
+  `knip.config.ts`, and **gitleaks** (secrets) in every repository; **dependency-cruiser** (layers) is optional, for apps that have grown.
 
 The command `basis-baseline` keeps the list of findings a repository already had when a stricter rule came
 (`.github/findings-baseline.json`): new code is fully strict, and the list may only get shorter. See

@@ -24,7 +24,7 @@ basis-app ist eine Vorschau vor 1.0. Korrekturen gibt es nur für die neueste Ve
 | Bibliotheken                       | Dependabot-Warnungen und -Updates, `npm audit` ab Stufe hoch   | jeder Pull Request, wöchentlich                                         |
 | Lizenzen aller Abhängigkeiten      | Lizenzprüfung (passend zu Apache-2.0)                          | jeder Push mit Code                                                     |
 | Container-Images (Demo, Showcase)  | Trivy: eine kritische Schwachstelle mit Fix hält das Image auf | jeder fertige Pull Request, der ein Image ändert, jeder Push auf `main` |
-| Geheimnisse (Tokens, Passwörter)   | Secret Scanning mit Push-Schutz                                | jeder Push                                                              |
+| Geheimnisse (Tokens, Passwörter)   | Secret Scanning mit Push-Schutz, gitleaks                      | jeder Push                                                              |
 
 Die Funde stehen unter **Security** in diesem Repository (sichtbar für Personen mit Schreibrecht).
 
