@@ -175,22 +175,54 @@ The building blocks size their text in `rem`, so they follow the font size of `<
 
 `import "@basis-app/ui/parts.css";`
 
-| Block                                             | What for                                                                                                                                                      |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`                                          | primary (blue), create (green, "+ …"), secondary (border), danger (red on hover and focus), link; `small`, `busy`                                             |
-| `CardFlow`, `CardCatalog`, `CardChoices`          | an automation as cards that read like sentences, with their catalogue (own `cards.css`, see above)                                                            |
-| `Tag`                                             | a plain mark without border: muted, info, good, warn, bad; `dot`, `small`; a chosen entry with ✕ (`onRemove`, `removeLabel`)                                  |
-| `Count`, `CountPending`                           | the number after a navigation entry: amount, waiting, warning, dot; "…" while it is still being counted (`PendingDots` for a tile)                            |
-| `Tabs`, `TabPanel`                                | tabs over one content, arrow keys, count and errors at a tab; a row wider than the screen scrolls to the open tab                                             |
-| `Disclosure`                                      | head that opens a section ("Expert mode"), `framed` with `.ba-disclosure-body` below, or a row of a list (`shape="row"`)                                      |
-| `Icon`                                            | one of the family's icons (Lucide shapes, `ICON_SHAPES`, made by `scripts/icons.mjs`), as tall as the text, hidden from screen readers                        |
-| `Facts`                                           | label–value rows at the top of a chosen item                                                                                                                  |
-| `Notice`                                          | one calm line with a soft fill: info, good, warn, bad                                                                                                         |
-| `EntryList`, `ListEntry`                          | the list in the middle: "Name · id", tag, quiet line, chosen with an accent bar                                                                               |
-| `SideNav`                                         | views of an area: search (case and accents ignored, `searchOnly` entries), groups with titles, icons, counts, steps, hints, foldable parts, a note and a foot |
-| `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card` | heads with over-line, small-capital section titles with an action, button rows, quiet cards                                                                   |
-| `SaveBar`, `useDraft`                             | the bar at the foot of every form: "… delete", "Unsaved changes", discard, main button naming the item, Esc                                                   |
-| `Picker`                                          | pick from a long list: search, groups, indentation, symbols, suggestions, "+ Create …" (own `picker.css`, see above)                                          |
+| Block                                                         | What for                                                                                                                                                      |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                                                      | primary (blue), create (green, "+ …"), secondary (border), danger (red on hover and focus), link; `small`, `busy`                                             |
+| `ActionButton`, `ActionResult`, `ResultBlock`, `buttonLook()` | a button that carries its whole action: "Running …", outcome and error, locked with a reason, question first; links that look like a button (see below)       |
+| `CardFlow`, `CardCatalog`, `CardChoices`                      | an automation as cards that read like sentences, with their catalogue (own `cards.css`, see above)                                                            |
+| `Tag`                                                         | a plain mark without border: muted, info, good, warn, bad; `dot`, `small`; a chosen entry with ✕ (`onRemove`, `removeLabel`)                                  |
+| `Count`, `CountPending`                                       | the number after a navigation entry: amount, waiting, warning, dot; "…" while it is still being counted (`PendingDots` for a tile)                            |
+| `Tabs`, `TabPanel`                                            | tabs over one content, arrow keys, count and errors at a tab; a row wider than the screen scrolls to the open tab                                             |
+| `Disclosure`                                                  | head that opens a section ("Expert mode"), `framed` with `.ba-disclosure-body` below, or a row of a list (`shape="row"`)                                      |
+| `Icon`                                                        | one of the family's icons (Lucide shapes, `ICON_SHAPES`, made by `scripts/icons.mjs`), as tall as the text, hidden from screen readers                        |
+| `Facts`                                                       | label–value rows at the top of a chosen item                                                                                                                  |
+| `Notice`                                                      | one calm line with a soft fill: info, good, warn, bad                                                                                                         |
+| `EntryList`, `ListEntry`                                      | the list in the middle: "Name · id", tag, quiet line, chosen with an accent bar                                                                               |
+| `SideNav`                                                     | views of an area: search (case and accents ignored, `searchOnly` entries), groups with titles, icons, counts, steps, hints, foldable parts, a note and a foot |
+| `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card`             | heads with over-line, small-capital section titles with an action, button rows, quiet cards                                                                   |
+| `SaveBar`, `useDraft`                                         | the bar at the foot of every form: "… delete", "Unsaved changes", discard, main button naming the item, Esc                                                   |
+| `Picker`                                                      | pick from a long list: search, groups, indentation, symbols, suggestions, "+ Create …" (own `picker.css`, see above)                                          |
+
+### ActionButton
+
+`Button` with everything around the click, so a page does not write "running", errors and results itself.
+
+![ActionButton: an outcome in its row and a lock with its explanation](../../docs/screenshots/showcase/action-button-en.png)
+
+```tsx
+<ActionButton
+  kind="danger"
+  icon={<TrashIcon />}
+  texts={ACTION_BUTTON_TEXTS_DE}
+  confirm={askWhy} // the app's own dialog; null or false: nothing happens
+  locked={
+    contracts.length > 0 && { reason: "Two contracts refer to this folder.", entries: contracts }
+  }
+  onClick={async (_event, why) => {
+    await remove(folder, why);
+    return { tone: "good", text: "Deleted." };
+  }}
+>
+  Delete folder
+</ActionButton>
+```
+
+- **Running:** while the promise of `onClick` runs, the button keeps width, name and focus and takes no second click. `busy` does the same from outside.
+- **Outcome:** an `ActionOutcome` it returns, or the text of an error, stands below the button (in a `ButtonRow` below all buttons), is announced and scrolls into view. `outcome` sets one from outside; `ActionResult` and `ResultBlock` show results elsewhere.
+- **Locked:** `true` means there is nothing to do (pale). A text or a `ButtonLock` means locked for a reason: dashed with a lock, still reachable, a click or the "i" explains it with `entries` and other ways (`instead`).
+- **Links** take their look from `buttonLook({ kind })`: `<a href="/new" {...buttonLook({ kind: "create" })}>+ New</a>`; `kind: "link"` reads like a link in the text, `kind: "decision"` is the red button inside a question, never on a page.
+- **Own forms** (`kind="own"`: a star, a head of a column) have no frame; the app draws them with `className`.
+- An app may set `--ba-button-hover` (a filter), `--ba-button-line` (line height) and `--ba-bad-ink`.
 
 ## Dialog
 

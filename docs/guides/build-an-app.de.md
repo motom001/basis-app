@@ -188,7 +188,7 @@ Nimm die Bausteine statt eigenem Markup, dann sehen deine Seiten in jedem Design
 
 - `PageHead` (Überzeile, Titel, „?“ ins Handbuch, Einleitung), `ColumnHead`, `SectionTitle`
 - `EntryList` und `ListEntry` für die mittlere Spalte, `Tag` und `Count` neben Einträgen
-- `Notice` (gut, Info, Warnung, schlecht), `Facts`, `Disclosure`, `Card`, `Button` mit `busy`
+- `Notice` (gut, Info, Warnung, schlecht), `Facts`, `Disclosure`, `Card`, `Button` mit `busy`, `ActionButton` für eine Handlung mit Ergebnis oder eine Sperre mit Grund
 - `Markdown` für Texte, die ein Paket oder die App mitbringt (README, CHANGELOG, Hilfe): Überschriften, Listen, Tabellen, Code und Links, nie HTML; Links nur zu http, https und mailto, Bilder werden nicht geladen
 - Formulare enden mit `SaveBar` und `useDraft`: Sie zeigt, was sich geändert hat, fragt, bevor etwas verloren geht, und Esc verwirft
 

@@ -8,6 +8,22 @@ export {
 } from "./three-columns/ThreeColumns.js";
 export { layout, defaults, LIMITS, type ColumnsState } from "./three-columns/layout.js";
 export { Button, type ButtonKind, type ButtonProps } from "./parts/Button.js";
+export {
+  ActionButton,
+  ActionResult,
+  ResultBlock,
+  buttonLook,
+  isActionOutcome,
+  ACTION_BUTTON_TEXTS_DE,
+  ACTION_BUTTON_TEXTS_EN,
+  type ActionButtonProps,
+  type ActionButtonTexts,
+  type ActionKind,
+  type ActionOutcome,
+  type ActionResultProps,
+  type LookKind,
+} from "./parts/ActionButton.js";
+export { type ButtonLock } from "./parts/LockReason.js";
 export { Tag, type TagProps, type Tone } from "./parts/Tag.js";
 export {
   Count,
