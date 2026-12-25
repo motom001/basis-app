@@ -75,6 +75,8 @@ const realPhone = (text) => {
   // "+49 (0)351 …"
   number = number.replace(/^490/u, "49");
   if (number.length < 9 || number.length > 15) return false;
+  // "094/097/098": a list of three-digit numbers, such as migrations.
+  if (/^\d{3}(\/\d{3}){2,}$/u.test(text)) return false;
   if (RESERVED_NUMBERS.some((r) => r.test(number))) return false;
   // Counting up or all the same: nobody's number.
   return !/123456|(\d)\1{5}/u.test(number);
@@ -116,8 +118,9 @@ const KINDS = [
   },
   {
     name: "e-mail address",
+    // Not the user and password in front of a host: "https://user:password@host".
     pattern:
-      /(?<![\w.%+-])[\w.%+-]{1,64}@[a-zA-Z0-9-]{1,63}(?:\.[a-zA-Z0-9-]{1,63}){1,5}(?![\w-])/gu,
+      /(?<![\w.%+-]|:\/\/[^\s/@]{0,100})[\w.%+-]{1,64}@[a-zA-Z0-9-]{1,63}(?:\.[a-zA-Z0-9-]{1,63}){1,5}(?![\w-])/gu,
     real: realEmail,
   },
   {

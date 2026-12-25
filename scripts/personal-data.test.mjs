@@ -36,6 +36,8 @@ describe("personal data", () => {
       "0123-456",
       "id 7f3a0351-4867-2059-aaaa-0351486720ff",
       "+120 -45 +300",
+      "migrations 094/097/098",
+      "migrations 094/098/101/120",
     ])
       expect(kinds(text), text).toEqual([]);
   });
@@ -50,6 +52,14 @@ describe("personal data", () => {
       .map((n) => iban.replace("61", String(n + 2).padStart(2, "0")))
       .find((i) => validIban(i.replaceAll(" ", "")));
     expect(kinds(`To ${right}`)).toContain("IBAN");
+  });
+
+  it("does not take the user and password of a URL for an e-mail address", () => {
+    expect(kinds(join("https://user:pw", "@", "caldav.icloud.com/"))).toEqual([]);
+    expect(kinds(join("https://x-access-token:$APP_TOKEN", "@", "github.com/a/b"))).toEqual([]);
+    expect(kinds(join("see https://posteo.de/ or jo.doe", "@", "posteo.de"))).toEqual([
+      "e-mail address",
+    ]);
   });
 
   it("finds e-mail addresses, but not reserved domains, machines or code", () => {
