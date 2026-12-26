@@ -14,3 +14,11 @@
   phone: true
 - anchor: discover.tip
   description: The tip of the day in the tab Tips of the assistant
+- anchor: workbench.navigation
+  description: The areas of the Workbench on the left
+- anchor: workbench.middle
+  description: The list of an area in the middle
+- anchor: workbench.customise
+  description: The link "Customise Workbench" at the foot of the areas
+- anchor: workbench.area:overview
+  description: An area in the navigation, by its path; the overview stands for all of them

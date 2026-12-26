@@ -80,6 +80,8 @@ export {
   SideNav,
   type SideNavGroup,
   type SideNavItem,
+  type SideNavSearch,
+  type SideNavTabs,
   type SideNavTexts,
 } from "./parts/SideNav.js";
 export { ColumnHead, ListHead, SectionTitle, ButtonRow, Card } from "./parts/Heading.js";

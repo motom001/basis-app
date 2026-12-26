@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEMO_TEXTS, demoAreaList } from "../demo/demo.js";
 import { parseLocation } from "../location.js";
@@ -70,6 +70,72 @@ describe("Workbench frame", () => {
     expect(within(nav).getByText("5 entries")).toBeTruthy();
     expect(screen.getByText("List of rooms")).toBeTruthy();
     expect(screen.getByText("Pick an item in the list.")).toBeTruthy();
+  });
+
+  it("shows a word as a notice, a finished job, the head and the app's own search", () => {
+    phone(false);
+    const areas = demoAreaList();
+    const typed = vi.fn();
+    const page = (query: string) => (
+      <Workbench
+        areas={areas}
+        texts={en}
+        location={parseLocation(areas, "/workbench")}
+        frame={frame()}
+        content={content}
+        notices={{ backup: { count: 1, text: "off", title: "Backup is off" } }}
+        jobs={{ packages: "done", rooms: "failed" }}
+        navHead={<p>You are in the administration</p>}
+        search={{
+          query,
+          onQuery: typed,
+          ...(query ? { results: <p>Everything about {query}</p> } : {}),
+        }}
+      />
+    );
+    const { rerender } = render(page(""));
+    const nav = screen.getByRole("navigation", { name: "Areas of the Workbench" });
+    expect(within(nav).getByRole("link", { name: /Backup/ }).textContent).toContain(
+      "off – Backup is off",
+    );
+    expect(within(nav).getByRole("link", { name: /Packages/ }).textContent).toContain("done");
+    expect(within(nav).getByRole("link", { name: /Rooms/ }).textContent).toContain("failed");
+    expect(within(nav).getByText("You are in the administration")).toBeTruthy();
+    expect(document.querySelector('[data-anchor="workbench.area:backup"]')).toBeTruthy();
+    fireEvent.change(within(nav).getByRole("searchbox"), { target: { value: "mail" } });
+    expect(typed).toHaveBeenCalledWith("mail");
+    rerender(page("mail"));
+    expect(within(nav).getByText("Everything about mail")).toBeTruthy();
+    expect(within(nav).queryByRole("link", { name: /Backup/ })).toBeNull();
+  });
+
+  it("shows the groups on the phone as tabs, the one of the address first", () => {
+    phone(true);
+    const areas = demoAreaList();
+    const page = (search: string) => (
+      <Workbench
+        areas={areas}
+        texts={en}
+        location={parseLocation(areas, "/workbench", search)}
+        frame={frame()}
+        content={content}
+        phoneGroups="tabs"
+      />
+    );
+    const { rerender } = render(page("?areas=home"));
+    const chosen = () => screen.getByRole("tab", { selected: true }).textContent;
+    expect(screen.getByRole("heading", { name: "All areas" })).toBeTruthy();
+    expect(chosen()).toBe("Your home");
+    expect(within(screen.getByRole("tabpanel")).getByRole("link", { name: /Rooms/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Build" }));
+    expect(chosen()).toBe("Build");
+    expect(screen.queryByRole("link", { name: /Rooms/ })).toBeNull();
+    rerender(page("?areas=settings"));
+    expect(chosen()).toBe("Settings");
+    // The search finds areas of every group.
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "room" } });
+    expect(screen.getByRole("link", { name: /Rooms/ })).toBeTruthy();
+    expect(screen.queryByRole("tab")).toBeNull();
   });
 
   it("shows only the areas a person may manage, and refuses an area without the right", () => {

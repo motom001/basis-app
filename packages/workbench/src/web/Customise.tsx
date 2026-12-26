@@ -179,7 +179,9 @@ export function HiddenNote({
           {" · "}
         </>
       )}
-      <a href={areas.href(CUSTOMISE)}>{texts.t("workbench.area.customise.name")}</a>
+      <a href={areas.href(CUSTOMISE)} data-anchor="workbench.customise">
+        {texts.t("workbench.area.customise.name")}
+      </a>
     </p>
   );
 }

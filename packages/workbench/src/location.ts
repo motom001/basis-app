@@ -38,12 +38,16 @@ export function parseLocation(
   const area = first ?? OVERVIEW;
   const group = query.get("areas");
   const moved = list.movedTo(area);
+  const section = list.movedSection(area);
   return {
     area,
     ...(second === undefined ? {} : { id: second }),
     areas: area === OVERVIEW && query.has("areas"),
     group: group && list.groups.includes(group) ? group : null,
-    ...(moved ? { redirect: list.href(moved, second) } : {}),
+    // The query and the section come along: old links open the same entry as before.
+    ...(moved
+      ? { redirect: `${list.href(moved, second)}${search}${section ? `#${section}` : ""}` }
+      : {}),
   };
 }
 

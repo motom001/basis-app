@@ -88,7 +88,10 @@ export interface AreaListOptions {
   readonly areas?: readonly AreaDefinition[];
   /** Icons of the groups (#415), on top of `DEFAULT_GROUP_ICONS`; names of the family's icon set. */
   readonly groupIcons?: Readonly<Record<string, string>>;
-  /** Old path → new path; old links and stored choices follow (Ablago's `UMGEZOGEN`). */
+  /**
+   * Old path → new path; old links and stored choices follow (Ablago's `UMGEZOGEN`). An area that
+   * became a section of another page names it: `{ languages: "region#languages" }`.
+   */
   readonly moved?: Readonly<Record<string, string>>;
   /** Where the Workbench lives in the browser; default "/workbench". */
   readonly base?: string;
@@ -150,6 +153,8 @@ export interface AreaList {
   matches(path: string, query: string, texts: Texts): boolean;
   /** The new path of a moved area, or `null`. */
   movedTo(path: string): string | null;
+  /** The section of the new page a moved area became, or `null`. */
+  movedSection(path: string): string | null;
 }
 
 /** Text keys of an area and a group; an app's dictionaries bring them for its own. */
@@ -193,6 +198,9 @@ export function createAreaList(options: AreaListOptions = {}): AreaList {
     changes += 1;
     for (const listener of [...listeners]) listener();
   };
+
+  const movedParts = (path: string) =>
+    Object.hasOwn(moved, path) ? (moved[path] as string).split("#", 2) : [];
 
   const list: AreaList = {
     base,
@@ -269,7 +277,8 @@ export function createAreaList(options: AreaListOptions = {}): AreaList {
         fold(text, texts.language).includes(words),
       );
     },
-    movedTo: (path) => moved[path] ?? null,
+    movedTo: (path) => movedParts(path)[0] ?? null,
+    movedSection: (path) => movedParts(path)[1] ?? null,
   };
   for (const d of options.areas ?? []) {
     const area = complete(d);

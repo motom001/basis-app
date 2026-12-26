@@ -1,6 +1,8 @@
 import { useId, useState, type ReactNode } from "react";
 import { Count, type CountKind } from "./Count.js";
 import { SearchField } from "./SearchField.js";
+import { TabPanel, Tabs } from "./Tabs.js";
+import { Tag, type Tone } from "./Tag.js";
 
 /**
  * SideNav (after Ablago's Werkbank bar, #354, #1287): the views of an area in the left column. A
@@ -19,10 +21,15 @@ export interface SideNavItem {
   readonly icon?: ReactNode;
   /** A tooltip, e.g. "Hidden" for a muted entry. */
   readonly title?: string;
-  readonly count?: number;
+  /** A number, or a short word such as "off" or "!" (with `countKind: "warning"`). */
+  readonly count?: number | string;
   readonly countKind?: CountKind;
   /** What screen readers say for the count. */
   readonly countLabel?: string;
+  /** A small mark behind the name, e.g. "done" for a job that was started there. */
+  readonly tag?: { readonly label: string; readonly tone: Tone; readonly title?: string };
+  /** Target for tours (`data-anchor`). */
+  readonly anchor?: string;
   /** A quiet second line, e.g. "Address, building, plot". */
   readonly hint?: string;
   /** A step number in a circle, for areas that are set up in order. */
@@ -55,6 +62,30 @@ export interface SideNavGroup {
   /** An icon in front of the title (#415). */
   readonly icon?: ReactNode;
   readonly items: readonly SideNavItem[];
+  /** Id of the group as a tab: with `tabs` on `SideNav` all these groups share one row of tabs. */
+  readonly tab?: string;
+}
+
+/** Groups with a `tab` as one row of tabs, one group open at a time (e.g. on the phone). */
+export interface SideNavTabs {
+  /** Title above the row, e.g. "All areas", also its name for screen readers. */
+  readonly title: string;
+  /** The group open at first, e.g. from the address; without it the first one. */
+  readonly open?: string | null;
+  /** What screen readers say for the warnings in a group; `{count}` is filled in. */
+  readonly warnings: string;
+}
+
+/**
+ * The app keeps the search itself: what is typed, and what it finds. As long as `results` is set it
+ * stands in place of the entries; without it the entries are filtered as usual.
+ */
+export interface SideNavSearch {
+  readonly query: string;
+  readonly onQuery: (query: string) => void;
+  readonly results?: ReactNode;
+  /** Tab in the field, e.g. to complete a word: `true` keeps the focus there. */
+  readonly onTab?: () => boolean;
 }
 
 export interface SideNavTexts {
@@ -81,6 +112,9 @@ export function SideNav({
   locale,
   closed: closedAtStart,
   onFold,
+  head,
+  search,
+  tabs,
 }: {
   readonly groups: readonly SideNavGroup[];
   /** Id of the chosen entry. */
@@ -93,8 +127,14 @@ export function SideNav({
   readonly closed?: readonly string[];
   /** Called when the person folds or unfolds the parts of a view, to keep the choice. */
   readonly onFold?: (closed: readonly string[]) => void;
+  /** Above the search, e.g. where one is. */
+  readonly head?: ReactNode;
+  readonly search?: SideNavSearch | undefined;
+  readonly tabs?: SideNavTabs | undefined;
 }) {
-  const [query, setQuery] = useState("");
+  const [ownQuery, setOwnQuery] = useState("");
+  const query = search?.query ?? ownQuery;
+  const setQuery = search?.onQuery ?? setOwnQuery;
   const [closed, setClosed] = useState<readonly string[]>(closedAtStart ?? []);
   const fold = (id: string) => {
     const next = closed.includes(id) ? closed.filter((c) => c !== id) : [...closed, id];
@@ -122,130 +162,188 @@ export function SideNav({
   const shown = groups
     .map((group) => ({ ...group, items: group.items.filter(fits) }))
     .filter((group) => group.items.length > 0);
+  // The app's own results, only while something is typed.
+  const results = words && search?.results ? search.results : undefined;
+  // While searching the groups stand one below the other: every hit is in sight.
+  const tabbed = tabs && !words ? shown.filter((group) => group.tab !== undefined) : [];
+  const listed = shown.filter((group) => !tabbed.includes(group));
+  const [tab, setTab] = useState<string | null>(tabs?.open ?? null);
+  // Another group from the address, e.g. by the way back of a page.
+  const [tabFrom, setTabFrom] = useState(tabs?.open);
+  if (tabs?.open !== tabFrom) {
+    setTabFrom(tabs?.open);
+    setTab(tabs?.open ?? null);
+  }
+  const openTab = tabbed.find((group) => group.tab === tab) ?? tabbed[0];
+  const entries = (group: SideNavGroup) => (
+    <ul>
+      {group.items.map((item, _index, items) => {
+        const kids = item.children ?? [];
+        const open = words !== "" || !closed.includes(item.id);
+        const within = item.id === current && kids.some((kid) => kid.current);
+        const partsId = `${navId}-${item.id}`;
+        return (
+          <li key={item.id} className={kids.length > 0 ? "ba-sidenav__parent" : undefined}>
+            <div className="ba-sidenav__row">
+              {kids.length === 0 &&
+                item.step === undefined &&
+                items.some((other) => (other.children ?? []).length > 0) && (
+                  <span className="ba-sidenav__spacer" aria-hidden="true" />
+                )}
+              {kids.length > 0 && (
+                <button
+                  type="button"
+                  className="ba-sidenav__fold"
+                  aria-expanded={open}
+                  aria-controls={partsId}
+                  aria-label={(texts.parts ?? "Parts of {view}").replace("{view}", item.label)}
+                  onClick={() => {
+                    fold(item.id);
+                  }}
+                />
+              )}
+              <a
+                className={[
+                  "ba-sidenav__item",
+                  item.id === current && "ba-sidenav__item--current",
+                  item.muted && "ba-sidenav__item--muted",
+                  within && "ba-sidenav__item--within",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                href={item.href}
+                title={item.title}
+                data-anchor={item.anchor}
+                aria-current={item.id === current ? "page" : undefined}
+                onClick={(event) => {
+                  // The page already open is not loaded again: a reload would throw away
+                  // what is on it and ask the browser's "leave this page?" question.
+                  if (item.id === current && !within) event.preventDefault();
+                }}
+              >
+                {item.step !== undefined && (
+                  <span className="ba-sidenav__step" aria-hidden="true">
+                    {item.step}
+                  </span>
+                )}
+                {item.icon && (
+                  <span className="ba-sidenav__icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                )}
+                <span className="ba-sidenav__text">
+                  <span className="ba-sidenav__label">{item.label}</span>
+                  {item.hint && <span className="ba-sidenav__hint">{item.hint}</span>}
+                </span>
+                {item.count !== undefined && (
+                  <Count
+                    value={item.count}
+                    {...(item.countKind ? { kind: item.countKind } : {})}
+                    {...(item.countLabel ? { label: item.countLabel } : {})}
+                    {...(locale ? { locale } : {})}
+                  />
+                )}
+                {item.tag && (
+                  <Tag tone={item.tag.tone} dot small title={item.tag.title}>
+                    {item.tag.label}
+                  </Tag>
+                )}
+              </a>
+            </div>
+            {kids.length > 0 && (
+              <ul id={partsId} className="ba-sidenav__parts" hidden={!open}>
+                {kids.map((kid) => (
+                  <li key={kid.id}>
+                    {kid.href ? (
+                      <a
+                        className="ba-sidenav__part"
+                        href={kid.href}
+                        aria-current={kid.current ? "location" : undefined}
+                      >
+                        {kid.label}
+                        {kid.note && <span className="ba-sidenav__note-text"> · {kid.note}</span>}
+                      </a>
+                    ) : (
+                      <span className="ba-sidenav__part ba-sidenav__part--later">
+                        {kid.label}
+                        {texts.later && <span className="ba-sr"> ({texts.later})</span>}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
     <nav className="ba-sidenav" aria-label={texts.label}>
+      {head && <div className="ba-sidenav__head">{head}</div>}
       <SearchField
         className="ba-sidenav__search"
         label={texts.search}
         clearText={texts.clearSearch}
         value={query}
         onChange={setQuery}
+        onTab={search?.onTab}
       />
-      {shown.length === 0 && <p className="ba-sidenav__nothing">{texts.nothing}</p>}
-      {shown.map((group, index) => (
-        <div className="ba-sidenav__group" key={group.title ?? `top-${String(index)}`}>
-          {group.title && (
-            <h2 className="ba-sidenav__title">
-              {group.icon && (
-                <span className="ba-sidenav__icon" aria-hidden="true">
-                  {group.icon}
-                </span>
-              )}
-              {group.title}
-            </h2>
-          )}
-          <ul>
-            {group.items.map((item, _index, items) => {
-              const kids = item.children ?? [];
-              const open = words !== "" || !closed.includes(item.id);
-              const within = item.id === current && kids.some((kid) => kid.current);
-              const partsId = `${navId}-${item.id}`;
-              return (
-                <li key={item.id} className={kids.length > 0 ? "ba-sidenav__parent" : undefined}>
-                  <div className="ba-sidenav__row">
-                    {kids.length === 0 &&
-                      item.step === undefined &&
-                      items.some((other) => (other.children ?? []).length > 0) && (
-                        <span className="ba-sidenav__spacer" aria-hidden="true" />
-                      )}
-                    {kids.length > 0 && (
-                      <button
-                        type="button"
-                        className="ba-sidenav__fold"
-                        aria-expanded={open}
-                        aria-controls={partsId}
-                        aria-label={(texts.parts ?? "Parts of {view}").replace(
-                          "{view}",
-                          item.label,
-                        )}
-                        onClick={() => {
-                          fold(item.id);
-                        }}
-                      />
-                    )}
-                    <a
-                      className={[
-                        "ba-sidenav__item",
-                        item.id === current && "ba-sidenav__item--current",
-                        item.muted && "ba-sidenav__item--muted",
-                        within && "ba-sidenav__item--within",
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
-                      href={item.href}
-                      title={item.title}
-                      aria-current={item.id === current ? "page" : undefined}
-                      onClick={(event) => {
-                        // The page already open is not loaded again: a reload would throw away
-                        // what is on it and ask the browser's "leave this page?" question.
-                        if (item.id === current && !within) event.preventDefault();
-                      }}
-                    >
-                      {item.step !== undefined && (
-                        <span className="ba-sidenav__step" aria-hidden="true">
-                          {item.step}
-                        </span>
-                      )}
-                      {item.icon && (
-                        <span className="ba-sidenav__icon" aria-hidden="true">
-                          {item.icon}
-                        </span>
-                      )}
-                      <span className="ba-sidenav__text">
-                        <span className="ba-sidenav__label">{item.label}</span>
-                        {item.hint && <span className="ba-sidenav__hint">{item.hint}</span>}
-                      </span>
-                      {item.count !== undefined && (
+      {results}
+      {results === undefined && shown.length === 0 && (
+        <p className="ba-sidenav__nothing">{texts.nothing}</p>
+      )}
+      {results === undefined &&
+        listed.map((group, index) => (
+          <div className="ba-sidenav__group" key={group.title ?? `top-${String(index)}`}>
+            {group.title && (
+              <h2 className="ba-sidenav__title">
+                {group.icon && (
+                  <span className="ba-sidenav__icon" aria-hidden="true">
+                    {group.icon}
+                  </span>
+                )}
+                {group.title}
+              </h2>
+            )}
+            {entries(group)}
+          </div>
+        ))}
+      {results === undefined && tabs && openTab && (
+        <div className="ba-sidenav__group ba-sidenav__tabs">
+          <h2 className="ba-sidenav__title">{tabs.title}</h2>
+          <Tabs
+            id={`${navId}-groups`}
+            label={tabs.title}
+            value={openTab.tab as string}
+            onChange={setTab}
+            choices={tabbed.map((group) => {
+              const warnings = group.items.filter((item) => item.countKind === "warning").length;
+              return {
+                value: group.tab as string,
+                label: (
+                  <>
+                    {group.title}
+                    {warnings > 0 && (
+                      <>
+                        {" "}
                         <Count
-                          value={item.count}
-                          {...(item.countKind ? { kind: item.countKind } : {})}
-                          {...(item.countLabel ? { label: item.countLabel } : {})}
-                          {...(locale ? { locale } : {})}
+                          value={warnings}
+                          kind="warning"
+                          label={tabs.warnings.replace("{count}", String(warnings))}
                         />
-                      )}
-                    </a>
-                  </div>
-                  {kids.length > 0 && (
-                    <ul id={partsId} className="ba-sidenav__parts" hidden={!open}>
-                      {kids.map((kid) => (
-                        <li key={kid.id}>
-                          {kid.href ? (
-                            <a
-                              className="ba-sidenav__part"
-                              href={kid.href}
-                              aria-current={kid.current ? "location" : undefined}
-                            >
-                              {kid.label}
-                              {kid.note && (
-                                <span className="ba-sidenav__note-text"> · {kid.note}</span>
-                              )}
-                            </a>
-                          ) : (
-                            <span className="ba-sidenav__part ba-sidenav__part--later">
-                              {kid.label}
-                              {texts.later && <span className="ba-sr"> ({texts.later})</span>}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
+                      </>
+                    )}
+                  </>
+                ),
+              };
             })}
-          </ul>
+          />
+          <TabPanel id={`${navId}-groups`} value={openTab.tab as string}>
+            {entries(openTab)}
+          </TabPanel>
         </div>
-      ))}
+      )}
       {note && <div className="ba-sidenav__note">{note}</div>}
       {foot && <div className="ba-sidenav__foot">{foot}</div>}
     </nav>

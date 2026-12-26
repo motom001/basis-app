@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
-import { Icon, SideNav, type SideNavGroup, type SideNavItem } from "@basis-app/ui";
+import {
+  Icon,
+  SideNav,
+  type SideNavGroup,
+  type SideNavItem,
+  type SideNavSearch,
+} from "@basis-app/ui";
 import { areaKey, OVERVIEW, OVERVIEW_ICON, type AreaList } from "../areas.js";
 import type { NavigationOrder } from "../customise.js";
 import type { Texts } from "../texts/texts.js";
@@ -20,9 +26,14 @@ import type { CountValue } from "../server/counts.js";
  */
 export interface Notice {
   readonly count: number;
+  /** A short word in place of the number, e.g. "off", "missing" or "!". */
+  readonly text?: string;
   /** What the notice says, e.g. "Backup failed or too old". */
   readonly title?: string;
 }
+
+/** A job started in an area that is over: "done" or "failed", until someone opens the area. */
+export type JobMark = "done" | "failed";
 
 /** Shown in the navigation: yes, no, or hidden but shown for a while (muted). */
 export type Shown = boolean | "muted";
@@ -46,6 +57,16 @@ export interface NavigationProps {
   readonly loading?: boolean;
   /** On the phone: areas "for on the go" first. */
   readonly phone?: boolean;
+  /** On the phone the groups as tabs under "All areas" instead of one below the other. */
+  readonly phoneGroups?: "list" | "tabs" | undefined;
+  /** The group open on the phone, from `?areas=<group>`. */
+  readonly group?: string | null | undefined;
+  /** Jobs that are over, by the area they were started in. */
+  readonly jobs?: Readonly<Record<string, JobMark>> | undefined;
+  /** The app's own search in place of the one over the names of the areas. */
+  readonly search?: SideNavSearch | undefined;
+  /** Above the search, e.g. where one is and the way back to the app. */
+  readonly head?: ReactNode;
   readonly note?: ReactNode;
   readonly foot?: ReactNode;
 }
@@ -86,10 +107,13 @@ export function navigationGroups({
   order,
   loading = false,
   phone = false,
+  phoneGroups = "list",
+  jobs = {},
 }: NavigationProps): SideNavGroup[] {
   const item = (path: string): SideNavItem => {
     const notice = notices[path];
     const count = counts[path];
+    const job = jobs[path];
     const also = texts.has(areaKey(path, "also")) ? texts.t(areaKey(path, "also")).split("|") : [];
     const when = path === OVERVIEW ? "" : areas.when(path, texts);
     const icon = path === OVERVIEW ? OVERVIEW_ICON : areas.get(path)?.icon;
@@ -98,16 +122,26 @@ export function navigationGroups({
       ...(icon ? { icon: <Icon name={icon} /> } : {}),
       label: path === OVERVIEW ? areas.name(path, texts) : areas.shortName(path, texts),
       href: areas.href(path),
+      anchor: `workbench.area:${path}`,
       keywords: [areas.name(path, texts), when, ...also].filter(Boolean),
       ...(notice && notice.count > 0
         ? {
-            count: notice.count,
+            count: notice.text ?? notice.count,
             countKind: "warning" as const,
             countLabel: notice.title
-              ? `${String(notice.count)} – ${notice.title}`
-              : texts.t("workbench.count.notice", { count: notice.count }),
+              ? `${notice.text ?? String(notice.count)} – ${notice.title}`
+              : (notice.text ?? texts.t("workbench.count.notice", { count: notice.count })),
           }
         : shownCount(path, count, texts)),
+      ...(job
+        ? {
+            tag: {
+              label: texts.t(`workbench.job.${job}`),
+              tone: job === "done" ? ("good" as const) : ("warn" as const),
+              title: texts.t(`workbench.job.${job}.title`),
+            },
+          }
+        : {}),
     };
   };
   // Hidden areas stay in the list for the search only (hiding is navigation only); the open one and
@@ -155,6 +189,7 @@ export function navigationGroups({
           title: areas.groupName(g, texts),
           ...groupIcon(g),
           items: inGroup(g, rest).map(entry),
+          ...(phoneGroups === "tabs" ? { tab: g } : {}),
         }))
         .filter((g) => g.items.length > 0),
     ];
@@ -172,7 +207,7 @@ export function navigationGroups({
 }
 
 export function Navigation(props: NavigationProps) {
-  const { texts, loading, note, foot, phone } = props;
+  const { texts, loading, note, foot, phone, phoneGroups, group, head, search } = props;
   return (
     <div className="ba-wb-nav" aria-busy={loading || undefined}>
       {phone && <h1 className="ba-wb-nav__title">{texts.t("workbench.nav.label")}</h1>}
@@ -186,6 +221,17 @@ export function Navigation(props: NavigationProps) {
           nothing: texts.t("workbench.search.nothing"),
           clearSearch: texts.t("workbench.search.clear"),
         }}
+        head={head}
+        search={search}
+        tabs={
+          phone && phoneGroups === "tabs"
+            ? {
+                title: texts.t("workbench.phone.all-areas"),
+                open: group ?? null,
+                warnings: texts.t("workbench.phone.with-notice"),
+              }
+            : undefined
+        }
         note={
           loading || note ? (
             <>
