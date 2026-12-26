@@ -23,6 +23,15 @@ const LEVELS: readonly ToolLevel[] = ["none", "read", "confirm", "write"];
 export type AssistantLevel = "none" | "read" | "confirm";
 const ASSISTANT_LEVELS: readonly AssistantLevel[] = ["none", "read", "confirm"];
 
+/** Create, read, update, delete, execute: the rights a call of a tool needs (#481). */
+export type ToolRight = "C" | "R" | "U" | "D" | "X";
+const RIGHTS: readonly ToolRight[] = ["C", "R", "U", "D", "X"];
+/** What a tool that changes something needs when it does not say it, or not clearly. */
+const CHANGES: readonly ToolRight[] = ["C", "U", "D", "X"];
+/** One list for every call, or one for each value of an input (`by`). */
+export type ToolRights =
+  readonly ToolRight[] | { by: string; values: Record<string, readonly ToolRight[]> };
+
 /** JSON Schema of an object, the input of a tool. */
 export interface ToolInputSchema {
   type: "object";
@@ -47,11 +56,100 @@ export interface PackageTool {
    * until an admin sets the tool's own row in the assistant's column. Without it, the default of people holds.
    */
   assistant?: AssistantLevel;
+  /**
+   * The rights a call needs (#481), all of a list. Missing: `R` for a read tool, all four of C, U, D and X for a
+   * write tool, since nobody knows what it does.
+   */
+  rights?: ToolRights;
   input?: ToolInputSchema;
 }
 
 const text = (v: unknown, max: number) =>
   typeof v === "string" && v.trim() ? v.trim().slice(0, max) : "";
+
+const rightList = (x: unknown): readonly ToolRight[] | null =>
+  Array.isArray(x) && x.length > 0 && x.every((r) => RIGHTS.includes(r as ToolRight))
+    ? RIGHTS.filter((r) => x.includes(r))
+    : null;
+
+/**
+ * Reads `rights` of a tool. In doubt it is strict: what is not clear needs C, U, D and X, so a package never gets more
+ * by a mistake, and one made for a newer app still loads. `problems` takes what is not clear, for the check of the
+ * registry (`toolRightsProblems`).
+ */
+function readRights(
+  o: Record<string, unknown>,
+  kind: "read" | "write",
+  input: ToolInputSchema | undefined,
+  problem: (key: string, values?: Record<string, string>) => void = () => undefined,
+): ToolRights | undefined {
+  const x = o.rights;
+  if (x === undefined) return undefined;
+  const list = rightList(x);
+  if (kind === "read") {
+    if (list?.length !== 1 || list[0] !== "R") problem("code.toolRightsRead");
+    return undefined;
+  }
+  if (Array.isArray(x)) {
+    // A tool that changes something needs more than reading.
+    if (list?.some((r) => r !== "R")) return list;
+    problem(list ? "code.toolRightsOnlyRead" : "code.toolRights");
+    return undefined;
+  }
+  const { by, values } = (x && typeof x === "object" ? x : {}) as {
+    by?: unknown;
+    values?: unknown;
+  };
+  if (typeof by !== "string" || !values || typeof values !== "object" || Array.isArray(values)) {
+    problem("code.toolRights");
+    return undefined;
+  }
+  const property =
+    input?.properties && Object.hasOwn(input.properties, by)
+      ? (input.properties[by] as { enum?: unknown })
+      : undefined;
+  const known = property?.enum;
+  if (
+    !Array.isArray(known) ||
+    !known.length ||
+    known.some((v) => typeof v !== "string") ||
+    !Array.isArray(input?.required) ||
+    !input.required.includes(by)
+  ) {
+    problem("code.toolRightsBy", { input: by.slice(0, 80) });
+    return undefined;
+  }
+  const given = values as Record<string, unknown>;
+  for (const value of Object.keys(given))
+    if (!known.includes(value)) problem("code.toolRightsUnknown", { value: value.slice(0, 80) });
+  return {
+    by,
+    values: Object.fromEntries(
+      (known as string[]).map((value) => {
+        const own = Object.hasOwn(given, value) ? rightList(given[value]) : null;
+        if (!own) problem("code.toolRightsValue", { value: value.slice(0, 80) });
+        return [value, own ?? CHANGES];
+      }),
+    ),
+  };
+}
+
+/**
+ * What is not clear in the `rights` of `code.tools`, for the check of the registry. An app does not refuse such a
+ * package; it asks for C, U, D and X.
+ */
+export function toolRightsProblems(tools: unknown): CodeProblem[] {
+  const problems: CodeProblem[] = [];
+  for (const raw of Array.isArray(tools) ? tools.slice(0, TOOLS_MAX) : []) {
+    const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+    if (o.kind !== "read" && o.kind !== "write") continue;
+    const input = o.input && typeof o.input === "object" ? (o.input as ToolInputSchema) : undefined;
+    readRights(o, o.kind, input, (key, values = {}) =>
+      problems.push({ key, values: { tool: String(o.name ?? "?").slice(0, 80), ...values } }),
+    );
+  }
+  return problems;
+}
 
 /** Reads `code.tools`; problems name the tool. */
 export function readTools(x: unknown, problems: CodeProblem[]): PackageTool[] {
@@ -123,6 +221,7 @@ export function readTools(x: unknown, problems: CodeProblem[]): PackageTool[] {
       }
       input = i as ToolInputSchema;
     }
+    const rights = readRights(o, kind, input);
     out.push({
       name,
       title,
@@ -131,6 +230,7 @@ export function readTools(x: unknown, problems: CodeProblem[]): PackageTool[] {
       kind,
       ...(level !== undefined ? { level: level as ToolLevel } : {}),
       ...(assistant !== undefined ? { assistant: assistant as AssistantLevel } : {}),
+      ...(rights ? { rights } : {}),
       ...(input ? { input } : {}),
     });
   }

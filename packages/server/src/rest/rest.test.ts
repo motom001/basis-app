@@ -374,4 +374,34 @@ describe("restRoutes", () => {
     expect(Object.keys((await spec()).paths)).toEqual(["/shelf/peek"]);
     expect((await send("/rest/v1/shelf/put", { method: "POST" })).status).toBe(404);
   });
+
+  it("offers only the open actions of a tool, and refuses the others before the preview (#481)", async () => {
+    tools.add({
+      name: "shelf.change",
+      title: { en: "Change the shelf", de: "Regal ändern" },
+      description: "Renames or empties the shelf.",
+      kind: "write",
+      rights: { by: "action", values: { rename: ["U"], empty: ["D"] } },
+      inputSchema: {
+        type: "object",
+        properties: { action: { type: "string", enum: ["rename", "empty"] } },
+        required: ["action"],
+      },
+      preview: async ({ action }) => `Would ${String(action)}.`,
+      run: async ({ action }) => `Did ${String(action)}.`,
+    });
+    await rights.setGrant(
+      { account: ada, via: "session", viaId: "s1", fresh: true },
+      { column: { kind: "person", id: lea.id }, row: "shelf", rights: ["D"], grant: "no" },
+    );
+    asKey(lea, "write");
+    expect(JSON.stringify((await spec()).paths["/shelf/change"])).toContain('"enum":["rename"]');
+    const post = (action: string) =>
+      send("/rest/v1/shelf/change", { method: "POST", body: JSON.stringify({ action }) });
+    expect((await post("rename")).status).toBe(202);
+    const refused = await post("empty");
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ code: "not-allowed" });
+    expect((await post("burn")).status).toBe(400);
+  });
 });

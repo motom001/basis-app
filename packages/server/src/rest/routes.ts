@@ -301,7 +301,9 @@ export function restRoutes(options: RestRoutesOptions): Handler {
       if (result.status === "denied")
         return result.reason === "token"
           ? json({ error: say.token, code: "confirmation" }, 409)
-          : json({ error: say.notFound, code: "not-found" }, 404);
+          : op.only
+            ? json({ error: say.notAllowed, code: "not-allowed" }, 403)
+            : json({ error: say.notFound, code: "not-found" }, 404);
       if (result.status === "preview")
         return json(
           {

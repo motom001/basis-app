@@ -15,7 +15,7 @@ import type { AuditLog } from "../log/audit.js";
 import { bearerOf, insufficientScope, unauthorized } from "../oauth/http.js";
 import type { OAuthAccess, OAuthServer } from "../oauth/server.js";
 import { CONFIRM_MS, type Confirmations, ToolRunFailed } from "../rights/confirm.js";
-import type { Rights } from "../rights/rights.js";
+import type { Offer, Rights } from "../rights/rights.js";
 import {
   instancePath,
   type McpTool,
@@ -24,6 +24,7 @@ import {
   mcpNameOf,
   type McpTools,
   type ObjectSchema,
+  withOpenValues,
 } from "./tools.js";
 
 /**
@@ -157,14 +158,14 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
 
     /** The instances of a tool this connection may use, with the decision for each; `[]`: none. */
     const usable = async (tool: McpTool) => {
-      const out: Array<{ id: string; name: string; decision: "allow" | "confirm" }> = [];
+      const out: Array<{ id: string; name: string; offer: Offer }> = [];
       for (const i of tool.instances?.length ? tool.instances : [{ id: "", name: "" }]) {
-        const decision = await rights.authorize({
+        const offer = await rights.offer({
           account: access.account,
           tool: i.id ? instancePath(tool.name, i.id) : tool.name,
           through,
         });
-        if (decision !== "deny") out.push({ ...i, decision });
+        if (offer.decision !== "deny") out.push({ ...i, offer });
       }
       return out;
     };
@@ -175,8 +176,11 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
         // A tool of a package with several instances (ADR 0004) is listed with the instances it may use.
         const open = await usable(tool);
         if (!open.length) continue;
-        const decision = open.some((o) => o.decision === "confirm") ? "confirm" : "allow";
-        const schema = withUsableInstances(tool, open);
+        const decision = open.some((o) => o.offer.decision === "confirm") ? "confirm" : "allow";
+        const schema = withOpenValues(
+          withUsableInstances(tool, open),
+          open.map((o) => o.offer),
+        );
         const inputSchema =
           decision === "confirm"
             ? {

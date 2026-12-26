@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts } from "../texts/texts.js";
 import { createDemoRights } from "./demo.js";
-import { markOf, type Right, rowType, visibleRows } from "./matrix.js";
+import { markOf, type Right, rowType, shortTitles, visibleRows } from "./matrix.js";
 import { RightsPage } from "./RightsPage.js";
 
 afterEach(cleanup);
@@ -73,6 +73,20 @@ describe("marks of the table of rights (#481)", () => {
     expect(names([])).toEqual(["docker", "home-assistant", "omada"]);
     expect(names(["docker"])).toContain("docker.@cellar");
     expect(names([], "logs")).toContain("docker.@cellar.containers.logs");
+  });
+
+  it("names a tool without its package in front", () => {
+    const tool = answer.rows.find((r) => r.name === "omada.clients.list")!;
+    const pack = answer.rows.find((r) => r.name === "omada")!;
+    const named = (title: { en: string; de: string }) =>
+      shortTitles([pack, { ...tool, title }])[1]!.title;
+    expect(
+      named({ en: `${pack.title.en}: List devices`, de: `${pack.title.en}: Geräte auflisten` }),
+    ).toEqual({
+      en: "List devices",
+      de: "Geräte auflisten",
+    });
+    expect(named({ en: "Radio: on", de: "Funk: an" })).toEqual({ en: "Radio: on", de: "Funk: an" });
   });
 });
 
@@ -181,5 +195,20 @@ describe("the table of rights (#481)", () => {
     const fetcher = (async () => new Response(null, { status: 500 })) as typeof fetch;
     render(<RightsPage texts={createTexts("en")} fetcher={fetcher} />);
     expect(await screen.findByText("The rights could not be loaded.")).toBeTruthy();
+  });
+
+  it("says what an update changed about a tool, and lets an admin accept it", async () => {
+    const { fetcher, sent } = demo();
+    render(<RightsPage texts={createTexts("en")} fetcher={fetcher} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open all" }));
+    expect(screen.getByText("remove: needs Update and Delete together")).toBeTruthy();
+    // Its rights count each for itself, so a click is for one of them.
+    fireEvent.click(mark("Rename or remove a device, Claude, Delete: 0 of 1 allowed"));
+    expect(screen.getByRole("dialog").textContent).toContain("Allow Delete for Claude?");
+    fireEvent.click(mark("Cancel"));
+    fireEvent.click(mark("Accept"));
+    await screen.findByText(/^Accepted/u);
+    expect(sent).toEqual([{ row: "omada.clients.change" }]);
+    expect(screen.queryByText(/needs Update and Delete together/u)).toBeNull();
   });
 });

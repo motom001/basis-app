@@ -323,6 +323,12 @@ export function needsConfirmation(
       (x) =>
         x.kind === "write" &&
         !(before.tools ?? []).some((b) => b.name === x.name && b.kind === "write"),
+    ) ||
+    // One that changed something and now says it only reads: it would run without being asked (#481).
+    (after.tools ?? []).some(
+      (x) =>
+        x.kind === "read" &&
+        (before.tools ?? []).some((b) => b.name === x.name && b.kind === "write"),
     )
   );
 }

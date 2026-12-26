@@ -210,6 +210,7 @@ export {
 export {
   readTools,
   toolAnswer,
+  toolRightsProblems,
   toolSync,
   ToolFailed,
   TOOLS_MAX,
@@ -219,6 +220,8 @@ export {
   type ToolInputSchema,
   type AssistantLevel,
   type ToolLevel,
+  type ToolRight,
+  type ToolRights,
   type ToolTarget,
 } from "./runner/tools.js";
 export type { PackageToolHandle, CallStep } from "./runner/manager.js";

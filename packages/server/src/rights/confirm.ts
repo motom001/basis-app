@@ -225,6 +225,8 @@ export class Confirmations {
       account: actor.account,
       tool,
       through: input.through,
+      // Checked against the schema by now; some tools need different rights by one of them (ADR 0006).
+      args: input.args ?? {},
     });
     if (decision === "deny") {
       await this.record(

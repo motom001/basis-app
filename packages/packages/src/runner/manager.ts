@@ -246,6 +246,8 @@ export interface PackageToolHandle {
   level?: PackageTool["level"];
   /** Default level for AI assistants (#344); pass it on to `McpTool.assistant`. */
   assistant?: PackageTool["assistant"];
+  /** The rights a call needs (#481); pass it on to `McpTool.rights`. */
+  rights?: PackageTool["rights"];
   inputSchema?: PackageTool["input"];
   /**
    * The instances of a package with several (ADR 0004). The input schema then has `instance` with their ids;
@@ -609,6 +611,7 @@ export class PackageRunner {
           kind: tool.kind,
           ...(tool.level ? { level: tool.level } : {}),
           ...(tool.assistant ? { assistant: tool.assistant } : {}),
+          ...(tool.rights ? { rights: tool.rights } : {}),
           ...(schema ? { inputSchema: schema } : {}),
           ...(instances ? { instances } : {}),
           run: (input, context) =>

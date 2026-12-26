@@ -51,6 +51,10 @@ export const rightsEn = {
   "workbench.rights.locked":
     "locked by the package for AI assistants, can be allowed only on this row",
   "workbench.rights.together": "needs {rights} together",
+  "workbench.rights.reclassified":
+    "An update of the package says something else about what this tool does. Until you accept it, what it needed before counts too.",
+  "workbench.rights.reclassified.accept": "Accept",
+  "workbench.rights.reclassified.done": "Accepted. The marks now show what the package says.",
   "workbench.rights.cap":
     "An AI assistant or API key never gets more than the person it acts for, nor more than was agreed to when connecting it or making the key.",
   "workbench.rights.give": "Allow {right} for {column}?",
@@ -153,6 +157,10 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.locked":
     "vom Paket für KI-Assistenten gesperrt, nur in dieser Zeile freizugeben",
   "workbench.rights.together": "braucht {rights} zusammen",
+  "workbench.rights.reclassified":
+    "Ein Update des Pakets sagt etwas anderes darüber, was dieses Werkzeug tut. Bis du das übernimmst, zählt auch, was es vorher brauchte.",
+  "workbench.rights.reclassified.accept": "Übernehmen",
+  "workbench.rights.reclassified.done": "Übernommen. Die Zeichen zeigen jetzt, was das Paket sagt.",
   "workbench.rights.cap":
     "Ein KI-Assistent oder API-Schlüssel bekommt nie mehr als die Person, für die er handelt, und nie mehr, als beim Zulassen oder beim Anlegen des Schlüssels zugestimmt wurde.",
   "workbench.rights.give": "{right} für {column} erlauben?",

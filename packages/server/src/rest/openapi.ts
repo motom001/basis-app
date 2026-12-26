@@ -1,11 +1,12 @@
 import type { Account } from "../store/types.js";
-import type { Decision, GroupInfo, Rights, Through } from "../rights/rights.js";
+import type { Decision, GroupInfo, Offer, Rights, Through } from "../rights/rights.js";
 import {
   instancePath,
   type McpTool,
   mcpNameOf,
   type McpTools,
   type ObjectSchema,
+  withOpenValues,
 } from "../mcp/tools.js";
 
 /**
@@ -32,6 +33,8 @@ export interface RestOperation {
   method: "get" | "post";
   /** `confirm`: the first call answers with a preview, the change needs the confirmation. */
   decision: Exclude<Decision, "deny">;
+  /** Set where the caller may use the tool only with some values of an input (ADR 0006). */
+  only?: NonNullable<Offer["only"]>;
 }
 
 /** Who the operations are for: a person in the browser (`through` null), with an API key or a connection. */
@@ -69,9 +72,9 @@ export async function restOperations(
     for (const instance of instances) {
       const rightsName = instance ? instancePath(tool.name, instance.id) : tool.name;
       if (only !== undefined && restPathOf(rightsName) !== only) continue;
-      let decision: Decision;
+      let offer: Offer;
       try {
-        decision = await rights.authorize({
+        offer = await rights.offer({
           account: viewer.account,
           tool: rightsName,
           through: viewer.through,
@@ -79,14 +82,15 @@ export async function restOperations(
       } catch {
         continue;
       }
-      if (decision === "deny") continue;
+      if (offer.decision === "deny") continue;
       out.push({
         tool,
         instance,
         rightsName,
         path: restPathOf(rightsName),
         method: tool.kind === "read" ? "get" : "post",
-        decision,
+        decision: offer.decision,
+        ...(offer.only ? { only: offer.only } : {}),
       });
     }
   }
@@ -109,6 +113,7 @@ const SAY = {
     input: "The input does not fit the schema.",
     signIn: "Not signed in, or the key is not valid.",
     notFound: "No such tool, or you may not use it.",
+    notAllowed: "You may use this tool, but not for this.",
     token: "The confirmation does not fit, ran out or was used already.",
     failed: "The tool failed; the error is in the log of the app.",
     instance: (name: string) => `Connection: ${name}.`,
@@ -129,6 +134,7 @@ const SAY = {
     input: "Die Eingabe passt nicht zum Schema.",
     signIn: "Nicht angemeldet, oder der Schlüssel gilt nicht.",
     notFound: "Dieses Werkzeug gibt es nicht, oder du darfst es nicht verwenden.",
+    notAllowed: "Du darfst dieses Werkzeug verwenden, aber nicht hierfür.",
     token: "Die Bestätigung passt nicht, ist abgelaufen oder wurde schon benutzt.",
     failed: "Das Werkzeug ist fehlgeschlagen; der Fehler steht im Protokoll der App.",
     instance: (name: string) => `Verbindung: ${name}.`,
@@ -190,7 +196,7 @@ export function openApiDocument(input: {
   const say = SAY[lang];
   const paths: Record<string, Record<string, unknown>> = {};
   for (const op of operations) {
-    const schema = inputOf(op.tool);
+    const schema = withOpenValues(inputOf(op.tool), [op]);
     const confirm = op.decision === "confirm";
     const description = [
       op.tool.description,
@@ -213,6 +219,7 @@ export function openApiDocument(input: {
         : {}),
       "400": { $ref: "#/components/responses/Input" },
       "401": { $ref: "#/components/responses/SignIn" },
+      ...(op.only ? { "403": { $ref: "#/components/responses/NotAllowed" } } : {}),
       "404": { $ref: "#/components/responses/NotFound" },
       "500": { $ref: "#/components/responses/Failed" },
     };
@@ -291,6 +298,7 @@ export function openApiDocument(input: {
       responses: {
         Input: error(say.input),
         SignIn: error(say.signIn),
+        NotAllowed: error(say.notAllowed),
         NotFound: error(say.notFound),
         Confirmation: error(say.token),
         Failed: error(say.failed),

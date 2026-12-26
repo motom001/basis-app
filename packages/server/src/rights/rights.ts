@@ -20,18 +20,25 @@ import {
   GRANTS,
   type Grants,
   type Level,
+  type NeededRights,
   RIGHTS,
   ROOT,
   type Right,
+  type RightsByInput,
   type RightsTable,
   type TableRow,
+  allNeeded,
+  bothNeeded,
   grantFor,
   grantsOfLevel,
   grantsOfRow,
+  isByInput,
   levelOfGrants,
   lowerGrant,
   lowerGrants,
+  neededFor,
   sameGrants,
+  sameNeeds,
 } from "./grants.js";
 
 /**
@@ -73,10 +80,10 @@ export interface ToolInfo {
   /** Level when neither the role nor the person has one. Default: `read` for read tools, `confirm` else. */
   level?: Level;
   /**
-   * The rights a call needs, all of them (ADR 0006). Default: `R` for a read tool; for a write tool C, U, D and X,
-   * since it does not say which of them it uses.
+   * The rights a call needs, all of them, or by one of its inputs (ADR 0006). Default: `R` for a read tool; for a
+   * write tool C, U, D and X, since it does not say which of them it uses.
    */
-  rights?: readonly Right[];
+  rights?: NeededRights;
   /**
    * Default for AI assistants (#344): caps what a connection inherits for this tool (from a group, the column of
    * new AI assistants or `connectionDefault`) until an admin sets the tool's own row in that connection's column
@@ -139,9 +146,19 @@ const rank = (level: Level) => LEVELS.indexOf(level);
 const lower = (a: Level, b: Level) => (rank(a) <= rank(b) ? a : b);
 const higher = (a: Grant, b: Grant) => GRANTS.indexOf(a) > GRANTS.indexOf(b);
 
-/** The rights a call of this tool needs. */
-export const needsOf = (tool: Pick<ToolInfo, "kind" | "rights">): readonly Right[] =>
-  tool.rights?.length ? tool.rights : tool.kind === "read" ? ["R"] : CHANGES;
+/** What a tool needs that says nothing about it. */
+const strictNeeds = (kind: ToolInfo["kind"]): NeededRights => (kind === "read" ? ["R"] : CHANGES);
+
+/** What the calls of this tool need, as it says itself. */
+export const needsOf = (tool: Pick<ToolInfo, "kind" | "rights">): NeededRights =>
+  tool.rights && allNeeded(tool.rights).length ? tool.rights : strictNeeds(tool.kind);
+
+/** What an app may do with a tool at all, for lists: the decision, and with needs by an input its open values. */
+export interface Offer {
+  decision: Decision;
+  /** Only where some values are refused: those that are not. */
+  only?: { input: string; values: string[] };
+}
 const ROLE_KEY = (role: string) => `rights.role.${role}`;
 const PERSON_KEY = (id: string) => `rights.person.${id}`;
 const CONNECTION_KEY = (id: string) => `rights.connection.${id}`;
@@ -153,6 +170,8 @@ const TABLE_KEY = "rights.table";
 /** The read rules and levels as they were before the move, to look at. */
 const BEFORE_TABLE_KEY = "rights.before-table";
 const CHANGES_KEY = "rights.changes";
+/** What each tool was last taken to need, by {@link withoutInstance}. */
+const NEEDS_KEY = "rights.needs";
 /** Changes kept to take back. */
 export const CHANGES_KEPT = 50;
 /** Stands for an app no rule names; never the id of a connection or key. */
@@ -213,8 +232,15 @@ export interface MatrixRow {
   kind: "group" | "tool";
   title: { en: string; de: string };
   toolKind?: "read" | "write";
-  /** The rights a call of the tool needs, all of them (ADR 0006). */
+  /** The rights the calls of the tool need (ADR 0006). */
   needs?: readonly Right[];
+  /** With it, a call needs only what the value of this input needs; without it, all of `needs`. */
+  by?: RightsByInput;
+  /**
+   * An update says the tool needs less, or something else, and someone could do more by that. Until an admin accepts
+   * it (`acceptNeeds`), a call needs both; `needs` and `by` say so.
+   */
+  reclassified?: true;
   /** The tool's own default level. */
   default?: Level;
   /** The tool's default for AI assistants, where it locks itself (#344). */
@@ -286,6 +312,13 @@ export function columnOf(key: unknown): RightsColumn | null {
   return m ? ({ kind: m[1], id: m[2] } as RightsColumn) : null;
 }
 
+/** A tool without the instance in its name: all instances of a package share what its tools need. */
+const withoutInstance = (name: string) =>
+  name
+    .split(".")
+    .filter((part) => !part.startsWith("@"))
+    .join(".");
+
 /** The row itself, then each group above it, deepest first: `a.b.c`, `a.b`, `a`. */
 export function rowPath(name: string): string[] {
   const parts = name.split(".");
@@ -306,6 +339,15 @@ function rowGrants(table: RightsTable, name: string): Grants {
     for (const r of RIGHTS) if (!out[r] && here[r]) out[r] = here[r];
   }
   return out;
+}
+
+/** What a caller with these rights may do in a call that needs `needs`. */
+function decisionOf(tool: ToolInfo, grants: AllGrants, needs: readonly Right[]): Decision {
+  const grant = grantFor(grants, needs);
+  if (grant !== "ask") return grant === "no" ? "deny" : "allow";
+  // A read tool has no preview to confirm. Reading alone is never asked.
+  if (tool.kind === "read") return needs.some((r) => r !== "R") ? "deny" : "allow";
+  return "confirm";
 }
 
 const isApp = (column: RightsColumn) =>
@@ -491,13 +533,49 @@ export class Rights {
     return levelOfGrants(await this.personGrants(account, this.tool(toolName), everyday));
   }
 
-  /** Allow, confirm or deny one use of a tool by a person, in the browser (`through` null) or a connection. */
+  /**
+   * Allow, confirm or deny one use of a tool by a person, in the browser (`through` null) or a connection. `args` are
+   * the checked arguments of the call, for a tool that needs different rights by one of them; without them, the
+   * answer holds for every call.
+   */
   async authorize(input: {
     account: Account;
     tool: string;
     through: Through | null;
+    args?: unknown;
   }): Promise<Decision> {
     const tool = this.tool(input.tool);
+    const grants = await this.heldBy(input, tool);
+    if (!grants) return "deny";
+    const needs = (await this.needsNow())(tool);
+    return decisionOf(tool, grants, neededFor(needs, input.args));
+  }
+
+  /** What a list of tools offers: a tool is open when some call of it is. */
+  async offer(input: { account: Account; tool: string; through: Through | null }): Promise<Offer> {
+    const tool = this.tool(input.tool);
+    const grants = await this.heldBy(input, tool);
+    if (!grants) return { decision: "deny" };
+    const needs = (await this.needsNow())(tool);
+    if (!isByInput(needs)) return { decision: decisionOf(tool, grants, needs) };
+    const all = Object.keys(needs.values);
+    const decided = all.map((v) => decisionOf(tool, grants, neededFor(needs, { [needs.by]: v })));
+    const values = all.filter((_, i) => decided[i] !== "deny");
+    return {
+      decision: decided.includes("confirm")
+        ? "confirm"
+        : decided.includes("allow")
+          ? "allow"
+          : "deny",
+      ...(values.length < all.length ? { only: { input: needs.by, values } } : {}),
+    };
+  }
+
+  /** What holds for a caller and a tool, right by right; null when nothing does. */
+  private async heldBy(
+    input: { account: Account; through: Through | null },
+    tool: ToolInfo,
+  ): Promise<AllGrants | null> {
     const { through } = input;
     let grants = await this.personGrants(input.account, tool, through !== null);
     if (through) {
@@ -511,12 +589,126 @@ export class Rights {
         await this.settle(column);
         grants = lowerGrants(grants, await this.appGrants(column, tool.name));
       }
-      if (through.tools && !through.tools.includes(tool.name)) return "deny";
+      if (through.tools && !through.tools.includes(tool.name)) return null;
       const app = through.connection ?? through.app;
-      if (app && !(await this.mayRead(app, tool.name))) return "deny";
+      if (app && !(await this.mayRead(app, tool.name))) return null;
     }
-    const grant = grantFor(grants, needsOf(tool));
-    return grant === "no" ? "deny" : grant === "ask" && tool.kind === "write" ? "confirm" : "allow";
+    return grants;
+  }
+
+  /**
+   * What the calls of each tool need now. A tool that says something else than what was taken from it before (an
+   * update of its package) needs both, so an update never widens what anyone may do. A tool nothing was taken from
+   * yet counts as one that said nothing.
+   */
+  private async needsNow(): Promise<(tool: ToolInfo) => NeededRights> {
+    const taken = await this.store.settings.get<Record<string, NeededRights>>(NEEDS_KEY);
+    return (tool) => {
+      const name = withoutInstance(tool.name);
+      const before = taken && Object.hasOwn(taken, name) ? taken[name]! : strictNeeds(tool.kind);
+      const now = needsOf(tool);
+      return sameNeeds(now, before) ? now : bothNeeded(now, before);
+    };
+  }
+
+  /**
+   * The tools (by {@link withoutInstance}) that say something new by which someone could do more than before: a role, a
+   * person, an app, a key, or a new one of these.
+   */
+  private async widened(): Promise<Set<string>> {
+    const needs = await this.needsNow();
+    const changed = this.list().filter((t) => !sameNeeds(needs(t), needsOf(t)));
+    const out = new Set<string>();
+    if (changed.length === 0) return out;
+    const columns: RightsColumn[] = [
+      { kind: "connection-default" },
+      { kind: "key-default" },
+      ...(await this.store.oauth.listGrants()).map(
+        (g) => ({ kind: "connection", id: g.id }) as const,
+      ),
+      ...(await this.store.apiKeys.list()).map((k) => ({ kind: "key", id: k.id }) as const),
+    ];
+    const tables = await Promise.all(
+      columns.map(async (column) => ({
+        column,
+        own: await this.rowsOf(column),
+        defaults: await this.defaultsOf(column),
+      })),
+    );
+    const accounts = await this.store.accounts.list();
+    for (const tool of changed) {
+      const [now, both] = [needsOf(tool), needs(tool)];
+      const calls = isByInput(now) ? Object.keys(now.values).map((v) => ({ [now.by]: v })) : [{}];
+      const more = (grants: AllGrants) =>
+        calls.some((args) =>
+          higher(grantFor(grants, neededFor(now, args)), grantFor(grants, neededFor(both, args))),
+        );
+      let wider = tables.some(({ column, own, defaults }) =>
+        more(this.grantsIn(column, own, defaults, tool.name)),
+      );
+      for (const account of accounts)
+        wider ||=
+          more(await this.personGrants(account, tool, false)) ||
+          more(await this.personGrants(account, tool, true));
+      if (wider) out.add(withoutInstance(tool.name));
+    }
+    return out;
+  }
+
+  /**
+   * Takes over what the tools say they need wherever nobody can do more by it. Runs before every change of rights,
+   * so that a change is made on what the table showed.
+   */
+  private async takeNeeds(accepted?: string): Promise<void> {
+    const wider = await this.widened();
+    if (accepted !== undefined) wider.delete(accepted);
+    await this.inTurn(async () => {
+      const taken = {
+        ...(await this.store.settings.get<Record<string, NeededRights>>(NEEDS_KEY)),
+      };
+      let changed = false;
+      for (const tool of this.tools.values()) {
+        const name = withoutInstance(tool.name);
+        const now = needsOf(tool);
+        if (wider.has(name)) continue;
+        if (Object.hasOwn(taken, name) && sameNeeds(taken[name]!, now)) continue;
+        taken[name] = now;
+        changed = true;
+      }
+      if (changed) await this.store.settings.set(NEEDS_KEY, taken);
+    });
+  }
+
+  /**
+   * An admin accepts what an update says a tool needs ({@link MatrixRow.reclassified}). It may let someone do more, so
+   * it needs a fresh sign-in. Holds for every instance of the package.
+   */
+  async acceptNeeds(actor: Actor, toolName: string): Promise<void> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    const tool = this.tool(toolName);
+    requireFresh(actor);
+    await this.takeNeeds(withoutInstance(tool.name));
+    await this.log.record({
+      actor: actor.account?.id ?? null,
+      via: actor.via,
+      viaId: actor.viaId,
+      action: "rights.needs",
+      target: withoutInstance(tool.name),
+      result: "ok",
+      details: { needs: allNeeded(needsOf(tool)).join(""), at: this.clock() },
+    });
+  }
+
+  /** What the table shows a tool to need: what it says itself, or both while someone could do more by it. */
+  private async needsShown(): Promise<{
+    of: (tool: ToolInfo) => NeededRights;
+    wider: ReadonlySet<string>;
+  }> {
+    const [now, wider] = [await this.needsNow(), await this.widened()];
+    return {
+      of: (tool) => (wider.has(withoutInstance(tool.name)) ? now(tool) : needsOf(tool)),
+      wider,
+    };
   }
 
   /** The read rule set of a system; null if it has none (then nothing is gated). */
@@ -767,6 +959,7 @@ export class Rights {
         throw new Refused("invalid", "Read rules hide tools from connected apps");
       if (app && (c.level === "write" || c.level === "confirm")) requireFresh(actor);
     }
+    await this.takeNeeds();
     for (const c of changes) {
       const about: Record<string, string> =
         c.column.kind === "connection-default" || c.column.kind === "key-default"
@@ -788,9 +981,11 @@ export class Rights {
     const names = new Set<string>();
     for (const t of this.tools.keys()) for (const r of rowPath(t)) names.add(r);
     for (const g of this.groupInfo.keys()) names.add(g);
+    const shown = await this.needsShown();
     const rows: MatrixRow[] = [...names].sort().map((name) => {
       const tool = this.tools.get(name);
       const path = rowPath(name);
+      const needs = tool && shown.of(tool);
       const title = tool?.title ??
         this.groupInfo.get(name)?.title ?? {
           en: path[0]!.split(".").pop()!,
@@ -805,7 +1000,9 @@ export class Rights {
         ...(tool
           ? {
               toolKind: tool.kind,
-              needs: needsOf(tool),
+              needs: allNeeded(needs!),
+              ...(isByInput(needs!) ? { by: needs } : {}),
+              ...(shown.wider.has(withoutInstance(name)) ? { reclassified: true as const } : {}),
               default: tool.level ?? (tool.kind === "read" ? "read" : "confirm"),
               ...(tool.assistant ? { assistant: tool.assistant } : {}),
             }
@@ -874,6 +1071,7 @@ export class Rights {
     if (!isAdmin(actor)) throw new Forbidden();
     const out: Record<string, Record<string, TableCell>> = {};
     const rules = await this.allReadRules(actor);
+    const shown = await this.needsShown();
     for (const column of columns) {
       const key = columnKey(column);
       const app = isApp(column);
@@ -883,7 +1081,8 @@ export class Rights {
       const most = cap ?? (scopes ? this.scopeCap(scopes) : undefined);
       const cells: Record<string, TableCell> = {};
       for (const tool of this.tools.values()) {
-        const needs = needsOf(tool);
+        const spec = shown.of(tool);
+        const needs = allNeeded(spec);
         let allowed: AllGrants;
         let held: AllGrants;
         if (app) {
@@ -898,10 +1097,14 @@ export class Rights {
         } else {
           allowed = held = await this.ownGrants(column, tool);
         }
-        const has = grantFor(held, needs);
+        // By an input each right counts for itself; else a call needs all, so the lowest holds for each.
+        const of = (grants: AllGrants, r: Right) =>
+          isByInput(spec) ? grants[r] : grantFor(grants, needs);
         cells[tool.name] = {
-          has: Object.fromEntries(needs.map((r) => [r, has])),
-          ...(higher(grantFor(allowed, needs), has) ? { limited: true as const } : {}),
+          has: Object.fromEntries(needs.map((r) => [r, of(held, r)])),
+          ...(needs.some((r) => higher(of(allowed, r), of(held, r)))
+            ? { limited: true as const }
+            : {}),
         };
       }
       out[key] = cells;
@@ -941,6 +1144,7 @@ export class Rights {
       if (actor.account?.id === column.id) throw new Refused("self");
       if (!(await this.store.accounts.get(column.id))) throw new Refused("not-found");
     }
+    await this.takeNeeds();
     return this.inTurn(async () => {
       const old = await this.rowsOf(column);
       const next: RightsTable = { ...old };
@@ -999,12 +1203,14 @@ export class Rights {
             ...rowGrants(role, tool.name),
             ...rowGrants(table, tool.name),
           };
+    const now = await this.needsNow();
+    const needs = (tool: ToolInfo) => allNeeded(now(tool));
     let tools = 0;
     let more = false;
     for (const tool of this.tools.values()) {
       if (!inPath(row, tool.name)) continue;
       const [before, after] = [of(old, tool), of(next, tool)];
-      if (needsOf(tool).some((r) => before[r] !== after[r])) tools++;
+      if (needs(tool).some((r) => before[r] !== after[r])) tools++;
       // Each right counts, not only what the tool can use today: a later version may need less.
       if (RIGHTS.some((r) => higher(after[r], before[r]))) more = true;
     }
@@ -1066,6 +1272,7 @@ export class Rights {
    */
   async undo(actor: Actor, id: string): Promise<void> {
     if (!isAdmin(actor)) throw new Forbidden();
+    await this.takeNeeds();
     await this.inTurn(async () => {
       const all = await this.storedChanges();
       const change = all.find((c) => c.id === id);
@@ -1226,6 +1433,7 @@ export class Rights {
     if (!isAdmin(actor)) throw new Forbidden();
     if (!this.isRow(toolName)) throw new Refused("not-found", `No such tool or group: ${toolName}`);
     if (level !== null && !LEVELS.includes(level)) throw new Refused("invalid");
+    await this.takeNeeds();
     await this.write(actor, key, toolName, level, about);
   }
 

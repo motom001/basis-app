@@ -32,7 +32,7 @@ const group = (name: string, en: string, de = en): Raw => ({
   title: { en, de },
 });
 
-const ROWS: MatrixRow[] = [
+const RAW: Raw[] = [
   group("docker", "Docker"),
   group("docker.@cellar", "Cellar server", "Server im Keller"),
   group("docker.@cellar.containers", "Containers", "Container"),
@@ -52,7 +52,17 @@ const ROWS: MatrixRow[] = [
   group("omada", "Omada network", "Omada-Netzwerk"),
   group("omada.clients", "Devices", "Geräte"),
   tool("omada.clients.list", "List devices", "Geräte auflisten"),
-  tool("omada.clients.rename", "Rename a device", "Gerät umbenennen", "U"),
+  // Says what each action needs. An update calls "remove" a change now, so both count until someone accepts it.
+  {
+    ...tool(
+      "omada.clients.change",
+      "Rename or remove a device",
+      "Gerät umbenennen oder entfernen",
+      "UD",
+    ),
+    by: { by: "action", values: { rename: ["U"], remove: ["U", "D"] } },
+    reclassified: true as const,
+  },
   // Reaches far: locked for AI assistants until allowed (#344).
   tool(
     "omada.clients.scan",
@@ -61,7 +71,8 @@ const ROWS: MatrixRow[] = [
     "R",
     "none",
   ),
-].map((r) => {
+];
+const ROWS: MatrixRow[] = RAW.map((r) => {
   const parts = r.name.split(".");
   return {
     ...r,
@@ -69,6 +80,12 @@ const ROWS: MatrixRow[] = [
     parent: parts.length > 1 ? parts.slice(0, -1).join(".") : null,
   };
 });
+/** The same tool once the update is accepted. */
+const accepted = (row: MatrixRow): MatrixRow => {
+  if (!row.reclassified) return row;
+  const { reclassified: _, ...rest } = row;
+  return { ...rest, needs: ["U"], by: { by: "action", values: { rename: ["U"], remove: ["U"] } } };
+};
 const TOOLS = ROWS.filter((r) => r.kind === "tool");
 
 const ALEX = { id: "demo-alex", name: "Alex Demo" };
@@ -152,14 +169,15 @@ function start(): Map<string, Map<string, Grants>> {
 }
 
 const ORDER: readonly Grant[] = ["no", "ask", "yes"];
-/** What holds for a tool: the lowest of what it needs. */
+/** What holds for a tool: the lowest of what it needs, or each right for itself where they go by an input. */
 const cellOf = (tool: MatrixRow, grants: Grants, column: MatrixColumn): TableCell => {
-  const allowed = ORDER[Math.min(...tool.needs!.map((r) => ORDER.indexOf(grants[r])))]!;
-  const readOnly = column.scopes && !column.scopes.includes("mcp:write");
-  const has = readOnly && tool.toolKind === "write" ? "no" : allowed;
+  const lowest = ORDER[Math.min(...tool.needs!.map((r) => ORDER.indexOf(grants[r])))]!;
+  const readOnly =
+    tool.toolKind === "write" && !!column.scopes && !column.scopes.includes("mcp:write");
+  const allowed = (r: Right) => (tool.by ? grants[r] : lowest);
   return {
-    has: Object.fromEntries(tool.needs!.map((r) => [r, has])),
-    ...(has !== allowed ? { limited: true as const } : {}),
+    has: Object.fromEntries(tool.needs!.map((r) => [r, readOnly ? "no" : allowed(r)])),
+    ...(readOnly && tool.needs!.some((r) => allowed(r) !== "no") ? { limited: true as const } : {}),
   };
 };
 
@@ -172,12 +190,13 @@ export interface DemoRights {
 /** The made-up home with its own memory: changes hold and can be taken back until the page is loaded again. */
 export function createDemoRights(now: () => number = Date.now): DemoRights {
   const grants = start();
+  let rows = ROWS;
   const changes: (TableChange & { before: Record<string, Grants> })[] = [];
 
   const answer = (people = false): RightsAnswer => {
     const columns = people ? [...COLUMNS, ...PEOPLE] : COLUMNS;
     return {
-      rows: ROWS,
+      rows,
       columns,
       table: {
         moved: true,
@@ -185,7 +204,9 @@ export function createDemoRights(now: () => number = Date.now): DemoRights {
           columns.map((c) => [
             c.key,
             Object.fromEntries(
-              TOOLS.map((t) => [t.name, cellOf(t, grants.get(c.key)!.get(t.name)!, c)]),
+              rows
+                .filter((r) => r.kind === "tool")
+                .map((t) => [t.name, cellOf(t, grants.get(c.key)!.get(t.name)!, c)]),
             ),
           ]),
         ),
@@ -241,6 +262,10 @@ export function createDemoRights(now: () => number = Date.now): DemoRights {
       if (url.pathname.endsWith("/before")) return Response.json({ rules: {}, levels: {} });
       if (request.method === "GET") return Response.json(answer(url.searchParams.has("people")));
       const body = (await request.json()) as { id?: string; change?: Parameters<typeof set>[0] };
+      if (url.pathname.endsWith("/accept")) {
+        rows = rows.map(accepted);
+        return new Response(null, { status: 204 });
+      }
       if (url.pathname.endsWith("/undo")) {
         const change = changes.find((c) => c.id === body.id);
         if (change?.state !== "open")

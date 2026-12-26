@@ -22,6 +22,8 @@
  *   and everything below. `rights` such as `["C","U"]`, `grant` `no`, `ask` or `yes`. Allowing more needs a fresh
  *   sign-in. The first change moves the read rules and levels into the table, if the app did not do it before.
  * - `POST {prefix}/undo`  `{ id }` → 204; 409 `conflict` once a later change touched the same rows.
+ * - `POST {prefix}/accept`  `{ row }` → 204: takes over what an update says a tool needs (`reclassified` in `rows`).
+ *   Needs a fresh sign-in.
  * - `GET {prefix}/before`  the read rules and levels as they were before the move, as a file.
  */
 import { type Actor, isAdmin } from "../accounts/accounts.js";
@@ -201,8 +203,9 @@ export function rightsRoutes(
       ? decodeURIComponent(path.slice(prefix.length + "/rules/".length))
       : null;
     const undo = path === `${prefix}/undo`;
+    const accept = path === `${prefix}/accept`;
     const before = path === `${prefix}/before`;
-    if (path !== prefix && rulesOf === null && !undo && !before) return undefined;
+    if (path !== prefix && rulesOf === null && !undo && !accept && !before) return undefined;
     const actor = await options.authenticate(request);
     const locale: Locale = pickLocale(
       actor?.account?.locale,
@@ -239,6 +242,15 @@ export function rightsRoutes(
         const b = (await request.json().catch(() => null)) as { id?: unknown } | null;
         if (typeof b?.id !== "string") return fail(400, "invalid", "api.invalid");
         await rights.undo(actor, b.id);
+        return json(null, 204);
+      }
+      if (accept) {
+        if (request.method !== "POST") return fail(404, "not-found", "api.not-found");
+        if (!(request.headers.get("content-type") ?? "").startsWith("application/json"))
+          return fail(415, "json-only", "api.json-only");
+        const b = (await request.json().catch(() => null)) as { row?: unknown } | null;
+        if (typeof b?.row !== "string") return fail(400, "invalid", "api.invalid");
+        await rights.acceptNeeds(actor, b.row);
         return json(null, 204);
       }
       if (request.method === "GET") {

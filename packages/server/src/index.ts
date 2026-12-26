@@ -369,11 +369,19 @@ export {
   type ReadContext,
   hasExtra,
   needsOf,
+  type Offer,
   type ColumnLimits,
   type TableCell,
   type TableChange,
 } from "./rights/rights.js";
-export { type Grant, type Grants, RIGHTS, type Right } from "./rights/grants.js";
+export {
+  type Grant,
+  type Grants,
+  type NeededRights,
+  RIGHTS,
+  type Right,
+  type RightsByInput,
+} from "./rights/grants.js";
 export {
   rightsRoutes,
   type RightsRoutesOptions,
