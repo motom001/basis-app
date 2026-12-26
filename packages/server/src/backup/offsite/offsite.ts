@@ -14,8 +14,9 @@ import { join } from "node:path";
 import { Readable, Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
-import { EXTENSION, readHeader, sha256Of } from "../format.js";
-import { keep, kindFromName, TOO_OLD_DAYS, type Metadata } from "../plan.js";
+import { BASIS_FORMAT, kindFromName, readMetadata, type BackupFormat } from "../file-format.js";
+import { readHeader, sha256Of } from "../format.js";
+import { keep, TOO_OLD_DAYS, type Metadata } from "../plan.js";
 import type { Actor, Clock, EventLog, OffsiteHook, Settings } from "../ports.js";
 import { DAY_MS } from "../time.js";
 import {
@@ -83,6 +84,8 @@ export interface OffsiteOptions {
   /** The backup folder (the same as the backup part's). */
   folder: string;
   settings: Settings;
+  /** Names in the backup files, the same as the backup part's. */
+  format?: BackupFormat;
   /** Seals the password; `encryption.secrets("backup.offsite")` from #71. */
   secrets: Secrets;
   /** Tell all admins (e-mail), once per incident. Names only the target, never credentials. */
@@ -134,6 +137,7 @@ function whole(v: unknown, fallback: number): number {
 
 export class Offsite implements OffsiteHook {
   readonly now: Clock;
+  private readonly format: BackupFormat;
   private chain: Promise<unknown> = Promise.resolve();
   private working: Promise<void> | null = null;
   private progress = new Map<string, { bytes: number; total: number }>();
@@ -142,6 +146,7 @@ export class Offsite implements OffsiteHook {
 
   constructor(readonly options: OffsiteOptions) {
     this.now = options.clock ?? Date.now;
+    this.format = options.format ?? BASIS_FORMAT;
   }
 
   private record(
@@ -415,15 +420,13 @@ export class Offsite implements OffsiteHook {
 
   private localPath(name: string) {
     if (!NAME.test(name) || name.startsWith(".")) throw new OffsiteError(422, "error.invalidName");
-    return join(this.options.folder, `${name}${EXTENSION}`);
+    return join(this.options.folder, `${name}${this.format.extension}`);
   }
 
   private async localMetadata(name: string): Promise<Metadata | null> {
     try {
-      const j = JSON.parse(
-        await readFile(join(this.options.folder, `${name}.json`), "utf8"),
-      ) as Metadata;
-      return j && typeof j === "object" && j.file === `${name}${EXTENSION}` ? j : null;
+      const content = await readFile(join(this.options.folder, `${name}.json`), "utf8");
+      return readMetadata(content, `${name}${this.format.extension}`, this.format);
     } catch {
       return null;
     }
@@ -434,15 +437,16 @@ export class Offsite implements OffsiteHook {
     const path = this.localPath(name);
     const m = await this.localMetadata(name);
     const sha256 = m?.sha256 && /^[0-9a-f]{64}$/.test(m.sha256) ? m.sha256 : await sha256Of(path);
-    const fingerprint = m?.encryption.fingerprint ?? (await readHeader(path)).header.fingerprint;
+    const fingerprint =
+      m?.encryption.fingerprint ?? (await readHeader(path, this.format)).header.fingerprint;
     return {
       format: 1,
       slim: true,
-      file: `${name}${EXTENSION}`,
+      file: `${name}${this.format.extension}`,
       size,
       sha256,
       start: m?.start ?? iso((await stat(path)).mtimeMs),
-      kind: m?.kind ?? kindFromName(name) ?? "manual",
+      kind: m?.kind ?? kindFromName(name, this.format) ?? "manual",
       encryption: { method: m?.encryption.method ?? "AES-256-GCM", fingerprint },
     };
   }
@@ -557,9 +561,9 @@ export class Offsite implements OffsiteHook {
     const states = await this.states();
     const auto: Array<{ name: string; start: string }> = [];
     for (const f of files) {
-      if (!f.name.endsWith(EXTENSION)) continue;
-      const name = f.name.slice(0, -EXTENSION.length);
-      if (!NAME.test(name) || kindFromName(name) !== "automatic") continue;
+      if (!f.name.endsWith(this.format.extension)) continue;
+      const name = f.name.slice(0, -this.format.extension.length);
+      if (!NAME.test(name) || kindFromName(name, this.format) !== "automatic") continue;
       let start = states[name]?.start;
       if (!start && files.some((x) => x.name === `${name}.json`))
         start = (await this.remoteSlim(target, name, f.size).catch(() => null))?.start;
@@ -570,7 +574,7 @@ export class Offsite implements OffsiteHook {
     for (const x of auto) {
       if (stays.has(x.name) || x.name === justCopied || states[x.name]?.status === "in-transit")
         continue;
-      await target.remove(`${x.name}${EXTENSION}`);
+      await target.remove(`${x.name}${this.format.extension}`);
       await target.remove(`${x.name}.json`);
       gone.push(x.name);
     }
@@ -584,7 +588,7 @@ export class Offsite implements OffsiteHook {
     const { body } = await target.download(`${name}.json`);
     const raw = await new Response(body).text();
     if (raw.length > 64 * 1024) return null;
-    return cleanSlim(JSON.parse(raw) as unknown, `${name}${EXTENSION}`, size);
+    return cleanSlim(JSON.parse(raw) as unknown, `${name}${this.format.extension}`, size);
   }
 
   /** Backups found at the target (newest first), with their slim metadata and whether they are local too. */
@@ -593,8 +597,8 @@ export class Offsite implements OffsiteHook {
     const files = await target.list();
     const out: RemoteBackup[] = [];
     for (const f of files) {
-      if (!f.name.endsWith(EXTENSION) || f.name.startsWith(".")) continue;
-      const name = f.name.slice(0, -EXTENSION.length);
+      if (!f.name.endsWith(this.format.extension) || f.name.startsWith(".")) continue;
+      const name = f.name.slice(0, -this.format.extension.length);
       if (!NAME.test(name)) continue;
       const metadata = files.some((x) => x.name === `${name}.json`)
         ? await this.remoteSlim(target, name, f.size).catch(() => null)
@@ -624,7 +628,7 @@ export class Offsite implements OffsiteHook {
     if (await stat(path).catch(() => null)) throw new OffsiteError(409, "error.alreadyLocal");
     const target = await this.requireTarget();
     const files = await target.list();
-    const file = files.find((f) => f.name === `${name}${EXTENSION}`);
+    const file = files.find((f) => f.name === `${name}${this.format.extension}`);
     if (!file) throw new OffsiteError(404, "error.notAtTarget");
     const slim = files.some((f) => f.name === `${name}.json`)
       ? await this.remoteSlim(target, name, file.size).catch(() => null)
@@ -647,7 +651,7 @@ export class Offsite implements OffsiteHook {
     };
     this.fetchRun = run;
     this.record("backup.offsite.fetch_started", actor, { name });
-    const part = join(this.options.folder, `.${name}${EXTENSION}.part`);
+    const part = join(this.options.folder, `.${name}${this.format.extension}.part`);
     const finished = (async () => {
       try {
         const { body } = await target.download(slim.file);

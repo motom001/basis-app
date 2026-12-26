@@ -179,6 +179,7 @@ export {
   type Actor as BackupActor,
   type AdminNotice,
   type EventLog as BackupEventLog,
+  type HeldLock,
   type LocalizedText,
   type Message as BackupMessage,
   type OffsiteHook,
@@ -196,7 +197,20 @@ export {
   type Plan as BackupPlan,
   type TestPlan as BackupTestPlan,
 } from "./backup/plan.js";
-export { fingerprint as keyFingerprint, keyFromText } from "./backup/format.js";
+export {
+  BASIS_FORMAT as BACKUP_FORMAT,
+  type BackupFormat,
+  type RawEntry as RawBackupEntry,
+} from "./backup/file-format.js";
+export {
+  fingerprint as keyFingerprint,
+  keyFromText,
+  type FileHeader as BackupFileHeader,
+} from "./backup/format.js";
+export {
+  type EnvelopeOptions as BackupEnvelopeOptions,
+  type SpaceNeeded,
+} from "./backup/envelope.js";
 export { backupRoutes, type BackupRoutesOptions } from "./backup/http.js";
 export { checkBackup, listBackups, startBackup } from "./backup/cli.js";
 export { texts as backupTexts, text as backupText } from "./backup/texts.js";

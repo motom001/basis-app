@@ -3,6 +3,7 @@
  * Backups: all sources at the same point in time, encrypted with a key derived from the app's key, next to it the
  * metadata as readable JSON. Schedule, retention, storage space, notices on problems and the test restore.
  */
+import { createReadStream } from "node:fs";
 import {
   open,
   readFile,
@@ -16,8 +17,22 @@ import {
 } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  envelope,
+  findZips,
+  lookIntoZip,
+  type Download,
+  type EnvelopeOptions,
+} from "./envelope.js";
+import {
+  BASIS_FORMAT,
+  changeMetadata,
+  kindFromName,
+  readMetadata,
+  writeMetadata,
+  type BackupFormat,
+} from "./file-format.js";
+import {
   deriveKey,
-  EXTENSION,
   fingerprint,
   readArchive,
   readHeader,
@@ -33,6 +48,7 @@ import {
   type AdminNotice,
   type Clock,
   type EventLog,
+  type HeldLock,
   type Message,
   type OffsiteHook,
   type RestoreKeys,
@@ -40,6 +56,7 @@ import {
 } from "./ports.js";
 import {
   CATCH_UP_BLOCK_MS,
+  causeOf,
   cleanPlan,
   cleanReason,
   cleanTestPlan,
@@ -54,6 +71,7 @@ import {
   TEST_PLAN_DEFAULT,
   TOO_OLD_DAYS,
   type CheckResult,
+  type FailureCause,
   type FailureState,
   type Kind,
   type ListEntry,
@@ -67,7 +85,7 @@ import {
 import { Restorer, type RestoreSummary } from "./restore.js";
 import { text } from "./texts.js";
 import type { BackupSource, SourceDump } from "./sources.js";
-import { DAY_MS, localTime, runDue, weekdayOf } from "./time.js";
+import { DAY_MS, dueDays, localTime, runDue, weekdayOf, type Rhythm } from "./time.js";
 
 export interface BackupsOptions {
   /** Folder of the backups (ideally its own disk or volume). */
@@ -93,6 +111,16 @@ export interface BackupsOptions {
   timeZone?: string;
   /** Extension point for the off-site copy (later). */
   offsite?: OffsiteHook;
+  /** Names in the backup files; default the package's own (`.backup`). For an app that wrote backups before. */
+  format?: BackupFormat;
+  /** Downloads as a ZIP with instructions (`GET …/<name>/zip`). Without it there is only the bare file. */
+  envelope?: EnvelopeOptions;
+  /**
+   * With several processes on the same folder: take the one lock for backup, check and restore, or null when another
+   * process holds it (e.g. `() => locks.take({ space: 4711 }, "backup")` with `LockConnection` of
+   * `@basis-app/postgres`). It is held until the work ends. The state of a run lives in the process that does it.
+   */
+  lock?(): Promise<HeldLock | null>;
   /** After a restore was put in place (e.g. restart the app). */
   afterRestore?(summary: RestoreSummary): void | Promise<void>;
   /** The encryption part (#202): check word in each manifest, key handling after a restore with another key. */
@@ -100,12 +128,14 @@ export interface BackupsOptions {
 }
 
 const NAME = /^[\w.-]+$/;
+const NO_LOCK: HeldLock = { release: async () => {} };
 const iso = (ms: number) => new Date(ms).toISOString();
 
 export class Backups {
   readonly folder: string;
   readonly sources: BackupSource[];
   readonly settings: Settings;
+  readonly format: BackupFormat;
   readonly restorer: Restorer;
   protected run: Run | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
@@ -116,6 +146,7 @@ export class Backups {
     this.sources = options.sources;
     this.settings = options.settings;
     this.now = options.clock ?? Date.now;
+    this.format = options.format ?? BASIS_FORMAT;
     const names = new Set<string>();
     for (const s of options.sources) {
       if (!/^[a-z0-9][a-z0-9-]*$/.test(s.name) || names.has(s.name))
@@ -155,6 +186,32 @@ export class Backups {
   }
   running() {
     return this.run?.status === "running";
+  }
+
+  /** The lock between processes, for one backup, check or restore; throws when another process holds it. */
+  async lock(): Promise<HeldLock> {
+    if (!this.options.lock) return NO_LOCK;
+    const lock = await this.options.lock();
+    if (!lock) throw new BackupError(409, "error.busyElsewhere");
+    return lock;
+  }
+
+  /**
+   * Is a run of this rhythm due? Then record it under `key` and return with the lock held, so that several processes
+   * run it once. null = nothing due, or another process is at work (then it is looked at again a minute later).
+   */
+  async takeDue(key: string, rhythm: Rhythm): Promise<{ day: string; lock: HeldLock } | null> {
+    const now = localTime(this.now(), this.options.timeZone);
+    const last = await this.settings.get<string>(key);
+    if (!dueDays(typeof last === "string" ? last : null, now, rhythm).length) return null;
+    const lock = await this.lock().catch(() => null);
+    if (!lock) return null;
+    // Read again under the lock: another process may have run it meanwhile.
+    const days = await runDue(this.settings, key, now, rhythm, async () => {}).catch(() => []);
+    const day = days.at(-1);
+    if (day) return { day, lock };
+    await lock.release();
+    return null;
   }
 
   /** One run at a time (backup, check); not during a restore, except the backup before it. */
@@ -242,10 +299,7 @@ export class Backups {
     try {
       const { finished } = await this.create("automatic", actor);
       void finished.then(async (m) => {
-        if (m)
-          await (
-            await this.restorer.startTest(m.file.slice(0, -EXTENSION.length), actor)
-          ).finished;
+        if (m) await (await this.restorer.startTest(this.nameOf(m.file), actor)).finished;
       });
     } catch {
       /* reported like every failed backup */
@@ -347,6 +401,11 @@ export class Backups {
 
   /* ---------- List ---------- */
 
+  /** Name of a backup from its file name. */
+  nameOf(file: string) {
+    return file.slice(0, -this.format.extension.length);
+  }
+
   async list(): Promise<ListEntry[]> {
     let names: string[];
     try {
@@ -358,20 +417,14 @@ export class Backups {
     const checks = (await this.settings.get<Record<string, CheckResult>>(KEYS.checks)) ?? {};
     const tests = (await this.settings.get<Record<string, TestResult>>(KEYS.tests)) ?? {};
     const result: ListEntry[] = [];
-    for (const n of names.filter((x) => x.endsWith(EXTENSION) && !x.startsWith("."))) {
-      const name = n.slice(0, -EXTENSION.length);
+    for (const n of names.filter((x) => x.endsWith(this.format.extension) && !x.startsWith("."))) {
+      const name = this.nameOf(n);
       const s = await stat(join(this.folder, n)).catch(() => null);
       if (!s?.isFile()) continue;
-      let metadata: Metadata | null = null;
-      try {
-        const j = JSON.parse(await readFile(join(this.folder, `${name}.json`), "utf8")) as Metadata;
-        if (j && typeof j === "object" && j.file === n) metadata = j;
-      } catch {
-        /* missing or unreadable */
-      }
+      const metadata = await this.metadataOf(name);
       const fp =
         metadata?.encryption.fingerprint ??
-        (await readHeader(join(this.folder, n)).then(
+        (await readHeader(join(this.folder, n), this.format).then(
           (h) => h.header.fingerprint,
           () => null,
         ));
@@ -388,16 +441,56 @@ export class Backups {
     return result.sort((a, b) => start(b).localeCompare(start(a)));
   }
 
+  /**
+   * Backups inside a ZIP in the folder, as they were downloaded: for restoring, testing and checking, never for
+   * retention. A bare file of the same name goes first.
+   */
+  async inZips(list?: ListEntry[]): Promise<ListEntry[]> {
+    const known = new Set((list ?? (await this.list())).map((x) => x.name));
+    const checks = (await this.settings.get<Record<string, CheckResult>>(KEYS.checks)) ?? {};
+    const tests = (await this.settings.get<Record<string, TestResult>>(KEYS.tests)) ?? {};
+    const result: ListEntry[] = [];
+    for (const z of await findZips(this.folder, known, this.format)) {
+      const { file, location, problem } = z;
+      const name = z.name ?? file;
+      const fp =
+        z.metadata?.encryption.fingerprint ??
+        (location
+          ? await readHeader(location, this.format).then(
+              (h) => h.header.fingerprint,
+              () => null,
+            )
+          : null);
+      result.push({
+        name,
+        metadata: z.metadata ?? null,
+        bytes: location?.size ?? 0,
+        fingerprint: fp,
+        ...(checks[name] ? { check: checks[name] } : {}),
+        ...(tests[name] ? { test: tests[name] } : {}),
+        zip: { file, ...(location ? { location } : {}), ...(problem ? { problem } : {}) },
+      });
+    }
+    return result;
+  }
+
+  /** Everything that can be restored: the backups in the folder, then those inside a ZIP. */
+  async restorable(): Promise<ListEntry[]> {
+    const list = await this.list();
+    return [...list, ...(await this.inZips(list))];
+  }
+
   /** Path of an archive; throws for an invalid name. */
   path(name: string) {
     if (!NAME.test(name) || name.startsWith(".")) throw new BackupError(422, "error.invalidName");
-    return join(this.folder, `${name}${EXTENSION}`);
+    return join(this.folder, `${name}${this.format.extension}`);
   }
 
   async metadataOf(name: string): Promise<Metadata | null> {
     this.path(name);
     try {
-      return JSON.parse(await readFile(join(this.folder, `${name}.json`), "utf8")) as Metadata;
+      const content = await readFile(join(this.folder, `${name}.json`), "utf8");
+      return readMetadata(content, `${name}${this.format.extension}`, this.format);
     } catch {
       return null;
     }
@@ -408,6 +501,7 @@ export class Backups {
     if (!Array.isArray(names) || !names.length || names.some((n) => typeof n !== "string"))
       throw new BackupError(422, "error.namesList");
     const deleted: string[] = [];
+    const known = await this.list();
     const failed: Array<{ name: string; error: Message }> = [];
     for (const name of new Set(names as string[])) {
       try {
@@ -421,8 +515,16 @@ export class Backups {
       }
     }
     await this.forget(deleted);
+    await this.tellRemoved(known, deleted, "person");
     if (deleted.length) this.record("backup.deleted", actor, { names: deleted });
     return { deleted, failed };
+  }
+
+  /** Tell the off-site part which backups are gone; a failure there changes nothing here. */
+  private async tellRemoved(known: ListEntry[], names: string[], by: "retention" | "person") {
+    if (!names.length) return;
+    const removed = known.filter((x) => names.includes(x.name));
+    await this.options.offsite?.backupsRemoved?.(removed, by).catch(() => {});
   }
 
   /** Forget checks and test results of backups that are gone. */
@@ -444,14 +546,35 @@ export class Backups {
     const m = await this.metadataOf(name);
     const sha256 =
       typeof m?.sha256 === "string" && /^[0-9a-f]{64}$/.test(m.sha256) ? m.sha256 : null;
-    return { name, path: p, filename: `${name}${EXTENSION}`, size: s.size, sha256 };
+    return { name, path: p, filename: `${name}${this.format.extension}`, size: s.size, sha256 };
+  }
+
+  /** The bare file as a download. */
+  async bare(name: string): Promise<Download> {
+    const f = await this.file(name);
+    return {
+      filename: f.filename,
+      size: f.size,
+      etag: f.sha256,
+      type: "application/octet-stream",
+      open: (r) => createReadStream(f.path, r),
+    };
+  }
+
+  /** A backup as a ZIP with instructions; null when the app offers none. */
+  async zip(name: string): Promise<Download | null> {
+    if (!this.options.envelope) return null;
+    const f = await this.file(name);
+    const m = await this.metadataOf(name);
+    if (!m) throw new BackupError(404, "error.metadataMissing");
+    return envelope(f.path, f.size, m, this.options.envelope, this.format);
   }
 
   /**
    * Take a backup file that was downloaded earlier back into the folder (#204), e.g. on a new machine. Only the
    * archive: versions and counts come from its manifest once the key fits (`compare`). Never overwrites; the file
    * is written next to the others under a hidden name and only appears when it is complete and its header is a
-   * backup of this format. `size` is the announced length (Content-Length), checked against the free space.
+   * backup of this format. A ZIP from `zip()` stays a ZIP and shows up in `inZips()`. `size` is the announced length (Content-Length), checked against the free space.
    */
   async receive(
     fileName: string,
@@ -459,14 +582,13 @@ export class Backups {
     size: number | null,
     actor: Actor | null,
   ): Promise<ListEntry> {
-    if (!fileName.endsWith(EXTENSION)) throw new BackupError(422, "error.uploadName");
-    const name = fileName.slice(0, -EXTENSION.length);
-    let target: string;
-    try {
-      target = this.path(name);
-    } catch {
-      throw new BackupError(422, "error.uploadName");
-    }
+    const { extension } = this.format;
+    const isZip = /\.zip$/i.test(fileName);
+    // Browsers name a second download "… (1).zip"; the name of the ZIP does not matter.
+    const file = isZip ? fileName.replace(/[^\w.-]+/g, "-") : fileName;
+    if (!(isZip || file.endsWith(extension)) || !NAME.test(file) || file.startsWith("."))
+      throw new BackupError(422, "error.uploadName", { extension });
+    const target = join(this.folder, file);
     if (await stat(target).catch(() => null)) throw new BackupError(409, "error.exists");
     const f = await this.freeBytes();
     const minimum = (await this.plan()).minimumFreeGB * GB;
@@ -476,7 +598,7 @@ export class Backups {
         size: (size / GB).toFixed(1),
         minimum: (minimum / GB).toFixed(0),
       });
-    const part = join(this.folder, `.${name}${EXTENSION}.upload`);
+    const part = join(this.folder, `.${file}.upload`);
     let written = 0;
     try {
       const out = await open(part, "wx");
@@ -489,7 +611,8 @@ export class Backups {
         await out.close();
       }
       if (written === 0) throw new BackupError(422, "error.uploadEmpty");
-      await readHeader(part);
+      if (isZip) await this.checkZip(part, file);
+      else await readHeader(part, this.format);
       if (await stat(target).catch(() => null)) throw new BackupError(409, "error.exists");
       await rename(part, target);
     } catch (e) {
@@ -497,10 +620,20 @@ export class Backups {
       if ((e as NodeJS.ErrnoException).code === "EEXIST") throw new BackupError(409, "error.busy");
       throw e;
     }
-    this.record("backup.uploaded", actor, { name, bytes: written });
-    const entry = (await this.list()).find((x) => x.name === name);
+    this.record("backup.uploaded", actor, { name: file, bytes: written });
+    const entry = (await this.restorable()).find((x) =>
+      isZip ? x.zip?.file === file : !x.zip && x.name === this.nameOf(file),
+    );
     if (!entry) throw new BackupError(404, "error.notFound");
     return entry;
+  }
+
+  /** Is there exactly one readable backup in this ZIP? */
+  private async checkZip(path: string, fileName: string) {
+    const found = await lookIntoZip(path, fileName, this.format);
+    if (!found) throw new BackupError(422, "format.notBackup");
+    if (found.problem) throw new BackupError(422, found.problem.key, found.problem.values);
+    await readHeader(found.location!, this.format);
   }
 
   /** The metadata file unchanged, for download. */
@@ -518,11 +651,12 @@ export class Backups {
     const file = join(this.folder, `${name}.json`);
     const content = await readFile(file, "utf8").catch(() => null);
     if (!content) throw new BackupError(404, "error.metadataMissing");
-    const j = JSON.parse(content) as Record<string, unknown>;
-    if (reason) j.reason = reason;
-    else delete j.reason;
+    const change = ({ reason: _before, ...m }: Metadata): Metadata =>
+      reason ? { ...m, reason } : m;
+    const next = changeMetadata(content, `${name}${this.format.extension}`, change, this.format);
+    if (!next) throw new BackupError(404, "error.metadataMissing");
     const part = join(this.folder, `.${name}.json.part`);
-    await writeFile(part, `${JSON.stringify(j, null, 2)}\n`, { mode: 0o600 });
+    await writeFile(part, next, { mode: 0o600 });
     await rename(part, file);
     this.record("backup.reason_changed", actor, { name });
     return reason;
@@ -540,15 +674,20 @@ export class Backups {
    * current key (GCM tag). `finished` resolves with the result.
    */
   check(name: string, actor: Actor | null): { run: Run; finished: Promise<CheckResult | null> } {
-    const p = this.path(name);
+    const file = this.path(name);
     const run = this.occupy("check", { key: "run.check", values: { name } });
     const finished = (async () => {
+      let lock = NO_LOCK;
       try {
-        const s = await stat(p).catch(() => null);
-        if (!s) throw new BackupError(404, "error.notFound");
-        const m = await this.metadataOf(name);
+        lock = await this.lock();
+        const s = await stat(file).catch(() => null);
+        const z = s ? null : (await this.inZips()).find((x) => x.name === name);
+        if (z?.zip?.problem) throw new BackupError(422, z.zip.problem.key, z.zip.problem.values);
+        if (!s && !z) throw new BackupError(404, "error.notFound");
+        const p = z?.zip?.location ?? file;
+        const m = z ? z.metadata : await this.metadataOf(name);
         run.step = { key: "step.checksum" };
-        run.total = s.size;
+        run.total = s?.size ?? z!.bytes;
         const sha = await sha256Of(p, (n) => {
           run.bytes = n;
         });
@@ -559,12 +698,14 @@ export class Backups {
             : "changed";
         let decrypt: CheckResult["decrypt"] = "skipped";
         const k = await this.key();
-        const { header } = await readHeader(p);
+        const { header } = await readHeader(p, this.format);
         if (k && k.fingerprint === header.fingerprint && checksum !== "changed") {
           run.step = { key: "step.decrypt" };
           run.bytes = 0;
           try {
-            for await (const _ of readArchive(p, deriveKey(k.key), (n) => (run.bytes = n))) {
+            const progress = (n: number) => (run.bytes = n);
+            const archiveKey = deriveKey(k.key, this.format);
+            for await (const _ of readArchive(p, archiveKey, progress, this.format)) {
               /* read everything: the GCM tag is checked at the end */
             }
             decrypt = "ok";
@@ -590,6 +731,7 @@ export class Backups {
       } finally {
         run.ended = iso(this.now());
         run.step = { key: "step.finished" };
+        await lock.release().catch(() => {});
       }
     })();
     return { run: { ...run }, finished };
@@ -599,16 +741,40 @@ export class Backups {
 
   /**
    * Starts a backup in the background. `finished` resolves at the end of the run with the metadata, or null when it
-   * failed (the reason is in the run and in the status).
+   * failed (the reason is in the run and in the status). `held`: the lock of the caller, released at the end.
    */
   async create(
     kind: Kind,
     actor: Actor | null,
     extras: { reason?: unknown; caughtUp?: boolean } = {},
+    held: HeldLock | null = null,
   ): Promise<{ run: Run; finished: Promise<Metadata | null> }> {
-    const reason = kind === "manual" ? cleanReason(extras.reason) : null;
+    let lock = held;
+    try {
+      const reason = kind === "manual" ? cleanReason(extras.reason) : null;
+      const k = await this.prepare(kind);
+      if (this.running()) throw new BackupError(409, "error.busy", {}, { run: this.run!.title });
+      lock ??= await this.lock();
+      const title = { key: `run.${kind}` as "run.manual" };
+      const run = this.occupy("backup", title, kind === "before-restore");
+      const finished = this.execute(run, kind, actor, k, {
+        ...(reason ? { reason } : {}),
+        caughtUp: extras.caughtUp === true,
+      }).finally(() => lock?.release().catch(() => {}));
+      return { run: { ...run }, finished };
+    } catch (e) {
+      await lock?.release().catch(() => {});
+      throw e;
+    }
+  }
+
+  /** Is there a key, a folder and enough space for a backup? Otherwise report it and throw. */
+  private async prepare(kind: Kind): Promise<{ key: Buffer; fingerprint: string }> {
     const k = await this.key();
-    if (!k) throw new BackupError(409, "error.noKey");
+    if (!k) {
+      this.record("backup.failed", null, { kind, reason: "error.noKey", cause: "key" });
+      throw new BackupError(409, "error.noKey");
+    }
     const plan = await this.plan();
     await mkdir(this.folder, { recursive: true });
     const f = await this.freeBytes();
@@ -627,34 +793,26 @@ export class Backups {
           f.free < minimum ? "error.tooLittleSpace" : "error.spaceWillNotLast",
           values,
         );
-        await this.rememberFailure(kind, error.toMessage());
+        await this.rememberFailure(kind, error.toMessage(), "space");
         throw error;
       }
     }
-    const run = this.occupy(
-      "backup",
-      { key: `run.${kind}` as "run.manual" },
-      kind === "before-restore",
-    );
-    const finished = this.execute(run, kind, actor, k, {
-      ...(reason ? { reason } : {}),
-      caughtUp: extras.caughtUp === true,
-    });
-    return { run: { ...run }, finished };
+    return k;
   }
 
-  private async rememberFailure(kind: Kind, reason: Message) {
+  private async rememberFailure(kind: Kind, reason: Message, cause: FailureCause) {
     const f: FailureState = { at: iso(this.now()), kind, reason };
     await this.settings.set(KEYS.lastError, f);
-    this.record("backup.failed", null, { kind, reason: reason.key });
+    this.record("backup.failed", null, { kind, reason: reason.key, cause });
   }
 
   private async freeName(kind: Kind): Promise<string> {
     const t = localTime(this.now(), this.options.timeZone);
-    const base = `${t.date}_${t.time.replace(":", "")}-${kind}`;
+    const base = `${t.date}_${t.time.replace(":", "")}-${this.format.kinds[kind]}`;
     for (let i = 1; ; i++) {
       const name = i === 1 ? base : `${base}-${i}`;
-      if (!(await stat(join(this.folder, `${name}${EXTENSION}`)).catch(() => null))) return name;
+      if (!(await stat(join(this.folder, `${name}${this.format.extension}`)).catch(() => null)))
+        return name;
     }
   }
 
@@ -675,7 +833,7 @@ export class Backups {
     let done: Metadata | null = null;
     try {
       const name = await this.freeName(kind);
-      const part = join(this.folder, `.${name}${EXTENSION}.part`);
+      const part = join(this.folder, `.${name}${this.format.extension}.part`);
       partial.push(part, join(this.folder, `.${name}.json.part`));
       this.record("backup.started", actor, {
         name,
@@ -728,6 +886,7 @@ export class Backups {
               head: {
                 source: summary.name,
                 path: item.path,
+                ...item.facts,
                 ...(item.size !== undefined ? { size: item.size } : {}),
               },
               data: (async function* () {
@@ -740,18 +899,26 @@ export class Backups {
             };
           }
           items[summary.name] = n;
+          Object.assign(summary.counts, dumps[i]!.counts);
           summary.counts.items = n;
         }
         yield { kind: "E", head: { items } };
       }
-      const written = await writeArchive(part, deriveKey(k.key), k.fingerprint, entries(), (n) => {
-        run.bytes = n;
-      });
+      const written = await writeArchive(
+        part,
+        deriveKey(k.key, this.format),
+        k.fingerprint,
+        entries(),
+        (n) => {
+          run.bytes = n;
+        },
+        this.format,
+      );
       run.step = { key: "step.finishing" };
       const end = this.now();
       const metadata: Metadata = {
         format: 1,
-        file: `${name}${EXTENSION}`,
+        file: `${name}${this.format.extension}`,
         versions,
         kind,
         startedBy: actor?.email ?? "schedule",
@@ -765,17 +932,18 @@ export class Backups {
         },
         encryption: { method: "AES-256-GCM", fingerprint: k.fingerprint },
         sha256: written.sha256,
+        crc32: written.crc32,
         ...(extra.reason ? { reason: extra.reason } : {}),
         ...(extra.caughtUp ? { caughtUp: true } : {}),
       };
       await writeFile(
         join(this.folder, `.${name}.json.part`),
-        `${JSON.stringify(metadata, null, 2)}\n`,
+        writeMetadata(metadata, this.format),
         {
           mode: 0o600,
         },
       );
-      await rename(part, join(this.folder, `${name}${EXTENSION}`));
+      await rename(part, join(this.folder, `${name}${this.format.extension}`));
       await rename(join(this.folder, `.${name}.json.part`), join(this.folder, `${name}.json`));
       // Off-site copy (later): the local backup is complete whatever happens there.
       if (this.options.offsite)
@@ -795,7 +963,7 @@ export class Backups {
     } catch (e) {
       for (const p of partial) await rm(p, { force: true }).catch(() => {});
       run.error = messageOf(e);
-      await this.rememberFailure(kind, run.error).catch(() => {});
+      await this.rememberFailure(kind, run.error, causeOf(e)).catch(() => {});
     } finally {
       for (const d of dumps) await d.release?.().catch(() => {});
     }
@@ -839,11 +1007,12 @@ export class Backups {
         now - Date.parse(x.start) < TOO_OLD_DAYS * DAY_MS &&
         (await this.options.offsite?.inTransit?.(x.name).catch(() => false));
       if (travelling) continue;
-      await rm(join(this.folder, `${x.name}${EXTENSION}`), { force: true });
+      await rm(join(this.folder, `${x.name}${this.format.extension}`), { force: true });
       await rm(join(this.folder, `${x.name}.json`), { force: true });
       gone.push(x.name);
     }
     await this.forget(gone);
+    await this.tellRemoved(list, gone, "retention");
     if (gone.length) this.record("backup.retention_removed", null, { names: gone });
     return gone;
   }
@@ -860,9 +1029,7 @@ export class Backups {
     const k = await this.key();
     const possible = await this.keepOnlyNewestPossible();
     return {
-      last: last
-        ? { name: last.file.slice(0, -EXTENSION.length), end: last.end, kind: last.kind }
-        : null,
+      last: last ? { name: this.nameOf(last.file), end: last.end, kind: last.kind } : null,
       failure: failure && (!last || failure.at > last.end) ? failure : null,
       /** Last successful one older than 2 days – or none yet although the schedule has been on for 2 days. */
       tooOld: last
@@ -967,19 +1134,8 @@ export class Backups {
         time: plan.time,
         on: (day: string) => plan.frequency === "daily" || weekdayOf(day) === plan.weekday,
       };
-      const now = localTime(this.now(), this.options.timeZone);
-      await runDue(this.settings, KEYS.lastAuto, now, rhythm, async (day) => {
-        // Catching up (not at the set time) is skipped when a backup began in the last 60 minutes.
-        const caughtUp = isCaughtUp(day, now, plan.time);
-        if (caughtUp && (await this.recentlyBackedUp())) return;
-        try {
-          const { finished } = await this.create("automatic", null, { caughtUp });
-          started = "started";
-          void finished.then(() => this.notify()).catch(() => {});
-        } catch {
-          /* remembered as failure where it matters (space); reported below */
-        }
-      });
+      const due = await this.takeDue(KEYS.lastAuto, rhythm);
+      if (due) started = await this.runAutomatic(due.day, plan.time, due.lock);
     }
     if (started === "nothing") {
       await this.notify().catch(() => null);
@@ -988,14 +1144,47 @@ export class Backups {
     return started;
   }
 
+  /** The automatic backup of a due day; catching up is skipped when a backup began in the last 60 minutes. */
+  private async runAutomatic(
+    day: string,
+    time: string,
+    lock: HeldLock,
+  ): Promise<"started" | "nothing"> {
+    const caughtUp = isCaughtUp(day, localTime(this.now(), this.options.timeZone), time);
+    if (caughtUp && (await this.recentlyBackedUp())) {
+      await lock.release();
+      return "nothing";
+    }
+    try {
+      const { finished } = await this.create("automatic", null, { caughtUp }, lock);
+      void finished.then(() => this.notify()).catch(() => {});
+      return "started";
+    } catch {
+      /* remembered as failure where it matters (space); reported by `tick` */
+      return "nothing";
+    }
+  }
+
   /** After a restart: remove half-written backups and staging folders of aborted runs. */
   async removeLeftovers() {
-    let names: string[] = [];
+    // Another process at work: what lies there may be its own.
+    const lock = await this.lock().catch(() => null);
+    if (!lock) return;
     try {
-      names = await readdir(this.folder);
-    } catch {
-      return;
+      await this.removeLeftoversNow();
+    } finally {
+      await lock.release().catch(() => {});
     }
+  }
+
+  private async removeLeftoversNow() {
+    const names = await readdir(this.folder).catch(() => [] as string[]);
+    const half = `${this.format.extension}.part`;
+    for (const n of names)
+      if (n.startsWith(".") && n.endsWith(half)) {
+        const name = n.slice(1, -half.length);
+        this.record("backup.aborted", null, { name, kind: kindFromName(name, this.format) });
+      }
     for (const n of names)
       if (
         n.startsWith(".") &&

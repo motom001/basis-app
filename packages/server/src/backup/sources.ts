@@ -18,13 +18,15 @@ export interface BackupItem {
   /** Path relative to the source, with "/" (no "..", not absolute). */
   path: string;
   size?: number;
+  /** More about the item for the app's own file format (`BackupFormat.entry`), e.g. the columns of a table. */
+  facts?: Record<string, unknown>;
   data: AsyncIterable<Buffer | Uint8Array> | Buffer;
 }
 
 export interface SourceDump {
   /** Versions and other facts, readable in the metadata (no user data). */
   info?: Record<string, unknown>;
-  /** Counts checked again on restore (e.g. rows per table). */
+  /** Counts checked again on restore (e.g. rows per table). May still grow until the last item was handed out. */
   counts?: Record<string, number>;
   items: AsyncIterable<BackupItem>;
   /** Called when the backup is over, also after a failure (e.g. delete a temporary copy). */

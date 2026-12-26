@@ -29,12 +29,6 @@ export function cleanReason(v: unknown): string | null {
   return value;
 }
 
-/** Kind from the name of a backup (`YYYY-MM-DD_HHMM-<kind>`, maybe with `-2` …); null if the name differs. */
-export function kindFromName(name: string): Kind | null {
-  const m = /-(manual|automatic|before-restore)(?:-\d+)?$/.exec(name);
-  return m ? (m[1] as Kind) : null;
-}
-
 /** What a source reported about itself in a backup. */
 export interface SourceSummary {
   name: string;
@@ -60,6 +54,8 @@ export interface Metadata {
   sizes: { sourcesBytes: number; archiveBytes: number };
   encryption: { method: string; fingerprint: string };
   sha256: string;
+  /** CRC-32 of the archive, for the ZIP of a download; missing in older backups. */
+  crc32?: number;
   /** "What for?": short name of a backup made by hand; can be changed later. */
   reason?: string;
   /** Caught up by the schedule, not run at the set time. */
@@ -233,6 +229,12 @@ export interface ListEntry {
   fingerprint: string | null;
   check?: CheckResult;
   test?: TestResult;
+  /** The backup lies in a ZIP in the folder (`Backups.inZips`): which one, where in it, or why it can't be read. */
+  zip?: {
+    file: string;
+    location?: { path: string; start: number; size: number };
+    problem?: Message;
+  };
 }
 
 export interface Run {
@@ -252,6 +254,19 @@ export interface FailureState {
   at: string;
   kind: Kind;
   reason: Message;
+}
+
+/** Why a backup failed, in one word for the log (no paths, no addresses). */
+export type FailureCause = "space" | "key" | "error";
+
+/** A full disk or an exhausted quota is "space". */
+export function causeOf(e: unknown): FailureCause {
+  if (e instanceof BackupError) {
+    if (e.key === "error.noKey") return "key";
+    return e.status === 507 ? "space" : "error";
+  }
+  const code = (e as NodeJS.ErrnoException | null)?.code;
+  return code === "ENOSPC" || code === "EDQUOT" ? "space" : "error";
 }
 
 /** Settings keys (all with the prefix `backup.`). */
