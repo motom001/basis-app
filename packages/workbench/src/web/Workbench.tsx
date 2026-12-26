@@ -7,6 +7,7 @@ import {
 } from "@basis-app/ui";
 import { CUSTOMISE, OVERVIEW, type AreaList } from "../areas.js";
 import { PHONE_UP_TO, phoneStep, type WorkbenchLocation } from "../location.js";
+import type { NavigationOrder } from "../customise.js";
 import type { Texts } from "../texts/texts.js";
 import { WorkbenchContext, type FrameState } from "./frame.js";
 import { useNarrow } from "./narrow.js";
@@ -49,6 +50,8 @@ export interface WorkbenchProps {
   readonly notices?: Readonly<Record<string, Notice>>;
   /** Does an area show in the navigation (#52)? Default all. */
   readonly shown?: (path: string) => Shown;
+  /** An own order of groups and areas, from `useView().order` (#495). */
+  readonly order?: NavigationOrder | undefined;
   /** Below the areas, e.g. "27 areas hidden · Customise Workbench" (#52). */
   readonly navNote?: ReactNode;
   /** At the foot of the areas; default "Support the project" and the manual from the frame (#53). */
@@ -68,6 +71,7 @@ export function Workbench({
   content,
   notices,
   shown,
+  order,
   navNote,
   navFoot,
   person,
@@ -153,6 +157,7 @@ export function Workbench({
               counts={frame.counts}
               {...(notices ? { notices } : {})}
               {...(shown ? { shown } : {})}
+              order={order}
               loading={loading}
               phone={narrow}
               note={navNote}

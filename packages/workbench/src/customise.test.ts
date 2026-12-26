@@ -3,8 +3,10 @@ import { CUSTOMISE, OVERVIEW } from "./areas.js";
 import {
   allVisible,
   forEveryone,
+  navigationOrder,
   readInstallation,
   readOwn,
+  storedOrder,
   viewFrom,
   visibleFor,
 } from "./customise.js";
@@ -49,6 +51,28 @@ describe("customise", () => {
       "log",
     ]);
     expect(view).toEqual({ level: "start", on: ["log"], off: ["backup"] });
+  });
+
+  it("keeps only what differs from the app's order, and puts new areas at the end", () => {
+    const own = navigationOrder(list);
+    expect(own.groups).toEqual(list.groups);
+    expect(storedOrder(list, own)).toEqual({});
+    const group = list.groups.find((g) => (own.areas[g] ?? []).length > 1) as string;
+    const [first, second, ...rest] = own.areas[group] as [string, string, ...string[]];
+    const groups = [...list.groups].reverse();
+    const stored = storedOrder(list, {
+      groups,
+      areas: { ...own.areas, [group]: [second, first, ...rest] },
+    });
+    expect(stored).toEqual({ groups, order: { [group]: [second, first, ...rest] } });
+    // Only the second one is named, one is unknown and one repeated: the others follow.
+    expect(
+      navigationOrder(list, { order: { [group]: ["nope", second, second] } }).areas[group],
+    ).toEqual([second, first, ...rest]);
+    expect(
+      readInstallation(list, { level: "start", groups: ["nope", 3], order: { [group]: 1 } }),
+    ).toEqual({ level: "start", on: [], off: [] });
+    expect(readInstallation(list, { level: "start", ...stored })).toMatchObject(stored);
   });
 
   it("reads stored values, follows moved areas and drops unknown ones", () => {

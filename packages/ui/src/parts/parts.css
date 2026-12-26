@@ -1928,3 +1928,55 @@ a.ba-sidenav__part[aria-current] {
   background: var(--ba-sunken);
   font-weight: 600;
 }
+
+/* Putting a list in order by hand (useSort, DragHandle). */
+.ba-drag-handle {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 4px;
+  color: var(--ba-muted);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.ba-drag-handle:hover {
+  color: var(--ba-ink);
+  background: var(--ba-sunken);
+}
+
+.ba-drag-handle:active {
+  cursor: grabbing;
+}
+
+.ba-drag-handle:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 1px;
+}
+
+@media (pointer: coarse) {
+  .ba-drag-handle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+[data-sort="dragged"] {
+  opacity: 0.45;
+}
+
+/* Where the dragged entry would land. */
+[data-sort="before"] {
+  box-shadow: inset 0 3px 0 var(--ba-accent);
+}
+
+[data-sort="after"] {
+  box-shadow: inset 0 -3px 0 var(--ba-accent);
+}

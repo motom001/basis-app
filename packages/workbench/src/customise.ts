@@ -11,10 +11,24 @@
 import { CUSTOMISE, OVERVIEW, type AreaList } from "./areas.js";
 
 /** For the whole installation: a level plus differences from it. */
-export interface InstallationView {
+export interface InstallationView extends StoredOrder {
   readonly level: string;
   readonly on: readonly string[];
   readonly off: readonly string[];
+}
+
+/** An own order of the navigation, only where it differs from the app's (#495). */
+export interface StoredOrder {
+  /** The groups in their order. */
+  readonly groups?: readonly string[];
+  /** The areas of a group in their order. */
+  readonly order?: Readonly<Record<string, readonly string[]>>;
+}
+
+/** The whole order of the navigation: every group, and every area of each group. */
+export interface NavigationOrder {
+  readonly groups: readonly string[];
+  readonly areas: Readonly<Record<string, readonly string[]>>;
 }
 
 /** Per person: an own level (without it the installation's) and areas shown only for them. */
@@ -59,7 +73,75 @@ export function readInstallation(list: AreaList, value: unknown): InstallationVi
   if (!value || typeof value !== "object") return null;
   const o = value as Record<string, unknown>;
   if (typeof o.level !== "string" || !list.levels.includes(o.level)) return null;
-  return { level: o.level, on: paths(list, o.on), off: paths(list, o.off) };
+  return {
+    level: o.level,
+    on: paths(list, o.on),
+    off: paths(list, o.off),
+    ...storedOrder(list, readOrder(list, o)),
+  };
+}
+
+const texts = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((x): x is string => typeof x === "string") : [];
+
+/**
+ * `known` in the wished order: unknown and repeated ones drop out, and what the wish does not name
+ * follows as the app has it. So a new area comes at the end of its group after an update.
+ */
+function inOrder(known: readonly string[], wished: readonly string[]): string[] {
+  const first = [...new Set(wished)].filter((x) => known.includes(x));
+  return [...first, ...known.filter((x) => !first.includes(x))];
+}
+
+const sameOrder = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((x, i) => x === b[i]);
+
+const areasOf = (list: AreaList, group: string) =>
+  list
+    .all()
+    .filter((a) => a.group === group && !a.searchOnly)
+    .map((a) => a.path);
+
+/** The whole order from a stored one; without a stored one the app's own. */
+export function navigationOrder(list: AreaList, stored: StoredOrder = {}): NavigationOrder {
+  return readOrder(list, stored);
+}
+
+function readOrder(
+  list: AreaList,
+  stored: { readonly groups?: unknown; readonly order?: unknown },
+): NavigationOrder {
+  const order =
+    stored.order && typeof stored.order === "object"
+      ? (stored.order as Record<string, unknown>)
+      : {};
+  return {
+    groups: inOrder(list.groups, texts(stored.groups)),
+    areas: Object.fromEntries(
+      list.groups.map((group) => [
+        group,
+        inOrder(
+          areasOf(list, group),
+          Object.hasOwn(order, group)
+            ? texts(order[group]).map((path) => list.movedTo(path) ?? path)
+            : [],
+        ),
+      ]),
+    ),
+  };
+}
+
+/** Keeps of an order only what differs from the app's own. */
+export function storedOrder(list: AreaList, order: NavigationOrder): StoredOrder {
+  const changed = list.groups.flatMap((group) => {
+    const areas = inOrder(areasOf(list, group), order.areas[group] ?? []);
+    return sameOrder(areas, areasOf(list, group)) ? [] : [[group, areas] as const];
+  });
+  const groups = inOrder(list.groups, order.groups);
+  return {
+    ...(sameOrder(groups, list.groups) ? {} : { groups }),
+    ...(changed.length > 0 ? { order: Object.fromEntries(changed) } : {}),
+  };
 }
 
 export function readOwn(list: AreaList, value: unknown): OwnView {

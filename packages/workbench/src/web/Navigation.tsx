@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon, SideNav, type SideNavGroup, type SideNavItem } from "@basis-app/ui";
 import { areaKey, OVERVIEW, OVERVIEW_ICON, type AreaList } from "../areas.js";
+import type { NavigationOrder } from "../customise.js";
 import type { Texts } from "../texts/texts.js";
 import type { CountValue } from "../server/counts.js";
 
@@ -39,6 +40,8 @@ export interface NavigationProps {
    * for a while ("Show hidden"). The open one and those with a notice always show.
    */
   readonly shown?: (path: string) => Shown;
+  /** An own order of groups and areas (`useView().order`, #495); without it the app's own. */
+  readonly order?: NavigationOrder | undefined;
   /** Only the overview while rights and levels are still loading, so the list does not jump. */
   readonly loading?: boolean;
   /** On the phone: areas "for on the go" first. */
@@ -80,6 +83,7 @@ export function navigationGroups({
   counts = {},
   notices = {},
   shown = () => true as Shown,
+  order,
   loading = false,
   phone = false,
 }: NavigationProps): SideNavGroup[] {
@@ -111,6 +115,20 @@ export function navigationGroups({
   const visible = loading
     ? []
     : areas.all().filter((a) => !a.searchOnly && areas.mayOpen(managed, a.path));
+  const groups = order?.groups ?? areas.groups;
+  const inGroup = (
+    group: string,
+    from: readonly { readonly path: string; readonly group: string }[],
+  ) => {
+    const wished = order?.areas[group];
+    const found = from.filter((a) => a.group === group).map((a) => a.path);
+    if (!wished) return found;
+    // An area added while the page is open is not in the order yet: at the end.
+    return [
+      ...wished.filter((path) => found.includes(path)),
+      ...found.filter((path) => !wished.includes(path)),
+    ];
+  };
   const entry = (path: string): SideNavItem => {
     const base = item(path);
     const show = shown(path);
@@ -132,22 +150,22 @@ export function navigationGroups({
     const rest = visible.filter((a) => !first.includes(a.path));
     return [
       { title: texts.t("workbench.phone.on-the-go"), items: [item(OVERVIEW), ...first.map(entry)] },
-      ...areas.groups
+      ...groups
         .map((g) => ({
           title: areas.groupName(g, texts),
           ...groupIcon(g),
-          items: rest.filter((a) => a.group === g).map((a) => entry(a.path)),
+          items: inGroup(g, rest).map(entry),
         }))
         .filter((g) => g.items.length > 0),
     ];
   }
   return [
     top,
-    ...areas.groups
+    ...groups
       .map((g) => ({
         title: areas.groupName(g, texts),
         ...groupIcon(g),
-        items: visible.filter((a) => a.group === g).map((a) => entry(a.path)),
+        items: inGroup(g, visible).map(entry),
       }))
       .filter((g) => g.items.length > 0),
   ];
