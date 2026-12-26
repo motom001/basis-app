@@ -26,6 +26,8 @@ export interface SideNavItem {
   readonly countKind?: CountKind;
   /** What screen readers say for the count. */
   readonly countLabel?: string;
+  /** Tooltip of the count, e.g. what a warning "!" is about. */
+  readonly countTitle?: string;
   /** A small mark behind the name, e.g. "done" for a job that was started there. */
   readonly tag?: { readonly label: string; readonly tone: Tone; readonly title?: string };
   /** Target for tours (`data-anchor`). */
@@ -70,6 +72,8 @@ export interface SideNavGroup {
 export interface SideNavTabs {
   /** Title above the row, e.g. "All areas", also its name for screen readers. */
   readonly title: string;
+  /** Quiet words beside the title, e.g. "easier on a computer". */
+  readonly hint?: string;
   /** The group open at first, e.g. from the address; without it the first one. */
   readonly open?: string | null;
   /** What screen readers say for the warnings in a group; `{count}` is filled in. */
@@ -93,6 +97,8 @@ export interface SideNavTexts {
   readonly label: string;
   /** Placeholder and label of the search field, e.g. "Search areas …". */
   readonly search: string;
+  /** Name of the search field when it says more than the placeholder, e.g. "Areas and settings". */
+  readonly searchLabel?: string;
   /** Shown when nothing fits the search. */
   readonly nothing: string;
   /** Name of the arrow that folds the parts of a view; `{view}` stands for its name. */
@@ -241,6 +247,7 @@ export function SideNav({
                     {...(item.countKind ? { kind: item.countKind } : {})}
                     {...(item.countLabel ? { label: item.countLabel } : {})}
                     {...(locale ? { locale } : {})}
+                    title={item.countTitle}
                   />
                 )}
                 {item.tag && (
@@ -283,7 +290,8 @@ export function SideNav({
       {head && <div className="ba-sidenav__head">{head}</div>}
       <SearchField
         className="ba-sidenav__search"
-        label={texts.search}
+        label={texts.searchLabel ?? texts.search}
+        placeholder={texts.search}
         clearText={texts.clearSearch}
         value={query}
         onChange={setQuery}
@@ -311,7 +319,15 @@ export function SideNav({
         ))}
       {results === undefined && tabs && openTab && (
         <div className="ba-sidenav__group ba-sidenav__tabs">
-          <h2 className="ba-sidenav__title">{tabs.title}</h2>
+          <h2 className="ba-sidenav__title">
+            {tabs.title}
+            {tabs.hint && (
+              <>
+                {" "}
+                <span className="ba-sidenav__title-hint">{tabs.hint}</span>
+              </>
+            )}
+          </h2>
           <Tabs
             id={`${navId}-groups`}
             label={tabs.title}

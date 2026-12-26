@@ -165,7 +165,9 @@ export function PhoneHead({
   if (!back)
     return (
       <div className="ba-wb-phonehead ba-wb-phonehead--forward">
-        <a href={phoneAreasHref(areas)}>{texts.t("workbench.phone.areas")} ›</a>
+        <a href={phoneAreasHref(areas)}>
+          {texts.t("workbench.phone.areas")} <span aria-hidden="true">›</span>
+        </a>
       </div>
     );
   const label =
@@ -176,7 +178,9 @@ export function PhoneHead({
         : texts.t("workbench.phone.areas");
   return (
     <div className="ba-wb-phonehead">
-      <a href={back.href}>‹ {label}</a>
+      <a href={back.href}>
+        <span aria-hidden="true">‹</span> {label}
+      </a>
       {areas.get(area)?.easierOnDesk && (
         <p className="ba-wb-phonehead__hint">{texts.t("workbench.phone.easier-here")}</p>
       )}

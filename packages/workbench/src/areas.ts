@@ -86,6 +86,11 @@ export interface AreaListOptions {
   /** Levels, rising; default `DEFAULT_LEVELS`. The last one shows everything. */
   readonly levels?: readonly string[];
   readonly areas?: readonly AreaDefinition[];
+  /**
+   * Name of the query that opens the areas as a step of their own on the phone (`?areas=<group>`);
+   * default "areas". An app whose addresses are in another language keeps its own.
+   */
+  readonly areasQuery?: string;
   /** Icons of the groups (#415), on top of `DEFAULT_GROUP_ICONS`; names of the family's icon set. */
   readonly groupIcons?: Readonly<Record<string, string>>;
   /**
@@ -115,6 +120,8 @@ export interface AreaList {
   readonly groups: readonly string[];
   readonly levels: readonly string[];
   readonly overviewCount?: OverviewCount;
+  /** Name of the query of the areas step on the phone, e.g. "areas" in `?areas=<group>`. */
+  readonly areasQuery: string;
   /** Every area in navigation order (groups in order, areas in the order they were added). */
   all(): readonly Area[];
   get(path: string): Area | undefined;
@@ -207,6 +214,7 @@ export function createAreaList(options: AreaListOptions = {}): AreaList {
     groups,
     levels,
     ...(options.overviewCount ? { overviewCount: options.overviewCount } : {}),
+    areasQuery: options.areasQuery ?? "areas",
     all: () => areas,
     get: (path) => areas.find((a) => a.path === path),
     add(definition) {

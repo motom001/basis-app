@@ -1576,14 +1576,24 @@ a.ba-sidenav__part[aria-current] {
   gap: 6px;
 }
 
+.ba-sidenav__title-hint {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .ba-sidenav__title .ba-sidenav__icon {
   font-size: calc(0.85rem * var(--ba-scale, 1));
 }
 
-/* An entry that is hidden but shown anyway (open, or with a warning). */
+/* An entry that is hidden but shown anyway (open, or with a warning); the open one keeps the colour of
+   the choice, grey on its soft fill would be too faint. */
 .ba-sidenav__item--muted .ba-sidenav__label {
-  color: var(--ba-muted);
   font-style: italic;
+}
+
+.ba-sidenav__item--muted:not(.ba-sidenav__item--current) .ba-sidenav__label {
+  color: var(--ba-muted);
 }
 
 /* Connection bar (#153, #154, after Ablago's erreichbar.tsx): fixed at the top, red while the app

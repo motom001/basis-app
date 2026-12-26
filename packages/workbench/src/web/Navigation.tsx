@@ -65,6 +65,8 @@ export interface NavigationProps {
   readonly jobs?: Readonly<Record<string, JobMark>> | undefined;
   /** The app's own search in place of the one over the names of the areas. */
   readonly search?: SideNavSearch | undefined;
+  /** The app's own icon of an area (the overview too) in place of the family's icon set. */
+  readonly areaIcon?: ((path: string) => ReactNode) | undefined;
   /** Above the search, e.g. where one is and the way back to the app. */
   readonly head?: ReactNode;
   readonly note?: ReactNode;
@@ -109,6 +111,7 @@ export function navigationGroups({
   phone = false,
   phoneGroups = "list",
   jobs = {},
+  areaIcon,
 }: NavigationProps): SideNavGroup[] {
   const item = (path: string): SideNavItem => {
     const notice = notices[path];
@@ -119,7 +122,7 @@ export function navigationGroups({
     const icon = path === OVERVIEW ? OVERVIEW_ICON : areas.get(path)?.icon;
     return {
       id: path,
-      ...(icon ? { icon: <Icon name={icon} /> } : {}),
+      ...(areaIcon ? { icon: areaIcon(path) } : icon ? { icon: <Icon name={icon} /> } : {}),
       label: path === OVERVIEW ? areas.name(path, texts) : areas.shortName(path, texts),
       href: areas.href(path),
       anchor: `workbench.area:${path}`,
@@ -131,6 +134,7 @@ export function navigationGroups({
             countLabel: notice.title
               ? `${notice.text ?? String(notice.count)} – ${notice.title}`
               : (notice.text ?? texts.t("workbench.count.notice", { count: notice.count })),
+            ...(notice.title ? { countTitle: notice.title } : {}),
           }
         : shownCount(path, count, texts)),
       ...(job
@@ -167,9 +171,14 @@ export function navigationGroups({
     const base = item(path);
     const show = shown(path);
     if (show === true) return base;
-    const anyway = show === "muted" || path === current || (notices[path]?.count ?? 0) > 0;
+    const noticed = (notices[path]?.count ?? 0) > 0;
+    const anyway = show === "muted" || path === current || noticed;
     return anyway
-      ? { ...base, muted: true, title: texts.t("workbench.nav.hidden") }
+      ? {
+          ...base,
+          muted: true,
+          title: texts.t(noticed ? "workbench.nav.hidden-notice" : "workbench.nav.hidden"),
+        }
       : { ...base, searchOnly: true };
   };
   const top: SideNavGroup = { items: [item(OVERVIEW)] };
@@ -218,6 +227,9 @@ export function Navigation(props: NavigationProps) {
         texts={{
           label: texts.t("workbench.nav.label"),
           search: texts.t("workbench.search.placeholder"),
+          ...(texts.has("workbench.search.label")
+            ? { searchLabel: texts.t("workbench.search.label") }
+            : {}),
           nothing: texts.t("workbench.search.nothing"),
           clearSearch: texts.t("workbench.search.clear"),
         }}
@@ -227,6 +239,9 @@ export function Navigation(props: NavigationProps) {
           phone && phoneGroups === "tabs"
             ? {
                 title: texts.t("workbench.phone.all-areas"),
+                ...(texts.has("workbench.phone.all-areas.hint")
+                  ? { hint: texts.t("workbench.phone.all-areas.hint") }
+                  : {}),
                 open: group ?? null,
                 warnings: texts.t("workbench.phone.with-notice"),
               }

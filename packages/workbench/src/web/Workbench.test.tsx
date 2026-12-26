@@ -5,6 +5,7 @@ import { parseLocation } from "../location.js";
 import { createTexts } from "../texts/texts.js";
 import type { FrameState } from "./frame.js";
 import { useFrame, useWorkbench } from "./frame.js";
+import { navigationGroups } from "./Navigation.js";
 import { Workbench } from "./Workbench.js";
 
 afterEach(() => {
@@ -196,7 +197,24 @@ describe("Workbench frame", () => {
     const log = within(nav).getByRole("link", { name: /Log/ });
     expect(log.querySelector("[data-count]")?.getAttribute("data-count")).toBe("warning");
     expect(within(log).getByText("2 – Errors in the last hour")).toBeTruthy();
-    expect(log.getAttribute("title")).toBe("Hidden");
+    expect(log.querySelector("[data-count]")?.getAttribute("title")).toBe(
+      "Errors in the last hour",
+    );
+    expect(log.getAttribute("title")).toBe("Hidden – shown here because of a notice");
+  });
+
+  it("takes the app's own icon of an area and its own name of the search", () => {
+    const areas = demoAreaList();
+    const groups = navigationGroups({
+      areas,
+      texts: en,
+      current: "overview",
+      managed: null,
+      areaIcon: (path) => <i>{path}</i>,
+    });
+    render(<>{groups.flatMap((g) => g.items.map((item) => <p key={item.id}>{item.icon}</p>))}</>);
+    expect(screen.getByText("overview").tagName).toBe("I");
+    expect(screen.getByText("rooms").tagName).toBe("I");
   });
 
   it("shows an icon in front of every group and area that names one (#415)", () => {
@@ -302,7 +320,7 @@ describe("Workbench frame", () => {
       />,
     );
     expect(container.querySelector(".ba-wb")?.getAttribute("data-step")).toBe("list");
-    expect(screen.getByRole("link", { name: "‹ Your home" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Your home" }).getAttribute("href")).toBe(
       "/workbench?areas=home",
     );
     expect(screen.getByText("Easier on a computer or tablet.")).toBeTruthy();

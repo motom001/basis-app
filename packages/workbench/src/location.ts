@@ -36,13 +36,13 @@ export function parseLocation(
   const rest = pathname.startsWith(list.base) ? pathname.slice(list.base.length) : pathname;
   const [first, second] = rest.split("/").filter(Boolean).map(decodeURIComponent);
   const area = first ?? OVERVIEW;
-  const group = query.get("areas");
+  const group = query.get(list.areasQuery);
   const moved = list.movedTo(area);
   const section = list.movedSection(area);
   return {
     area,
     ...(second === undefined ? {} : { id: second }),
-    areas: area === OVERVIEW && query.has("areas"),
+    areas: area === OVERVIEW && query.has(list.areasQuery),
     group: group && list.groups.includes(group) ? group : null,
     // The query and the section come along: old links open the same entry as before.
     ...(moved
@@ -66,9 +66,9 @@ export function phoneStep(
     : "list";
 }
 
-/** The areas as a step of their own: `?areas`, with a group `?areas=<group>`. */
+/** The areas as a step of their own: `?areas`, with a group `?areas=<group>` (or the app's `areasQuery`). */
 export const phoneAreasHref = (list: AreaList, group?: string) =>
-  `${list.base}?areas${group ? `=${encodeURIComponent(group)}` : ""}`;
+  `${list.base}?${list.areasQuery}${group ? `=${encodeURIComponent(group)}` : ""}`;
 
 export type PhoneBack =
   | { readonly kind: "list"; readonly href: string }
