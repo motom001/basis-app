@@ -25,7 +25,13 @@
 
 .ba-wb-middle,
 .ba-wb-right {
-  padding: 20px 24px 0;
+  padding: 20px 24px 24px;
+}
+
+/* A save bar sticks to the bottom edge, without space below it. */
+.ba-wb-middle:has(.ba-savebar),
+.ba-wb-right:has(.ba-savebar) {
+  padding-bottom: 0;
 }
 
 /* The save bar takes the ground of the page it stands on. */
@@ -117,9 +123,15 @@
 
 /* Phone: one column at a time (Workbench sets data-step). */
 @media (max-width: 767px) {
+  .ba-wb-middle:not(:has(.ba-savebar)),
+  .ba-wb-right:not(:has(.ba-savebar)) {
+    padding-bottom: 16px;
+  }
+
   .ba-wb-middle,
   .ba-wb-right {
-    padding: 16px 16px 0;
+    padding-inline: 16px;
+    padding-top: 16px;
   }
 
   .ba-wb[data-step="areas"] .ba-col--middle,

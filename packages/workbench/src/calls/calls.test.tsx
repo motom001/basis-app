@@ -8,8 +8,11 @@ import {
   newestOnTop,
   toolParts,
   type CallEntry,
+  type CallLogLine,
+  type CallsAnswer,
   type CallsView,
 } from "./calls.js";
+import { useCalls } from "./useCalls.js";
 import { DEMO_CALL_LINES, DEMO_CALLER_NAMES, demoCallsRequestLog } from "./demo.js";
 import { createCallsServer, type CallsRequestLog } from "./server.js";
 
@@ -365,5 +368,78 @@ describe("block from a call (#323)", () => {
     );
     expect(screen.queryByRole("button", { name: "Block this tool" })).toBeNull();
     expect(screen.getByText(/what a person may use is set in their rights/u)).toBeTruthy();
+  });
+});
+
+describe("search over every kept call (#488)", () => {
+  // Made-up calls: every 700th answer names a teapot, one input a kettle; the secret of one is masked already.
+  const lines: CallLogLine[] = Array.from({ length: 4500 }, (_, i) => {
+    const seq = 4500 - i;
+    return {
+      seq,
+      at: seq * 1000,
+      actor: "acc-anna",
+      via: "session",
+      target: "shelf.things.get",
+      result: "ok",
+      details: {
+        raw: {
+          input: { thing: seq === 4400 ? "Kettle" : "none" },
+          answer: { data: [{ title: seq % 700 === 0 ? "Blue Teapot" : "cup", password: "•••" }] },
+        },
+      },
+    };
+  });
+  const big = createCallsServer({
+    read: async (_r, q) => lines.filter((l) => !q.before || l.seq < q.before).slice(0, q.limit),
+  });
+  const ask = async (query: string) =>
+    (await (await big.handle(
+      new Request(`http://x/api/workbench/calls?${query}`),
+    ))!.json()) as CallsAnswer;
+  const fetcher = (async (url: string) =>
+    (await big.handle(new Request(new URL(url, "http://x"))))!) as unknown as typeof fetch;
+
+  it("finds words of inputs and answers beyond the loaded calls, in bounded steps", async () => {
+    const first = await ask("search=teapot");
+    expect(first.calls.map((c) => c.seq)).toEqual([4200, 3500, 2800]);
+    expect(first).toMatchObject({ more: true, searched: { count: 2000, seq: 2501 } });
+    const second = await ask(`search=teapot&before=${first.searched!.seq}`);
+    expect(second.calls.map((c) => c.seq)).toEqual([2100, 1400, 700]);
+    const third = await ask(`search=teapot&before=${second.searched!.seq}`);
+    expect(third).toMatchObject({ calls: [], more: false, searched: { count: 500, seq: 1 } });
+    expect((await ask("search=KETTLE")).calls.map((c) => c.seq)).toEqual([4400]);
+  });
+
+  it("goes on right after the last hit when the answer is full", async () => {
+    const a = await ask("search=teapot&limit=2");
+    expect(a.calls.map((c) => c.seq)).toEqual([4200, 3500]);
+    expect(a).toMatchObject({ more: true, searched: { seq: 3500 } });
+    expect((await ask("search=teapot&limit=1&before=3500")).calls[0]!.seq).toBe(2800);
+  });
+
+  it("shows the hits, searches on and keeps the open call", async () => {
+    const texts = createTexts("en");
+    function Page() {
+      const view = useCalls({ fetcher, every: 1_000_000 });
+      return (
+        <>
+          <CallList view={view} texts={texts} hrefOf={(e) => `/calls/${e ?? ""}`} />
+          <CallPage view={view} texts={texts} entry="4500" />
+        </>
+      );
+    }
+    render(<Page />);
+    await screen.findByText("200 of 200 calls");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "teapot" } });
+    await screen.findByText("3 of 2000 calls");
+    expect(screen.getByRole("heading", { name: "shelf.things.get", level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Search older calls" }));
+    await screen.findByText("6 of 4000 calls");
+    fireEvent.click(screen.getByRole("button", { name: "Search older calls" }));
+    await screen.findByText("6 of 4500 calls");
+    expect(screen.queryByRole("button", { name: "Search older calls" })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    await screen.findByText("200 of 200 calls");
   });
 });

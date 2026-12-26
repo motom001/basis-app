@@ -254,6 +254,8 @@ export {
   type CallsSettings,
   type CallsSettingsAnswer,
   type CallStepLine,
+  type CallsFound,
+  type CallsSearched,
   type CallsView,
 } from "./calls/calls.js";
 export {

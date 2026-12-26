@@ -1,6 +1,7 @@
 /**
  * Workbench → Calls on the server (#322): `GET <api>/calls?limit=&before=` answers the newest calls of tools, read
- * from the log of who did what for the asking admin. The app passes how to read the log and how to name a caller;
+ * from the log of who did what for the asking admin. With `search=` it looks through the kept calls (#488), a bounded
+ * number per request, and says how far it got. The app passes how to read the log and how to name a caller;
  * see `calls.ts`.
  */
 import { rule, type RouteRule } from "../server/routes.js";
@@ -13,10 +14,17 @@ import {
   type CallerKind,
   type CallLogLine,
   type CallsAnswer,
+  matchesCall,
 } from "./calls.js";
 
 /** Calls one answer holds at most. */
 export const CALLS_MAX = 500;
+
+/** A search looks at this many calls per request at most, read in batches, and starts no batch after this time. */
+export const CALLS_SEARCH_MAX = 2000;
+const SEARCH_BATCH = 200;
+const SEARCH_MS = 2000;
+const SEARCH_LENGTH = 200;
 
 export interface CallsServerOptions {
   /** Reads `tool.call` lines of the log for the asking person, newest first (`AuditLog.read`). */
@@ -72,6 +80,27 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
+/** Makes calls of lines and names their callers, each caller looked up once. */
+function namer(options: CallsServerOptions): (line: CallLogLine) => Promise<CallEntry> {
+  const names = new Map<string, string>();
+  return async (line) => {
+    const kind = callerKindOf(line.via);
+    // An assistant, a key or a system account is told apart by `viaId`; a person by the account.
+    const id = (kind === "person" ? line.actor : line.viaId) ?? line.actor ?? null;
+    const key = `${kind}:${id ?? ""}`;
+    let name = names.get(key);
+    if (name === undefined) {
+      name =
+        (id !== null ? await options.nameOf?.(kind, id, line) : null) ??
+        (kind === "assistant" && typeof line.details?.app === "string" ? line.details.app : null) ??
+        id ??
+        "?";
+      names.set(key, name);
+    }
+    return callOf(line, { kind, name, id });
+  };
+}
+
 export function createCallsServer(options: CallsServerOptions): CallsServer {
   const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");
   const path = `${api}/calls`;
@@ -111,33 +140,41 @@ export function createCallsServer(options: CallsServerOptions): CallsServer {
         return new Response(null, { status: 405, headers: { allow: "GET" } });
       const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 200, 1), CALLS_MAX);
       const before = Number(url.searchParams.get("before")) || undefined;
-      // One more than asked, to know whether older ones are there.
-      const lines = await options.read(request, {
-        limit: limit + 1,
-        ...(before ? { before } : {}),
-      });
-      const names = new Map<string, string>();
-      const calls: CallEntry[] = [];
-      for (const line of lines.slice(0, limit)) {
-        const kind = callerKindOf(line.via);
-        // An assistant, a key or a system account is told apart by `viaId`; a person by the account.
-        const id = (kind === "person" ? line.actor : line.viaId) ?? line.actor ?? null;
-        const key = `${kind}:${id ?? ""}`;
-        let name = names.get(key);
-        if (name === undefined) {
-          name =
-            (id !== null ? await options.nameOf?.(kind, id, line) : null) ??
-            (kind === "assistant" && typeof line.details?.app === "string"
-              ? line.details.app
-              : null) ??
-            id ??
-            "?";
-          names.set(key, name);
-        }
-        calls.push(callOf(line, { kind, name, id }));
+      const read = (n: number, below?: number) =>
+        options.read(request, { limit: n, ...(below ? { before: below } : {}) });
+      const entryOf = namer(options);
+      const search = (url.searchParams.get("search") ?? "").trim().slice(0, SEARCH_LENGTH);
+      if (!search) {
+        // One more than asked, to know whether older ones are there.
+        const lines = await read(limit + 1, before);
+        const calls: CallEntry[] = [];
+        for (const line of lines.slice(0, limit)) calls.push(await entryOf(line));
+        return json({ calls, more: lines.length > limit } satisfies CallsAnswer);
       }
-      const answer: CallsAnswer = { calls, more: lines.length > limit };
-      return json(answer);
+      const until = Date.now() + SEARCH_MS;
+      const calls: CallEntry[] = [];
+      let count = 0;
+      let last: CallEntry | undefined;
+      let more = true;
+      while (more && count < CALLS_SEARCH_MAX && calls.length < limit && Date.now() < until) {
+        const lines = await read(SEARCH_BATCH + 1, last?.seq ?? before);
+        more = lines.length > SEARCH_BATCH;
+        const batch = lines.slice(0, SEARCH_BATCH);
+        for (const [i, line] of batch.entries()) {
+          last = await entryOf(line);
+          count++;
+          if (matchesCall(last, search)) calls.push(last);
+          if (calls.length >= limit) {
+            more ||= i < batch.length - 1;
+            break;
+          }
+        }
+      }
+      return json({
+        calls,
+        more,
+        ...(last ? { searched: { count, seq: last.seq, at: last.at } } : {}),
+      } satisfies CallsAnswer);
     },
   };
 }
