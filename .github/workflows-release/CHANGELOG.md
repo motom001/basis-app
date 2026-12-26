@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.0.0](https://github.com/motom001/basis-app/compare/workflows/v1.0.1...workflows/v2.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **workbench:** ReadRulesPage, READ_RULES_AREA and their helpers are gone. RightsPage needs the table of @basis-app/server (GET /api/rights with `table`). CallPage no longer takes readRulesHref, readRuleAppOf is now rightsColumnOf, and DEMO_RIGHTS is now createDemoRights().
+
+### Features
+
+* **ci:** find dead code and unused packages with knip ([#456](https://github.com/motom001/basis-app/issues/456)) ([48fc718](https://github.com/motom001/basis-app/commit/48fc7189dcb65964b1b3184e887c1c9588afe15f)), refs [#365](https://github.com/motom001/basis-app/issues/365)
+* **ci:** look for secrets and personal data in every pull request ([#457](https://github.com/motom001/basis-app/issues/457)) ([6198449](https://github.com/motom001/basis-app/commit/61984495f7a7b3c57959423fd9b8092bc5696ab1)), refs [#363](https://github.com/motom001/basis-app/issues/363)
+* **create:** placeholder logo from an app's name and one colour ([#455](https://github.com/motom001/basis-app/issues/455)) ([b337b5b](https://github.com/motom001/basis-app/commit/b337b5b4d5d538e55f2e9fee20c479b7f5eb9bce)), refs [#356](https://github.com/motom001/basis-app/issues/356)
+* **create:** start a new app with one command ([#458](https://github.com/motom001/basis-app/issues/458)) ([f8026ef](https://github.com/motom001/basis-app/commit/f8026efff056d6bad6011b104cb95e3194ad7bb1)), refs [#355](https://github.com/motom001/basis-app/issues/355) [#357](https://github.com/motom001/basis-app/issues/357)
+* **packages:** run package code in its own process ([#477](https://github.com/motom001/basis-app/issues/477)) ([0f86bf6](https://github.com/motom001/basis-app/commit/0f86bf62c32381e2a118e27e86bf4346fa0af3c8)), refs [#476](https://github.com/motom001/basis-app/issues/476)
+* **tooling:** baseline of existing findings, so stricter rules can start ([#454](https://github.com/motom001/basis-app/issues/454)) ([f39934d](https://github.com/motom001/basis-app/commit/f39934d1185cbf36f09a38168867b26a06127017)), refs [#362](https://github.com/motom001/basis-app/issues/362)
+* **ui:** a button that carries its whole action ([#449](https://github.com/motom001/basis-app/issues/449)) ([616ceec](https://github.com/motom001/basis-app/commit/616ceec1ec95d7f2d44a2a6e92fd8532f5688e03)), refs [#448](https://github.com/motom001/basis-app/issues/448)
+* **ui:** the save bar takes the delete button as data ([#451](https://github.com/motom001/basis-app/issues/451)) ([ff1555e](https://github.com/motom001/basis-app/commit/ff1555ead7f6aa66132c25cf1d752856fcdf464f)), refs [#450](https://github.com/motom001/basis-app/issues/450)
+* **workbench:** list of areas without React and server code ([#502](https://github.com/motom001/basis-app/issues/502)) ([e6ad8b1](https://github.com/motom001/basis-app/commit/e6ad8b16fd7d5be2920d34665aa71956a5c76bf8))
+* **workbench:** order the groups and areas of the navigation ([#496](https://github.com/motom001/basis-app/issues/496)) ([a777fb6](https://github.com/motom001/basis-app/commit/a777fb639b05750e58184f8d8655fc56cdecb3fc))
+* **workbench:** rights as one table with create, read, update, delete and execute ([#483](https://github.com/motom001/basis-app/issues/483)) ([48c0d33](https://github.com/motom001/basis-app/commit/48c0d339b7a8daea83ccf30f2be4c516bee999c3))
+
+
+### Bug Fixes
+
+* **ci:** fewer false alarms in the search for personal data ([#462](https://github.com/motom001/basis-app/issues/462)) ([867608a](https://github.com/motom001/basis-app/commit/867608a44197cc7b7fadf4a2ab553fefb597ac1d))
+* **workbench:** bring @basis-app/packages along in a version that fits ([#470](https://github.com/motom001/basis-app/issues/470)) ([8b2ba21](https://github.com/motom001/basis-app/commit/8b2ba216c446a8e66d923354f1d3875110814ba7))
+* **workbench:** no two files that differ only in upper and lower case ([#507](https://github.com/motom001/basis-app/issues/507)) ([6dd1f7f](https://github.com/motom001/basis-app/commit/6dd1f7f1e91eeb557b9ae2f4669c5a449df05312))
+
 ## [1.0.1](https://github.com/motom001/basis-app/compare/workflows/v1.0.0...workflows/v1.0.1) (2026-12-22)
 
 

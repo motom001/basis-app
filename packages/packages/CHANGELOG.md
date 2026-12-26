@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.14.0](https://github.com/motom001/basis-app/compare/packages-v0.13.0...packages-v0.14.0) (2026-12-26)
+
+
+### Features
+
+* **ci:** find dead code and unused packages with knip ([#456](https://github.com/motom001/basis-app/issues/456)) ([48fc718](https://github.com/motom001/basis-app/commit/48fc7189dcb65964b1b3184e887c1c9588afe15f)), refs [#365](https://github.com/motom001/basis-app/issues/365)
+* packages say what each action of a tool needs ([#484](https://github.com/motom001/basis-app/issues/484)) ([a556bc4](https://github.com/motom001/basis-app/commit/a556bc4d9c2d4732ecf2faac89677da3530c4073))
+* **packages:** address check and registrable domains as entry points for apps ([#440](https://github.com/motom001/basis-app/issues/440)) ([36bd31c](https://github.com/motom001/basis-app/commit/36bd31c0765779ca555af9e5bc522555b3acaa4b))
+* **packages:** archive, download and signature as entry points ([#473](https://github.com/motom001/basis-app/issues/473)) ([635d9a7](https://github.com/motom001/basis-app/commit/635d9a798d1ef1ec6241483d5404d154c63e02ca))
+* **packages:** module check and worker as entry points ([#475](https://github.com/motom001/basis-app/issues/475)) ([0468840](https://github.com/motom001/basis-app/commit/0468840e82945a0c280ccbf55b2106101bd7c074)), refs [#474](https://github.com/motom001/basis-app/issues/474)
+* **packages:** read countries, badges, access and services from catalogues ([#479](https://github.com/motom001/basis-app/issues/479)) ([c582e0d](https://github.com/motom001/basis-app/commit/c582e0dd327861af787f65b7cc6d6caa15df18d4)), refs [#478](https://github.com/motom001/basis-app/issues/478)
+* **packages:** run package code in its own process ([#477](https://github.com/motom001/basis-app/issues/477)) ([0f86bf6](https://github.com/motom001/basis-app/commit/0f86bf62c32381e2a118e27e86bf4346fa0af3c8)), refs [#476](https://github.com/motom001/basis-app/issues/476)
+
+
+### Bug Fixes
+
+* **packages:** three more special networks are not public ([#452](https://github.com/motom001/basis-app/issues/452)) ([a443b32](https://github.com/motom001/basis-app/commit/a443b32e48ad8f16909798405f370e071e288055)), refs [#441](https://github.com/motom001/basis-app/issues/441)
+
 ## [0.13.0](https://github.com/motom001/basis-app/compare/packages-v0.12.0...packages-v0.13.0) (2026-12-19)
 
 
