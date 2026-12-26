@@ -183,6 +183,12 @@ export class SetupFlow<Answers, Step extends string, Stage extends string, Secre
     this.set({ view: step, toSummary: true });
   }
 
+  /** Another answer changed what this step offers: it counts as not looked at again, and the summary waits for it. */
+  reopen(step: Step): void {
+    if (!this.state.visited.includes(step)) return;
+    this.set({ visited: this.state.visited.filter((s) => s !== step) });
+  }
+
   /** The first step that does not fit, else the first one not looked at yet, else the summary. */
   firstOpen(): Step | typeof SUMMARY {
     const { problems, visited } = this.state;

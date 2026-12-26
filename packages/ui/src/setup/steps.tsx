@@ -85,9 +85,17 @@ export function SetupCodeStep({
   readonly where?: ReactNode | undefined;
 }) {
   const [code, setCode] = useState("");
+  const [error, setError] = useState<string>();
   return (
     <SetupForm
-      onNext={() => check(code.trim())}
+      onNext={async () => {
+        setError(undefined);
+        try {
+          await check(code.trim());
+        } catch (e) {
+          setError(e instanceof Error ? e.message : String(e));
+        }
+      }}
       onBack={onBack}
       disabled={!code.trim()}
       texts={texts}
@@ -97,7 +105,7 @@ export function SetupCodeStep({
           {texts.codeInLog} {texts.codeInFile(file)}
         </p>
       )}
-      <CodeField value={code} onChange={setCode} texts={texts} />
+      <CodeField value={code} onChange={setCode} error={error} texts={texts} />
       <p className="ba-setup__hint">{texts.codeAfter}</p>
     </SetupForm>
   );
