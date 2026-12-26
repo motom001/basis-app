@@ -339,7 +339,9 @@ describe("several processes on one folder", () => {
     const settings = memorySettings({ [KEYS.lastAuto]: "2026-10-30" });
     // Saturday 02:00 in Berlin; the test restore is due on Sunday.
     let now = Date.parse("2026-10-31T01:00:20Z");
-    const o = { lock: shared.lock, settings, clock: () => now };
+    // Both processes belong to one app, so they have one key.
+    const key = randomBytes(32);
+    const o = { lock: shared.lock, settings, clock: () => now, backupKey: async () => key };
     const a = await setup(o);
     const b = await setup(o, a.root);
     await a.backups.savePlan({ active: true }, ADMIN);
