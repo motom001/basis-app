@@ -123,6 +123,18 @@ describe("check", () => {
     writeFileSync(join(dir, "manifest.yaml"), `${m}code:\n  module: code/package.wasm\n`);
     expect(checkPackage(dir).problems.join("\n")).toContain("code/build.sh is missing");
   });
+
+  it("reports rights of a tool that are not clear (#481)", () => {
+    const dir = join(registry(), "packages/garden");
+    const m = readFileSync(join(dir, "manifest.yaml"), "utf8");
+    const tool =
+      "{ name: water, title: Water, de: { title: Giessen }, description: Waters., kind: write, rights: [Z] }";
+    writeFileSync(
+      join(dir, "manifest.yaml"),
+      `${m}code:\n  module: code/package.wasm\n  tools:\n    - ${tool}\n`,
+    );
+    expect(checkPackage(dir).problems.join("\n")).toContain("rights of water must be a list");
+  });
 });
 
 describe("catalogue", () => {

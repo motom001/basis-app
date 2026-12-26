@@ -8,6 +8,8 @@ import { basename } from "node:path";
 import { readManifest, parseManifestText, LICENCES, type Manifest } from "../manifest.js";
 import type { RunnerApp } from "../ports.js";
 import { readCode } from "../runner/code.js";
+import { toolRightsProblems } from "../runner/tools.js";
+import { packageTexts } from "../texts.js";
 import { folderFiles, type FolderFile } from "./files.js";
 import { builtInKindChecks, type Anchor } from "./kinds.js";
 
@@ -62,8 +64,16 @@ export interface CheckResult {
   problems: string[];
 }
 
-const fmt = (key: string, values: Record<string, string>) =>
-  `${key}${Object.keys(values).length ? ` ${JSON.stringify(values)}` : ""}`;
+const english = packageTexts("en");
+/** The key, to look it up, and what is wrong in English. */
+const fmt = (key: string, values: Record<string, string>) => {
+  const text = english(key, values);
+  return text === key && Object.keys(values).length
+    ? `${key} ${JSON.stringify(values)}`
+    : text === key
+      ? key
+      : `${key}: ${text}`;
+};
 
 /** Checks one package folder. Problems are short English lines, one per finding. */
 export function checkPackage(dir: string, o: CheckOptions = {}): CheckResult {
@@ -113,6 +123,7 @@ export function checkPackage(dir: string, o: CheckOptions = {}): CheckResult {
     problems.push(
       ...c.problems
         .filter((p) => p.key !== "code.moduleMissing")
+        .concat(toolRightsProblems((m.code as { tools?: unknown } | null)?.tools))
         .map((p) => `manifest.yaml: ${fmt(p.key, p.values)}`),
     );
     if (!has("code/build.sh"))

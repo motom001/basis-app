@@ -64,6 +64,7 @@ interface Asked {
 type Message =
   | { readonly kind: "changed"; readonly change: TableChange }
   | { readonly kind: "undone" }
+  | { readonly kind: "accepted" }
   | { readonly kind: "not-fresh" }
   | { readonly kind: "bad"; readonly text: string };
 
@@ -108,7 +109,12 @@ export function RightsPage({
   }, [load]);
 
   /** Sends a change and shows what holds then; one after the other. */
-  async function send(method: "PUT" | "POST", path: string, body: unknown): Promise<void> {
+  async function send(
+    method: "PUT" | "POST",
+    path: string,
+    body: unknown,
+    done: Message = { kind: "undone" },
+  ): Promise<void> {
     if (busy.current) return;
     busy.current = true;
     setMessage(null);
@@ -142,7 +148,7 @@ export function RightsPage({
         if (change) setMessage({ kind: "changed", change });
       } else {
         await load();
-        setMessage({ kind: "undone" });
+        setMessage(done);
       }
     } catch {
       setMessage({ kind: "bad", text: t("workbench.rights.save-failed") });
@@ -152,6 +158,7 @@ export function RightsPage({
   }
   const change = (column: string, row: string, rights: readonly Right[], grant: Grant) =>
     send("PUT", "", { change: { column, row, rights, grant } });
+  const accept = (row: string) => send("POST", "/accept", { row }, { kind: "accepted" });
   const undo = (id: string) => send("POST", "/undo", { id });
 
   const head = (
@@ -342,7 +349,24 @@ export function RightsPage({
                       {row.assistant && (
                         <span className="ba-rights__note">{t("workbench.rights.locked")}</span>
                       )}
-                      {row.needs && row.needs.length > 1 && (
+                      {row.reclassified && (
+                        <span className="ba-rights__note">
+                          {t("workbench.rights.reclassified")}{" "}
+                          <Button small onClick={() => void accept(row.name)}>
+                            {t("workbench.rights.reclassified.accept")}
+                          </Button>
+                        </span>
+                      )}
+                      {row.by &&
+                        Object.entries(row.by.values)
+                          .filter(([, rights]) => rights.length > 1)
+                          .map(([value, rights]) => (
+                            <span key={value} className="ba-rights__note">
+                              {`${value}: `}
+                              {t("workbench.rights.together", { rights: rightNames(rights) })}
+                            </span>
+                          ))}
+                      {!row.by && row.needs && row.needs.length > 1 && (
                         <span className="ba-rights__note">
                           {t("workbench.rights.together", { rights: rightNames(row.needs) })}
                         </span>
@@ -396,6 +420,9 @@ export function RightsPage({
         )}
         {message?.kind === "undone" && (
           <div className="ba-rights__toast">{t("workbench.rights.undone")}</div>
+        )}
+        {message?.kind === "accepted" && (
+          <div className="ba-rights__toast">{t("workbench.rights.reclassified.done")}</div>
         )}
         {message?.kind === "bad" && (
           <div className="ba-rights__toast ba-rights__toast--bad">{message.text}</div>

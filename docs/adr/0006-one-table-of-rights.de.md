@@ -2,7 +2,7 @@
 
 [English](0006-one-table-of-rights.md) · **Deutsch**
 
-- **Status:** angenommen; der Server-Teil ist gebaut
+- **Status:** angenommen
 - **Datum:** 2026-12-26
 - **Issue:** #481
 - **Ersetzt:** [ADR 0003](0003-rights-from-rules.de.md) für verbundene Apps. Deren Regeln werden noch einmal gelesen, um sie zu übernehmen.
@@ -43,13 +43,19 @@ Eine App beginnt mit einer Kopie der Spalte für neue, angelegt bei ihrer ersten
 
 `GET /api/rights` antwortet für jedes Werkzeug und jede Spalte mit dem, was am Ende gilt. Eingerechnet sind die Person hinter der App, die Zustimmung bei der Anmeldung und die Sperre. Die Seite rechnet nichts selbst und kann dem Server deshalb nicht widersprechen.
 
+### 7. Ein Paket sagt, was jede Aktion braucht
+
+Ein Werkzeug legt oft an, ändert und löscht. Seine `rights` können sich nach einer Pflichteingabe mit `enum` richten: `{ by: action, values: { rename: [U], remove: [D] } }`. Die App prüft das Recht bei jedem Aufruf, nach der Prüfung der Eingabe und vor einer Vorschau, über MCP und REST gleich. Listen von Werkzeugen nennen nur die Werte, die offen sind.
+
+Im Zweifel ist es streng. Ein schreibendes Werkzeug, das nichts sagt, es unklar sagt oder einen Wert bekommt, den es nicht nennt, braucht C, U, D und X. Eine App lehnt ein Paket deshalb nie ab; die Prüfung der Registry meldet es. Ein lesendes Werkzeug kann nur R angeben.
+
+### 8. Ein Update erlaubt nie von selbst mehr
+
+Der Server merkt sich, was jedes Werkzeug zuletzt brauchte. Sagt ein Update etwas anderes, braucht ein Aufruf beides, das Alte und das Neue, bis ein Admin es in der Zeile des Werkzeugs übernimmt (frische Anmeldung). Ein Paket kann also nicht aus „löschen“ ein „ändern“ machen und dadurch löschen. Wo durch die neue Angabe niemand mehr dürfte, wird sie ohne Nachfrage übernommen, vor der nächsten Änderung der Berechtigungen. Ein Werkzeug, von dem noch nichts gemerkt ist, zählt wie eines ohne Angabe.
+
 ## Folgen
 
 - Eine Stelle beantwortet „was darf Claude hier“, und ein Klick dort genügt.
 - Was eine Tabelle nicht sagen kann, fällt weg: „alle außer Claude“ als eine lebende Regel, Namen und Reihenfolge von Regeln und der Testlauf, der sie erklärte. Das Ergebnis bleibt; eine spätere Änderung braucht einen Klick je Spalte.
 - Bedingungen wie Uhrzeit oder Anwesenheit, die ADR 0003 für später vorsah, haben in der Tabelle keinen Platz. Kommen sie, dann daneben.
-- Ein Werkzeug, das mit einer neuen Version eines Pakets kommt, erbt wie bisher von seiner Gruppe. Mit `yes` an der Gruppe darf es ohne Rückfrage handeln.
-
-## Noch nicht
-
-- **Werkzeuge mit mehreren Aktionen.** Ein Werkzeug legt oft an, ändert und löscht (`automations.change`). Um das zu trennen, muss ein Paket sagen, welches Recht jede Aktion braucht, und der Server muss es je Aufruf prüfen. Das Manifest wird im Paketläufer gelesen, an dem gerade anderswo gearbeitet wird.
+- Ein Werkzeug, das mit einer neuen Version eines Pakets kommt, erbt von seiner Gruppe. Hat die Gruppe nur einen Teil von C, U, D und X, bleibt es aus, bis ein Admin übernimmt, was es braucht; stehen alle vier auf `yes`, darf es ohne Rückfrage handeln. Bringt ein Update ein neues schreibendes Werkzeug, fragt schon das Update nach einer Bestätigung.

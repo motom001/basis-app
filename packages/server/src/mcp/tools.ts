@@ -1,7 +1,7 @@
 import type { Actor } from "../accounts/accounts.js";
 import type { ToolStep } from "../rights/confirm.js";
-import type { Right } from "../rights/grants.js";
-import type { Decision, Level, Rights } from "../rights/rights.js";
+import type { NeededRights } from "../rights/grants.js";
+import type { Decision, Level, Offer, Rights } from "../rights/rights.js";
 
 /**
  * MCP tools with rights, confirmation and log (#191). An app describes each tool once; `McpTools` registers it in
@@ -54,8 +54,11 @@ export interface McpTool<I extends Record<string, unknown> = Record<string, unkn
   kind: "read" | "write";
   /** Level when neither role nor person has one. Default: `read` for read tools, `confirm` for write tools. */
   level?: Level;
-  /** The rights a call needs, all of them (ADR 0006). Default: R for a read tool, C, U, D and X for a write tool. */
-  rights?: readonly Right[];
+  /**
+   * The rights a call needs (ADR 0006): a list, or by an input, `{ by: "action", values: { remove: ["D"] } }`. The
+   * input is a required text with an `enum`. Default: R for a read tool, C, U, D and X for a write tool.
+   */
+  rights?: NeededRights;
   /**
    * Level when an AI assistant calls it and its column sets nothing on this tool's own row (#344): a tool that
    * reaches far starts locked for AI assistants. Never above `confirm`.
@@ -85,6 +88,28 @@ export const instancePath = (name: string, instance: string): string => {
 /** The names a tool has in `Rights`: its own, or one per instance. */
 export const rightsNamesOf = (tool: Pick<McpTool, "name" | "instances">): string[] =>
   tool.instances?.length ? tool.instances.map((i) => instancePath(tool.name, i.id)) : [tool.name];
+
+/**
+ * The input schema as a caller sees it: where the needed rights go by an input (ADR 0006), it names only the values
+ * that are open in one of the `offers`.
+ */
+export function withOpenValues(
+  schema: ObjectSchema,
+  offers: readonly Pick<Offer, "only">[],
+): ObjectSchema {
+  const input = offers.find((o) => o.only)?.only?.input;
+  const property = input && (schema.properties?.[input] as { enum?: unknown } | undefined);
+  if (!input || !property || !Array.isArray(property.enum) || offers.some((o) => !o.only))
+    return schema;
+  const open = new Set(offers.flatMap((o) => o.only!.values));
+  return {
+    ...schema,
+    properties: {
+      ...schema.properties,
+      [input]: { ...property, enum: property.enum.filter((v) => open.has(String(v))) },
+    },
+  };
+}
 
 const MCP_NAME = /^[a-zA-Z0-9_-]{1,64}$/u;
 

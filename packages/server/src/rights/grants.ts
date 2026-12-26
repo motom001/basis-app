@@ -65,3 +65,69 @@ export function levelOfGrants(grants: AllGrants): Level {
   if (grants.R === "no") return "none";
   return change === "yes" ? "write" : change === "ask" ? "confirm" : "read";
 }
+
+/**
+ * What the calls of a tool need. A list: every call needs all of it. By an input (`action`), each of its values has a
+ * list of its own: `{ by: "action", values: { rename: ["U"], remove: ["D"] } }`.
+ */
+export type NeededRights = readonly Right[] | RightsByInput;
+export interface RightsByInput {
+  readonly by: string;
+  readonly values: Readonly<Record<string, readonly Right[]>>;
+}
+
+export const isByInput = (needs: NeededRights): needs is RightsByInput => !Array.isArray(needs);
+
+const union = (...lists: readonly (readonly Right[])[]): readonly Right[] =>
+  RIGHTS.filter((r) => lists.some((l) => l.includes(r)));
+
+const ofValue = (needs: RightsByInput, value: unknown): readonly Right[] => {
+  const list =
+    typeof value === "string" && Object.hasOwn(needs.values, value) ? needs.values[value]! : [];
+  return list.length ? list : CHANGES;
+};
+
+/** Every right some call of the tool needs. */
+export const allNeeded = (needs: NeededRights): readonly Right[] =>
+  isByInput(needs)
+    ? union(...Object.keys(needs.values).map((v) => ofValue(needs, v)))
+    : union(needs);
+
+/**
+ * The rights one call needs. A value the tool does not name needs C, U, D and X: nobody knows what it does. Without
+ * the arguments, everything some call needs.
+ */
+export function neededFor(needs: NeededRights, args?: unknown): readonly Right[] {
+  if (args === undefined) return allNeeded(needs);
+  if (!isByInput(needs)) return union(needs);
+  const given = args && typeof args === "object" ? (args as Record<string, unknown>) : {};
+  return ofValue(needs, Object.hasOwn(given, needs.by) ? given[needs.by] : undefined);
+}
+
+/** What a call needs under both: nobody may do more by it than under either one. */
+export function bothNeeded(now: NeededRights, before: NeededRights): NeededRights {
+  if (!isByInput(now)) return union(now, allNeeded(before));
+  const of = (value: string) =>
+    !isByInput(before) ? before : before.by === now.by ? ofValue(before, value) : CHANGES;
+  return {
+    by: now.by,
+    values: Object.fromEntries(
+      Object.keys(now.values).map((v) => [v, union(ofValue(now, v), of(v))]),
+    ),
+  };
+}
+
+export const sameNeeds = (a: NeededRights, b: NeededRights): boolean => {
+  const text = (n: NeededRights) =>
+    JSON.stringify(
+      isByInput(n)
+        ? [
+            n.by,
+            Object.keys(n.values)
+              .sort()
+              .map((v) => [v, union(ofValue(n, v))]),
+          ]
+        : union(n),
+    );
+  return text(a) === text(b);
+};

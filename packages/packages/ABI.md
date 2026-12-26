@@ -199,6 +199,13 @@ code:
       description: Lists the containers with name, image and state.
       kind: read # or write
       input: { type: object, properties: { all: { type: boolean } } }
+    - name: containers.restart
+      title: Restart a container
+      de: { title: Container neu starten }
+      description: Restarts one container.
+      kind: write
+      rights: [X] # what a call needs; without it C, U, D and X
+      input: { type: object, properties: { name: { type: string } }, required: [name] }
     - name: network.scan
       title: Search the network for devices
       de: { title: Netzwerk nach Geräten durchsuchen }
@@ -225,4 +232,10 @@ The app calls a tool as the action `tool`, so the module needs the export `actio
 - The input is checked against `input` before the call; a write tool must not name an input `confirmation` (the app adds it). Settings, secrets included, come only in `settings`, never in the input or the answer.
 - `level` (optional): the default level when no person or role sets one, `none`, `read`, `confirm` or `write`; without it `read` for read tools and `confirm` for write tools.
 - `assistant` (optional, #344): the default level when an AI assistant calls the tool, `none`, `read` or `confirm`. For tools that reach far (a network scan, a TLS or DNS check of many addresses): they start locked for AI assistants, while people still use them in the browser. It caps what an AI assistant inherits from a package or group row, the column of new AI assistants or the app's default; an admin lifts it by choosing a level on the tool's own row in the column of one AI assistant (or of new ones) under Rights. API keys and system accounts are not AI assistants. Without it, the default of people holds. The install preview, the package page and the catalogue say "locked for AI assistants until you allow it".
+- `rights` (optional, #481): what a call needs, of C create, R read, U update, D delete and X execute (switch, start, restart), so that each can be allowed on its own.
+  - A list holds for every call, which needs all of it: `rights: [X]`.
+  - A tool with several actions says it by a required input with an `enum` of texts, one list for each value: `rights: { by: action, values: { rename: [U], save: [C, U], remove: [D] } }`.
+  - Without it a read tool needs R, a write tool all of C, U, D and X. The same holds for a write tool that says it unclearly, for a value without a list, and in an app that does not know what is written there: the package still loads, only stricter. The check of the registry reports what is unclear.
+  - A read tool can only say `[R]`. A write tool needs at least one of C, U, D and X; with `by`, a value that only reads may say `[R]`.
+  - When an update says something else, a call needs both, the old and the new, until an admin accepts it under Rights. An update never allows more by itself. A write tool that turns into a read tool needs a new confirmation of the package.
 - Names: lower case, digits and `_`, at most three parts joined by dots; the app puts the package id in front, so the groups are rows of the rights matrix. A new write tool in an update needs a new confirmation.

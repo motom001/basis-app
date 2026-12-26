@@ -3,7 +3,7 @@ import { memoryLogger, memoryStore } from "../memory.js";
 import type { ServiceAccounts } from "../ports.js";
 import { needsConfirmation, readCode, rightsPoints } from "./code.js";
 import { PackageRunner, type PackageToolHandle, type RunnablePackage } from "./manager.js";
-import { readTools, toolAnswer, ToolFailed, toolSync } from "./tools.js";
+import { readTools, toolAnswer, ToolFailed, toolRightsProblems, toolSync } from "./tools.js";
 import { buildModule, I, memoryImport, op } from "./wasm-builder.js";
 import type { CodeProblem } from "./code.js";
 
@@ -67,6 +67,63 @@ describe("tools in the manifest", () => {
       read([{ ...RESTART, input: { type: "object", properties: { confirmation: {} } } }]).problems,
     ).toEqual(["code.toolConfirmation"]);
     expect(read("nope").problems).toEqual(["code.listExpected"]);
+  });
+
+  it("reads the rights a call needs, also by an input (#481)", () => {
+    const CHANGE = {
+      ...RESTART,
+      name: "containers.change",
+      input: {
+        type: "object",
+        properties: { action: { type: "string", enum: ["rename", "remove"] } },
+        required: ["action"],
+      },
+      rights: { by: "action", values: { rename: ["U"], remove: ["D"] } },
+    };
+    const given = [{ ...RESTART, rights: ["X"] }, { ...LIST, rights: ["R"] }, CHANGE];
+    const { tools, problems } = read(given);
+    expect(problems).toEqual([]);
+    expect(toolRightsProblems(given)).toEqual([]);
+    expect(tools.map((t) => t.rights)).toEqual([["X"], undefined, CHANGE.rights]);
+  });
+
+  it("is strict where the rights are not clear, and says so only in the check (#481)", () => {
+    const input = {
+      type: "object",
+      properties: { action: { enum: ["rename", "remove"] }, name: { type: "string" } },
+      required: ["action"],
+    };
+    const of = (tool: object) => {
+      const { tools, problems } = read([tool]);
+      expect(problems).toEqual([]);
+      return [tools[0]!.rights, toolRightsProblems([tool]).map((p) => p.key)];
+    };
+    const write = (rights: unknown, more: object = {}) =>
+      of({ ...RESTART, input, rights, ...more });
+    const all = ["C", "U", "D", "X"];
+    expect(of(RESTART)).toEqual([undefined, []]);
+    for (const wrong of ["X", [], ["Z"], ["X", "Z"], null, 5, { by: "action" }])
+      expect(write(wrong)).toEqual([undefined, ["code.toolRights"]]);
+    expect(write(["R"])).toEqual([undefined, ["code.toolRightsOnlyRead"]]);
+    expect(of({ ...LIST, rights: ["U"] })).toEqual([undefined, ["code.toolRightsRead"]]);
+    const by = (values: object, name = "action") => ({ by: name, values });
+    expect(write(by({ rename: ["U"] }))).toEqual([
+      by({ rename: ["U"], remove: all }),
+      ["code.toolRightsValue"],
+    ]);
+    expect(write(by({ rename: ["U"], remove: ["D"], wipe: ["X"] }))).toEqual([
+      by({ rename: ["U"], remove: ["D"] }),
+      ["code.toolRightsUnknown"],
+    ]);
+    for (const name of ["name", "other", "constructor"])
+      expect(write(by({}, name))).toEqual([undefined, ["code.toolRightsBy"]]);
+    expect(write(by({}), { input: { ...input, required: [] } })[1]).toEqual(["code.toolRightsBy"]);
+  });
+
+  it("asks again when a write tool turns into a read tool (#481)", () => {
+    const code = (tool: object) => readCode({ module: "code/main.wasm", tools: [tool] }, app).code!;
+    const { input: _, ...rest } = RESTART;
+    expect(needsConfirmation(code(RESTART), code({ ...rest, kind: "read" }))).toBe(true);
   });
 
   it("counts tools as something to do, lists them in the preview and asks again for a new write tool", () => {

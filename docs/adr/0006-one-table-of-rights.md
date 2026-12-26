@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](0006-one-table-of-rights.de.md)
 
-- **Status:** accepted; the server part is built
+- **Status:** accepted
 - **Date:** 2026-12-26
 - **Issue:** #481
 - **Replaces:** [ADR 0003](0003-rights-from-rules.md) for connected apps. Its rules are still read, once, to move them.
@@ -43,13 +43,19 @@ An app starts with a copy of the column of new ones, made at its first use, and 
 
 `GET /api/rights` answers for every tool and column what holds in the end, with the person behind the app, what was agreed to at sign-in and the lock applied. The page computes nothing itself, so it cannot disagree with the server.
 
+### 7. A package says what each action needs
+
+One tool often creates, changes and deletes. Its `rights` can go by a required input with an `enum`: `{ by: action, values: { rename: [U], remove: [D] } }`. The right is checked in the app for each call, after the input fits its schema and before a preview, the same over MCP and REST. Lists of tools name only the values that are open.
+
+In doubt it is strict. A writing tool that says nothing, says it unclearly, or gets a value it does not name needs C, U, D and X. An app never refuses a package for it; the check of the registry reports it. A read tool can only say R.
+
+### 8. An update never allows more by itself
+
+The server keeps what each tool was taken to need. When an update says something else, a call needs both, the old and the new, until an admin accepts it on the row of the tool (fresh sign-in). So a package cannot turn "delete" into "update" and thereby delete. Where nobody could do more by the new saying, it is taken over without asking, before the next change of rights. A tool nothing was taken from yet counts as one that said nothing.
+
 ## Consequences
 
 - One place answers "what may Claude do here", and a click there is all it takes.
 - What a table cannot say is gone: "everyone but Claude" as one living rule, names and order of rules, and the test run that explained them. The result is kept; a later change needs one click per column.
 - Conditions such as time of day or presence, which ADR 0003 kept for later, have no place in the table. If they come, they come beside it.
-- A tool that comes with an update of a package inherits from its group, as before. With `yes` on the group it may act without asking.
-
-## Not now
-
-- **Tools with several actions.** One tool often creates, changes and deletes (`automations.change`). To tell these apart, a package has to say which right each action needs, and the server has to check it per call. The manifest is read in the package runner, which is changed elsewhere at the moment.
+- A tool that comes with an update of a package inherits from its group. If its group has only some of C, U, D and X, it stays off until an admin accepts what it needs; with all four at `yes` it may act without asking. The update itself asks for a new confirmation when it brings a new writing tool.

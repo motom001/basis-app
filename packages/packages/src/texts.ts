@@ -72,6 +72,17 @@ export const TEXTS_EN: Record<string, string> = {
   "code.toolKind": "code.tools: kind of {tool} must be read or write.",
   "code.toolLevel": "code.tools: level of {tool} must be none, read, confirm or write.",
   "code.toolAssistant": "code.tools: assistant of {tool} must be none, read or confirm.",
+  "code.toolRights":
+    "code.tools: rights of {tool} must be a list of C, R, U, D and X, or { by: input, values: { value: list } }.",
+  "code.toolRightsRead": "code.tools: {tool} is a read tool, so its rights can only be [R].",
+  "code.toolRightsOnlyRead":
+    "code.tools: {tool} is a write tool, so its rights need at least one of C, U, D and X.",
+  "code.toolRightsBy":
+    "code.tools: rights of {tool} go by {input}, so {input} must be a required input with an enum of texts.",
+  "code.toolRightsValue":
+    "code.tools: rights of {tool} need a list of C, R, U, D and X for the value {value}.",
+  "code.toolRightsUnknown":
+    "code.tools: rights of {tool} name the value {value}, which the input does not have.",
   "code.toolInput":
     "code.tools: input of {tool} must be a JSON Schema of type object, at most {max} characters.",
   "code.toolConfirmation":
@@ -353,6 +364,17 @@ export const TEXTS_DE: Record<string, string> = {
   "code.toolKind": "code.tools: kind von {tool} muss read oder write sein.",
   "code.toolLevel": "code.tools: level von {tool} muss none, read, confirm oder write sein.",
   "code.toolAssistant": "code.tools: assistant von {tool} muss none, read oder confirm sein.",
+  "code.toolRights":
+    "code.tools: rights von {tool} muss eine Liste aus C, R, U, D und X sein oder { by: Eingabe, values: { Wert: Liste } }.",
+  "code.toolRightsRead": "code.tools: {tool} ist ein lesendes Werkzeug, rights kann nur [R] sein.",
+  "code.toolRightsOnlyRead":
+    "code.tools: {tool} ist ein schreibendes Werkzeug, rights braucht mindestens eines von C, U, D und X.",
+  "code.toolRightsBy":
+    "code.tools: rights von {tool} richtet sich nach {input}; {input} muss dafür eine Pflichteingabe mit einem enum aus Texten sein.",
+  "code.toolRightsValue":
+    "code.tools: rights von {tool} braucht für den Wert {value} eine Liste aus C, R, U, D und X.",
+  "code.toolRightsUnknown":
+    "code.tools: rights von {tool} nennt den Wert {value}, den die Eingabe nicht hat.",
   "code.toolInput":
     "code.tools: input von {tool} muss ein JSON Schema vom Typ object sein, höchstens {max} Zeichen.",
   "code.toolConfirmation":

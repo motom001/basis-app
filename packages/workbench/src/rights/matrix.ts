@@ -19,8 +19,12 @@ export interface MatrixRow {
   kind: "group" | "tool";
   title: { en: string; de: string };
   toolKind?: "read" | "write";
-  /** The rights a call of the tool needs, all of them. */
+  /** The rights the calls of the tool need. */
   needs?: readonly Right[];
+  /** With it, a call needs only what the value of this input needs; without it, all of `needs`. */
+  by?: { by: string; values: Readonly<Record<string, readonly Right[]>> };
+  /** An update says something else about the tool; until an admin accepts it, a call needs both. */
+  reclassified?: true;
   default?: Level;
   /** Locked for AI assistants until allowed (#344): the most their columns inherit for this tool. */
   assistant?: Level;
@@ -103,6 +107,10 @@ export function toolsOf(rows: readonly MatrixRow[], row: MatrixRow): MatrixRow[]
 const needsOf = (tool: MatrixRow): readonly Right[] =>
   tool.needs ?? (tool.toolKind === "write" ? ["C", "U", "D", "X"] : ["R"]);
 
+/** What has to be allowed together so that a right of the tool counts. */
+const together = (tool: MatrixRow, right: Right): readonly Right[] =>
+  tool.by ? [right] : needsOf(tool);
+
 /** Whether the package locks this right of the tool for the column until the tool's own row allows it (#344). */
 function locks(tool: MatrixRow, column: MatrixColumn, right: Right): boolean {
   if (column.kind !== "connection" && column.kind !== "connection-default") return false;
@@ -145,7 +153,7 @@ export type Click =
 /**
  * The mark of a right in a cell; null when no tool of the row needs it. A click allows it for every tool below, or
  * takes it away once it is allowed wherever a click could allow it. A tool that needs several rights at once
- * (it does not say which it uses) has them together: where all tools of a mark are like that, a click sets all
+ * (it does not say which of them a call uses) has them together: where all tools of a mark are like that, a click sets all
  * the rights they need.
  */
 export function markOf(
@@ -161,15 +169,14 @@ export function markOf(
   const allowed = tools.filter((t) => grant(t) !== "no");
   const off = tools.filter((t) => grant(t) === "no");
 
-  const together = tools.every((t) => needsOf(t).length > 1);
-  const rights = together
-    ? RIGHTS.filter((r) => tools.some((t) => needsOf(t).includes(r)))
+  const rights = tools.every((t) => together(t, right).length > 1)
+    ? RIGHTS.filter((r) => tools.some((t) => together(t, right).includes(r)))
     : [right];
   const limited = off.filter((t) => cell(t)?.limited);
   const open = off.filter((t) => !limited.includes(t));
   const locked = row.kind === "tool" ? [] : open.filter((t) => locks(t, column, right));
   const rest = open.filter((t) => !locked.includes(t));
-  const gives = rest.filter((t) => needsOf(t).every((r) => rights.includes(r)));
+  const gives = rest.filter((t) => together(t, right).every((r) => rights.includes(r)));
   const needMore = rest.filter((t) => !gives.includes(t));
   const click: Click = gives.length
     ? { kind: "give", rights, gives, locked, needMore }

@@ -182,4 +182,19 @@ describe("the table of rights (#481)", () => {
     render(<RightsPage texts={createTexts("en")} fetcher={fetcher} />);
     expect(await screen.findByText("The rights could not be loaded.")).toBeTruthy();
   });
+
+  it("says what an update changed about a tool, and lets an admin accept it", async () => {
+    const { fetcher, sent } = demo();
+    render(<RightsPage texts={createTexts("en")} fetcher={fetcher} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open all" }));
+    expect(screen.getByText("remove: needs Update and Delete together")).toBeTruthy();
+    // Its rights count each for itself, so a click is for one of them.
+    fireEvent.click(mark("Rename or remove a device, Claude, Delete: 0 of 1 allowed"));
+    expect(screen.getByRole("dialog").textContent).toContain("Allow Delete for Claude?");
+    fireEvent.click(mark("Cancel"));
+    fireEvent.click(mark("Accept"));
+    await screen.findByText(/^Accepted/u);
+    expect(sent).toEqual([{ row: "omada.clients.change" }]);
+    expect(screen.queryByText(/needs Update and Delete together/u)).toBeNull();
+  });
 });
