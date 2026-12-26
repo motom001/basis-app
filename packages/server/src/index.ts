@@ -770,7 +770,11 @@ export {
   SETUP_CODE_FILE,
   SetupCode,
   newSetupCode,
+  ownSetupCode,
+  setupCodeWindow,
+  type OwnSetupCodeProblem,
   type SetupCodeCheck,
+  type SetupCodeMode,
   type SetupCodeOptions,
 } from "./startup/setup-code.js";
 export {

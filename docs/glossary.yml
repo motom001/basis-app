@@ -1140,6 +1140,27 @@ terms:
     plain: explain
     meets: [sam, mo]
 
+  - id: setup-file
+    area: operations
+    en:
+      {
+        term: Setup file,
+        meaning: "The answers of an app's setup as a file (YAML or JSON), to load them the next time. Never holds a password.",
+        avoid: [Config],
+        others: [Configuration file],
+      }
+    de:
+      {
+        term: Einrichtungsdatei,
+        meaning: "Die Antworten der Einrichtung einer App als Datei (YAML oder JSON), um sie beim nächsten Mal zu laden. Enthält nie ein Passwort.",
+        avoid: [Config],
+        others: [Konfigurationsdatei],
+      }
+    plain: explain
+    meets: [sam, mo]
+    code: [SetupFile]
+    related: [setup-code]
+
   - id: data-folder
     area: operations
     en:
