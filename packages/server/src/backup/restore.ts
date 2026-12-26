@@ -470,6 +470,7 @@ export class Restorer {
 
   /** After a restart: staging folders of aborted runs. */
   async removeLeftovers() {
+    for (const s of this.b.sources) await s.removeLeftovers?.().catch(() => {});
     const places = new Set(this.b.sources.filter((s) => s.path).map((s) => dirname(s.path!)));
     for (const dir of places)
       for (const n of await readdir(dir).catch(() => [] as string[]))
@@ -581,6 +582,14 @@ export class Restorer {
     };
     let open: Writable | null = null;
     let beforeDone = false;
+    let staged: StagedSource[] = [];
+    const discard = async () => {
+      for (const st of staged)
+        await this.b.sources
+          .find((s) => s.name === st.name)
+          ?.discard?.(st)
+          .catch(() => {});
+    };
     try {
       // 1. Backup of the current state (running system).
       if (mode === "restore" && run.steps.some((s) => s.name === "before")) {
@@ -617,18 +626,21 @@ export class Restorer {
       begin("decrypt");
       run.bytes = 0;
       const received: Record<string, number> = {};
+      const facts: Record<string, Record<string, Record<string, unknown>>> = {};
       let endItems: Record<string, number> | null = null;
       const sources = new Map(this.b.sources.map((s) => [s.name, s]));
       const { format } = this.b;
       const archive = readArchive(at, deriveKey(key, format), (n) => (run.bytes = n), format);
       for await (const e of archive) {
         if (e.kind === "D") {
-          const source = String(e.head.source ?? "");
-          const rel = String(e.head.path ?? "");
+          const { source: from, path, size: _size, ...more } = e.head;
+          const source = String(from ?? "");
+          const rel = String(path ?? "");
           const s = sources.get(source);
           if (!s) throw new BackupError(422, "restore.unknownSource", { source });
           if (!isSafePath(rel)) throw new BackupError(422, "restore.unsafePath", { source });
           received[source] = (received[source] ?? 0) + 1;
+          if (Object.keys(more).length) (facts[source] ??= {})[rel] = more;
           if (!test || s.verify) {
             const target = join(stagingOf(source), ...rel.split("/"));
             await mkdir(dirname(target), { recursive: true });
@@ -655,13 +667,14 @@ export class Restorer {
       });
       // 4. Each source checks its staged copy.
       begin("verify");
-      const staged: StagedSource[] = m.sources
+      staged = m.sources
         .filter((s) => sources.has(s.name))
         .map((s) => ({
           name: s.name,
           dir: stagingOf(s.name),
           info: s.info,
           counts: s.counts,
+          facts: facts[s.name] ?? {},
           test,
         }));
       const notes: string[] = [];
@@ -677,6 +690,7 @@ export class Restorer {
       );
       if (test) {
         begin("cleanUp");
+        await discard();
         await this.removeStaging(staging, stamp);
         ok();
         await this.rememberTest(run.backup, true, { key: "restore.testOk" });
@@ -732,6 +746,7 @@ export class Restorer {
     } catch (x) {
       const reason = messageOf(x);
       (open as Writable | null)?.destroy();
+      await discard();
       await this.removeStaging(staging, stamp);
       if (test) await this.rememberTest(run.backup, false, reason).catch(() => {});
       else this.b.record("backup.restore_failed", actor, { name: run.backup, reason: reason.key });

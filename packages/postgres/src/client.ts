@@ -11,11 +11,16 @@ import postgres from "postgres";
  */
 export const WAIT_FOR_CONNECTION_S = 30;
 
+/** A name of a table, column or schema for the text of a query. */
+export const identifier = (name: string): string => `"${name.replace(/"/g, '""')}"`;
+
 export interface ConnectOptions {
   /** Connections of this pool. */
   max: number;
   /** Give up after this many seconds without a free connection (`isWaitTimeout`); left out, a query waits. */
   waitSeconds?: number;
+  /** Work in this schema instead of the one the server chooses. */
+  schema?: string;
 }
 
 /**
@@ -28,6 +33,7 @@ export function connect(url: string, options: ConnectOptions): postgres.Sql {
     onnotice: () => {},
     infer: true,
     ...(options.waitSeconds ? { queue_timeout: options.waitSeconds } : {}),
+    ...(options.schema ? { connection: { search_path: identifier(options.schema) } } : {}),
   });
 }
 

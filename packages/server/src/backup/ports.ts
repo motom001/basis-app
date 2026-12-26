@@ -4,7 +4,7 @@
  * section 3). Nothing here reaches into accounts, a database or a framework.
  */
 import type { ListEntry, Metadata } from "./plan.js";
-import { text, type Locale, type TextKey, type TextValues } from "./texts.js";
+import { text, texts, type Locale, type TextKey, type TextValues } from "./texts.js";
 
 /** Settings of the app; keys of this module start with `backup.`. Same shape as the store's `SettingsRepo`. */
 export interface Settings {
@@ -85,9 +85,15 @@ export class BackupError extends Error {
   }
 }
 
-/** A message from any error: a `BackupError` keeps its key, any other error becomes "error.other". */
+/**
+ * A message from any error: a `BackupError` keeps its key, and so does the error of a source from another package
+ * that names a key of ours (`postgresSource`). Any other error becomes "error.other".
+ */
 export function messageOf(e: unknown): Message {
   if (e instanceof BackupError) return e.toMessage();
+  const { key, values } = (e ?? {}) as { key?: unknown; values?: TextValues };
+  if (typeof key === "string" && Object.hasOwn(texts.en, key))
+    return { key: key as TextKey, values: values ?? {} };
   return { key: "error.other", values: { message: (e as Error)?.message ?? String(e) } };
 }
 

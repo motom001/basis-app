@@ -429,3 +429,55 @@ describe("what the log and the off-site part hear", () => {
     expect(gone[1]).toEqual([["automatic"], "person"]);
   });
 });
+
+describe("a source that keeps something outside the staging folder", () => {
+  it("gets the facts of its items, and is told when its copy is not used", async () => {
+    const calls: unknown[] = [];
+    let refuse = false;
+    const source: BackupSource = {
+      name: "tables",
+      size: async () => 4,
+      dump: async () => ({
+        items: (async function* () {
+          yield { path: "notes", size: 2, facts: { columns: ["id"] }, data: Buffer.from("1\n") };
+          yield { path: "plain", data: Buffer.from("2\n") };
+        })(),
+      }),
+      verify: async (staged) => {
+        calls.push(["verify", staged.facts]);
+        // As a package without this one would: a key of ours, no class of ours.
+        if (refuse)
+          throw Object.assign(new Error("newer"), {
+            key: "restore.newerDatabase",
+            values: { file: "9" },
+          });
+      },
+      restore: async () => ({ undo: async () => {}, commit: async () => null }),
+      discard: async ({ test }) => void calls.push(["discard", test]),
+      removeLeftovers: async () => void calls.push(["leftovers"]),
+    };
+    const t = await setup({ sources: [source] });
+    const m = await t.make();
+    const verified = ["verify", { notes: { columns: ["id"] } }];
+    expect(await (await t.backups.restorer.startTest(null, ADMIN)).finished).toBe(true);
+    expect(calls.splice(0)).toEqual([verified, ["discard", true]]);
+    const restore = async () =>
+      (
+        await t.backups.restorer.restore(
+          { name: m.file.replace(".backup", ""), confirmed: true, backupFirst: false },
+          ADMIN,
+        )
+      ).finished;
+    expect(await restore()).toBe(true);
+    expect(calls.splice(0)).toEqual([verified]);
+    refuse = true;
+    expect(await restore()).toBe(false);
+    expect(calls.splice(0)).toEqual([verified, ["discard", false]]);
+    expect(t.backups.restorer.currentRun()?.error).toEqual({
+      key: "restore.newerDatabase",
+      values: { file: "9" },
+    });
+    await t.backups.removeLeftovers();
+    expect(calls).toEqual([["leftovers"]]);
+  });
+});

@@ -1,8 +1,8 @@
 // From Ablago (motom001/dms), server/src/sicherung/datenbankabzug.ts (snapshot of the database) and sicherung-hilfen.ts (dateienUnter).
 /**
  * Sources: what goes into a backup. The app registers them; each one dumps its data as items and puts a restored
- * copy back in place. Two come with the package: a SQLite file and a data folder. Ablago's PostgreSQL dump stays in
- * Ablago and plugs in as its own source.
+ * copy back in place. Two come with the package: a SQLite file and a data folder. A PostgreSQL database comes from
+ * `postgresSource` of `@basis-app/postgres`.
  *
  * Same point in time: before any item is written, every source takes its snapshot (`dump()`), the SQLite source a
  * consistent copy through `VACUUM INTO`, the folder source the list of its files.
@@ -39,6 +39,8 @@ export interface StagedSource {
   dir: string;
   info: Record<string, unknown>;
   counts: Record<string, number>;
+  /** `BackupItem.facts` of the items that have any, by path. */
+  facts: Record<string, Record<string, unknown>>;
   /** A test restore: check only, never put in place. */
   test: boolean;
 }
@@ -67,6 +69,13 @@ export interface BackupSource {
    * written in a test restore: only when the source has `verify`.
    */
   restore(staged: StagedSource): Promise<RestoreHandle>;
+  /**
+   * Remove what `verify` made outside the staging folder (e.g. a second database schema). Called when the copy is
+   * not put in place: after every test restore and after a failure, even one before `verify`.
+   */
+  discard?(staged: StagedSource): Promise<void>;
+  /** After a restart: remove what runs that were cut off left outside the staging folder. */
+  removeLeftovers?(): Promise<void>;
 }
 
 /** Is a relative path inside its folder? */

@@ -93,6 +93,8 @@ const en = {
   "restore.countMismatch": "The count doesn’t match ({source}): {details}.",
   "restore.itemMissing": "The backup holds no data of {source}.",
   "restore.databaseDamaged": "The database {source} in the backup is damaged: {result}",
+  "restore.newerDatabase":
+    "The backup comes from a newer version of the app ({file} is unknown here). Update the app first.",
   "restore.itemsRead": "{count} items read and decrypted",
   "restore.verified": "{details}",
   "restore.testOk": "Test restore successful",
@@ -267,6 +269,8 @@ const de: Record<TextKey, string> = {
   "restore.countMismatch": "Die Anzahl stimmt nicht ({source}): {details}.",
   "restore.itemMissing": "Die Sicherung enthält keine Daten von {source}.",
   "restore.databaseDamaged": "Die Datenbank {source} in der Sicherung ist beschädigt: {result}",
+  "restore.newerDatabase":
+    "Die Sicherung stammt aus einer neueren Version der App ({file} ist hier unbekannt). Aktualisiere zuerst die App.",
   "restore.itemsRead": "{count} Einträge gelesen und entschlüsselt",
   "restore.verified": "{details}",
   "restore.testOk": "Probe-Wiederherstellung erfolgreich",

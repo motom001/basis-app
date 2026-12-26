@@ -25,6 +25,8 @@ export interface MigrateOptions {
   /** Where the app notes what has run. An app that has such a table names it and its two columns. */
   table?: { name: string; file: string; ranAt: string };
   lock?: number;
+  /** Run only these files, to bring an empty schema to an earlier state. One that is missing here is an error. */
+  only?: readonly string[];
   /** Before each open migration, for a start page: number, how many, file. */
   onStep?: (number: number, total: number, file: string) => void;
   /** After each migration. */
@@ -41,7 +43,10 @@ export interface MigrateOptions {
 export async function migrate(sql: postgres.Sql, options: MigrateOptions): Promise<void> {
   const table = options.table ?? { name: "schema_migrations", file: "name", ranAt: "ran_at" };
   const lock = options.lock ?? MIGRATION_LOCK;
-  const files = (await readdir(options.folder)).filter((f) => f.endsWith(".sql")).sort();
+  const all = (await readdir(options.folder)).filter((f) => f.endsWith(".sql")).sort();
+  const missing = (options.only ?? []).filter((file) => !all.includes(file)).sort();
+  if (missing.length > 0) throw new NewerDatabaseError(missing);
+  const files = options.only ? all.filter((file) => options.only?.includes(file)) : all;
   await sql.begin(async (tx) => {
     const [free] = await tx`SELECT pg_try_advisory_xact_lock(${lock}) AS got`;
     if (!free?.got) {
