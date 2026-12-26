@@ -80,21 +80,35 @@ export function CallList({
   readonly settings?: boolean;
 }) {
   const t = texts.t;
-  const [search, setSearch] = useState("");
+  const [ownSearch, setOwnSearch] = useState("");
+  const search = view.setSearch ? (view.search ?? "") : ownSearch;
+  const setSearch = view.setSearch ?? setOwnSearch;
+  const found = view.found ?? null;
   const [result, setResult] = useState<CallResult | null>(null);
   const [who, setWho] = useState("");
   const [pkg, setPkg] = useState("");
   const all = view.calls;
   const callers = useMemo(() => {
     const out = new Map<string, CallEntry["who"]>();
-    for (const c of all ?? []) out.set(whoKey(c), c.who);
+    for (const c of [...(all ?? []), ...(found?.calls ?? [])]) out.set(whoKey(c), c.who);
     return [...out.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name));
-  }, [all]);
-  const packages = useMemo(() => [...new Set((all ?? []).map((c) => c.package))].sort(), [all]);
-  const shown = useMemo(
-    () => filterCalls(all ?? [], { search, result, who: who || null, package: pkg || null }),
-    [all, search, result, who, pkg],
+  }, [all, found]);
+  const packages = useMemo(
+    () => [...new Set([...(all ?? []), ...(found?.calls ?? [])].map((c) => c.package))].sort(),
+    [all, found],
   );
+  const shown = useMemo(
+    () =>
+      // The hits of the server; until they are there, those among the loaded calls.
+      filterCalls(found?.calls ?? all ?? [], {
+        ...(found ? {} : { search }),
+        result,
+        who: who || null,
+        package: pkg || null,
+      }),
+    [all, found, search, result, who, pkg],
+  );
+  const searching = !!view.setSearch && search.trim() !== "";
   return (
     <div className="ba-calls-list">
       <ListHead
@@ -174,7 +188,10 @@ export function CallList({
             )}
           </LogFilter>
           <p className="ba-calls__quiet">
-            {t("workbench.calls.count", { shown: shown.length, count: all.length })}
+            {t("workbench.calls.count", {
+              shown: shown.length,
+              count: found?.searched?.count ?? all.length,
+            })}
           </p>
         </div>
       )}
@@ -197,9 +214,25 @@ export function CallList({
         </LogLines>
       )}
       {all && all.length > 0 && shown.length === 0 && (
-        <p className="ba-calls__quiet">{t("workbench.calls.none-found")}</p>
+        <p className="ba-calls__quiet">
+          {t(
+            searching && !found && !view.failed
+              ? "workbench.calls.searching"
+              : "workbench.calls.none-found",
+          )}
+        </p>
       )}
-      {view.more && (
+      {searching && found?.more && found.searched && (
+        <>
+          <p className="ba-calls__quiet">
+            {t("workbench.calls.searched-to", { time: time(found.searched.at, texts.language) })}
+          </p>
+          <Button small busy={view.loading} onClick={() => void view.older()}>
+            {t("workbench.calls.search-older")}
+          </Button>
+        </>
+      )}
+      {!searching && view.more && (
         <Button small busy={view.loading} onClick={() => void view.older()}>
           {t("workbench.calls.older")}
         </Button>
@@ -444,7 +477,8 @@ export function CallPage({
         {...(hrefOf && { here: hrefOf(SETTINGS) })}
       />
     );
-  const call = entry ? view.calls?.find((c) => String(c.seq) === entry) : undefined;
+  const isEntry = (c: CallEntry) => String(c.seq) === entry;
+  const call = entry ? (view.calls?.find(isEntry) ?? view.found?.calls.find(isEntry)) : undefined;
   if (!call)
     return (
       <div className="ba-calls-page">

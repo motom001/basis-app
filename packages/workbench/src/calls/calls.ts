@@ -131,8 +131,16 @@ export interface CallsSettingsAnswer {
 
 export interface CallsAnswer {
   readonly calls: readonly CallEntry[];
-  /** Older calls are there beyond these. */
+  /** Older calls are there beyond these; for a search: older calls are not searched yet. */
   readonly more: boolean;
+  /** For a search: how many calls it looked at, and the oldest of them, where the next one goes on. */
+  readonly searched?: CallsSearched;
+}
+
+export interface CallsSearched {
+  readonly count: number;
+  readonly seq: number;
+  readonly at: string;
 }
 
 /** An entry of the log as the app reads it (`AuditLog.read` of `@basis-app/server`, action `tool.call`). */
@@ -301,17 +309,46 @@ export interface CallFilter {
 /** The key a caller is filtered by: kind and name. */
 export const whoKey = (c: CallEntry) => `${c.who.kind}:${c.who.name}`;
 
+/** Whether a word is in a value: in its texts, numbers and names of fields, however deep. */
+function hasWord(value: unknown, word: string): boolean {
+  if (value === null || value === undefined) return false;
+  if (Array.isArray(value)) return value.some((v) => hasWord(v, word));
+  if (typeof value === "object")
+    return Object.entries(value).some(
+      ([k, v]) => k.toLowerCase().includes(word) || hasWord(v, word),
+    );
+  return String(value).toLowerCase().includes(word);
+}
+
+/**
+ * Whether a call has the searched text (#488): in its tool, caller, app, error, input, steps, preview or answer, as
+ * the page shows them. Masked values are masked here already, so a search cannot find them.
+ */
+export function matchesCall(c: CallEntry, search: string): boolean {
+  const word = search.trim().toLowerCase();
+  if (!word) return true;
+  return [
+    c.tool,
+    c.who.name,
+    c.app,
+    c.error,
+    c.preview,
+    c.answer,
+    c.raw?.input ?? c.input,
+    c.raw?.answer,
+    c.steps.map((s) =>
+      s.kind === "net" ? [`${s.method} ${s.host}`, s.status, s.raw] : (s.error ?? null),
+    ),
+  ].some((x) => hasWord(x, word));
+}
+
 export function filterCalls(calls: readonly CallEntry[], f: CallFilter): CallEntry[] {
-  const words = (f.search ?? "").trim().toLowerCase();
   return calls.filter(
     (c) =>
       (!f.who || whoKey(c) === f.who) &&
       (!f.package || c.package === f.package) &&
       (!f.result || c.result === f.result || (f.result === "ok" && c.result === "confirmed")) &&
-      (!words ||
-        [c.tool, c.who.name, c.app ?? "", c.error ?? ""].some((x) =>
-          x.toLowerCase().includes(words),
-        )),
+      matchesCall(c, f.search ?? ""),
   );
 }
 
@@ -334,6 +371,18 @@ export interface CallsView {
   /** New calls arrive on their own while the list is open; missing where the app has no live. */
   readonly live?: boolean;
   setLive?(on: boolean): void;
+  /** The search over every kept call (#488); without it, the list searches the loaded ones. */
+  readonly search?: string;
+  setSearch?(text: string): void;
+  /** What the search found; null while there is none or it still runs. `older()` then searches on. */
+  readonly found?: CallsFound | null;
+}
+
+/** The hits of a search so far, how many calls it looked at, and whether older ones are left. */
+export interface CallsFound {
+  readonly calls: readonly CallEntry[];
+  readonly searched: CallsSearched | null;
+  readonly more: boolean;
 }
 
 /** The newest calls put on top of the loaded ones; older ones already loaded stay below. */
