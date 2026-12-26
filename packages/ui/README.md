@@ -239,6 +239,24 @@ The building blocks size their text in `rem`, so they follow the font size of `<
 
 When to use it and when not: [the dialog guide](../../docs/guides/dialog.md).
 
+## Setup
+
+`import "@basis-app/ui/setup.css";` (after `tokens.css` and `parts.css`)
+
+The first start of an app: collect the answers, show them in a summary, and only then set up, stage by stage. Texts come as `SETUP_TEXTS_EN` and `SETUP_TEXTS_DE`.
+
+| Block                                                       | What for                                                                                                                                     |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SetupFlow`, `useSetup`                                     | the course without React: answers, which step shows, what is open, the run with its stages, keeping it over a reload; secrets stay in memory |
+| `SetupFrame`                                                | the page: brand, steps, title, help; moves the focus to the title of a new step                                                              |
+| `StepBar`                                                   | the numbered steps, also for other flows: a done step opens again, a locked one says why; on a phone only the current one has its name       |
+| `SetupForm`, `SetupField`, `SetupChoice`, `SetupProblems`   | what a step is made of                                                                                                                       |
+| `LanguageStep`, `SetupCodeStep`, `StartStep`, `AccountStep` | the steps every app needs: language, [setup code](../../docs/guides/server.md), new or from a backup, the first account                      |
+| `SetupSummaryPart`, `SetupRun`                              | a part of the summary with "Change"; the stages with "Change" and "Try again" at the one that failed                                         |
+| `SetupCodeAsk`, `SetupFileButton`, `SetupFileErrors`        | the code asked for once more in the middle; loading a setup file, and its errors with line and field                                         |
+
+How to put them together: [the setup guide](../../docs/guides/setup.md).
+
 ## Web pages
 
 `import "@basis-app/ui/web.css";` (after `tokens.css` and `parts.css`)

@@ -57,12 +57,14 @@ export function BuildingBlocks({
   reachability,
   discover,
   toursHref,
+  setupHref,
 }: {
   readonly texts: Texts;
   readonly status: StatusPlay;
   readonly reachability: Reachability;
   readonly discover: Discover;
   readonly toursHref: string;
+  readonly setupHref: string;
 }) {
   const t = texts.t;
   const { narrow } = useWorkbench();
@@ -233,6 +235,16 @@ export function BuildingBlocks({
         <SectionTitle>{t("showcase.blocks.dialog")}</SectionTitle>
         <p className="showcase-quiet">{t("showcase.blocks.dialog.lead")}</p>
         <UpdateAll texts={texts} de={de} />
+      </section>
+
+      <section {...anchor("blocks.setup")}>
+        <SectionTitle>{t("showcase.blocks.setup")}</SectionTitle>
+        <p className="showcase-quiet">{t("showcase.blocks.setup.lead")}</p>
+        <ButtonRow>
+          <a className="ba-button ba-button--secondary" href={setupHref}>
+            {t("showcase.blocks.setup.open")}
+          </a>
+        </ButtonRow>
       </section>
 
       <section {...anchor("blocks.save")}>

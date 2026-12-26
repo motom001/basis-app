@@ -204,3 +204,40 @@ export { CardChoices, CardFlow, type CardChoice, type CardFlowProps } from "./ca
 export { CardCatalog } from "./cards/CardCatalog.js";
 export { CARD_FLOW_TEXTS_DE, CARD_FLOW_TEXTS_EN, type CardFlowTexts } from "./cards/texts.js";
 export type { CardPlace, CardValue, FlowCard, FlowLane } from "./cards/model.js";
+// the setup of an app: collect, summary, set up; step bar and general steps (#524)
+export { StepBar, type StepBarStep, type StepBarTexts } from "./parts/StepBar.js";
+export {
+  SetupFlow,
+  SKIPPED as SETUP_SKIPPED,
+  SUMMARY as SETUP_SUMMARY,
+  type RunStatus as SetupRunStatus,
+  type SetupFlowOptions,
+  type SetupStage,
+  type SetupState,
+  type StageState as SetupStageState,
+  type StageStatus as SetupStageStatus,
+} from "./setup/flow.js";
+export {
+  SetupChoice,
+  SetupField,
+  SetupForm,
+  SetupFrame,
+  SetupProblems,
+  SetupRun,
+  SetupSummaryPart,
+  useSetup,
+  type SetupChoiceOption,
+  type SetupFormProps,
+  type SetupFrameProps,
+} from "./setup/Setup.js";
+export {
+  AccountStep,
+  LanguageStep,
+  SetupCodeAsk,
+  SetupCodeStep,
+  SetupFileButton,
+  SetupFileErrors,
+  StartStep,
+  type AccountAnswers,
+} from "./setup/steps.js";
+export { SETUP_TEXTS_DE, SETUP_TEXTS_EN, type SetupTexts } from "./setup/texts.js";

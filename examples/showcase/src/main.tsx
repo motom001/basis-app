@@ -10,6 +10,7 @@ import "@basis-app/ui/app-bar.css";
 import "@basis-app/ui/dialog.css";
 import "@basis-app/ui/picker.css";
 import "@basis-app/ui/cards.css";
+import "@basis-app/ui/setup.css";
 import "@basis-app/workbench/workbench.css";
 import "@basis-app/workbench/log.css";
 import "@basis-app/workbench/versions.css";
@@ -73,7 +74,9 @@ server.log.module("accounts").info("Signed in with a passkey");
 const router = createRouter({
   base,
   startAt: (path) =>
-    path.startsWith(`${base}workbench`) || path === `${base}rooms` ? null : `${base}workbench`,
+    path.startsWith(`${base}workbench`) || [`${base}rooms`, `${base}setup`].includes(path)
+      ? null
+      : `${base}workbench`,
 });
 router.start();
 const discover = createDiscover({ navigate: (path) => router.go(path) });

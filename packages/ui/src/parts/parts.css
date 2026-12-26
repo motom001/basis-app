@@ -2002,3 +2002,121 @@ a.ba-sidenav__part[aria-current] {
 [data-sort="after"] {
   box-shadow: inset 0 -3px 0 var(--ba-accent);
 }
+
+/* Step bar above a flow (StepBar.tsx, #524): number, name, tick. On a phone only the current name shows. */
+.ba-steps__list {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-steps__step,
+.ba-steps__step > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  text-align: center;
+}
+
+.ba-steps__step {
+  flex: 1;
+}
+
+.ba-steps__step > button {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  white-space: normal;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ba-steps__step > button:hover .ba-steps__name {
+  text-decoration: underline;
+}
+
+.ba-steps__step > button:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
+}
+
+.ba-steps__nr {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--ba-muted);
+  font-size: calc(0.8125rem * var(--ba-scale, 1));
+  font-weight: 600;
+  background: var(--ba-sunken);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--ba-line);
+}
+
+.ba-steps__name {
+  max-width: 100%;
+  color: var(--ba-muted);
+  font-size: calc(0.75rem * var(--ba-scale, 1));
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.ba-steps__step--done .ba-steps__nr {
+  color: var(--ba-good);
+  background: var(--ba-good-soft);
+  box-shadow: none;
+}
+
+.ba-steps__step--current .ba-steps__nr {
+  color: var(--ba-accent-ink);
+  background: var(--ba-accent);
+  box-shadow: none;
+}
+
+.ba-steps__step--current .ba-steps__name {
+  color: var(--ba-ink);
+  font-weight: 600;
+}
+
+.ba-steps__reason {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  color: var(--ba-ink);
+  font-size: calc(0.875rem * var(--ba-scale, 1));
+  background: var(--ba-accent-soft);
+  border-radius: var(--ba-radius);
+}
+
+/* Empty it stays in the page (for role="status") but takes no room. */
+.ba-steps__reason:empty {
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .ba-steps__step > button {
+    min-height: 44px;
+  }
+
+  .ba-steps__step:not(.ba-steps__step--current) .ba-steps__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .ba-steps__step--current {
+    flex: 2;
+  }
+}
