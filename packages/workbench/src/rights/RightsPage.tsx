@@ -25,6 +25,7 @@ import {
   markOf,
   rowPath,
   rowType,
+  shortTitles,
   visibleRows,
 } from "./matrix.js";
 
@@ -98,7 +99,7 @@ export function RightsPage({
       if (!response.ok) throw new Error(String(response.status));
       const body = (await response.json()) as RightsAnswer;
       if (!body.table) throw new Error("no table");
-      setAnswer(body);
+      setAnswer({ ...body, rows: shortTitles(body.rows) });
       setFailed(false);
     } catch {
       setFailed(true);

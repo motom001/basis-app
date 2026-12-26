@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts } from "../texts/texts.js";
 import { createDemoRights } from "./demo.js";
-import { markOf, type Right, rowType, visibleRows } from "./matrix.js";
+import { markOf, type Right, rowType, shortTitles, visibleRows } from "./matrix.js";
 import { RightsPage } from "./RightsPage.js";
 
 afterEach(cleanup);
@@ -73,6 +73,20 @@ describe("marks of the table of rights (#481)", () => {
     expect(names([])).toEqual(["docker", "home-assistant", "omada"]);
     expect(names(["docker"])).toContain("docker.@cellar");
     expect(names([], "logs")).toContain("docker.@cellar.containers.logs");
+  });
+
+  it("names a tool without its package in front", () => {
+    const tool = answer.rows.find((r) => r.name === "omada.clients.list")!;
+    const pack = answer.rows.find((r) => r.name === "omada")!;
+    const named = (title: { en: string; de: string }) =>
+      shortTitles([pack, { ...tool, title }])[1]!.title;
+    expect(
+      named({ en: `${pack.title.en}: List devices`, de: `${pack.title.en}: Geräte auflisten` }),
+    ).toEqual({
+      en: "List devices",
+      de: "Geräte auflisten",
+    });
+    expect(named({ en: "Radio: on", de: "Funk: an" })).toEqual({ en: "Radio: on", de: "Funk: an" });
   });
 });
 

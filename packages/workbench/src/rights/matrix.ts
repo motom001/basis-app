@@ -90,6 +90,23 @@ export function rowPath(name: string): string[] {
   return parts.map((_, i) => parts.slice(0, parts.length - i).join("."));
 }
 
+/**
+ * Tools without the name of their package in front: an app may name a tool "Docker: List containers" where it stands
+ * alone (the question of an AI assistant), but here it stands below its package.
+ */
+export function shortTitles(rows: readonly MatrixRow[]): MatrixRow[] {
+  const packages = new Map(rows.filter((r) => r.depth === 0).map((r) => [r.name, r.title]));
+  return rows.map((row) => {
+    const of = row.kind === "tool" ? packages.get(row.name.split(".")[0]!) : undefined;
+    if (!of) return row;
+    const short = (title: string) => {
+      const name = [of.de, of.en].find((n) => title.startsWith(`${n}: `));
+      return name ? title.slice(name.length + 2) : title;
+    };
+    return { ...row, title: { en: short(row.title.en), de: short(row.title.de) } };
+  });
+}
+
 /** What a row is called in front of its name: a package, one of its connections (ADR 0004), a group or a tool. */
 export function rowType(row: MatrixRow): "package" | "connection" | "group" | "tool" {
   if (row.kind === "tool") return "tool";
