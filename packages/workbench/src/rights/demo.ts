@@ -128,26 +128,27 @@ const all = (read: Grant, change: Grant): Grants => ({
 });
 
 /** What each column starts with, tool by tool. */
-function start(): Record<string, Record<string, Grants>> {
-  const column = (of: (name: string) => Grants) =>
-    Object.fromEntries(TOOLS.map((t) => [t.name, of(t.name)]));
+function start(): Map<string, Map<string, Grants>> {
+  const column = (of: (name: string) => Grants) => new Map(TOOLS.map((t) => [t.name, of(t.name)]));
   const locked = (name: string) => name === "omada.clients.scan";
-  return {
-    "connection-default": column((n) => all(locked(n) ? "no" : "yes", "no")),
-    "connection:demo-claude": column((n) =>
-      n === "home-assistant.lights.turn_on"
-        ? all("yes", "yes")
-        : all("yes", n.startsWith("docker.") ? "ask" : "no"),
-    ),
-    "connection:demo-other": column((n) =>
-      all(n.startsWith("docker.") || locked(n) ? "no" : "yes", "no"),
-    ),
-    "key-default": column(() => all("yes", "no")),
-    "key:demo-script": column((n) =>
-      n.startsWith("docker.") ? all("yes", "yes") : all("no", "no"),
-    ),
-    "person:demo-robin": column(() => all("yes", "ask")),
-  };
+  return new Map(
+    Object.entries({
+      "connection-default": column((n) => all(locked(n) ? "no" : "yes", "no")),
+      "connection:demo-claude": column((n) =>
+        n === "home-assistant.lights.turn_on"
+          ? all("yes", "yes")
+          : all("yes", n.startsWith("docker.") ? "ask" : "no"),
+      ),
+      "connection:demo-other": column((n) =>
+        all(n.startsWith("docker.") || locked(n) ? "no" : "yes", "no"),
+      ),
+      "key-default": column(() => all("yes", "no")),
+      "key:demo-script": column((n) =>
+        n.startsWith("docker.") ? all("yes", "yes") : all("no", "no"),
+      ),
+      "person:demo-robin": column(() => all("yes", "ask")),
+    }),
+  );
 }
 
 const ORDER: readonly Grant[] = ["no", "ask", "yes"];
@@ -183,7 +184,9 @@ export function createDemoRights(now: () => number = Date.now): DemoRights {
         cells: Object.fromEntries(
           columns.map((c) => [
             c.key,
-            Object.fromEntries(TOOLS.map((t) => [t.name, cellOf(t, grants[c.key]![t.name]!, c)])),
+            Object.fromEntries(
+              TOOLS.map((t) => [t.name, cellOf(t, grants.get(c.key)!.get(t.name)!, c)]),
+            ),
           ]),
         ),
         changes: changes.map(({ before: _, ...c }) => c),
@@ -194,7 +197,7 @@ export function createDemoRights(now: () => number = Date.now): DemoRights {
   function set(change: { column: string; row: string; rights: Right[]; grant: Grant }) {
     const { column, row, grant } = change;
     const rights = RIGHTS.filter((r) => change.rights.includes(r));
-    const table = grants[column];
+    const table = grants.get(column);
     if (!table || !ROWS.some((r) => r.name === row)) return undefined;
     const before: Record<string, Grants> = {};
     let tools = 0;
@@ -203,12 +206,12 @@ export function createDemoRights(now: () => number = Date.now): DemoRights {
       // A group does not lift the lock of a tool (#344).
       if (grant !== "no" && t.name !== row && t.assistant && column.startsWith("connection"))
         continue;
-      const old = table[t.name]!;
+      const old = table.get(t.name)!;
       const next = { ...old };
       for (const r of rights) next[r] = r === "R" && grant === "ask" ? "yes" : grant;
       if (RIGHTS.every((r) => old[r] === next[r])) continue;
       before[t.name] = old;
-      table[t.name] = next;
+      table.set(t.name, next);
       if (t.needs!.some((r) => old[r] !== next[r])) tools++;
     }
     if (Object.keys(before).length === 0) return null;
@@ -242,7 +245,8 @@ export function createDemoRights(now: () => number = Date.now): DemoRights {
         const change = changes.find((c) => c.id === body.id);
         if (change?.state !== "open")
           return Response.json({ code: change ? "conflict" : "not-found" }, { status: 409 });
-        Object.assign(grants[change.column]!, change.before);
+        for (const [name, old] of Object.entries(change.before))
+          grants.get(change.column)!.set(name, old);
         change.state = "undone";
         return new Response(null, { status: 204 });
       }
