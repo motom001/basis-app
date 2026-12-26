@@ -660,6 +660,8 @@ export {
   type BackupPageProps,
   type BackupState,
 } from "./backup/BackupPage.js";
+export type { BackupOnOff, BackupOnOffView } from "./backup/OnOff.js";
+export type { BackupSaveBar, BackupSaving } from "./backup/SaveSlot.js";
 export type { BackupListSlots } from "./backup/BackupList.js";
 export type {
   BackupSectionId,

@@ -24,6 +24,8 @@ import { Refusal, asError } from "./Refusal.js";
 export interface BackupListSlots {
   /** The column "Content"; default the parts of the backup and how many items they hold. */
   readonly content?: ((entry: BackupEntry) => ReactNode) | undefined;
+  /** The kind of a backup without metadata; default "only the backup file". */
+  readonly onlyFile?: ((entry: BackupEntry) => ReactNode) | undefined;
   /** The column "Off site" per backup; default the state of the copy, with `offsiteApi`. */
   readonly offsite?: ((entry: BackupEntry) => ReactNode) | undefined;
   /**
@@ -213,7 +215,9 @@ export function BackupList({
         x.metadata ? (
           <KindWithReason entry={x} texts={texts} api={api} state={state} locked={locked} />
         ) : (
-          <span className="ba-backup__quiet">{t("workbench.backup.list.only-file")}</span>
+          <span className="ba-backup__quiet">
+            {slots.onlyFile?.(x) ?? t("workbench.backup.list.only-file")}
+          </span>
         )
       }
       actions={
@@ -229,7 +233,8 @@ export function BackupList({
               const link = event.currentTarget;
               setRefused(null);
               void api.mayDownload(x.name).then(
-                () => {
+                (may) => {
+                  if (may === false) return;
                   setDownloaded(x.name);
                   follow(link);
                 },
@@ -485,14 +490,16 @@ function Row({
   return (
     <tr data-chosen={on || undefined}>
       <td>
-        <input
-          type="checkbox"
-          checked={on}
-          aria-label={t("workbench.backup.list.choose", { time })}
-          onChange={(e) => {
-            choose(e.currentTarget.checked);
-          }}
-        />
+        <label className="ba-backup__box">
+          <input
+            type="checkbox"
+            checked={on}
+            aria-label={t("workbench.backup.list.choose", { time })}
+            onChange={(e) => {
+              choose(e.currentTarget.checked);
+            }}
+          />
+        </label>
       </td>
       <td title={entry.name}>
         {time}

@@ -198,6 +198,7 @@ export const backupEn = {
     "For tight space: older backups are only kept off site.",
   "workbench.backup.plan.keep-newest-locked":
     "Only possible once an off-site copy is set up and its last copy succeeded.",
+  "workbench.backup.plan.keep-newest-go": "To the off-site copy",
   "workbench.backup.plan.keep-newest-not-effective":
     "“Keep only the newest locally” is set but not in effect: the last off-site copy did not succeed. The retention below applies until it does.",
   "workbench.backup.plan.daily-count": "Daily",
@@ -580,6 +581,7 @@ export const backupDe: Record<keyof typeof backupEn, string> = {
     "Für knappen Platz: Ältere Sicherungen liegen dann nur noch außer Haus.",
   "workbench.backup.plan.keep-newest-locked":
     "Erst möglich, wenn eine Kopie außer Haus eingerichtet ist und ihre letzte Kopie geklappt hat.",
+  "workbench.backup.plan.keep-newest-go": "Zur Kopie außer Haus",
   "workbench.backup.plan.keep-newest-not-effective":
     "„Lokal nur die neueste“ ist gesetzt, wirkt aber nicht: Die letzte Kopie außer Haus hat nicht geklappt. Bis dahin gilt die Aufbewahrung darunter.",
   "workbench.backup.plan.daily-count": "Tägliche",

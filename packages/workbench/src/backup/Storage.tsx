@@ -1,8 +1,11 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Facts, Notice } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
 import { BackupSection } from "./BackupSection.js";
 import { size, type BackupAnswer } from "./backup.js";
+
+/** Rows of facts as `Facts` of `@basis-app/ui` takes them. */
+export type FactRows = ComponentProps<typeof Facts>["rows"];
 
 /**
  * Storage space and location. From Ablago (motom001/dms), path
@@ -13,9 +16,11 @@ import { size, type BackupAnswer } from "./backup.js";
 export function Storage({
   answer,
   texts,
+  facts,
 }: {
   readonly answer: BackupAnswer;
   readonly texts: Texts;
+  readonly facts?: FactRows | undefined;
 }) {
   const t = texts.t;
   const lang = texts.language;
@@ -25,24 +30,26 @@ export function Storage({
       <Facts
         framed={false}
         rows={[
-          {
-            label: t("workbench.backup.storage.sources"),
-            value: (
-              <>
-                {size(s.sourcesBytes, lang)}
-                {Object.keys(s.sources).length > 1 && (
-                  <span className="ba-backup__quiet">
-                    {" "}
-                    (
-                    {Object.entries(s.sources)
-                      .map(([name, bytes]) => `${name} ${size(bytes, lang)}`)
-                      .join(", ")}
-                    )
-                  </span>
-                )}
-              </>
-            ),
-          },
+          ...(facts ?? [
+            {
+              label: t("workbench.backup.storage.sources"),
+              value: (
+                <>
+                  {size(s.sourcesBytes, lang)}
+                  {Object.keys(s.sources).length > 1 && (
+                    <span className="ba-backup__quiet">
+                      {" "}
+                      (
+                      {Object.entries(s.sources)
+                        .map(([name, bytes]) => `${name} ${size(bytes, lang)}`)
+                        .join(", ")}
+                      )
+                    </span>
+                  )}
+                </>
+              ),
+            },
+          ]),
           {
             label: t("workbench.backup.storage.projection"),
             value: (
@@ -93,9 +100,11 @@ export function Storage({
 export function Location({
   answer,
   texts,
+  facts = [],
 }: {
   readonly answer: BackupAnswer;
   readonly texts: Texts;
+  readonly facts?: FactRows | undefined;
 }) {
   const t = texts.t;
   const where = answer.status.location;
@@ -105,6 +114,7 @@ export function Location({
         framed={false}
         rows={[
           { label: t("workbench.backup.location.folder"), value: <code>{where.folder}</code> },
+          ...facts,
           {
             label: t("workbench.backup.location.other-disk"),
             value:

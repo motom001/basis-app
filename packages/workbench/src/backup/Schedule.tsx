@@ -5,6 +5,8 @@ import { BackupSection } from "./BackupSection.js";
 import type { BackupApi } from "./api.js";
 import { projection, size, weekday, type BackupAnswer, type BackupPlan } from "./backup.js";
 import type { BackupState } from "./BackupPage.js";
+import { OnOff, type BackupOnOffView } from "./OnOff.js";
+import { useSchedule, type BackupSaving } from "./SaveSlot.js";
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const whole = (value: string) => Math.max(0, Math.trunc(Number(value) || 0));
@@ -22,12 +24,16 @@ export function Schedule({
   api,
   state,
   emergencySheetHref,
+  saving,
+  onOff,
 }: {
   readonly answer: BackupAnswer;
   readonly texts: Texts;
   readonly api: BackupApi;
   readonly state: BackupState;
   readonly emergencySheetHref?: string;
+  readonly saving?: BackupSaving | undefined;
+  readonly onOff?: BackupOnOffView | undefined;
 }) {
   const t = texts.t;
   const [plan, setPlan] = useState<BackupPlan>(answer.plan);
@@ -36,7 +42,16 @@ export function Schedule({
   const sheet = answer.status.emergencySheet;
   const possible = answer.status.keepOnlyNewest.possible;
   const onlyNewest = plan.keepOnlyNewest && possible;
-  const changed = JSON.stringify(plan) !== JSON.stringify(answer.plan);
+  const draft = useSchedule(
+    answer.plan,
+    plan,
+    () => {
+      setPlan(answer.plan);
+      setMessage(null);
+    },
+    texts,
+    saving,
+  );
   // The size of one backup: the last complete one, else the data today (as the server counts).
   const last = answer.list.find((x) => x.metadata)?.bytes ?? answer.storage.sourcesBytes;
   const need = projection(plan, onlyNewest, last);
@@ -67,19 +82,17 @@ export function Schedule({
           e.preventDefault();
           void save();
         }}
+        onKeyDown={draft.onKeyDown}
       >
-        <label className="ba-backup__check">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={plan.active}
-            disabled={!plan.active && !sheet}
-            onChange={(e) => {
-              setPlan({ ...plan, active: e.currentTarget.checked });
-            }}
-          />
-          {t("workbench.backup.plan.active")}
-        </label>
+        <OnOff
+          view={onOff}
+          label={t("workbench.backup.plan.active")}
+          on={plan.active}
+          disabled={!plan.active && !sheet}
+          onChange={(active) => {
+            setPlan({ ...plan, active });
+          }}
+        />
         {!sheet && !plan.active && (
           <p className="ba-backup__quiet">
             {t("workbench.backup.plan.sheet-first")}{" "}
@@ -144,7 +157,13 @@ export function Schedule({
         </label>
         <p className="ba-backup__quiet">
           {t("workbench.backup.plan.keep-newest-help")}
-          {!possible && ` ${t("workbench.backup.plan.keep-newest-locked")}`}
+          {!possible && (
+            <>
+              {" "}
+              {t("workbench.backup.plan.keep-newest-locked")}{" "}
+              <a href="#backup-offsite">{t("workbench.backup.plan.keep-newest-go")}</a>
+            </>
+          )}
         </p>
         {plan.keepOnlyNewest && !possible && (
           <Notice tone="warn">{t("workbench.backup.plan.keep-newest-not-effective")}</Notice>
@@ -210,12 +229,18 @@ export function Schedule({
             size: size(need.bytes, texts.language),
           })}
         </p>
-        <div>
-          <Button kind="primary" type="submit" busy={sending} disabled={!changed}>
-            {t("workbench.backup.plan.save")}
-          </Button>
-        </div>
-        {message && <Notice tone={message.tone}>{message.text}</Notice>}
+        {saving ? (
+          saving.bar({ id: "plan", draft, busy: sending, ...(message ? { message } : {}) })
+        ) : (
+          <>
+            <div>
+              <Button kind="primary" type="submit" busy={sending} disabled={!draft.changed}>
+                {t("workbench.backup.plan.save")}
+              </Button>
+            </div>
+            {message && <Notice tone={message.tone}>{message.text}</Notice>}
+          </>
+        )}
       </form>
     </BackupSection>
   );

@@ -60,6 +60,8 @@ export interface BackupEntry {
   /** null: only the archive is there (e.g. downloaded and copied back). */
   readonly metadata: BackupMetadata | null;
   readonly bytes: number;
+  /** Start (ISO) of a backup without metadata, when it is known from elsewhere, e.g. its copy. */
+  readonly start?: string;
   readonly fingerprint: string | null;
   readonly check?: CheckResult;
   readonly test?: TestResult;
@@ -277,8 +279,9 @@ export function size(bytes: number, language: string): string {
 export const when = (iso: string, language: string): string =>
   new Date(iso).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
 
-/** Start of a backup: from its metadata, else its name. */
-export const startOf = (entry: BackupEntry): string | null => entry.metadata?.start ?? null;
+/** Start of a backup, when it is known. */
+export const startOf = (entry: BackupEntry): string | null =>
+  entry.metadata?.start ?? entry.start ?? null;
 
 /** Kind in words: "by hand", "automatic", "automatic · caught up" … */
 export function kindText(

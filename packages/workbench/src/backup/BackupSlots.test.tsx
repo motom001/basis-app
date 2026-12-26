@@ -24,7 +24,9 @@ describe("backup page with an app's own parts (#530)", () => {
             {children}
           </details>
         )}
-        lead="What this app keeps safe"
+        head={<h1>What this app keeps safe</h1>}
+        storageFacts={[{ label: "Papers", value: "3 GB" }]}
+        locationFacts={[{ label: "Own volume", value: "yes, its own" }]}
         notices={<p>Own notice</p>}
         top={<nav>Jump bar</nav>}
         stateBefore={["first backup checked"]}
@@ -35,7 +37,8 @@ describe("backup page with an app's own parts (#530)", () => {
     expect(await screen.findByText("Own notice")).toBeTruthy();
     expect(screen.getByText("What this app keeps safe")).toBeTruthy();
     expect(screen.queryByText(/The backups are on the same disk/u)).toBeNull();
-    expect(screen.getByText("Jump bar")).toBeTruthy();
+    for (const own of ["Jump bar", "Papers", "yes, its own"])
+      expect(screen.getByText(own)).toBeTruthy();
     expect(screen.getAllByTestId(/^backup-/u).map((x) => x.dataset.testid)).toEqual([
       "backup-now",
       "backup-list",
@@ -58,6 +61,16 @@ describe("backup page with an app's own parts (#530)", () => {
     render(<BackupPage texts={texts} every={0} routes={routes} restore={<p>Own restore</p>} />);
     expect(await screen.findByText("Own restore")).toBeTruthy();
     expect(load).toHaveBeenCalledOnce();
+  });
+
+  it("shows the state the app holds, without loading, and no upload when the app has none", async () => {
+    const load = vi.fn();
+    const { upload: _, ...rest } = backupApi();
+    const state = { answer: DEMO_BACKUP, failed: false, reload: vi.fn(), setAnswer: vi.fn() };
+    render(<BackupPage texts={texts} routes={{ ...rest, load }} state={state} />);
+    expect(screen.getByRole("heading", { name: "Back up now" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Upload/u })).toBeNull();
+    expect(load).not.toHaveBeenCalled();
   });
 
   it("sorts the app's rows into the list and draws its columns", async () => {
@@ -97,6 +110,54 @@ describe("backup page with an app's own parts (#530)", () => {
     });
     fireEvent.click(await screen.findByText(/^Got /u));
     expect(screen.queryByText(/^Got /u)).toBeNull();
+  });
+
+  it("uses the app's save bar for both schedules and starts no download the person called off", async () => {
+    const follow = vi.fn();
+    const routes = {
+      ...backupApi(),
+      load: async () => DEMO_BACKUP,
+      mayDownload: async () => false,
+    };
+    render(
+      <BackupPage
+        texts={texts}
+        every={0}
+        routes={routes}
+        follow={follow}
+        onOff={({ label, on, onChange }) => (
+          <button
+            type="button"
+            onClick={() => {
+              onChange(!on);
+            }}
+          >
+            {label}
+          </button>
+        )}
+        saving={{
+          bar: ({ id, draft }) => (
+            <button type="button" onClick={() => void draft.discard("button")}>
+              {id} {draft.changed ? "changed" : "saved"}
+            </button>
+          ),
+        }}
+      />,
+    );
+    expect(await screen.findByText("plan saved")).toBeTruthy();
+    expect(screen.getByText("test saved")).toBeTruthy();
+    fireEvent.click(screen.getByText("Weekly, automatically"));
+    expect(screen.getByText("test changed")).toBeTruthy();
+    const monthly = screen.getByLabelText<HTMLInputElement>(/monthly/iu);
+    const before = monthly.value;
+    fireEvent.change(monthly, { target: { value: "9" } });
+    fireEvent.click(screen.getByText("plan changed"));
+    expect(await screen.findByText("plan saved")).toBeTruthy();
+    expect(monthly.value).toBe(before);
+    await act(async () => {
+      fireEvent.click(screen.getAllByText("Download")[0]!);
+    });
+    expect(follow).not.toHaveBeenCalled();
   });
 
   it("deletes the backups made with an earlier key after one question", async () => {
