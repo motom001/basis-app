@@ -91,6 +91,9 @@ async function setup(store: Store = memoryStore()) {
   };
 }
 
+/** Long, letters and digits: looks like a real key. */
+const KEY_LIKE = "demo1".repeat(5);
+
 describe("maskSecrets", () => {
   it("masks values under secret-looking names, deep, and leaves the rest", () => {
     expect(
@@ -99,7 +102,7 @@ describe("maskSecrets", () => {
         password: "made-up",
         nested: [{ apiKey: "x", token: "y", count: 2 }],
         auth: { Authorization: "Bearer z" },
-        key: "a1b2c3d4e5f6a7b8c9d0e1f2",
+        key: KEY_LIKE,
         keyboard: "stays",
         empty: { secret: "" },
       }),
@@ -122,7 +125,7 @@ describe("maskSecrets", () => {
         { key: "api_key", label: "Access", value: "made-up" },
         { name: "password", value: "made-up" },
         { key: "f3", label: "Passwort", value: ["made-up"] },
-        { key: "a1b2c3d4e5f6a7b8c9d0e1f2", value: "x" },
+        { key: KEY_LIKE, value: "x" },
         { key: "size", value: { token: "made-up", cm: 3 } },
         { key: "k", label: "no pair" },
       ]),
