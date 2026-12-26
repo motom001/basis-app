@@ -33,7 +33,7 @@ areas.add({ path: "heating", group: "home" }); // a package adds an area at run 
 | `onTheGo`      | position among the areas "for on the go" on the phone                                      |
 | `easierOnDesk` | the phone shows a quiet "Easier on a computer or tablet."                                  |
 
-Code that runs in the browser and on the server alike imports the list, the view (`forEveryone`, `viewFrom`, `navigationOrder` …) and the steps on the phone from `@basis-app/workbench/areas`: that entry loads neither React nor Node.js.
+Code that runs in the browser and on the server alike imports the list, the view (`forEveryone`, `viewFrom`, `navigationOrder` …), the rules for notices (`arrange`, `checkAcceptance` …) and the steps on the phone from `@basis-app/workbench/areas`: that entry loads neither React nor Node.js.
 
 Texts come from the `Texts` port: `createTexts(language, dictionaries)`. The Workbench brings German and English for its own words; the app adds `workbench.area.<path>.name`, `.short`, `.when`, `.also` (former names, `|`-separated) and `workbench.group.<id>`. Fallback: the person's language, then English, then German.
 
@@ -70,6 +70,16 @@ createWorkbenchServer({
 - **Reload** checks every card again ("Checking …") and shows the time of the last check; the overview also reloads when the person comes back to the tab.
 
 In the browser: `const overview = useOverview(overviewApi())`, then `<Overview state={overview} texts={texts} />` as the overview's content, and `notices={overview.notices}` on `<Workbench>` for the yellow counts in the navigation.
+
+An app with a page of its own puts the parts where it needs them (#505): `<OverviewNotices state={overview} texts={texts} />` and `<AcceptedNotices …/>`. Both, and `<Overview>`, take:
+
+| Prop                       | What it does                                                                                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `acknowledge="direct"`     | "Acknowledge" (for a note "Hide") works at once; for 8 seconds one can undo it or add a reason, and a reason can follow later under "Knowingly accepted" |
+| `show={(notice) => …}`     | `text`: the notice as the app writes it, e.g. with a word in bold; `act: { label, run }`: the main button acts right there, then the overview reloads    |
+| `errorText={(error) => …}` | what a failed click says                                                                                                                                 |
+
+![A notice acknowledged at once](../../docs/screenshots/workbench/overview-direct-de.png)
 
 | Phone                                                                            |
 | -------------------------------------------------------------------------------- |
@@ -109,7 +119,11 @@ const view = useView(viewApi(), areas);
   content={(area) => area === "customise" ? { page: <CustomisePage view={view} areas={areas} texts={texts} managed={frame.managed} /> } : …} />
 ```
 
-With `sortable` on `CustomisePage` and `order={view.order}` on `<Workbench>` full admins also put the groups, and the areas within their group, in order for everyone (#495): by dragging the handle or with the arrow keys on it. Only what differs from the app's own order is kept, so a new area appears at the end of its group. `levelAs="select"` shows the level as one choice list. `useView(viewApi(), areas, { ownView: false })` gives everyone the same navigation, without "My navigation".
+With `sortable` on `CustomisePage` and `order={view.order}` on `<Workbench>` full admins also put the groups, and the areas within their group, in order for everyone (#495): by dragging the handle or with the arrow keys on it. Only what differs from the app's own order is kept, so a new area appears at the end of its group. `levelAs="select"` shows the level as one choice list. `useView(viewApi(), areas, { ownView: false })` gives everyone the same navigation, without "My navigation" and with one switch per area.
+
+![One switch per area](../../docs/screenshots/workbench/customise-one-switch-de.png)
+
+An app with its own page head uses `<CustomiseForm>` (#505), the same form without the head; its `children` stand on top. `recommended="household"` marks the level that fits best, `levelHelp` stands beside the title of the level, `saveBar={({ draft, busy, savable, message }) => …}` puts the app's own save bar in place (which then guards unsaved changes itself), `ask` asks before Esc discards changes, and `errorText` says what failed saving shows.
 
 ![Order of groups and areas](../../docs/screenshots/workbench/customise-order-de.png)
 

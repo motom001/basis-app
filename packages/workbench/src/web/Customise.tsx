@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   Button,
   DragHandle,
@@ -8,6 +16,8 @@ import {
   Tag,
   useDraft,
   useSort,
+  type Ask,
+  type Draft,
   type SortSide,
   SAVE_BAR_TEXTS_DE,
   SAVE_BAR_TEXTS_EN,
@@ -189,18 +199,7 @@ export function HiddenNote({
 const sameList = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((x) => b.includes(x));
 
-/** The page "Customise Workbench". */
-export function CustomisePage({
-  view,
-  areas,
-  texts,
-  managed,
-  notices = {},
-  narrow = false,
-  help,
-  sortable = false,
-  levelAs = "cards",
-}: {
+export interface CustomiseFormProps {
   readonly view: ViewState;
   readonly areas: AreaList;
   readonly texts: Texts;
@@ -208,13 +207,76 @@ export function CustomisePage({
   readonly managed: readonly string[] | null | undefined;
   /** Areas with a notice, to say "with a notice, but hidden". */
   readonly notices?: Readonly<Record<string, { readonly count: number }>>;
-  readonly narrow?: boolean;
-  readonly help?: string;
   /** Full admins put groups and areas in order (#495). Pass `view.order` to `<Workbench>` too. */
   readonly sortable?: boolean;
   /** The level as one choice list instead of a line with a text for each. */
   readonly levelAs?: "cards" | "select";
-}) {
+  /** The level that fits this installation best; the choice says so. */
+  readonly recommended?: string;
+  /** Beside the title of the level, e.g. the app's own "?" with help. */
+  readonly levelHelp?: ReactNode;
+  /** The app's own save bar in place of the shared one; it also guards unsaved changes itself. */
+  readonly saveBar?: (bar: CustomiseSaveBar) => ReactNode;
+  /** The app's own question when Esc would discard changes; default the browser's. */
+  readonly ask?: Ask;
+  /** What failed saving says; default a general sentence. */
+  readonly errorText?: (error: unknown) => string;
+}
+
+/** What an own save bar of "Customise Workbench" gets. */
+export interface CustomiseSaveBar {
+  readonly draft: Draft;
+  readonly busy: boolean;
+  /** Nobody has chosen a view yet: saving works without a change too. */
+  readonly savable: boolean;
+  readonly message?: { readonly tone: "good" | "bad"; readonly text: string };
+}
+
+/** The page "Customise Workbench". */
+export function CustomisePage({
+  narrow = false,
+  help,
+  ...form
+}: Omit<CustomiseFormProps, "children"> & { readonly narrow?: boolean; readonly help?: string }) {
+  const { areas, texts } = form;
+  const { answer } = form.view;
+  return (
+    <CustomiseForm {...form}>
+      <PageHead
+        title={texts.t("workbench.area.customise.name")}
+        texts={texts}
+        narrow={narrow}
+        {...(help ? { help } : {})}
+      >
+        <p>
+          <strong>{texts.t("workbench.customise.nothing-off")}</strong>{" "}
+          {texts.t("workbench.customise.lead")}{" "}
+          <a href={areas.href(OVERVIEW)}>{texts.t("workbench.area.overview.name")}</a>.
+        </p>
+      </PageHead>
+      {answer && !answer.configured && answer.mayChangeAll && (
+        <Notice tone="info">{texts.t("workbench.customise.not-set")}</Notice>
+      )}
+    </CustomiseForm>
+  );
+}
+
+/** Only the form of "Customise Workbench", for an app with a page head of its own; `children` stand on top. */
+export function CustomiseForm({
+  view,
+  areas,
+  texts,
+  managed,
+  notices = {},
+  sortable = false,
+  levelAs = "cards",
+  recommended,
+  levelHelp,
+  saveBar,
+  ask,
+  errorText,
+  children,
+}: CustomiseFormProps & { readonly children?: ReactNode }) {
   const { answer, ownView } = view;
   const list = areas
     .all()
@@ -283,6 +345,8 @@ export function CustomisePage({
       reset();
       setMessage(undefined);
     },
+    leaveGuard: !saveBar,
+    ...(ask ? { ask } : {}),
     texts: texts.language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN,
   });
 
@@ -349,6 +413,11 @@ export function CustomisePage({
     put(next);
   };
   const levelName = (l: string) => texts.t(`workbench.level.${l}.name`);
+  /** In the choice for everyone: the level that fits here says so. */
+  const levelChoice = (l: string) =>
+    l === recommended
+      ? texts.t("workbench.customise.recommended", { level: levelName(l) })
+      : levelName(l);
   const levelText = (l: string) =>
     texts.has(`workbench.level.${l}.text`) ? texts.t(`workbench.level.${l}.text`) : "";
   async function save() {
@@ -360,13 +429,22 @@ export function CustomisePage({
         ...(ownView ? { own: { on: ownOn, ...(myLevel ? { level: myLevel } : {}) } } : {}),
       });
       setMessage({ tone: "good", text: texts.t("workbench.customise.saved") });
-    } catch {
-      setMessage({ tone: "bad", text: texts.t("workbench.customise.save-failed") });
+    } catch (error) {
+      setMessage({
+        tone: "bad",
+        text: errorText?.(error) ?? texts.t("workbench.customise.save-failed"),
+      });
     } finally {
       setBusy(false);
     }
   }
 
+  const bar: CustomiseSaveBar = {
+    draft,
+    busy,
+    savable: !answer.configured && answer.mayChangeAll,
+    ...(message ? { message } : {}),
+  };
   return (
     <form
       className="ba-wb-customise"
@@ -376,23 +454,12 @@ export function CustomisePage({
       }}
       onKeyDown={draft.onKeyDown}
     >
-      <PageHead
-        title={texts.t("workbench.area.customise.name")}
-        texts={texts}
-        narrow={narrow}
-        {...(help ? { help } : {})}
-      >
-        <p>
-          <strong>{texts.t("workbench.customise.nothing-off")}</strong>{" "}
-          {texts.t("workbench.customise.lead")}{" "}
-          <a href={areas.href(OVERVIEW)}>{texts.t("workbench.area.overview.name")}</a>.
-        </p>
-      </PageHead>
-      {!answer.configured && answer.mayChangeAll && (
-        <Notice tone="info">{texts.t("workbench.customise.not-set")}</Notice>
-      )}
+      {children}
       <fieldset className="ba-wb-fieldset" disabled={!answer.mayChangeAll}>
-        <legend>{texts.t("workbench.customise.for-everyone")}</legend>
+        <legend>
+          {texts.t("workbench.customise.for-everyone")}
+          {levelHelp && <> {levelHelp}</>}
+        </legend>
         {!answer.mayChangeAll && (
           <p className="ba-wb-quiet">{texts.t("workbench.customise.full-admin-only")}</p>
         )}
@@ -407,7 +474,7 @@ export function CustomisePage({
           >
             {areas.levels.map((l) => (
               <option key={l} value={l}>
-                {levelName(l)}
+                {levelChoice(l)}
               </option>
             ))}
           </select>
@@ -424,7 +491,7 @@ export function CustomisePage({
               }}
             />
             <span>
-              <strong>{levelName(l)}</strong>
+              <strong>{levelChoice(l)}</strong>
               {levelText(l) && <span className="ba-wb-quiet"> – {levelText(l)}</span>}
             </span>
           </label>
@@ -556,14 +623,26 @@ export function CustomisePage({
                       <label>
                         <input
                           type="checkbox"
+                          {...(ownView ? {} : { role: "switch", className: "ba-wb-switch" })}
                           checked={all.has(a.path)}
                           disabled={!answer.mayChangeAll}
                           aria-label={texts.t("workbench.customise.show-for-everyone", { name })}
                           onChange={(event) => {
                             toggle(all, setAll, a.path, event.currentTarget.checked);
                           }}
-                        />{" "}
-                        {texts.t("workbench.customise.everyone")}
+                        />
+                        {ownView ? (
+                          <> {texts.t("workbench.customise.everyone")}</>
+                        ) : (
+                          // Not only a colour: the state as a word too; screen readers say it anyway.
+                          <span className="ba-wb-quiet" aria-hidden="true">
+                            {texts.t(
+                              all.has(a.path)
+                                ? "workbench.customise.on"
+                                : "workbench.customise.off",
+                            )}
+                          </span>
+                        )}
                       </label>
                       {ownView && (
                         <label>
@@ -587,14 +666,15 @@ export function CustomisePage({
           </div>
         );
       })}
-      <SaveBar
-        draft={draft}
-        item={texts.t("workbench.customise.item")}
-        texts={texts.language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN}
-        busy={busy}
-        savable={!answer.configured && answer.mayChangeAll}
-        {...(message ? { message } : {})}
-      />
+      {saveBar ? (
+        saveBar(bar)
+      ) : (
+        <SaveBar
+          {...bar}
+          item={texts.t("workbench.customise.item")}
+          texts={texts.language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN}
+        />
+      )}
     </form>
   );
 }

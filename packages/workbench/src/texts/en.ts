@@ -89,10 +89,16 @@ export const en = {
   "workbench.overview.cancel": "Cancel",
   "workbench.overview.acknowledged":
     "Acknowledged. The notice now stands below under “Knowingly accepted”.",
+  "workbench.overview.hide": "Hide",
+  "workbench.overview.hidden": "Hidden. The note now stands below under “Knowingly accepted”.",
+  "workbench.overview.add-reason": "Add a reason",
+  "workbench.overview.save-reason": "Save the reason",
+  "workbench.overview.action-failed": "That did not work. Try again.",
   "workbench.overview.undo": "Undo",
   "workbench.overview.accepted": "Knowingly accepted ({count})",
   "workbench.overview.accepted-hint": "Warnings and notes someone acknowledged",
   "workbench.overview.accepted-by": "Accepted by {by} on {at}",
+  "workbench.overview.accepted-reason": "Reason: {reason}",
   "workbench.overview.show-again": "Show again",
   "workbench.overview.open-area": "Open the area",
   "workbench.overview.source-failed": "The notices of the area “{area}” could not be checked.",
@@ -124,6 +130,7 @@ export const en = {
   "workbench.customise.not-set":
     "Not set yet: so far everyone sees every area. Choose a level for everyone and save.",
   "workbench.customise.for-everyone": "Level for everyone",
+  "workbench.customise.recommended": "{level} (recommended here)",
   "workbench.customise.full-admin-only":
     "Only people with full admin rights change the view for everyone.",
   "workbench.customise.mine": "My navigation",
@@ -133,6 +140,8 @@ export const en = {
   "workbench.customise.areas": "Areas",
   "workbench.customise.everyone": "for everyone",
   "workbench.customise.me": "only for me",
+  "workbench.customise.on": "On",
+  "workbench.customise.off": "Off",
   "workbench.customise.show-for-everyone": "Show {name} for everyone",
   "workbench.customise.show-for-me": "Show {name} only for me",
   "workbench.customise.but-hidden": "{what}, but hidden",

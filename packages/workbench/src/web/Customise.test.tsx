@@ -4,7 +4,7 @@ import type { ViewAnswer } from "../customise.js";
 import { DEMO_TEXTS, demoAreaList } from "../demo/demo.js";
 import { parseLocation } from "../location.js";
 import { createTexts } from "../texts/texts.js";
-import { CustomisePage, HiddenNote, useView, type ViewApi } from "./Customise.js";
+import { CustomiseForm, CustomisePage, HiddenNote, useView, type ViewApi } from "./Customise.js";
 import type { FrameState } from "./frame.js";
 import { Workbench } from "./Workbench.js";
 
@@ -202,5 +202,53 @@ describe("customise in the browser", () => {
     render(<App api={fakeApi()} path="/workbench/customise" />);
     await screen.findByRole("heading", { name: /Customise Workbench/ });
     expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
+  });
+
+  it("gives an app only the form: own head, own save bar, recommended level, one switch (#505)", async () => {
+    const api = fakeApi();
+    vi.mocked(api.save).mockRejectedValueOnce(new Error("maintenance"));
+    const ask = vi.fn(async () => true);
+    function Own() {
+      const view = useView(api, areas, { ownView: false });
+      return (
+        <CustomiseForm
+          view={view}
+          areas={areas}
+          texts={en}
+          managed={null}
+          levelAs="select"
+          ask={ask}
+          recommended="household"
+          levelHelp={<a href="/help">Help</a>}
+          errorText={(error) => (error as Error).message}
+          saveBar={({ draft, message }) => (
+            <button type="submit" disabled={!draft.changed}>
+              {message?.text ?? "Keep"}
+            </button>
+          )}
+        >
+          <h1>Own head</h1>
+        </CustomiseForm>
+      );
+    }
+    render(<Own />);
+    await screen.findByRole("heading", { name: "Own head" });
+    expect(screen.queryByRole("heading", { name: /Customise Workbench/ })).toBeNull();
+    expect(screen.getByRole("option", { name: "Household (recommended here)" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Help" })).toBeTruthy();
+    const bar = screen.getByRole("button", { name: "Keep" });
+    expect(bar).toHaveProperty("disabled", true);
+    const tours = screen.getByRole("switch", { name: "Show Tours for everyone" });
+    expect(tours.parentElement?.textContent).toBe("Off");
+    fireEvent.click(tours);
+    expect(tours.parentElement?.textContent).toBe("On");
+    expect(bar).toHaveProperty("disabled", false);
+    fireEvent.click(bar);
+    expect(await screen.findByRole("button", { name: "maintenance" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.keyDown(tours, { key: "Escape" });
+    });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(tours.parentElement?.textContent).toBe("Off");
   });
 });

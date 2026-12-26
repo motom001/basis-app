@@ -74,12 +74,16 @@ export {
 } from "./overview.js";
 export {
   Overview,
+  OverviewNotices,
+  AcceptedNotices,
   useOverview,
   OverviewLoadError,
   type OverviewProblem,
   overviewApi,
   type OverviewApi,
   type OverviewState,
+  type NoticeOptions,
+  type NoticeView,
 } from "./web/Overview.js";
 export type { OverviewAnswer } from "./server/overview.js";
 export {
@@ -99,6 +103,9 @@ export {
 } from "./customise.js";
 export {
   CustomisePage,
+  CustomiseForm,
+  type CustomiseFormProps,
+  type CustomiseSaveBar,
   HiddenNote,
   useView,
   viewApi,

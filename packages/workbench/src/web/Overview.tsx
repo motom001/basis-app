@@ -1,11 +1,23 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Button, Disclosure, Tag, isOutage, type Reachability } from "@basis-app/ui";
 import {
+  REASON_MAX,
   arrange,
   acceptable,
   noticesPerArea,
+  type Acceptance,
   type Accepted,
   type LiftCause,
+  type Level,
   type OverviewNotice,
   type ShownSuggestion,
   type Text,
@@ -23,8 +35,8 @@ import { browserFetch } from "./fetch.js";
  * accepted". "Reload" checks every card again and says when it last did. The overview also reloads
  * itself when the person comes back to the tab.
  */
-export interface OverviewApi {
-  load(): Promise<OverviewAnswer>;
+export interface OverviewApi<Answer extends OverviewAnswer = OverviewAnswer> {
+  load(): Promise<Answer>;
   accept(key: string, level: string, reason?: string): Promise<Accepted>;
   lift(keys: readonly string[], cause: LiftCause): Promise<Accepted>;
   done(key: string): Promise<void>;
@@ -89,21 +101,23 @@ export function overviewApi(
   };
 }
 
-export function useOverview(
-  api: OverviewApi,
+export function useOverview<Answer extends OverviewAnswer = OverviewAnswer>(
+  api: OverviewApi<Answer>,
   open = true,
   options: {
     /** The page's reachability: no reload while the server is away, one as soon as it is back. */
     readonly reachability?: Reachability;
   } = {},
 ) {
-  const [answer, setAnswer] = useState<OverviewAnswer | null>(null);
+  const [answer, setAnswer] = useState<Answer | null>(null);
   const [accepted, setAccepted] = useState<Accepted>({});
   const [checking, setChecking] = useState(false);
   const [problem, setProblem] = useState<OverviewProblem | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const failed = problem !== null;
   const reachability = options.reachability;
   const [recent, setRecent] = useState<string | null>(null);
+  const [recentLevel, setRecentLevel] = useState<Level | null>(null);
   const latest = useRef(api);
   latest.current = api;
   const reload = useCallback(async () => {
@@ -113,8 +127,10 @@ export function useOverview(
       setAnswer(next);
       setAccepted(next.accepted);
       setProblem(null);
-    } catch (error) {
-      setProblem(problemOf(error));
+      setError(null);
+    } catch (cause) {
+      setProblem(problemOf(cause));
+      setError(cause);
     } finally {
       setChecking(false);
     }
@@ -139,7 +155,7 @@ export function useOverview(
     [answer, accepted],
   );
   // Fixed or worse: the acceptance no longer holds; tell the server once per answer.
-  const told = useRef<OverviewAnswer | null>(null);
+  const told = useRef<Answer | null>(null);
   useEffect(() => {
     if (!answer || !arranged?.lift.length || told.current === answer) return;
     told.current = answer;
@@ -152,12 +168,22 @@ export function useOverview(
           .catch(() => {});
     }
   }, [answer, arranged]);
-  const accept = useCallback(async (notice: OverviewNotice, reason: string) => {
-    setAccepted(await latest.current.accept(notice.key, notice.level, reason.trim() || undefined));
-    setRecent(notice.key);
-  }, []);
+  const accept = useCallback(
+    async (notice: Pick<OverviewNotice, "key" | "level">, reason: string) => {
+      setAccepted(
+        await latest.current.accept(notice.key, notice.level, reason.trim() || undefined),
+      );
+      setRecent(notice.key);
+      setRecentLevel(notice.level);
+    },
+    [],
+  );
   const showAgain = useCallback(async (key: string) => {
     setAccepted(await latest.current.lift([key], "shown"));
+    setRecent(null);
+  }, []);
+  /** Takes "Acknowledged … Undo" away. */
+  const forget = useCallback(() => {
     setRecent(null);
   }, []);
   const done = useCallback(
@@ -179,7 +205,11 @@ export function useOverview(
     checking,
     failed,
     problem,
+    /** What the API threw last, e.g. to show the app's own message. */
+    error,
     recent,
+    recentLevel,
+    forget,
     reload,
     accept,
     showAgain,
@@ -188,6 +218,30 @@ export function useOverview(
   };
 }
 export type OverviewState = ReturnType<typeof useOverview>;
+
+/** How an app shows a notice in its own way (#505). */
+export interface NoticeView {
+  /** In place of the text of the notice, e.g. with a word in bold. */
+  readonly text?: ReactNode;
+  /** The main button acts right here instead of leading somewhere; the overview reloads afterwards. */
+  readonly act?: { readonly label: string; readonly run: () => Promise<unknown> };
+}
+
+export interface NoticeOptions {
+  readonly show?: (notice: OverviewNotice) => NoticeView;
+  /**
+   * `"reason"` (default): "Acknowledge" asks for a reason first. `"direct"`: it works at once; for a
+   * few seconds one can undo it or add a reason, and a reason can follow later too.
+   */
+  readonly acknowledge?: "reason" | "direct";
+  /** What a failed click says; default a general sentence. */
+  readonly errorText?: (error: unknown) => string;
+}
+
+interface PartProps extends NoticeOptions {
+  readonly state: OverviewState;
+  readonly texts: Texts;
+}
 
 /** Reload when the overview opens again, or the tab or window comes back to the front (at most once a second). */
 function useReloadOnReturn(
@@ -226,12 +280,13 @@ export function Overview({
   texts,
   narrow = false,
   help,
+  ...notices
 }: {
   readonly state: OverviewState;
   readonly texts: Texts;
   readonly narrow?: boolean;
   readonly help?: string;
-}) {
+} & NoticeOptions) {
   const { answer, arranged, checking, failed } = state;
   const time = answer
     ? new Date(answer.checkedAt).toLocaleTimeString(texts.language, {
@@ -307,39 +362,181 @@ export function Overview({
               })}
             </ul>
           )}
-          <section className="ba-wb-notices" aria-labelledby="ba-wb-notices-title">
-            <h2 id="ba-wb-notices-title" className="ba-wb-notices__title">
-              {texts.t("workbench.overview.notices")}
-            </h2>
-            {state.recent && (
-              <p className="ba-notice ba-notice--good" role="status">
-                {texts.t("workbench.overview.acknowledged")}{" "}
-                <Button
-                  kind="link"
-                  small
-                  onClick={() => void state.showAgain(state.recent as string)}
-                >
-                  {texts.t("workbench.overview.undo")}
-                </Button>
-              </p>
-            )}
-            {arranged.open.length > 0 ? (
-              <ul className="ba-wb-notices__list">
-                {arranged.open.map((notice) => (
-                  <NoticeRow key={notice.key} notice={notice} state={state} texts={texts} />
-                ))}
-              </ul>
-            ) : (
-              <p className="ba-notice ba-notice--good">{texts.t("workbench.overview.all-done")}</p>
-            )}
-          </section>
+          <OverviewNotices state={state} texts={texts} {...notices} />
           {answer.suggestions && answer.suggestions.length > 0 && (
             <Suggestions list={answer.suggestions} state={state} texts={texts} />
           )}
-          {arranged.accepted.length > 0 && <AcceptedList state={state} texts={texts} />}
+          <AcceptedNotices state={state} texts={texts} {...notices} />
         </>
       )}
     </div>
+  );
+}
+
+/** Runs something at a click: busy meanwhile, and what went wrong afterwards. */
+function useRun(texts: Texts, errorText: NoticeOptions["errorText"]) {
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  const run = (work: () => Promise<unknown>) => {
+    setBusy(true);
+    setFailure("");
+    return work()
+      .catch((error: unknown) => {
+        setFailure(errorText?.(error) ?? texts.t("workbench.overview.action-failed"));
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  };
+  return {
+    busy,
+    run,
+    failure: failure && (
+      <p className="ba-wb-notice__failure" role="alert">
+        {failure}
+      </p>
+    ),
+  };
+}
+
+/** How long "Undo" stands after "Acknowledge" at once. */
+const UNDO_MS = 8000;
+
+/** The open notices by level, each once, with "Acknowledged … Undo" above them. */
+export function OverviewNotices(props: PartProps) {
+  const { state, texts, acknowledge } = props;
+  const open = state.arranged?.open ?? [];
+  return (
+    <section className="ba-wb-notices" aria-labelledby="ba-wb-notices-title">
+      <h2 id="ba-wb-notices-title" className="ba-wb-notices__title">
+        {texts.t("workbench.overview.notices")}
+      </h2>
+      {state.recent && acknowledge === "direct" ? (
+        <JustAcknowledged key={state.recent} {...props} />
+      ) : (
+        state.recent && (
+          <p className="ba-notice ba-notice--good" role="status">
+            {texts.t("workbench.overview.acknowledged")}{" "}
+            <Button kind="link" small onClick={() => void state.showAgain(state.recent as string)}>
+              {texts.t("workbench.overview.undo")}
+            </Button>
+          </p>
+        )
+      )}
+      {open.length > 0 ? (
+        <ul className="ba-wb-notices__list">
+          {open.map((notice) => (
+            <NoticeRow key={notice.key} notice={notice} {...props} />
+          ))}
+        </ul>
+      ) : (
+        <p className="ba-notice ba-notice--good">{texts.t("workbench.overview.all-done")}</p>
+      )}
+    </section>
+  );
+}
+
+function JustAcknowledged({ state, texts, errorText }: PartProps) {
+  const [asking, setAsking] = useState(false);
+  const { busy, run, failure } = useRun(texts, errorText);
+  const { forget, recent, recentLevel } = state;
+  useEffect(() => {
+    if (asking || busy) return;
+    const timer = setTimeout(forget, UNDO_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [asking, busy, forget]);
+  if (!recent || !recentLevel) return null;
+  return (
+    <div className="ba-wb-notice ba-wb-notice--recent" role="status">
+      <p className="ba-wb-notice__text">
+        {texts.t(
+          recentLevel === "info" ? "workbench.overview.hidden" : "workbench.overview.acknowledged",
+        )}
+      </p>
+      {asking ? (
+        <ReasonForm
+          notice={{ key: recent, level: recentLevel }}
+          state={state}
+          texts={texts}
+          errorText={errorText}
+          save={texts.t("workbench.overview.save-reason")}
+          close={forget}
+        />
+      ) : (
+        <span className="ba-button-row">
+          <Button small busy={busy} onClick={() => void run(() => state.showAgain(recent))}>
+            {texts.t("workbench.overview.undo")}
+          </Button>
+          <Button
+            small
+            onClick={() => {
+              setAsking(true);
+            }}
+          >
+            {texts.t("workbench.overview.add-reason")}
+          </Button>
+        </span>
+      )}
+      {failure}
+    </div>
+  );
+}
+
+function ReasonForm({
+  notice,
+  state,
+  texts,
+  errorText,
+  save,
+  close,
+}: {
+  readonly notice: Pick<OverviewNotice, "key" | "level">;
+  readonly state: OverviewState;
+  readonly texts: Texts;
+  readonly errorText: NoticeOptions["errorText"];
+  readonly save: string;
+  /** After saving and on "Cancel". */
+  readonly close: () => void;
+}) {
+  const [reason, setReason] = useState("");
+  const { busy, run, failure } = useRun(texts, errorText);
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void run(async () => {
+      await state.accept(notice, reason);
+      close();
+    });
+  };
+  return (
+    <form className="ba-wb-notice__ask" onSubmit={submit}>
+      <label htmlFor={id}>{texts.t("workbench.overview.reason")}</label>
+      <input
+        ref={input}
+        id={id}
+        value={reason}
+        maxLength={REASON_MAX}
+        placeholder={texts.t("workbench.overview.reason-placeholder")}
+        onChange={(event) => {
+          setReason(event.currentTarget.value);
+        }}
+      />
+      {failure}
+      <span className="ba-button-row">
+        <Button type="submit" kind="primary" small busy={busy}>
+          {save}
+        </Button>
+        <Button small onClick={close}>
+          {texts.t("workbench.overview.cancel")}
+        </Button>
+      </span>
+    </form>
   );
 }
 
@@ -347,83 +544,91 @@ function NoticeRow({
   notice,
   state,
   texts,
-}: {
-  readonly notice: OverviewNotice;
-  readonly state: OverviewState;
-  readonly texts: Texts;
-}) {
+  show,
+  acknowledge = "reason",
+  errorText,
+}: PartProps & { readonly notice: OverviewNotice }) {
   const [asking, setAsking] = useState(false);
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const id = useId();
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      await state.accept(notice, reason);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const main = useRun(texts, errorText);
+  const side = useRun(texts, errorText);
+  const direct = acknowledge === "direct";
+  const view = show?.(notice) ?? {};
+  const { act } = view;
   return (
     <li className={`ba-wb-notice ba-wb-notice--${notice.level}`} data-level={notice.level}>
       <p className="ba-wb-notice__text">
         <Tag tone={TONE[notice.level]} small>
           {texts.t(`workbench.overview.level.${notice.level}`)}
         </Tag>{" "}
-        {say(texts, notice.text)}
+        {view.text ?? say(texts, notice.text)}
       </p>
       {asking ? (
-        <form className="ba-wb-notice__ask" onSubmit={(event) => void submit(event)}>
-          <label htmlFor={id}>{texts.t("workbench.overview.reason")}</label>
-          <input
-            id={id}
-            value={reason}
-            maxLength={300}
-            placeholder={texts.t("workbench.overview.reason-placeholder")}
-            onChange={(event) => {
-              setReason(event.currentTarget.value);
-            }}
-          />
-          <span className="ba-button-row">
-            <Button type="submit" kind="primary" small busy={busy}>
-              {texts.t("workbench.overview.acknowledge")}
-            </Button>
-            <Button
-              small
-              onClick={() => {
-                setAsking(false);
-              }}
-            >
-              {texts.t("workbench.overview.cancel")}
-            </Button>
-          </span>
-        </form>
+        <ReasonForm
+          notice={notice}
+          state={state}
+          texts={texts}
+          errorText={errorText}
+          save={texts.t("workbench.overview.acknowledge")}
+          close={() => {
+            setAsking(false);
+          }}
+        />
       ) : (
         <span className="ba-button-row">
-          {notice.action && (
-            <a className="ba-button ba-button--primary ba-button--small" href={notice.action.href}>
-              <span className="ba-button__label">{say(texts, notice.action.label)}</span>
-            </a>
+          {act ? (
+            <Button
+              kind="primary"
+              small
+              busy={main.busy}
+              onClick={() =>
+                void main.run(async () => {
+                  await act.run();
+                  await state.reload();
+                })
+              }
+            >
+              {act.label}
+            </Button>
+          ) : (
+            notice.action && (
+              <a
+                className="ba-button ba-button--primary ba-button--small"
+                href={notice.action.href}
+              >
+                <span className="ba-button__label">{say(texts, notice.action.label)}</span>
+              </a>
+            )
           )}
           {notice.done ? (
-            <Button small onClick={() => void state.done(notice.key)}>
+            <Button
+              small
+              busy={side.busy}
+              onClick={() => void side.run(() => state.done(notice.key))}
+            >
               {say(texts, notice.done)}
             </Button>
           ) : (
             acceptable(notice.level) && (
               <Button
                 small
+                busy={side.busy}
                 onClick={() => {
-                  setAsking(true);
+                  if (direct) void side.run(() => state.accept(notice, ""));
+                  else setAsking(true);
                 }}
               >
-                {texts.t("workbench.overview.acknowledge")}
+                {texts.t(
+                  direct && notice.level === "info"
+                    ? "workbench.overview.hide"
+                    : "workbench.overview.acknowledge",
+                )}
               </Button>
             )
           )}
         </span>
       )}
+      {main.failure}
+      {side.failure}
     </li>
   );
 }
@@ -473,10 +678,13 @@ function Suggestions({
   );
 }
 
-function AcceptedList({ state, texts }: { readonly state: OverviewState; readonly texts: Texts }) {
+/** Folded away at the bottom: what was knowingly accepted, by whom and why; nothing when there is none. */
+export function AcceptedNotices(props: PartProps) {
+  const { state, texts } = props;
   const [open, setOpen] = useState(false);
   const list = state.arranged?.accepted ?? [];
   const id = useId();
+  if (list.length === 0) return null;
   return (
     <section className="ba-wb-accepted">
       <Disclosure
@@ -490,25 +698,72 @@ function AcceptedList({ state, texts }: { readonly state: OverviewState; readonl
         {texts.t("workbench.overview.accepted", { count: list.length })}
       </Disclosure>
       <ul id={id} hidden={!open} className="ba-wb-notices__list">
-        {list.map((notice) => (
-          <li key={notice.key} className="ba-wb-notice ba-wb-notice--accepted">
-            <p className="ba-wb-notice__text">{say(texts, notice.text)}</p>
-            <p className="ba-wb-quiet">
-              {texts.t("workbench.overview.accepted-by", {
-                by: notice.acceptance.by,
-                at: new Date(notice.acceptance.at).toLocaleString(texts.language, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                }),
-              })}
-              {notice.acceptance.reason ? ` · ${notice.acceptance.reason}` : ""}
-            </p>
-            <Button small onClick={() => void state.showAgain(notice.key)}>
-              {texts.t("workbench.overview.show-again")}
-            </Button>
-          </li>
-        ))}
+        {open && list.map((notice) => <AcceptedRow key={notice.key} notice={notice} {...props} />)}
       </ul>
     </section>
+  );
+}
+
+function AcceptedRow({
+  notice,
+  state,
+  texts,
+  show,
+  acknowledge,
+  errorText,
+}: PartProps & { readonly notice: OverviewNotice & { readonly acceptance: Acceptance } }) {
+  const [asking, setAsking] = useState(false);
+  const { busy, run, failure } = useRun(texts, errorText);
+  const { by, at, reason } = notice.acceptance;
+  const direct = acknowledge === "direct";
+  return (
+    <li className="ba-wb-notice ba-wb-notice--accepted" data-level={notice.level}>
+      <p className="ba-wb-notice__text">{show?.(notice).text ?? say(texts, notice.text)}</p>
+      <p className="ba-wb-quiet">
+        {texts.t("workbench.overview.accepted-by", {
+          by,
+          at: new Date(at).toLocaleString(texts.language, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          }),
+        })}
+        {reason ? ` · ${texts.t("workbench.overview.accepted-reason", { reason })}` : ""}
+      </p>
+      {asking ? (
+        <ReasonForm
+          notice={notice}
+          state={state}
+          texts={texts}
+          errorText={errorText}
+          save={texts.t("workbench.overview.save-reason")}
+          close={() => {
+            setAsking(false);
+            state.forget();
+          }}
+        />
+      ) : (
+        <span className="ba-button-row">
+          <Button small busy={busy} onClick={() => void run(() => state.showAgain(notice.key))}>
+            {texts.t("workbench.overview.show-again")}
+          </Button>
+          {direct && notice.action && (
+            <a className="ba-button ba-button--small" href={notice.action.href}>
+              <span className="ba-button__label">{say(texts, notice.action.label)}</span>
+            </a>
+          )}
+          {direct && !reason && (
+            <Button
+              small
+              onClick={() => {
+                setAsking(true);
+              }}
+            >
+              {texts.t("workbench.overview.add-reason")}
+            </Button>
+          )}
+        </span>
+      )}
+      {failure}
+    </li>
   );
 }
