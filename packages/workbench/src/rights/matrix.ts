@@ -1,11 +1,16 @@
 /**
- * The rights matrix in the browser (#198): the answer of `GET /api/rights` of `@basis-app/server` (#197), and the
- * same inheritance as the server, so that a changed cell shows at once what holds below it.
+ * The table of rights in the browser (ADR 0006, #481): the answer of `GET /api/rights` of `@basis-app/server`, and
+ * what a mark of the table shows and does. A mark stands for one right of one row in one column; on a package,
+ * a connection or a group it sums up every tool below.
  */
-import type { RuleSet } from "@basis-app/rules";
+export type Right = "C" | "R" | "U" | "D" | "X";
+/** Create, read, update, delete, execute; in this order in every column. */
+export const RIGHTS: readonly Right[] = ["C", "R", "U", "D", "X"];
+
+/** `ask`: allowed, but each call is confirmed first. */
+export type Grant = "no" | "ask" | "yes";
 
 export type Level = "none" | "read" | "confirm" | "write";
-export const LEVELS: readonly Level[] = ["none", "read", "confirm", "write"];
 
 export interface MatrixRow {
   name: string;
@@ -14,14 +19,16 @@ export interface MatrixRow {
   kind: "group" | "tool";
   title: { en: string; de: string };
   toolKind?: "read" | "write";
+  /** The rights a call of the tool needs, all of them. */
+  needs?: readonly Right[];
   default?: Level;
-  /** Locked for AI assistants until allowed (#344): their default level for this tool. */
+  /** Locked for AI assistants until allowed (#344): the most their columns inherit for this tool. */
   assistant?: Level;
 }
 
 export interface MatrixColumn {
   key: string;
-  kind: "role" | "person" | "connection" | "connection-default" | "key";
+  kind: "role" | "person" | "connection" | "connection-default" | "key" | "key-default";
   title: string;
   host?: string;
   account?: { id: string; name: string };
@@ -33,32 +40,45 @@ export interface MatrixColumn {
   keyLevel?: "read" | "write" | "tool";
   tool?: string | null;
   expiresAt?: number | null;
-  /** API keys: the most the key allows before its own cells; with `tools` only those tools. */
+  /** API keys: the most the key allows; with `tools` only those tools. */
   cap?: Level;
   tools?: readonly string[];
 }
 
-export interface MatrixCell {
-  set: Level | null;
-  effective: Level | null;
+/** One tool in one column: what holds in the end, for each right it needs. */
+export interface TableCell {
+  has: Partial<Record<Right, Grant>>;
+  /** The column allows more than holds: the person, the sign-in or the key itself allow less. */
+  limited?: true;
+}
+
+/** A change made in the table. */
+export interface TableChange {
+  id: string;
+  at: number;
+  by: string | null;
+  byName: string | null;
+  column: string;
+  row: string;
+  rights: readonly Right[];
+  grant: Grant;
+  /** How many tools it changed. */
+  tools: number;
+  /** `open`: can be taken back. `undone`: was. `changed`: a later change touched the same rows. */
+  state: "open" | "undone" | "changed";
 }
 
 export interface RightsAnswer {
-  levels: readonly Level[];
-  /** The levels of AI assistants' columns, if fewer: without "None" where read rules hide tools (ADR 0003). */
-  connectionLevels?: readonly Level[];
-  connectionDefault: Level;
   rows: MatrixRow[];
   columns: MatrixColumn[];
-  cells: Record<string, Record<string, MatrixCell>>;
-  /** API keys as apps of the read rules (`key:<id>`, #321); absent where the app has none. */
-  keys?: readonly { id: string; title: string; account?: { id: string; name: string } }[];
-  /** The read rule set of every system (ADR 0003), null where there is none. */
-  rules?: Record<string, RuleSet<"R"> | null>;
+  table: {
+    /** The read rules and levels from before are in the table; what they were is under `{api}/before`. */
+    moved: boolean;
+    /** By column key, then by tool. */
+    cells: Record<string, Record<string, TableCell>>;
+    changes: TableChange[];
+  };
 }
-
-/** Changes not saved yet: column key → row → level (null = inherit). */
-export type Changes = Record<string, Record<string, Level | null>>;
 
 /** The row itself, then each group above it, deepest first. */
 export function rowPath(name: string): string[] {
@@ -66,77 +86,103 @@ export function rowPath(name: string): string[] {
   return parts.map((_, i) => parts.slice(0, parts.length - i).join("."));
 }
 
-/** The level set right in this cell, with the changes. */
-export function setLevel(answer: RightsAnswer, changes: Changes, column: string, row: string) {
-  const changed = changes[column];
-  if (changed && row in changed) return changed[row] ?? null;
-  return answer.cells[column]?.[row]?.set ?? null;
+/** What a row is called in front of its name: a package, one of its connections (ADR 0004), a group or a tool. */
+export function rowType(row: MatrixRow): "package" | "connection" | "group" | "tool" {
+  if (row.kind === "tool") return "tool";
+  if (row.depth === 0) return "package";
+  return row.name.split(".").pop()!.startsWith("@") ? "connection" : "group";
 }
 
-function lookUp(answer: RightsAnswer, changes: Changes, column: string, row: string) {
-  for (const r of rowPath(row)) {
-    const level = setLevel(answer, changes, column, r);
-    if (level) return level;
-  }
-  return null;
+/** The tools of a row: itself, or every tool below. */
+export function toolsOf(rows: readonly MatrixRow[], row: MatrixRow): MatrixRow[] {
+  return row.kind === "tool"
+    ? [row]
+    : rows.filter((r) => r.kind === "tool" && r.name.startsWith(`${row.name}.`));
 }
 
-const RANK: Record<Level, number> = { none: 0, read: 1, confirm: 2, write: 3 };
-const lower = (a: Level, b: Level) => (RANK[a] <= RANK[b] ? a : b);
+const needsOf = (tool: MatrixRow): readonly Right[] =>
+  tool.needs ?? (tool.toolKind === "write" ? ["C", "U", "D", "X"] : ["R"]);
+
+/** Whether the package locks this right of the tool for the column until the tool's own row allows it (#344). */
+function locks(tool: MatrixRow, column: MatrixColumn, right: Right): boolean {
+  if (column.kind !== "connection" && column.kind !== "connection-default") return false;
+  return tool.assistant === "none" || (tool.assistant === "read" && right !== "R");
+}
+
+export interface Mark {
+  /** The tools that need this right. */
+  readonly tools: readonly MatrixRow[];
+  /** How many of them are allowed. */
+  readonly on: number;
+  /** One of them is allowed without asking first; reading never asks and does not count. */
+  readonly free: boolean;
+  /** One of them would be allowed here, but the person, the sign-in or the key allows less. */
+  readonly limited: boolean;
+  /** What a click does. */
+  readonly click: Click;
+}
+
+export type Click =
+  | { readonly kind: "take"; readonly rights: readonly Right[] }
+  | {
+      readonly kind: "give";
+      readonly rights: readonly Right[];
+      /** The tools it allows. */
+      readonly gives: readonly MatrixRow[];
+      /** Tools that stay refused: locked by their package, to be allowed on their own row. */
+      readonly locked: readonly MatrixRow[];
+      /** Tools that stay refused until every right they need is allowed. */
+      readonly needMore: readonly MatrixRow[];
+    }
+  /** Nothing here can be allowed by a click. */
+  | {
+      readonly kind: "stuck";
+      readonly locked: readonly MatrixRow[];
+      readonly needMore: readonly MatrixRow[];
+      readonly limited: readonly MatrixRow[];
+    };
 
 /**
- * The level that holds in a cell: set here, inherited from a group, or from the column's fallback. In the columns
- * of AI assistants, a tool locked for them (#344) caps what is inherited; its own row lifts it, in the column
- * itself or (for an AI assistant that says nothing on it) in the column of new ones.
+ * The mark of a right in a cell; null when no tool of the row needs it. A click allows it for every tool below, or
+ * takes it away once it is allowed wherever a click could allow it. A tool that needs several rights at once
+ * (it does not say which it uses) has them together: where all tools of a mark are like that, a click sets all
+ * the rights they need.
  */
-export function effectiveLevel(
+export function markOf(
   answer: RightsAnswer,
-  changes: Changes,
   column: MatrixColumn,
   row: MatrixRow,
-): Level | null {
-  const exact = setLevel(answer, changes, column.key, row.name);
-  if (exact) return exact;
-  const own = lookUp(answer, changes, column.key, row.name);
-  const lock = row.assistant;
-  const capped = (level: Level) => (lock ? lower(level, lock) : level);
-  if (own)
-    return column.kind === "connection" || column.kind === "connection-default" ? capped(own) : own;
-  switch (column.kind) {
-    case "connection":
-      return (
-        setLevel(answer, changes, "connection-default", row.name) ??
-        capped(lookUp(answer, changes, "connection-default", row.name) ?? answer.connectionDefault)
-      );
-    case "connection-default":
-      return capped(answer.connectionDefault);
-    case "key": {
-      const tools = column.tools;
-      const outside =
-        tools &&
-        (row.kind === "tool"
-          ? !tools.includes(row.name)
-          : !tools.some((t) => t === row.name || t.startsWith(`${row.name}.`)));
-      return outside ? "none" : (column.cap ?? "write");
-    }
-    case "role":
-      return row.default ?? null;
-    case "person":
-      return (
-        (column.role ? lookUp(answer, changes, `role:${column.role}`, row.name) : null) ??
-        row.default ??
-        null
-      );
-  }
-}
+  right: Right,
+): Mark | null {
+  const tools = toolsOf(answer.rows, row).filter((t) => needsOf(t).includes(right));
+  if (tools.length === 0) return null;
+  const cell = (t: MatrixRow) => answer.table.cells[column.key]?.[t.name];
+  const grant = (t: MatrixRow): Grant => cell(t)?.has[right] ?? "no";
+  const allowed = tools.filter((t) => grant(t) !== "no");
+  const off = tools.filter((t) => grant(t) === "no");
 
-/** The changes as the server takes them; a change back to the saved level is left out. */
-export function changeList(answer: RightsAnswer, changes: Changes) {
-  const out: { column: string; row: string; level: Level | null }[] = [];
-  for (const [column, rows] of Object.entries(changes))
-    for (const [row, level] of Object.entries(rows))
-      if ((answer.cells[column]?.[row]?.set ?? null) !== level) out.push({ column, row, level });
-  return out;
+  const together = tools.every((t) => needsOf(t).length > 1);
+  const rights = together
+    ? RIGHTS.filter((r) => tools.some((t) => needsOf(t).includes(r)))
+    : [right];
+  const limited = off.filter((t) => cell(t)?.limited);
+  const open = off.filter((t) => !limited.includes(t));
+  const locked = row.kind === "tool" ? [] : open.filter((t) => locks(t, column, right));
+  const rest = open.filter((t) => !locked.includes(t));
+  const gives = rest.filter((t) => needsOf(t).every((r) => rights.includes(r)));
+  const needMore = rest.filter((t) => !gives.includes(t));
+  const click: Click = gives.length
+    ? { kind: "give", rights, gives, locked, needMore }
+    : allowed.length
+      ? { kind: "take", rights }
+      : { kind: "stuck", locked, needMore, limited };
+  return {
+    tools,
+    on: allowed.length,
+    free: right !== "R" && allowed.some((t) => grant(t) === "yes"),
+    limited: tools.some((t) => cell(t)?.limited),
+    click,
+  };
 }
 
 /**

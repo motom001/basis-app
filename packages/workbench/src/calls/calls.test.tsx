@@ -297,28 +297,20 @@ describe("settings of the request log (#338)", () => {
 
 describe("block from a call (#323)", () => {
   const rights = () => {
-    let rules: Record<string, unknown> = {};
-    const puts: { system: string; rules: unknown }[] = [];
-    const fetcher = (async (url: string, init?: RequestInit) => {
-      if (url === "/api/rights")
-        return Response.json({
-          levels: [],
-          rows: [],
-          cells: {},
-          columns: [{ key: "connection:conn-claude", kind: "connection", title: "Claude" }],
-          keys: [{ id: "key:key-dashboard", title: "Dashboard" }],
-          rules,
-        });
-      const system = decodeURIComponent(url.slice("/api/rights/rules/".length));
-      const body = JSON.parse(String(init?.body)) as { rules: unknown };
-      puts.push({ system, rules: body.rules });
-      rules = { ...rules, [system]: body.rules };
-      return Response.json({ ok: true });
+    const taken: string[] = [];
+    const puts: unknown[] = [];
+    const fetcher = (async (_url: string, init?: RequestInit) => {
+      const { change } = JSON.parse(String(init?.body)) as { change: { row: string } };
+      puts.push(change);
+      const tools = taken.some((t) => change.row.startsWith(t)) ? 0 : 1;
+      taken.push(change.row);
+      return Response.json({ change: { id: "c", tools } });
     }) as typeof fetch;
     return { fetcher, puts };
   };
+  const all = ["C", "R", "U", "D", "X"];
 
-  it("writes a read rule that stops this assistant from reading the connection, once", async () => {
+  it("takes every right on the connection away from this assistant, once", async () => {
     const { calls } = await answer();
     const { fetcher, puts } = rights();
     render(
@@ -328,22 +320,23 @@ describe("block from a call (#323)", () => {
         entry="108"
         fetcher={fetcher}
         rightsApi="/api/rights"
-        readRulesHref="/read-rules"
+        rightsHref="/rights"
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Die ganze Verbindung @garage sperren" }));
-    await screen.findByText(/Gesperrt: Claude of demo-anna liest wallbox.@garage nicht mehr/u);
-    expect(puts).toHaveLength(1);
-    expect(puts[0]!.system).toBe("wallbox");
-    expect(JSON.stringify(puts[0]!.rules)).toContain('"value":"conn-claude"');
-    expect(JSON.stringify(puts[0]!.rules)).toContain('"value":"wallbox.@garage"');
-    // The tool lies in the blocked connection: nothing more to write.
+    const done = await screen.findByText(
+      /Gesperrt: Claude of demo-anna darf wallbox.@garage nicht mehr benutzen/u,
+    );
+    expect(within(done).getByRole("link", { name: "Berechtigungen" })).toBeTruthy();
+    expect(puts).toEqual([
+      { column: "connection:conn-claude", row: "wallbox.@garage", rights: all, grant: "no" },
+    ]);
+    // The tool lies in the blocked connection: nothing more to take.
     fireEvent.click(screen.getByRole("button", { name: "Dieses Werkzeug sperren" }));
-    await screen.findByText(/liest wallbox.@garage.status schon nicht/u);
-    expect(puts).toHaveLength(1);
+    await screen.findByText(/darf wallbox.@garage.status schon jetzt nicht benutzen/u);
   });
 
-  it("blocks an API key as key:<id> and points people to their rights", async () => {
+  it("blocks an API key in its column and points people to their rights", async () => {
     const { calls } = await answer();
     const { fetcher, puts } = rights();
     render(
@@ -356,8 +349,10 @@ describe("block from a call (#323)", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Block this tool" }));
-    await screen.findByText(/Blocked: Dashboard no longer reads weather.forecast/u);
-    expect(JSON.stringify(puts[0]!.rules)).toContain('"value":"key:key-dashboard"');
+    await screen.findByText(/Blocked: Dashboard may no longer use weather.forecast/u);
+    expect(puts).toEqual([
+      { column: "key:key-dashboard", row: "weather.forecast", rights: all, grant: "no" },
+    ]);
     cleanup();
     render(
       <CallPage

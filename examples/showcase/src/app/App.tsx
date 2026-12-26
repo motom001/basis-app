@@ -51,7 +51,6 @@ import {
   connectionPresetOf,
   RegionPage,
   RightsPage,
-  ReadRulesPage,
   ServicesPage,
   AiAssistantList,
   AiAssistantPage,
@@ -393,7 +392,6 @@ export function App({
               rightsHref={href("rights")}
               hrefOf={(e) => href("calls", e)}
               rightsApi="/api/rights"
-              readRulesHref={href("read-rules")}
             />
           ),
         };
@@ -482,20 +480,10 @@ export function App({
         return {
           page: (
             <Sample texts={texts} what="rights">
-              <RightsPage texts={texts} narrow={narrow} />
-            </Sample>
-          ),
-        };
-      case "read-rules":
-        return {
-          page: (
-            <Sample texts={texts} what="rights">
-              <ReadRulesPage
-                // The made-up rule names follow the language; a real rule keeps the name it was given.
-                key={texts.language}
+              <RightsPage
                 texts={texts}
                 narrow={narrow}
-                packageHref={(system) => href("packages", system)}
+                packageHref={(name) => href("packages", name)}
               />
             </Sample>
           ),

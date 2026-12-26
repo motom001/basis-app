@@ -1,161 +1,185 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts } from "../texts/texts.js";
-import { DEMO_RIGHTS } from "./demo.js";
-import { changeList, effectiveLevel, visibleRows } from "./matrix.js";
+import { createDemoRights } from "./demo.js";
+import { markOf, type Right, rowType, visibleRows } from "./matrix.js";
 import { RightsPage } from "./RightsPage.js";
 
 afterEach(cleanup);
 
-const answer = (body: unknown, status = 200) =>
-  new Response(body === null ? null : JSON.stringify(body), { status });
+const demo = () => {
+  const rights = createDemoRights(() => Date.UTC(2026, 11, 24, 12));
+  const sent: unknown[] = [];
+  const fetcher = (async (url: string, init?: RequestInit) => {
+    if (init?.body) sent.push(JSON.parse(String(init.body)));
+    return rights.handle(new Request(`http://x${url}`, init));
+  }) as typeof fetch;
+  return { rights, sent, fetcher };
+};
+const mark = (name: string | RegExp) => screen.getByRole("button", { name });
 
-describe("rights matrix", () => {
-  it("inherits like the server: group, new-apps column, default", () => {
-    const [def, claude, other, dashboard, script] = DEMO_RIGHTS.columns;
-    const row = (name: string) => DEMO_RIGHTS.rows.find((r) => r.name === name)!;
-    expect(effectiveLevel(DEMO_RIGHTS, {}, claude!, row("docker.containers.restart"))).toBe(
-      "confirm",
+describe("marks of the table of rights (#481)", () => {
+  const answer = createDemoRights().answer();
+  const of = (column: string, row: string, right: Right) =>
+    markOf(
+      answer,
+      answer.columns.find((c) => c.key === column)!,
+      answer.rows.find((r) => r.name === row)!,
+      right,
     );
-    expect(effectiveLevel(DEMO_RIGHTS, {}, other!, row("docker.images.list"))).toBe("none");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, other!, row("omada.clients.list"))).toBe("read");
-    const changes = { "connection-default": { omada: "none" as const } };
-    expect(effectiveLevel(DEMO_RIGHTS, changes, other!, row("omada.clients.list"))).toBe("none");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, def!, row("docker"))).toBe("read");
-    // API keys (#321): their own cells, else what the key allows.
-    expect(effectiveLevel(DEMO_RIGHTS, {}, dashboard!, row("omada.clients.list"))).toBe("none");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, dashboard!, row("docker.images.list"))).toBe("read");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, script!, row("docker.containers.restart"))).toBe("read");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, script!, row("home-assistant.lights.turn_on"))).toBe(
-      "write",
-    );
-    const tool = { ...dashboard!, cap: "read" as const, tools: ["docker.containers.list"] };
-    expect(effectiveLevel(DEMO_RIGHTS, {}, tool, row("docker.containers"))).toBe("read");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, tool, row("docker.images"))).toBe("none");
-    // A tool locked for AI assistants (#344): their columns inherit "none" until its own row allows it.
-    const scan = row("omada.clients.scan");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, other!, scan)).toBe("none");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, def!, scan)).toBe("none");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, claude!, scan)).toBe("read");
-    expect(effectiveLevel(DEMO_RIGHTS, {}, script!, scan)).toBe("write");
-    const lifted = { "connection-default": { "omada.clients.scan": "read" as const } };
-    expect(effectiveLevel(DEMO_RIGHTS, lifted, other!, scan)).toBe("read");
-    const group = { "connection:demo-other": { omada: "write" as const } };
-    expect(effectiveLevel(DEMO_RIGHTS, group, other!, scan)).toBe("none");
-    for (const c of DEMO_RIGHTS.columns)
-      for (const r of DEMO_RIGHTS.rows)
-        expect(effectiveLevel(DEMO_RIGHTS, {}, c, r)).toBe(
-          DEMO_RIGHTS.cells[c.key]![r.name]!.effective,
-        );
-    expect(changeList(DEMO_RIGHTS, { "connection:demo-other": { docker: "none" } })).toEqual([]);
+
+  it("sums up the tools below and leaves out rights no tool needs", () => {
+    expect(of("connection:demo-claude", "docker", "R")).toMatchObject({ on: 3, free: false });
+    expect(of("connection:demo-claude", "docker", "X")).toMatchObject({ on: 1, free: false });
+    expect(of("connection:demo-claude", "docker", "D")).toBeNull();
+    expect(of("connection:demo-claude", "home-assistant", "X")).toMatchObject({
+      on: 1,
+      free: true,
+      click: { kind: "take", rights: ["X"] },
+    });
   });
 
-  it("shows open rows only, and search matches with their groups", () => {
+  it("sets what a tool needs together, and only alone where every tool is like that", () => {
+    const one = of("connection-default", "home-assistant.automations", "U")!;
+    expect(one.click).toMatchObject({ kind: "give", rights: ["C", "U", "D", "X"] });
+    // Beside a tool that needs X alone, a click is for X alone.
+    const mixed = of("connection-default", "home-assistant", "X")!;
+    expect(mixed.click).toMatchObject({
+      kind: "give",
+      rights: ["X"],
+      gives: [{ name: "home-assistant.lights.turn_on" }],
+      needMore: [{ name: "home-assistant.automations.write" }],
+    });
+  });
+
+  it("takes away once all is allowed that a click could allow; locked tools count for themselves", () => {
+    expect(of("connection-default", "omada", "R")).toMatchObject({
+      on: 1,
+      tools: { length: 2 },
+      click: { kind: "take", rights: ["R"] },
+    });
+    expect(of("connection-default", "omada.clients.scan", "R")!.click.kind).toBe("give");
+    // An API key has no such lock.
+    expect(of("key-default", "omada", "R")).toMatchObject({ on: 2 });
+  });
+
+  it("names packages, connections and groups, and shows only what is open", () => {
+    const row = (name: string) => answer.rows.find((r) => r.name === name)!;
+    expect(rowType(row("docker"))).toBe("package");
+    expect(rowType(row("docker.@cellar"))).toBe("connection");
+    expect(rowType(row("docker.@cellar.images"))).toBe("group");
     const names = (open: string[], q = "") =>
-      visibleRows(DEMO_RIGHTS.rows, new Set(open), q, "en").map((r) => r.name);
+      visibleRows(answer.rows, new Set(open), q, "en").map((r) => r.name);
     expect(names([])).toEqual(["docker", "home-assistant", "omada"]);
-    expect(names(["docker"])).toContain("docker.images");
-    expect(names(["docker"])).not.toContain("docker.images.list");
-    expect(names([], "logs")).toEqual(["docker", "docker.containers", "docker.containers.logs"]);
+    expect(names(["docker"])).toContain("docker.@cellar");
+    expect(names([], "logs")).toContain("docker.@cellar.containers.logs");
+  });
+});
+
+describe("the table of rights (#481)", () => {
+  it("starts folded, opens step by step, and says what a row is", async () => {
+    render(<RightsPage texts={createTexts("de")} fetcher={demo().fetcher} />);
+    const docker = await screen.findByRole("button", { name: "Paket: Docker" });
+    expect(docker.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Container auflisten")).toBeNull();
+    fireEvent.click(docker);
+    fireEvent.click(mark("Verbindung: Server im Keller"));
+    fireEvent.click(mark("Gruppe: Container"));
+    expect(screen.getByText("Container auflisten")).toBeTruthy();
+    expect(screen.queryByText("Images auflisten")).toBeNull();
   });
 
-  it("lists apps as columns, opens rows, and saves changed cells in one step", async () => {
-    const calls: { url: string; init?: RequestInit }[] = [];
-    render(
-      <RightsPage
-        texts={createTexts("en")}
-        fetcher={async (url, init) => {
-          calls.push({ url: String(url), ...(init ? { init } : {}) });
-          return init?.method === "PUT" ? answer(null, 204) : answer(DEMO_RIGHTS);
-        }}
-      />,
+  it("takes reading away with one click for a whole package, and takes that back", async () => {
+    const { fetcher, sent } = demo();
+    render(<RightsPage texts={createTexts("de")} fetcher={fetcher} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Docker, Claude, Lesen: 3 von 3 erlaubt" }),
     );
-    expect(await screen.findByRole("columnheader", { name: /Claude/ })).toBeTruthy();
-    expect(screen.getByRole("columnheader", { name: /New apps/ })).toBeTruthy();
-    // One column per API key, none per role (#321).
-    expect(
-      screen.getByRole("columnheader", { name: /Wall dashboard.*API key · reads only/u }),
-    ).toBeTruthy();
-    expect(screen.queryByRole("columnheader", { name: /Role/u })).toBeNull();
-    expect(screen.queryByText("List containers")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open Docker" }));
-    fireEvent.click(screen.getByRole("button", { name: "Open Containers" }));
-    const restart = screen.getByRole("combobox", { name: "Restart a container for Claude" });
-    expect((restart as HTMLSelectElement).selectedOptions[0]!.textContent).toBe(
-      "Inherited: Write after confirmation",
-    );
-    fireEvent.change(restart, { target: { value: "none" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Set the whole row Docker" }), {
-      target: { value: "read" },
-    });
-    expect(screen.getByText("Save rights")).toBeTruthy();
-    await act(async () => {
-      fireEvent.click(screen.getByText("Save rights"));
-    });
-    const put = calls.find((c) => c.init?.method === "PUT")!;
-    const sent = JSON.parse(String(put.init!.body)) as { changes: unknown[] };
-    expect(sent.changes).toContainEqual({
-      column: "connection:demo-claude",
-      row: "docker.containers.restart",
-      level: "none",
-    });
-    expect(sent.changes).toContainEqual({
-      column: "key:demo-dashboard",
-      row: "docker",
-      level: "read",
-    });
-    // "key:demo-script" already has docker = read: no change sent for it either.
-    expect(sent.changes).not.toContainEqual({
-      column: "key:demo-script",
-      row: "docker",
-      level: "read",
-    });
-    // "connection-default" already has docker = read: no change sent for it.
-    expect(sent.changes).not.toContainEqual({
-      column: "connection-default",
-      row: "docker",
-      level: "read",
-    });
-    expect(await screen.findByText("The rights are saved.")).toBeTruthy();
+    await screen.findByRole("button", { name: "Docker, Claude, Lesen: 0 von 3 erlaubt" });
+    expect(sent).toEqual([
+      { change: { column: "connection:demo-claude", row: "docker", rights: ["R"], grant: "no" } },
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("Docker: Lesen für Claude entzogen (3 Werkzeuge)");
+    fireEvent.click(within(status).getByRole("button", { name: "Rückgängig" }));
+    await screen.findByRole("button", { name: "Docker, Claude, Lesen: 3 von 3 erlaubt" });
+    expect(screen.getByText("zurückgenommen")).toBeTruthy();
   });
 
-  it("asks for a fresh sign-in, in German, when an app may write", async () => {
-    render(
-      <RightsPage
-        texts={createTexts("de")}
-        fetcher={async (_url, init) =>
-          init?.method === "PUT"
-            ? answer({ error: "x", code: "not-fresh" }, 403)
-            : answer(DEMO_RIGHTS)
-        }
-      />,
+  it("asks once before a change is allowed, and names what stays off", async () => {
+    const { fetcher, sent } = demo();
+    render(<RightsPage texts={createTexts("en")} fetcher={fetcher} />);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Home Assistant, New AI assistants, Execute: 0 of 2 allowed",
+      }),
     );
-    const head = await screen.findByRole("columnheader", { name: /Claude/ });
-    fireEvent.change(within(head).getByRole("combobox"), { target: { value: "write" } });
-    await act(async () => {
-      fireEvent.click(screen.getByText("Berechtigungen speichern"));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("Allow Execute for New AI assistants?");
+    expect(dialog.textContent).toContain("Allows: “Turn a light on”.");
+    expect(dialog.textContent).toContain(
+      "Stays off until everything it needs is allowed: “Change automations”.",
+    );
+    expect(sent).toEqual([]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Allow" }));
+    await screen.findByRole("button", {
+      name: "Home Assistant, New AI assistants, Execute: 1 of 2 allowed",
     });
-    expect(await screen.findByText("Bestätigen, dass du es bist")).toBeTruthy();
+    expect(sent).toEqual([
+      {
+        change: {
+          column: "connection-default",
+          row: "home-assistant",
+          rights: ["X"],
+          grant: "ask",
+        },
+      },
+    ]);
   });
 
-  it("offers AI assistants no None where read rules hide tools", async () => {
-    const levels = ["read", "confirm", "write"] as const;
-    render(
-      <RightsPage
-        texts={createTexts("en")}
-        fetcher={async () => answer({ ...DEMO_RIGHTS, connectionLevels: levels })}
-      />,
+  it("says when the app was only let in for reading, and when nothing can be allowed", async () => {
+    const { fetcher } = demo();
+    render(<RightsPage texts={createTexts("en")} fetcher={fetcher} />);
+    const name = "Omada network, Demo assistant, Update: 0 of 1 allowed";
+    fireEvent.click(await screen.findByRole("button", { name }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("only let in for reading");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Allow" }));
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${name}, the person, the sign-in or the key allows less`,
+      }),
     );
-    const head = await screen.findByRole("columnheader", { name: /Claude/ });
-    const options = within(within(head).getByRole("combobox"))
-      .getAllByRole("option")
-      .map((o) => (o as HTMLOptionElement).value);
-    expect(options).not.toContain("none");
-    expect(options).toContain("read");
+    expect(screen.getByRole("dialog").textContent).toContain("Nothing to allow here");
   });
 
-  it("says when nothing could be loaded", async () => {
-    render(<RightsPage texts={createTexts("en")} fetcher={async () => answer({}, 500)} />);
+  it("shows people only when asked", async () => {
+    render(<RightsPage texts={createTexts("en")} fetcher={demo().fetcher} />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Show people" }));
+    expect(await screen.findByRole("columnheader", { name: /Robin Demo/u })).toBeTruthy();
+  });
+
+  it("asks for a fresh sign-in, and says when a change can no longer be taken back", async () => {
+    const { rights } = demo();
+    let code = "not-fresh";
+    const fetcher = (async (url: string, init?: RequestInit) =>
+      init?.method
+        ? Response.json({ code }, { status: 403 })
+        : rights.handle(new Request(`http://x${url}`))) as typeof fetch;
+    render(<RightsPage texts={createTexts("de")} fetcher={fetcher} />);
+    const off = { name: "Docker, Demo assistant, Lesen: 0 von 3 erlaubt" };
+    fireEvent.click(await screen.findByRole("button", off));
+    const link = await screen.findByRole("link", { name: "Bestätigen, dass du es bist" });
+    expect(link.getAttribute("href")).toMatch(/^\/signin\/fresh\?next=/u);
+    code = "conflict";
+    fireEvent.click(screen.getByRole("button", off));
+    await screen.findByText(/lässt sich nicht mehr zurücknehmen/u);
+  });
+
+  it("says when the rights could not be loaded", async () => {
+    const fetcher = (async () => new Response(null, { status: 500 })) as typeof fetch;
+    render(<RightsPage texts={createTexts("en")} fetcher={fetcher} />);
     expect(await screen.findByText("The rights could not be loaded.")).toBeTruthy();
   });
 });

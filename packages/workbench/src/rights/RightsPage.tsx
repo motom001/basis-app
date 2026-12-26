@@ -1,35 +1,39 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import {
   Button,
+  Dialog,
+  DIALOG_TEXTS_DE,
+  DIALOG_TEXTS_EN,
   Notice,
-  SAVE_BAR_TEXTS_DE,
-  SAVE_BAR_TEXTS_EN,
-  SaveBar,
   SearchField,
-  useDraft,
+  SectionTitle,
 } from "@basis-app/ui";
-import { PageHead } from "../web/PageHead.js";
 import type { AreaDefinition } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
+import { browserFetch } from "../web/fetch.js";
+import { PageHead } from "../web/PageHead.js";
 import {
-  type Changes,
-  type Level,
-  LEVELS,
+  type Click,
+  type Grant,
+  type Mark,
   type MatrixColumn,
   type MatrixRow,
+  type Right,
   type RightsAnswer,
-  changeList,
-  effectiveLevel,
-  setLevel,
+  RIGHTS,
+  type TableChange,
+  markOf,
+  rowPath,
+  rowType,
   visibleRows,
 } from "./matrix.js";
-import { browserFetch } from "../web/fetch.js";
 
 /**
- * Workbench → Rights (#198): the rights matrix of `@basis-app/server` (#197). Columns are the default for new
- * AI assistants, every AI assistant, every API key (#321), roles where an app still shows them and, on request,
- * the people; rows are the systems with their groups and tools as a tree. Each cell is a choice of level or "inherited"; a row or column header sets the whole row or
- * column. Changes are kept until the save bar saves them in one step.
+ * Workbench → Rights (ADR 0006, #481): one table of who may do what. Rows are the packages with their connections,
+ * groups and tools, all folded at first; columns are the AI assistants, the API keys, the start of new ones and, on
+ * request, the people. Every cell has five marks: create, read, update, delete, execute. A click is in effect
+ * at once and for everything below the row. Taking away and reading need no question; allowing to change something
+ * asks once. Every change is listed below and can be taken back.
  */
 export interface RightsPageProps {
   readonly texts: Texts;
@@ -39,13 +43,29 @@ export interface RightsPageProps {
   readonly narrow?: boolean;
   /** Where "Confirm it is you" leads; `{next}` is replaced by this page's address. */
   readonly freshSignIn?: string;
+  /** Where a package is shown; an open package then links there. */
+  readonly packageHref?: (name: string) => string | null;
   readonly fetcher?: typeof fetch;
 }
 
-const INHERIT = "";
-
-/** The area of the rights matrix as the Workbench brings it (group "settings"); an app may place it elsewhere. */
+/** The area of the rights as the Workbench brings it (group "settings"); an app may place it elsewhere. */
 export const RIGHTS_AREA: AreaDefinition = { path: "rights", group: "settings" };
+
+/** How many changes show before "Show all". */
+const CHANGES_SHOWN = 5;
+
+interface Asked {
+  readonly column: MatrixColumn;
+  readonly row: MatrixRow;
+  readonly right: Right;
+  readonly click: Exclude<Click, { kind: "take" }>;
+}
+
+type Message =
+  | { readonly kind: "changed"; readonly change: TableChange }
+  | { readonly kind: "undone" }
+  | { readonly kind: "not-fresh" }
+  | { readonly kind: "bad"; readonly text: string };
 
 export function RightsPage({
   texts,
@@ -53,6 +73,7 @@ export function RightsPage({
   help,
   narrow = false,
   freshSignIn = "/signin/fresh?next={next}",
+  packageHref,
   fetcher = browserFetch,
 }: RightsPageProps) {
   const t = texts.t;
@@ -60,12 +81,12 @@ export function RightsPage({
   const [answer, setAnswer] = useState<RightsAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [people, setPeople] = useState(false);
-  const [changes, setChanges] = useState<Changes>({});
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [search, setSearch] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ tone: "good" | "bad"; text: string }>();
-  const [notFresh, setNotFresh] = useState(false);
+  const [asked, setAsked] = useState<Asked | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [allChanges, setAllChanges] = useState(false);
+  const busy = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -74,7 +95,9 @@ export function RightsPage({
         headers: { accept: "application/json" },
       });
       if (!response.ok) throw new Error(String(response.status));
-      setAnswer((await response.json()) as RightsAnswer);
+      const body = (await response.json()) as RightsAnswer;
+      if (!body.table) throw new Error("no table");
+      setAnswer(body);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -84,70 +107,52 @@ export function RightsPage({
     void load();
   }, [load]);
 
-  const list = useMemo(() => (answer ? changeList(answer, changes) : []), [answer, changes]);
-  const saveTexts = de ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN;
-  const draft = useDraft([], list, {
-    texts: saveTexts,
-    off: !answer,
-    reset: () => {
-      setChanges({});
-      setMessage(undefined);
-      setNotFresh(false);
-    },
-  });
-
-  const levelName = (level: Level | null) =>
-    level === null ? t("workbench.rights.level.default") : t(`workbench.rights.level.${level}`);
-  const rowTitle = (row: MatrixRow) => (de ? row.title.de : row.title.en);
-  const columnTitle = (c: MatrixColumn) => {
-    if (c.kind === "connection-default") return t("workbench.rights.column.connection-default");
-    if (c.kind === "role")
-      return texts.has(`workbench.rights.column.role.${c.title}`)
-        ? t(`workbench.rights.column.role.${c.title}`)
-        : t("workbench.rights.column.role", { role: c.title });
-    return c.title;
-  };
-  const when = (ms: number) =>
-    new Date(ms).toLocaleString(texts.language, { dateStyle: "short", timeStyle: "short" });
-
-  const change = (cells: { column: string; row: string; level: Level | null }[]) => {
-    setMessage(undefined);
-    setChanges((before) => {
-      const next: Changes = { ...before };
-      for (const c of cells) next[c.column] = { ...next[c.column], [c.row]: c.level };
-      return next;
-    });
-  };
-
-  async function save(): Promise<void> {
-    if (!answer || list.length === 0) return;
-    setBusy(true);
-    setMessage(undefined);
-    setNotFresh(false);
+  /** Sends a change and shows what holds then; one after the other. */
+  async function send(method: "PUT" | "POST", path: string, body: unknown): Promise<void> {
+    if (busy.current) return;
+    busy.current = true;
+    setMessage(null);
     try {
-      const response = await fetcher(api, {
-        method: "PUT",
+      const response = await fetcher(`${api}${path}`, {
+        method,
         credentials: "same-origin",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ changes: list }),
+        body: JSON.stringify(body),
       });
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { code?: string };
-        if (body.code === "not-fresh") {
-          setNotFresh(true);
-          return;
-        }
-        throw new Error(String(response.status));
+        const { code } = (await response.json().catch(() => ({}))) as { code?: string };
+        if (code === "not-fresh") setMessage({ kind: "not-fresh" });
+        else
+          setMessage({
+            kind: "bad",
+            text: t(
+              code === "self"
+                ? "workbench.rights.self"
+                : code === "conflict"
+                  ? "workbench.rights.conflict"
+                  : "workbench.rights.save-failed",
+            ),
+          });
+        if (code === "conflict") await load();
+        return;
       }
-      setChanges({});
-      await load();
-      setMessage({ tone: "good", text: t("workbench.rights.saved") });
+      if (method === "PUT") {
+        const { change } = (await response.json()) as { change: TableChange | null };
+        await load();
+        if (change) setMessage({ kind: "changed", change });
+      } else {
+        await load();
+        setMessage({ kind: "undone" });
+      }
     } catch {
-      setMessage({ tone: "bad", text: t("workbench.rights.save-failed") });
+      setMessage({ kind: "bad", text: t("workbench.rights.save-failed") });
     } finally {
-      setBusy(false);
+      busy.current = false;
     }
   }
+  const change = (column: string, row: string, rights: readonly Right[], grant: Grant) =>
+    send("PUT", "", { change: { column, row, rights, grant } });
+  const undo = (id: string) => send("POST", "/undo", { id });
 
   const head = (
     <PageHead
@@ -171,30 +176,91 @@ export function RightsPage({
       </div>
     );
 
-  const rows = visibleRows(answer.rows, open, search, texts.language);
-  const groups = answer.rows.filter((r) => r.kind === "group").map((r) => r.name);
-  const systems = answer.rows.filter((r) => r.depth === 0);
-  const hasChildren = new Set(answer.rows.map((r) => r.parent).filter((p): p is string => !!p));
-  const toggle = (name: string) =>
-    setOpen((before) => {
-      const next = new Set(before);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
+  const byName = new Map(answer.rows.map((r) => [r.name, r]));
+  const rowTitle = (row: MatrixRow) => (de ? row.title.de : row.title.en);
+  const columnTitle = (c: MatrixColumn) => {
+    if (c.kind === "connection-default" || c.kind === "key-default")
+      return t(`workbench.rights.column.${c.kind}`);
+    if (c.kind === "role")
+      return texts.has(`workbench.rights.column.role.${c.title}`)
+        ? t(`workbench.rights.column.role.${c.title}`)
+        : t("workbench.rights.column.role", { role: c.title });
+    return c.title;
+  };
+  const rightNames = (rights: readonly Right[]) =>
+    new Intl.ListFormat(texts.language, { type: "conjunction" }).format(
+      rights.map((r) => t(`workbench.rights.right.${r}`)),
+    );
+  /** Where a row is, without the steps that only repeat: "Docker › Containers › Read logs". */
+  const pathOf = (name: string) =>
+    rowPath(name)
+      .reverse()
+      .map((n) => {
+        const row = byName.get(n);
+        return row ? rowTitle(row) : n.split(".").pop()!;
+      })
+      .join(" › ");
+  const when = (ms: number) =>
+    new Date(ms).toLocaleString(texts.language, { dateStyle: "short", timeStyle: "short" });
+  const changeText = (c: TableChange) => {
+    const column = answer.columns.find((x) => x.key === c.column);
+    const kind =
+      c.grant === "no"
+        ? "no"
+        : c.grant === "yes" && c.rights.some((r) => r !== "R")
+          ? "free"
+          : "yes";
+    return t(`workbench.rights.change.${kind}`, {
+      count: c.tools,
+      path: pathOf(c.row),
+      right: rightNames(c.rights),
+      column: column ? columnTitle(column) : t("workbench.rights.column.gone"),
     });
+  };
+
+  const press = (column: MatrixColumn, row: MatrixRow, right: Right, mark: Mark) => {
+    const { click } = mark;
+    if (click.kind === "take") void change(column.key, row.name, click.rights, "no");
+    else if (click.kind === "give" && click.rights.every((r) => r === "R"))
+      void change(column.key, row.name, click.rights, "yes");
+    else setAsked({ column, row, right, click });
+  };
+
+  const groups = answer.rows.filter((r) => r.kind === "group").map((r) => r.name);
+  const searching = search.trim() !== "";
+  const toggle = (name: string) => {
+    const next = new Set(open);
+    if (!next.delete(name)) next.add(name);
+    setOpen(next);
+  };
   const here = typeof location === "undefined" ? "/" : location.pathname + location.search;
+  const { changes, moved } = answer.table;
 
   return (
-    <form
-      className="ba-wb-page ba-rights"
-      onKeyDown={draft.onKeyDown}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save();
-      }}
-    >
+    <div className="ba-wb-page ba-rights">
       {head}
-      <p className="ba-wb-quiet">{t("workbench.rights.cap")}</p>
+      <ul className="ba-rights__legend" aria-label={t("workbench.rights.legend")}>
+        {RIGHTS.map((r) => (
+          <li key={r}>
+            <strong>{r}</strong>{" "}
+            {t(r === "X" ? "workbench.rights.legend.X" : `workbench.rights.right.${r}`)}
+          </li>
+        ))}
+      </ul>
+      <ul className="ba-rights__legend" aria-label={t("workbench.rights.legend")}>
+        <li>
+          <Sign state="on" right="C" /> {t("workbench.rights.legend.on")}
+        </li>
+        <li>
+          <Sign state="free" right="C" /> {t("workbench.rights.legend.free")}
+        </li>
+        <li>
+          <Sign state="part" right="C" number="1/2" /> {t("workbench.rights.legend.part")}
+        </li>
+        <li>
+          <Sign state="off" right="C" /> {t("workbench.rights.legend.off")}
+        </li>
+      </ul>
       <div className="ba-rights__tools">
         <SearchField
           label={t("workbench.rights.search")}
@@ -217,14 +283,7 @@ export function RightsPage({
           <span>{t("workbench.rights.people")}</span>
         </label>
       </div>
-      {notFresh && (
-        <Notice tone="bad">
-          {t("workbench.rights.not-fresh")}{" "}
-          <a href={freshSignIn.replace("{next}", encodeURIComponent(here))}>
-            {t("workbench.rights.not-fresh.link")}
-          </a>
-        </Notice>
-      )}
+      {failed && <Notice tone="bad">{t("workbench.rights.failed")}</Notice>}
       {answer.rows.length === 0 ? (
         <p>{t("workbench.rights.empty")}</p>
       ) : (
@@ -232,165 +291,93 @@ export function RightsPage({
           <table className="ba-rights__table">
             <thead>
               <tr>
-                <th scope="col" className="ba-rights__corner">
+                <th scope="col" className="ba-rights__where">
                   {t("workbench.rights.corner")}
                 </th>
                 {answer.columns.map((c) => (
-                  <th
-                    key={c.key}
-                    scope="col"
-                    className={`ba-rights__col ba-rights__col--${c.kind}`}
-                  >
-                    <span className="ba-rights__col-title">{columnTitle(c)}</span>
-                    {c.kind === "connection-default" && (
-                      <span className="ba-rights__col-note">
-                        {t("workbench.rights.column.connection-default.help")}
-                      </span>
-                    )}
-                    {c.host && <span className="ba-rights__col-note">{c.host}</span>}
-                    {c.kind === "key" && c.keyLevel && (
-                      <span className="ba-rights__col-note">
-                        {t(`workbench.rights.column.key.${c.keyLevel}`, { tool: c.tool ?? "" })}
-                      </span>
-                    )}
-                    {(c.kind === "connection" || c.kind === "key") && c.account && (
-                      <span className="ba-rights__col-note">
-                        {t("workbench.rights.column.of", { name: c.account.name })}
-                      </span>
-                    )}
-                    {(c.kind === "connection" || c.kind === "key") && (
-                      <span className="ba-rights__col-note">
-                        {c.lastUsedAt
-                          ? t("workbench.rights.column.used", { when: when(c.lastUsedAt) })
-                          : t("workbench.rights.column.never")}
-                      </span>
-                    )}
-                    {c.kind === "connection" && c.scopes && !c.scopes.includes("mcp:write") && (
-                      <span className="ba-rights__col-note">
-                        {t("workbench.rights.column.read-only")}
-                      </span>
-                    )}
-                    <LevelChoice
-                      label={t("workbench.rights.set-column", { column: columnTitle(c) })}
-                      placeholder={t("workbench.rights.set-all")}
-                      clear={t("workbench.rights.clear")}
-                      levelName={levelName}
-                      levels={levelsOf(answer, c)}
-                      onPick={(level) =>
-                        change(systems.map((r) => ({ column: c.key, row: r.name, level })))
-                      }
-                    />
+                  <th key={c.key} scope="col">
+                    <ColumnHead column={c} title={columnTitle(c)} texts={texts} when={when} />
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
-                const isOpen = open.has(row.name) || search.trim() !== "";
+              {visibleRows(answer.rows, open, search, texts.language).map((row) => {
+                const type = rowType(row);
+                const isOpen = searching || open.has(row.name);
+                const link = type === "package" && isOpen ? packageHref?.(row.name) : null;
                 return (
-                  <tr key={row.name} className={`ba-rights__row ba-rights__row--${row.kind}`}>
-                    <th scope="row" className="ba-rights__rowhead">
-                      <span
-                        className="ba-rights__name"
-                        style={{ paddingInlineStart: `${row.depth * 1.25}rem` }}
-                      >
-                        {hasChildren.has(row.name) ? (
-                          <button
-                            type="button"
-                            className="ba-rights__toggle"
-                            aria-expanded={isOpen}
-                            aria-label={t(
-                              isOpen ? "workbench.rights.close" : "workbench.rights.open",
-                              { name: rowTitle(row) },
-                            )}
-                            onClick={() => toggle(row.name)}
-                          >
+                  <tr key={row.name} className={`ba-rights__row ba-rights__row--${type}`}>
+                    <th
+                      scope="row"
+                      className="ba-rights__where"
+                      style={{ "--ba-rights-depth": row.depth } as CSSProperties}
+                    >
+                      {type === "tool" ? (
+                        <span className="ba-rights__name">{rowTitle(row)}</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="ba-rights__fold"
+                          aria-expanded={isOpen}
+                          disabled={searching}
+                          onClick={() => toggle(row.name)}
+                        >
+                          <span className="ba-rights__caret" aria-hidden="true">
                             {isOpen ? "▾" : "▸"}
-                          </button>
-                        ) : (
-                          <span className="ba-rights__toggle" aria-hidden="true" />
-                        )}
-                        <span>
-                          {rowTitle(row)}
-                          {row.toolKind && (
-                            <span className={`ba-rights__kind ba-rights__kind--${row.toolKind}`}>
-                              {t(`workbench.rights.kind.${row.toolKind}`)}
-                            </span>
-                          )}
-                          {row.assistant && (
-                            <span
-                              className="ba-rights__kind ba-rights__kind--locked"
-                              title={t("workbench.rights.locked.title")}
-                            >
-                              {t("workbench.rights.locked")}
-                            </span>
-                          )}
+                          </span>
+                          <span>
+                            <span className="ba-rights__type">
+                              {t(`workbench.rights.type.${type}`)}
+                            </span>{" "}
+                            <span className="ba-rights__name">{rowTitle(row)}</span>
+                          </span>
+                        </button>
+                      )}
+                      {link && (
+                        <a className="ba-rights__note" href={link}>
+                          {t("workbench.rights.package-link")}
+                        </a>
+                      )}
+                      {row.assistant && (
+                        <span className="ba-rights__note">{t("workbench.rights.locked")}</span>
+                      )}
+                      {row.needs && row.needs.length > 1 && (
+                        <span className="ba-rights__note">
+                          {t("workbench.rights.together", { rights: rightNames(row.needs) })}
                         </span>
-                      </span>
-                      {row.kind === "group" && (
-                        <LevelChoice
-                          label={t("workbench.rights.set-row", { row: rowTitle(row) })}
-                          placeholder={t("workbench.rights.set-all")}
-                          clear={t("workbench.rights.clear")}
-                          levelName={levelName}
-                          levels={LEVELS}
-                          onPick={(level) =>
-                            change(
-                              answer.columns
-                                .filter(
-                                  (c) => level === null || levelsOf(answer, c).includes(level),
-                                )
-                                .map((c) => ({ column: c.key, row: row.name, level })),
-                            )
-                          }
-                        />
                       )}
                     </th>
-                    {answer.columns.map((c) => {
-                      const set = setLevel(answer, changes, c.key, row.name);
-                      const effective = effectiveLevel(answer, changes, c, row);
-                      const changed = c.key in changes && row.name in (changes[c.key] ?? {});
-                      return (
-                        <td
-                          key={c.key}
-                          className={[
-                            "ba-rights__cell",
-                            set ? "ba-rights__cell--set" : "ba-rights__cell--inherited",
-                            effective ? `ba-rights__cell--${effective}` : "",
-                            changed ? "ba-rights__cell--changed" : "",
-                          ].join(" ")}
-                        >
-                          <select
-                            aria-label={t("workbench.rights.cell", {
-                              row: rowTitle(row),
-                              column: columnTitle(c),
-                            })}
-                            value={set ?? INHERIT}
-                            onChange={(e) =>
-                              change([
-                                {
-                                  column: c.key,
-                                  row: row.name,
-                                  level:
-                                    e.currentTarget.value === INHERIT
-                                      ? null
-                                      : (e.currentTarget.value as Level),
-                                },
-                              ])
-                            }
-                          >
-                            <option value={INHERIT}>
-                              {t("workbench.rights.inherit", { level: levelName(effective) })}
-                            </option>
-                            {levelsOf(answer, c).map((l) => (
-                              <option key={l} value={l}>
-                                {levelName(l)}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                      );
-                    })}
+                    {answer.columns.map((c) => (
+                      <td key={c.key}>
+                        <div className="ba-rights__marks">
+                          {RIGHTS.map((right) => {
+                            const mark = markOf(answer, c, row, right);
+                            return mark ? (
+                              <MarkButton
+                                key={right}
+                                mark={mark}
+                                right={right}
+                                single={row.kind === "tool"}
+                                texts={texts}
+                                label={t("workbench.rights.mark", {
+                                  row: rowTitle(row),
+                                  column: columnTitle(c),
+                                  right: t(`workbench.rights.right.${right}`),
+                                  on: mark.on,
+                                  count: mark.tools.length,
+                                })}
+                                onPress={() => press(c, row, right, mark)}
+                              />
+                            ) : (
+                              <span key={right} className="ba-rights__none" aria-hidden="true">
+                                ·
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </td>
+                    ))}
                   </tr>
                 );
               })}
@@ -398,64 +385,301 @@ export function RightsPage({
           </table>
         </div>
       )}
-      <SaveBar
-        draft={draft}
-        item={t("workbench.rights.item")}
-        texts={saveTexts}
-        busy={busy}
-        {...(message ? { message } : {})}
-      />
-    </form>
+      <div className="ba-rights__message" role="status">
+        {message?.kind === "changed" && (
+          <div className="ba-rights__toast">
+            <span>{changeText(message.change)}</span>
+            <Button small onClick={() => void undo(message.change.id)}>
+              {t("workbench.rights.undo")}
+            </Button>
+          </div>
+        )}
+        {message?.kind === "undone" && (
+          <div className="ba-rights__toast">{t("workbench.rights.undone")}</div>
+        )}
+        {message?.kind === "bad" && (
+          <div className="ba-rights__toast ba-rights__toast--bad">{message.text}</div>
+        )}
+        {message?.kind === "not-fresh" && (
+          <div className="ba-rights__toast ba-rights__toast--bad">
+            <span>{t("workbench.rights.not-fresh")}</span>
+            <a href={freshSignIn.replace("{next}", encodeURIComponent(here))}>
+              {t("workbench.rights.not-fresh.link")}
+            </a>
+          </div>
+        )}
+      </div>
+      <p className="ba-wb-quiet">{t("workbench.rights.cap")}</p>
+      <section aria-labelledby="ba-rights-changes">
+        <SectionTitle id="ba-rights-changes">{t("workbench.rights.changes")}</SectionTitle>
+        {changes.length === 0 ? (
+          <p className="ba-wb-quiet">{t("workbench.rights.changes.none")}</p>
+        ) : (
+          <ul className="ba-rights__changes">
+            {(allChanges ? changes : changes.slice(0, CHANGES_SHOWN)).map((c) => (
+              <li key={c.id}>
+                <span>
+                  {changeText(c)}
+                  <span className="ba-rights__note">
+                    {[when(c.at), c.byName].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                {c.state === "open" ? (
+                  <Button small onClick={() => void undo(c.id)}>
+                    {t("workbench.rights.changes.undo")}
+                  </Button>
+                ) : (
+                  <span className="ba-wb-quiet">{t(`workbench.rights.changes.${c.state}`)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!allChanges && changes.length > CHANGES_SHOWN && (
+          <Button small onClick={() => setAllChanges(true)}>
+            {t("workbench.rights.changes.all", { count: changes.length })}
+          </Button>
+        )}
+        {moved && (
+          <p>
+            <a href={`${api}/before`} download="rights-before.json">
+              {t("workbench.rights.before")}
+            </a>
+          </p>
+        )}
+      </section>
+      {asked && (
+        <Ask
+          asked={asked}
+          texts={texts}
+          path={pathOf(asked.row.name)}
+          column={columnTitle(asked.column)}
+          rowTitle={rowTitle}
+          rightNames={rightNames}
+          onClose={() => setAsked(null)}
+          onGive={(rights, grant) => {
+            setAsked(null);
+            void change(asked.column.key, asked.row.name, rights, grant);
+          }}
+        />
+      )}
+    </div>
   );
 }
 
-/**
- * The levels a column offers. AI assistants and API keys lack "None" where read rules hide tools from them
- * (`connectionLevels`, ADR 0003 section 6): there the Read rules page decides what they see.
- */
-function levelsOf(answer: RightsAnswer, column: { readonly kind: string }): readonly Level[] {
-  return column.kind === "connection" ||
-    column.kind === "connection-default" ||
-    column.kind === "key"
-    ? (answer.connectionLevels ?? LEVELS)
-    : LEVELS;
+type SignState = "on" | "free" | "part" | "off";
+
+/** How a mark looks: "C" allowed, "C!" without asking, "C 1/2" partly, "−C" not allowed. */
+function signOf(mark: Mark, single: boolean): { state: SignState; free: boolean; number?: string } {
+  const count = mark.tools.length;
+  const state =
+    mark.on === 0 ? "off" : mark.on < count ? "part" : mark.free ? "free" : ("on" as const);
+  const number = single ? undefined : state === "part" ? `${mark.on}/${count}` : String(count);
+  return { state, free: mark.free, ...(number ? { number } : {}) };
 }
 
-/** A choice that sets many cells at once and goes back to its placeholder. */
-function LevelChoice({
-  label,
-  placeholder,
-  clear,
-  levelName,
-  levels,
-  onPick,
+function Sign({
+  state,
+  right,
+  number,
+  free = state === "free",
 }: {
-  readonly label: string;
-  readonly levels: readonly Level[];
-  readonly placeholder: string;
-  readonly clear: string;
-  readonly levelName: (level: Level | null) => string;
-  readonly onPick: (level: Level | null) => void;
+  readonly state: SignState;
+  readonly right: Right;
+  readonly number?: string;
+  readonly free?: boolean;
 }) {
   return (
-    <select
-      className="ba-rights__bulk"
-      aria-label={label}
-      title={label}
-      value=""
-      onChange={(e) => {
-        const v = e.currentTarget.value;
-        if (v === "") return;
-        onPick(v === "inherit" ? null : (v as Level));
-      }}
+    <span
+      className={`ba-rights__mark ba-rights__mark--${state}${free ? " ba-rights__mark--asks-not" : ""}`}
     >
-      <option value="">{placeholder}</option>
-      <option value="inherit">{clear}</option>
-      {levels.map((l) => (
-        <option key={l} value={l}>
-          {levelName(l)}
-        </option>
-      ))}
-    </select>
+      {state === "off" ? "−" : ""}
+      {right}
+      {free ? "!" : ""}
+      {number && <small>{number}</small>}
+    </span>
+  );
+}
+
+function MarkButton({
+  mark,
+  right,
+  single,
+  label,
+  texts,
+  onPress,
+}: {
+  readonly mark: Mark;
+  readonly right: Right;
+  readonly single: boolean;
+  readonly label: string;
+  readonly texts: Texts;
+  readonly onPress: () => void;
+}) {
+  const notes = [
+    mark.free ? texts.t("workbench.rights.mark.free") : "",
+    mark.limited ? texts.t("workbench.rights.mark.limited") : "",
+  ].filter(Boolean);
+  const name = [label, ...notes].join(", ");
+  return (
+    <button
+      type="button"
+      className={`ba-rights__press${mark.limited ? " ba-rights__press--limited" : ""}`}
+      aria-label={name}
+      title={[texts.t(`workbench.rights.right.${right}`), ...notes].join(", ")}
+      onClick={onPress}
+    >
+      <Sign right={right} {...signOf(mark, single)} />
+    </button>
+  );
+}
+
+function ColumnHead({
+  column: c,
+  title,
+  texts,
+  when,
+}: {
+  readonly column: MatrixColumn;
+  readonly title: string;
+  readonly texts: Texts;
+  readonly when: (ms: number) => string;
+}) {
+  const t = texts.t;
+  const app = c.kind === "connection" || c.kind === "key";
+  const notes = [
+    c.kind === "connection-default" || c.kind === "key-default"
+      ? t(`workbench.rights.column.${c.kind}.help`)
+      : c.kind === "person"
+        ? t("workbench.rights.column.person")
+        : null,
+    c.host,
+    c.kind === "key" && c.keyLevel
+      ? t(`workbench.rights.column.key.${c.keyLevel}`, { tool: c.tool ?? "" })
+      : null,
+    app && c.account ? t("workbench.rights.column.of", { name: c.account.name }) : null,
+    app
+      ? c.lastUsedAt
+        ? t("workbench.rights.column.used", { when: when(c.lastUsedAt) })
+        : t("workbench.rights.column.never")
+      : null,
+    readsOnly(c) && c.kind === "connection" ? t("workbench.rights.column.read-only") : null,
+  ];
+  return (
+    <>
+      {title}
+      {notes.map((n) => n && <small key={n}>{n}</small>)}
+    </>
+  );
+}
+
+/** Whether the app was let in, or the key made, for reading only. */
+const readsOnly = (c: MatrixColumn) =>
+  c.kind === "key" ? c.keyLevel === "read" : !!c.scopes && !c.scopes.includes("mcp:write");
+
+/** Asks once before something may be changed, or says why nothing can be allowed here. */
+function Ask({
+  asked: { column: c, click, row, right },
+  texts,
+  path,
+  column,
+  rowTitle,
+  rightNames,
+  onGive,
+  onClose,
+}: {
+  readonly asked: Asked;
+  readonly texts: Texts;
+  readonly path: string;
+  readonly column: string;
+  readonly rowTitle: (row: MatrixRow) => string;
+  readonly rightNames: (rights: readonly Right[]) => string;
+  readonly onGive: (rights: readonly Right[], grant: Grant) => void;
+  readonly onClose: () => void;
+}) {
+  const t = texts.t;
+  const [grant, setGrant] = useState<Grant>("ask");
+  const de = texts.language.startsWith("de");
+  const quoted = (rows: readonly MatrixRow[]) =>
+    rows.map((r) => (de ? `„${rowTitle(r)}“` : `“${rowTitle(r)}”`)).join(", ");
+  const dialogTexts = de ? DIALOG_TEXTS_DE : DIALOG_TEXTS_EN;
+  const needMore = click.needMore.length > 0 && (
+    <p>{t("workbench.rights.give.need-more", { tools: quoted(click.needMore) })}</p>
+  );
+  if (click.kind === "stuck")
+    return (
+      <Dialog
+        title={t("workbench.rights.stuck")}
+        intro={path}
+        onClose={onClose}
+        texts={dialogTexts}
+        history={false}
+        actions={
+          <Button kind="primary" onClick={onClose}>
+            {t("workbench.rights.stuck.close")}
+          </Button>
+        }
+      >
+        {click.locked.length > 0 && (
+          <p>{t("workbench.rights.stuck.locked", { tools: quoted(click.locked) })}</p>
+        )}
+        {needMore}
+        {click.limited.length > 0 && (
+          <p>{t("workbench.rights.stuck.limited", { tools: quoted(click.limited) })}</p>
+        )}
+      </Dialog>
+    );
+  const key = c.kind === "key" || c.kind === "key-default";
+  return (
+    <Dialog
+      title={t("workbench.rights.give", {
+        right:
+          click.rights.length > 1 ? rightNames(click.rights) : t(`workbench.rights.right.${right}`),
+        column,
+      })}
+      intro={path}
+      onClose={onClose}
+      texts={dialogTexts}
+      history={false}
+      actions={
+        <>
+          <Button onClick={onClose}>{t("workbench.rights.give.no")}</Button>
+          <Button kind="primary" onClick={() => onGive(click.rights, grant)}>
+            {t("workbench.rights.give.yes")}
+          </Button>
+        </>
+      }
+    >
+      {row.kind === "group" && (
+        <p>{t("workbench.rights.give.tools", { tools: quoted(click.gives) })}</p>
+      )}
+      {click.rights.length > 1 && (
+        <p>{t("workbench.rights.give.together", { rights: rightNames(click.rights) })}</p>
+      )}
+      {click.locked.length > 0 && (
+        <p>{t("workbench.rights.give.locked", { tools: quoted(click.locked) })}</p>
+      )}
+      {needMore}
+      {readsOnly(c) && (
+        <p>{t(key ? "workbench.rights.give.key-read-only" : "workbench.rights.give.read-only")}</p>
+      )}
+      <fieldset className="ba-rights__how">
+        <legend>{t("workbench.rights.give.how")}</legend>
+        {(["ask", "yes"] as const).map((g) => (
+          <label key={g} className="ba-wb-choice">
+            <input type="radio" name="grant" checked={grant === g} onChange={() => setGrant(g)} />
+            <span>
+              {t(
+                g === "yes"
+                  ? "workbench.rights.give.free"
+                  : c.kind === "connection" || c.kind === "connection-default"
+                    ? "workbench.rights.give.ask"
+                    : "workbench.rights.give.ask.key",
+              )}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+    </Dialog>
   );
 }

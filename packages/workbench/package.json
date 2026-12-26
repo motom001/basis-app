@@ -62,7 +62,6 @@
   },
   "dependencies": {
     "@basis-app/packages": "^0.13.0",
-    "@basis-app/rules": "^1.1.0",
     "@basis-app/ui": "^0.9.0",
     "yaml": "^2.9.1"
   },

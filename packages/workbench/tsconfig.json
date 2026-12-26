@@ -6,8 +6,7 @@
       "@basis-app/ui": ["../ui/src/index.ts"],
       "@basis-app/packages/registry": ["../packages/src/registry/index.ts"],
       "@basis-app/packages/ranges": ["../packages/src/runner/ranges.ts"],
-      "@basis-app/packages": ["../packages/src/index.ts"],
-      "@basis-app/rules": ["../rules/src/index.ts"]
+      "@basis-app/packages": ["../packages/src/index.ts"]
     }
   },
   "include": ["src"]

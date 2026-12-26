@@ -54,8 +54,7 @@ export const packagesEn = {
   "workbench.connections.calls.none": "No call yet.",
   "workbench.connections.ok": "fine",
   "workbench.connections.failed-call": "failed",
-  "workbench.connections.rights":
-    "Which connected app may read it: the group {path} in the rights matrix and the read rules.",
+  "workbench.connections.rights": "Which connected app may read it: the group {path} under Rights.",
   "workbench.connections.remove": "Remove connection",
   "workbench.connections.remove.keep":
     "The package stays installed and keeps an empty connection that you can set up again later. To remove the package itself, open it under Packages.",
@@ -519,7 +518,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.ok": "in Ordnung",
   "workbench.connections.failed-call": "fehlgeschlagen",
   "workbench.connections.rights":
-    "Welcher zugelassene KI-Assistent sie lesen darf: die Gruppe {path} in der Berechtigungsmatrix und den Leseregeln.",
+    "Welcher zugelassene KI-Assistent sie lesen darf: die Gruppe {path} unter Berechtigungen.",
   "workbench.connections.remove": "Verbindung entfernen",
   "workbench.connections.remove.keep":
     "Das Paket bleibt installiert und behält eine leere Verbindung, die du später wieder einrichten kannst. Das Paket selbst entfernst du unter Pakete.",
