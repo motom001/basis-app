@@ -93,6 +93,64 @@ describe("ThreeColumns", () => {
     expect(columns()).toBe("");
   });
 
+  it("drags the whole line, not only the grip", () => {
+    frame();
+    const line = document.querySelectorAll<HTMLElement>(".ba-divider")[1] as HTMLElement;
+    line.setPointerCapture = () => undefined;
+    fireEvent.pointerDown(line, { button: 0, clientX: 560 });
+    fireEvent.pointerMove(line, { clientX: 562 });
+    expect(columns()).toBe("220px 340px minmax(0px, 1fr)");
+    fireEvent.pointerMove(line, { clientX: 620 });
+    expect(columns()).toBe("220px 400px minmax(0px, 1fr)");
+    expect(document.body.classList.contains("ba-dragging")).toBe(true);
+    fireEvent.pointerUp(line);
+    expect(document.body.classList.contains("ba-dragging")).toBe(false);
+    fireEvent.doubleClick(line);
+    expect(columns()).toBe("220px 340px minmax(0px, 1fr)");
+  });
+
+  it("does not fold on a tap on the line", () => {
+    frame();
+    const line = document.querySelector<HTMLElement>(".ba-divider") as HTMLElement;
+    line.setPointerCapture = () => undefined;
+    fireEvent.pointerDown(line, { button: 0, clientX: 220 });
+    fireEvent.pointerUp(line);
+    expect(columns()).toBe("220px 340px minmax(0px, 1fr)");
+  });
+
+  it("takes larger steps with Shift and the largest width with End, and says the limits", () => {
+    frame();
+    const grip = screen.getByRole("separator", { name: "Fold Views away" });
+    fireEvent.keyDown(grip, { key: "ArrowRight", shiftKey: true });
+    expect(columns()).toBe("300px 340px minmax(0px, 1fr)");
+    fireEvent.keyDown(grip, { key: "End" });
+    expect(columns()).toBe("420px 340px minmax(0px, 1fr)");
+    expect(grip.getAttribute("aria-valuemin")).toBe("140");
+    expect(grip.getAttribute("aria-valuemax")).toBe("420");
+    expect(grip.getAttribute("aria-valuetext")).toBe("420 pixels");
+  });
+
+  it("starts with the usual widths of its place and returns to them", () => {
+    const usual = (width: number) => ({ middle: width / 2, leftFolded: width <= 820 });
+    frame({ usual });
+    expect(columns()).toBe("220px 800px minmax(0px, 1fr)");
+    const grip = screen.getByRole("separator", { name: "Fold Details away" });
+    fireEvent.keyDown(grip, { key: "ArrowLeft" });
+    expect(columns()).toBe("220px 780px minmax(0px, 1fr)");
+    fireEvent.keyDown(grip, { key: "Home" });
+    expect(columns()).toBe("220px 800px minmax(0px, 1fr)");
+  });
+
+  it("starts folded on a tablet held upright and keeps it open once opened", () => {
+    window.innerWidth = 800;
+    const usual = (width: number) => ({ leftFolded: width <= 820 });
+    frame({ usual, narrowUpTo: 767 });
+    fireEvent.click(screen.getByRole("button", { name: "Open Views" }));
+    cleanup();
+    frame({ usual, narrowUpTo: 767 });
+    expect(screen.queryByRole("button", { name: "Open Views" })).toBeNull();
+  });
+
   it("speaks German when given the German words", () => {
     frame({ texts: THREE_COLUMNS_TEXTS_DE });
     expect(screen.getByRole("separator", { name: "Ansichten einklappen" })).toBeTruthy();

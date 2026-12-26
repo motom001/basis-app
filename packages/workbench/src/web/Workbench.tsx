@@ -1,5 +1,10 @@
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { THREE_COLUMNS_TEXTS_DE, THREE_COLUMNS_TEXTS_EN, ThreeColumns } from "@basis-app/ui";
+import {
+  THREE_COLUMNS_TEXTS_DE,
+  THREE_COLUMNS_TEXTS_EN,
+  ThreeColumns,
+  type ThreeColumnsProps,
+} from "@basis-app/ui";
 import { CUSTOMISE, OVERVIEW, type AreaList } from "../areas.js";
 import { PHONE_UP_TO, phoneStep, type WorkbenchLocation } from "../location.js";
 import type { Texts } from "../texts/texts.js";
@@ -51,6 +56,8 @@ export interface WorkbenchProps {
   /** Widths of the columns are kept per person and device. */
   readonly person?: string;
   readonly storagePrefix?: string;
+  /** Other usual widths, or the areas folded at first, e.g. on a tablet held upright (`ThreeColumns`). */
+  readonly usualColumns?: ThreeColumnsProps["usual"];
 }
 
 export function Workbench({
@@ -65,6 +72,7 @@ export function Workbench({
   navFoot,
   person,
   storagePrefix,
+  usualColumns,
 }: WorkbenchProps) {
   // Packages add and remove areas at run time: the frame follows.
   useSyncExternalStore(areas.subscribe, areas.version, areas.version);
@@ -125,6 +133,7 @@ export function Workbench({
           place="workbench"
           {...(person === undefined ? {} : { person })}
           {...(storagePrefix === undefined ? {} : { storagePrefix })}
+          {...(usualColumns ? { usual: usualColumns } : {})}
           open={id}
           middle={middle}
           right={area !== OVERVIEW}
