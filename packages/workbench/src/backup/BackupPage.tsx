@@ -20,7 +20,7 @@ import { TestRestore } from "./TestRestore.js";
 import { Location, Offsite, Storage } from "./Storage.js";
 import { Restore } from "./Restore.js";
 import { offsiteApi } from "./offsite.js";
-import { OffsiteSection, useOffsite } from "./Offsite.js";
+import { OffsiteSection, useOffsite } from "./OffsiteSection.js";
 import { browserFetch } from "../web/fetch.js";
 
 /**
