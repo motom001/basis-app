@@ -245,6 +245,8 @@ describe("process of the packages", () => {
   it("refuses a module that ends the process on its own", async () => {
     const { engine } = start();
     await engine.load("a", ECHO);
+    // Stopped first: otherwise the process may answer before the signal reaches it.
+    process.kill(engine.pid!, "SIGSTOP");
     const second = engine.load("b", ECHO);
     process.kill(engine.pid!, "SIGKILL");
     await expect(second).rejects.toMatchObject({ key: "module.processEnded" });
