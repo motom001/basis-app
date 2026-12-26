@@ -322,6 +322,21 @@ const matrix = await rights.matrix(me.actor, columns); // Zeilen als Baum, Zelle
 
 `rightsRoutes({ rights, oauth, store, authenticate })` liefert die Matrix als JSON unter `/api/rights` (GET; PUT `{ changes: [{ column, row, level }] }`) für die Seite in der Werkbank (#198). Spalten: neue Verbindungen, jede offene Verbindung mit App, Person und letzter Nutzung, mit `apiKeys` jeder API-Schlüssel (#321), die Rollen nur, wo `roles` sie nennt (standardmäßig keine, #321), und mit `?people=1` die Personen. Die Spalte eines API-Schlüssels beschneidet ihn weiter als seine Stufe (`through.app` `key:<id>`; die eigene Zeile, sonst keine zusätzliche Grenze); `rights.endKey(id)` verwirft die Stufen eines widerrufenen Schlüssels. Einer App oder einem Schlüssel eine schreibende Stufe zu geben, braucht eine frische Anmeldung. Eine beendete und neu hergestellte Verbindung ist eine neue Verbindung und startet mit dem Standard; `rights.endConnection(id)` verwirft die Stufen einer beendeten.
 
+**Eine Tabelle: C, R, U, D und X (#481, [ADR 0006](../adr/0006-one-table-of-rights.de.md)).** Statt einer Stufe kann eine Zeile einzelne Rechte setzen: Anlegen, Lesen, Ändern, Löschen, Ausführen, jedes `no`, `ask` (je Aufruf bestätigt) oder `yes`. Eine Änderung gilt sofort, für die Zeile und alles darunter, und lässt sich zurücknehmen:
+
+```ts
+await rights.moveToTable({ connections: grantIds, keys: keyIds }); // beim Start: Leseregeln und Stufen ziehen ein, nichts ändert sich
+const change = await rights.setGrant(me.actor, {
+  column: { kind: "connection", id: grantId },
+  row: "docker.containers",
+  rights: ["X"],
+  grant: "ask",
+});
+if (change) await rights.undo(me.actor, change.id);
+```
+
+Ein Werkzeug nennt mit `rights`, was ein Aufruf braucht (`["X"]` für einen Neustart), und ein Aufruf braucht alle davon. Ohne Angabe braucht ein lesendes Werkzeug R, ein schreibendes C, U, D und X. Nach der Übernahme beginnt eine neue App mit einer Kopie der Spalte für neue. Über HTTP: `PUT /api/rights` `{ change: { column, row, rights, grant } }`, `POST /api/rights/undo` `{ id }`; die GET-Antwort hat `table` mit dem, was je Werkzeug am Ende gilt, und den letzten Änderungen. Mehr zu erlauben braucht eine frische Anmeldung, Entziehen nicht.
+
 **Zusätzliche Rechte von API-Schlüsseln (#349).** Eine App darf eigene Rechte nennen, die ein Schlüssel bewusst bekommt, etwa Ablagos „Passwörter lesen“: `new ApiKeys({ …, extras: [{ id: "passwords", title: { en: "Read passwords", de: "Passwörter lesen" }, help: { en: …, de: … }, levels: ["read", "write"] }] })`. Ein Schlüssel speichert die Ids, die er beim Anlegen bekam (`POST /api/keys` `{ …, extras: ["passwords"] }`, aufgeführt in `GET /api/keys/options`); eines zu geben braucht eine frische Anmeldung und schickt den Hinweis wie bei einem Schlüssel, der mehr liest (`noticeText(…, extras)`). Die App fragt `access.has("passwords")` (`ApiKeys.access`), ein Werkzeug `context.has?.("passwords")`: wahr für die Person im Browser und für einen Schlüssel, der es bekam, falsch für jeden anderen Schlüssel und für KI-Verbindungen, über REST wie über MCP (`hasExtra(through, id)`). Ein Recht, das die App nicht mehr nennt, gilt als nicht gegeben.
 
 ## 7. Bestätigung vor einer Änderung

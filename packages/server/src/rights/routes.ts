@@ -14,6 +14,15 @@
  * - The GET answer also has `rules`: the read rule set of every system (ADR 0003), null where there is none.
  * - `PUT {prefix}/rules/<system>`  `{ rules: RuleSet | null }` → 204. A set that lets an app read more than
  *   before needs a fresh sign-in (403 `not-fresh`).
+ *
+ * The one table (ADR 0006, #481):
+ * - The GET answer has `table`: `{ cells, changes }`, what holds for each tool in each column with everything
+ *   applied, and the last changes. Once moved, `columns` has `key-default` (new API keys) too.
+ * - `PUT {prefix}`  `{ change: { column, row, rights, grant } }` → 200 `{ change }`, in effect at once, for the row
+ *   and everything below. `rights` such as `["C","U"]`, `grant` `no`, `ask` or `yes`. Allowing more needs a fresh
+ *   sign-in. The first change moves the read rules and levels into the table, if the app did not do it before.
+ * - `POST {prefix}/undo`  `{ id }` → 204; 409 `conflict` once a later change touched the same rows.
+ * - `GET {prefix}/before`  the read rules and levels as they were before the move, as a file.
  */
 import { type Actor, isAdmin } from "../accounts/accounts.js";
 import { type ApiKeys, apiKeyApp } from "../api-keys/api-keys.js";
@@ -22,11 +31,14 @@ import { signInHeaders } from "../http/sign-in.js";
 import type { OAuthServer } from "../oauth/server.js";
 import { type Locale, pickLocale, text } from "../pages/texts.js";
 import type { Store } from "../store/types.js";
+import type { Grant, Right } from "./grants.js";
 import {
+  type ColumnLimits,
   LEVELS,
   type Level,
   type Rights,
   type RightsColumn,
+  type TableChange,
   columnKey,
   columnOf,
 } from "./rights.js";
@@ -97,13 +109,21 @@ export function rightsRoutes(
   const { rights, oauth, store } = options;
   const roles = options.roles ?? [];
 
-  async function columns(actor: Actor, people: boolean): Promise<MatrixColumn[]> {
+  async function columns(
+    actor: Actor,
+    people: boolean,
+    limits: Record<string, ColumnLimits> = {},
+  ): Promise<MatrixColumn[]> {
     const out: MatrixColumn[] = [
       { key: "connection-default", kind: "connection-default", title: "connection-default" },
     ];
     const accounts = new Map((await store.accounts.list()).map((a) => [a.id, a]));
     for (const c of await oauth.connections(actor, { all: true })) {
       const a = accounts.get(c.accountId);
+      limits[columnKey({ kind: "connection", id: c.id })] = {
+        ...(a ? { account: a } : {}),
+        scopes: c.scopes,
+      };
       out.push({
         key: columnKey({ kind: "connection", id: c.id }),
         kind: "connection",
@@ -115,10 +135,17 @@ export function rightsRoutes(
         lastUsedAt: c.lastUsedAt,
       });
     }
+    if (options.apiKeys && (await rights.moved()))
+      out.push({ key: "key-default", kind: "key-default", title: "key-default" });
     if (options.apiKeys)
       for (const k of await options.apiKeys.list(actor, { all: true })) {
         const a = accounts.get(k.accountId);
         const through = options.apiKeys.throughOf(k);
+        limits[columnKey({ kind: "key", id: k.id })] = {
+          ...(a ? { account: a } : {}),
+          ...(through.cap ? { cap: through.cap } : {}),
+          ...(through.tools ? { tools: through.tools } : {}),
+        };
         out.push({
           key: columnKey({ kind: "key", id: k.id }),
           kind: "key",
@@ -159,13 +186,23 @@ export function rightsRoutes(
     });
   }
 
+  async function changes(actor: Actor): Promise<(TableChange & { byName: string | null })[]> {
+    const names = new Map((await store.accounts.list()).map((a) => [a.id, a.name]));
+    return (await rights.changes(actor)).map((c) => ({
+      ...c,
+      byName: (c.by && names.get(c.by)) ?? null,
+    }));
+  }
+
   return async (request) => {
     const url = new URL(request.url);
     const path = url.pathname.replace(/(.)\/+$/u, "$1");
     const rulesOf = path.startsWith(`${prefix}/rules/`)
       ? decodeURIComponent(path.slice(prefix.length + "/rules/".length))
       : null;
-    if (path !== prefix && rulesOf === null) return undefined;
+    const undo = path === `${prefix}/undo`;
+    const before = path === `${prefix}/before`;
+    if (path !== prefix && rulesOf === null && !undo && !before) return undefined;
     const actor = await options.authenticate(request);
     const locale: Locale = pickLocale(
       actor?.account?.locale,
@@ -189,9 +226,25 @@ export function rightsRoutes(
         await rights.setReadRules(actor, rulesOf, b.rules, apps);
         return json(null, 204);
       }
+      if (before) {
+        if (request.method !== "GET") return fail(404, "not-found", "api.not-found");
+        const response = json(await rights.beforeTable(actor));
+        response.headers.set("content-disposition", 'attachment; filename="rights-before.json"');
+        return response;
+      }
+      if (undo) {
+        if (request.method !== "POST") return fail(404, "not-found", "api.not-found");
+        if (!(request.headers.get("content-type") ?? "").startsWith("application/json"))
+          return fail(415, "json-only", "api.json-only");
+        const b = (await request.json().catch(() => null)) as { id?: unknown } | null;
+        if (typeof b?.id !== "string") return fail(400, "invalid", "api.invalid");
+        await rights.undo(actor, b.id);
+        return json(null, 204);
+      }
       if (request.method === "GET") {
         const people = url.searchParams.get("people") === "1";
-        const cols = await columns(actor, people);
+        const limits: Record<string, ColumnLimits> = {};
+        const cols = await columns(actor, people, limits);
         const matrix = await rights.matrix(
           actor,
           cols.map((c) => {
@@ -212,6 +265,15 @@ export function rightsRoutes(
           rows: matrix.rows,
           columns: cols,
           cells: matrix.cells,
+          table: {
+            moved: await rights.moved(),
+            cells: await rights.cells(
+              actor,
+              cols.map((c) => columnOf(c.key)!),
+              limits,
+            ),
+            changes: await changes(actor),
+          },
           rules: await rights.allReadRules(actor),
           ...(options.apiKeys ? { keys: await keys(actor) } : {}),
         });
@@ -219,7 +281,27 @@ export function rightsRoutes(
       if (request.method === "PUT") {
         if (!(request.headers.get("content-type") ?? "").startsWith("application/json"))
           return fail(415, "json-only", "api.json-only");
-        const b = (await request.json().catch(() => null)) as { changes?: unknown } | null;
+        const b = (await request.json().catch(() => null)) as {
+          changes?: unknown;
+          change?: { column?: unknown; row?: unknown; rights?: unknown; grant?: unknown };
+        } | null;
+        if (b?.change) {
+          const { row, grant } = b.change;
+          const column = columnOf(b.change.column);
+          if (!column || typeof row !== "string" || !Array.isArray(b.change.rights))
+            return fail(400, "invalid", "api.invalid");
+          await rights.moveToTable({
+            connections: (await oauth.connections(actor, { all: true })).map((c) => c.id),
+            keys: (await options.apiKeys?.list(actor, { all: true }))?.map((k) => k.id) ?? [],
+          });
+          const change = await rights.setGrant(actor, {
+            column,
+            row,
+            rights: b.change.rights as Right[],
+            grant: grant as Grant,
+          });
+          return json({ change });
+        }
         if (!Array.isArray(b?.changes) || b.changes.length > MAX_CHANGES)
           return fail(400, "invalid", "api.invalid");
         const changes: { column: RightsColumn; row: string; level: Level | null }[] = [];
@@ -239,6 +321,7 @@ export function rightsRoutes(
       if (error instanceof Refused) {
         if (error.code === "forbidden") return fail(403, "forbidden", "api.forbidden");
         if (error.code === "not-found") return fail(404, "not-found", "api.not-found");
+        if (error.code === "conflict") return fail(409, "conflict", "api.rights-changed");
         if (error.code === "self") return fail(409, "self", "api.self");
         return fail(400, "invalid", "api.invalid");
       }

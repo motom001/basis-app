@@ -1,5 +1,6 @@
 import type { Actor } from "../accounts/accounts.js";
 import type { ToolStep } from "../rights/confirm.js";
+import type { Right } from "../rights/grants.js";
 import type { Decision, Level, Rights } from "../rights/rights.js";
 
 /**
@@ -53,6 +54,8 @@ export interface McpTool<I extends Record<string, unknown> = Record<string, unkn
   kind: "read" | "write";
   /** Level when neither role nor person has one. Default: `read` for read tools, `confirm` for write tools. */
   level?: Level;
+  /** The rights a call needs, all of them (ADR 0006). Default: R for a read tool, C, U, D and X for a write tool. */
+  rights?: readonly Right[];
   /**
    * Level when an AI assistant calls it and its column sets nothing on this tool's own row (#344): a tool that
    * reaches far starts locked for AI assistants. Never above `confirm`.
@@ -124,6 +127,7 @@ export class McpTools {
         title: tool.title,
         kind: tool.kind,
         ...(tool.level ? { level: tool.level } : {}),
+        ...(tool.rights ? { rights: tool.rights } : {}),
         ...(tool.assistant ? { assistant: tool.assistant } : {}),
       });
     this.byName.set(tool.name, tool as unknown as McpTool);

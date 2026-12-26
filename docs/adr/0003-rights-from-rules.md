@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](0003-rights-from-rules.de.md)
 
-- **Status:** accepted; step 1 is built (Workbench → Settings → Read rules)
+- **Status:** replaced by [ADR 0006](0006-one-table-of-rights.md); step 1 was built and its rules move into the one table
 - **Date:** 2026-12-13
 - **Builds on:** #197 (rights per connected app), #198 (rights matrix page)
 
