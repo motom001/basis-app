@@ -37,7 +37,7 @@ An app starts with a copy of the column of new ones, made at its first use, and 
 
 ### 5. The move
 
-`moveToTable` runs at start, or with the first click. For every app, every key and new ones it works out what holds for each row from rules, levels and locks, and writes the fewest rows that say the same. It compares old and new for every tool before it writes; a difference stops it. The rules then go, and what was there stays readable (`GET /api/rights/before`).
+`moveToTable` runs at start, or with the first click. For every app, every key and new ones it works out what holds for each row from rules, levels and locks, and writes the fewest rows that say the same. It compares old and new for every tool before it writes; a difference stops it. A tool whose package is not loaded cannot be compared: a row of its own keeps its rights, and what only a rule had opened is closed and named on the page (`table.closed`) until its row is set. The rules then go, and what was there stays readable (`GET /api/rights/before`).
 
 ### 6. The page shows what holds
 
@@ -51,7 +51,7 @@ In doubt it is strict. A writing tool that says nothing, says it unclearly, or g
 
 ### 8. An update never allows more by itself
 
-The server keeps what each tool was taken to need. When an update says something else, a call needs both, the old and the new, until an admin accepts it on the row of the tool (fresh sign-in). So a package cannot turn "delete" into "update" and thereby delete. Where nobody could do more by the new saying, it is taken over without asking, before the next change of rights. A tool nothing was taken from yet counts as one that said nothing.
+The server keeps what each tool was taken to need. When an update says something else, a call needs both, the old and the new, until an admin accepts it on the row of the tool (fresh sign-in). The row shows old and new for each action, and what was shown is sent with the yes: when the package says something else by then, the server refuses (409) and the page shows the new state. So a package cannot turn "delete" into "update" and thereby delete. Where nobody could do more by the new saying, it is taken over without asking, before the next change of rights. A tool nothing was taken from yet counts as one that said nothing.
 
 ## Consequences
 

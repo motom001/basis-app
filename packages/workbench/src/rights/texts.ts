@@ -53,7 +53,12 @@ export const rightsEn = {
   "workbench.rights.together": "needs {rights} together",
   "workbench.rights.reclassified":
     "An update of the package says something else about what this tool does. Until you accept it, what it needed before counts too.",
+  "workbench.rights.reclassified.change": "needed {before} before, now {now}",
   "workbench.rights.reclassified.accept": "Accept",
+  "workbench.rights.reclassified.changed":
+    "The package says something else by now. Look at what it needs again, then accept it.",
+  "workbench.rights.closed":
+    "These packages were not loaded when the rights moved into this table. Their tools may be closed since; check them:",
   "workbench.rights.reclassified.done": "Accepted. The marks now show what the package says.",
   "workbench.rights.cap":
     "An AI assistant or API key never gets more than the person it acts for, nor more than was agreed to when connecting it or making the key.",
@@ -159,7 +164,12 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.together": "braucht {rights} zusammen",
   "workbench.rights.reclassified":
     "Ein Update des Pakets sagt etwas anderes darüber, was dieses Werkzeug tut. Bis du das übernimmst, zählt auch, was es vorher brauchte.",
+  "workbench.rights.reclassified.change": "brauchte bisher {before}, jetzt {now}",
   "workbench.rights.reclassified.accept": "Übernehmen",
+  "workbench.rights.reclassified.changed":
+    "Das Paket sagt inzwischen etwas anderes. Sieh dir noch einmal an, was es braucht, und übernimm es dann.",
+  "workbench.rights.closed":
+    "Diese Pakete waren nicht geladen, als die Berechtigungen in diese Tabelle umgezogen sind. Ihre Werkzeuge können seitdem gesperrt sein, sieh sie dir an:",
   "workbench.rights.reclassified.done": "Übernommen. Die Zeichen zeigen jetzt, was das Paket sagt.",
   "workbench.rights.cap":
     "Ein KI-Assistent oder API-Schlüssel bekommt nie mehr als die Person, für die er handelt, und nie mehr, als beim Zulassen oder beim Anlegen des Schlüssels zugestimmt wurde.",

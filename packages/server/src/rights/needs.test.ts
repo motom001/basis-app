@@ -177,12 +177,27 @@ describe("rights by the input of a call", () => {
     // Another click does not take it over by the way.
     await set("net", "C", "ask");
     expect(await decide("remove")).toBe("deny");
-    await expect(rights.acceptNeeds(stale, "net.devices.change")).rejects.toMatchObject({
+    await expect(rights.acceptNeeds(stale, "net.devices.change", ["U"])).rejects.toMatchObject({
       code: "not-fresh",
     });
-    await rights.acceptNeeds(admin, "net.devices.change");
+    await rights.acceptNeeds(admin, "net.devices.change", (await row()).update!.now);
     expect(await decide("remove")).toBe("confirm");
     expect((await row()).reclassified).toBeUndefined();
+  });
+
+  it("shows old and new, and refuses to accept what was not shown", async () => {
+    tools.add(tool(BY_ACTION));
+    await set("net", "U", "ask");
+    const now = { by: "action", values: { rename: ["U"], remove: ["U"], save: ["U"] } } as const;
+    tools.add(tool(now));
+    expect((await row()).update).toEqual({ before: BY_ACTION, now });
+    // Meanwhile another version is installed, with an action more.
+    tools.add(tool({ ...now, values: { ...now.values, wipe: ["U"] } }));
+    await expect(rights.acceptNeeds(admin, "net.devices.change", now)).rejects.toMatchObject({
+      code: "conflict",
+    });
+    expect(await decide("remove")).toBe("deny");
+    expect(await row()).toMatchObject({ reclassified: true });
   });
 
   it("does not let an update do more by naming fewer rights, a new action or reading", async () => {
@@ -215,7 +230,7 @@ describe("rights by the input of a call", () => {
     tools.add(named(["U"], "attic", "cellar"));
     expect(await decide(undefined, "net.@attic.devices.change")).toBe("deny");
     expect(await decide(undefined, "net.@cellar.devices.change")).toBe("deny");
-    await rights.acceptNeeds(admin, "net.@attic.devices.change");
+    await rights.acceptNeeds(admin, "net.@attic.devices.change", ["U"]);
     expect(await decide(undefined, "net.@cellar.devices.change")).toBe("confirm");
   });
 });

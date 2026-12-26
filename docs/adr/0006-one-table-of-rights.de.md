@@ -37,7 +37,7 @@ Eine App beginnt mit einer Kopie der Spalte für neue, angelegt bei ihrer ersten
 
 ### 5. Die Übernahme
 
-`moveToTable` läuft beim Start oder mit dem ersten Klick. Für jede App, jeden Schlüssel und die neuen ermittelt es aus Regeln, Stufen und Sperren, was je Zeile gilt, und schreibt die wenigsten Zeilen, die dasselbe sagen. Vor dem Schreiben vergleicht es alt und neu für jedes Werkzeug; ein Unterschied bricht ab. Danach sind die Regeln weg, und der alte Stand bleibt lesbar (`GET /api/rights/before`).
+`moveToTable` läuft beim Start oder mit dem ersten Klick. Für jede App, jeden Schlüssel und die neuen ermittelt es aus Regeln, Stufen und Sperren, was je Zeile gilt, und schreibt die wenigsten Zeilen, die dasselbe sagen. Vor dem Schreiben vergleicht es alt und neu für jedes Werkzeug; ein Unterschied bricht ab. Ein Werkzeug, dessen Paket nicht geladen ist, lässt sich nicht vergleichen: Eine eigene Zeile behält ihre Rechte, und was nur eine Regel geöffnet hatte, ist zu und steht auf der Seite (`table.closed`), bis seine Zeile gesetzt wird. Danach sind die Regeln weg, und der alte Stand bleibt lesbar (`GET /api/rights/before`).
 
 ### 6. Die Seite zeigt, was gilt
 
@@ -51,7 +51,7 @@ Im Zweifel ist es streng. Ein schreibendes Werkzeug, das nichts sagt, es unklar 
 
 ### 8. Ein Update erlaubt nie von selbst mehr
 
-Der Server merkt sich, was jedes Werkzeug zuletzt brauchte. Sagt ein Update etwas anderes, braucht ein Aufruf beides, das Alte und das Neue, bis ein Admin es in der Zeile des Werkzeugs übernimmt (frische Anmeldung). Ein Paket kann also nicht aus „löschen“ ein „ändern“ machen und dadurch löschen. Wo durch die neue Angabe niemand mehr dürfte, wird sie ohne Nachfrage übernommen, vor der nächsten Änderung der Berechtigungen. Ein Werkzeug, von dem noch nichts gemerkt ist, zählt wie eines ohne Angabe.
+Der Server merkt sich, was jedes Werkzeug zuletzt brauchte. Sagt ein Update etwas anderes, braucht ein Aufruf beides, das Alte und das Neue, bis ein Admin es in der Zeile des Werkzeugs übernimmt (frische Anmeldung). Die Zeile zeigt je Aktion Alt und Neu, und die gezeigte Angabe geht mit dem Ja mit: Sagt das Paket inzwischen etwas anderes, lehnt der Server ab (409), und die Seite zeigt den neuen Stand. Ein Paket kann also nicht aus „löschen“ ein „ändern“ machen und dadurch löschen. Wo durch die neue Angabe niemand mehr dürfte, wird sie ohne Nachfrage übernommen, vor der nächsten Änderung der Berechtigungen. Ein Werkzeug, von dem noch nichts gemerkt ist, zählt wie eines ohne Angabe.
 
 ## Folgen
 
