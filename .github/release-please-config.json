@@ -18,6 +18,7 @@
       "exclude-paths": [
         "packages/create",
         "packages/packages",
+        "packages/postgres",
         "packages/rules",
         "packages/server",
         "packages/ui",
@@ -32,6 +33,9 @@
     },
     "packages/packages": {
       "component": "packages"
+    },
+    "packages/postgres": {
+      "component": "postgres"
     },
     "packages/rules": {
       "component": "rules"

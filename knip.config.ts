@@ -38,6 +38,10 @@ export default {
       ],
       project: ["src/**", "site/**/*.js"],
     },
+    "packages/postgres": {
+      entry: ["src/index.ts", tests],
+      project: ["{src,test}/**"],
+    },
     "packages/rules": { entry: ["src/index.ts", tests], project: ["src/**"] },
     "packages/server": {
       entry: ["src/index.ts", "src/backup/index.ts", tests],

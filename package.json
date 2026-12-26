@@ -9,6 +9,7 @@
     "examples/showcase",
     "packages/create",
     "packages/packages",
+    "packages/postgres",
     "packages/rules",
     "packages/server",
     "packages/tooling",
