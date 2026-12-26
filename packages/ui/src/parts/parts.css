@@ -1422,6 +1422,18 @@ a.ba-sidenav__part[aria-current] {
   font-weight: 400;
 }
 
+.ba-sidenav__head {
+  margin: 0 0 12px;
+}
+
+.ba-sidenav__head p {
+  margin: 0;
+}
+
+.ba-sidenav__item > .ba-tag {
+  flex: none;
+}
+
 .ba-sidenav__nothing {
   margin: 0;
   padding: 0 10px;

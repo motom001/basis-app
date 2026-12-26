@@ -23,9 +23,9 @@ function sources(dir: string): string[] {
   );
 }
 const code = sources(join(root, "src")).join("\n");
-/** `data-anchor="x"`, and `data-anchor={`x.${…}`}` as the start `x.` of a family of anchors. */
+/** `data-anchor="x"`, and `data-anchor={`x.${…}`}` or `anchor: `x:${…}`` as the start `x.` of a family of anchors. */
 const literal = [...code.matchAll(/data-anchor="([^"<]+)"/gu)].map((m) => m[1]!);
-const families = [...code.matchAll(/data-anchor=\{`([^`$]+)\$\{/gu)].map((m) => m[1]!);
+const families = [...code.matchAll(/(?:data-anchor=\{|anchor: )`([^`$]+)\$\{/gu)].map((m) => m[1]!);
 
 describe("anchors.yaml", () => {
   it("names every anchor the code sets", () => {

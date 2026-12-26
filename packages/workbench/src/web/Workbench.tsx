@@ -3,6 +3,7 @@ import {
   THREE_COLUMNS_TEXTS_DE,
   THREE_COLUMNS_TEXTS_EN,
   ThreeColumns,
+  type SideNavSearch,
   type ThreeColumnsProps,
 } from "@basis-app/ui";
 import { CUSTOMISE, OVERVIEW, type AreaList } from "../areas.js";
@@ -11,7 +12,7 @@ import type { NavigationOrder } from "../customise.js";
 import type { Texts } from "../texts/texts.js";
 import { WorkbenchContext, type FrameState } from "./frame.js";
 import { useNarrow } from "./narrow.js";
-import { Navigation, type Notice, type Shown } from "./Navigation.js";
+import { Navigation, type JobMark, type Notice, type Shown } from "./Navigation.js";
 import { PhoneHead } from "./PageHead.js";
 import { WorkbenchFoot } from "./Foot.js";
 import { manualHref } from "../help.js";
@@ -52,6 +53,14 @@ export interface WorkbenchProps {
   readonly shown?: (path: string) => Shown;
   /** An own order of groups and areas, from `useView().order` (#495). */
   readonly order?: NavigationOrder | undefined;
+  /** Jobs that are over, by the area they were started in; the app clears them on opening it. */
+  readonly jobs?: Readonly<Record<string, JobMark>> | undefined;
+  /** The app's own search in the navigation, e.g. over every setting (`SideNavSearch`). */
+  readonly search?: SideNavSearch | undefined;
+  /** On the phone the groups as tabs under "All areas"; default one below the other. */
+  readonly phoneGroups?: "list" | "tabs" | undefined;
+  /** Above the search in the navigation, e.g. where one is and the way back to the app. */
+  readonly navHead?: ReactNode;
   /** Below the areas, e.g. "27 areas hidden · Customise Workbench" (#52). */
   readonly navNote?: ReactNode;
   /** At the foot of the areas; default "Support the project" and the manual from the frame (#53). */
@@ -72,6 +81,10 @@ export function Workbench({
   notices,
   shown,
   order,
+  jobs,
+  search,
+  phoneGroups,
+  navHead,
   navNote,
   navFoot,
   person,
@@ -148,7 +161,11 @@ export function Workbench({
             right: texts.t("workbench.columns.editing"),
           }}
         >
-          <aside className="ba-wb-left" aria-label={texts.t("workbench.nav.label")}>
+          <aside
+            className="ba-wb-left"
+            aria-label={texts.t("workbench.nav.label")}
+            data-anchor="workbench.navigation"
+          >
             <Navigation
               areas={areas}
               texts={texts}
@@ -160,13 +177,22 @@ export function Workbench({
               order={order}
               loading={loading}
               phone={narrow}
+              phoneGroups={phoneGroups}
+              group={location.group}
+              jobs={jobs}
+              search={search}
+              head={navHead}
               note={navNote}
               foot={
                 navFoot === undefined ? <WorkbenchFoot help={frame.help} texts={texts} /> : navFoot
               }
             />
           </aside>
-          <section className="ba-wb-middle" aria-label={texts.t("workbench.columns.items")}>
+          <section
+            className="ba-wb-middle"
+            aria-label={texts.t("workbench.columns.items")}
+            data-anchor="workbench.middle"
+          >
             {phoneHead && step === "list" && (
               <PhoneHead areas={areas} texts={texts} area={area} step="list" />
             )}

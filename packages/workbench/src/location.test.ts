@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OVERVIEW } from "./areas.js";
+import { createAreaList, OVERVIEW } from "./areas.js";
 import { demoAreaList } from "./demo/demo.js";
 import { parseLocation, phoneAreasHref, phoneBack, phoneStep } from "./location.js";
 
@@ -25,6 +25,20 @@ describe("location", () => {
 
   it("sends old paths to where the area moved", () => {
     expect(parseLocation(list, "/workbench/restore").redirect).toBe("/workbench/backup");
+    expect(parseLocation(list, "/workbench/restore", "?open=3").redirect).toBe(
+      "/workbench/backup?open=3",
+    );
+  });
+
+  it("sends the path of an area that became a section to that section", () => {
+    const own = createAreaList({
+      areas: [{ path: "region", group: "settings" }],
+      moved: { languages: "region#languages" },
+    });
+    expect(own.movedTo("languages")).toBe("region");
+    expect(parseLocation(own, "/workbench/languages", "?a=1").redirect).toBe(
+      "/workbench/region?a=1#languages",
+    );
   });
 
   it("shows the list first on the phone, the page once an entry is chosen", () => {

@@ -73,6 +73,22 @@ In the browser: `const overview = useOverview(overviewApi())`, then `<Overview s
 | -------------------------------------------------------------------------------- |
 | ![Overview on the phone](../../docs/screenshots/workbench/overview-phone-en.png) |
 
+## Navigation
+
+What `<Workbench>` can show beside the areas on top of counts and notices (#497), each only when the app gives it:
+
+| Prop          | What it does                                                                                                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `notices`     | a yellow notice; with `text` a short word instead of the number: `{ backup: { count: 1, text: "off", title: "Backup is off" } }`                           |
+| `jobs`        | a mark for a job started in the area that is over: `{ packages: "done" }` or `"failed"`; the app takes it away once the area is opened                     |
+| `search`      | the app's own search: `{ query, onQuery, results, onTab }`. `results` stands in place of the areas while something is typed; `onTab` may complete the word |
+| `navHead`     | a short text above the search, e.g. where one is and the way back to the app                                                                               |
+| `phoneGroups` | `"tabs"`: on the phone the groups as one row of tabs under "All areas"; `?areas=<group>` opens one                                                         |
+
+![Groups as tabs on the phone](../../docs/screenshots/workbench/navigation-tabs-phone-de.png)
+
+An area that moved keeps its old links: `createAreaList({ moved: { languages: "region#languages" } })` sends `/workbench/languages?a=1` to `/workbench/region?a=1#languages`. For tours the navigation carries the anchors `workbench.navigation`, `workbench.middle`, `workbench.customise` and `workbench.area:<path>`.
+
 ## Customise Workbench
 
 ![Customise Workbench](../../docs/screenshots/workbench/customise-de.png)
