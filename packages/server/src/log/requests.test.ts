@@ -99,7 +99,7 @@ describe("maskSecrets", () => {
         password: "made-up",
         nested: [{ apiKey: "x", token: "y", count: 2 }],
         auth: { Authorization: "Bearer z" },
-        key: "k",
+        key: "a1b2c3d4e5f6a7b8c9d0e1f2",
         keyboard: "stays",
         empty: { secret: "" },
       }),
@@ -131,9 +131,9 @@ describe("maskSecrets", () => {
       { key: "api_key", label: "Access", value: MASK },
       { name: "password", value: MASK },
       { key: "f3", label: "Passwort", value: MASK },
-      { key: MASK, value: MASK },
+      { key: MASK, value: "x" },
       { key: "size", value: { token: MASK, cm: 3 } },
-      { key: MASK, label: "no pair" },
+      { key: "k", label: "no pair" },
     ]);
   });
 });
@@ -153,10 +153,10 @@ describe("RequestLog (#338)", () => {
     const found = await requests.details([1, 2]);
     expect(found.get(1)).toEqual({
       input: { name: "password", value: MASK },
-      answer: { fields: [{ key: MASK, label: "Color", value: MASK }] },
+      answer: { fields: [{ key: MASK, label: "Color", value: "blue" }] },
     });
     expect(found.get(2)!.answer).toBe(
-      `{"a":[{"key":"${MASK}","value":"${MASK}"},{"name":"size","value":"3"},{"name":"token","value":"${MASK}"`,
+      `{"a":[{"key":"${MASK}","value":"one"},{"name":"size","value":"3"},{"name":"token","value":"${MASK}"`,
     );
   });
 

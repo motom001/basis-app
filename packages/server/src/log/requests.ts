@@ -100,28 +100,25 @@ const isFieldName = (x: unknown): x is string =>
   typeof x === "string" &&
   /^[\p{L}\p{N}_][\p{L}\p{N} _.:/-]{0,63}$/u.test(x) &&
   !/^(?=.*\d)(?=.*\p{L})[\p{L}\p{N}_-]{20,}$/u.test(x);
-/** `value` beside this name is masked: the name looks secret, or it is masked itself and says nothing. */
-const hidesValue = (name: unknown) =>
-  typeof name === "string" && (name === MASK || SECRET_NAME.test(name));
+/** `value` beside this name is masked: the name itself says that it is a secret. */
+const hidesValue = (name: unknown) => typeof name === "string" && SECRET_NAME.test(name);
 
 /**
- * Copies a value with every value under a secret-looking name masked; deep, but not endless. In a pair of `key` and
- * `value` the key is a field name: it stays readable and decides about the value.
+ * Copies a value with every value under a secret-looking name masked; deep, but not endless. `key` alone is mostly
+ * the name of a field: it is masked only when it looks like a real key. In a pair with `value` it decides about the
+ * value. This is the safety net; a package leaves its secrets out of its answers itself.
  */
 export function maskSecrets(value: unknown, depth = 0): unknown {
   if (depth > 20 || value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map((v) => maskSecrets(v, depth + 1));
   const o = value as Record<string, unknown>;
-  const pair = "value" in o;
-  const hidden =
-    pair &&
-    (PAIR_NAMES.some((n) => hidesValue(o[n])) ||
-      (typeof o.key === "string" && o.key !== "" && !isFieldName(o.key)));
+  const hidden = "value" in o && PAIR_NAMES.some((n) => hidesValue(o[n]));
   return Object.fromEntries(
     Object.entries(o).map(([k, v]) => {
       if (v === null || v === undefined || v === "") return [k, v];
       if (k === "value" && hidden) return [k, MASK];
-      if (k === "key" && pair && isFieldName(v)) return [k, v];
+      if (k === "key" && (typeof v !== "string" || isFieldName(v)))
+        return [k, maskSecrets(v, depth + 1)];
       return [k, SECRET_NAME.test(k) ? MASK : maskSecrets(v, depth + 1)];
     }),
   );
