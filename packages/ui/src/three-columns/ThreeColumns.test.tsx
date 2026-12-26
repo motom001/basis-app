@@ -151,6 +151,11 @@ describe("ThreeColumns", () => {
     expect(screen.queryByRole("button", { name: "Open Views" })).toBeNull();
   });
 
+  it("carries the data attributes of the app", () => {
+    frame({ data: { "data-step": "list" } });
+    expect(document.querySelector(".ba-three")?.getAttribute("data-step")).toBe("list");
+  });
+
   it("speaks German when given the German words", () => {
     frame({ texts: THREE_COLUMNS_TEXTS_DE });
     expect(screen.getByRole("separator", { name: "Ansichten einklappen" })).toBeTruthy();

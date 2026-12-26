@@ -9,6 +9,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
+import type { DataAttributes } from "../parts/Tabs.js";
 import {
   clampLeft,
   clampMiddle,
@@ -93,6 +94,8 @@ export interface ThreeColumnsProps {
   readonly usual?: (windowWidth: number) => Partial<ColumnsState>;
   readonly texts?: Partial<ThreeColumnsTexts>;
   readonly className?: string;
+  /** `data-*` attributes of the frame, e.g. which step a phone shows. */
+  readonly data?: DataAttributes | undefined;
   readonly children: readonly [ReactNode, ReactNode, ReactNode];
 }
 
@@ -157,6 +160,7 @@ export function ThreeColumns({
   usual,
   texts,
   className,
+  data,
   children,
 }: ThreeColumnsProps) {
   const words = { ...THREE_COLUMNS_TEXTS_EN, ...texts };
@@ -261,6 +265,7 @@ export function ThreeColumns({
   return (
     // The click only reopens a folded column; links keep their own keyboard handling.
     <div
+      {...data}
       ref={frame}
       className={classes.join(" ")}
       data-place={place}
