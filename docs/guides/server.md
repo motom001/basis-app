@@ -642,6 +642,21 @@ Then `new ApiKeys({ …, earlierPrefixes: ["dms_"] })` and `new Encryption({ …
 
 **PostgreSQL as a source** (#514): `postgresSource` of `@basis-app/postgres` stands next to `folderSource` and reads the tables without pg_dump, see [its README](../../packages/postgres/README.md#backup). A source of your own that makes something outside the staging folder while it checks (a second schema, for example) removes it in `discard` and, after a restart, in `removeLeftovers`.
 
+**Off-site copies made by packages** (#515): `Offsite` copies to one WebDAV folder by itself. An app whose packages do that uses `PackageOffsite` instead, also as the `offsite` hook:
+
+```ts
+const offsite = new PackageOffsite({
+  folder,
+  settings,
+  packages: { installed, announce, list, fetch }, // how the app talks to its packages
+  lock: () => backups.lock(),
+  notifyAdmins,
+});
+const backups = new Backups({ folder, settings, offsite /* … */ });
+```
+
+`announce` tells the packages about a new backup. The app gives them three calls of its own: `metadata`, `chunk` (read the encrypted file in parts) and `report` (how far they are). It passes on how a call ended with `answered` and `gaveUp`. A package only reaches backups it was told about, and never the key. `remote()` lists what exists only off site, `hide` and `show` tidy that list, and `fetchBack` asks a package for a backup, which it delivers with `receive`. The file gets its name only when size and SHA-256 are right. `status()` and `notify()` say when copies fail or stay away for more than 2 days.
+
 A ZIP from such a download goes into the backup folder as it is, by hand or through the upload. `backups.inZips()` lists it, and check, test restore and restore read the backup at its place in the ZIP. A ZIP that was packed anew or cut off is listed with the reason. Retention never touches these.
 
 The log says why a backup failed in one word (`backup.failed` with `cause`: `space`, `key` or `error`) and names a run that a restart cut off (`backup.aborted`). The `offsite` hook hears through `backupsRemoved` which backups are gone.

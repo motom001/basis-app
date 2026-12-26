@@ -621,6 +621,21 @@ Danach `new ApiKeys({ …, earlierPrefixes: ["dms_"] })` und `new Encryption({ �
 
 **PostgreSQL als Quelle** (#514): `postgresSource` aus `@basis-app/postgres` steht neben `folderSource` und liest die Tabellen ohne pg_dump, siehe [dessen README](../../packages/postgres/README.md#backup). Eine eigene Quelle, die beim Prüfen etwas außerhalb des Zwischenordners anlegt (zum Beispiel ein zweites Schema), räumt es in `discard` wieder weg und nach einem Neustart in `removeLeftovers`.
 
+**Kopien außer Haus durch Pakete** (#515): `Offsite` kopiert selbst in einen WebDAV-Ordner. Eine App, deren Pakete das tun, nimmt stattdessen `PackageOffsite`, ebenfalls als Haken `offsite`:
+
+```ts
+const offsite = new PackageOffsite({
+  folder,
+  settings,
+  packages: { installed, announce, list, fetch }, // so spricht die App mit ihren Paketen
+  lock: () => backups.lock(),
+  notifyAdmins,
+});
+const backups = new Backups({ folder, settings, offsite /* … */ });
+```
+
+`announce` meldet den Paketen eine neue Sicherung. Die App gibt ihnen drei eigene Aufrufe: `metadata`, `chunk` (die verschlüsselte Datei in Stücken lesen) und `report` (wie weit sie sind). Wie ein Aufruf ausging, gibt sie mit `answered` und `gaveUp` weiter. Ein Paket erreicht nur Sicherungen, die ihm gemeldet wurden, und nie den Schlüssel. `remote()` listet auf, was es nur noch außer Haus gibt, `hide` und `show` räumen diese Liste auf, und `fetchBack` bittet ein Paket um eine Sicherung, die es mit `receive` liefert. Ihren Namen bekommt die Datei erst, wenn Größe und SHA-256 stimmen. `status()` und `notify()` sagen, wenn Kopien scheitern oder mehr als 2 Tage ausbleiben.
+
 Eine ZIP aus so einem Download kommt unverändert in den Sicherungsordner, von Hand oder über das Hochladen. `backups.inZips()` listet sie auf, und Prüfen, Probe und Wiederherstellen lesen die Sicherung an ihrer Stelle in der ZIP. Eine neu gepackte oder abgeschnittene ZIP steht mit dem Grund in der Liste. Die Aufbewahrung fasst sie nie an.
 
 Das Protokoll sagt in einem Wort, warum eine Sicherung scheiterte (`backup.failed` mit `cause`: `space`, `key` oder `error`), und nennt einen Lauf, den ein Neustart abgebrochen hat (`backup.aborted`). Der Haken `offsite` erfährt über `backupsRemoved`, welche Sicherungen weg sind.
