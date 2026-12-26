@@ -41,6 +41,16 @@ describe("location", () => {
     );
   });
 
+  it("keeps an app's own name for the query of the areas step", () => {
+    const own = createAreaList({ base: "/werkbank", areasQuery: "bereiche" });
+    expect(phoneAreasHref(own, "settings")).toBe("/werkbank?bereiche=settings");
+    expect(parseLocation(own, "/werkbank", "?bereiche=settings")).toMatchObject({
+      areas: true,
+      group: "settings",
+    });
+    expect(parseLocation(own, "/werkbank", "?areas=settings").areas).toBe(false);
+  });
+
   it("shows the list first on the phone, the page once an entry is chosen", () => {
     expect(phoneStep(list, { area: "rooms", areas: false })).toBe("list");
     expect(phoneStep(list, { area: "rooms", id: "kitchen", areas: false })).toBe("page");
