@@ -114,9 +114,52 @@ describe("maskSecrets", () => {
     });
     expect(maskSecrets("plain")).toBe("plain");
   });
+
+  it("reads key and value as a pair: the key is a field name and decides about the value", () => {
+    expect(
+      maskSecrets([
+        { key: "color", label: "Color", value: "blue" },
+        { key: "api_key", label: "Access", value: "made-up" },
+        { name: "password", value: "made-up" },
+        { key: "f3", label: "Passwort", value: ["made-up"] },
+        { key: "a1b2c3d4e5f6a7b8c9d0e1f2", value: "x" },
+        { key: "size", value: { token: "made-up", cm: 3 } },
+        { key: "k", label: "no pair" },
+      ]),
+    ).toEqual([
+      { key: "color", label: "Color", value: "blue" },
+      { key: "api_key", label: "Access", value: MASK },
+      { name: "password", value: MASK },
+      { key: "f3", label: "Passwort", value: MASK },
+      { key: MASK, value: MASK },
+      { key: "size", value: { token: MASK, cm: 3 } },
+      { key: MASK, label: "no pair" },
+    ]);
+  });
 });
 
 describe("RequestLog (#338)", () => {
+  it("hands out details of an earlier version by today's rule, whole or cut", async () => {
+    const { requests, store } = await setup();
+    const repo = store.requests ?? (requests as unknown as { memory: RequestDetailsRepo }).memory;
+    await repo.put(1, 1, {
+      input: { name: "password", value: "made-up" },
+      answer: { fields: [{ key: MASK, label: "Color", value: "blue" }] },
+    });
+    await repo.put(2, 1, {
+      answer: `{"a":[{"key":"${MASK}","value":"one"},{"name":"size","value":"3"},{"name":"token","value":"tw…`,
+      cut: ["answer"],
+    });
+    const found = await requests.details([1, 2]);
+    expect(found.get(1)).toEqual({
+      input: { name: "password", value: MASK },
+      answer: { fields: [{ key: MASK, label: "Color", value: MASK }] },
+    });
+    expect(found.get(2)!.answer).toBe(
+      `{"a":[{"key":"${MASK}","value":"${MASK}"},{"name":"size","value":"3"},{"name":"token","value":"${MASK}"`,
+    );
+  });
+
   it("keeps the steps beside the line by default, not in it", async () => {
     const { call, lines, requests } = await setup();
     await call();
