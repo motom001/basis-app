@@ -44,7 +44,7 @@ export default {
     },
     "packages/rules": { entry: ["src/index.ts", tests], project: ["src/**"] },
     "packages/server": {
-      entry: ["src/index.ts", "src/backup/index.ts", tests],
+      entry: ["src/index.ts", "src/backup/index.ts", "src/setup/index.ts", tests],
       project: ["src/**"],
       // A test reads its tokens.css through createRequire, which knip does not see.
       ignoreDependencies: ["@basis-app/ui"],

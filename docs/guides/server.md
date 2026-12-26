@@ -549,6 +549,29 @@ if (setupCode.check(form.get("code")) === "ok") {
 
 Spaces, dashes and lower case in the typed code do not matter. The page says where the code stands: the log of the container and the file `SETUP_CODE` in the data folder.
 
+**From home without the code** (#522). By default everybody types the code. Three options make the first start easier without leaving the app open to strangers:
+
+```ts
+import { SetupCode, isLocalClient, ownSetupCode, setupCodeWindow } from "@basis-app/server";
+
+const mode = "outside"; // "always" (default) | "outside" | "never"
+const own = ownSetupCode(process.env.CUSTOSHOME_SETUP_CODE); // { code } | { problem } | null
+const setupCode = new SetupCode({
+  folder: dataDir,
+  mode,
+  own: own && "code" in own ? own.code : null,
+  windowMinutes: setupCodeWindow(process.env.CUSTOSHOME_SETUP_WINDOW, mode),
+});
+
+const local = isLocalClient(info.address); // RequestInfo.address
+await setupCode.checkShared(code, local); // like check; also "not-local" (mode "never", from outside)
+```
+
+- **`mode`**: `outside` asks only people from outside the home network. `never` has no code at all, and then the setup works only from the home network; from outside the answer is `not-local`. "Local" is the address the server believes, never a gateway of its own networks.
+- **`windowMinutes`**: in the first minutes after every start nobody needs the code. Whoever begins then may finish: `issuePass(local)` gives this browser a pass, which it sends in place of the code. It holds for two hours at most and is worthless after the setup.
+- **`own`**: a code chosen beforehand, for someone who starts the container for another person. `ownSetupCode` refuses short and simple ones. It is not written to the log.
+- **Several processes**: the first one calls `provide()`, the others `adopt()`. After `shareCounter(shortState)` wrong codes count for all of them in `checkShared`.
+
 ## 13. Take over accounts from an app's own store
 
 An app that kept its own accounts moves them into the package once, before it serves the package's routes (#346). Nobody sets a new password, sets up a new second factor or hands out a new key. The app reads its own store and hands the data over in one generic form; the package knows no app.
@@ -660,3 +683,45 @@ const backups = new Backups({ folder, settings, offsite /* … */ });
 A ZIP from such a download goes into the backup folder as it is, by hand or through the upload. `backups.inZips()` lists it, and check, test restore and restore read the backup at its place in the ZIP. A ZIP that was packed anew or cut off is listed with the reason. Retention never touches these.
 
 The log says why a backup failed in one word (`backup.failed` with `cause`: `space`, `key` or `error`) and names a run that a restart cut off (`backup.aborted`). The `offsite` hook hears through `backupsRemoved` which backups are gone.
+
+## 15. The setup as a file
+
+Someone who sets up an app a second time, or for somebody else, loads the answers from a file instead of typing them again (#522, from Ablago). `@basis-app/server/setup` reads, checks and writes such a file; the app says what is in it.
+
+```ts
+import { EMAIL_PATTERN, SetupFile, reference } from "@basis-app/server/setup";
+
+const setupFile = new SetupFile<Plan>({
+  app: "CustosHome",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["custoshome-setup", "account"],
+    properties: {
+      "custoshome-setup": { const: 1 },
+      account: {
+        type: "object",
+        additionalProperties: false,
+        required: ["email"],
+        properties: { email: { type: "string", pattern: EMAIL_PATTERN }, password: reference() },
+      },
+    },
+  },
+  toPlan: (file) => planOf(file), // the fields become the app's plan
+  toFile: (plan) => fieldsOf(plan), // and back, in their order
+  referenceExample: "${CUSTOSHOME_ACCOUNT_PASSWORD}",
+  comments: (locale) => ({ head: ["…"], fields: { account: "…", "mail.port": "…" } }),
+});
+
+const { plan, errors, notes } = setupFile.read(text, "de"); // errors: { line, field, text }
+const yaml = setupFile.write(plan, "de");
+```
+
+- **YAML or JSON.** The app chooses the names of the fields and keeps them in one language. Reading and writing give the same file.
+- **Errors name line and field** in English or German, all at once: "Line 9, optional.address: The address must start with http:// or https://."
+- **No secrets.** A password stands in the file at most as a reference to an environment variable (`reference()`); a password in plain is refused and never repeated in the answer. With `additionalProperties: false` nothing the schema does not know gets in.
+- **Older files.** `upgrade` turns an older form into today's; `renamed` keeps the older name in the errors, `notes` tells the person what no longer counts. `problems` finds contradictions between fields.
+- **The schema is the app's to publish** (`schemaText()`), so editors help while typing. `SetupSchema` lists the parts of JSON Schema that are checked.
+- **Limits.** 64 KB (`maxBytes`), no aliases.
+
+Read a file only for someone who may set up the app: check the setup code first.

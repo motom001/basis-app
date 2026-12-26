@@ -23,6 +23,10 @@
     "./backup": {
       "types": "./dist/backup/index.d.ts",
       "import": "./dist/backup/index.js"
+    },
+    "./setup": {
+      "types": "./dist/setup/index.d.ts",
+      "import": "./dist/setup/index.js"
     }
   },
   "scripts": {
@@ -36,7 +40,8 @@
     "@basis-app/rules": "^1.1.0",
     "@modelcontextprotocol/server": "^2.6.0",
     "@simplewebauthn/server": "^14.2.1",
-    "uqr": "^0.1.3"
+    "uqr": "^0.1.3",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@basis-app/ui": "^0.10.0",

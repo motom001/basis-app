@@ -528,6 +528,49 @@ Dieselbe Erklärung gilt im eigenen Start der App: `startup.fail(error)` erkennt
 
 In der Compose-Datei: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Ohne root gestartet (`docker run --user`, außerhalb eines Containers) läuft nur die Schreibprobe.
 
+## 12. Einrichtungscode beim ersten Start
+
+Solange die App keinen Admin hat, fragt ihre Einrichtungsseite nach einem Einrichtungscode (#251, aus Ablago). Der Admin öffnet die übliche Adresse der App, auch hinter dem Reverse Proxy, und tippt den Code ein; niemand kopiert einen Link aus dem Protokoll.
+
+```ts
+import { SetupCode } from "@basis-app/server";
+
+const setupCode = new SetupCode({ folder: dataDir });
+await setupCode.provide(); // derselbe Code über Neustarts, in <data>/SETUP_CODE (0600)
+console.log(setupCode.logLines("CustosHome").join("\n"));
+
+// im Formular: "ok" | "wrong" | "missing" | "locked" (zehn falsche Codes sperren zehn Minuten) | "done"
+if (setupCode.check(form.get("code")) === "ok") {
+  // … den Admin anlegen …
+  await setupCode.remove();
+}
+```
+
+Leerzeichen, Striche und Kleinbuchstaben im eingetippten Code spielen keine Rolle. Die Seite sagt, wo der Code steht: im Protokoll des Containers und in der Datei `SETUP_CODE` im Datenordner.
+
+**Von zu Hause ohne Code** (#522). Ohne weitere Angabe tippt jeder den Code ein. Drei Einstellungen machen den ersten Start leichter, ohne die App für Fremde offen zu lassen:
+
+```ts
+import { SetupCode, isLocalClient, ownSetupCode, setupCodeWindow } from "@basis-app/server";
+
+const mode = "outside"; // "always" (Vorgabe) | "outside" | "never"
+const own = ownSetupCode(process.env.CUSTOSHOME_SETUP_CODE); // { code } | { problem } | null
+const setupCode = new SetupCode({
+  folder: dataDir,
+  mode,
+  own: own && "code" in own ? own.code : null,
+  windowMinutes: setupCodeWindow(process.env.CUSTOSHOME_SETUP_WINDOW, mode),
+});
+
+const local = isLocalClient(info.address); // RequestInfo.address
+await setupCode.checkShared(code, local); // wie check; dazu "not-local" (Modus "never", von außen)
+```
+
+- **`mode`**: `outside` fragt nur Leute von außerhalb des Heimnetzes. Mit `never` gibt es keinen Code, und die Einrichtung geht nur aus dem Heimnetz; von außen ist die Antwort `not-local`. „Lokal“ ist die Adresse, die der Server glaubt, nie ein Gateway seiner eigenen Netze.
+- **`windowMinutes`**: In den ersten Minuten nach jedem Start braucht niemand den Code. Wer dann anfängt, darf zu Ende einrichten: `issuePass(local)` gibt diesem Browser einen Ausweis, den er statt des Codes mitschickt. Er gilt höchstens zwei Stunden und ist nach der Einrichtung wertlos.
+- **`own`**: ein vorab gewählter Code, für jemanden, der den Container für eine andere Person startet. `ownSetupCode` lehnt kurze und einfache ab. Er steht nicht im Protokoll.
+- **Mehrere Prozesse**: Der erste ruft `provide()` auf, die anderen `adopt()`. Nach `shareCounter(shortState)` zählen falsche Codes in `checkShared` für alle zusammen.
+
 ## 13. Konten aus dem eigenen Speicher einer App übernehmen
 
 Eine App, die ihre Konten bisher selbst gehalten hat, übernimmt sie einmal in das Paket, bevor sie dessen Routen ausliefert (#346). Niemand setzt ein neues Passwort, richtet einen neuen zweiten Faktor ein oder verteilt einen neuen Schlüssel. Die App liest ihren eigenen Speicher und übergibt die Daten in einer allgemeinen Form; das Paket kennt keine App.
@@ -639,3 +682,45 @@ const backups = new Backups({ folder, settings, offsite /* … */ });
 Eine ZIP aus so einem Download kommt unverändert in den Sicherungsordner, von Hand oder über das Hochladen. `backups.inZips()` listet sie auf, und Prüfen, Probe und Wiederherstellen lesen die Sicherung an ihrer Stelle in der ZIP. Eine neu gepackte oder abgeschnittene ZIP steht mit dem Grund in der Liste. Die Aufbewahrung fasst sie nie an.
 
 Das Protokoll sagt in einem Wort, warum eine Sicherung scheiterte (`backup.failed` mit `cause`: `space`, `key` oder `error`), und nennt einen Lauf, den ein Neustart abgebrochen hat (`backup.aborted`). Der Haken `offsite` erfährt über `backupsRemoved`, welche Sicherungen weg sind.
+
+## 15. Die Einrichtung als Datei
+
+Wer eine App ein zweites Mal oder für jemand anderen einrichtet, lädt die Antworten aus einer Datei, statt sie noch einmal zu tippen (#522, aus Ablago). `@basis-app/server/setup` liest, prüft und schreibt eine solche Datei; die App sagt, was darin steht.
+
+```ts
+import { EMAIL_PATTERN, SetupFile, reference } from "@basis-app/server/setup";
+
+const setupFile = new SetupFile<Plan>({
+  app: "CustosHome",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["custoshome-setup", "account"],
+    properties: {
+      "custoshome-setup": { const: 1 },
+      account: {
+        type: "object",
+        additionalProperties: false,
+        required: ["email"],
+        properties: { email: { type: "string", pattern: EMAIL_PATTERN }, password: reference() },
+      },
+    },
+  },
+  toPlan: (file) => planOf(file), // die Felder werden zum Plan der App
+  toFile: (plan) => fieldsOf(plan), // und zurück, in ihrer Reihenfolge
+  referenceExample: "${CUSTOSHOME_ACCOUNT_PASSWORD}",
+  comments: (locale) => ({ head: ["…"], fields: { account: "…", "mail.port": "…" } }),
+});
+
+const { plan, errors, notes } = setupFile.read(text, "de"); // errors: { line, field, text }
+const yaml = setupFile.write(plan, "de");
+```
+
+- **YAML oder JSON.** Die App wählt die Namen der Felder und behält sie in einer Sprache. Lesen und Schreiben ergeben dieselbe Datei.
+- **Fehler nennen Zeile und Feld**, auf Englisch oder Deutsch, alle auf einmal: „Zeile 9, optional.address: Die Adresse muss mit http:// oder https:// beginnen.“
+- **Keine Geheimnisse.** Ein Passwort steht höchstens als Verweis auf eine Umgebungsvariable in der Datei (`reference()`); eines im Klartext wird abgelehnt und in der Antwort nie wiederholt. Mit `additionalProperties: false` kommt nichts hinein, was das Schema nicht kennt.
+- **Ältere Dateien.** `upgrade` macht aus einer älteren Form die heutige; `renamed` behält in den Fehlern den älteren Namen, `notes` sagt der Person, was nicht mehr zählt. `problems` findet Widersprüche zwischen Feldern.
+- **Das Schema veröffentlicht die App** (`schemaText()`), damit Editoren beim Tippen helfen. `SetupSchema` nennt die Teile von JSON Schema, die geprüft werden.
+- **Grenzen.** 64 KB (`maxBytes`), keine Aliase.
+
+Lies eine Datei nur für jemanden, der die App einrichten darf: Prüfe zuerst den Einrichtungscode.
