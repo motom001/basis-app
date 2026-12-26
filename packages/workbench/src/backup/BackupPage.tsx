@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Button, Notice, SectionTitle } from "@basis-app/ui";
+import { Button, Notice } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
+import {
+  BackupSection,
+  BackupSectionViewProvider,
+  type BackupSectionView,
+} from "./BackupSection.js";
 import { backupApi, type BackupApi } from "./api.js";
 import {
   backupLine,
@@ -14,7 +19,7 @@ import {
   type BackupAnswer,
   type BackupMetadata,
 } from "./backup.js";
-import { BackupList } from "./BackupList.js";
+import { BackupList, type BackupListSlots } from "./BackupList.js";
 import { Schedule } from "./Schedule.js";
 import { TestRestore } from "./TestRestore.js";
 import { Location, Offsite, Storage } from "./Storage.js";
@@ -38,6 +43,28 @@ export interface BackupPageProps {
   readonly texts: Texts;
   /** Start of the backup routes; default "/api/backup". */
   readonly api?: string;
+  /**
+   * Calls the backup in the app's own way instead of the routes at `api` (#530), e.g. when the
+   * app's routes have other names. Keep it the same object between renders.
+   */
+  readonly routes?: BackupApi;
+  /** Draws each section, e.g. folding ones with a jump bar in `top` (#530). */
+  readonly section?: BackupSectionView;
+  /** The text under the title; default says what a backup holds. */
+  readonly lead?: ReactNode;
+  /** Instead of the built-in notices, for an app that has its own (#530). */
+  readonly notices?: ReactNode;
+  /** Between the notices and the first section, e.g. a jump bar. */
+  readonly top?: ReactNode;
+  /** More parts of the line with the state, before and after the built-in ones (#530). */
+  readonly stateBefore?: readonly ReactNode[];
+  readonly stateAfter?: readonly ReactNode[];
+  /** What the app adds to the list of backups (#530). */
+  readonly list?: BackupListSlots;
+  /** Instead of the built-in restore, for an app that has its own (#530). */
+  readonly restore?: ReactNode;
+  /** The ending of a backup file that can be uploaded; default ".backup". */
+  readonly fileEnding?: string;
   /** Link to the page in the manual (#53). */
   readonly help?: string;
   readonly narrow?: boolean;
@@ -134,6 +161,16 @@ export function useBackup(api: BackupApi, every = 1000): BackupState {
 export function BackupPage({
   texts,
   api = "/api/backup",
+  routes: ownRoutes,
+  section,
+  lead,
+  notices,
+  top,
+  stateBefore,
+  stateAfter,
+  list,
+  restore,
+  fileEnding = ".backup",
   help,
   narrow = false,
   fetcher = browserFetch,
@@ -150,8 +187,8 @@ export function BackupPage({
   const latest = useRef(fetcher);
   latest.current = fetcher;
   const routes = useMemo(
-    () => backupApi(api, (input, init) => latest.current(input, init), texts.language),
-    [api, texts.language],
+    () => ownRoutes ?? backupApi(api, (input, init) => latest.current(input, init), texts.language),
+    [api, ownRoutes, texts.language],
   );
   const state = useBackup(routes, every);
   const offsiteRoutes = useMemo(
@@ -178,18 +215,34 @@ export function BackupPage({
         narrow={narrow}
         texts={texts}
       >
-        <p>{t("workbench.backup.lead")}</p>
+        <p>{lead ?? t("workbench.backup.lead")}</p>
       </PageHead>
       {failed && <Notice tone="bad">{t("workbench.backup.failed")}</Notice>}
       {!answer && !failed && <p className="ba-backup__quiet">{t("workbench.backup.loading")}</p>}
+      {failed && !answer && restore !== undefined && (
+        <BackupSection id="restore" title={t("workbench.backup.restore.title")}>
+          {restore}
+        </BackupSection>
+      )}
       {answer && (
-        <>
-          <Notices
+        <BackupSectionViewProvider value={section ?? null}>
+          {notices ?? (
+            <Notices
+              answer={answer}
+              texts={texts}
+              {...(emergencySheetHref ? { emergencySheetHref } : {})}
+            />
+          )}
+          {top}
+          <BackupNow
             answer={answer}
             texts={texts}
-            {...(emergencySheetHref ? { emergencySheetHref } : {})}
+            api={routes}
+            state={state}
+            fileEnding={fileEnding}
+            before={stateBefore}
+            after={stateAfter}
           />
-          <BackupNow answer={answer} texts={texts} api={routes} state={state} />
           <BackupList
             answer={answer}
             texts={texts}
@@ -198,6 +251,7 @@ export function BackupPage({
             ask={ask}
             fresh={fresh}
             follow={follow}
+            slots={list}
             copies={copies}
             copyAgain={
               offsiteRoutes
@@ -233,15 +287,21 @@ export function BackupPage({
                 />
               ))}
           </Offsite>
-          <Restore
-            answer={answer}
-            texts={texts}
-            api={routes}
-            state={state}
-            ask={ask}
-            fresh={fresh}
-          />
-        </>
+          {restore === undefined ? (
+            <Restore
+              answer={answer}
+              texts={texts}
+              api={routes}
+              state={state}
+              ask={ask}
+              fresh={fresh}
+            />
+          ) : (
+            <BackupSection id="restore" title={t("workbench.backup.restore.title")}>
+              {restore}
+            </BackupSection>
+          )}
+        </BackupSectionViewProvider>
       )}
     </div>
   );
@@ -283,11 +343,22 @@ function Notices({
 }
 
 /** The state in one line: last backup, how many, next by schedule, free space. */
-function StateLine({ answer, texts }: { readonly answer: BackupAnswer; readonly texts: Texts }) {
+function StateLine({
+  answer,
+  texts,
+  before = [],
+  after = [],
+}: {
+  readonly answer: BackupAnswer;
+  readonly texts: Texts;
+  readonly before?: readonly ReactNode[] | undefined;
+  readonly after?: readonly ReactNode[] | undefined;
+}) {
   const t = texts.t;
   const lang = texts.language;
   const { status, storage, plan, list } = answer;
   const parts: ReactNode[] = [
+    ...before,
     <>
       {t("workbench.backup.status.last", {
         time: status.last ? when(status.last.end, lang) : t("workbench.backup.status.none"),
@@ -317,6 +388,7 @@ function StateLine({ answer, texts }: { readonly answer: BackupAnswer; readonly 
         : t("workbench.backup.status.free", { size: size(storage.free, lang) })}
       {storage.low && <span className="ba-backup__bad"> {t("workbench.backup.status.tight")}</span>}
     </>,
+    ...after,
   ];
   return (
     <p className="ba-backup__state">
@@ -339,11 +411,17 @@ function BackupNow({
   texts,
   api,
   state,
+  fileEnding,
+  before,
+  after,
 }: {
   readonly answer: BackupAnswer;
   readonly texts: Texts;
   readonly api: BackupApi;
   readonly state: BackupState;
+  readonly fileEnding: string;
+  readonly before: readonly ReactNode[] | undefined;
+  readonly after: readonly ReactNode[] | undefined;
 }) {
   const t = texts.t;
   const lang = texts.language;
@@ -393,9 +471,8 @@ function BackupNow({
   };
 
   return (
-    <section aria-labelledby="backup-now" id="backup-now-section">
-      <SectionTitle id="backup-now">{t("workbench.backup.now.title")}</SectionTitle>
-      <StateLine answer={answer} texts={texts} />
+    <BackupSection id="now" title={t("workbench.backup.now.title")}>
+      <StateLine answer={answer} texts={texts} before={before} after={after} />
       {running && run ? (
         <div className="ba-backup__progress" role="status">
           <p>
@@ -451,7 +528,7 @@ function BackupNow({
             <input
               ref={picker}
               type="file"
-              accept=".backup"
+              accept={fileEnding}
               hidden
               aria-label={t("workbench.backup.upload.start")}
               onChange={(e) => {
@@ -485,6 +562,6 @@ function BackupNow({
         </form>
       )}
       {problem && <Notice tone="bad">{problem}</Notice>}
-    </section>
+    </BackupSection>
   );
 }

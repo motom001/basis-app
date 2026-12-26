@@ -113,3 +113,5 @@ Einzelne Dateien direkt aus einer Sicherung zurückzuholen geht nicht; stelle si
 ## Für App-Entwickler
 
 `@basis-app/server/backup` enthält die Sicherung allein (`Backups`, `backupRoutes`, `folderSource`, `sqliteSource`, `fromNode`, `toNode` …) und braucht nur Node.js, sodass eine App sie ohne Konten und Passkeys mitliefern kann. Die Seite dazu ist `BackupPage` in `@basis-app/workbench`.
+
+Eine App kann eigene Teile in die Seite setzen: `routes` (eigene Aufrufe, wenn ihre Routen anders heißen), `fileEnding`, `section` (zeichnet jeden Bereich, zum Beispiel aufklappbar) mit `top` für eine Sprungleiste, `lead`, `notices`, `stateBefore` und `stateAfter`, `restore`, `offsite` und `list` mit den Spalten „Inhalt“ und „Außer Haus“, weiteren Zeilen, Platz um die Liste und eigenen Worten nach dem Herunterladen.

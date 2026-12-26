@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Facts, Notice, SectionTitle } from "@basis-app/ui";
+import { Facts, Notice } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
+import { BackupSection } from "./BackupSection.js";
 import { size, type BackupAnswer } from "./backup.js";
 
 /**
@@ -20,8 +21,7 @@ export function Storage({
   const lang = texts.language;
   const s = answer.storage;
   return (
-    <section aria-labelledby="backup-storage">
-      <SectionTitle id="backup-storage">{t("workbench.backup.storage.title")}</SectionTitle>
+    <BackupSection id="storage" title={t("workbench.backup.storage.title")}>
       <Facts
         framed={false}
         rows={[
@@ -86,7 +86,7 @@ export function Storage({
             : t("workbench.backup.storage.low-two")}
         </Notice>
       )}
-    </section>
+    </BackupSection>
   );
 }
 
@@ -100,8 +100,7 @@ export function Location({
   const t = texts.t;
   const where = answer.status.location;
   return (
-    <section aria-labelledby="backup-location">
-      <SectionTitle id="backup-location">{t("workbench.backup.location.title")}</SectionTitle>
+    <BackupSection id="location" title={t("workbench.backup.location.title")}>
       <Facts
         framed={false}
         rows={[
@@ -118,7 +117,7 @@ export function Location({
         ]}
       />
       <p className="ba-backup__quiet">{t("workbench.backup.location.rule")}</p>
-    </section>
+    </BackupSection>
   );
 }
 
@@ -135,9 +134,8 @@ export function Offsite({
 }) {
   const t = texts.t;
   return (
-    <section aria-labelledby="backup-offsite" id="backup-offsite-section">
-      <SectionTitle id="backup-offsite">{t("workbench.backup.offsite.title")}</SectionTitle>
+    <BackupSection id="offsite" title={t("workbench.backup.offsite.title")}>
       {children ?? <p className="ba-backup__quiet">{t("workbench.backup.offsite.none")}</p>}
-    </section>
+    </BackupSection>
   );
 }

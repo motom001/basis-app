@@ -113,3 +113,5 @@ Getting single files back from a backup directly isn't possible; restore it on a
 ## For app developers
 
 `@basis-app/server/backup` holds the backup alone (`Backups`, `backupRoutes`, `folderSource`, `sqliteSource`, `fromNode`, `toNode` …) and needs nothing but Node.js, so an app can ship it without accounts and passkeys. The page for it is `BackupPage` in `@basis-app/workbench`.
+
+An app can put its own parts into the page: `routes` (its own calls when its routes have other names), `fileEnding`, `section` (draws each section, e.g. folding ones) with `top` for a jump bar, `lead`, `notices`, `stateBefore` and `stateAfter`, `restore`, `offsite`, and `list` with the columns "Content" and "Off site", more rows, room around the list and its own words after a download.

@@ -660,6 +660,12 @@ export {
   type BackupPageProps,
   type BackupState,
 } from "./backup/BackupPage.js";
+export type { BackupListSlots } from "./backup/BackupList.js";
+export type {
+  BackupSectionId,
+  BackupSectionProps,
+  BackupSectionView,
+} from "./backup/BackupSection.js";
 export { backupApi, BackupRequestError, type BackupApi } from "./backup/api.js";
 export {
   backupNotices,

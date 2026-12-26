@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Button, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
+import { Button, Facts, Notice, Tag } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
+import { BackupSection } from "./BackupSection.js";
 import type { BackupApi } from "./api.js";
 import {
   LIGHT_TONE,
@@ -88,7 +89,17 @@ export function TestRestore({
   };
 
   return (
-    <section aria-labelledby="backup-test">
+    <BackupSection
+      id="test"
+      title={t("workbench.backup.test.title")}
+      mark={
+        test.light && (
+          <Tag tone={LIGHT_TONE[test.light]} dot>
+            {t(`workbench.backup.light.${test.light}`)}
+          </Tag>
+        )
+      }
+    >
       <form
         className="ba-backup__form"
         onSubmit={(e) => {
@@ -102,14 +113,6 @@ export function TestRestore({
           });
         }}
       >
-        <SectionTitle id="backup-test">
-          {t("workbench.backup.test.title")}{" "}
-          {test.light && (
-            <Tag tone={LIGHT_TONE[test.light]} dot>
-              {t(`workbench.backup.light.${test.light}`)}
-            </Tag>
-          )}
-        </SectionTitle>
         <p className="ba-backup__quiet">{t("workbench.backup.test.lead")}</p>
         <Facts
           framed={false}
@@ -196,6 +199,6 @@ export function TestRestore({
         </div>
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
       </form>
-    </section>
+    </BackupSection>
   );
 }

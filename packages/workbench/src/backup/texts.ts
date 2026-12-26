@@ -118,6 +118,15 @@ export const backupEn = {
   "workbench.backup.list.actions": "Actions",
   "workbench.backup.list.selection": "Selection",
   "workbench.backup.list.only-file": "backup file only",
+  "workbench.backup.list.earlier_one":
+    "One backup was made with an earlier key. To restore it you need the emergency sheet of that time.",
+  "workbench.backup.list.earlier_other":
+    "{count} backups were made with an earlier key. To restore them you need the emergency sheet of that time.",
+  "workbench.backup.list.earlier-delete": "Delete backups with an earlier key",
+  "workbench.backup.list.ask.earlier_one":
+    "Delete the backup made with an earlier key? It’s gone for good afterwards.",
+  "workbench.backup.list.ask.earlier_other":
+    "Delete all {count} backups made with an earlier key? They will be gone for good.",
   "workbench.backup.list.earlier-key": "earlier key",
   "workbench.backup.list.earlier-key-help":
     "Key {fingerprint} – needs the emergency sheet for this key",
@@ -490,6 +499,15 @@ export const backupDe: Record<keyof typeof backupEn, string> = {
   "workbench.backup.list.actions": "Aktionen",
   "workbench.backup.list.selection": "Auswahl",
   "workbench.backup.list.only-file": "nur die Sicherungsdatei",
+  "workbench.backup.list.earlier_one":
+    "Eine Sicherung ist mit einem früheren Schlüssel verschlüsselt. Zum Wiederherstellen brauchst du das Notfallblatt von damals.",
+  "workbench.backup.list.earlier_other":
+    "{count} Sicherungen sind mit einem früheren Schlüssel verschlüsselt. Zum Wiederherstellen brauchst du das Notfallblatt von damals.",
+  "workbench.backup.list.earlier-delete": "Sicherungen mit früherem Schlüssel löschen",
+  "workbench.backup.list.ask.earlier_one":
+    "Die Sicherung mit früherem Schlüssel löschen? Sie ist danach endgültig weg.",
+  "workbench.backup.list.ask.earlier_other":
+    "Alle {count} Sicherungen mit früherem Schlüssel löschen? Sie sind danach endgültig weg.",
   "workbench.backup.list.earlier-key": "früherer Schlüssel",
   "workbench.backup.list.earlier-key-help":
     "Schlüssel {fingerprint} – braucht das Notfallblatt zu diesem Schlüssel",

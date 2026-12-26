@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Button, Notice, SectionTitle } from "@basis-app/ui";
+import { Button, Notice } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
+import { BackupSection } from "./BackupSection.js";
 import type { BackupApi } from "./api.js";
 import { projection, size, weekday, type BackupAnswer, type BackupPlan } from "./backup.js";
 import type { BackupState } from "./BackupPage.js";
@@ -59,7 +60,7 @@ export function Schedule({
   };
 
   return (
-    <section aria-labelledby="backup-plan">
+    <BackupSection id="plan" title={t("workbench.backup.plan.title")}>
       <form
         className="ba-backup__form"
         onSubmit={(e) => {
@@ -67,7 +68,6 @@ export function Schedule({
           void save();
         }}
       >
-        <SectionTitle id="backup-plan">{t("workbench.backup.plan.title")}</SectionTitle>
         <label className="ba-backup__check">
           <input
             type="checkbox"
@@ -217,6 +217,6 @@ export function Schedule({
         </div>
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
       </form>
-    </section>
+    </BackupSection>
   );
 }
