@@ -22,6 +22,7 @@ Click through it: [showcase](../../examples/showcase/README.md), Building blocks
 ## How it behaves
 
 - **Nothing is made before "Set up now".** Steps only collect. What a person did not look at yet (after loading a file, for example) is named in the summary (`flow.notVisited()`).
+- **An answer that changes another step.** When a choice no longer fits after a change, drop it and call `flow.reopen(step)`: the step counts as not looked at, and the summary waits for it.
 - **Stages.** "Set up now" runs `stages` one after the other. When one fails, everything done stays: "Try again" goes on there, "Change" opens the step it depends on. A stage checks for itself whether its work is already there, so nothing is made twice.
 - **`commits`** names the first stage that makes something. When a stage up to there fails, "Change" goes back to collecting; after it, the step opens on its own and then the run goes on.
 - **A reload loses nothing** but secrets: answers go into `sessionStorage`, passwords (`flow.setSecrets`) never do. A stage that needs a password after a reload says so in its error, and "Change" leads to the account.

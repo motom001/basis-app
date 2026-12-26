@@ -69,6 +69,16 @@ describe("collecting", () => {
     expect(flow.get().view).toBe(SUMMARY);
   });
 
+  it("asks for a step again when another answer changed what it offers", () => {
+    const { flow } = make();
+    for (const s of ["name", "account", "extras"] as const) flow.next(s);
+    flow.change("name");
+    flow.reopen("extras");
+    expect(flow.notVisited()).toEqual(["extras"]);
+    flow.next("name");
+    expect(flow.get().view).toBe("extras");
+  });
+
   it("leaves out steps this setup does not have", () => {
     const { flow } = make({ steps: () => ["name", "extras"] });
     flow.next("name");

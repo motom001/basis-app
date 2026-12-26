@@ -125,6 +125,7 @@ describe("general steps", () => {
     fireEvent.change(screen.getByLabelText("Setup code"), { target: { value: " abcd " } });
     fireEvent.click(button("Continue"));
     expect((await screen.findByRole("alert")).textContent).toBe("Not right.");
+    expect(screen.getByLabelText("Setup code").getAttribute("aria-invalid")).toBe("true");
     expect(check).toHaveBeenCalledWith("abcd");
   });
 

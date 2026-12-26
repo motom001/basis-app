@@ -85,9 +85,8 @@
   gap: 18px;
 }
 
-.ba-setup__form p,
-.ba-setup__part p,
-.ba-setup__problems p {
+/* Without weight, so that a hint below its field keeps its distance. */
+:where(.ba-setup__form, .ba-setup__part, .ba-setup__problems) p {
   margin: 0;
 }
 

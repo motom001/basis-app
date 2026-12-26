@@ -22,6 +22,7 @@ Zum Durchklicken: [Vorführung](../../examples/showcase/README.md), Bausteine, �
 ## Wie es sich verhält
 
 - **Vor „Jetzt einrichten“ entsteht nichts.** Die Schritte sammeln nur. Was jemand noch nicht angesehen hat (zum Beispiel nach dem Laden einer Datei), nennt die Zusammenfassung (`flow.notVisited()`).
+- **Eine Antwort, die einen anderen Schritt ändert.** Passt eine Auswahl nach einer Änderung nicht mehr, verwirf sie und ruf `flow.reopen(step)` auf: Der Schritt gilt als nicht angesehen, und die Zusammenfassung wartet auf ihn.
 - **Stufen.** „Jetzt einrichten“ führt `stages` nacheinander aus. Klappt eine nicht, bleibt alles Erledigte: „Erneut versuchen“ macht dort weiter, „Ändern“ öffnet den Schritt, von dem sie abhängt. Jede Stufe prüft selbst, ob ihre Arbeit schon getan ist, also wird nichts doppelt angelegt.
 - **`commits`** nennt die erste Stufe, die etwas anlegt. Klappt eine Stufe bis dahin nicht, führt „Ändern“ zurück zum Sammeln; danach öffnet sich nur der eine Schritt, und dann geht es weiter.
 - **Ein Neuladen verliert nichts** außer Geheimem: Antworten liegen im `sessionStorage`, Passwörter (`flow.setSecrets`) nie. Braucht eine Stufe nach dem Neuladen ein Passwort, sagt sie das in ihrem Fehler, und „Ändern“ führt zum Konto.
