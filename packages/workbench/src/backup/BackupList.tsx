@@ -16,7 +16,7 @@ import {
 } from "./backup.js";
 import type { Ask, BackupState } from "./BackupPage.js";
 import type { CopyState } from "./offsite.js";
-import { CopyTag } from "./Offsite.js";
+import { CopyTag } from "./OffsiteSection.js";
 import { Refusal, asError } from "./Refusal.js";
 
 /** Starts the download with a fresh link of its own, so the list's click handler does not run again. */
