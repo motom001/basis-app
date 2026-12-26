@@ -10,7 +10,7 @@
 import { createReadStream } from "node:fs";
 import { copyFile, cp, mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, join, normalize, relative, sep } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import { BackupError } from "./ports.js";
 
 /** One item of a source in the archive: a file, a database copy, a table … */
@@ -152,6 +152,12 @@ export interface SqliteSourceOptions {
 const ITEM = "database.sqlite";
 const quote = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
+/** Loaded only here: an app without SQLite does not load it, and Node.js prints no warning about it at the start. */
+async function openReadOnly(path: string): Promise<DatabaseSync> {
+  const { DatabaseSync } = await import("node:sqlite");
+  return new DatabaseSync(path, { readOnly: true });
+}
+
 function countRows(db: DatabaseSync, tables: string[]): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const t of tables) {
@@ -181,7 +187,7 @@ export function sqliteSource(options: SqliteSourceOptions): BackupSource {
       await mkdir(tempDir, { recursive: true });
       const copy = join(tempDir, `${name}-${stamp()}-${process.pid}.sqlite`);
       await rm(copy, { force: true });
-      const db = new DatabaseSync(options.path, { readOnly: true });
+      const db = await openReadOnly(options.path);
       let info: Record<string, unknown>;
       let counts: Record<string, number>;
       try {
@@ -192,7 +198,7 @@ export function sqliteSource(options: SqliteSourceOptions): BackupSource {
       } finally {
         db.close();
       }
-      const snap = new DatabaseSync(copy, { readOnly: true });
+      const snap = await openReadOnly(copy);
       try {
         counts = countRows(snap, tables);
       } finally {
@@ -212,7 +218,7 @@ export function sqliteSource(options: SqliteSourceOptions): BackupSource {
       const file = join(staged.dir, ITEM);
       if (!(await stat(file).catch(() => null)))
         throw new BackupError(422, "restore.itemMissing", { source: name });
-      const db = new DatabaseSync(file, { readOnly: true });
+      const db = await openReadOnly(file);
       try {
         const check = db.prepare("PRAGMA integrity_check").all() as Array<Record<string, unknown>>;
         const result = check.map((r) => String(Object.values(r)[0])).join("; ");
