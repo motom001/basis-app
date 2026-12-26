@@ -91,8 +91,28 @@ async function signIn(script, page) {
     const { notes } = await (await get("/api/notes")).json();
     expect("notes", notes.length === (script === "dev" ? 3 : 0));
   } finally {
-    process.kill(-child.pid);
+    await stop(child.pid);
   }
+}
+
+/** Ends the app with everything it started and waits for it: until then it still writes files. */
+async function stop(group) {
+  const send = (signal) => {
+    try {
+      return process.kill(-group, signal);
+    } catch (error) {
+      if (error.code === "ESRCH") return false; // nobody left
+      throw error;
+    }
+  };
+  for (const signal of ["SIGTERM", "SIGKILL"]) {
+    send(signal);
+    for (let i = 0; i < 50; i++) {
+      if (!send(0)) return;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+  throw new Error("The app does not stop.");
 }
 
 try {
