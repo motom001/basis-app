@@ -1,4 +1,5 @@
 export * from "./auth-method.js";
+export * from "./backup-source.js";
 export * from "./client.js";
 export * from "./health.js";
 export * from "./locks.js";

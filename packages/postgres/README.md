@@ -49,6 +49,7 @@ The package writes no log and has no texts for people. It reports through callba
 | `ConnectionFile`, `settingsFromUrl`, `urlFromSettings` | Where the database is, in a file only its owner can read. `fields` and `extra` fit a file an app already has                                                                                               |
 | `checkConnection`, `explainError`, `createDatabase`    | Tries settings and says in one word why it fails; whether the user may create a missing database                                                                                                           |
 | `migrate`, `NewerDatabaseError`                        | Runs the `.sql` files of a folder in order, all or nothing, one process at a time. Refuses a database that a newer version has migrated. `table` fits a table an app already has                           |
+| `postgresSource`                                       | The database as a source of the backup of `@basis-app/server`, without pg_dump, see below                                                                                                                  |
 | `LockConnection`                                       | Locks between processes over one connection outside the pool: for one piece of work (`take`), for as long as the app runs (`standing`), and a sign of life that tells whether a process is alone (`alive`) |
 | `HealthCheck`                                          | `SELECT 1` over the pool of the requests, so that a full pool shows too                                                                                                                                    |
 | `WaitProbe`, `PoolMeter`, `sessionCounts`              | How long requests wait for a connection; the meter runs only while someone asks                                                                                                                            |
@@ -57,6 +58,36 @@ The package writes no log and has no texts for people. It reports through callba
 | `authMethod`, `serverMajorVersion`, `judgeVersion`     | How PostgreSQL wants the app to sign in (MD5 is deprecated), and whether its version is supported                                                                                                          |
 
 **Why locks have a connection of their own:** a lock that borrows a connection from the pool holds it while its work waits for another one. With enough locks at once the pool blocks itself for ever. PostgreSQL ties these locks to the session and allows any number of them in one.
+
+## Backup
+
+```ts
+import { Backups, folderSource } from "@basis-app/server";
+import { postgresSource } from "@basis-app/postgres";
+
+const backups = new Backups({
+  sources: [
+    postgresSource({
+      sql,
+      url,
+      migrations: { folder: "/app/migrations" },
+      withoutRows: ["sessions"],
+      countTables: ["jars", "users"],
+    }),
+    folderSource({ path: "/data/files" }),
+  ],
+  // … folder, settings, backupKey
+});
+```
+
+The app reads its own tables, all at one point in time, while others keep writing. The backup holds rows and the list of migrations, no tables or indexes. So it does not depend on the version of PostgreSQL and also serves a move to a new one.
+
+- **What stays out:** `withoutRows` (sessions, an index that triggers fill again), `withoutColumns` (what the database computes) and `onlyRows` (only some rows, as an SQL condition).
+- **Restore:** a second schema is built next to the current one, with the migrations the backup knew, its rows, and then today's migrations. `check` can look at it or adjust it. Only when every source is checked do the two schemas swap their names. If anything fails before, the current data was never touched.
+- **Previous state:** dropped when it was backed up first, otherwise kept for `keepPreviousDays` (7) as `restore_previous_…`.
+- **Test restore:** the same up to the swap, then the schema is dropped.
+
+A restore replaces the whole schema (`public`). Extensions such as `pg_trgm` therefore belong in a schema of their own, or they go with the previous one, and rights given to other database users have to be given again. The app's connections find the new tables by themselves; what the app remembers in memory it has to read again, most simply by a restart. Tables that refer to each other in a circle do not work: whichever is filled first refers to rows that are not there yet, and the test restore says so.
 
 ## Tests
 
