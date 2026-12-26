@@ -90,6 +90,41 @@
   box-shadow: 2px 0 0 2px var(--ba-accent-soft);
 }
 
+/*
+ * The whole line between two columns can be dragged, not only the grip. It reaches only 1 px to the
+ * left, so the scrollbar there stays free.
+ */
+.ba-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: var(--ba-layer-grip, 15);
+  width: 7px;
+  margin-inline-start: -1px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.ba-divider::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: 2px;
+}
+
+.ba-divider:hover::after,
+.ba-divider--dragging::after,
+.ba-divider:has(+ .ba-grip:is(:hover, :focus-visible, .ba-grip--dragging))::after {
+  background: var(--ba-accent);
+}
+
+/* An embedded page must not swallow the pointer. */
+body.ba-dragging iframe {
+  pointer-events: none;
+}
+
 /* While dragging, nothing else reacts and no text gets selected. */
 body.ba-dragging {
   cursor: col-resize;

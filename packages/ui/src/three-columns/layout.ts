@@ -24,6 +24,8 @@ export const LIMITS = {
   tab: 32,
   /** One arrow key press moves a grip by this much. */
   step: 20,
+  /** One arrow key press with Shift. */
+  bigStep: 80,
 } as const;
 
 /** The usual widths: a little narrower on a medium screen (up to 1100 px). */
@@ -79,12 +81,17 @@ export function layout(
   };
 }
 
+/** The widest the middle may get, so that the chosen item keeps its minimum. */
+export function maxMiddle(left: number, total: number): number {
+  return Math.max(LIMITS.minMiddle, total - left - LIMITS.minRight);
+}
+
 export function clampLeft(px: number): number {
   return Math.min(LIMITS.maxLeft, Math.max(LIMITS.minLeft, Math.round(px)));
 }
 
 export function clampMiddle(px: number, left: number, total: number): number {
-  return Math.max(LIMITS.minMiddle, Math.min(Math.round(px), total - left - LIMITS.minRight));
+  return Math.max(LIMITS.minMiddle, Math.min(Math.round(px), maxMiddle(left, total)));
 }
 
 /** Reads a kept state; anything unreadable falls back to the defaults. */
