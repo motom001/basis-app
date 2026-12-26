@@ -92,5 +92,23 @@ export {
   type WebdavConfig,
   type WebdavOptions,
 } from "./offsite/webdav.js";
+export {
+  PackageOffsite,
+  CHUNK_MAX as OFFSITE_CHUNK_MAX,
+  PACKAGE_OFFSITE_KEYS,
+  type HiddenRemoteBackup,
+  type PackageAnswer as OffsitePackageAnswer,
+  type PackageOffsiteOptions,
+  type PackageRemoteBackup,
+  type PackageRemoteState,
+} from "./offsite/packages.js";
+export type {
+  NotFetchable as OffsiteNotFetchable,
+  OffsitePackage,
+  PackageCopyState,
+  PackageCopyStatus,
+  PackagePort as OffsitePackagePort,
+  PackageVerification,
+} from "./offsite/package-target.js";
 export { offsiteRoutes, type OffsiteRoutesOptions } from "./offsite/routes.js";
 export { texts as offsiteTexts, text as offsiteText } from "./offsite/texts.js";

@@ -843,6 +843,24 @@ export {
   type WebdavConfig,
   type WebdavOptions,
 } from "./backup/offsite/webdav.js";
+export {
+  PackageOffsite,
+  CHUNK_MAX as OFFSITE_CHUNK_MAX,
+  PACKAGE_OFFSITE_KEYS,
+  type HiddenRemoteBackup,
+  type PackageAnswer as OffsitePackageAnswer,
+  type PackageOffsiteOptions,
+  type PackageRemoteBackup,
+  type PackageRemoteState,
+} from "./backup/offsite/packages.js";
+export type {
+  NotFetchable as OffsiteNotFetchable,
+  OffsitePackage,
+  PackageCopyState,
+  PackageCopyStatus,
+  PackagePort as OffsitePackagePort,
+  PackageVerification,
+} from "./backup/offsite/package-target.js";
 export { offsiteRoutes, type OffsiteRoutesOptions } from "./backup/offsite/routes.js";
 export { texts as offsiteTexts, text as offsiteText } from "./backup/offsite/texts.js";
 // restore-key (#202)
