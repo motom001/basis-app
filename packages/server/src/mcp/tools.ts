@@ -54,8 +54,6 @@ export interface McpTool<I extends Record<string, unknown> = Record<string, unkn
   kind: "read" | "write";
   /** Level when neither role nor person has one. Default: `read` for read tools, `confirm` for write tools. */
   level?: Level;
-  /** The rights a call needs, all of them (ADR 0006). Default: R for a read tool, C, U, D and X for a write tool. */
-  rights?: readonly Right[];
   /**
    * The rights a call needs (ADR 0006): a list, or by an input, `{ by: "action", values: { remove: ["D"] } }`. The
    * input is a required text with an `enum`. Default: R for a read tool, C, U, D and X for a write tool.
