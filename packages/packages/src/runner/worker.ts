@@ -369,12 +369,13 @@ export function runCall(d: WorkerData): void {
       (line, fd) => log(fd === 2 ? 2 : 1, () => line),
       d.check.wasi,
     );
-    const hostModules: Record<string, Record<string, (...a: number[]) => number>> = {};
-    for (const h of d.check.host) (hostModules[h.module] ??= {})[h.name] = host[h.fn];
+    const hostModules = new Map<string, Array<[string, (...a: number[]) => number]>>();
+    for (const h of d.check.host)
+      hostModules.set(h.module, [...(hostModules.get(h.module) ?? []), [h.name, host[h.fn]]]);
     const inst = new WebAssembly.Instance(d.module, {
       env: { memory },
       wasi_snapshot_preview1: wasi,
-      ...hostModules,
+      ...Object.fromEntries([...hostModules].map(([m, fns]) => [m, Object.fromEntries(fns)])),
     });
     const x = inst.exports as Record<string, (...a: number[]) => number>;
     x._initialize?.();
