@@ -63,7 +63,7 @@ export class OffsiteError extends Error {
 }
 
 /** Remove credentials from an address in a text (`https://user:password@host` → `https://host`). */
-export const withoutCredentials = (t: string) => t.replace(/(\w+:\/\/)[^/@\s]*@/g, "$1");
+export const withoutCredentials = (t: string) => t.replace(/:\/\/[^/@\s]*@/g, "://");
 
 /** A message from any error: an `OffsiteError` keeps its key, others become "error.other" (without credentials). */
 export function offsiteMessageOf(e: unknown): OffsiteMessage {
