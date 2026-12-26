@@ -131,6 +131,13 @@ export const en = {
   "workbench.customise.but-hidden": "{what}, but hidden",
   "workbench.customise.with-notice": "with a notice",
   "workbench.customise.set-up": "set up",
+  "workbench.customise.order-text":
+    "Drag groups and areas by their handle into your order, or use the arrow keys on the handle.",
+  "workbench.customise.order-reset": "Reset the order",
+  "workbench.customise.order-reset-done": "The order is as delivered again.",
+  "workbench.customise.move": "Move {name}",
+  "workbench.customise.move-how": "Drag, or press the up and down arrow keys",
+  "workbench.customise.now-at": "{name} is now at place {place}.",
   "workbench.customise.item": "selection",
   "workbench.customise.saved": "Saved. The navigation now shows these areas.",
   "workbench.customise.save-failed": "Could not save. Try again.",

@@ -7,6 +7,14 @@ export {
   type ThreeColumnsTexts,
 } from "./three-columns/ThreeColumns.js";
 export { layout, defaults, LIMITS, type ColumnsState } from "./three-columns/layout.js";
+export {
+  DragHandle,
+  movedBeside,
+  movedBy,
+  useSort,
+  type SortOptions,
+  type SortSide,
+} from "./drag/useSort.js";
 export { Button, type ButtonKind, type ButtonProps } from "./parts/Button.js";
 export {
   ActionButton,

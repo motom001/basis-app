@@ -15,6 +15,7 @@ export const NAMES = [
   "door-open",
   "database",
   "globe",
+  "grip-vertical",
   "hammer",
   "info",
   "house",

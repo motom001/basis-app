@@ -137,6 +137,13 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.customise.but-hidden": "{what}, aber ausgeblendet",
   "workbench.customise.with-notice": "mit Hinweis",
   "workbench.customise.set-up": "eingerichtet",
+  "workbench.customise.order-text":
+    "Zieh Gruppen und Bereiche am Griff in deine Reihenfolge, oder nimm am Griff die Pfeiltasten.",
+  "workbench.customise.order-reset": "Reihenfolge zurücksetzen",
+  "workbench.customise.order-reset-done": "Die Reihenfolge ist wieder wie mitgeliefert.",
+  "workbench.customise.move": "{name} verschieben",
+  "workbench.customise.move-how": "Ziehen, oder Pfeiltasten hoch und runter",
+  "workbench.customise.now-at": "{name} steht jetzt an Stelle {place}.",
   "workbench.customise.item": "Auswahl",
   "workbench.customise.saved": "Gespeichert. Die Leiste links zeigt jetzt diese Bereiche.",
   "workbench.customise.save-failed": "Speichern ging nicht. Versuche es noch einmal.",

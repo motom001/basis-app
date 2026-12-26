@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Button,
+  DragHandle,
+  movedBeside,
   Notice,
   SaveBar,
   Tag,
   useDraft,
+  useSort,
+  type SortSide,
   SAVE_BAR_TEXTS_DE,
   SAVE_BAR_TEXTS_EN,
 } from "@basis-app/ui";
@@ -12,9 +16,12 @@ import { CUSTOMISE, OVERVIEW, type AreaList } from "../areas.js";
 import type { Shown } from "./Navigation.js";
 import {
   forEveryone,
+  navigationOrder,
+  storedOrder,
   viewFrom,
   visibleFor,
   type InstallationView,
+  type NavigationOrder,
   type OwnView,
   type ViewAnswer,
 } from "../customise.js";
@@ -50,8 +57,21 @@ export function viewApi(api = "/api/workbench"): ViewApi {
   return { load: () => call(), save: (change) => call(change) };
 }
 
-export function useView(api: ViewApi, areas: AreaList) {
-  const [answer, setAnswer] = useState<ViewAnswer | null>(null);
+export function useView(
+  api: ViewApi,
+  areas: AreaList,
+  {
+    ownView = true,
+  }: {
+    /** `false`: one navigation for everyone; nobody has an own level or areas only for them (#495). */
+    readonly ownView?: boolean;
+  } = {},
+) {
+  const [loaded, setAnswer] = useState<ViewAnswer | null>(null);
+  const answer = useMemo(
+    () => (loaded && !ownView ? { ...loaded, own: { on: [] } } : loaded),
+    [loaded, ownView],
+  );
   const [failed, setFailed] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
   const latest = useRef(api);
@@ -76,6 +96,15 @@ export function useView(api: ViewApi, areas: AreaList) {
     },
     [answer, areas, showHidden],
   );
+  // Packages add and remove areas at run time: the order follows.
+  const version = useSyncExternalStore(areas.subscribe, areas.version, areas.version);
+  const installation = answer?.installation;
+  /** The order for everyone, for `<Workbench order>`; without an answer the app's own. */
+  const order = useMemo(
+    () => navigationOrder(areas, installation),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the version stands for the list's content
+    [areas, installation, version],
+  );
   const save = useCallback(async (change: Parameters<ViewApi["save"]>[0]) => {
     const next = await latest.current.save(change);
     setAnswer(next);
@@ -83,7 +112,18 @@ export function useView(api: ViewApi, areas: AreaList) {
   }, []);
   /** Still loading: the navigation shows only the overview, so it does not jump. */
   const loading = !answer && !failed;
-  return { answer, failed, loading, shown, save, reload, showHidden, setShowHidden };
+  return {
+    answer,
+    failed,
+    loading,
+    ownView,
+    shown,
+    order,
+    save,
+    reload,
+    showHidden,
+    setShowHidden,
+  };
 }
 export type ViewState = ReturnType<typeof useView>;
 
@@ -156,23 +196,34 @@ export function CustomisePage({
   notices = {},
   narrow = false,
   help,
+  sortable = false,
+  levelAs = "cards",
 }: {
   readonly view: ViewState;
   readonly areas: AreaList;
   readonly texts: Texts;
-  readonly managed: readonly string[] | null;
+  /** Rights of the person, `frame.managed`: `null` = full admin rights, `undefined` while loading. */
+  readonly managed: readonly string[] | null | undefined;
   /** Areas with a notice, to say "with a notice, but hidden". */
   readonly notices?: Readonly<Record<string, { readonly count: number }>>;
   readonly narrow?: boolean;
   readonly help?: string;
+  /** Full admins put groups and areas in order (#495). Pass `view.order` to `<Workbench>` too. */
+  readonly sortable?: boolean;
+  /** The level as one choice list instead of a line with a text for each. */
+  readonly levelAs?: "cards" | "select";
 }) {
-  const answer = view.answer;
-  const list = areas.all().filter((a) => !a.searchOnly && areas.mayOpen(managed, a.path));
+  const { answer, ownView } = view;
+  const list = areas
+    .all()
+    .filter((a) => !a.searchOnly && managed !== undefined && areas.mayOpen(managed, a.path));
   const last = areas.levels[areas.levels.length - 1] as string;
   const [level, setLevel] = useState(last);
   const [all, setAll] = useState<ReadonlySet<string>>(new Set());
   const [mine, setMine] = useState<ReadonlySet<string>>(new Set());
   const [myLevel, setMyLevel] = useState("");
+  const [order, setOrder] = useState<NavigationOrder>(() => navigationOrder(areas));
+  const [announced, setAnnounced] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "good" | "bad"; text: string }>();
 
@@ -188,6 +239,7 @@ export function CustomisePage({
           .map((a) => a.path),
       ),
     );
+    setOrder(navigationOrder(areas, inst));
     setMine(new Set(answer.own.on));
     setMyLevel(answer.own.level ?? "");
   }, [answer, areas]);
@@ -199,7 +251,10 @@ export function CustomisePage({
     reset();
   }
 
-  const draftInstallation = viewFrom(areas, level, all);
+  const draftInstallation: InstallationView = {
+    ...viewFrom(areas, level, all),
+    ...storedOrder(areas, order),
+  };
   const forMe = (path: string) =>
     forEveryone(
       areas,
@@ -207,18 +262,20 @@ export function CustomisePage({
       path,
     );
   const ownOn = [...mine].filter((p) => !forMe(p));
-  const changed = useMemo(() => {
+  const isChanged = () => {
     if (!answer) return false;
     const a = answer.installation;
     return (
       (answer.mayChangeAll &&
         (draftInstallation.level !== a.level ||
           !sameList(draftInstallation.on, a.on) ||
-          !sameList(draftInstallation.off, a.off))) ||
-      !sameList(ownOn, answer.own.on) ||
-      myLevel !== (answer.own.level ?? "")
+          !sameList(draftInstallation.off, a.off) ||
+          JSON.stringify(storedOrder(areas, order)) !==
+            JSON.stringify(storedOrder(areas, navigationOrder(areas, a))))) ||
+      (ownView && (!sameList(ownOn, answer.own.on) || myLevel !== (answer.own.level ?? "")))
     );
-  }, [answer, draftInstallation, ownOn, myLevel]);
+  };
+  const changed = isChanged();
   const draft = useDraft(false, changed, {
     reset: () => {
       reset();
@@ -226,6 +283,43 @@ export function CustomisePage({
     },
     texts: texts.language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN,
   });
+
+  const mayOrder = sortable && answer?.mayChangeAll === true;
+  const say = (name: string, sorted: readonly string[], id: string) => {
+    setAnnounced(texts.t("workbench.customise.now-at", { name, place: sorted.indexOf(id) + 1 }));
+  };
+  // Only what is on the page counts as a neighbour: a limited admin or a group without areas.
+  const shownIn = (group: string) =>
+    (order.areas[group] ?? []).filter((path) => list.some((a) => a.path === path));
+  const shownGroups = order.groups.filter((group) => shownIn(group).length > 0);
+  const putGroup = (group: string, beside: string | undefined, side: SortSide) => {
+    if (beside === undefined) return;
+    const groups = movedBeside(order.groups, group, beside, side);
+    setOrder({ ...order, groups });
+    say(
+      areas.groupName(group, texts),
+      groups.filter((g) => shownGroups.includes(g)),
+      group,
+    );
+  };
+  const putArea = (path: string, beside: string | undefined, side: SortSide) => {
+    const group = areas.get(path)?.group;
+    if (group === undefined || beside === undefined) return;
+    const sorted = movedBeside(order.areas[group] ?? [], path, beside, side);
+    setOrder({ ...order, areas: { ...order.areas, [group]: sorted } });
+    say(
+      areas.name(path, texts),
+      sorted.filter((p) => shownIn(group).includes(p)),
+      path,
+    );
+  };
+  const sortGroups = useSort({ onDrop: putGroup });
+  // An area stays in its group: it lands only beside areas of the same one.
+  const sortAreas = useSort({
+    may: (path, beside) => areas.get(path)?.group === areas.get(beside)?.group,
+    onDrop: putArea,
+  });
+  const asDelivered = Object.keys(storedOrder(areas, order)).length === 0;
 
   if (view.failed) return <Notice tone="bad">{texts.t("workbench.customise.failed")}</Notice>;
   if (!answer) return <p className="ba-wb-quiet">{texts.t("workbench.overview.loading")}</p>;
@@ -261,7 +355,7 @@ export function CustomisePage({
     try {
       await view.save({
         ...(answer?.mayChangeAll ? { installation: draftInstallation } : {}),
-        own: { on: ownOn, ...(myLevel ? { level: myLevel } : {}) },
+        ...(ownView ? { own: { on: ownOn, ...(myLevel ? { level: myLevel } : {}) } } : {}),
       });
       setMessage({ tone: "good", text: texts.t("workbench.customise.saved") });
     } catch {
@@ -300,7 +394,23 @@ export function CustomisePage({
         {!answer.mayChangeAll && (
           <p className="ba-wb-quiet">{texts.t("workbench.customise.full-admin-only")}</p>
         )}
-        {areas.levels.map((l) => (
+        {levelAs === "select" && (
+          <select
+            className="ba-wb-customise__level"
+            aria-label={texts.t("workbench.customise.for-everyone")}
+            value={level}
+            onChange={(event) => {
+              chooseLevel(event.currentTarget.value);
+            }}
+          >
+            {areas.levels.map((l) => (
+              <option key={l} value={l}>
+                {levelName(l)}
+              </option>
+            ))}
+          </select>
+        )}
+        {(levelAs === "select" ? [] : areas.levels).map((l) => (
           <label key={l} className="ba-wb-choice">
             <input
               type="radio"
@@ -318,45 +428,87 @@ export function CustomisePage({
           </label>
         ))}
       </fieldset>
-      <fieldset className="ba-wb-fieldset">
-        <legend>{texts.t("workbench.customise.mine")}</legend>
-        <p className="ba-wb-quiet">{texts.t("workbench.customise.mine-text")}</p>
-        <label className="ba-wb-choice">
-          <input
-            type="radio"
-            name="my-level"
-            value=""
-            checked={!myLevel}
-            onChange={() => {
-              setMyLevel("");
-            }}
-          />
-          <span>{texts.t("workbench.customise.like-everyone", { level: levelName(level) })}</span>
-        </label>
-        {areas.levels.map((l) => (
-          <label key={l} className="ba-wb-choice">
+      {ownView && (
+        <fieldset className="ba-wb-fieldset">
+          <legend>{texts.t("workbench.customise.mine")}</legend>
+          <p className="ba-wb-quiet">{texts.t("workbench.customise.mine-text")}</p>
+          <label className="ba-wb-choice">
             <input
               type="radio"
               name="my-level"
-              value={l}
-              checked={myLevel === l}
+              value=""
+              checked={!myLevel}
               onChange={() => {
-                setMyLevel(l);
+                setMyLevel("");
               }}
             />
-            <span>{levelName(l)}</span>
+            <span>{texts.t("workbench.customise.like-everyone", { level: levelName(level) })}</span>
           </label>
-        ))}
-      </fieldset>
+          {areas.levels.map((l) => (
+            <label key={l} className="ba-wb-choice">
+              <input
+                type="radio"
+                name="my-level"
+                value={l}
+                checked={myLevel === l}
+                onChange={() => {
+                  setMyLevel(l);
+                }}
+              />
+              <span>{levelName(l)}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       <h2 className="ba-wb-notices__title">{texts.t("workbench.customise.areas")}</h2>
-      {areas.groups.map((group) => {
-        const inGroup = list.filter((a) => a.group === group);
-        if (inGroup.length === 0) return null;
+      {mayOrder && (
+        <div className="ba-wb-customise__order">
+          <p className="ba-wb-quiet">{texts.t("workbench.customise.order-text")}</p>
+          <Button
+            small
+            disabled={asDelivered}
+            onClick={() => {
+              setOrder(navigationOrder(areas));
+              setAnnounced(texts.t("workbench.customise.order-reset-done"));
+            }}
+          >
+            {texts.t("workbench.customise.order-reset")}
+          </Button>
+          <p className="ba-sr" role="status">
+            {announced}
+          </p>
+        </div>
+      )}
+      {shownGroups.map((group, groupAt) => {
+        const paths = shownIn(group);
+        const inGroup = paths.flatMap((path) => list.find((a) => a.path === path) ?? []);
+        const groupName = areas.groupName(group, texts);
         return (
-          <div key={group} className="ba-wb-customise__group">
-            <h3 className="ba-sidenav__title">{areas.groupName(group, texts)}</h3>
+          <div
+            key={group}
+            className="ba-wb-customise__group"
+            {...(mayOrder ? sortGroups.item(group) : {})}
+          >
+            <h3 className="ba-sidenav__title">
+              {mayOrder && (
+                <DragHandle
+                  label={texts.t("workbench.customise.move", { name: groupName })}
+                  title={texts.t("workbench.customise.move-how")}
+                  start={(event) => {
+                    sortGroups.start(event, group);
+                  }}
+                  onUp={() => {
+                    putGroup(group, shownGroups[groupAt - 1], "before");
+                  }}
+                  onDown={() => {
+                    putGroup(group, shownGroups[groupAt + 1], "after");
+                  }}
+                />
+              )}
+              {groupName}
+            </h3>
             <ul className="ba-wb-customise__list">
-              {inGroup.map((a) => {
+              {inGroup.map((a, at) => {
                 const name = areas.name(a.path, texts);
                 const visibleToMe = forMe(a.path);
                 const used =
@@ -364,7 +516,26 @@ export function CustomisePage({
                   !mine.has(a.path) &&
                   ((notices[a.path]?.count ?? 0) > 0 || answer.setUp.includes(a.path));
                 return (
-                  <li key={a.path} className="ba-wb-customise__row">
+                  <li
+                    key={a.path}
+                    className="ba-wb-customise__row"
+                    {...(mayOrder ? sortAreas.item(a.path) : {})}
+                  >
+                    {mayOrder && (
+                      <DragHandle
+                        label={texts.t("workbench.customise.move", { name })}
+                        title={texts.t("workbench.customise.move-how")}
+                        start={(event) => {
+                          sortAreas.start(event, a.path);
+                        }}
+                        onUp={() => {
+                          putArea(a.path, paths[at - 1], "before");
+                        }}
+                        onDown={() => {
+                          putArea(a.path, paths[at + 1], "after");
+                        }}
+                      />
+                    )}
                     <span className="ba-wb-customise__name">
                       <strong>{name}</strong>{" "}
                       <span className="ba-wb-quiet">{areas.when(a.path, texts)}</span>{" "}
@@ -392,18 +563,20 @@ export function CustomisePage({
                         />{" "}
                         {texts.t("workbench.customise.everyone")}
                       </label>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={visibleToMe || mine.has(a.path)}
-                          disabled={visibleToMe}
-                          aria-label={texts.t("workbench.customise.show-for-me", { name })}
-                          onChange={(event) => {
-                            toggle(mine, setMine, a.path, event.currentTarget.checked);
-                          }}
-                        />{" "}
-                        {texts.t("workbench.customise.me")}
-                      </label>
+                      {ownView && (
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={visibleToMe || mine.has(a.path)}
+                            disabled={visibleToMe}
+                            aria-label={texts.t("workbench.customise.show-for-me", { name })}
+                            onChange={(event) => {
+                              toggle(mine, setMine, a.path, event.currentTarget.checked);
+                            }}
+                          />{" "}
+                          {texts.t("workbench.customise.me")}
+                        </label>
+                      )}
                     </span>
                   </li>
                 );

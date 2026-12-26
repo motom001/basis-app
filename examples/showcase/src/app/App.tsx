@@ -215,7 +215,13 @@ export function App({
       case "customise":
         return {
           page: (
-            <CustomisePage view={view} areas={areas} texts={texts} managed={frame.managed ?? []} />
+            <CustomisePage
+              view={view}
+              areas={areas}
+              texts={texts}
+              managed={frame.managed}
+              sortable
+            />
           ),
         };
       case "rooms":
@@ -646,6 +652,7 @@ export function App({
             frame={frame}
             notices={overview.notices}
             shown={view.shown}
+            order={view.order}
             navNote={<HiddenNote view={view} areas={areas} texts={texts} managed={frame.managed} />}
             content={content}
             person="you"

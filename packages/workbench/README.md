@@ -88,8 +88,12 @@ createWorkbenchServer({ …, store: store.settings, defaultLevel: "household",
 const view = useView(viewApi(), areas);
 <Workbench … shown={view.shown}
   navNote={<HiddenNote view={view} areas={areas} texts={texts} managed={frame.managed} />}
-  content={(area) => area === "customise" ? { page: <CustomisePage view={view} areas={areas} texts={texts} managed={frame.managed ?? []} /> } : …} />
+  content={(area) => area === "customise" ? { page: <CustomisePage view={view} areas={areas} texts={texts} managed={frame.managed} /> } : …} />
 ```
+
+With `sortable` on `CustomisePage` and `order={view.order}` on `<Workbench>` full admins also put the groups, and the areas within their group, in order for everyone (#495): by dragging the handle or with the arrow keys on it. Only what differs from the app's own order is kept, so a new area appears at the end of its group. `levelAs="select"` shows the level as one choice list. `useView(viewApi(), areas, { ownView: false })` gives everyone the same navigation, without "My navigation".
+
+![Order of groups and areas](../../docs/screenshots/workbench/customise-order-de.png)
 
 At the foot of the navigation: "27 areas hidden, 3 of them set up · Customise Workbench"; the first part shows the hidden areas.
 

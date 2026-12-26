@@ -50,8 +50,19 @@ function fakeApi(start: Partial<ViewAnswer> = {}): ViewApi & { last: () => unkno
   };
 }
 
-function App({ api, path = "/workbench" }: { api: ViewApi; path?: string }) {
-  const view = useView(api, areas);
+function App({
+  api,
+  path = "/workbench",
+  ownView = true,
+  ...page
+}: {
+  api: ViewApi;
+  path?: string;
+  ownView?: boolean;
+  sortable?: boolean;
+  levelAs?: "cards" | "select";
+}) {
+  const view = useView(api, areas, { ownView });
   const location = parseLocation(areas, path);
   return (
     <Workbench
@@ -60,10 +71,13 @@ function App({ api, path = "/workbench" }: { api: ViewApi; path?: string }) {
       location={location}
       frame={frame}
       shown={view.shown}
+      order={view.order}
       navNote={<HiddenNote view={view} areas={areas} texts={en} managed={null} />}
       content={(area) =>
         area === "customise"
-          ? { page: <CustomisePage view={view} areas={areas} texts={en} managed={null} /> }
+          ? {
+              page: <CustomisePage view={view} areas={areas} texts={en} managed={null} {...page} />,
+            }
           : { list: <p>{area}</p> }
       }
     />
@@ -140,5 +154,53 @@ describe("customise in the browser", () => {
       "disabled",
       true,
     );
+  });
+
+  it("puts groups and areas in order for everyone, also in the navigation", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const api = fakeApi({ installation: { level: "all", on: [], off: [] } });
+    render(<App api={api} path="/workbench/customise" sortable ownView={false} levelAs="select" />);
+    await screen.findByRole("heading", { name: /Customise Workbench/ });
+    expect(screen.queryByRole("group", { name: "My navigation" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /only for me/ })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Level for everyone" })).toHaveProperty(
+      "value",
+      "all",
+    );
+    const titles = () =>
+      within(screen.getByRole("navigation", { name: "Areas of the Workbench" }))
+        .getAllByRole("heading", { level: 2 })
+        .map((x) => x.textContent);
+    const before = titles();
+    const [first, second] = before as [string, string];
+    expect(screen.getByRole("button", { name: "Reset the order" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: `Move ${first}` }), { key: "ArrowDown" });
+    expect(screen.getAllByRole("status").map((x) => x.textContent)).toContain(
+      `${first} is now at place 2.`,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save selection" }));
+    });
+    expect(api.last()).toMatchObject({ installation: { level: "all" } });
+    expect(api.last()).not.toHaveProperty("own");
+    expect(titles()).toEqual([second, first, ...before.slice(2)]);
+  });
+
+  it("shows no handles unless the app asks for them", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    render(<App api={fakeApi()} path="/workbench/customise" />);
+    await screen.findByRole("heading", { name: /Customise Workbench/ });
+    expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
   });
 });

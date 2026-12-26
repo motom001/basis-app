@@ -82,6 +82,8 @@ export function createViews(options: {
           level: view.level,
           on: view.on,
           off: view.off,
+          ...(view.groups ? { groups: view.groups } : {}),
+          ...(view.order ? { order: view.order } : {}),
           by: actor,
         });
       }
