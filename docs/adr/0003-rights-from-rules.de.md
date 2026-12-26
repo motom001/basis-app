@@ -2,7 +2,7 @@
 
 [English](0003-rights-from-rules.md) · **Deutsch**
 
-- **Status:** angenommen; Schritt 1 ist gebaut (Werkbank → Einstellungen → Leseregeln)
+- **Status:** ersetzt durch [ADR 0006](0006-one-table-of-rights.de.md); Schritt 1 war gebaut, seine Regeln ziehen in die eine Tabelle um
 - **Datum:** 13.12.2026
 - **Baut auf:** #197 (Rechte je verbundener App), #198 (Seite Rechte-Matrix)
 

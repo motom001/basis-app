@@ -323,6 +323,21 @@ const matrix = await rights.matrix(me.actor, columns); // rows as a tree, cells 
 
 `rightsRoutes({ rights, oauth, store, authenticate })` serves the matrix as JSON under `/api/rights` (GET; PUT `{ changes: [{ column, row, level }] }`) for the Workbench page (#198). Columns: new connections, every open connection with app, person and last use, with `apiKeys` every API key (#321), the roles only where `roles` names them (none by default, #321), and with `?people=1` the people. An API key's column cuts it down further than its level (`through.app` `key:<id>`; its own row, else no extra cap); `rights.endKey(id)` drops the levels of a revoked key. Giving an app or a key a writing level needs a fresh sign-in. A connection that is ended and made again is a new connection and starts with the default; call `rights.endConnection(id)` to drop the levels of an ended one.
 
+**One table: C, R, U, D and X (#481, [ADR 0006](../adr/0006-one-table-of-rights.md)).** Instead of a level, a row can set single rights: create, read, update, delete, execute, each `no`, `ask` (confirmed per call) or `yes`. A change holds at once, for the row and everything below, and can be taken back:
+
+```ts
+await rights.moveToTable({ connections: grantIds, keys: keyIds }); // at start: read rules and levels move in, nothing changes
+const change = await rights.setGrant(me.actor, {
+  column: { kind: "connection", id: grantId },
+  row: "docker.containers",
+  rights: ["X"],
+  grant: "ask",
+});
+if (change) await rights.undo(me.actor, change.id);
+```
+
+A tool names what a call needs with `rights` (`["X"]` for a restart), and a call needs all of them. Without it a read tool needs R, a writing one C, U, D and X. After the move, a new app starts with a copy of the column of new ones. Over HTTP: `PUT /api/rights` `{ change: { column, row, rights, grant } }`, `POST /api/rights/undo` `{ id }`; the GET answer has `table` with what holds for each tool in the end and the last changes. Allowing more needs a fresh sign-in, taking away does not.
+
 **Extra rights of API keys (#349).** An app may name rights of its own that a key is given on purpose, such as Ablago's "read passwords": `new ApiKeys({ …, extras: [{ id: "passwords", title: { en: "Read passwords", de: "Passwörter lesen" }, help: { en: …, de: … }, levels: ["read", "write"] }] })`. A key stores the ids it was given when it was made (`POST /api/keys` `{ …, extras: ["passwords"] }`, listed in `GET /api/keys/options`); giving one needs a fresh sign-in and sends the notice of a key that reads more (`noticeText(…, extras)`). The app asks `access.has("passwords")` (`ApiKeys.access`), and a tool asks `context.has?.("passwords")`: true for the person in the browser and for a key that was given it, false for every other key and for AI connections, over REST and MCP alike (`hasExtra(through, id)`). A right the app no longer names counts as not given.
 
 ## 7. Confirmation before a change

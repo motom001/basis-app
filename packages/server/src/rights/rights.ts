@@ -11,7 +11,28 @@ import { type Actor, isAdmin, requireFresh } from "../accounts/accounts.js";
 import type { Clock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
+import { newId } from "../secrets.js";
 import type { Account, Store } from "../store/types.js";
+import {
+  type AllGrants,
+  CHANGES,
+  type Grant,
+  GRANTS,
+  type Grants,
+  type Level,
+  RIGHTS,
+  ROOT,
+  type Right,
+  type RightsTable,
+  type TableRow,
+  grantFor,
+  grantsOfLevel,
+  grantsOfRow,
+  levelOfGrants,
+  lowerGrant,
+  lowerGrants,
+  sameGrants,
+} from "./grants.js";
 
 /**
  * Rights per person and per tool (#25). An app registers its tools (MCP tools, API routes, actions) with a
@@ -34,8 +55,12 @@ import type { Account, Store } from "../store/types.js";
  * which connected app may read its tools at all: a standard, then rules from top to bottom (`@basis-app/rules`).
  * Without R a connection does not see the tool and cannot call it. A system without a rule set is not gated.
  * R only takes away: what a connection may change still comes from the levels.
+ *
+ * One table (ADR 0006, #481): a row may also set the rights C, R, U, D and X one by one (`setGrant`), at once and
+ * for everything below it. `moveToTable` turns the read rules and levels of the apps into that table; from then on
+ * a new app starts with a copy of the column of new ones, and every change can be taken back (`undo`).
  */
-export type Level = "none" | "read" | "confirm" | "write";
+export type { Level } from "./grants.js";
 export const LEVELS: readonly Level[] = ["none", "read", "confirm", "write"];
 
 export interface ToolInfo {
@@ -47,6 +72,11 @@ export interface ToolInfo {
   kind: "read" | "write";
   /** Level when neither the role nor the person has one. Default: `read` for read tools, `confirm` else. */
   level?: Level;
+  /**
+   * The rights a call needs, all of them (ADR 0006). Default: `R` for a read tool; for a write tool C, U, D and X,
+   * since it does not say which of them it uses.
+   */
+  rights?: readonly Right[];
   /**
    * Default for AI assistants (#344): caps what a connection inherits for this tool (from a group, the column of
    * new AI assistants or `connectionDefault`) until an admin sets the tool's own row in that connection's column
@@ -107,11 +137,26 @@ export interface RightsOptions {
 
 const rank = (level: Level) => LEVELS.indexOf(level);
 const lower = (a: Level, b: Level) => (rank(a) <= rank(b) ? a : b);
+const higher = (a: Grant, b: Grant) => GRANTS.indexOf(a) > GRANTS.indexOf(b);
+
+/** The rights a call of this tool needs. */
+export const needsOf = (tool: Pick<ToolInfo, "kind" | "rights">): readonly Right[] =>
+  tool.rights?.length ? tool.rights : tool.kind === "read" ? ["R"] : CHANGES;
 const ROLE_KEY = (role: string) => `rights.role.${role}`;
 const PERSON_KEY = (id: string) => `rights.person.${id}`;
 const CONNECTION_KEY = (id: string) => `rights.connection.${id}`;
 const CONNECTION_DEFAULT_KEY = "rights.connection-default";
 const KEY_KEY = (id: string) => `rights.key.${id}`;
+const KEY_DEFAULT_KEY = "rights.key-default";
+/** Set once the apps' rights are in the one table (ADR 0006). */
+const TABLE_KEY = "rights.table";
+/** The read rules and levels as they were before the move, to look at. */
+const BEFORE_TABLE_KEY = "rights.before-table";
+const CHANGES_KEY = "rights.changes";
+/** Changes kept to take back. */
+export const CHANGES_KEPT = 50;
+/** Stands for an app no rule names; never the id of a connection or key. */
+const UNKNOWN_APP = "\u0000new";
 /** How an API key is named as an app (`Through.app`, read rules): `key:<id>`. */
 export const KEY_APP_PREFIX = "key:";
 /**
@@ -149,7 +194,7 @@ export const READ_TESTS: Tests<ReadContext> = {
 export const systemOf = (name: string): string => name.split(".")[0]!;
 
 /**
- * A column of the rights matrix: a role, a person, a connection, the default of new connections, or an API key
+ * A column of the rights matrix: a role, a person, a connection, the default of new connections or keys, or an API key
  * (#321). A key column may carry what the key itself allows (`cap`, `tools`), so the matrix shows it as inherited.
  */
 export type RightsColumn =
@@ -157,6 +202,7 @@ export type RightsColumn =
   | { kind: "person"; id: string }
   | { kind: "connection"; id: string }
   | { kind: "connection-default" }
+  | { kind: "key-default" }
   | { kind: "key"; id: string; cap?: Level; tools?: readonly string[] };
 
 /** One row of the rights matrix: a group or a tool. */
@@ -167,6 +213,8 @@ export interface MatrixRow {
   kind: "group" | "tool";
   title: { en: string; de: string };
   toolKind?: "read" | "write";
+  /** The rights a call of the tool needs, all of them (ADR 0006). */
+  needs?: readonly Right[];
   /** The tool's own default level. */
   default?: Level;
   /** The tool's default for AI assistants, where it locks itself (#344). */
@@ -184,14 +232,55 @@ export interface RightsMatrix {
   cells: Record<string, Record<string, MatrixCell>>;
 }
 
-/** `role:person`, `person:<id>`, `connection:<id>`, `connection-default`, `key:<id>`. */
+/** Whose rights further narrow a column: the person behind an app, and what was agreed to for it. */
+export interface ColumnLimits {
+  account?: Account;
+  /** The scopes of a connection. */
+  scopes?: readonly string[];
+  cap?: Level;
+  tools?: readonly string[];
+}
+
+/** One tool in one column of the table (ADR 0006). */
+export interface TableCell {
+  /** What holds in the end for each right the tool needs: table, person, scopes, lock and rules together. */
+  has: Grants;
+  /** The column allows more than holds: the person, the scopes or the key itself allow less. */
+  limited?: true;
+}
+
+/** A change of the table that can be taken back. */
+export interface TableChange {
+  id: string;
+  at: number;
+  /** Id of the account that made it; null: the app itself. */
+  by: string | null;
+  column: string;
+  row: string;
+  rights: readonly Right[];
+  grant: Grant;
+  /** How many tools it changed. */
+  tools: number;
+  /** `open`: can be taken back. `undone`: was. `changed`: a later change touched the same rows. */
+  state: "open" | "undone" | "changed";
+}
+
+interface StoredChange extends Omit<TableChange, "state"> {
+  before: Record<string, TableRow | null>;
+  after: Record<string, TableRow | null>;
+  undone?: true;
+}
+
+/** `role:person`, `person:<id>`, `connection:<id>`, `connection-default`, `key:<id>`, `key-default`. */
 export function columnKey(column: RightsColumn): string {
-  return column.kind === "connection-default" ? column.kind : `${column.kind}:${column.id}`;
+  return column.kind === "connection-default" || column.kind === "key-default"
+    ? column.kind
+    : `${column.kind}:${column.id}`;
 }
 
 /** The column of a key; null if it is none. */
 export function columnOf(key: unknown): RightsColumn | null {
-  if (key === "connection-default") return { kind: "connection-default" };
+  if (key === "connection-default" || key === "key-default") return { kind: key };
   if (typeof key !== "string") return null;
   const m = /^(role|person|connection|key):([A-Za-z0-9_.-]{1,100})$/u.exec(key);
   return m ? ({ kind: m[1], id: m[2] } as RightsColumn) : null;
@@ -209,6 +298,28 @@ export function lookUp(table: Record<string, Level>, name: string): Level | unde
   return undefined;
 }
 
+/** The rights a table gives a row: for each right the nearest row that sets it, itself first, {@link ROOT} last. */
+function rowGrants(table: RightsTable, name: string): Grants {
+  const out: Grants = {};
+  for (const row of [...rowPath(name), ROOT]) {
+    const here = grantsOfRow(table[row]);
+    for (const r of RIGHTS) if (!out[r] && here[r]) out[r] = here[r];
+  }
+  return out;
+}
+
+const isApp = (column: RightsColumn) =>
+  column.kind === "connection" ||
+  column.kind === "connection-default" ||
+  column.kind === "key" ||
+  column.kind === "key-default";
+
+const sameRow = (a: TableRow | null, b: TableRow | null) => {
+  if (a === null || b === null) return a === b;
+  const [x, y] = [grantsOfRow(a), grantsOfRow(b)];
+  return RIGHTS.every((r) => x[r] === y[r]);
+};
+
 export function defaultScopeCap(scopes: readonly string[]): Level {
   if (scopes.includes("mcp:write")) return "write";
   if (scopes.includes("mcp:read")) return "read";
@@ -221,6 +332,8 @@ export class Rights {
   private readonly scopeCap: (scopes: readonly string[]) => Level;
   readonly connectionDefault: Level;
   readonly hideByRules: boolean;
+  /** Changes of the stored columns run one after the other, so none is lost. */
+  private tail: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly store: Store,
@@ -278,8 +391,96 @@ export class Rights {
     return tool;
   }
 
-  private async table(key: string): Promise<Record<string, Level>> {
-    return (await this.store.settings.get<Record<string, Level>>(key)) ?? {};
+  private async table(key: string): Promise<RightsTable> {
+    return { ...(await this.store.settings.get<RightsTable>(key)) };
+  }
+
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const next = this.tail.then(work, work);
+    this.tail = next.catch(() => undefined);
+    return next;
+  }
+
+  /**
+   * The rows of a column. Once the apps' rights are in the one table, an app without rows of its own starts with
+   * a copy of the column of new ones and what holds without any row.
+   */
+  private async rowsOf(column: RightsColumn): Promise<RightsTable> {
+    const own = await this.table(this.keyOf(column));
+    if ((column.kind !== "connection" && column.kind !== "key") || ROOT in own) return own;
+    if (!(await this.moved())) return own;
+    const start: RightsColumn = {
+      kind: column.kind === "key" ? "key-default" : "connection-default",
+    };
+    return { [ROOT]: this.baseOf(column), ...(await this.table(this.keyOf(start))), ...own };
+  }
+
+  /** What an app's column gives without any row. */
+  private baseOf(column: RightsColumn): Level {
+    return column.kind === "key" || column.kind === "key-default"
+      ? "write"
+      : this.connectionDefault;
+  }
+
+  /** Keeps the start of an app that is used for the first time, so later changes for new apps pass it by. */
+  private async settle(column: RightsColumn): Promise<void> {
+    if (ROOT in (await this.table(this.keyOf(column)))) return;
+    if (!(await this.moved())) return;
+    await this.inTurn(async () =>
+      this.store.settings.set(this.keyOf(column), await this.rowsOf(column)),
+    );
+  }
+
+  /** What a person may do with a tool. With `everyday`, an admin counts as the role `person`. */
+  private async personGrants(
+    account: Account,
+    tool: ToolInfo,
+    everyday: boolean,
+  ): Promise<AllGrants> {
+    if (account.locked) return grantsOfLevel("none");
+    const role = everyday && account.role === "admin" ? "person" : account.role;
+    return {
+      ...grantsOfLevel(tool.level ?? (tool.kind === "read" ? "read" : "confirm")),
+      ...rowGrants(await this.table(ROLE_KEY(role)), tool.name),
+      ...rowGrants(await this.table(PERSON_KEY(account.id)), tool.name),
+    };
+  }
+
+  /**
+   * What an app's column gives a row, before person, scopes and rules. A tool locked for AI assistants (#344) caps
+   * what it inherits; only its own row lifts that, here or (for an app that follows it) in the column of new ones.
+   */
+  private grantsIn(
+    column: RightsColumn,
+    own: RightsTable,
+    defaults: RightsTable,
+    name: string,
+    locked = true,
+  ): AllGrants {
+    const base = grantsOfLevel(this.baseOf(column));
+    const assistant = column.kind === "connection" || column.kind === "connection-default";
+    const lock = locked && assistant ? this.tools.get(name)?.assistant : undefined;
+    const cap = lock ? grantsOfLevel(lock) : null;
+    const exact = grantsOfRow(own[name]);
+    const near = rowGrants(own, name);
+    const exactDefault = grantsOfRow(defaults[name]);
+    const nearDefault = rowGrants(defaults, name);
+    const of = (r: Right): Grant => {
+      if (exact[r]) return exact[r];
+      const inherited = near[r] ?? (exactDefault[r] ? null : (nearDefault[r] ?? base[r]));
+      if (inherited === null) return exactDefault[r]!;
+      return cap ? lowerGrant(inherited, cap[r]) : inherited;
+    };
+    return { C: of("C"), R: of("R"), U: of("U"), D: of("D"), X: of("X") };
+  }
+
+  /** The column an app follows while it has no {@link ROOT} of its own; API keys followed none before the table. */
+  private async defaultsOf(column: RightsColumn): Promise<RightsTable> {
+    return column.kind === "connection" ? this.table(CONNECTION_DEFAULT_KEY) : {};
+  }
+
+  private async appGrants(column: RightsColumn, name: string): Promise<AllGrants> {
+    return this.grantsIn(column, await this.rowsOf(column), await this.defaultsOf(column), name);
   }
 
   /**
@@ -287,13 +488,7 @@ export class Rights {
    * `everyday`, an admin counts as the role `person` (connections and API keys).
    */
   async levelOf(account: Account, toolName: string, everyday = false): Promise<Level> {
-    const tool = this.tool(toolName);
-    if (account.locked) return "none";
-    const own = lookUp(await this.table(PERSON_KEY(account.id)), tool.name);
-    if (own) return own;
-    const role = everyday && account.role === "admin" ? "person" : account.role;
-    const byRole = lookUp(await this.table(ROLE_KEY(role)), tool.name);
-    return byRole ?? tool.level ?? (tool.kind === "read" ? "read" : "confirm");
+    return levelOfGrants(await this.personGrants(account, this.tool(toolName), everyday));
   }
 
   /** Allow, confirm or deny one use of a tool by a person, in the browser (`through` null) or a connection. */
@@ -303,23 +498,25 @@ export class Rights {
     through: Through | null;
   }): Promise<Decision> {
     const tool = this.tool(input.tool);
-    let level = await this.levelOf(input.account, tool.name, input.through !== null);
-    if (input.through)
-      level = lower(level, input.through.cap ?? this.scopeCap(input.through.scopes));
-    if (input.through?.connection)
-      level = lower(level, await this.connectionLevel(input.through.connection, tool.name));
-    else if (input.through?.app?.startsWith(KEY_APP_PREFIX))
-      level = lower(
-        level,
-        await this.keyLevel(input.through.app.slice(KEY_APP_PREFIX.length), tool.name),
-      );
-    if (input.through?.tools && !input.through.tools.includes(tool.name)) return "deny";
-    const app = input.through?.connection ?? input.through?.app;
-    if (app && !(await this.mayRead(app, tool.name))) return "deny";
-    if (tool.kind === "read") return rank(level) >= rank("read") ? "allow" : "deny";
-    if (level === "write") return "allow";
-    if (level === "confirm") return "confirm";
-    return "deny";
+    const { through } = input;
+    let grants = await this.personGrants(input.account, tool, through !== null);
+    if (through) {
+      grants = lowerGrants(grants, grantsOfLevel(through.cap ?? this.scopeCap(through.scopes)));
+      const column: RightsColumn | null = through.connection
+        ? { kind: "connection", id: through.connection }
+        : through.app?.startsWith(KEY_APP_PREFIX)
+          ? { kind: "key", id: through.app.slice(KEY_APP_PREFIX.length) }
+          : null;
+      if (column) {
+        await this.settle(column);
+        grants = lowerGrants(grants, await this.appGrants(column, tool.name));
+      }
+      if (through.tools && !through.tools.includes(tool.name)) return "deny";
+      const app = through.connection ?? through.app;
+      if (app && !(await this.mayRead(app, tool.name))) return "deny";
+    }
+    const grant = grantFor(grants, needsOf(tool));
+    return grant === "no" ? "deny" : grant === "ask" && tool.kind === "write" ? "confirm" : "allow";
   }
 
   /** The read rule set of a system; null if it has none (then nothing is gated). */
@@ -409,7 +606,7 @@ export class Rights {
     names: { none: string; keep: string } = MATRIX_RULE_NAMES.en,
   ): Promise<string[]> {
     if (await this.store.settings.get<boolean>(FROM_MATRIX_KEY)) return [];
-    const tables: { app: string | null; key: string; table: Record<string, Level> }[] = [];
+    const tables: { app: string | null; key: string; table: RightsTable }[] = [];
     for (const app of [...new Set(connections)].sort()) {
       const key = CONNECTION_KEY(app);
       tables.push({ app, key, table: await this.table(key) });
@@ -503,26 +700,33 @@ export class Rights {
    * row lifts it, in this connection's column or, where that column says nothing, in the column of new ones.
    */
   async connectionLevel(connection: string, name: string): Promise<Level> {
-    const lock = this.tools.get(name)?.assistant;
-    const capped = (level: Level) => (lock ? lower(level, lock) : level);
-    const own = await this.table(CONNECTION_KEY(connection));
-    if (own[name]) return own[name];
-    const fromGroup = lookUp(own, name);
-    if (fromGroup) return capped(fromGroup);
-    const defaults = await this.table(CONNECTION_DEFAULT_KEY);
-    if (defaults[name]) return defaults[name];
-    return capped(lookUp(defaults, name) ?? this.connectionDefault);
+    return levelOfGrants(await this.appGrants({ kind: "connection", id: connection }, name));
   }
 
   /** The level of an API key for a row: its own, else `write` (no cap beyond the key's level and person). */
   async keyLevel(key: string, name: string): Promise<Level> {
-    return lookUp(await this.table(KEY_KEY(key)), name) ?? "write";
+    return levelOfGrants(await this.appGrants({ kind: "key", id: key }, name));
   }
 
   /** The stored levels of a column (row → level), for the matrix. Admins only. */
   async column(actor: Actor, column: RightsColumn): Promise<Record<string, Level>> {
     if (!isAdmin(actor)) throw new Forbidden();
-    return this.table(this.keyOf(column));
+    return this.levels(column);
+  }
+
+  /** A column as levels; rows that set single rights show the closest level that is not above them. */
+  private async levels(column: RightsColumn): Promise<Record<string, Level>> {
+    const table = await this.rowsOf(column);
+    return Object.fromEntries(
+      Object.entries(table)
+        .filter(([row]) => row !== ROOT)
+        .map(([row, value]) => [
+          row,
+          typeof value === "string"
+            ? value
+            : levelOfGrants({ ...grantsOfLevel("none"), ...rowGrants(table, row) }),
+        ]),
+    );
   }
 
   private keyOf(column: RightsColumn): string {
@@ -535,6 +739,8 @@ export class Rights {
         return CONNECTION_KEY(column.id);
       case "connection-default":
         return CONNECTION_DEFAULT_KEY;
+      case "key-default":
+        return KEY_DEFAULT_KEY;
       case "key":
         return KEY_KEY(column.id);
     }
@@ -556,19 +762,17 @@ export class Rights {
         if (actor.account?.id === c.column.id) throw new Refused("self");
         if (!(await this.store.accounts.get(c.column.id))) throw new Refused("not-found");
       }
-      const app =
-        c.column.kind === "connection" ||
-        c.column.kind === "connection-default" ||
-        c.column.kind === "key";
+      const app = isApp(c.column);
       if (app && this.hideByRules && c.level === "none")
         throw new Refused("invalid", "Read rules hide tools from connected apps");
       if (app && (c.level === "write" || c.level === "confirm")) requireFresh(actor);
     }
     for (const c of changes) {
       const about: Record<string, string> =
-        c.column.kind === "connection-default"
+        c.column.kind === "connection-default" || c.column.kind === "key-default"
           ? { column: c.column.kind }
           : { [c.column.kind]: c.column.id };
+      await this.settle(c.column);
       await this.write(actor, this.keyOf(c.column), c.row, c.level, about);
     }
   }
@@ -601,20 +805,24 @@ export class Rights {
         ...(tool
           ? {
               toolKind: tool.kind,
+              needs: needsOf(tool),
               default: tool.level ?? (tool.kind === "read" ? "read" : "confirm"),
               ...(tool.assistant ? { assistant: tool.assistant } : {}),
             }
           : {}),
       };
     });
-    const defaults = await this.table(CONNECTION_DEFAULT_KEY);
+    const defaults = await this.levels({ kind: "connection-default" });
+    const moved = await this.moved();
     const cells: Record<string, Record<string, MatrixCell>> = {};
     for (const column of columns) {
-      const own = await this.table(this.keyOf(column));
+      const own = await this.levels(column);
       let fallback: (row: MatrixRow) => Level | null;
       if (column.kind === "connection")
-        fallback = (row) => lookUp(defaults, row.name) ?? this.connectionDefault;
+        fallback = (row) =>
+          (moved ? undefined : lookUp(defaults, row.name)) ?? this.connectionDefault;
       else if (column.kind === "connection-default") fallback = () => this.connectionDefault;
+      else if (column.kind === "key-default") fallback = () => "write";
       else if (column.kind === "key") {
         const { cap = "write", tools } = column;
         fallback = (row) =>
@@ -628,7 +836,7 @@ export class Rights {
         if (column.kind === "person") {
           const account = await this.store.accounts.get(column.id);
           if (!account) throw new Refused("not-found");
-          roleTable = await this.table(ROLE_KEY(account.role));
+          roleTable = await this.levels({ kind: "role", id: account.role });
         }
         fallback = (row) => lookUp(roleTable, row.name) ?? row.default ?? null;
       }
@@ -640,7 +848,7 @@ export class Rights {
         // A tool locked for AI assistants (#344) caps what their columns inherit; its own row lifts it, here or
         // (for a connection that says nothing on it) in the column of new ones.
         const lifted =
-          column.kind === "connection" && !lookUp(own, row.name) && !!defaults[row.name];
+          column.kind === "connection" && !moved && !lookUp(own, row.name) && !!defaults[row.name];
         out[row.name] = {
           set,
           effective:
@@ -652,6 +860,328 @@ export class Rights {
       cells[columnKey(column)] = out;
     }
     return { rows, cells };
+  }
+
+  /**
+   * The table (ADR 0006): for every tool in every column what holds in the end. `limits` names, by column key, whose
+   * rights narrow an app further. Admins only.
+   */
+  async cells(
+    actor: Actor,
+    columns: readonly RightsColumn[],
+    limits: Readonly<Record<string, ColumnLimits>> = {},
+  ): Promise<Record<string, Record<string, TableCell>>> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    const out: Record<string, Record<string, TableCell>> = {};
+    const rules = await this.allReadRules(actor);
+    for (const column of columns) {
+      const key = columnKey(column);
+      const app = isApp(column);
+      const own = app ? await this.rowsOf(column) : {};
+      const defaults = app ? await this.defaultsOf(column) : {};
+      const { account, scopes, cap, tools } = limits[key] ?? {};
+      const most = cap ?? (scopes ? this.scopeCap(scopes) : undefined);
+      const cells: Record<string, TableCell> = {};
+      for (const tool of this.tools.values()) {
+        const needs = needsOf(tool);
+        let allowed: AllGrants;
+        let held: AllGrants;
+        if (app) {
+          allowed = this.grantsIn(column, own, defaults, tool.name);
+          const set = rules[systemOf(tool.name)];
+          if (set && !evaluate(set, { app: appIdOf(column), tool: tool.name }, READ_TESTS).result.R)
+            allowed = grantsOfLevel("none");
+          held = allowed;
+          if (account) held = lowerGrants(held, await this.personGrants(account, tool, true));
+          if (most) held = lowerGrants(held, grantsOfLevel(most));
+          if (tools && !tools.includes(tool.name)) held = grantsOfLevel("none");
+        } else {
+          allowed = held = await this.ownGrants(column, tool);
+        }
+        const has = grantFor(held, needs);
+        cells[tool.name] = {
+          has: Object.fromEntries(needs.map((r) => [r, has])),
+          ...(higher(grantFor(allowed, needs), has) ? { limited: true as const } : {}),
+        };
+      }
+      out[key] = cells;
+    }
+    return out;
+  }
+
+  /** What a role or person column gives a tool. */
+  private async ownGrants(column: RightsColumn, tool: ToolInfo): Promise<AllGrants> {
+    if (column.kind === "person") {
+      const account = await this.store.accounts.get(column.id);
+      if (!account) throw new Refused("not-found");
+      return this.personGrants(account, tool, false);
+    }
+    return {
+      ...grantsOfLevel(tool.level ?? (tool.kind === "read" ? "read" : "confirm")),
+      ...rowGrants(await this.table(this.keyOf(column)), tool.name),
+    };
+  }
+
+  /**
+   * Sets some rights of a row at once (ADR 0006). It holds for everything below: rows there lose what they set for
+   * these rights. A tool locked for AI assistants (#344) keeps its own row when a group is allowed. Allowing more
+   * needs a fresh sign-in, taking away does not. Returns the change, or null when nothing changed. Admins only,
+   * never their own person.
+   */
+  async setGrant(
+    actor: Actor,
+    change: { column: RightsColumn; row: string; rights: readonly Right[]; grant: Grant },
+  ): Promise<TableChange | null> {
+    const { column, row, grant } = change;
+    const rights = RIGHTS.filter((r) => change.rights.includes(r));
+    if (!isAdmin(actor)) throw new Forbidden();
+    if (!this.isRow(row)) throw new Refused("not-found", `No such tool or group: ${row}`);
+    if (rights.length === 0 || !GRANTS.includes(grant)) throw new Refused("invalid");
+    if (column.kind === "person") {
+      if (actor.account?.id === column.id) throw new Refused("self");
+      if (!(await this.store.accounts.get(column.id))) throw new Refused("not-found");
+    }
+    return this.inTurn(async () => {
+      const old = await this.rowsOf(column);
+      const next: RightsTable = { ...old };
+      const own = { ...grantsOfRow(old[row]) };
+      for (const r of rights) own[r] = r === "R" && grant === "ask" ? "yes" : grant;
+      next[row] = own;
+      for (const below of Object.keys(old)) {
+        if (!below.startsWith(`${row}.`)) continue;
+        if (grant !== "no" && isApp(column) && this.tools.get(below)?.assistant) continue;
+        const rest = { ...grantsOfRow(old[below]) };
+        for (const r of rights) delete rest[r];
+        if (Object.keys(rest).length) next[below] = rest;
+        else delete next[below];
+      }
+      const touched = [...new Set([...Object.keys(old), ...Object.keys(next)])].filter(
+        (name) => !sameRow(old[name] ?? null, next[name] ?? null),
+      );
+      if (touched.length === 0) return null;
+      const tools = await this.compare(actor, column, row, old, next);
+      const stored: StoredChange = {
+        id: newId(),
+        at: this.clock(),
+        by: actor.account?.id ?? null,
+        column: columnKey(column),
+        row,
+        rights,
+        grant,
+        tools,
+        before: Object.fromEntries(touched.map((name) => [name, old[name] ?? null])),
+        after: Object.fromEntries(touched.map((name) => [name, next[name] ?? null])),
+      };
+      await this.store.settings.set(this.keyOf(column), next);
+      await this.keepChanges([stored, ...(await this.storedChanges())]);
+      await this.logGrant(actor, stored, "rights.set");
+      return changeOf(stored, "open");
+    });
+  }
+
+  /** How many tools below `row` get something else with other rows of a column; more of it needs a fresh sign-in. */
+  private async compare(
+    actor: Actor,
+    column: RightsColumn,
+    row: string,
+    old: RightsTable,
+    next: RightsTable,
+  ): Promise<number> {
+    const defaults = await this.defaultsOf(column);
+    const person =
+      column.kind === "person" ? await this.store.accounts.get(column.id).catch(() => null) : null;
+    const role = person ? await this.table(ROLE_KEY(person.role)) : {};
+    const of = (table: RightsTable, tool: ToolInfo): AllGrants =>
+      isApp(column)
+        ? this.grantsIn(column, table, defaults, tool.name)
+        : {
+            ...grantsOfLevel(tool.level ?? (tool.kind === "read" ? "read" : "confirm")),
+            ...rowGrants(role, tool.name),
+            ...rowGrants(table, tool.name),
+          };
+    let tools = 0;
+    let more = false;
+    for (const tool of this.tools.values()) {
+      if (!inPath(row, tool.name)) continue;
+      const [before, after] = [of(old, tool), of(next, tool)];
+      if (needsOf(tool).some((r) => before[r] !== after[r])) tools++;
+      // Each right counts, not only what the tool can use today: a later version may need less.
+      if (RIGHTS.some((r) => higher(after[r], before[r]))) more = true;
+    }
+    if (more) requireFresh(actor);
+    return tools;
+  }
+
+  private async storedChanges(): Promise<StoredChange[]> {
+    return (await this.store.settings.get<StoredChange[]>(CHANGES_KEY)) ?? [];
+  }
+
+  private keepChanges(changes: readonly StoredChange[]): Promise<void> {
+    return this.store.settings.set(CHANGES_KEY, changes.slice(0, CHANGES_KEPT));
+  }
+
+  private logGrant(
+    actor: Actor,
+    change: StoredChange,
+    action: "rights.set" | "rights.undo",
+  ): Promise<unknown> {
+    return this.log.record({
+      actor: actor.account?.id ?? null,
+      via: actor.via,
+      viaId: actor.viaId,
+      action,
+      target: change.row,
+      result: "ok",
+      details: {
+        column: change.column,
+        rights: change.rights.join(""),
+        grant: change.grant,
+        tools: change.tools,
+        at: this.clock(),
+      },
+    });
+  }
+
+  private stillAsLeft(change: StoredChange, table: RightsTable): boolean {
+    return Object.entries(change.after).every(([name, value]) =>
+      sameRow(table[name] ?? null, value),
+    );
+  }
+
+  /** The last changes of the table, newest first, with whether they can be taken back. Admins only. */
+  async changes(actor: Actor): Promise<TableChange[]> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    const out: TableChange[] = [];
+    for (const change of await this.storedChanges()) {
+      const column = columnOf(change.column);
+      const open = column && this.stillAsLeft(change, await this.rowsOf(column));
+      out.push(changeOf(change, change.undone ? "undone" : open ? "open" : "changed"));
+    }
+    return out;
+  }
+
+  /**
+   * Takes a change back: every row it touched stands as before. Refused with `conflict` once a later change touched
+   * them. Giving rights back counts as allowing, so it needs a fresh sign-in. Admins only.
+   */
+  async undo(actor: Actor, id: string): Promise<void> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    await this.inTurn(async () => {
+      const all = await this.storedChanges();
+      const change = all.find((c) => c.id === id);
+      const column = change && columnOf(change.column);
+      if (!change || !column) throw new Refused("not-found");
+      if (column.kind === "person" && actor.account?.id === column.id) throw new Refused("self");
+      const now = await this.rowsOf(column);
+      if (change.undone || !this.stillAsLeft(change, now)) throw new Refused("conflict");
+      const next: RightsTable = { ...now };
+      for (const [name, value] of Object.entries(change.before)) {
+        if (value === null) delete next[name];
+        else next[name] = value;
+      }
+      await this.compare(actor, column, change.row, now, next);
+      await this.store.settings.set(this.keyOf(column), next);
+      await this.keepChanges(all.map((c) => (c.id === id ? { ...c, undone: true as const } : c)));
+      await this.logGrant(actor, change, "rights.undo");
+    });
+  }
+
+  /**
+   * Moves what decides about apps into the one table (ADR 0006): the read rules of every system and the levels of
+   * each connection, each API key and of new ones. Afterwards the rules are gone and every app has a column that
+   * stands on its own. Nothing an app may do changes: old and new are compared for every tool and app, and a
+   * difference stops the move before anything is written. What was there stays readable (`beforeTable`).
+   *
+   * `connections` and `keys` are the ids of all of them. May run at every start: once moved, only rules set since
+   * are taken in. Returns the systems whose rules moved.
+   */
+  async moveToTable(apps: {
+    connections: readonly string[];
+    keys?: readonly string[];
+  }): Promise<string[]> {
+    return this.inTurn(async () => {
+      const moved = await this.moved();
+      const rules = new Map<string, RuleSet<ReadRight>>();
+      for (const system of this.systems()) {
+        const set = await this.readRules(system);
+        if (set) rules.set(system, set);
+      }
+      if (moved && rules.size === 0) return [];
+      const columns: RightsColumn[] = [
+        ...[...new Set(apps.connections)].map((id) => ({ kind: "connection" as const, id })),
+        ...[...new Set(apps.keys)].map((id) => ({ kind: "key" as const, id })),
+        { kind: "connection-default" },
+        { kind: "key-default" },
+      ];
+      const named = [...rules.values()].flatMap((set) =>
+        set.rules.flatMap((r) => r.when.filter((c) => c.kind === "tool").map((c) => c.value)),
+      );
+      const known = [...this.tools.keys(), ...this.groupInfo.keys(), ...named.filter(isName)];
+      const mayRead = (column: RightsColumn, name: string) => {
+        const set = rules.get(systemOf(name));
+        return !set || evaluate(set, { app: appIdOf(column), tool: name }, READ_TESTS).result.R;
+      };
+      const before: Record<string, RightsTable> = {};
+      const written: { key: string; table: RightsTable }[] = [];
+      for (const column of columns) {
+        const key = this.keyOf(column);
+        const own = await this.rowsOf(column);
+        const defaults = await this.defaultsOf(column);
+        before[columnKey(column)] = await this.table(key);
+        const next: RightsTable = { [ROOT]: own[ROOT] ?? this.baseOf(column) };
+        const rows = new Set(
+          [...known, ...Object.keys(own), ...Object.keys(defaults)]
+            .filter((name) => name !== ROOT)
+            .flatMap(rowPath),
+        );
+        // Groups first, so each row is compared with what the new table already gives it.
+        for (const name of [...rows].sort((a, b) => a.split(".").length - b.split(".").length)) {
+          const wanted = mayRead(column, name)
+            ? this.grantsIn(column, own, defaults, name)
+            : grantsOfLevel("none");
+          if (!sameGrants(this.grantsIn(column, next, {}, name), wanted))
+            next[name] = { ...wanted };
+        }
+        for (const tool of this.tools.keys()) {
+          const old = mayRead(column, tool)
+            ? this.grantsIn(column, own, defaults, tool)
+            : grantsOfLevel("none");
+          if (!sameGrants(old, this.grantsIn(column, next, {}, tool)))
+            throw new Error(`Rights not moved: ${tool} differs for ${columnKey(column)}`);
+        }
+        written.push({ key, table: next });
+      }
+      const archive = (await this.store.settings.get<unknown[]>(BEFORE_TABLE_KEY)) ?? [];
+      await this.store.settings.set(BEFORE_TABLE_KEY, [
+        ...archive,
+        { at: this.clock(), rules: Object.fromEntries(rules), columns: before },
+      ]);
+      // The rules go last: until then both hold, and rules only take away. A move cut short simply runs again.
+      for (const { key, table } of written) await this.store.settings.set(key, table);
+      await this.store.settings.set(TABLE_KEY, true);
+      for (const system of rules.keys()) await this.store.settings.set(RULES_KEY(system), null);
+      await this.log.record({
+        actor: null,
+        via: "system",
+        viaId: null,
+        action: "rights.table",
+        target: "rights",
+        result: "ok",
+        details: { rules: [...rules.keys()].join(", "), columns: columns.length, at: this.clock() },
+      });
+      return [...rules.keys()];
+    });
+  }
+
+  /** Whether the apps' rights are in the one table. */
+  async moved(): Promise<boolean> {
+    return !!(await this.store.settings.get(TABLE_KEY));
+  }
+
+  /** The rules and levels as they were before each move into the table; empty if nothing moved. Admins only. */
+  async beforeTable(actor: Actor): Promise<readonly unknown[]> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    return (await this.store.settings.get<unknown[]>(BEFORE_TABLE_KEY)) ?? [];
   }
 
   /** Forgets the levels of an ended connection. */
@@ -706,10 +1236,12 @@ export class Rights {
     level: Level | null,
     about: Record<string, string>,
   ): Promise<void> {
-    const table = await this.table(key);
-    if (level === null) delete table[row];
-    else table[row] = level;
-    await this.store.settings.set(key, table);
+    await this.inTurn(async () => {
+      const table = await this.table(key);
+      if (level === null) delete table[row];
+      else table[row] = level;
+      await this.store.settings.set(key, table);
+    });
     await this.log.record({
       actor: actor.account?.id ?? null,
       via: actor.via,
@@ -721,3 +1253,27 @@ export class Rights {
     });
   }
 }
+
+const isName = (name: string) => NAME.test(name);
+
+/** How read rules name the app of a column; new ones count as an app no rule names. */
+const appIdOf = (column: RightsColumn): string =>
+  column.kind === "connection"
+    ? column.id
+    : column.kind === "key"
+      ? `${KEY_APP_PREFIX}${column.id}`
+      : column.kind === "key-default"
+        ? `${KEY_APP_PREFIX}${UNKNOWN_APP}`
+        : UNKNOWN_APP;
+
+const changeOf = (c: StoredChange, state: TableChange["state"]): TableChange => ({
+  id: c.id,
+  at: c.at,
+  by: c.by,
+  column: c.column,
+  row: c.row,
+  rights: c.rights,
+  grant: c.grant,
+  tools: c.tools,
+  state,
+});

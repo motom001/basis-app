@@ -117,6 +117,8 @@ const en = {
   "api.absence": "The absence does not fit: check the days and the deputy.",
   "api.conflict": "This e-mail address is already used by another account.",
   "api.last-admin": "There must always be one active admin.",
+  "api.rights-changed":
+    "These rights were changed again since, so this can no longer be taken back.",
   "api.self": "You cannot do this with your own account.",
   "api.in-use": "This account has already been used. Lock it instead.",
   "signin.off.lead":
@@ -257,6 +259,8 @@ const de: Record<TextKey, string> = {
   "api.absence": "Die Abwesenheit passt nicht: Prüfe die Tage und die Vertretung.",
   "api.conflict": "Diese E-Mail-Adresse hat schon ein anderes Konto.",
   "api.last-admin": "Es muss immer einen aktiven Admin geben.",
+  "api.rights-changed":
+    "Diese Rechte wurden inzwischen noch einmal geändert, das lässt sich nicht mehr zurücknehmen.",
   "api.self": "Das geht nicht mit deinem eigenen Konto.",
   "api.in-use": "Dieses Konto wurde schon benutzt. Sperre es stattdessen.",
   "signin.off.lead":
