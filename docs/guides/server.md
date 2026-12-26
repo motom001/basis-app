@@ -720,6 +720,7 @@ const yaml = setupFile.write(plan, "de");
 - **YAML or JSON.** The app chooses the names of the fields and keeps them in one language. Reading and writing give the same file.
 - **Errors name line and field** in English or German, all at once: "Line 9, optional.address: The address must start with http:// or https://."
 - **No secrets.** A password stands in the file at most as a reference to an environment variable (`reference()`); a password in plain is refused and never repeated in the answer. With `additionalProperties: false` nothing the schema does not know gets in.
+- **The setup code** is there too: `import { SetupCode } from "@basis-app/server/setup"`, for an app that needs nothing else of the package.
 - **Your own words.** `wording: (locale) => ({ "error.const": "…" })` replaces single messages, with the same placeholders; the others keep the shared text.
 - **Older files.** `upgrade` turns an older form into today's; `renamed` keeps the older name in the errors, `notes` tells the person what no longer counts. `problems` finds contradictions between fields.
 - **The schema is the app's to publish** (`schemaText()`), so editors help while typing. `SetupSchema` lists the parts of JSON Schema that are checked.
