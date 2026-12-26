@@ -33,6 +33,8 @@ areas.add({ path: "heating", group: "home" }); // a package adds an area at run 
 | `onTheGo`      | position among the areas "for on the go" on the phone                                      |
 | `easierOnDesk` | the phone shows a quiet "Easier on a computer or tablet."                                  |
 
+Code that runs in the browser and on the server alike imports the list, the view (`forEveryone`, `viewFrom`, `navigationOrder` …) and the steps on the phone from `@basis-app/workbench/areas`: that entry loads neither React nor Node.js.
+
 Texts come from the `Texts` port: `createTexts(language, dictionaries)`. The Workbench brings German and English for its own words; the app adds `workbench.area.<path>.name`, `.short`, `.when`, `.also` (former names, `|`-separated) and `workbench.group.<id>`. Fallback: the person's language, then English, then German.
 
 ## Overview
