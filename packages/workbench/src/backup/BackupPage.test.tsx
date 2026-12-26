@@ -175,6 +175,19 @@ describe("backup page", () => {
     expect(screen.getByText(/The emergency sheet is missing/u)).toBeTruthy();
   });
 
+  it("names the same space under the schedule and under the storage (#532)", async () => {
+    const storage = { ...DEMO_BACKUP.storage, projection: { count: 14, bytes: 14_000_000_000 } };
+    render(
+      <BackupPage
+        texts={createTexts("en")}
+        every={0}
+        fetcher={() => Promise.resolve(answer({ ...DEMO_BACKUP, storage }))}
+      />,
+    );
+    expect(await screen.findByText("Storage needed: about 14 backups ≈ 13.0 GB")).toBeTruthy();
+    expect(screen.getByText(/^up to 14 backups ≈ 13.0 GB/u)).toBeTruthy();
+  });
+
   it("counts the space while the retention changes and saves the schedule", async () => {
     const calls: string[] = [];
     render(

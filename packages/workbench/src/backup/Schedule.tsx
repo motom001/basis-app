@@ -52,9 +52,10 @@ export function Schedule({
     texts,
     saving,
   );
-  // The size of one backup: the last complete one, else the data today (as the server counts).
-  const last = answer.list.find((x) => x.metadata)?.bytes ?? answer.storage.sourcesBytes;
-  const need = projection(plan, onlyNewest, last);
+  // The size of one backup as the storage below counts it, so both name the same space (#532).
+  const { projection: stored, sourcesBytes } = answer.storage;
+  const each = stored.count > 0 ? stored.bytes / stored.count : sourcesBytes;
+  const need = projection(plan, onlyNewest, each);
   const r = plan.retention;
   const setRetention = (key: keyof BackupPlan["retention"], value: string) => {
     setPlan({ ...plan, retention: { ...r, [key]: whole(value) } });
