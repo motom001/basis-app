@@ -9,25 +9,28 @@
  */
 import { randomBytes } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, readdir, rm, stat, statfs } from "node:fs/promises";
+import { mkdir, readdir, rm, statfs } from "node:fs/promises";
 import { once } from "node:events";
 import { dirname, join } from "node:path";
 import type { Writable } from "node:stream";
 import type { Backups } from "./backups.js";
 import {
   deriveKey,
-  EXTENSION,
   fingerprint,
   keyFromText,
   readArchive,
+  partOf,
   readHeader,
   sha256Of,
+  type Location,
 } from "./format.js";
+import type { BackupFormat } from "./file-format.js";
 import {
   BackupError,
   localized,
   messageOf,
   type Actor,
+  type HeldLock,
   type Message,
   type RestoreKeyChoice,
   type RestoreKeyOutcome,
@@ -43,7 +46,7 @@ import {
 } from "./plan.js";
 import { isSafePath, type RestoreHandle, type StagedSource } from "./sources.js";
 import { text } from "./texts.js";
-import { dueUntil, localTime, runDue, weekdayOf } from "./time.js";
+import { dueUntil, localTime, weekdayOf } from "./time.js";
 
 /** Extra space a restore needs beyond the data itself. */
 const SPACE_RESERVE = 50 * 1024 * 1024;
@@ -111,8 +114,12 @@ export interface Comparison {
 const iso = (ms: number) => new Date(ms).toISOString();
 
 /** The manifest at the start of an archive: decrypts only the first entry. */
-async function readManifest(path: string, archiveKey: Buffer): Promise<Record<string, unknown>> {
-  const it = readArchive(path, archiveKey)[Symbol.asyncIterator]();
+async function readManifest(
+  at: Location,
+  key: Buffer,
+  format: BackupFormat,
+): Promise<Record<string, unknown>> {
+  const it = readArchive(at, deriveKey(key, format), undefined, format)[Symbol.asyncIterator]();
   try {
     const first = await it.next();
     if (first.done || first.value.kind !== "M") throw new BackupError(422, "format.noManifest");
@@ -127,6 +134,7 @@ function metadataFromManifest(
   entry: ListEntry,
   head: Record<string, unknown>,
   fp: string,
+  extension: string,
 ): Metadata {
   const sources = Array.isArray(head.sources)
     ? (head.sources as Array<Partial<SourceSummary>>).map((s) => ({
@@ -139,7 +147,7 @@ function metadataFromManifest(
   const created = typeof head.created === "string" ? head.created : "";
   return {
     format: 1,
-    file: `${entry.name}${EXTENSION}`,
+    file: `${entry.name}${extension}`,
     versions: (head.versions ?? {}) as Record<string, string>,
     kind: (["manual", "automatic", "before-restore"].includes(String(head.kind))
       ? head.kind
@@ -176,6 +184,12 @@ export class Restorer {
     this.occupied = true;
   }
 
+  /** Free again, for this process and for the others. */
+  private async free(lock: HeldLock | null) {
+    await lock?.release().catch(() => {});
+    this.occupied = false;
+  }
+
   /* ---------- Key and comparison ---------- */
 
   /** The key for a backup: typed in from the emergency sheet, or the app's own when the fingerprint matches. */
@@ -194,20 +208,27 @@ export class Restorer {
 
   private async entry(name: string): Promise<ListEntry> {
     this.b.path(name);
-    const e = (await this.b.list()).find((x) => x.name === name);
+    const e = (await this.b.restorable()).find((x) => x.name === name);
     if (!e) throw new BackupError(404, "error.notFound");
     return e;
+  }
+
+  /** Where a backup lies: its own file or its place in a ZIP. */
+  private at(e: ListEntry): Location {
+    if (e.zip?.problem) throw new BackupError(422, e.zip.problem.key, e.zip.problem.values);
+    return e.zip?.location ?? this.b.path(e.name);
   }
 
   /** Metadata of a backup: from its `.json`, otherwise from the manifest inside (needs the key). */
   private async metadata(e: ListEntry, keyText?: string): Promise<Metadata> {
     if (e.metadata) return e.metadata;
-    const { header } = await readHeader(this.b.path(e.name));
+    const { header } = await readHeader(this.at(e), this.b.format);
     const k = await this.keyFor(header.fingerprint, keyText);
     return metadataFromManifest(
       e,
-      await readManifest(this.b.path(e.name), deriveKey(k)),
+      await readManifest(this.at(e), k, this.b.format),
       header.fingerprint,
+      this.b.format.extension,
     );
   }
 
@@ -219,7 +240,7 @@ export class Restorer {
     let m: Metadata | null = null;
     let needsKey = false;
     try {
-      const { header } = await readHeader(this.b.path(name));
+      const { header } = await readHeader(this.at(e), this.b.format);
       if (e.metadata && header.fingerprint !== e.metadata.encryption.fingerprint)
         problems.push({ key: "restore.fileAndMetadataDiffer" });
       m = await this.metadata(e, keyText);
@@ -273,7 +294,9 @@ export class Restorer {
     options: { fresh?: boolean } = {},
   ): Promise<{ run: RestoreRun; finished: Promise<boolean> }> {
     this.occupy();
+    let lock: HeldLock | null = null;
     try {
+      lock = await this.b.lock();
       const name = String(input.name ?? "");
       const keyText = typeof input.key === "string" ? input.key : undefined;
       const fresh = options.fresh === true;
@@ -291,7 +314,7 @@ export class Restorer {
       const m = c.metadata;
       const k = await this.keyFor(m.encryption.fingerprint, keyText);
       // A key from the emergency sheet: also its check word, before anything is touched (#202).
-      if (keyText?.trim()) await this.checkWordOf(name, k);
+      if (keyText?.trim()) await this.checkWordOf(this.at(await this.entry(name)), k);
       const keyChoice = await this.keyChoiceFor(m.encryption.fingerprint, input.keyChoice);
       await this.checkSpace(m);
       const by = actor?.email ?? "setup";
@@ -325,18 +348,17 @@ export class Restorer {
       const finished = this.execute(
         run,
         m,
+        this.at(await this.entry(name)),
         k,
         "restore",
         before,
         actor,
         switchedOn,
         keyChoice,
-      ).finally(() => {
-        this.occupied = false;
-      });
+      ).finally(() => this.free(lock));
       return { run: this.currentRun()!, finished };
     } catch (x) {
-      this.occupied = false;
+      await this.free(lock);
       throw x;
     }
   }
@@ -347,7 +369,12 @@ export class Restorer {
   ): Promise<{ finished: Promise<Metadata | null> } | null> {
     if (!(await this.b.key())) return null;
     try {
-      const { finished } = await this.b.create("before-restore", actor);
+      const { finished } = await this.b.create(
+        "before-restore",
+        actor,
+        {},
+        { release: async () => {} },
+      );
       return { finished };
     } catch (x) {
       throw new BackupError(
@@ -374,14 +401,20 @@ export class Restorer {
     }
   }
 
-  /** Test restore: like a restore, but never put in place; cleans up afterwards. */
+  /**
+   * Test restore: like a restore, but never put in place; cleans up afterwards. `held`: the lock of the caller,
+   * released at the end.
+   */
   async startTest(
     name: string | null,
     actor: Actor | null,
+    held: HeldLock | null = null,
   ): Promise<{ run: RestoreRun; finished: Promise<boolean> }> {
     this.occupy();
+    let lock = held;
     try {
-      const list = await this.b.list();
+      lock ??= await this.b.lock();
+      const list = name ? await this.b.restorable() : await this.b.list();
       const target = name ? list.find((x) => x.name === name) : list[0];
       if (!target) throw new BackupError(404, name ? "error.notFound" : "restore.noBackupYet");
       const by = actor?.email ?? "schedule";
@@ -395,7 +428,9 @@ export class Restorer {
       const finished = (async () => {
         let m: Metadata;
         let k: Buffer;
+        let at: Location;
         try {
+          at = this.at(target);
           m = await this.metadata(target);
           k = await this.keyFor(m.encryption.fingerprint);
         } catch (x) {
@@ -404,13 +439,11 @@ export class Restorer {
           this.fail(run, "checksum", reason);
           return false;
         }
-        return this.execute(run, m, k, "test", null, actor, false);
-      })().finally(() => {
-        this.occupied = false;
-      });
+        return this.execute(run, m, at, k, "test", null, actor, false);
+      })().finally(() => this.free(lock));
       return { run: this.currentRun()!, finished };
     } catch (x) {
-      this.occupied = false;
+      await this.free(lock);
       throw x;
     }
   }
@@ -420,18 +453,15 @@ export class Restorer {
     const plan = await this.b.testPlan();
     if (!plan.active || this.b.options.maintenanceActive?.() || this.busy() || this.b.running())
       return "nothing";
-    const days = await runDue(
-      this.b.settings,
-      KEYS.lastTestRun,
-      localTime(this.b.now(), this.b.options.timeZone),
-      { time: plan.time, on: (day) => weekdayOf(day) === plan.weekday },
-      async () => {},
-    );
-    if (!days.length) return "nothing";
-    if (!(await this.b.list()).length) return "nothing";
-    if (!(await this.b.enoughSpace())) return "nothing";
+    const rhythm = { time: plan.time, on: (day: string) => weekdayOf(day) === plan.weekday };
+    const due = await this.b.takeDue(KEYS.lastTestRun, rhythm);
+    if (!due) return "nothing";
+    if (!(await this.b.list()).length || !(await this.b.enoughSpace())) {
+      await due.lock.release();
+      return "nothing";
+    }
     try {
-      await this.startTest(null, null);
+      await this.startTest(null, null, due.lock);
       return "started";
     } catch {
       return "nothing";
@@ -518,6 +548,7 @@ export class Restorer {
   private async execute(
     run: RestoreRun,
     m: Metadata,
+    at: Location,
     key: Buffer,
     mode: "restore" | "test",
     before: { finished: Promise<Metadata | null> } | "without" | null,
@@ -575,11 +606,10 @@ export class Restorer {
       }
       // 2. Checksum against the metadata.
       begin("checksum");
-      const path = join(this.b.folder, m.file);
       if (!m.sha256) ok({ key: "restore.noChecksum" });
       else {
-        run.total = (await stat(path)).size;
-        const sha = await sha256Of(path, (n) => (run.bytes = n));
+        run.total = (await partOf(at)).size;
+        const sha = await sha256Of(at, (n) => (run.bytes = n));
         if (sha !== m.sha256) throw new BackupError(422, "restore.checksumMismatch");
         ok({ key: "restore.unchanged" });
       }
@@ -589,7 +619,9 @@ export class Restorer {
       const received: Record<string, number> = {};
       let endItems: Record<string, number> | null = null;
       const sources = new Map(this.b.sources.map((s) => [s.name, s]));
-      for await (const e of readArchive(path, deriveKey(key), (n) => (run.bytes = n))) {
+      const { format } = this.b;
+      const archive = readArchive(at, deriveKey(key, format), (n) => (run.bytes = n), format);
+      for await (const e of archive) {
         if (e.kind === "D") {
           const source = String(e.head.source ?? "");
           const rel = String(e.head.path ?? "");
@@ -731,9 +763,9 @@ export class Restorer {
     const e = await this.entry(name);
     if (typeof keyText !== "string" || !keyText.trim())
       throw new BackupError(422, "restore.keyInvalid");
-    const { header } = await readHeader(this.b.path(e.name));
+    const { header } = await readHeader(this.at(e), this.b.format);
     const k = await this.keyFor(header.fingerprint, keyText);
-    const checkWord = await this.checkWordOf(name, k);
+    const checkWord = await this.checkWordOf(this.at(e), k);
     return {
       fingerprint: header.fingerprint,
       checkWord,
@@ -748,12 +780,12 @@ export class Restorer {
    * The check word of the backup's manifest, read with `key`: true = fits, null = the backup holds none (or no
    * encryption part is connected). Throws `restore.checkWordWrong` when it cannot be read.
    */
-  private async checkWordOf(name: string, key: Buffer): Promise<boolean | null> {
+  private async checkWordOf(at: Location, key: Buffer): Promise<boolean | null> {
     const keys = this.b.options.keys;
     if (!keys) return null;
     let head: Record<string, unknown>;
     try {
-      head = await readManifest(this.b.path(name), deriveKey(key));
+      head = await readManifest(at, key, this.b.format);
     } catch {
       throw new BackupError(422, "restore.checkWordWrong");
     }

@@ -28,7 +28,7 @@ const en = {
   "error.spaceWillNotLast":
     "There probably isn’t enough space for the next backup: {free} GB free, the backup needs about {estimated} GB, and {minimum} GB should stay free afterwards. The backup was skipped so the disk doesn’t fill up.",
   "error.reasonInvalid": 'Please give "What for?" as a short text of at most {max} characters.',
-  "error.uploadName": "Please choose a backup file ending in .backup.",
+  "error.uploadName": "Please choose a backup file ending in {extension} or .zip.",
   "error.exists": "A backup with this name is already in the folder.",
   "error.uploadEmpty": "The uploaded file is empty.",
   "error.uploadSpace":
@@ -133,6 +133,37 @@ const en = {
   "restore.keyStepFailed":
     "The data is restored, but the key step failed: {reason}. Open the Workbench page “Encryption”.",
   "error.freshSignIn": "Please sign in again first: this step needs a fresh sign-in.",
+  // Several processes, and the ZIP of a download (#512)
+  "error.busyElsewhere":
+    "A backup, check or restore is already running in another process of this app. Please wait until it has finished.",
+  "zip.readmeName": "README.txt",
+  "zip.title": "{app} backup of {date}",
+  "zip.intro":
+    "This ZIP contains a backup of {app}. The backup itself ({file}) is encrypted and unchanged – it can only be opened with the key from the emergency sheet. Only this file and {facts} are readable, both without personal details. The easiest way is to use the ZIP as it is.",
+  "zip.kind": "Kind",
+  "zip.reason": "What for",
+  "zip.version": "Version",
+  "zip.fingerprint": "Fingerprint of the key",
+  "zip.fingerprintHint":
+    "You will find this fingerprint on your emergency sheet. If it matches, that is the right key.",
+  "zip.space": "Storage space",
+  "zip.spaceArchive": "Size of the backup: {size}",
+  "zip.spaceRestore": "To restore, the device needs about {size} of additional free space.",
+  "zip.checksum": "Checksum (SHA-256) of {file}:",
+  "zip.next": "What to do next",
+  "zip.nextInstall": "Install {app}, at least in the version above.",
+  "zip.nextFolder":
+    "Put this ZIP into the backup folder of the app. It does not need to be unpacked.",
+  "zip.nextRestore": "Open {app} in the browser and choose this backup to restore it.",
+  "zip.nextKey":
+    "Enter the key from the emergency sheet. Before restoring, {app} checks the checksum.",
+  "zip.help": "More help",
+  "zip.incomplete":
+    "The ZIP is incomplete or damaged, e.g. after an interrupted download. Download the backup again.",
+  "zip.several":
+    "This ZIP contains several backups. Put each one into the backup folder on its own.",
+  "zip.packed":
+    "In this ZIP, “{file}” has been packed again (compressed or encrypted). Unpack it and put only “{file}” into the backup folder – or use the ZIP as it was downloaded.",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -166,7 +197,7 @@ const de: Record<TextKey, string> = {
   "error.spaceWillNotLast":
     "Der Platz reicht für die nächste Sicherung voraussichtlich nicht: frei {free} GB, die Sicherung braucht etwa {estimated} GB, danach sollen noch {minimum} GB frei bleiben. Die Sicherung wurde ausgelassen, damit die Platte nicht vollläuft.",
   "error.reasonInvalid": "„Wozu?“ bitte als kurzen Text, höchstens {max} Zeichen.",
-  "error.uploadName": "Bitte eine Sicherungsdatei wählen, die auf .backup endet.",
+  "error.uploadName": "Bitte eine Sicherungsdatei wählen, die auf {extension} oder .zip endet.",
   "error.exists": "Eine Sicherung mit diesem Namen liegt schon im Ordner.",
   "error.uploadEmpty": "Die hochgeladene Datei ist leer.",
   "error.uploadSpace":
@@ -279,6 +310,35 @@ const de: Record<TextKey, string> = {
     "Die Daten sind wiederhergestellt, aber der Schritt mit dem Schlüssel ist fehlgeschlagen: {reason}. Öffne in der Werkbank die Seite „Verschlüsselung“.",
   "error.freshSignIn":
     "Bitte melde dich zuerst neu an: dieser Schritt braucht eine frische Anmeldung.",
+  "error.busyElsewhere":
+    "In einem anderen Prozess dieser App läuft schon eine Sicherung, Prüfung oder Wiederherstellung. Bitte warten, bis sie fertig ist.",
+  "zip.readmeName": "LIESMICH.txt",
+  "zip.title": "Sicherung von {app} vom {date}",
+  "zip.intro":
+    "Diese ZIP enthält eine Sicherung von {app}. Die Sicherung selbst ({file}) ist verschlüsselt und unverändert – öffnen lässt sie sich nur mit dem Schlüssel vom Notfallblatt. Lesbar sind nur diese Datei und {facts}, beide ohne persönliche Angaben. Am einfachsten nimmst du die ZIP so, wie sie ist.",
+  "zip.kind": "Art",
+  "zip.reason": "Wozu",
+  "zip.version": "Version",
+  "zip.fingerprint": "Fingerabdruck des Schlüssels",
+  "zip.fingerprintHint":
+    "Diesen Fingerabdruck findest du auf deinem Notfallblatt. Stimmt er überein, ist das der passende Schlüssel.",
+  "zip.space": "Speicherplatz",
+  "zip.spaceArchive": "Größe der Sicherung: {size}",
+  "zip.spaceRestore": "Zum Wiederherstellen braucht das Gerät zusätzlich etwa {size} freien Platz.",
+  "zip.checksum": "Prüfsumme (SHA-256) von {file}:",
+  "zip.next": "So geht es weiter",
+  "zip.nextInstall": "{app} installieren, mindestens in der Version von oben.",
+  "zip.nextFolder": "Diese ZIP in den Sicherungsordner der App legen. Entpacken ist nicht nötig.",
+  "zip.nextRestore": "{app} im Browser öffnen und diese Sicherung zum Wiederherstellen auswählen.",
+  "zip.nextKey":
+    "Den Schlüssel vom Notfallblatt eingeben. Vor dem Einspielen prüft {app} die Prüfsumme.",
+  "zip.help": "Mehr Hilfe",
+  "zip.incomplete":
+    "Die ZIP ist unvollständig oder beschädigt, z. B. nach einem abgebrochenen Download. Lade die Sicherung noch einmal herunter.",
+  "zip.several":
+    "In dieser ZIP liegen mehrere Sicherungen. Lege jede für sich in den Sicherungsordner.",
+  "zip.packed":
+    "In dieser ZIP ist „{file}“ neu gepackt (komprimiert oder verschlüsselt). Entpacke sie und lege nur „{file}“ in den Sicherungsordner – oder nimm die ZIP so, wie sie heruntergeladen wurde.",
 };
 
 export const texts: Record<Locale, Record<TextKey, string>> = { en, de };

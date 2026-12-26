@@ -631,3 +631,15 @@ The first mapping, from Ablago's store (`motom001/dms`, paths under `server/src/
 | `secondFactorRequirement`       | `zweifaktor_pflicht` `{ admin, mitglied }` → `{ admin, person }` with its date                                                                                                                                                                            |
 
 Then `new ApiKeys({ …, earlierPrefixes: ["dms_"] })` and `new Encryption({ …, earlierCheckWords: ["Ablago"] })`.
+
+## 14. Backup: own file names, ZIP, several processes
+
+`new Backups({ folder, sources, settings, backupKey, emergencySheetDownloaded, … })` makes encrypted backups on a schedule, keeps as many as retention says, checks them and restores them as a test. Three options (#512) are for apps that need more:
+
+- **`format`**: the names in the files, for an app that already wrote backups before it used this package. It chooses the first line, the purpose of the key, the extension, the words in the file names and the names in header, entries and metadata (`BackupFormat`, default `BACKUP_FORMAT`). The layout stays the same (AES-256-GCM over gzip over entries), so old files stay readable. Pass the same `format` to `Offsite`.
+- **`envelope`**: `GET /api/backup/<name>/zip` delivers the backup as a ZIP: the unchanged file, a readable text with date, reason, fingerprint, checksum and next steps, and the facts as JSON without the person who started it. The ZIP is made while it is sent, and a download can be continued. `envelope: { app: "CustosHome", region: () => "de-DE" }` is enough; `readme`, `facts` and `help` replace or add texts.
+- **`lock`**: with several processes on one folder only one backs up, checks or restores at a time, and a schedule runs once. With PostgreSQL: `lock: () => locks.take({ space: 4711 }, "backup")` with a `LockConnection` of `@basis-app/postgres`. The state of a run (`currentRun()`) lives in the process that does it, so an app with several processes asks that one.
+
+A ZIP from such a download goes into the backup folder as it is, by hand or through the upload. `backups.inZips()` lists it, and check, test restore and restore read the backup at its place in the ZIP. A ZIP that was packed anew or cut off is listed with the reason. Retention never touches these.
+
+The log says why a backup failed in one word (`backup.failed` with `cause`: `space`, `key` or `error`) and names a run that a restart cut off (`backup.aborted`). The `offsite` hook hears through `backupsRemoved` which backups are gone.

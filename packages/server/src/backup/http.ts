@@ -7,7 +7,6 @@
  * (fingerprint and check word) without touching anything; `POST {prefix}/<name>/restore` takes `key` and
  * `keyChoice` (`adopt` | `reencrypt`); the finished run's `result.encryption` says what is readable.
  */
-import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
 import type { Backups } from "./backups.js";
 import { BackupError, messageOf, type Actor, type Message } from "./ports.js";
@@ -104,10 +103,12 @@ export function backupRoutes(options: BackupRoutesOptions) {
     const parts = rest.split("/").filter(Boolean).map(decodeURIComponent);
     // Overview
     if (parts.length === 0 && method === "GET") {
+      const list = await b.list();
       return json({
         run: b.currentRun(),
         restore: b.restorer.currentRun(),
-        list: await b.list(),
+        list,
+        inZips: await b.inZips(list),
         plan: await b.plan(),
         testPlan: await b.testPlan(),
         storage: await b.storage(),
@@ -181,7 +182,7 @@ export function backupRoutes(options: BackupRoutesOptions) {
           },
         });
       }
-      if (what === "file" && (method === "GET" || method === "HEAD")) {
+      if ((what === "file" || what === "zip") && (method === "GET" || method === "HEAD")) {
         if (options.fresh && !(await options.fresh(request, actor))) {
           const asks =
             method === "HEAD" || (request.headers.get("accept") ?? "").includes("application/json");
@@ -195,31 +196,29 @@ export function backupRoutes(options: BackupRoutesOptions) {
             },
           });
         }
-        const f = await b.file(name);
+        const f = what === "zip" ? await b.zip(name) : await b.bare(name);
+        if (!f) return undefined;
         const r = range(request.headers.get("range"), f.size);
         const ifRange = request.headers.get("if-range");
         const useRange =
-          r && r !== "bad" && (!ifRange || (f.sha256 && ifRange === `"${f.sha256}"`)) ? r : null;
+          r && r !== "bad" && (!ifRange || (f.etag && ifRange === `"${f.etag}"`)) ? r : null;
         if (r === "bad")
           return new Response(null, {
             status: 416,
             headers: { "content-range": `bytes */${f.size}` },
           });
         const headers: Record<string, string> = {
-          "content-type": "application/octet-stream",
+          "content-type": f.type,
           "content-disposition": `attachment; filename="${f.filename}"`,
           "accept-ranges": "bytes",
           "cache-control": "no-store",
-          ...(f.sha256 ? { etag: `"${f.sha256}"` } : {}),
+          ...(f.etag ? { etag: `"${f.etag}"` } : {}),
         };
         if (method === "HEAD") {
           headers["content-length"] = String(f.size);
           return new Response(null, { status: 200, headers });
         }
-        const stream = createReadStream(
-          f.path,
-          useRange ? { start: useRange.start, end: useRange.end } : {},
-        );
+        const stream = f.open(useRange ?? { start: 0, end: f.size - 1 });
         b.record("backup.downloaded", actor, {
           name,
           ...(useRange ? { from: useRange.start, to: useRange.end } : {}),

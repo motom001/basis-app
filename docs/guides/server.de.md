@@ -610,3 +610,15 @@ Die erste Zuordnung, aus Ablagos Speicher (`motom001/dms`, Pfade unter `server/s
 | `secondFactorRequirement`       | `zweifaktor_pflicht` `{ admin, mitglied }` → `{ admin, person }` mit Datum                                                                                                                                                                                         |
 
 Danach `new ApiKeys({ …, earlierPrefixes: ["dms_"] })` und `new Encryption({ …, earlierCheckWords: ["Ablago"] })`.
+
+## 14. Sicherung: eigene Dateinamen, ZIP, mehrere Prozesse
+
+`new Backups({ folder, sources, settings, backupKey, emergencySheetDownloaded, … })` macht verschlüsselte Sicherungen nach Zeitplan, behält so viele, wie die Aufbewahrung sagt, prüft sie und stellt sie zur Probe wieder her. Drei Optionen (#512) sind für Apps, die mehr brauchen:
+
+- **`format`**: die Namen in den Dateien, für eine App, die schon Sicherungen geschrieben hat, bevor sie dieses Paket benutzte. Sie wählt die erste Zeile, den Zweck des Schlüssels, die Endung, die Wörter in den Dateinamen und die Namen in Kopf, Einträgen und Metadaten (`BackupFormat`, Vorgabe `BACKUP_FORMAT`). Der Aufbau bleibt gleich (AES-256-GCM über gzip über Einträge), darum bleiben alte Dateien lesbar. Dasselbe `format` bekommt auch `Offsite`.
+- **`envelope`**: `GET /api/backup/<name>/zip` liefert die Sicherung als ZIP: die unveränderte Datei, einen lesbaren Text mit Datum, Anlass, Fingerabdruck, Prüfsumme und den nächsten Schritten und die Angaben als JSON ohne die Person, die sie gestartet hat. Die ZIP entsteht beim Senden, und ein Download lässt sich fortsetzen. `envelope: { app: "CustosHome", region: () => "de-DE" }` genügt; `readme`, `facts` und `help` ersetzen oder ergänzen Texte.
+- **`lock`**: Mit mehreren Prozessen auf einem Ordner sichert, prüft oder stellt immer nur einer wieder her, und ein Zeitplan läuft einmal. Mit PostgreSQL: `lock: () => locks.take({ space: 4711 }, "backup")` mit einer `LockConnection` aus `@basis-app/postgres`. Der Stand eines Laufs (`currentRun()`) steht in dem Prozess, der ihn macht; eine App mit mehreren Prozessen fragt also diesen.
+
+Eine ZIP aus so einem Download kommt unverändert in den Sicherungsordner, von Hand oder über das Hochladen. `backups.inZips()` listet sie auf, und Prüfen, Probe und Wiederherstellen lesen die Sicherung an ihrer Stelle in der ZIP. Eine neu gepackte oder abgeschnittene ZIP steht mit dem Grund in der Liste. Die Aufbewahrung fasst sie nie an.
+
+Das Protokoll sagt in einem Wort, warum eine Sicherung scheiterte (`backup.failed` mit `cause`: `space`, `key` oder `error`), und nennt einen Lauf, den ein Neustart abgebrochen hat (`backup.aborted`). Der Haken `offsite` erfährt über `backupsRemoved`, welche Sicherungen weg sind.

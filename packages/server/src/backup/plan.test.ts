@@ -5,11 +5,11 @@ import {
   cleanTestPlan,
   isCaughtUp,
   keep,
-  kindFromName,
   projection,
   PLAN_DEFAULT,
   PLAN_NEW,
 } from "./plan.js";
+import { kindFromName } from "./file-format.js";
 import { dueDays, isoWeek, localTime, shiftDate, weekdayOf } from "./time.js";
 import { texts, text } from "./texts.js";
 
