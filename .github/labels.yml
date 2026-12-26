@@ -59,6 +59,7 @@
 - { name: "package:server", color: "bfdadc", description: "@basis-app/server" }
 - { name: "package:workbench", color: "bfdadc", description: "@basis-app/workbench" }
 - { name: "package:packages", color: "bfdadc", description: "@basis-app/packages: package manager, runner, registry tools" }
+- { name: "package:postgres", color: "bfdadc", description: "@basis-app/postgres" }
 - { name: "package:repo", color: "bfdadc", description: "Repository, CI, releases" }
 
 # Status: why a backlog issue waits. Where an issue stands (Backlog, Todo, In progress, In review, Done)

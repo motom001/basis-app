@@ -26,6 +26,7 @@ Das ist kein Template-Repository. Nichts wird kopiert; jede App hängt von den P
 | `@basis-app/packages`  | Paketverwaltung, signierte Kataloge, Paket-Läufer für WebAssembly, Werkzeuge für Kataloge          | geplant   |
 | `@basis-app/server`    | Konten, Anmeldeschutz, Notfallzugang, Sicherung, Papierkorb, E-Mail, Protokoll, Wartungsmodus      | geplant   |
 | `@basis-app/rules`     | Berechtigungen aus Regeln: Standard, Regeln von oben nach unten und Testlauf (ADR 0003)            | in Arbeit |
+| `@basis-app/postgres`  | Für Apps, die einen Datenbankserver brauchen: Verbindung, Sperren, Migrationen (ADR 0007)          | in Arbeit |
 | `@basis-app/create`    | Startet eine neue App mit einem Befehl: Server, Anmeldung, Werkbank, Tests, CI, Logo               | in Arbeit |
 | `@basis-app/tooling`   | Gemeinsame Konfiguration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser, gitleaks | in Arbeit |
 

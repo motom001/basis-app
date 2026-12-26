@@ -1,0 +1,35 @@
+{
+  "name": "@basis-app/postgres",
+  "version": "0.0.0",
+  "description": "PostgreSQL for apps that need a database server: connection, locks between processes, health check and migrations, from Ablago",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/basis-app.git",
+    "directory": "packages/postgres"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "postgres": "^4.3.0"
+  },
+  "devDependencies": {
+    "postgres": "^4.3.0"
+  }
+}

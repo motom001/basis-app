@@ -11,6 +11,12 @@ export default defineConfig({
         test: { environment: "jsdom", include: ["packages/ui/src/**/*.test.ts?(x)"] },
       }),
       project("rules", { test: { include: ["packages/rules/src/**/*.test.ts"] } }),
+      project("postgres", {
+        test: {
+          include: ["packages/postgres/src/**/*.test.ts"],
+          globalSetup: ["packages/postgres/test/server.ts"],
+        },
+      }),
       project("server", {
         resolve: { alias: { "@basis-app/rules": source("packages/rules/src/index.ts") } },
         test: { include: ["packages/server/src/**/*.test.ts"] },
