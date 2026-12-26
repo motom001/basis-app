@@ -18,4 +18,4 @@ export {
   type FieldPath,
   type SetupSchema,
 } from "./schema.js";
-export { setupFileTexts, type SetupFileTextKey } from "./texts.js";
+export { setupFileTexts, type SetupFileTextKey, type SetupFileWording } from "./texts.js";

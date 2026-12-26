@@ -16,7 +16,7 @@ import {
   type Finding,
   type SetupSchema,
 } from "./schema.js";
-import { setupFileText, type SetupFileTextKey } from "./texts.js";
+import { setupFileText, type SetupFileTextKey, type SetupFileWording } from "./texts.js";
 
 /**
  * The setup of an app as a file (#522, from Ablago, motom001/dms, server/src/einrichtung/einrichtungsdatei.ts): YAML,
@@ -70,6 +70,8 @@ export interface SetupFileOptions<Plan> {
     ((file: Raw, locale: Locale) => { file: Raw; renamed?: Raw; notes?: string[] }) | undefined;
   /** Comments: on top of the file (`head`) and above fields, by path such as `mail` or `optional.help-online`. */
   comments?: ((locale: Locale) => { head?: string[]; fields?: Record<string, string> }) | undefined;
+  /** The app's own words for single messages, with the same placeholders; the others keep the shared wording. */
+  wording?: ((locale: Locale) => SetupFileWording) | undefined;
   /** The example in the hint on passwords; without it `${PASSWORD}`. */
   referenceExample?: string | undefined;
   /** Without it 64 KB. */
@@ -126,10 +128,18 @@ export class SetupFile<Plan> {
     this.maxBytes = options.maxBytes ?? 64 * 1024;
   }
 
+  private text(
+    locale: Locale,
+    key: SetupFileTextKey,
+    values?: Record<string, string | number>,
+  ): string {
+    return setupFileText(locale, key, values, this.options.wording?.(locale));
+  }
+
   /** Reads a file; when something does not fit, no plan but the errors with line and field. */
   read(text: unknown, locale: Locale = "en"): SetupFileResult<Plan> {
     const t = (key: SetupFileTextKey, values?: Record<string, string | number>) =>
-      setupFileText(locale, key, values);
+      this.text(locale, key, values);
     const refuse = (errors: SetupFileError[], notes: string[] = []) => ({
       plan: null,
       errors,
@@ -204,12 +214,12 @@ export class SetupFile<Plan> {
   }
 
   private message(f: Finding, locale: Locale): string {
-    return setupFileText(locale, `error.${f.code}`, {
+    return this.text(locale, `error.${f.code}`, {
       app: this.options.app,
       field: fieldName(f.path),
       example: this.options.referenceExample ?? "${PASSWORD}",
       ...(f.code === "type" && f.schema.type
-        ? { expected: setupFileText(locale, `type.${f.schema.type}`) }
+        ? { expected: this.text(locale, `type.${f.schema.type}`) }
         : {}),
       ...f.values,
     });
