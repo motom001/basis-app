@@ -93,19 +93,52 @@ const SECRET_NAME =
   /pass(word|phrase)?|secret|token|api[-_]?key|^key$|private|authori[sz]ation|cookie|credential|session|^pin$|otp/iu;
 export const MASK = "•••";
 
-/** Copies a value with every value under a secret-looking name masked; deep, but not endless. */
+/** In a pair such as `{ key: "color", label: "Color", value: "blue" }` these say what `value` is. */
+const PAIR_NAMES = ["key", "name", "label"] as const;
+/** The name of a field: short, and not a long run of letters and digits as a real key is. */
+const isFieldName = (x: unknown): x is string =>
+  typeof x === "string" &&
+  /^[\p{L}\p{N}_][\p{L}\p{N} _.:/-]{0,63}$/u.test(x) &&
+  !/^(?=.*\d)(?=.*\p{L})[\p{L}\p{N}_-]{20,}$/u.test(x);
+/** `value` beside this name is masked: the name itself says that it is a secret. */
+const hidesValue = (name: unknown) => typeof name === "string" && SECRET_NAME.test(name);
+
+/**
+ * Copies a value with every value under a secret-looking name masked; deep, but not endless. `key` alone is mostly
+ * the name of a field: it is masked only when it looks like a real key. In a pair with `value` it decides about the
+ * value. This is the safety net; a package leaves its secrets out of its answers itself.
+ */
 export function maskSecrets(value: unknown, depth = 0): unknown {
   if (depth > 20 || value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map((v) => maskSecrets(v, depth + 1));
+  const o = value as Record<string, unknown>;
+  const hidden = "value" in o && PAIR_NAMES.some((n) => hidesValue(o[n]));
   return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>).map(([k, v]) => [
-      k,
-      SECRET_NAME.test(k) && v !== null && v !== undefined && v !== ""
-        ? MASK
-        : maskSecrets(v, depth + 1),
-    ]),
+    Object.entries(o).map(([k, v]) => {
+      if (v === null || v === undefined || v === "") return [k, v];
+      if (k === "value" && hidden) return [k, MASK];
+      if (k === "key" && (typeof v !== "string" || isFieldName(v)))
+        return [k, maskSecrets(v, depth + 1)];
+      return [k, SECRET_NAME.test(k) ? MASK : maskSecrets(v, depth + 1)];
+    }),
   );
 }
+
+/** The same rule for pairs in a JSON text that was cut and cannot be parsed any more. */
+function maskPairText(text: string): string {
+  return text.replace(/\{(?:[^{}"]|"(?:[^"\\]|\\.)*"?)*/gsu, (part) => {
+    const names = [...part.matchAll(/"(?:key|name|label)"\s*:\s*"((?:[^"\\]|\\.)*)"/gsu)];
+    if (!names.some((m) => hidesValue(m[1]))) return part;
+    return part.replace(
+      /("value"\s*:\s*)(?:"(?:[^"\\]|\\.)*"?|[^\s,"{}[\]]+)/gsu,
+      (_all, before: string) => `${before}"${MASK}"`,
+    );
+  });
+}
+
+/** A kept part as it is handed out: details from an earlier version follow today's rule as well. */
+const handedOut = (value: unknown): unknown =>
+  typeof value === "string" ? maskPairText(value) : maskSecrets(value);
 
 /** A value as it is kept: masked, and as text when it is longer than `maxBytes` (then cut). */
 function kept(value: unknown, maxBytes: number): { value: unknown; cut: boolean } {
@@ -171,7 +204,8 @@ function maskBody(b: unknown, maxBytes: number): unknown {
   try {
     text = JSON.stringify(maskSecrets(JSON.parse(text)), null, 2);
   } catch {
-    /* not whole JSON: the runner masked its pairs */
+    // Not whole JSON: the runner masked its pairs.
+    text = maskPairText(text);
   }
   const k = kept(text, maxBytes);
   return { bytes, text: k.value as string, ...(k.cut || body.cut ? { cut: true } : {}) };
@@ -441,7 +475,18 @@ export class RequestLog {
   /** The kept details of these lines. */
   async details(seqs: readonly number[]): Promise<Map<number, RequestDetails>> {
     if (seqs.length === 0) return new Map();
-    return this.repo(await this.settings()).get(seqs);
+    const found = await this.repo(await this.settings()).get(seqs);
+    return new Map(
+      [...found].map(([seq, d]): [number, RequestDetails] => [
+        seq,
+        {
+          ...d,
+          ...(d.steps ? { steps: d.steps.map((s) => keptStep(s, true, Infinity)) } : {}),
+          ...(d.input !== undefined ? { input: handedOut(d.input) } : {}),
+          ...(d.answer !== undefined ? { answer: handedOut(d.answer) } : {}),
+        },
+      ]),
+    );
   }
 
   /** Lines of the log with their details put into `details.steps`, `details.raw`. */

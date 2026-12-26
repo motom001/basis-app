@@ -91,6 +91,9 @@ async function setup(store: Store = memoryStore()) {
   };
 }
 
+/** Long, letters and digits: looks like a real key. */
+const KEY_LIKE = "demo1".repeat(5);
+
 describe("maskSecrets", () => {
   it("masks values under secret-looking names, deep, and leaves the rest", () => {
     expect(
@@ -99,7 +102,7 @@ describe("maskSecrets", () => {
         password: "made-up",
         nested: [{ apiKey: "x", token: "y", count: 2 }],
         auth: { Authorization: "Bearer z" },
-        key: "k",
+        key: KEY_LIKE,
         keyboard: "stays",
         empty: { secret: "" },
       }),
@@ -114,9 +117,52 @@ describe("maskSecrets", () => {
     });
     expect(maskSecrets("plain")).toBe("plain");
   });
+
+  it("reads key and value as a pair: the key is a field name and decides about the value", () => {
+    expect(
+      maskSecrets([
+        { key: "color", label: "Color", value: "blue" },
+        { key: "api_key", label: "Access", value: "made-up" },
+        { name: "password", value: "made-up" },
+        { key: "f3", label: "Passwort", value: ["made-up"] },
+        { key: KEY_LIKE, value: "x" },
+        { key: "size", value: { token: "made-up", cm: 3 } },
+        { key: "k", label: "no pair" },
+      ]),
+    ).toEqual([
+      { key: "color", label: "Color", value: "blue" },
+      { key: "api_key", label: "Access", value: MASK },
+      { name: "password", value: MASK },
+      { key: "f3", label: "Passwort", value: MASK },
+      { key: MASK, value: "x" },
+      { key: "size", value: { token: MASK, cm: 3 } },
+      { key: "k", label: "no pair" },
+    ]);
+  });
 });
 
 describe("RequestLog (#338)", () => {
+  it("hands out details of an earlier version by today's rule, whole or cut", async () => {
+    const { requests, store } = await setup();
+    const repo = store.requests ?? (requests as unknown as { memory: RequestDetailsRepo }).memory;
+    await repo.put(1, 1, {
+      input: { name: "password", value: "made-up" },
+      answer: { fields: [{ key: MASK, label: "Color", value: "blue" }] },
+    });
+    await repo.put(2, 1, {
+      answer: `{"a":[{"key":"${MASK}","value":"one"},{"name":"size","value":"3"},{"name":"token","value":"tw…`,
+      cut: ["answer"],
+    });
+    const found = await requests.details([1, 2]);
+    expect(found.get(1)).toEqual({
+      input: { name: "password", value: MASK },
+      answer: { fields: [{ key: MASK, label: "Color", value: "blue" }] },
+    });
+    expect(found.get(2)!.answer).toBe(
+      `{"a":[{"key":"${MASK}","value":"one"},{"name":"size","value":"3"},{"name":"token","value":"${MASK}"`,
+    );
+  });
+
   it("keeps the steps beside the line by default, not in it", async () => {
     const { call, lines, requests } = await setup();
     await call();
