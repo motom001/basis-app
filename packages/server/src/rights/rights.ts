@@ -1148,8 +1148,9 @@ export class Rights {
     return this.inTurn(async () => {
       const old = await this.rowsOf(column);
       const next: RightsTable = { ...old };
-      next[row] = { ...grantsOfRow(old[row]) };
-      for (const r of rights) next[row][r] = r === "R" && grant === "ask" ? "yes" : grant;
+      const own = { ...grantsOfRow(old[row]) };
+      for (const r of rights) own[r] = r === "R" && grant === "ask" ? "yes" : grant;
+      next[row] = own;
       for (const below of Object.keys(old)) {
         if (!below.startsWith(`${row}.`)) continue;
         if (grant !== "no" && isApp(column) && this.tools.get(below)?.assistant) continue;
