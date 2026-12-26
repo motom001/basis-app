@@ -22,8 +22,11 @@
  *   and everything below. `rights` such as `["C","U"]`, `grant` `no`, `ask` or `yes`. Allowing more needs a fresh
  *   sign-in. The first change moves the read rules and levels into the table, if the app did not do it before.
  * - `POST {prefix}/undo`  `{ id }` → 204; 409 `conflict` once a later change touched the same rows.
- * - `POST {prefix}/accept`  `{ row }` → 204: takes over what an update says a tool needs (`reclassified` in `rows`).
- *   Needs a fresh sign-in.
+ * - `POST {prefix}/accept`  `{ row, needs }` → 204: takes over what an update says a tool needs (`reclassified` in
+ *   `rows`); `needs` is the `update.now` that was shown, 409 `needs-changed` when the package says something else by
+ *   now. Needs a fresh sign-in.
+ * - `table.closed` in the GET answer: `{ column, row }` that may allow less since the move into the table, because
+ *   their package was not loaded then.
  * - `GET {prefix}/before`  the read rules and levels as they were before the move, as a file.
  */
 import { type Actor, isAdmin } from "../accounts/accounts.js";
@@ -33,7 +36,7 @@ import { signInHeaders } from "../http/sign-in.js";
 import type { OAuthServer } from "../oauth/server.js";
 import { type Locale, pickLocale, text } from "../pages/texts.js";
 import type { Store } from "../store/types.js";
-import type { Grant, Right } from "./grants.js";
+import { type Grant, isNeeded, type Right } from "./grants.js";
 import {
   type ColumnLimits,
   LEVELS,
@@ -248,9 +251,19 @@ export function rightsRoutes(
         if (request.method !== "POST") return fail(404, "not-found", "api.not-found");
         if (!(request.headers.get("content-type") ?? "").startsWith("application/json"))
           return fail(415, "json-only", "api.json-only");
-        const b = (await request.json().catch(() => null)) as { row?: unknown } | null;
-        if (typeof b?.row !== "string") return fail(400, "invalid", "api.invalid");
-        await rights.acceptNeeds(actor, b.row);
+        const b = (await request.json().catch(() => null)) as {
+          row?: unknown;
+          needs?: unknown;
+        } | null;
+        if (typeof b?.row !== "string" || !isNeeded(b.needs))
+          return fail(400, "invalid", "api.invalid");
+        try {
+          await rights.acceptNeeds(actor, b.row, b.needs);
+        } catch (error) {
+          if (error instanceof Refused && error.code === "conflict")
+            return fail(409, "needs-changed", "api.needs-changed");
+          throw error;
+        }
         return json(null, 204);
       }
       if (request.method === "GET") {
@@ -285,6 +298,7 @@ export function rightsRoutes(
               limits,
             ),
             changes: await changes(actor),
+            closed: await rights.closedByMove(actor),
           },
           rules: await rights.allReadRules(actor),
           ...(options.apiKeys ? { keys: await keys(actor) } : {}),

@@ -323,6 +323,103 @@ describe("one table of rights", () => {
         expect(await decisions()).toEqual(before);
       }
     });
+
+    it("keeps the own row of a tool whose package is not loaded", async () => {
+      const scan = TOOLS.find((t) => t.name === "net.hosts.scan")!;
+      // The own row says the same as the group; only the own row opens a tool its package locks.
+      await store.settings.set("rights.connection.g1", { net: "read", "net.hosts.scan": "read" });
+      expect(await decide(scan.name)).toBe("allow");
+      rights.unregister(scan.name);
+      await rights.moveToTable(APPS);
+      rights.register(scan);
+      expect(await decide(scan.name)).toBe("allow");
+      expect(await decide(scan.name, via("g2"))).toBe("deny");
+      expect(await rights.closedByMove(admin)).toEqual([]);
+    });
+
+    it("never opens a tool that was not loaded, and reports what only a rule had opened", async () => {
+      const scan = TOOLS.find((t) => t.name === "net.hosts.scan")!;
+      const list = TOOLS.find((t) => t.name === "net.hosts.list")!;
+      const open = (id: string, tool: string) => ({
+        id,
+        name: id,
+        when: [{ kind: "tool", value: tool }],
+        does: { R: "grant" as const },
+      });
+      await rights.setReadRules(
+        admin,
+        "net",
+        { standard: { R: false }, rules: [open("r1", scan.name), open("r2", list.name)] },
+        ["g1"],
+      );
+      expect(await decide(scan.name)).toBe("deny");
+      for (const t of [scan, list]) rights.unregister(t.name);
+      await rights.moveToTable(APPS);
+      expect(await rights.closedByMove(admin)).toEqual([]);
+      for (const t of [scan, list]) rights.register(t);
+      expect(await decide(scan.name)).toBe("deny");
+      expect(await rights.closedByMove(admin)).toContainEqual({
+        column: "connection:g1",
+        row: list.name,
+      });
+      await set(CLAUDE, "net.hosts", "R", "yes");
+      expect((await rights.closedByMove(admin)).map((c) => c.column)).not.toContain(
+        "connection:g1",
+      );
+    });
+
+    it("never allows more when tools are missing, and names what it closed", async () => {
+      const rows = TOOLS.map((t) => t.name).concat("docker", "docker.containers", "home", "net");
+      const levels: Level[] = ["none", "read", "confirm", "write"];
+      let seed = 5;
+      const pick = <T>(list: readonly T[]) => {
+        seed = (seed * 48271) % 2147483647;
+        return list[seed % list.length]!;
+      };
+      const order = ["deny", "confirm", "allow"];
+      for (let round = 0; round < 60; round++) {
+        for (const name of ["table", "before-table", "changes", "key-default", "closed"])
+          await store.settings.set(`rights.${name}`, null);
+        for (const column of ["connection-default", "connection.g1", "connection.g2", "key.k1"])
+          await store.settings.set(
+            `rights.${column}`,
+            Object.fromEntries([0, 1, 2].map(() => [pick(rows), pick(levels)])),
+          );
+        for (const column of ["connection.g3", "connection.later", "key.k2", "key.later"])
+          await store.settings.set(`rights.${column}`, {});
+        for (const name of ["docker", "home", "net"])
+          await store.settings.set(
+            `rights.rules.${name}`,
+            pick([0, 1])
+              ? {
+                  standard: { R: pick([true, false]) },
+                  rules: [0, 1].map((i) => ({
+                    id: `r${i}`,
+                    name: `Rule ${i}`,
+                    when: [{ kind: "tool", value: pick(rows) }],
+                    does: { R: pick(["grant", "deny"]) },
+                  })),
+                }
+              : null,
+          );
+        const before = await decisions();
+        const missing = TOOLS.filter(() => pick([0, 1, 2]) === 0);
+        for (const t of missing) rights.unregister(t.name);
+        await rights.moveToTable(APPS);
+        for (const t of missing) rights.register(t);
+        await rights.moveToTable(APPS);
+        const after = await decisions();
+        const closed = new Set((await rights.closedByMove(admin)).map((c) => c.row));
+        for (const [call, was] of Object.entries(before)) {
+          expect(order.indexOf(after[call]!), call).toBeLessThanOrEqual(order.indexOf(was));
+          if (after[call] !== was)
+            expect(
+              [...closed].some((row) => call.includes(` ${row}`)),
+              call,
+            ).toBe(true);
+        }
+      }
+    });
   });
 
   describe("routes", () => {

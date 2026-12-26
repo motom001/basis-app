@@ -600,6 +600,7 @@ applyFontSize(readFontSize()); // once at start, on every page
 - A click is in effect at once and for everything below the row. Taking away and reading need no question; allowing a change asks once, names the tools, and offers "asks before each call" or "without asking". There is no save button.
 - Every change is listed under "Last changes" and can be taken back.
 - A tool that needs several rights at once (it does not say which it uses) has them together. A tool its package locks for AI assistants is allowed only on its own row.
+- When an update of a package changes what a tool needs, its row shows old and new for each action, with "Accept".
 - Allowing more needs a fresh sign-in; the page then links there.
 
 `RIGHTS_AREA` places it under "settings", `createDemoRights()` (from `@basis-app/workbench/demo`) is a made-up home with a memory, and the styles are in `rights.css`. The page Read rules is gone; the server moves its rules into the table (`moveToTable`). `BlockCall` changes the same table.

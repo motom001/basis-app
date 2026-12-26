@@ -117,13 +117,13 @@ describe("rights per connection and group", () => {
     expect(matrix.cells["connection-default"]![SCAN.name]!.effective).toBe("none");
     expect(matrix.cells["role:person"]![SCAN.name]!.effective).toBe("read");
     // Lifted per AI assistant: the tool's own row in its column.
-    await rights.setMany(admin, [
+    await rights.setMany(fresh, [
       { column: { kind: "connection", id: "g1" }, row: SCAN.name, level: "read" },
     ]);
     expect(await decide(lea, SCAN.name, via("g1"))).toBe("allow");
     expect(await decide(lea, SCAN.name, via("g2"))).toBe("deny");
     // Or for every new one: the tool's own row in the column of new AI assistants.
-    await rights.setMany(admin, [
+    await rights.setMany(fresh, [
       { column: { kind: "connection-default" }, row: SCAN.name, level: "read" },
     ]);
     expect(await decide(lea, SCAN.name, via("g2"))).toBe("allow");
@@ -179,11 +179,11 @@ describe("rights per connection and group", () => {
   });
 
   it("applies the default column to every connection without its own level", async () => {
-    await rights.setMany(admin, [
+    await rights.setMany(fresh, [
       { column: { kind: "connection-default" }, row: "omada", level: "none" },
     ]);
     expect(await decide(lea, "omada.clients.list", via("g7"))).toBe("deny");
-    await rights.setMany(admin, [
+    await rights.setMany(fresh, [
       { column: { kind: "connection", id: "g7" }, row: "omada.clients.list", level: "read" },
     ]);
     expect(await decide(lea, "omada.clients.list", via("g7"))).toBe("allow");

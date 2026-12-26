@@ -169,6 +169,8 @@ const KEY_DEFAULT_KEY = "rights.key-default";
 const TABLE_KEY = "rights.table";
 /** The read rules and levels as they were before the move, to look at. */
 const BEFORE_TABLE_KEY = "rights.before-table";
+/** Rows that may allow less since the move, because their package was not loaded then. */
+const CLOSED_KEY = "rights.closed";
 const CHANGES_KEY = "rights.changes";
 /** What each tool was last taken to need, by {@link withoutInstance}. */
 const NEEDS_KEY = "rights.needs";
@@ -224,6 +226,12 @@ export type RightsColumn =
   | { kind: "key-default" }
   | { kind: "key"; id: string; cap?: Level; tools?: readonly string[] };
 
+/** A row of a column that may allow less since the move into the table ({@link Rights.closedByMove}). */
+export interface ClosedRow {
+  column: string;
+  row: string;
+}
+
 /** One row of the rights matrix: a group or a tool. */
 export interface MatrixRow {
   name: string;
@@ -241,6 +249,8 @@ export interface MatrixRow {
    * it (`acceptNeeds`), a call needs both; `needs` and `by` say so.
    */
   reclassified?: true;
+  /** With `reclassified`: what was taken from the tool before, and what it says now. */
+  update?: { before: NeededRights; now: NeededRights };
   /** The tool's own default level. */
   default?: Level;
   /** The tool's default for AI assistants, where it locks itself (#344). */
@@ -604,8 +614,7 @@ export class Rights {
   private async needsNow(): Promise<(tool: ToolInfo) => NeededRights> {
     const taken = await this.store.settings.get<Record<string, NeededRights>>(NEEDS_KEY);
     return (tool) => {
-      const name = withoutInstance(tool.name);
-      const before = taken && Object.hasOwn(taken, name) ? taken[name]! : strictNeeds(tool.kind);
+      const before = takenOf(taken, tool);
       const now = needsOf(tool);
       return sameNeeds(now, before) ? now : bothNeeded(now, before);
     };
@@ -659,10 +668,17 @@ export class Rights {
    * Takes over what the tools say they need wherever nobody can do more by it. Runs before every change of rights,
    * so that a change is made on what the table showed.
    */
-  private async takeNeeds(accepted?: string): Promise<void> {
+  private async takeNeeds(accepted?: { name: string; needs: NeededRights }): Promise<void> {
     const wider = await this.widened();
-    if (accepted !== undefined) wider.delete(accepted);
+    if (accepted) wider.delete(accepted.name);
     await this.inTurn(async () => {
+      if (accepted)
+        for (const tool of this.tools.values())
+          if (
+            withoutInstance(tool.name) === accepted.name &&
+            !sameNeeds(needsOf(tool), accepted.needs)
+          )
+            throw new Refused("conflict", `${accepted.name} says something else by now`);
       const taken = {
         ...(await this.store.settings.get<Record<string, NeededRights>>(NEEDS_KEY)),
       };
@@ -681,13 +697,14 @@ export class Rights {
 
   /**
    * An admin accepts what an update says a tool needs ({@link MatrixRow.reclassified}). It may let someone do more, so
-   * it needs a fresh sign-in. Holds for every instance of the package.
+   * it needs a fresh sign-in. `needs` is what the admin was shown ({@link MatrixRow.update}); refused with `conflict` when
+   * the package says something else by now. Holds for every instance of the package.
    */
-  async acceptNeeds(actor: Actor, toolName: string): Promise<void> {
+  async acceptNeeds(actor: Actor, toolName: string, needs: NeededRights): Promise<void> {
     if (!isAdmin(actor)) throw new Forbidden();
     const tool = this.tool(toolName);
     requireFresh(actor);
-    await this.takeNeeds(withoutInstance(tool.name));
+    await this.takeNeeds({ name: withoutInstance(tool.name), needs });
     await this.log.record({
       actor: actor.account?.id ?? null,
       via: actor.via,
@@ -695,7 +712,7 @@ export class Rights {
       action: "rights.needs",
       target: withoutInstance(tool.name),
       result: "ok",
-      details: { needs: allNeeded(needsOf(tool)).join(""), at: this.clock() },
+      details: { needs: allNeeded(needs).join(""), at: this.clock() },
     });
   }
 
@@ -703,11 +720,14 @@ export class Rights {
   private async needsShown(): Promise<{
     of: (tool: ToolInfo) => NeededRights;
     wider: ReadonlySet<string>;
+    taken: (tool: ToolInfo) => NeededRights;
   }> {
     const [now, wider] = [await this.needsNow(), await this.widened()];
+    const taken = await this.store.settings.get<Record<string, NeededRights>>(NEEDS_KEY);
     return {
       of: (tool) => (wider.has(withoutInstance(tool.name)) ? now(tool) : needsOf(tool)),
       wider,
+      taken: (tool) => takenOf(taken, tool),
     };
   }
 
@@ -939,8 +959,8 @@ export class Rights {
   }
 
   /**
-   * Sets cells of the matrix at once: all are checked first, then written, each change logged. Giving a
-   * connection (or new connections) a writing level needs a fresh sign-in. Admins only, never their own person.
+   * Sets cells of the matrix at once: all are checked first, then written, each change logged. The same comparison as
+   * for {@link setGrant} decides about a fresh sign-in. Admins only, never their own person.
    */
   async setMany(
     actor: Actor,
@@ -954,19 +974,35 @@ export class Rights {
         if (actor.account?.id === c.column.id) throw new Refused("self");
         if (!(await this.store.accounts.get(c.column.id))) throw new Refused("not-found");
       }
-      const app = isApp(c.column);
-      if (app && this.hideByRules && c.level === "none")
+      if (isApp(c.column) && this.hideByRules && c.level === "none")
         throw new Refused("invalid", "Read rules hide tools from connected apps");
-      if (app && (c.level === "write" || c.level === "confirm")) requireFresh(actor);
     }
     await this.takeNeeds();
+    await this.inTurn(async () => {
+      const tables = new Map<
+        string,
+        { column: RightsColumn; old: RightsTable; next: RightsTable }
+      >();
+      for (const c of changes) {
+        const key = this.keyOf(c.column);
+        let table = tables.get(key);
+        if (!table) {
+          const old = await this.rowsOf(c.column);
+          tables.set(key, (table = { column: c.column, old, next: { ...old } }));
+        }
+        if (c.level === null) delete table.next[c.row];
+        else table.next[c.row] = c.level;
+      }
+      for (const { column, old, next } of tables.values())
+        await this.compare(actor, column, ROOT, old, next);
+      for (const [key, { next }] of tables) await this.store.settings.set(key, next);
+    });
     for (const c of changes) {
       const about: Record<string, string> =
         c.column.kind === "connection-default" || c.column.kind === "key-default"
           ? { column: c.column.kind }
           : { [c.column.kind]: c.column.id };
-      await this.settle(c.column);
-      await this.write(actor, this.keyOf(c.column), c.row, c.level, about);
+      await this.logLevel(actor, c.row, c.level, about);
     }
   }
 
@@ -1002,7 +1038,12 @@ export class Rights {
               toolKind: tool.kind,
               needs: allNeeded(needs!),
               ...(isByInput(needs!) ? { by: needs } : {}),
-              ...(shown.wider.has(withoutInstance(name)) ? { reclassified: true as const } : {}),
+              ...(shown.wider.has(withoutInstance(name))
+                ? {
+                    reclassified: true as const,
+                    update: { before: shown.taken(tool), now: needsOf(tool) },
+                  }
+                : {}),
               default: tool.level ?? (tool.kind === "read" ? "read" : "confirm"),
               ...(tool.assistant ? { assistant: tool.assistant } : {}),
             }
@@ -1177,13 +1218,19 @@ export class Rights {
         after: Object.fromEntries(touched.map((name) => [name, next[name] ?? null])),
       };
       await this.store.settings.set(this.keyOf(column), next);
+      const closed = (await this.store.settings.get<ClosedRow[]>(CLOSED_KEY)) ?? [];
+      const left = closed.filter((c) => c.column !== columnKey(column) || !inPath(row, c.row));
+      if (left.length < closed.length) await this.store.settings.set(CLOSED_KEY, left);
       await this.keepChanges([stored, ...(await this.storedChanges())]);
       await this.logGrant(actor, stored, "rights.set");
       return changeOf(stored, "open");
     });
   }
 
-  /** How many tools below `row` get something else with other rows of a column; more of it needs a fresh sign-in. */
+  /**
+   * How many tools below `row` ({@link ROOT}: all) get something else with other rows of a column; more of it needs a
+   * fresh sign-in. The rows themselves count too: a package may be missing right now.
+   */
   private async compare(
     actor: Actor,
     column: RightsColumn,
@@ -1208,10 +1255,22 @@ export class Rights {
     let tools = 0;
     let more = false;
     for (const tool of this.tools.values()) {
-      if (!inPath(row, tool.name)) continue;
+      if (row !== ROOT && !inPath(row, tool.name)) continue;
       const [before, after] = [of(old, tool), of(next, tool)];
       if (needs(tool).some((r) => before[r] !== after[r])) tools++;
       // Each right counts, not only what the tool can use today: a later version may need less.
+      if (RIGHTS.some((r) => higher(after[r], before[r]))) more = true;
+    }
+    for (const name of new Set([...Object.keys(old), ...Object.keys(next)])) {
+      if (name === ROOT || this.tools.has(name) || sameRow(old[name] ?? null, next[name] ?? null))
+        continue;
+      const at = (table: RightsTable): AllGrants =>
+        isApp(column)
+          ? this.grantsIn(column, table, defaults, name)
+          : { ...grantsOfLevel("none"), ...rowGrants(role, name), ...rowGrants(table, name) };
+      // For a person, a group with tools is told by its tools: each has a default of its own.
+      if (!isApp(column) && [...this.tools.keys()].some((t) => inPath(name, t))) continue;
+      const [before, after] = [at(old), at(next)];
       if (RIGHTS.some((r) => higher(after[r], before[r]))) more = true;
     }
     if (more) requireFresh(actor);
@@ -1330,6 +1389,10 @@ export class Rights {
       };
       const before: Record<string, RightsTable> = {};
       const written: { key: string; table: RightsTable }[] = [];
+      const closed = (await this.store.settings.get<ClosedRow[]>(CLOSED_KEY)) ?? [];
+      const same = (c: ClosedRow, column: RightsColumn, row: string) =>
+        c.column === columnKey(column) && c.row === row;
+      const here = new Set([...this.tools.keys()].flatMap(rowPath));
       for (const column of columns) {
         const key = this.keyOf(column);
         const own = await this.rowsOf(column);
@@ -1346,8 +1409,23 @@ export class Rights {
           const wanted = mayRead(column, name)
             ? this.grantsIn(column, own, defaults, name)
             : grantsOfLevel("none");
-          if (!sameGrants(this.grantsIn(column, next, {}, name), wanted))
-            next[name] = { ...wanted };
+          const given = this.grantsIn(column, next, {}, name);
+          if (here.has(name) || this.groupInfo.has(name)) {
+            if (!sameGrants(given, wanted)) next[name] = { ...wanted };
+            continue;
+          }
+          // Not loaded right now: maybe a tool its package locks. A row it had is kept, even where it says the same as
+          // its group, since only a row of its own opens it. What only a rule opened stays closed and is reported.
+          const exact = { ...grantsOfRow(defaults[name]), ...grantsOfRow(own[name]) };
+          const near = rowGrants(own, name);
+          const row: Grants = {};
+          for (const r of RIGHTS) {
+            const said = grantsOfRow(own[name])[r] ?? (near[r] ? undefined : exact[r]);
+            if (said || higher(given[r], wanted[r])) row[r] = wanted[r];
+            else if (higher(wanted[r], given[r]) && !closed.some((c) => same(c, column, name)))
+              closed.push({ column: columnKey(column), row: name });
+          }
+          if (Object.keys(row).length) next[name] = row;
         }
         for (const tool of this.tools.keys()) {
           const old = mayRead(column, tool)
@@ -1365,6 +1443,7 @@ export class Rights {
       ]);
       // The rules go last: until then both hold, and rules only take away. A move cut short simply runs again.
       for (const { key, table } of written) await this.store.settings.set(key, table);
+      await this.store.settings.set(CLOSED_KEY, closed);
       await this.store.settings.set(TABLE_KEY, true);
       for (const system of rules.keys()) await this.store.settings.set(RULES_KEY(system), null);
       await this.log.record({
@@ -1374,7 +1453,12 @@ export class Rights {
         action: "rights.table",
         target: "rights",
         result: "ok",
-        details: { rules: [...rules.keys()].join(", "), columns: columns.length, at: this.clock() },
+        details: {
+          rules: [...rules.keys()].join(", "),
+          columns: columns.length,
+          closed: closed.length,
+          at: this.clock(),
+        },
       });
       return [...rules.keys()];
     });
@@ -1383,6 +1467,16 @@ export class Rights {
   /** Whether the apps' rights are in the one table. */
   async moved(): Promise<boolean> {
     return !!(await this.store.settings.get(TABLE_KEY));
+  }
+
+  /**
+   * Rows that may allow less since the move into the table, because their package was not loaded then. Only those that
+   * are there again and were not set since. Admins only.
+   */
+  async closedByMove(actor: Actor): Promise<readonly ClosedRow[]> {
+    if (!isAdmin(actor)) throw new Forbidden();
+    const closed = (await this.store.settings.get<ClosedRow[]>(CLOSED_KEY)) ?? [];
+    return closed.filter((c) => this.isRow(c.row));
   }
 
   /** The rules and levels as they were before each move into the table; empty if nothing moved. Admins only. */
@@ -1450,6 +1544,15 @@ export class Rights {
       else table[row] = level;
       await this.store.settings.set(key, table);
     });
+    await this.logLevel(actor, row, level, about);
+  }
+
+  private async logLevel(
+    actor: Actor,
+    row: string,
+    level: Level | null,
+    about: Record<string, string>,
+  ): Promise<void> {
     await this.log.record({
       actor: actor.account?.id ?? null,
       via: actor.via,
@@ -1461,6 +1564,15 @@ export class Rights {
     });
   }
 }
+
+/** What was taken from a tool before; nothing yet counts as a tool that said nothing. */
+const takenOf = (
+  taken: Record<string, NeededRights> | null | undefined,
+  tool: ToolInfo,
+): NeededRights => {
+  const name = withoutInstance(tool.name);
+  return taken && Object.hasOwn(taken, name) ? taken[name]! : strictNeeds(tool.kind);
+};
 
 const isName = (name: string) => NAME.test(name);
 

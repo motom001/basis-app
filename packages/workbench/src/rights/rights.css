@@ -129,6 +129,12 @@
   font-size: 0.8rem;
 }
 
+.ba-rights__update {
+  display: grid;
+  gap: 0.2rem;
+  margin-block: 0.3rem 0.4rem;
+}
+
 .ba-rights__fold {
   display: grid;
   grid-template-columns: 1.3rem 1fr;

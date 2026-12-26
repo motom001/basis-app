@@ -62,6 +62,10 @@ const RAW: Raw[] = [
     ),
     by: { by: "action", values: { rename: ["U"], remove: ["U", "D"] } },
     reclassified: true as const,
+    update: {
+      before: { by: "action", values: { rename: ["U"], remove: ["D"] } },
+      now: { by: "action", values: { rename: ["U"], remove: ["U"] } },
+    },
   },
   // Reaches far: locked for AI assistants until allowed (#344).
   tool(
@@ -83,7 +87,7 @@ const ROWS: MatrixRow[] = RAW.map((r) => {
 /** The same tool once the update is accepted. */
 const accepted = (row: MatrixRow): MatrixRow => {
   if (!row.reclassified) return row;
-  const { reclassified: _, ...rest } = row;
+  const { reclassified: _, update: __, ...rest } = row;
   return { ...rest, needs: ["U"], by: { by: "action", values: { rename: ["U"], remove: ["U"] } } };
 };
 const TOOLS = ROWS.filter((r) => r.kind === "tool");

@@ -371,6 +371,7 @@ export {
   needsOf,
   type Offer,
   type ColumnLimits,
+  type ClosedRow,
   type TableCell,
   type TableChange,
 } from "./rights/rights.js";

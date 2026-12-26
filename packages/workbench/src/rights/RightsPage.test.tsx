@@ -2,7 +2,15 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts } from "../texts/texts.js";
 import { createDemoRights } from "./demo.js";
-import { markOf, type Right, rowType, shortTitles, visibleRows } from "./matrix.js";
+import {
+  markOf,
+  type Right,
+  type RightsAnswer,
+  rowType,
+  shortTitles,
+  updateOf,
+  visibleRows,
+} from "./matrix.js";
 import { RightsPage } from "./RightsPage.js";
 
 afterEach(cleanup);
@@ -87,6 +95,20 @@ describe("marks of the table of rights (#481)", () => {
       de: "Geräte auflisten",
     });
     expect(named({ en: "Radio: on", de: "Funk: an" })).toEqual({ en: "Radio: on", de: "Funk: an" });
+  });
+
+  it("tells old and new of an update apart, only where they differ", () => {
+    const tool = answer.rows.find((r) => r.name === "omada.clients.change")!;
+    expect(updateOf(tool)).toEqual([{ value: "remove", before: ["D"], now: ["U"] }]);
+    const all = ["C", "U", "D", "X"] as const;
+    expect(updateOf({ ...tool, update: { before: all, now: ["X"] } })).toEqual([
+      { value: null, before: all, now: ["X"] },
+    ]);
+    // An action nobody named before needed all four.
+    const now = { by: "action", values: { wipe: ["U"] } } as const;
+    expect(updateOf({ ...tool, update: { before: { by: "action", values: {} }, now } })).toEqual([
+      { value: "wipe", before: all, now: ["U"] },
+    ]);
   });
 });
 
@@ -201,14 +223,43 @@ describe("the table of rights (#481)", () => {
     const { fetcher, sent } = demo();
     render(<RightsPage texts={createTexts("en")} fetcher={fetcher} />);
     fireEvent.click(await screen.findByRole("button", { name: "Open all" }));
-    expect(screen.getByText("remove: needs Update and Delete together")).toBeTruthy();
+    expect(screen.getByText(/needed Delete before, now Update/u).textContent).toBeTruthy();
     // Its rights count each for itself, so a click is for one of them.
     fireEvent.click(mark("Rename or remove a device, Claude, Delete: 0 of 1 allowed"));
     expect(screen.getByRole("dialog").textContent).toContain("Allow Delete for Claude?");
     fireEvent.click(mark("Cancel"));
     fireEvent.click(mark("Accept"));
     await screen.findByText(/^Accepted/u);
-    expect(sent).toEqual([{ row: "omada.clients.change" }]);
-    expect(screen.queryByText(/needs Update and Delete together/u)).toBeNull();
+    expect(sent).toEqual([
+      {
+        row: "omada.clients.change",
+        needs: { by: "action", values: { rename: ["U"], remove: ["U"] } },
+      },
+    ]);
+    expect(screen.queryByText(/needed Delete before/u)).toBeNull();
+  });
+
+  it("says so when the package changed again before it was accepted", async () => {
+    const { fetcher } = demo();
+    const changed: typeof fetch = async (input, init) =>
+      init?.method === "POST"
+        ? Response.json({ error: "", code: "needs-changed" }, { status: 409 })
+        : fetcher(input, init);
+    render(<RightsPage texts={createTexts("en")} fetcher={changed} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open all" }));
+    fireEvent.click(mark("Accept"));
+    expect(await screen.findByText(/^The package says something else by now/u)).toBeTruthy();
+  });
+
+  it("names tools that may be closed since the move into the table", async () => {
+    const { fetcher } = demo();
+    const closed: typeof fetch = async (input, init) => {
+      const answer = (await (await fetcher(input, init)).json()) as RightsAnswer;
+      answer.table.closed = [{ column: "connection:demo-claude", row: "docker.containers" }];
+      return Response.json(answer);
+    };
+    render(<RightsPage texts={createTexts("en")} fetcher={closed} />);
+    const notice = await screen.findByText(/were not loaded when the rights moved/u);
+    expect(notice.textContent).toMatch(/Docker › containers \(Claude\)/u);
   });
 });

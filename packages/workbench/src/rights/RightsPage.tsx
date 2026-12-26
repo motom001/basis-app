@@ -26,6 +26,7 @@ import {
   rowPath,
   rowType,
   shortTitles,
+  updateOf,
   visibleRows,
 } from "./matrix.js";
 
@@ -137,10 +138,12 @@ export function RightsPage({
                 ? "workbench.rights.self"
                 : code === "conflict"
                   ? "workbench.rights.conflict"
-                  : "workbench.rights.save-failed",
+                  : code === "needs-changed"
+                    ? "workbench.rights.reclassified.changed"
+                    : "workbench.rights.save-failed",
             ),
           });
-        if (code === "conflict") await load();
+        if (code === "conflict" || code === "needs-changed") await load();
         return;
       }
       if (method === "PUT") {
@@ -159,7 +162,9 @@ export function RightsPage({
   }
   const change = (column: string, row: string, rights: readonly Right[], grant: Grant) =>
     send("PUT", "", { change: { column, row, rights, grant } });
-  const accept = (row: string) => send("POST", "/accept", { row }, { kind: "accepted" });
+  // What was shown goes along: the server refuses when the package says something else by now.
+  const accept = (row: MatrixRow) =>
+    send("POST", "/accept", { row: row.name, needs: row.update?.now }, { kind: "accepted" });
   const undo = (id: string) => send("POST", "/undo", { id });
 
   const head = (
@@ -292,6 +297,22 @@ export function RightsPage({
         </label>
       </div>
       {failed && <Notice tone="bad">{t("workbench.rights.failed")}</Notice>}
+      {!!answer.table.closed?.length && (
+        <Notice tone="warn">
+          {t("workbench.rights.closed")}
+          <ul>
+            {answer.table.closed.map((c) => {
+              const column = answer.columns.find((x) => x.key === c.column);
+              return (
+                <li key={`${c.column} ${c.row}`}>
+                  {pathOf(c.row)}
+                  {column && ` (${columnTitle(column)})`}
+                </li>
+              );
+            })}
+          </ul>
+        </Notice>
+      )}
       {answer.rows.length === 0 ? (
         <p>{t("workbench.rights.empty")}</p>
       ) : (
@@ -352,13 +373,25 @@ export function RightsPage({
                       )}
                       {row.reclassified && (
                         <span className="ba-rights__note">
-                          {t("workbench.rights.reclassified")}{" "}
-                          <Button small onClick={() => void accept(row.name)}>
+                          {t("workbench.rights.reclassified")}
+                          <span className="ba-rights__update">
+                            {updateOf(row).map(({ value, before, now }) => (
+                              <span key={value}>
+                                {value && <b>{`${value}: `}</b>}
+                                {t("workbench.rights.reclassified.change", {
+                                  before: rightNames(before),
+                                  now: rightNames(now),
+                                })}
+                              </span>
+                            ))}
+                          </span>
+                          <Button small onClick={() => void accept(row)}>
                             {t("workbench.rights.reclassified.accept")}
                           </Button>
                         </span>
                       )}
-                      {row.by &&
+                      {!row.reclassified &&
+                        row.by &&
                         Object.entries(row.by.values)
                           .filter(([, rights]) => rights.length > 1)
                           .map(([value, rights]) => (
@@ -367,7 +400,7 @@ export function RightsPage({
                               {t("workbench.rights.together", { rights: rightNames(rights) })}
                             </span>
                           ))}
-                      {!row.by && row.needs && row.needs.length > 1 && (
+                      {!row.reclassified && !row.by && row.needs && row.needs.length > 1 && (
                         <span className="ba-rights__note">
                           {t("workbench.rights.together", { rights: rightNames(row.needs) })}
                         </span>
