@@ -7,7 +7,6 @@ import {
   DESIGNS_AREA,
   LANGUAGES_AREA,
   REGION_AREA,
-  READ_RULES_AREA,
   RIGHTS_AREA,
   TIPS_AREA,
   TOURS_AREA,
@@ -36,7 +35,6 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   USERS_AREA,
   REGION_AREA,
   RIGHTS_AREA,
-  READ_RULES_AREA,
   { path: "ai-assistants", group: "settings", middle: true },
   // Every API key of the REST API, whoever made it (#319).
   { path: "api-keys", group: "settings", middle: true },

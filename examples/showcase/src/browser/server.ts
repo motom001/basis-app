@@ -32,8 +32,7 @@ import {
   DEMO_HEALTH,
   demoBackupFetcher,
   DEMO_INSTALLED,
-  DEMO_RIGHTS,
-  demoReadRules,
+  createDemoRights,
   DEMO_SERVICES,
   DEMO_CALL_LINES,
   DEMO_CALLER_NAMES,
@@ -53,7 +52,6 @@ import { SHOWCASE_TEXTS } from "../app/texts.js";
 import { showcaseTours } from "../app/tours.js";
 import { createRooms } from "./rooms.js";
 import { SYSTEM_PACKAGES } from "../app/system-packages.js";
-import type { RightsAnswer } from "@basis-app/workbench";
 
 /** What the build tells about itself (`vite.config.ts`). */
 export interface ShowcaseBuild {
@@ -186,12 +184,11 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     // What the request log keeps (#338), in memory for the showcase.
     requests: demoCallsRequestLog(),
   });
-  type Rules = NonNullable<RightsAnswer["rules"]>;
   let aiAssistants = demoAiAssistants();
   let apiKeys = demoAllApiKeys();
   // Made-up trusted people (#350), one list per language, kept until the page is loaded again.
   const trustedPeople = { en: demoTrustedPeopleFetcher(false), de: demoTrustedPeopleFetcher(true) };
-  let readRules: Rules | null = null;
+  const demoRights = createDemoRights();
   const german = async (request: Request) => (await workbench.language(request)).startsWith("de");
   const demoPackages = demoPackagesFetcher();
   // Docker, Home Assistant and Omada as installed packages, so the rights matrix has systems to show.
@@ -459,18 +456,9 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       apiKeys = { ...apiKeys, keys: apiKeys.keys.filter((k) => k.id !== id) };
       return new Response(null, { status: 204 });
     }
-    // Made-up rights; a change is accepted but not kept (there is no server behind the showcase).
-    if (path === "/api/rights")
-      return request.method === "PUT"
-        ? new Response(null, { status: 204 })
-        : json({ ...DEMO_RIGHTS, rules: readRules ?? demoReadRules(await german(request)) });
-    // Read rules (ADR 0003): kept in memory until the page is loaded again.
-    if (path.startsWith("/api/rights/rules/") && request.method === "PUT") {
-      const system = decodeURIComponent(path.slice("/api/rights/rules/".length));
-      const body = (await request.json()) as { rules: Rules[string] };
-      readRules = { ...(readRules ?? demoReadRules(await german(request))), [system]: body.rules };
-      return new Response(null, { status: 204 });
-    }
+    // Made-up rights (#481): changes hold and can be taken back until the page is loaded again.
+    if (path === "/api/rights" || path.startsWith("/api/rights/"))
+      return demoRights.handle(request);
     if (
       path === "/api/encryption/trusted-people" ||
       path.startsWith("/api/encryption/trusted-people/")

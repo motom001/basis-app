@@ -413,13 +413,12 @@ export function CallPage({
   freshHref,
   hrefOf,
   rightsApi,
-  readRulesHref,
 }: {
   readonly view: CallsView;
   readonly texts: Texts;
   readonly entry?: string;
   readonly narrow?: boolean;
-  /** Where the rights of a caller are set; shown with a refused call. */
+  /** Where the rights are; linked from a refused call and after a block. */
   readonly rightsHref?: string;
   /** For the settings of the request log (#338). */
   readonly api?: string;
@@ -427,12 +426,10 @@ export function CallPage({
   readonly freshHref?: string;
   readonly hrefOf?: (entry?: string) => string;
   /**
-   * Block from a call (#323): where the read rules are read and saved (`GET {rightsApi}`, `PUT {rightsApi}/rules/…`).
+   * Block from a call (#323): where the rights are changed (`PUT {rightsApi}`).
    * Without it, no block buttons.
    */
   readonly rightsApi?: string;
-  /** Where the read rules are; linked after a block. */
-  readonly readRulesHref?: string;
 }) {
   const t = texts.t;
   if (entry === SETTINGS)
@@ -608,7 +605,6 @@ export function CallPage({
           texts={texts}
           rightsApi={rightsApi}
           {...(fetcher !== undefined && { fetcher })}
-          {...(readRulesHref !== undefined && { readRulesHref })}
           {...(rightsHref !== undefined && { rightsHref })}
           {...(freshHref !== undefined && { freshHref })}
           {...(hrefOf && { here: hrefOf(String(call.seq)) })}

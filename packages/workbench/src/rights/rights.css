@@ -1,4 +1,19 @@
-/* The rights matrix (#198): sticky heads on both axes, a tree in the first column. */
+/* The table of rights (ADR 0006, #481): sticky heads on both axes, a tree in the first column, five marks a cell. */
+.ba-rights__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  color: var(--ba-muted);
+  font-size: 0.9rem;
+}
+
+.ba-rights__legend strong {
+  color: var(--ba-ink);
+}
+
 .ba-rights__tools {
   display: flex;
   flex-wrap: wrap;
@@ -9,24 +24,34 @@
 
 .ba-rights__scroll {
   overflow: auto;
-  max-height: calc(100vh - 220px);
+  max-height: calc(100vh - 180px);
+  /* What gets the focus is not hidden below the sticky heads. */
+  scroll-padding-top: 7rem;
+  scroll-padding-inline-start: 20rem;
   border: 1px solid var(--ba-line);
   border-radius: var(--ba-radius);
+  background: var(--ba-surface);
 }
 
 .ba-rights__table {
+  min-width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 .ba-rights__table th,
 .ba-rights__table td {
-  padding: 6px 8px;
+  padding: 6px 10px;
   border-bottom: 1px solid var(--ba-line);
-  text-align: left;
-  vertical-align: top;
+  text-align: start;
+  vertical-align: middle;
+  font-weight: 400;
   background: var(--ba-surface);
+}
+
+.ba-rights__table tbody tr:last-child > * {
+  border-bottom: 0;
 }
 
 .ba-rights__table thead th {
@@ -34,488 +59,277 @@
   top: 0;
   z-index: var(--ba-layer-inner);
   background: var(--ba-sunken);
-  min-width: 11rem;
-  max-width: 14rem;
+  font-weight: 600;
+  vertical-align: top;
 }
 
-.ba-rights__rowhead,
-.ba-rights__corner {
+.ba-rights__table small {
+  font-weight: 400;
+}
+
+.ba-rights__table thead small {
+  display: block;
+  color: var(--ba-muted);
+  font-size: 0.8rem;
+}
+
+.ba-rights__table td,
+.ba-rights__table thead th + th {
+  min-width: 16.5rem;
+  text-align: center;
+  border-inline-start: 1px solid var(--ba-line);
+}
+
+.ba-rights__table .ba-rights__where {
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   z-index: var(--ba-layer-inner);
-  min-width: 16rem;
-  border-right: 1px solid var(--ba-line-strong);
+  min-width: 19rem;
 }
 
-.ba-rights__table thead .ba-rights__corner {
+.ba-rights__table thead .ba-rights__where {
   z-index: var(--ba-layer-sticky);
 }
 
-.ba-rights__col-title {
-  display: block;
-  font-weight: 600;
+/* The tree: each step moves in, the kinds of row differ in ground and weight, never in colour alone. */
+.ba-rights__table tbody .ba-rights__where {
+  padding-inline-start: calc(10px + var(--ba-rights-depth) * 20px);
 }
 
-.ba-rights__col-note {
-  display: block;
-  color: var(--ba-muted);
-  font-weight: 400;
-  font-size: 0.8rem;
-}
-
-.ba-rights__bulk {
-  margin-top: 6px;
-  max-width: 100%;
-  font-size: 0.8rem;
-}
-
-.ba-rights__rowhead {
-  font-weight: 400;
-}
-
-.ba-rights__row--group > .ba-rights__rowhead {
-  font-weight: 600;
-}
-
-.ba-rights__name {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.ba-rights__toggle {
-  flex: none;
-  width: 1.5rem;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-}
-
-.ba-rights__kind {
-  margin-inline-start: 6px;
-  color: var(--ba-muted);
-  font-size: 0.8rem;
-}
-
-.ba-rights__kind--write {
-  color: var(--ba-warn);
-}
-
-.ba-rights__cell select {
-  width: 100%;
-  font: inherit;
-  font-size: 0.85rem;
-}
-
-.ba-rights__cell--inherited select {
-  color: var(--ba-muted);
-  font-style: italic;
-}
-
-.ba-rights__cell--set.ba-rights__cell--none {
-  background: var(--ba-bad-soft);
-}
-
-.ba-rights__cell--set.ba-rights__cell--read {
+.ba-rights__table .ba-rights__row--package > * {
   background: var(--ba-accent-soft);
 }
 
-.ba-rights__cell--set.ba-rights__cell--confirm {
+.ba-rights__table .ba-rights__row--connection > *,
+.ba-rights__table .ba-rights__row--group > * {
+  background: var(--ba-sunken);
+}
+
+.ba-rights__row--package .ba-rights__name {
+  font-weight: 700;
+}
+
+.ba-rights__row--connection .ba-rights__name,
+.ba-rights__row--group .ba-rights__name {
+  font-weight: 600;
+}
+
+.ba-rights__row--tool .ba-rights__name,
+.ba-rights__note {
+  display: block;
+  padding-inline-start: 1.3rem;
+}
+
+.ba-rights__changes .ba-rights__note {
+  padding-inline-start: 0;
+}
+
+.ba-rights__note {
+  color: var(--ba-muted);
+  font-size: 0.8rem;
+}
+
+.ba-rights__fold {
+  display: grid;
+  grid-template-columns: 1.3rem 1fr;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ba-rights__fold:disabled {
+  cursor: default;
+}
+
+.ba-rights__caret {
+  color: var(--ba-muted);
+}
+
+.ba-rights__type {
+  color: var(--ba-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ba-rights__row--package .ba-rights__type {
+  color: var(--ba-accent);
+}
+
+/* Five fixed places a cell, so the same right stands in one line down the whole column. */
+.ba-rights__marks {
+  display: grid;
+  grid-template-columns: repeat(5, 2.9rem);
+  gap: 4px;
+  justify-content: center;
+}
+
+.ba-rights__none {
+  color: var(--ba-line-strong);
+}
+
+.ba-rights__mark {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 2.9rem;
+  padding: 2px 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ba-rights__mark small {
+  margin-inline-start: 2px;
+  font-size: 0.72rem;
+}
+
+.ba-rights__mark--on {
+  color: var(--ba-good);
+  background: var(--ba-good-soft);
+}
+
+.ba-rights__mark--free {
+  color: var(--ba-warn);
   background: var(--ba-warn-soft);
 }
 
-.ba-rights__cell--set.ba-rights__cell--write {
-  background: var(--ba-good-soft);
-}
-
-.ba-rights__cell--changed {
-  box-shadow: inset 3px 0 0 var(--ba-highlight);
-}
-
-/* The read rules (ADR 0003): overview as a tree, rule cards, test run. */
-.ba-read-rules__lead {
-  margin: 0 0 12px;
-  color: var(--ba-muted);
-  max-width: 48rem;
-}
-
-.ba-read-rules__hint {
-  color: var(--ba-muted);
-  font-size: 0.875rem;
-}
-
-.ba-read-rules__error {
-  color: var(--ba-bad);
-  margin: 4px 0;
-}
-
-.ba-read-rules__scroll {
-  overflow: auto;
-  border: 1px solid var(--ba-line);
-  border-radius: var(--ba-radius);
-}
-
-.ba-read-rules__matrix,
-.ba-read-rules__trace {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-
-.ba-read-rules__matrix th,
-.ba-read-rules__matrix td,
-.ba-read-rules__trace th,
-.ba-read-rules__trace td {
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--ba-line);
-  text-align: left;
-  vertical-align: top;
-  font-weight: normal;
-}
-
-.ba-read-rules__matrix thead th,
-.ba-read-rules__trace thead th {
-  background: var(--ba-sunken);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ba-muted);
-}
-
-.ba-read-rules__matrix thead th {
-  min-width: 9rem;
-  text-transform: none;
-  font-size: 0.9rem;
-  color: inherit;
-}
-
-.ba-read-rules__app {
-  display: block;
-  font-weight: 600;
-}
-
-.ba-read-rules__note {
-  display: block;
-  font-weight: normal;
-  font-size: 0.8rem;
-  color: var(--ba-muted);
-}
-
-.ba-read-rules__system th,
-.ba-read-rules__system td {
-  background: var(--ba-sunken);
-}
-
-.ba-read-rules__system th {
-  font-weight: 600;
-}
-
-.ba-read-rules__cell,
-.ba-read-rules__mark {
-  font: inherit;
-  font-weight: 600;
-  border: 1px solid transparent;
-  border-radius: var(--ba-radius);
-  padding: 2px 10px;
-  cursor: pointer;
-}
-
-.ba-read-rules__cell--yes,
-.ba-read-rules__mark--grant {
+.ba-rights__mark--part {
   color: var(--ba-good);
-  background: var(--ba-good-soft);
-}
-
-.ba-read-rules__cell--no,
-.ba-read-rules__mark--deny {
-  color: var(--ba-bad);
-  background: var(--ba-bad-soft);
-}
-
-.ba-read-rules__mark--keep {
-  color: var(--ba-muted);
-  background: var(--ba-sunken);
-  border-color: var(--ba-line);
-}
-
-.ba-read-rules__cell:hover,
-.ba-read-rules__cell:focus-visible,
-.ba-read-rules__mark:hover,
-.ba-read-rules__mark:focus-visible {
-  border-color: currentColor;
-}
-
-.ba-read-rules__matrix {
-  table-layout: fixed;
-}
-
-.ba-read-rules__col-where {
-  width: 18rem;
-}
-
-.ba-read-rules__col-app {
-  width: 10rem;
-}
-
-.ba-read-rules__matrix td,
-.ba-read-rules__matrix thead th:not(:first-child) {
-  text-align: center;
-  vertical-align: middle;
-}
-
-.ba-read-rules__matrix tbody th {
-  vertical-align: middle;
-}
-
-.ba-read-rules__cell {
-  min-width: 3.25rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.ba-read-rules__group th {
-  font-weight: 600;
-}
-
-.ba-read-rules__fold {
-  font: inherit;
-  font-weight: 600;
-  color: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  text-align: left;
-}
-
-.ba-read-rules__fold > span {
-  display: inline-block;
-  width: 1rem;
-  color: var(--ba-muted);
-}
-
-.ba-read-rules__leaf {
-  padding-left: 1rem;
-}
-
-.ba-read-rules__sums {
-  display: inline-flex;
-  gap: 6px;
-}
-
-.ba-read-rules__sum {
-  display: inline-block;
-  font-weight: 600;
-  border-radius: var(--ba-radius);
-  padding: 2px 8px;
   border: 1px dashed currentColor;
 }
 
-.ba-read-rules__sum small {
-  font-weight: normal;
+.ba-rights__mark--part.ba-rights__mark--asks-not {
+  color: var(--ba-warn);
 }
 
-.ba-read-rules__sum--yes {
-  color: var(--ba-good);
-}
-
-.ba-read-rules__sum--no {
-  color: var(--ba-bad);
-}
-
-.ba-read-rules__keep {
+.ba-rights__mark--off {
   color: var(--ba-muted);
+  border-color: var(--ba-line-strong);
 }
 
-.ba-read-rules__systems {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 20px 0 12px;
-}
-
-.ba-read-rules__systems > span {
-  font-weight: 600;
-}
-
-.ba-read-rules__systems button {
-  font: inherit;
-  padding: 4px 12px;
-  border: 1px solid var(--ba-line-strong);
-  border-radius: 999px;
-  background: var(--ba-surface);
-  color: inherit;
-  cursor: pointer;
-}
-
-.ba-read-rules__systems button[aria-pressed="true"] {
-  background: var(--ba-accent-soft);
-  border-color: var(--ba-accent);
-  font-weight: 600;
-}
-
-.ba-read-rules__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin: 8px 0;
-}
-
-.ba-read-rules__list {
-  list-style: none;
+.ba-rights__press {
   padding: 0;
-  margin: 0 0 12px;
-  display: grid;
-  gap: 8px;
-}
-
-.ba-read-rules__list > li {
-  border: 1px solid var(--ba-line);
-  border-radius: var(--ba-radius);
-  padding: 8px 12px;
-  background: var(--ba-surface);
-}
-
-.ba-read-rules__list > li.ba-read-rules__rule--open {
-  border-color: var(--ba-accent);
-}
-
-.ba-read-rules__rule-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ba-read-rules__rule-number {
-  color: var(--ba-muted);
-  min-width: 1.5rem;
-}
-
-.ba-read-rules__rule-title {
-  flex: 1;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  background: none;
   border: 0;
-  padding: 2px 0;
+  border-radius: 7px;
+  background: none;
+  font: inherit;
   cursor: pointer;
 }
 
-.ba-read-rules__rule-summary {
-  display: block;
-  font-size: 0.85rem;
-  color: var(--ba-muted);
+.ba-rights__press:hover > .ba-rights__mark {
+  border: 1px solid currentColor;
 }
 
-.ba-read-rules__label {
-  margin: 12px 0 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ba-muted);
-}
-
-.ba-read-rules__field {
-  display: grid;
-  gap: 4px;
-  margin: 8px 0;
-}
-
-.ba-read-rules__field > span {
-  font-weight: 600;
-}
-
-.ba-read-rules input[type="text"],
-.ba-read-rules select {
-  font: inherit;
-  color: inherit;
-  background: var(--ba-surface);
-  border: 1px solid var(--ba-line-strong);
-  border-radius: var(--ba-radius);
-  padding: 6px 8px;
-  max-width: 100%;
-}
-
-.ba-read-rules__condition {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  margin: 4px 0;
-  border: 1px solid var(--ba-line);
-  border-radius: var(--ba-radius);
-  background: var(--ba-sunken);
-}
-
-.ba-read-rules__check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ba-read-rules__pick {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 12px;
-}
-
-.ba-read-rules__checks {
-  margin: 4px 0 0;
-  padding-left: 1rem;
-  color: var(--ba-muted);
-  font-size: 0.85rem;
-}
-
-.ba-read-rules__step--yes > * {
-  background: var(--ba-accent-soft);
-}
-
-.ba-read-rules__step--skipped > * {
-  color: var(--ba-muted);
-}
-
-.ba-read-rules__result {
-  margin: 16px 0 8px;
-}
-
-.ba-read-rules__system th a {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--ba-line-strong);
+/* The person, the sign-in or the key allows less than this column. */
+.ba-rights__press--limited > .ba-rights__mark {
+  text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
 
-.ba-read-rules__system th a:hover,
-.ba-read-rules__system th a:focus-visible {
-  color: var(--ba-accent);
-  text-decoration-color: currentColor;
+.ba-rights__press:focus-visible,
+.ba-rights__fold:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 1px;
 }
 
-.ba-read-rules__cell--open {
-  opacity: 0.6;
+/* What the last click did, with its way back; stays in sight below a long table. */
+.ba-rights__message {
+  position: sticky;
+  bottom: 16px;
+  z-index: var(--ba-layer-bar);
+  display: flex;
+  justify-content: center;
+  margin: 14px 0;
 }
 
-.ba-read-rules__list > li.ba-read-rules__rule--bad {
+.ba-rights__toast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  max-width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  box-shadow: 0 4px 16px var(--ba-shadow);
+}
+
+.ba-rights__toast--bad {
   border-color: var(--ba-bad);
 }
 
-.ba-read-rules__systems button:focus-visible,
-.ba-read-rules__fold:focus-visible,
-.ba-read-rules__rule-title:focus-visible {
-  outline: 2px solid var(--ba-accent);
-  outline-offset: 2px;
+.ba-rights__changes {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
 }
 
-/* A tool locked for AI assistants until allowed (#344). */
-.ba-rights__kind--locked {
-  color: var(--ba-warn);
-  font-style: italic;
+.ba-rights__changes > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 12px;
+}
+
+.ba-rights__changes > li + li {
+  border-top: 1px solid var(--ba-line);
+}
+
+.ba-rights__how {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.ba-rights__how legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .ba-rights__scroll {
+    scroll-padding-inline-start: 10rem;
+  }
+
+  .ba-rights__table .ba-rights__where {
+    min-width: 9.5rem;
+    max-width: 9.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .ba-rights__table tbody .ba-rights__where {
+    padding-inline-start: calc(6px + var(--ba-rights-depth) * 8px);
+  }
+
+  .ba-rights__table td,
+  .ba-rights__table thead th + th {
+    min-width: 0;
+    padding-inline: 6px;
+  }
+
+  .ba-rights__marks {
+    grid-template-columns: repeat(5, 2.25rem);
+    gap: 2px;
+  }
+
+  .ba-rights__marks .ba-rights__mark {
+    min-width: 2.25rem;
+  }
+
+  .ba-rights__type {
+    display: block;
+  }
 }

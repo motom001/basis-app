@@ -592,9 +592,17 @@ applyFontSize(readFontSize()); // once at start, on every page
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | ![Security](../../docs/screenshots/workbench/account-security-de.png) | ![Interfaces](../../docs/screenshots/workbench/account-interfaces-de.png) | ![My account on the phone](../../docs/screenshots/workbench/account-phone-en.png) |
 
-## Rights (#198)
+## Rights (#481)
 
-`RightsPage` shows the rights matrix of `@basis-app/server` (#197, `rightsRoutes` under `/api/rights`): columns are "new apps", every connected app (with person, host and last use), the roles and, on request, the people; rows are the systems with their groups and tools as a tree that opens and closes, with sticky heads on both axes. Each cell is a choice: inherited (showing what it inherits) or a level of its own; "Set all …" in a column head sets every system of that column, in a group row every column of that row. Changes stay a draft until the save bar saves them in one step; letting an app write asks for a fresh sign-in first. Search finds tools with their groups. Texts in English and German; `RIGHTS_AREA` places it under "settings", `DEMO_RIGHTS` (from `@basis-app/workbench/demo`) is a made-up home, and the styles are in `rights.css`.
+`RightsPage` is one table of who may do what (ADR 0006, `rightsRoutes` of `@basis-app/server` under `/api/rights`). Columns are the AI assistants, the API keys, the start of new ones and, on request, the people; rows are the packages with their connections, groups and tools, all folded at first, with sticky heads on both axes. Each cell has five marks: C create, R read, U update, D delete, X execute.
+
+- `C` is allowed (an assistant asks first, except for reading), `C!` allowed without asking, a dashed `C 1/2` partly, `−C` not allowed.
+- A click is in effect at once and for everything below the row. Taking away and reading need no question; allowing a change asks once, names the tools, and offers "asks before each call" or "without asking". There is no save button.
+- Every change is listed under "Last changes" and can be taken back.
+- A tool that needs several rights at once (it does not say which it uses) has them together. A tool its package locks for AI assistants is allowed only on its own row.
+- Allowing more needs a fresh sign-in; the page then links there.
+
+`RIGHTS_AREA` places it under "settings", `createDemoRights()` (from `@basis-app/workbench/demo`) is a made-up home with a memory, and the styles are in `rights.css`. The page Read rules is gone; the server moves its rules into the table (`moveToTable`). `BlockCall` changes the same table.
 
 ```tsx
 import { RIGHTS_AREA, RightsPage } from "@basis-app/workbench";
@@ -603,7 +611,7 @@ import "@basis-app/workbench/rights.css";
 <RightsPage texts={texts} narrow={narrow} help="rights/" />;
 ```
 
-![Rights matrix](../../docs/screenshots/workbench/rights-en.png)
+![The table of rights](../../docs/screenshots/workbench/rights-en.png)
 
 ## Developer mode: timing (#76)
 

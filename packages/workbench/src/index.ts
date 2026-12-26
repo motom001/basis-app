@@ -227,7 +227,7 @@ export {
 export { ToolList, ToolPage } from "./tools/ToolsPage.js";
 export { CALLS_SETTINGS, CallList, CallPage } from "./calls/CallsPage.js";
 export { CallsSettingsPage } from "./calls/CallsSettings.js";
-export { BlockCall, readRuleAppOf } from "./calls/BlockCall.js";
+export { BlockCall, rightsColumnOf } from "./calls/BlockCall.js";
 export { ApiKeyList, ApiKeyPage } from "./api-keys/ApiKeysArea.js";
 export {
   expired as apiKeyExpired,
@@ -576,25 +576,17 @@ export {
 } from "./account/account.js";
 export { RIGHTS_AREA, RightsPage, type RightsPageProps } from "./rights/RightsPage.js";
 export {
-  NEW_APP as READ_RULES_NEW_APP,
-  QUICK as READ_RULES_QUICK,
-  flipRead,
-  READ_RULES_AREA,
-  ReadRulesPage,
-  mayRead,
-  readSign,
-  type ReadRulesPageProps,
-} from "./rights/ReadRulesPage.js";
-export {
-  changeList as rightsChangeList,
-  effectiveLevel as rightsEffectiveLevel,
+  markOf as rightsMarkOf,
   visibleRows as rightsVisibleRows,
-  type Changes as RightsChanges,
+  type Grant as RightsGrant,
   type Level as RightsLevel,
-  type MatrixCell as RightsMatrixCell,
+  type Mark as RightsMark,
   type MatrixColumn as RightsMatrixColumn,
   type MatrixRow as RightsMatrixRow,
+  type Right,
   type RightsAnswer,
+  type TableCell as RightsTableCell,
+  type TableChange as RightsTableChange,
 } from "./rights/matrix.js";
 
 // users and system accounts (#174)

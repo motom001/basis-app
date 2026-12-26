@@ -11,7 +11,6 @@ import { versionsEn } from "../versions/texts.js";
 import { packagesEn } from "../packages/texts.js";
 import { accountEn } from "../account/texts.js";
 import { rightsEn } from "../rights/texts.js";
-import { readRulesEn } from "../rights/rules-texts.js";
 import { errorsEn } from "../errors/texts.js";
 import { reportEn } from "../report/texts.js";
 import { logEn } from "../log/texts.js";
@@ -343,7 +342,6 @@ export const en = {
   ...packagesEn,
   ...accountEn,
   ...rightsEn,
-  ...readRulesEn,
   ...errorsEn,
   ...reportEn,
   ...logEn,

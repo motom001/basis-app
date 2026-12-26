@@ -538,7 +538,7 @@ terms:
     en:
       term: Locked for AI assistants
       meaning: A tool that reaches far, such as a network scan, can be locked by its package for AI assistants until an admin allows it per AI assistant under Rights. People can still use it in the browser.
-      avoid: [Blocked (that is a read rule from a call)]
+      avoid: [Blocked (that is taking a right away from a call)]
     de:
       term: Für KI-Assistenten gesperrt
       meaning: Ein Werkzeug, das weit reicht, etwa ein Netzwerk-Scan, kann sein Paket für KI-Assistenten sperren, bis ein Admin es unter Berechtigungen je KI-Assistent erlaubt. Menschen können es im Browser weiter benutzen.
@@ -560,7 +560,7 @@ terms:
     plain: technical
     meets: [sam, mo]
     code: [ApiKey, ApiKeyList, "key:<id>"]
-    related: [level, read-rule, caller, extra-right]
+    related: [level, rights, caller, extra-right]
   - id: extra-right
     area: rights
     en:
@@ -607,27 +607,27 @@ terms:
     area: rights
     en:
       term: Block
-      meaning: From a call, stop this AI assistant or API key from reading this tool or the whole connection again. One click writes a read rule, found under Read rules.
+      meaning: From a call, stop this AI assistant or API key from using this tool or the whole connection again. One click takes every right on it away; under Rights that can be taken back.
       avoid: [Ban, Deny (as a button)]
     de:
       term: Sperren
-      meaning: Aus einem Aufruf heraus diesem KI-Assistenten oder API-Schlüssel das Werkzeug oder die ganze Verbindung künftig verwehren. Ein Klick schreibt eine Leseregel, zu finden unter Leseregeln.
+      meaning: Aus einem Aufruf heraus diesem KI-Assistenten oder API-Schlüssel das Werkzeug oder die ganze Verbindung künftig verwehren. Ein Klick entzieht jedes Recht daran; unter Berechtigungen lässt sich das zurücknehmen.
       avoid: [Bannen, Verbieten (als Knopf)]
     plain: everyday
     meets: [sam, mo]
-    code: [BlockCall, flipRead]
-    related: [call, read-rule]
+    code: [BlockCall]
+    related: [call, rights]
 
   - id: rights
     area: rights
     en:
       term: Rights
-      meaning: Who may do what with which package, per connected app, role and person. Rows are packages with their groups and tools; a level set on a package holds for everything below it.
+      meaning: Who may do what with which package, per connected app, API key and person, in one table. Rows are packages with their connections, groups and tools. Five rights stand in each cell, C for create, R for read, U for update, D for delete and X for execute; what is set on a package holds for everything below it, at once.
       avoid: [Permissions (as the area name), Access control]
       others: [permissions, access]
     de:
       term: Berechtigungen
-      meaning: Wer was mit welchem Paket darf, je zugelassenem Assistenten, Rolle und Person. Zeilen sind die Pakete mit ihren Gruppen und Werkzeugen; eine Stufe an einem Paket gilt für alles darunter. Einzahl „Berechtigung“.
+      meaning: Wer was mit welchem Paket darf, je zugelassenem Assistenten, API-Schlüssel und Person, in einer Tabelle. Zeilen sind die Pakete mit ihren Verbindungen, Gruppen und Werkzeugen. In jeder Zelle stehen fünf Rechte, C für Anlegen, R für Lesen, U für Ändern, D für Löschen und X für Ausführen; was an einem Paket gesetzt wird, gilt sofort für alles darunter. Einzahl „Berechtigung“.
       avoid: [Rechte (wird mit rechts und links verwechselt), Zugriffskontrolle]
       others: [Rechte, Zugriff]
     plain: everyday
@@ -639,10 +639,10 @@ terms:
     area: rights
     en:
       term: Level
-      meaning: How far a right goes, from None over Read and Write after confirmation to Write.
+      meaning: How far an API key goes, from Read over one tool to Read and write; inside the app also the level a tool starts with for people.
     de:
       term: Berechtigungsstufe
-      meaning: Wie weit eine Berechtigung reicht, von Keins über Lesen und Schreiben nach Bestätigung bis Schreiben. Auch die Stufe eines API-Schlüssels.
+      meaning: Wie weit ein API-Schlüssel reicht, von Lesen über ein Werkzeug bis Lesen und Schreiben; in der App auch die Stufe, mit der ein Werkzeug für Personen beginnt.
       avoid: [Stufe (allein: die Werkbank-Leiste)]
     plain: explain
     meets: [sam, dana]
@@ -660,20 +660,7 @@ terms:
     plain: everyday
     meets: [sam, dana]
     code: ["@basis-app/rules", Rule]
-    related: [rights, read-rule]
-
-  - id: read-rule
-    area: rights
-    en:
-      term: Read rule
-      meaning: A rule that decides which connected app may read which package at all, before any level is looked at.
-    de:
-      term: Leseregel
-      meaning: Eine Regel, die entscheidet, welcher zugelassene Assistent welches Paket überhaupt lesen darf, bevor eine Stufe zählt.
-    plain: explain
-    meets: [sam, dana]
-    code: [read rules]
-    related: [rule, rights]
+    related: [rights]
 
   - id: rest-api
     area: rights
@@ -934,22 +921,6 @@ terms:
     plain: everyday
     meets: [sam]
     related: [customise-workbench, level]
-
-  - id: test-run
-    area: rights
-    en:
-      {
-        term: Test run,
-        meaning: "Shows step by step which rule decides for an assistant and a tool, and what it ends up with.",
-      }
-    de:
-      {
-        term: Testlauf,
-        meaning: "Zeigt Schritt für Schritt, welche Regel für einen KI-Assistenten und ein Werkzeug entscheidet und was er am Ende darf.",
-      }
-    plain: explain
-    meets: [sam]
-    related: [rule, read-rule]
 
   - id: expert-mode
     area: packages
@@ -1330,7 +1301,7 @@ decisions:
     question: Package, system, instance, connection and settings name the same few things in different places.
     answer: >-
       "Package" (Paket) is what you install; "System" is no longer a word for it (CustosHome's area "Systeme"
-      becomes "Pakete", the rights matrix says "Paket"). "Connection" (Verbindung) is one device or service of a
+      becomes "Pakete", the table of rights says "Paket"). "Connection" (Verbindung) is one device or service of a
       package; "Instance" stays in code (`instance`) and ADR 0004, not on screens. The package tab "Settings"
       (Einstellungen) is the settings of its connection and is named after it. "System" only in compounds
       that mean the computer or the app itself (System health, System accounts).
