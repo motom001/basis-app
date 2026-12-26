@@ -350,7 +350,8 @@ export class PackageOffsite implements OffsiteHook {
       return;
     }
     if (answer.ok || hasArrived(state) || Date.parse(state.at) >= answer.began) return;
-    const { verification: _, ...before } = state;
+    // What the last report said does not hold for this attempt.
+    const { verification: _, final: __, ...before } = state;
     const message = lineOf(answer.error, 500);
     await this.setState(name, id, state, {
       ...before,

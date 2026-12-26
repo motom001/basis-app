@@ -240,6 +240,10 @@ describe("copies made by packages", () => {
     });
     await t.offsite.answered("webdav", name, { ok: true, began, report: { status: "nonsense" } });
     expect((await state()).status).toBe("failed");
+    // Tried again and only failed for the moment: no longer final.
+    await t.offsite.answered("webdav", name, { ok: false, began: t.clock.now + 1, error: "busy" });
+    expect((await state()).status).toBe("running");
+    expect(await state()).not.toHaveProperty("final");
     await t.offsite.answered("webdav", name, { ok: true, began, report: { status: "copied" } });
     expect((await state()).status).toBe("copied");
     await t.offsite.gaveUp("webdav", name);
