@@ -22,19 +22,19 @@ Connecting an AI assistant over OAuth is shown by the [demo pantry](../demo/READ
 
 ## What to try
 
-| Where                      | Try                                                                                                   |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Overview                   | Cards and notices of every area; acknowledge the yellow one, then undo it                             |
-| Rooms                      | The app's own area: add, change and remove a room; the save bar, the count in the navigation, the log |
-| Building blocks            | Buttons, notices, tags, facts, the save bar; play the server for the connection bar; throw an error   |
-| Assistant (bottom right)   | Tips, a search in the manual, and Ask with a canned answer marked as an example                       |
-| Tours, Tips                | Start the tour "First look"; write your own tour or tip                                               |
-| Designs, Region, Languages | Your own colours and logo, time zone and formats, the language                                        |
-| Log                        | What the app did, with debug mode; every request in the tab goes through it                           |
-| Versions                   | Version, components and licences; "Check for newer versions"                                          |
-| Errors                     | The error you threw under Building blocks, grouped, as a GitHub issue                                 |
-| Packages                   | Installed packages, catalogues, the install plan with its preview                                     |
-| Phone                      | Narrow the window below 768 px: one column at a time, with the way back on top                        |
+| Where                      | Try                                                                                                                                    |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview                   | Cards and notices of every area; acknowledge the yellow one, then undo it                                                              |
+| Rooms                      | The app's own area: add, change and remove a room; the save bar, the count in the navigation, the log                                  |
+| Building blocks            | Buttons, notices, tags, facts, the save bar; click through the setup of an app; play the server for the connection bar; throw an error |
+| Assistant (bottom right)   | Tips, a search in the manual, and Ask with a canned answer marked as an example                                                        |
+| Tours, Tips                | Start the tour "First look"; write your own tour or tip                                                                                |
+| Designs, Region, Languages | Your own colours and logo, time zone and formats, the language                                                                         |
+| Log                        | What the app did, with debug mode; every request in the tab goes through it                                                            |
+| Versions                   | Version, components and licences; "Check for newer versions"                                                                           |
+| Errors                     | The error you threw under Building blocks, grouped, as a GitHub issue                                                                  |
+| Packages                   | Installed packages, catalogues, the install plan with its preview                                                                      |
+| Phone                      | Narrow the window below 768 px: one column at a time, with the way back on top                                                         |
 
 ## How it is built
 

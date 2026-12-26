@@ -107,6 +107,7 @@ import { RoomList, RoomPage } from "./Rooms.js";
 import { Home } from "./Home.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
+import { SetupDemo } from "./Setup.js";
 import type { ServerSession } from "../browser/fetch.js";
 
 export interface AppProps {
@@ -240,6 +241,7 @@ export function App({
         return {
           page: (
             <BuildingBlocks
+              setupHref={`${router.base}setup`}
               texts={texts}
               status={status}
               reachability={reachability}
@@ -568,6 +570,10 @@ export function App({
       {label}
     </button>
   );
+
+  // The setup of an app (#524) fills the page: before it there is no Workbench and no account.
+  if (where.pathname === `${router.base}setup`)
+    return <SetupDemo texts={texts} onLeave={() => router.go(href("blocks"))} />;
 
   return (
     <div className="showcase">

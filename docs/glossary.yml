@@ -1125,6 +1125,25 @@ terms:
     code: [SignInAs, signedInBy, /signin/as, /signin/back]
     related: [account]
 
+  - id: setup
+    area: operations
+    en:
+      {
+        term: Setup,
+        meaning: "The first start of an app: a few questions in steps, a summary, and only then everything is set up.",
+        others: [Setup assistant, Onboarding],
+      }
+    de:
+      {
+        term: Einrichtung,
+        meaning: "Der erste Start einer App: ein paar Fragen in Schritten, eine Zusammenfassung, und erst dann wird alles eingerichtet.",
+        others: [Einrichtungsassistent, Setup],
+      }
+    plain: everyday
+    meets: [sam, mo]
+    code: [SetupFlow, SetupFrame]
+    related: [setup-code]
+
   - id: setup-code
     area: operations
     en:
