@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Button, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
+import { Button, Facts, Notice, Tag } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
+import { BackupSection } from "./BackupSection.js";
 import type { BackupApi } from "./api.js";
 import {
   LIGHT_TONE,
@@ -12,6 +13,8 @@ import {
   type TestPlan,
 } from "./backup.js";
 import type { BackupState } from "./BackupPage.js";
+import { OnOff, type BackupOnOffView } from "./OnOff.js";
+import { useSchedule, type BackupSaving } from "./SaveSlot.js";
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const MARK: Record<RestoreStep["status"], string> = {
@@ -60,11 +63,15 @@ export function TestRestore({
   texts,
   api,
   state,
+  saving,
+  onOff,
 }: {
   readonly answer: BackupAnswer;
   readonly texts: Texts;
   readonly api: BackupApi;
   readonly state: BackupState;
+  readonly saving?: BackupSaving | undefined;
+  readonly onOff?: BackupOnOffView | undefined;
 }) {
   const t = texts.t;
   const lang = texts.language;
@@ -75,7 +82,16 @@ export function TestRestore({
   const run = answer.restore?.kind === "test" ? answer.restore : null;
   const running = run?.status === "running";
   const busy = answer.run?.status === "running" || answer.restore?.status === "running";
-  const changed = JSON.stringify(plan) !== JSON.stringify(answer.testPlan);
+  const draft = useSchedule(
+    answer.testPlan,
+    plan,
+    () => {
+      setPlan(answer.testPlan);
+      setMessage(null);
+    },
+    texts,
+    saving,
+  );
 
   const act = async (what: () => Promise<unknown>, good?: string) => {
     setMessage(null);
@@ -88,7 +104,17 @@ export function TestRestore({
   };
 
   return (
-    <section aria-labelledby="backup-test">
+    <BackupSection
+      id="test"
+      title={t("workbench.backup.test.title")}
+      mark={
+        test.light && (
+          <Tag tone={LIGHT_TONE[test.light]} dot>
+            {t(`workbench.backup.light.${test.light}`)}
+          </Tag>
+        )
+      }
+    >
       <form
         className="ba-backup__form"
         onSubmit={(e) => {
@@ -101,15 +127,8 @@ export function TestRestore({
             setSending(false);
           });
         }}
+        onKeyDown={draft.onKeyDown}
       >
-        <SectionTitle id="backup-test">
-          {t("workbench.backup.test.title")}{" "}
-          {test.light && (
-            <Tag tone={LIGHT_TONE[test.light]} dot>
-              {t(`workbench.backup.light.${test.light}`)}
-            </Tag>
-          )}
-        </SectionTitle>
         <p className="ba-backup__quiet">{t("workbench.backup.test.lead")}</p>
         <Facts
           framed={false}
@@ -138,17 +157,15 @@ export function TestRestore({
         {run && (running || run.status === "failed") && <Steps steps={run.steps} texts={texts} />}
         {run?.status === "failed" && run.error && <Notice tone="bad">{said(run.error)}</Notice>}
         <div className="ba-backup__grid">
-          <label className="ba-backup__check">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={plan.active}
-              onChange={(e) => {
-                setPlan({ ...plan, active: e.currentTarget.checked });
-              }}
-            />
-            {t("workbench.backup.test.active")}
-          </label>
+          <OnOff
+            view={onOff}
+            label={t("workbench.backup.test.active")}
+            on={plan.active}
+            disabled={false}
+            onChange={(active) => {
+              setPlan({ ...plan, active });
+            }}
+          />
           <label className="ba-backup__field">
             <span>{t("workbench.backup.test.weekday")}</span>
             <select
@@ -190,12 +207,16 @@ export function TestRestore({
           >
             {t("workbench.backup.test.start")}
           </Button>
-          <Button type="submit" busy={sending} disabled={!changed}>
-            {t("workbench.backup.test.save")}
-          </Button>
+          {!saving && (
+            <Button type="submit" busy={sending} disabled={!draft.changed}>
+              {t("workbench.backup.test.save")}
+            </Button>
+          )}
         </div>
-        {message && <Notice tone={message.tone}>{message.text}</Notice>}
+        {saving
+          ? saving.bar({ id: "test", draft, busy: sending, ...(message ? { message } : {}) })
+          : message && <Notice tone={message.tone}>{message.text}</Notice>}
       </form>
-    </section>
+    </BackupSection>
   );
 }

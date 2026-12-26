@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Button, Notice, SectionTitle } from "@basis-app/ui";
+import { Button, Notice } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
+import { BackupSection } from "./BackupSection.js";
 import { BackupRequestError, type BackupApi } from "./api.js";
 import {
   defaultKeyChoice,
@@ -155,8 +156,7 @@ export function Restore({
     understood;
 
   return (
-    <section aria-labelledby="backup-restore" id="backup-restore-section">
-      <SectionTitle id="backup-restore">{t("workbench.backup.restore.title")}</SectionTitle>
+    <BackupSection id="restore" title={t("workbench.backup.restore.title")}>
       <p className="ba-backup__quiet">{t("workbench.backup.restore.lead")}</p>
       {run && <RestoreRunState answer={answer} texts={texts} start={start} working={working} />}
       {answer.list.length === 0 ? (
@@ -313,7 +313,7 @@ export function Restore({
           </div>
         </div>
       )}
-    </section>
+    </BackupSection>
   );
 }
 

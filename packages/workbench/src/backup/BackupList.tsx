@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Button, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
+import { Button, Facts, Notice, Tag } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
+import { BackupSection } from "./BackupSection.js";
 import type { BackupApi } from "./api.js";
 import {
   deleteQuestion,
@@ -18,6 +19,31 @@ import type { Ask, BackupState } from "./BackupPage.js";
 import type { CopyState } from "./offsite.js";
 import { CopyTag } from "./OffsiteSection.js";
 import { Refusal, asError } from "./Refusal.js";
+
+/** What an app adds to the list of backups or draws in its own way (#530). */
+export interface BackupListSlots {
+  /** The column "Content"; default the parts of the backup and how many items they hold. */
+  readonly content?: ((entry: BackupEntry) => ReactNode) | undefined;
+  /** The kind of a backup without metadata; default "only the backup file". */
+  readonly onlyFile?: ((entry: BackupEntry) => ReactNode) | undefined;
+  /** The column "Off site" per backup; default the state of the copy, with `offsiteApi`. */
+  readonly offsite?: ((entry: BackupEntry) => ReactNode) | undefined;
+  /**
+   * More rows, e.g. backups that are only off site, sorted in by `start` (ISO). `cells` are the
+   * cells of the row in the order of the head.
+   */
+  readonly rows?:
+    | ReadonlyArray<{ readonly key: string; readonly start: string; readonly cells: ReactNode }>
+    | undefined;
+  /** Above the list, e.g. the state of other places. */
+  readonly head?: ReactNode;
+  /** In the bar beside "Select all", e.g. what can be done with the app's own rows. */
+  readonly bar?: ReactNode;
+  /** Below the list. */
+  readonly foot?: ReactNode;
+  /** Drawn after a download instead of the name, size and checksum of the file. */
+  readonly downloaded?: ((entry: BackupEntry, close: () => void) => ReactNode) | undefined;
+}
 
 /** Starts the download with a fresh link of its own, so the list's click handler does not run again. */
 function followLink(link: HTMLAnchorElement): void {
@@ -48,6 +74,7 @@ export function BackupList({
   ask,
   copies,
   copyAgain,
+  slots = {},
   fresh = () => `/signin/fresh?next=${encodeURIComponent(location.pathname + location.search)}`,
   follow = followLink,
 }: {
@@ -60,6 +87,8 @@ export function BackupList({
   readonly copies?: Readonly<Record<string, CopyState>> | undefined;
   /** Copies a backup off site again. */
   readonly copyAgain?: ((name: string) => Promise<void>) | undefined;
+  /** What the app adds or draws in its own way. */
+  readonly slots?: BackupListSlots | undefined;
   /** The address of the fresh sign-in, coming back here (for downloading). */
   readonly fresh?: (() => string) | undefined;
   /** Follows a download link once it may be followed; default a plain click on it. */
@@ -135,10 +164,118 @@ export function BackupList({
   const all = picked.length === list.length && list.length > 0;
   const shown = downloaded ? list.find((x) => x.name === downloaded) : undefined;
   const r = plan.retention;
+  const away = copies !== undefined || slots.offsite !== undefined;
+  const lines = slots.rows?.length
+    ? [
+        ...list.map((entry) => ({ entry, start: startOf(entry) ?? entry.name })),
+        ...slots.rows,
+      ].sort((a, b) => b.start.localeCompare(a.start))
+    : list.map((entry) => ({ entry }));
+  const closeDownloaded = () => {
+    setDownloaded(null);
+  };
+  const row = (x: BackupEntry) => (
+    <Row
+      key={x.name}
+      entry={x}
+      texts={texts}
+      fingerprint={status.fingerprint}
+      content={slots.content}
+      on={chosen.has(x.name)}
+      choose={(on) => {
+        choose(x.name, on);
+      }}
+      failed={failures.some((f) => f.name === x.name)}
+      offsite={
+        slots.offsite ? (
+          slots.offsite(x)
+        ) : copies ? (
+          <CopyTag
+            copy={copies[x.name]}
+            texts={texts}
+            busy={copying !== null}
+            {...(copyAgain
+              ? {
+                  copyAgain: () => {
+                    setCopying(x.name);
+                    copyAgain(x.name)
+                      .catch((error: unknown) => {
+                        setMessage({ tone: "bad", text: (error as Error).message });
+                      })
+                      .finally(() => {
+                        setCopying(null);
+                      });
+                  },
+                }
+              : {})}
+          />
+        ) : undefined
+      }
+      kind={
+        x.metadata ? (
+          <KindWithReason entry={x} texts={texts} api={api} state={state} locked={locked} />
+        ) : (
+          <span className="ba-backup__quiet">
+            {slots.onlyFile?.(x) ?? t("workbench.backup.list.only-file")}
+          </span>
+        )
+      }
+      actions={
+        <>
+          <a
+            className="ba-button ba-button--secondary ba-button--small"
+            href={api.fileUrl(x.name)}
+            download
+            onClick={(event) => {
+              // Downloading needs a fresh sign-in (as in Ablago): ask first, then follow the link.
+              if (event.defaultPrevented) return;
+              event.preventDefault();
+              const link = event.currentTarget;
+              setRefused(null);
+              void api.mayDownload(x.name).then(
+                (may) => {
+                  if (may === false) return;
+                  setDownloaded(x.name);
+                  follow(link);
+                },
+                (e: unknown) => {
+                  setRefused(asError(e));
+                },
+              );
+            }}
+          >
+            <span className="ba-button__label">{t("workbench.backup.list.download")}</span>
+          </a>
+          <Button
+            small
+            disabled={locked || (x.metadata === null && x.fingerprint === null)}
+            busy={answer.run?.kind === "check" && running && checking === x.name}
+            busyText={t("workbench.backup.list.checking")}
+            onClick={() => void check(x.name)}
+          >
+            {t("workbench.backup.list.check")}
+          </Button>
+          <Button
+            kind="danger"
+            small
+            icon={<Bin />}
+            disabled={locked}
+            onClick={() => {
+              void (async () => {
+                if (await ask(t("workbench.backup.list.ask.one", { time: timeOf(x) })))
+                  await remove([x]);
+              })();
+            }}
+          >
+            {t("workbench.backup.list.delete")}
+          </Button>
+        </>
+      }
+    />
+  );
 
   return (
-    <section aria-labelledby="backup-list" id="backup-list-section">
-      <SectionTitle id="backup-list">{t("workbench.backup.list.title")}</SectionTitle>
+    <BackupSection id="list" title={t("workbench.backup.list.title")}>
       <p className="ba-backup__quiet">
         {status.keepOnlyNewest.effective
           ? t("workbench.backup.list.retention-newest")
@@ -149,7 +286,20 @@ export function BackupList({
             })}{" "}
         <a href="#backup-plan">{t("workbench.backup.list.retention-change")}</a>
       </p>
-      {list.length === 0 ? (
+      <EarlierKey
+        list={list}
+        fingerprint={status.fingerprint}
+        texts={texts}
+        locked={locked}
+        remove={(earlier) => {
+          void (async () => {
+            const question = t("workbench.backup.list.ask.earlier", { count: earlier.length });
+            if (await ask(question)) await remove(earlier);
+          })();
+        }}
+      />
+      {slots.head}
+      {lines.length === 0 ? (
         <p className="ba-backup__quiet">
           {t("workbench.backup.list.empty", { folder: status.location.folder })}
         </p>
@@ -159,7 +309,7 @@ export function BackupList({
             <label className="ba-backup__check">
               <input
                 type="checkbox"
-                disabled={locked}
+                disabled={locked || list.length === 0}
                 checked={all}
                 onChange={(e) => {
                   setChosen(e.currentTarget.checked ? new Set(list.map((x) => x.name)) : new Set());
@@ -182,6 +332,7 @@ export function BackupList({
                 {t("workbench.backup.list.delete-chosen", { count: picked.length })}
               </Button>
             )}
+            {slots.bar}
           </div>
           {busy && (
             <div role="status" className="ba-backup__progress">
@@ -223,134 +374,30 @@ export function BackupList({
                   <th scope="col">{t("workbench.backup.list.content")}</th>
                   <th scope="col">{t("workbench.backup.list.checksum")}</th>
                   <th scope="col">{t("workbench.backup.list.test")}</th>
-                  {copies && <th scope="col">{t("workbench.backup.list.offsite")}</th>}
+                  {away && <th scope="col">{t("workbench.backup.list.offsite")}</th>}
                   <th scope="col">
                     <span className="ba-sr">{t("workbench.backup.list.actions")}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {list.map((x) => (
-                  <Row
-                    key={x.name}
-                    entry={x}
-                    texts={texts}
-                    fingerprint={status.fingerprint}
-                    on={chosen.has(x.name)}
-                    choose={(on) => {
-                      choose(x.name, on);
-                    }}
-                    failed={failures.some((f) => f.name === x.name)}
-                    offsite={
-                      copies ? (
-                        <CopyTag
-                          copy={copies[x.name]}
-                          texts={texts}
-                          busy={copying !== null}
-                          {...(copyAgain
-                            ? {
-                                copyAgain: () => {
-                                  setCopying(x.name);
-                                  copyAgain(x.name)
-                                    .catch((error: unknown) => {
-                                      setMessage({ tone: "bad", text: (error as Error).message });
-                                    })
-                                    .finally(() => {
-                                      setCopying(null);
-                                    });
-                                },
-                              }
-                            : {})}
-                        />
-                      ) : undefined
-                    }
-                    kind={
-                      x.metadata ? (
-                        <KindWithReason
-                          entry={x}
-                          texts={texts}
-                          api={api}
-                          state={state}
-                          locked={locked}
-                        />
-                      ) : (
-                        <span className="ba-backup__quiet">
-                          {t("workbench.backup.list.only-file")}
-                        </span>
-                      )
-                    }
-                    actions={
-                      <>
-                        <a
-                          className="ba-button ba-button--secondary ba-button--small"
-                          href={api.fileUrl(x.name)}
-                          download
-                          onClick={(event) => {
-                            // Downloading needs a fresh sign-in (as in Ablago): ask first, then follow the link.
-                            if (event.defaultPrevented) return;
-                            event.preventDefault();
-                            const link = event.currentTarget;
-                            setRefused(null);
-                            void api.mayDownload(x.name).then(
-                              () => {
-                                setDownloaded(x.name);
-                                follow(link);
-                              },
-                              (e: unknown) => {
-                                setRefused(asError(e));
-                              },
-                            );
-                          }}
-                        >
-                          <span className="ba-button__label">
-                            {t("workbench.backup.list.download")}
-                          </span>
-                        </a>
-                        <Button
-                          small
-                          disabled={locked || (x.metadata === null && x.fingerprint === null)}
-                          busy={answer.run?.kind === "check" && running && checking === x.name}
-                          busyText={t("workbench.backup.list.checking")}
-                          onClick={() => void check(x.name)}
-                        >
-                          {t("workbench.backup.list.check")}
-                        </Button>
-                        <Button
-                          kind="danger"
-                          small
-                          icon={<Bin />}
-                          disabled={locked}
-                          onClick={() => {
-                            void (async () => {
-                              if (
-                                await ask(t("workbench.backup.list.ask.one", { time: timeOf(x) }))
-                              )
-                                await remove([x]);
-                            })();
-                          }}
-                        >
-                          {t("workbench.backup.list.delete")}
-                        </Button>
-                      </>
-                    }
-                  />
-                ))}
+                {lines.map((line) =>
+                  "cells" in line ? <tr key={line.key}>{line.cells}</tr> : row(line.entry),
+                )}
               </tbody>
             </table>
           </div>
         </>
       )}
-      {shown && (
-        <Downloaded
-          entry={shown}
-          texts={texts}
-          close={() => {
-            setDownloaded(null);
-          }}
-        />
-      )}
+      {slots.foot}
+      {shown &&
+        (slots.downloaded ? (
+          slots.downloaded(shown, closeDownloaded)
+        ) : (
+          <Downloaded entry={shown} texts={texts} close={closeDownloaded} />
+        ))}
       <p className="ba-backup__quiet">{t("workbench.backup.list.check-help")}</p>
-    </section>
+    </BackupSection>
   );
 }
 
@@ -368,11 +415,52 @@ function Bin() {
   );
 }
 
+/**
+ * Backups made with an earlier key need the emergency sheet of that time; one button deletes them
+ * all, after a question.
+ */
+function EarlierKey({
+  list,
+  fingerprint,
+  texts,
+  locked,
+  remove,
+}: {
+  readonly list: readonly BackupEntry[];
+  readonly fingerprint: string | null;
+  readonly texts: Texts;
+  readonly locked: boolean;
+  readonly remove: (earlier: readonly BackupEntry[]) => void;
+}) {
+  const earlier = list.filter(
+    (x) => x.metadata && fingerprint && x.metadata.encryption.fingerprint !== fingerprint,
+  );
+  if (earlier.length === 0) return null;
+  const count = earlier.length;
+  return (
+    <Notice tone="info">
+      <p>{texts.t("workbench.backup.list.earlier", { count })}</p>
+      <Button
+        kind="danger"
+        small
+        icon={<Bin />}
+        disabled={locked}
+        onClick={() => {
+          remove(earlier);
+        }}
+      >
+        {texts.t("workbench.backup.list.earlier-delete")}
+      </Button>
+    </Notice>
+  );
+}
+
 /** A row: box, facts, Download · Check · Delete. */
 function Row({
   entry,
   texts,
   fingerprint,
+  content,
   on,
   choose,
   failed,
@@ -383,6 +471,7 @@ function Row({
   readonly entry: BackupEntry;
   readonly texts: Texts;
   readonly fingerprint: string | null;
+  readonly content: BackupListSlots["content"];
   readonly on: boolean;
   readonly choose: (on: boolean) => void;
   readonly failed: boolean;
@@ -401,14 +490,16 @@ function Row({
   return (
     <tr data-chosen={on || undefined}>
       <td>
-        <input
-          type="checkbox"
-          checked={on}
-          aria-label={t("workbench.backup.list.choose", { time })}
-          onChange={(e) => {
-            choose(e.currentTarget.checked);
-          }}
-        />
+        <label className="ba-backup__box">
+          <input
+            type="checkbox"
+            checked={on}
+            aria-label={t("workbench.backup.list.choose", { time })}
+            onChange={(e) => {
+              choose(e.currentTarget.checked);
+            }}
+          />
+        </label>
       </td>
       <td title={entry.name}>
         {time}
@@ -440,7 +531,9 @@ function Row({
       </td>
       <td className="ba-backup__right">{size(entry.bytes, lang)}</td>
       <td>
-        {m ? (
+        {content ? (
+          content(entry)
+        ) : m ? (
           <>
             {m.sources.map((s) => s.name).join(", ")}
             {items !== null && items > 0 && (

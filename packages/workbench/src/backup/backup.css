@@ -287,3 +287,37 @@
   margin: 4px 0 0;
   padding-left: 1.2em;
 }
+
+.ba-backup a:not(.ba-button) {
+  color: var(--ba-accent);
+}
+
+.ba-backup__box {
+  display: inline-flex;
+}
+
+/* Touch: every box, switch and link is at least 44 px high. */
+@media (pointer: coarse) {
+  .ba-backup__check {
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .ba-backup__box {
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .ba-backup a:not(.ba-button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .ba-backup__field input,
+  .ba-backup__field select {
+    min-height: 44px;
+  }
+}

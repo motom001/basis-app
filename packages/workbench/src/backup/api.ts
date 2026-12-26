@@ -72,8 +72,9 @@ export interface BackupApi {
   /**
    * Asks with `HEAD` whether the file may be downloaded now. Throws `BackupRequestError` with `notFresh` when the
    * server wants a fresh sign-in first (as in Ablago); any other answer lets the browser follow the link.
+   * `false`: the person called it off (an app that asks for the sign-in itself); nothing happens.
    */
-  mayDownload(name: string): Promise<void>;
+  mayDownload(name: string): Promise<boolean | void>;
   load(): Promise<BackupAnswer>;
   run(): Promise<BackupRun | null>;
   now(reason?: string): Promise<BackupRun>;
@@ -100,8 +101,8 @@ export interface BackupApi {
     },
   ): Promise<RestoreRun>;
   restoreRun(): Promise<RestoreRun | null>;
-  /** Puts a downloaded `.backup` file back into the backup folder (#204). */
-  upload(file: Blob, name: string): Promise<BackupEntry>;
+  /** Puts a downloaded `.backup` file back into the backup folder (#204); without it no button. */
+  upload?(file: Blob, name: string): Promise<BackupEntry>;
 }
 
 export function backupApi(
