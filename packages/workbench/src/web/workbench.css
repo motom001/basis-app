@@ -237,6 +237,10 @@
   list-style: none;
 }
 
+.ba-wb-notices__list[hidden] {
+  display: none;
+}
+
 .ba-wb-notice {
   display: flex;
   flex-direction: column;
@@ -277,6 +281,15 @@
   font: inherit;
   border: 1px solid var(--ba-input-border);
   border-radius: var(--ba-radius);
+}
+
+.ba-wb-notice__failure {
+  margin: 0;
+  color: var(--ba-bad);
+}
+
+.ba-wb-notices > .ba-wb-notice--recent {
+  margin-bottom: 8px;
 }
 
 .ba-wb-overview .ba-notice {
@@ -377,6 +390,56 @@
   display: flex;
   gap: 16px;
   white-space: nowrap;
+}
+
+/* One navigation for everyone: a switch per area instead of a box to tick. */
+.ba-wb-customise__switches label:has(.ba-wb-switch) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ba-wb-switch {
+  appearance: none;
+  position: relative;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  vertical-align: middle;
+  background: var(--ba-line-strong);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.ba-wb-switch::after {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  width: 18px;
+  height: 18px;
+  background: var(--ba-surface);
+  border-radius: 50%;
+  content: "";
+  transition: inset-inline-start 0.15s;
+}
+
+.ba-wb-switch:checked {
+  background: var(--ba-accent);
+}
+
+.ba-wb-switch:checked::after {
+  inset-inline-start: 19px;
+}
+
+.ba-wb-switch:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-wb-switch::after {
+    transition: none;
+  }
 }
 
 .ba-wb-hidden .ba-button {

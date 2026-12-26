@@ -34,6 +34,7 @@ describe("@basis-app/workbench/areas", () => {
       "areas.ts",
       "customise.ts",
       "location.ts",
+      "overview.ts",
       "shared.ts",
     ]);
   });

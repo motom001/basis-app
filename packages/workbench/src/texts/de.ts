@@ -92,11 +92,18 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.overview.cancel": "Abbrechen",
   "workbench.overview.acknowledged":
     "Zur Kenntnis genommen. Der Hinweis steht jetzt unten unter „Bewusst akzeptiert“.",
+  "workbench.overview.hide": "Ausblenden",
+  "workbench.overview.hidden":
+    "Ausgeblendet. Der Hinweis steht jetzt unten unter „Bewusst akzeptiert“.",
+  "workbench.overview.add-reason": "Begründung ergänzen",
+  "workbench.overview.save-reason": "Begründung speichern",
+  "workbench.overview.action-failed": "Das ging nicht. Versuche es noch einmal.",
   "workbench.overview.undo": "Rückgängig",
   "workbench.overview.accepted": "Bewusst akzeptiert ({count})",
   "workbench.overview.accepted-hint":
     "Warnungen und Hinweise, die jemand zur Kenntnis genommen hat",
   "workbench.overview.accepted-by": "Akzeptiert von {by} am {at}",
+  "workbench.overview.accepted-reason": "Begründung: {reason}",
   "workbench.overview.show-again": "Wieder einblenden",
   "workbench.overview.open-area": "Bereich öffnen",
   "workbench.overview.source-failed":
@@ -130,6 +137,7 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.customise.not-set":
     "Noch nicht eingestellt: Bisher sehen alle jeden Bereich. Wähle eine Stufe für alle und speichere.",
   "workbench.customise.for-everyone": "Stufe für alle",
+  "workbench.customise.recommended": "{level} (hier empfohlen)",
   "workbench.customise.full-admin-only":
     "Die Auswahl für alle ändern nur Personen mit der gesamten Verwaltung.",
   "workbench.customise.mine": "Meine Leiste",
@@ -139,6 +147,8 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.customise.areas": "Bereiche",
   "workbench.customise.everyone": "für alle",
   "workbench.customise.me": "nur für mich",
+  "workbench.customise.on": "An",
+  "workbench.customise.off": "Aus",
   "workbench.customise.show-for-everyone": "{name} für alle zeigen",
   "workbench.customise.show-for-me": "{name} nur für mich zeigen",
   "workbench.customise.but-hidden": "{what}, aber ausgeblendet",

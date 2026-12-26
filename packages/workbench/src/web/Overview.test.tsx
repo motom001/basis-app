@@ -5,10 +5,13 @@ import type { OverviewAnswer } from "../server/overview.js";
 import { createTexts } from "../texts/texts.js";
 import { Reachability } from "@basis-app/ui";
 import {
+  AcceptedNotices,
   Overview,
+  OverviewNotices,
   OverviewLoadError,
   overviewApi,
   useOverview,
+  type NoticeOptions,
   type OverviewApi,
 } from "./Overview.js";
 
@@ -266,5 +269,83 @@ describe("Overview when the server is away (#153)", () => {
       await reachability.check();
     });
     await waitFor(() => expect(api.load).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("Overview parts for an app with its own page (#505)", () => {
+  function Parts({ api, ...options }: { api: OverviewApi } & NoticeOptions) {
+    const state = useOverview(api);
+    return (
+      <>
+        <OverviewNotices state={state} texts={en} {...options} />
+        <AcceptedNotices state={state} texts={en} {...options} />
+      </>
+    );
+  }
+  const row = (text: string) => screen.getByText(text).closest("li") as HTMLElement;
+
+  it("acknowledges at once, then offers a reason, also later in the list below", async () => {
+    const api = fakeApi();
+    render(<Parts api={api} acknowledge="direct" />);
+    await screen.findByText("The last backup is 9 days old.");
+    fireEvent.click(
+      within(row("The last backup is 9 days old.")).getByRole("button", { name: "Acknowledge" }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Add a reason" }));
+    expect(api.accept).toHaveBeenLastCalledWith("backup.old", "warn", undefined);
+    fireEvent.change(screen.getByLabelText("Reason (optional)"), { target: { value: "Test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save the reason" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    });
+    expect(api.accept).toHaveBeenLastCalledWith("backup.old", "warn", "Test");
+    fireEvent.click(screen.getByRole("button", { name: /Knowingly accepted \(1\)/ }));
+    expect(screen.getByText(/· Reason: Test$/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open backup" })).toBeTruthy();
+  });
+
+  it("says 'Hide' for a note and takes 'Undo' away after a few seconds", async () => {
+    render(<Parts api={fakeApi()} acknowledge="direct" />);
+    const hide = await screen.findByRole("button", { name: "Hide" });
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(hide);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(8000);
+      });
+      expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows rich text and a button that acts right here, with what went wrong", async () => {
+    const api = fakeApi();
+    const run = vi.fn(async () => {});
+    run.mockRejectedValueOnce(new Error("no space"));
+    render(
+      <Parts
+        api={api}
+        errorText={(error) => (error as Error).message}
+        show={(notice) =>
+          notice.key === "log.errors"
+            ? { text: <strong>Look here</strong>, act: { label: "Repair", run } }
+            : {}
+        }
+      />,
+    );
+    const button = await screen.findByRole("button", { name: "Repair" });
+    expect(row("Look here").dataset.level).toBe("bad");
+    fireEvent.click(button);
+    expect((await screen.findByRole("alert")).textContent).toBe("no space");
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(api.load).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
