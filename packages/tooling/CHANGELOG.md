@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.0](https://github.com/motom001/basis-app/compare/tooling-v1.0.0...tooling-v1.1.0) (2026-12-26)
+
+
+### Features
+
+* **ci:** find dead code and unused packages with knip ([#456](https://github.com/motom001/basis-app/issues/456)) ([48fc718](https://github.com/motom001/basis-app/commit/48fc7189dcb65964b1b3184e887c1c9588afe15f)), refs [#365](https://github.com/motom001/basis-app/issues/365)
+* **ci:** look for secrets and personal data in every pull request ([#457](https://github.com/motom001/basis-app/issues/457)) ([6198449](https://github.com/motom001/basis-app/commit/61984495f7a7b3c57959423fd9b8092bc5696ab1)), refs [#363](https://github.com/motom001/basis-app/issues/363)
+* **tooling:** baseline of existing findings, so stricter rules can start ([#454](https://github.com/motom001/basis-app/issues/454)) ([f39934d](https://github.com/motom001/basis-app/commit/f39934d1185cbf36f09a38168867b26a06127017)), refs [#362](https://github.com/motom001/basis-app/issues/362)
+
 ## 1.0.0 (2026-12-19)
 
 

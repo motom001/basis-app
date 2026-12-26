@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.10.0](https://github.com/motom001/basis-app/compare/ui-v0.9.0...ui-v0.10.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** a button that carries its whole action ([#449](https://github.com/motom001/basis-app/issues/449)) ([616ceec](https://github.com/motom001/basis-app/commit/616ceec1ec95d7f2d44a2a6e92fd8532f5688e03)), refs [#448](https://github.com/motom001/basis-app/issues/448)
+* **ui:** drag the whole line between columns, usual widths per place ([#494](https://github.com/motom001/basis-app/issues/494)) ([f2a9142](https://github.com/motom001/basis-app/commit/f2a9142ec941aff2780c54b3d47a30a05a3ae960))
+* **ui:** removable tags, a pending count and an app's own text size ([#443](https://github.com/motom001/basis-app/issues/443)) ([84d5121](https://github.com/motom001/basis-app/commit/84d5121e12366a737a9adbb9ae12249215e1313c))
+* **ui:** sections remember what is open and follow the address ([#469](https://github.com/motom001/basis-app/issues/469)) ([9f5f773](https://github.com/motom001/basis-app/commit/9f5f7737bab5d8333e74ee4a805247f6d06ca03b))
+* **ui:** tabs scroll to the open one, disclosure as a row and 44 px on touch ([#445](https://github.com/motom001/basis-app/issues/445)) ([ab701b0](https://github.com/motom001/basis-app/commit/ab701b03e299414c44a781871414a378ea4a1739))
+* **ui:** the save bar takes the delete button as data ([#451](https://github.com/motom001/basis-app/issues/451)) ([ff1555e](https://github.com/motom001/basis-app/commit/ff1555ead7f6aa66132c25cf1d752856fcdf464f)), refs [#450](https://github.com/motom001/basis-app/issues/450)
+* **ui:** the search field clears with × and Esc ([#465](https://github.com/motom001/basis-app/issues/465)) ([f670534](https://github.com/motom001/basis-app/commit/f670534b904ec1369d1adc1dec68c0e96ca5604e))
+* **workbench:** order the groups and areas of the navigation ([#496](https://github.com/motom001/basis-app/issues/496)) ([a777fb6](https://github.com/motom001/basis-app/commit/a777fb639b05750e58184f8d8655fc56cdecb3fc))
+* **workbench:** own addresses, icons and hints in the navigation ([#504](https://github.com/motom001/basis-app/issues/504)) ([a6c60e0](https://github.com/motom001/basis-app/commit/a6c60e09b3343e8a2f8f7d5a1435f657ab23dbe4))
+* **workbench:** words, finished jobs, own search and phone tabs in the navigation ([#498](https://github.com/motom001/basis-app/issues/498)) ([b736332](https://github.com/motom001/basis-app/commit/b736332fce4aef7f2980618a77f55e3659cbf913))
+
+
+### Bug Fixes
+
+* **ui:** an app with its own guard can switch off the one of the draft ([#467](https://github.com/motom001/basis-app/issues/467)) ([f5e66c6](https://github.com/motom001/basis-app/commit/f5e66c6f5815848bb28d9e1f2441a502ebbef5bb))
+* **ui:** count on the open tab stands out, arrow of long rows stays at the first line ([#447](https://github.com/motom001/basis-app/issues/447)) ([4550ecb](https://github.com/motom001/basis-app/commit/4550ecb1b795519168ffdf5adeb52f1a7a815a6c))
+* **ui:** keep the scrollbar free beside the grip between two columns ([#433](https://github.com/motom001/basis-app/issues/433)) ([ca30410](https://github.com/motom001/basis-app/commit/ca3041005ef14857164ad75b6ed6d657e8e6a4d7)), refs [#432](https://github.com/motom001/basis-app/issues/432)
+
 ## [0.9.0](https://github.com/motom001/basis-app/compare/ui-v0.8.0...ui-v0.9.0) (2026-12-22)
 
 

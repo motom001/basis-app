@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.3.0](https://github.com/motom001/basis-app/compare/server-v1.2.0...server-v1.3.0) (2026-12-26)
+
+
+### Features
+
+* an update shows what it changes about the rights of a tool ([#486](https://github.com/motom001/basis-app/issues/486)) ([98a8113](https://github.com/motom001/basis-app/commit/98a8113739c88c40d5d9ce23d42063b242316f3b)), refs [#485](https://github.com/motom001/basis-app/issues/485)
+* **ci:** find dead code and unused packages with knip ([#456](https://github.com/motom001/basis-app/issues/456)) ([48fc718](https://github.com/motom001/basis-app/commit/48fc7189dcb65964b1b3184e887c1c9588afe15f)), refs [#365](https://github.com/motom001/basis-app/issues/365)
+* **create:** placeholder logo from an app's name and one colour ([#455](https://github.com/motom001/basis-app/issues/455)) ([b337b5b](https://github.com/motom001/basis-app/commit/b337b5b4d5d538e55f2e9fee20c479b7f5eb9bce)), refs [#356](https://github.com/motom001/basis-app/issues/356)
+* **create:** start a new app with one command ([#458](https://github.com/motom001/basis-app/issues/458)) ([f8026ef](https://github.com/motom001/basis-app/commit/f8026efff056d6bad6011b104cb95e3194ad7bb1)), refs [#355](https://github.com/motom001/basis-app/issues/355) [#357](https://github.com/motom001/basis-app/issues/357)
+* packages say what each action of a tool needs ([#484](https://github.com/motom001/basis-app/issues/484)) ([a556bc4](https://github.com/motom001/basis-app/commit/a556bc4d9c2d4732ecf2faac89677da3530c4073))
+* **server:** one table of rights with create, read, update, delete and execute ([#482](https://github.com/motom001/basis-app/issues/482)) ([2138892](https://github.com/motom001/basis-app/commit/21388928587e3f6c21d4f25637577d2583dbf4ca))
+
+
+### Bug Fixes
+
+* **server:** keep field names readable in the request log ([#487](https://github.com/motom001/basis-app/issues/487)) ([83c7a4a](https://github.com/motom001/basis-app/commit/83c7a4a84531f1d199b2c9efae3b1b29084c49ef))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @basis-app/ui bumped from ^0.9.0 to ^0.10.0
+
 ## [1.2.0](https://github.com/motom001/basis-app/compare/server-v1.1.0...server-v1.2.0) (2026-12-22)
 
 

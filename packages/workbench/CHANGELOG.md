@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.11.0](https://github.com/motom001/basis-app/compare/workbench-v0.10.0...workbench-v0.11.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **workbench:** ReadRulesPage, READ_RULES_AREA and their helpers are gone. RightsPage needs the table of @basis-app/server (GET /api/rights with `table`). CallPage no longer takes readRulesHref, readRuleAppOf is now rightsColumnOf, and DEMO_RIGHTS is now createDemoRights().
+
+### Features
+
+* an update shows what it changes about the rights of a tool ([#486](https://github.com/motom001/basis-app/issues/486)) ([98a8113](https://github.com/motom001/basis-app/commit/98a8113739c88c40d5d9ce23d42063b242316f3b)), refs [#485](https://github.com/motom001/basis-app/issues/485)
+* **ci:** find dead code and unused packages with knip ([#456](https://github.com/motom001/basis-app/issues/456)) ([48fc718](https://github.com/motom001/basis-app/commit/48fc7189dcb65964b1b3184e887c1c9588afe15f)), refs [#365](https://github.com/motom001/basis-app/issues/365)
+* **create:** placeholder logo from an app's name and one colour ([#455](https://github.com/motom001/basis-app/issues/455)) ([b337b5b](https://github.com/motom001/basis-app/commit/b337b5b4d5d538e55f2e9fee20c479b7f5eb9bce)), refs [#356](https://github.com/motom001/basis-app/issues/356)
+* **create:** start a new app with one command ([#458](https://github.com/motom001/basis-app/issues/458)) ([f8026ef](https://github.com/motom001/basis-app/commit/f8026efff056d6bad6011b104cb95e3194ad7bb1)), refs [#355](https://github.com/motom001/basis-app/issues/355) [#357](https://github.com/motom001/basis-app/issues/357)
+* packages say what each action of a tool needs ([#484](https://github.com/motom001/basis-app/issues/484)) ([a556bc4](https://github.com/motom001/basis-app/commit/a556bc4d9c2d4732ecf2faac89677da3530c4073))
+* **ui:** drag the whole line between columns, usual widths per place ([#494](https://github.com/motom001/basis-app/issues/494)) ([f2a9142](https://github.com/motom001/basis-app/commit/f2a9142ec941aff2780c54b3d47a30a05a3ae960))
+* **ui:** the search field clears with × and Esc ([#465](https://github.com/motom001/basis-app/issues/465)) ([f670534](https://github.com/motom001/basis-app/commit/f670534b904ec1369d1adc1dec68c0e96ca5604e))
+* **workbench:** list of areas without React and server code ([#502](https://github.com/motom001/basis-app/issues/502)) ([e6ad8b1](https://github.com/motom001/basis-app/commit/e6ad8b16fd7d5be2920d34665aa71956a5c76bf8))
+* **workbench:** order the groups and areas of the navigation ([#496](https://github.com/motom001/basis-app/issues/496)) ([a777fb6](https://github.com/motom001/basis-app/commit/a777fb639b05750e58184f8d8655fc56cdecb3fc))
+* **workbench:** overview and customise parts for apps with their own page ([#508](https://github.com/motom001/basis-app/issues/508)) ([d72ab2c](https://github.com/motom001/basis-app/commit/d72ab2c7c6d22016e450452c8d2e0bea925644ad))
+* **workbench:** own addresses, icons and hints in the navigation ([#504](https://github.com/motom001/basis-app/issues/504)) ([a6c60e0](https://github.com/motom001/basis-app/commit/a6c60e09b3343e8a2f8f7d5a1435f657ab23dbe4))
+* **workbench:** rights as one table with create, read, update, delete and execute ([#483](https://github.com/motom001/basis-app/issues/483)) ([48c0d33](https://github.com/motom001/basis-app/commit/48c0d339b7a8daea83ccf30f2be4c516bee999c3))
+* **workbench:** search every kept call and leave space below pages ([#490](https://github.com/motom001/basis-app/issues/490)) ([7408ce1](https://github.com/motom001/basis-app/commit/7408ce156978dc32110f99763f9e6d00f6667626)), refs [#488](https://github.com/motom001/basis-app/issues/488) [#489](https://github.com/motom001/basis-app/issues/489)
+* **workbench:** words, finished jobs, own search and phone tabs in the navigation ([#498](https://github.com/motom001/basis-app/issues/498)) ([b736332](https://github.com/motom001/basis-app/commit/b736332fce4aef7f2980618a77f55e3659cbf913))
+
+
+### Bug Fixes
+
+* **workbench:** bring @basis-app/packages along in a version that fits ([#470](https://github.com/motom001/basis-app/issues/470)) ([8b2ba21](https://github.com/motom001/basis-app/commit/8b2ba216c446a8e66d923354f1d3875110814ba7))
+* **workbench:** no two files that differ only in upper and lower case ([#507](https://github.com/motom001/basis-app/issues/507)) ([6dd1f7f](https://github.com/motom001/basis-app/commit/6dd1f7f1e91eeb557b9ae2f4669c5a449df05312))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/packages bumped from ^0.13.0 to ^0.14.0
+    * @basis-app/ui bumped from ^0.9.0 to ^0.10.0
+
 ## [0.10.0](https://github.com/motom001/basis-app/compare/workbench-v0.9.0...workbench-v0.10.0) (2026-12-22)
 
 
