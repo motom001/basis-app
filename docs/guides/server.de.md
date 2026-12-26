@@ -719,6 +719,8 @@ const yaml = setupFile.write(plan, "de");
 - **YAML oder JSON.** Die App wählt die Namen der Felder und behält sie in einer Sprache. Lesen und Schreiben ergeben dieselbe Datei.
 - **Fehler nennen Zeile und Feld**, auf Englisch oder Deutsch, alle auf einmal: „Zeile 9, optional.address: Die Adresse muss mit http:// oder https:// beginnen.“
 - **Keine Geheimnisse.** Ein Passwort steht höchstens als Verweis auf eine Umgebungsvariable in der Datei (`reference()`); eines im Klartext wird abgelehnt und in der Antwort nie wiederholt. Mit `additionalProperties: false` kommt nichts hinein, was das Schema nicht kennt.
+- **Der Einrichtungscode** ist auch dabei: `import { SetupCode } from "@basis-app/server/setup"`, für eine App, die sonst nichts aus dem Paket braucht.
+- **Eigene Worte.** `wording: (locale) => ({ "error.const": "…" })` ersetzt einzelne Meldungen, mit denselben Platzhaltern; die anderen behalten den gemeinsamen Text.
 - **Ältere Dateien.** `upgrade` macht aus einer älteren Form die heutige; `renamed` behält in den Fehlern den älteren Namen, `notes` sagt der Person, was nicht mehr zählt. `problems` findet Widersprüche zwischen Feldern.
 - **Das Schema veröffentlicht die App** (`schemaText()`), damit Editoren beim Tippen helfen. `SetupSchema` nennt die Teile von JSON Schema, die geprüft werden.
 - **Grenzen.** 64 KB (`maxBytes`), keine Aliase.

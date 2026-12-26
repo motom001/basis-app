@@ -28,6 +28,9 @@ const en = {
 
 export type SetupFileTextKey = keyof typeof en;
 
+/** Single messages in an app's own words. */
+export type SetupFileWording = Partial<Record<SetupFileTextKey, string>>;
+
 const de: Record<SetupFileTextKey, string> = {
   file: "Datei",
   "type.object": "ein Abschnitt mit Feldern",
@@ -61,8 +64,9 @@ export function setupFileText(
   locale: Locale,
   key: SetupFileTextKey,
   values: Record<string, string | number> = {},
+  own: SetupFileWording = {},
 ): string {
-  return setupFileTexts[locale][key].replace(/\{(\w+)\}/gu, (all, name: string) =>
+  return (own[key] ?? setupFileTexts[locale][key]).replace(/\{(\w+)\}/gu, (all, name: string) =>
     name in values ? String(values[name]) : all,
   );
 }

@@ -284,3 +284,28 @@ describe("setup file: older forms", () => {
 it("has the same texts in both languages", () => {
   expect(Object.keys(setupFileTexts.de)).toEqual(Object.keys(setupFileTexts.en));
 });
+
+describe("an app's own wording", () => {
+  it("replaces the messages it names and keeps the others", () => {
+    const own = new SetupFile<null>({
+      app: "Pinboard",
+      schema,
+      toPlan: () => null,
+      toFile: () => ({}),
+      wording: (locale) =>
+        locale === "de"
+          ? { "error.const": "Format {value} von {app} erwartet.", "type.object": "ein Kapitel" }
+          : {},
+    });
+    const texts = (locale: "de" | "en") =>
+      own
+        .read("pinboard-setup: 2\nboard: ''\naccount: x\n", locale)
+        .errors.map((error) => error.text);
+    expect(texts("de")).toEqual([
+      "Format 1 von Pinboard erwartet.",
+      "Darf nicht leer sein.",
+      "Erwartet wird ein Kapitel.",
+    ]);
+    expect(texts("en")[0]).toBe("Unknown version. This Pinboard reads “pinboard-setup: 1”.");
+  });
+});
