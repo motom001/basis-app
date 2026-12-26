@@ -78,6 +78,20 @@ export interface RightsByInput {
 
 export const isByInput = (needs: NeededRights): needs is RightsByInput => !Array.isArray(needs);
 
+/** Whether a value from outside is a list of rights, or lists by an input. */
+export function isNeeded(value: unknown): value is NeededRights {
+  const list = (v: unknown) =>
+    Array.isArray(v) && v.every((r) => (RIGHTS as readonly unknown[]).includes(r));
+  if (!value || typeof value !== "object" || Array.isArray(value)) return list(value);
+  const { by, values } = value as { by?: unknown; values?: unknown };
+  return (
+    typeof by === "string" &&
+    !!values &&
+    typeof values === "object" &&
+    Object.values(values).every(list)
+  );
+}
+
 const union = (...lists: readonly (readonly Right[])[]): readonly Right[] =>
   RIGHTS.filter((r) => lists.some((l) => l.includes(r)));
 

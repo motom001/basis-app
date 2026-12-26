@@ -25,10 +25,16 @@ export interface MatrixRow {
   by?: { by: string; values: Readonly<Record<string, readonly Right[]>> };
   /** An update says something else about the tool; until an admin accepts it, a call needs both. */
   reclassified?: true;
+  /** With `reclassified`: what counted before, and what the package says now. */
+  update?: { before: Needed; now: Needed };
   default?: Level;
   /** Locked for AI assistants until allowed (#344): the most their columns inherit for this tool. */
   assistant?: Level;
 }
+
+/** What the calls of a tool need: a list, or a list for each value of an input. */
+export type Needed =
+  readonly Right[] | { by: string; values: Readonly<Record<string, readonly Right[]>> };
 
 export interface MatrixColumn {
   key: string;
@@ -81,6 +87,8 @@ export interface RightsAnswer {
     /** By column key, then by tool. */
     cells: Record<string, Record<string, TableCell>>;
     changes: TableChange[];
+    /** Rows that may allow less since the move into the table, because their package was not loaded then. */
+    closed?: readonly { column: string; row: string }[];
   };
 }
 
@@ -123,6 +131,39 @@ export function toolsOf(rows: readonly MatrixRow[], row: MatrixRow): MatrixRow[]
 
 const needsOf = (tool: MatrixRow): readonly Right[] =>
   tool.needs ?? (tool.toolKind === "write" ? ["C", "U", "D", "X"] : ["R"]);
+
+/** What an update changes about a tool, for each action it says something else about; `value` is null without actions. */
+export function updateOf(
+  row: MatrixRow,
+): { value: string | null; before: readonly Right[]; now: readonly Right[] }[] {
+  if (!row.update) return [];
+  const { before, now } = row.update;
+  const isList = (n: Needed): n is readonly Right[] => Array.isArray(n);
+  // Whoever says nothing about an action needs all four, as on the server.
+  const all: readonly Right[] = ["C", "U", "D", "X"];
+  const of = (n: Needed, by: string, value: string) =>
+    isList(n)
+      ? n
+      : n.by === by && Object.hasOwn(n.values, value) && n.values[value]!.length
+        ? n.values[value]!
+        : all;
+  const list = isList(now)
+    ? [
+        {
+          value: null,
+          before: isList(before)
+            ? before
+            : RIGHTS.filter((r) => Object.values(before.values).some((v) => v.includes(r))),
+          now,
+        },
+      ]
+    : Object.keys(now.values).map((value) => ({
+        value,
+        before: of(before, now.by, value),
+        now: of(now, now.by, value),
+      }));
+  return list.filter((c) => RIGHTS.some((r) => c.before.includes(r) !== c.now.includes(r)));
+}
 
 /** What has to be allowed together so that a right of the tool counts. */
 const together = (tool: MatrixRow, right: Right): readonly Right[] =>

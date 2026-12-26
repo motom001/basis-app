@@ -117,6 +117,8 @@ const en = {
   "api.absence": "The absence does not fit: check the days and the deputy.",
   "api.conflict": "This e-mail address is already used by another account.",
   "api.last-admin": "There must always be one active admin.",
+  "api.needs-changed":
+    "The package says something else by now. Look at what it needs again, then accept it.",
   "api.rights-changed":
     "These rights were changed again since, so this can no longer be taken back.",
   "api.self": "You cannot do this with your own account.",
@@ -259,6 +261,8 @@ const de: Record<TextKey, string> = {
   "api.absence": "Die Abwesenheit passt nicht: Prüfe die Tage und die Vertretung.",
   "api.conflict": "Diese E-Mail-Adresse hat schon ein anderes Konto.",
   "api.last-admin": "Es muss immer einen aktiven Admin geben.",
+  "api.needs-changed":
+    "Das Paket sagt inzwischen etwas anderes. Sieh dir noch einmal an, was es braucht, und übernimm es dann.",
   "api.rights-changed":
     "Diese Rechte wurden inzwischen noch einmal geändert, das lässt sich nicht mehr zurücknehmen.",
   "api.self": "Das geht nicht mit deinem eigenen Konto.",
