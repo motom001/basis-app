@@ -22,7 +22,8 @@ Zum Durchklicken: [Vorführung](../../examples/showcase/README.md), Bausteine, �
 ## Wie es sich verhält
 
 - **Vor „Jetzt einrichten“ entsteht nichts.** Die Schritte sammeln nur. Was jemand noch nicht angesehen hat (zum Beispiel nach dem Laden einer Datei), nennt die Zusammenfassung (`flow.notVisited()`).
-- **Eine Antwort, die einen anderen Schritt ändert.** Passt eine Auswahl nach einer Änderung nicht mehr, verwirf sie und ruf `flow.reopen(step)` auf: Der Schritt gilt als nicht angesehen, und die Zusammenfassung wartet auf ihn.
+- **Eine Antwort, die einen anderen Schritt ändert.** Passt eine Auswahl nach einer Änderung nicht mehr, verwirf sie und ruf `flow.reopen(step)` auf: Der Schritt gilt als nicht angesehen, und die Zusammenfassung wartet auf ihn. Beim Ändern nach einem Fehler führt „Weiter“ zuerst durch diesen Schritt, erst dann geht das Einrichten weiter.
+- **Nur eine andere Antwort hilft.** Kann „Erneut versuchen“ nicht helfen, etwa weil ein Einverständnis fehlt, gib `SetupRun` ein `onlyChange` mit, das für diese Stufe die Worte des Knopfs liefert: „Ansehen und bestätigen“ steht dann allein, ohne „Erneut versuchen“.
 - **Stufen.** „Jetzt einrichten“ führt `stages` nacheinander aus. Klappt eine nicht, bleibt alles Erledigte: „Erneut versuchen“ macht dort weiter, „Ändern“ öffnet den Schritt, von dem sie abhängt. Jede Stufe prüft selbst, ob ihre Arbeit schon getan ist, also wird nichts doppelt angelegt.
 - **Fortschritt.** Eine lange Stufe bekommt `report` und ruft es auf, sobald sie weiter ist: `report({ text: "Paket 5 von 27: Basis wird installiert", value: 4, max: 27 })`. `SetupRun` zeigt den Text und einen Balken unter der Stufe. Gemeldet wird, was wirklich geschehen ist, nie eine Schätzung; ohne `value` zeigt der Balken nur, dass etwas geschieht.
 - **`chosen(answers)`** einer Stufe liefert false, wenn es für sie nichts zu tun gibt. Dann erscheint sie gar nicht erst, statt zu verschwinden, wenn der Lauf bei ihr ankommt.

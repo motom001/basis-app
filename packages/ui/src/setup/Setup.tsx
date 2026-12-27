@@ -357,6 +357,7 @@ export function SetupRun<Stage extends string>({
   label,
   onRetry,
   onChange,
+  onlyChange,
   texts = SETUP_TEXTS_EN,
 }: WithTexts & {
   readonly run: RunStatus<Stage>;
@@ -364,6 +365,11 @@ export function SetupRun<Stage extends string>({
   readonly onRetry: () => void;
   /** Opens the step a failed stage depends on; null when no answer can help. */
   readonly onChange: (stage: Stage) => (() => void) | null;
+  /**
+   * The words of the button when only another answer helps, such as "Look at it and confirm": it then stands alone,
+   * without "Try again". Without words both show.
+   */
+  readonly onlyChange?: ((stage: Stage) => string | undefined) | undefined;
 }) {
   const stages = (Object.keys(run.stages) as Stage[]).filter(
     (s) => run.stages[s].state !== "skipped",
@@ -375,6 +381,7 @@ export function SetupRun<Stage extends string>({
         {stages.map((s) => {
           const { state, message, progress } = run.stages[s];
           const change = state === "failed" ? onChange(s) : null;
+          const only = change ? onlyChange?.(s) : undefined;
           return (
             <li
               key={s}
@@ -415,10 +422,16 @@ export function SetupRun<Stage extends string>({
                 )}
                 {state === "failed" && (
                   <div className="ba-setup__buttons ba-setup__buttons--start">
-                    {change && <Button onClick={change}>{texts.change}</Button>}
-                    <Button kind="primary" onClick={onRetry}>
-                      {texts.tryAgain}
-                    </Button>
+                    {change && (
+                      <Button kind={only ? "primary" : "secondary"} onClick={change}>
+                        {only ?? texts.change}
+                      </Button>
+                    )}
+                    {!only && (
+                      <Button kind="primary" onClick={onRetry}>
+                        {texts.tryAgain}
+                      </Button>
+                    )}
                   </div>
                 )}
               </div>
