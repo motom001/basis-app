@@ -108,6 +108,17 @@ async function setup(o: Partial<BackupsOptions> = {}, root?: string) {
   return { root, files, key, backups, events, make };
 }
 
+/** Files the storage refuses to delete, like write-once storage. */
+const writeOnce = vi.hoisted(() => new Set<string>());
+vi.mock("node:fs/promises", async (original) => {
+  const fs = await original<typeof import("node:fs/promises")>();
+  const rm: typeof fs.rm = async (path, options) => {
+    if (writeOnce.has(String(path))) throw Object.assign(new Error("EPERM"), { code: "EPERM" });
+    return fs.rm(path, options);
+  };
+  return { ...fs, rm };
+});
+
 describe("a file format of the app's own", () => {
   it("writes and reads its names everywhere: file, header, entries, metadata, file name", async () => {
     const t = await setup({ format: NOTEBOOK });
@@ -479,5 +490,19 @@ describe("a source that keeps something outside the staging folder", () => {
     });
     await t.backups.removeLeftovers();
     expect(calls).toEqual([["leftovers"]]);
+  });
+
+  it("an old backup that cannot be deleted does not make the new one fail", async () => {
+    let now = Date.parse("2026-10-29T01:00:00Z");
+    const t = await setup({ clock: () => now });
+    await t.backups.savePlan({ active: true, retention: { daily: 1, weekly: 0, monthly: 0 } }, ADMIN);
+    const first = await (await t.backups.create("automatic", null)).finished;
+    writeOnce.add(join(t.backups.folder, first!.file));
+    now += 86_400_000;
+    expect(await (await t.backups.create("automatic", null)).finished).not.toBeNull();
+    expect(await t.backups.list()).toHaveLength(2);
+    const actions = t.events.map((e) => e.action);
+    expect(actions).toContain("backup.retention_failed");
+    expect(actions).not.toContain("backup.failed");
   });
 });
