@@ -81,6 +81,11 @@ export interface PickerProps {
   readonly suggestions?: readonly PickerItem[] | undefined;
   /** Id of the chosen entry: it carries a tick. */
   readonly value?: string | undefined;
+  /**
+   * The field shows the chosen entry (`value`) while nobody types, like a drop-down list in a form. The list then
+   * opens at that entry, and leaving the field without a choice brings its name back. Not together with `inline`.
+   */
+  readonly showValue?: boolean;
   readonly onPick: (item: PickerItem) => void;
   /** Offers "+ Create …" and is called with the typed text (may be empty). */
   readonly onCreate?: ((text: string) => void) | undefined;
@@ -248,6 +253,7 @@ export function Picker({
   groups,
   suggestions,
   value,
+  showValue = false,
   onPick,
   onCreate,
   create = "nothing",
@@ -274,7 +280,19 @@ export function Picker({
   const [active, setActive] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const shown = inline || open;
+  const chosenName = useMemo(
+    () =>
+      showValue && !inline
+        ? groups.flatMap((group) => group.items).find((item) => item.id === value)?.label
+        : undefined,
+    [showValue, inline, groups, value],
+  );
+  // Whether the field holds typed text (maybe none any more) or the name of the chosen entry.
+  const [typing, setTyping] = useState(false);
+  const resting = chosenName !== undefined && !typing && query === "";
+  const openAtValue = resting && open;
 
   const rows = useMemo(
     () =>
@@ -295,10 +313,13 @@ export function Picker({
   // Nothing to show but the app's own actions (or nothing at all): say so, above them.
   const empty = rows.every((row) => row.kind === "option" && row.action);
 
-  // While typing, the first entry that fits is ready for Enter; without a search nothing is.
+  // While typing, the entry that fits best is ready for Enter; without a search only the one the field shows.
   useEffect(() => {
-    setActive(query.trim() === "" ? -1 : firstFit(rows));
-  }, [rows, query]);
+    if (query.trim() !== "") setActive(firstFit(rows, query, locale));
+    else if (openAtValue)
+      setActive(rows.findIndex((row) => row.kind === "option" && row.item.id === value));
+    else setActive(-1);
+  }, [rows, query, locale, openAtValue, value]);
 
   useEffect(() => {
     if (active < 0) return;
@@ -312,11 +333,25 @@ export function Picker({
     onQueryChange?.(next);
   };
 
+  // After Esc or a choice the cursor is still in the field: the next letter replaces the name, it does not extend it.
+  useLayoutEffect(() => {
+    const field = inputRef.current;
+    if (resting && field && field === document.activeElement) field.select();
+  }, [resting, chosenName]);
+
+  /** Closes the list; a field that shows the chosen entry shows it again. */
+  const close = () => {
+    setOpen(false);
+    setTyping(false);
+    if (chosenName !== undefined && query !== "") setQuery("");
+  };
+
   const pick = (row: PickerRow | undefined) => {
     if (!pickable(row) || !row) return;
     if (row.kind === "option") onPick(row.item);
     else if (row.kind === "create") onCreate?.(row.text.trim());
     setQuery("");
+    setTyping(false);
     if (!inline) setOpen(false);
   };
 
@@ -341,7 +376,7 @@ export function Picker({
         if (!inline && open) {
           event.preventDefault();
           event.stopPropagation();
-          setOpen(false);
+          close();
         } else if (query !== "") {
           event.preventDefault();
           event.stopPropagation();
@@ -350,7 +385,7 @@ export function Picker({
         return;
       }
       case "Tab": {
-        if (!inline) setOpen(false);
+        if (!inline) close();
         return;
       }
       default:
@@ -451,7 +486,7 @@ export function Picker({
       className={["ba-picker", inline && "ba-picker--inline", className].filter(Boolean).join(" ")}
       onBlur={(event) => {
         if (!inline && !event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setOpen(false);
+          close();
         }
       }}
     >
@@ -466,6 +501,7 @@ export function Picker({
           />
         </svg>
         <input
+          ref={inputRef}
           id={inputId}
           type="text"
           role="combobox"
@@ -480,16 +516,20 @@ export function Picker({
           aria-controls={listId}
           aria-activedescendant={shown && active >= 0 ? optionId(active) : undefined}
           placeholder={texts.search}
-          value={query}
+          value={resting ? chosenName : query}
           onChange={(event) => {
+            setTyping(true);
             setQuery(event.currentTarget.value);
             if (!inline) setOpen(true);
           }}
-          onFocus={() => {
+          onFocus={(event) => {
             if (!inline) setOpen(true);
+            if (resting) event.currentTarget.select();
           }}
-          onClick={() => {
+          onClick={(event) => {
             if (!inline) setOpen(true);
+            // The click that brings the focus sets the cursor; typing should replace the name all the same.
+            if (resting) event.currentTarget.select();
           }}
           onKeyDown={keys}
         />

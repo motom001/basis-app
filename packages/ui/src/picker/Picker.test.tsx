@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PICKER_TEXTS_EN, Picker, placeAt } from "./Picker.js";
-import { fits, nextPickable, pickerRows, type PickerGroup } from "./rows.js";
+import { firstFit, fits, nextPickable, pickerRows, type PickerGroup } from "./rows.js";
 
 afterEach(cleanup);
 
@@ -220,6 +220,47 @@ describe("Picker", () => {
     fireEvent.change(box, { target: { value: "insur" } });
     fireEvent.keyDown(box, { key: "Enter" });
     expect(pick).toHaveBeenCalledWith(expect.objectContaining({ id: "insurance" }));
+  });
+
+  it("shows the chosen entry until someone types, and again after leaving", () => {
+    const onPick = vi.fn();
+    render(
+      <Picker groups={groups} value="garage" showValue onPick={onPick} texts={PICKER_TEXTS_EN} />,
+    );
+    const field = screen.getByRole<HTMLInputElement>("combobox");
+    expect(field.value).toBe("Garage Example");
+    fireEvent.focus(field);
+    expect(screen.getAllByRole("option")).toHaveLength(6);
+    const chosen = screen.getByRole("option", { name: /Garage/ });
+    expect(chosen.getAttribute("aria-selected")).toBe("true");
+    expect(field.getAttribute("aria-activedescendant")).toBe(chosen.id);
+    fireEvent.change(field, { target: { value: "" } });
+    expect(field.value).toBe("");
+    fireEvent.change(field, { target: { value: "vehi" } });
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    fireEvent.blur(field);
+    expect(field.value).toBe("Garage Example");
+    expect(onPick).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "vehi" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: "vehicles" }));
+    expect(field.value).toBe("Garage Example");
+  });
+
+  it("readies the entry called like the search, then one that begins with it", () => {
+    const items = [
+      { id: "io", label: "Britisches Territorium im Indischen Ozean", keywords: ["Indian Ocean"] },
+      { id: "id", label: "Indonesien", keywords: ["Indonesia"] },
+      { id: "in", label: "Indien", keywords: ["India"] },
+    ];
+    const ready = (query: string) => {
+      const rows = pickerRows({ groups: [{ items }], query, suggestionsTitle: "" });
+      const row = rows[firstFit(rows, query)];
+      return row?.kind === "option" ? row.item.id : undefined;
+    };
+    expect(ready("india")).toBe("in");
+    expect(ready("indo")).toBe("id");
+    expect(ready("ozean")).toBe("io");
   });
 
   it("closes with Esc, then clears the search with a second Esc", () => {
