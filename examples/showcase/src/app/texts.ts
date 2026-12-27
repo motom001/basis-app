@@ -184,6 +184,7 @@ const en = {
   "showcase.setup.mail.fails":
     "The mail server does not answer. (In the demo it does the second time.)",
   "showcase.setup.password-again": "The page was reloaded. Please enter the password again.",
+  "showcase.setup.use.progress": "Template {nr} of {of}",
   "showcase.setup.interrupted": "Cut off because the page was reloaded. Please try again.",
   "showcase.setup.stage.create": "Create your home and account",
   "showcase.setup.stage.use": "Prepare the start page",
@@ -479,6 +480,7 @@ const de: Record<keyof typeof en, string> = {
     "Der Mailserver antwortet nicht. (In der Vorführung klappt es beim zweiten Mal.)",
   "showcase.setup.password-again":
     "Die Seite wurde neu geladen. Bitte gib das Passwort noch einmal ein.",
+  "showcase.setup.use.progress": "Vorlage {nr} von {of}",
   "showcase.setup.interrupted":
     "Unterbrochen, weil die Seite neu geladen wurde. Bitte versuch es erneut.",
   "showcase.setup.stage.create": "Zuhause und Konto anlegen",

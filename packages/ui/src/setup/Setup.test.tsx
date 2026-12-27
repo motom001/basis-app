@@ -281,6 +281,25 @@ describe("summary and run", () => {
     expect(screen.getByText(SETUP_TEXTS_EN.restWaits)).toBeTruthy();
   });
 
+  it("shows how far a running stage is", () => {
+    const text = "Package 5 of 27: Basis is being installed";
+    render(
+      <SetupRun
+        run={{
+          running: true,
+          finished: false,
+          stages: { packages: { state: "running", progress: { text, value: 4, max: 27 } } },
+        }}
+        label={() => "Packages"}
+        onRetry={() => {}}
+        onChange={() => null}
+      />,
+    );
+    const bar = screen.getByRole<HTMLProgressElement>("progressbar", { name: text });
+    expect([bar.value, bar.max]).toEqual([4, 27]);
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
   it("offers no Change when no answer can help", () => {
     render(
       <SetupRun

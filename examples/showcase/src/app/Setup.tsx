@@ -6,7 +6,6 @@ import { useState } from "react";
 import {
   AccountStep,
   LanguageStep,
-  SETUP_SKIPPED,
   SETUP_SUMMARY,
   SETUP_TEXTS_DE,
   SETUP_TEXTS_EN,
@@ -38,6 +37,8 @@ interface Answers {
 
 const STEPS: readonly Step[] = ["home", "account", "use", "mail"];
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+/** Steps the stage "use" reports. */
+const USE_PARTS = 5;
 const DEMO_CODE = "K7QM-3XRA-PZ9F";
 
 /** What the app does behind the page; here only a short wait. */
@@ -56,18 +57,27 @@ function demoFlow(t: Texts["t"]) {
           if (!flow.secrets.password) throw new Error(t("showcase.setup.password-again"));
         },
       },
-      { id: "use", steps: ["use"], run: async () => void (await wait(500)) },
+      {
+        id: "use",
+        steps: ["use"],
+        run: async (report) => {
+          for (let done = 0; done < USE_PARTS; done++) {
+            const text = t("showcase.setup.use.progress", { nr: done + 1, of: USE_PARTS });
+            report({ text, value: done, max: USE_PARTS });
+            await wait(300);
+          }
+        },
+      },
       {
         id: "mail",
         steps: ["mail"],
+        chosen: (answers) => !!answers.mail,
         run: async () => {
-          if (!flow.get().answers.mail) return SETUP_SKIPPED;
           await wait(700);
           if (!mailTried) {
             mailTried = true;
             throw new Error(t("showcase.setup.mail.fails"));
           }
-          return undefined;
         },
       },
     ],
