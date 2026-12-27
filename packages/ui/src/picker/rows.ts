@@ -175,12 +175,22 @@ export function nextPickable(rows: readonly PickerRow[], from: number, step: 1 |
 }
 
 /**
- * The row Enter picks right after typing: the first entry that fits itself (not a parent shown as context), else
+ * The row Enter picks right after typing: of the entries that fit themselves (not a parent shown as context) the one
+ * called exactly like the search, by its label or a keyword, else one that begins with it, else the first; without any
  * "+ Create …". An app's `actions` wait for the arrow keys.
  */
-export function firstFit(rows: readonly PickerRow[]): number {
-  const fit = rows.findIndex(
-    (row) => row.kind === "option" && !row.context && !row.action && !row.item.disabled,
-  );
-  return fit >= 0 ? fit : rows.findIndex((row) => row.kind === "create");
+export function firstFit(rows: readonly PickerRow[], query = "", locale?: string): number {
+  const typed = simplify(query.trim(), locale);
+  let best = -1;
+  let bestRank = Number.POSITIVE_INFINITY;
+  rows.forEach((row, index) => {
+    if (row.kind !== "option" || row.context || row.action || row.item.disabled) return;
+    const names = [row.item.label, ...(row.item.keywords ?? [])].map((n) => simplify(n, locale));
+    const rank = names.includes(typed) ? 0 : names.some((n) => n.startsWith(typed)) ? 1 : 2;
+    if (rank < bestRank) {
+      best = index;
+      bestRank = rank;
+    }
+  });
+  return best >= 0 ? best : rows.findIndex((row) => row.kind === "create");
 }

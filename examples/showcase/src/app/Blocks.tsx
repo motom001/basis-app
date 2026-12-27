@@ -446,7 +446,6 @@ function PickerDemo({ t, de }: { readonly t: Texts["t"]; readonly de: boolean })
       ],
     },
   ];
-  const chosen = companies.find((item) => item.id === company);
   return (
     <div className="showcase-picker">
       <div>
@@ -461,13 +460,12 @@ function PickerDemo({ t, de }: { readonly t: Texts["t"]; readonly de: boolean })
         />
       </div>
       <div>
-        <p className="showcase-quiet">
-          {t("showcase.blocks.picker.company")}: {chosen?.label ?? "–"}
-        </p>
+        <p className="showcase-quiet">{t("showcase.blocks.picker.company")}</p>
         <Picker
           groups={[{ title: t("showcase.blocks.picker.companies"), items: companies }]}
           suggestions={companies.slice(0, 1)}
           value={company}
+          showValue
           onPick={(item) => setCompany(item.id)}
           onCreate={(text) => {
             const id = `c${String(companies.length + 1)}`;
