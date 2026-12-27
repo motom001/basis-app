@@ -215,6 +215,7 @@ export {
   type SetupStage,
   type SetupState,
   type StageState as SetupStageState,
+  type StageProgress as SetupStageProgress,
   type StageStatus as SetupStageStatus,
 } from "./setup/flow.js";
 export {

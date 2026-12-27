@@ -14,8 +14,19 @@ export const SUMMARY = "summary";
 
 export type StageState = "waiting" | "running" | "done" | "skipped" | "failed";
 
+/** How far a running stage is; only what really happened, never an estimate. */
+export interface StageProgress {
+  /** "Package 5 of 27: Basis is being installed". */
+  text: string;
+  /** Done so far, of `max`; without them the bar only shows that something happens. */
+  value?: number;
+  max?: number;
+}
+
 export interface StageStatus {
   state: StageState;
+  /** While it runs, when the stage reports it. */
+  progress?: StageProgress;
   /** Why it failed, or what the person should know although it worked. */
   message?: string;
 }
@@ -42,12 +53,20 @@ export interface SetupState<Answers, Step extends string, Stage extends string> 
   changing: Step | null;
 }
 
-export interface SetupStage<Step extends string, Stage extends string> {
+export interface SetupStage<Step extends string, Stage extends string, Answers = unknown> {
   id: Stage;
   /** The steps it depends on; "Change" after an error opens the first one that shows. */
   steps?: readonly Step[];
-  /** Does the work; `"skipped"` when nothing was chosen, a text for a hint. Throws when it does not work. */
-  run(): Promise<string | void>;
+  /**
+   * False when the answers leave nothing to do here: the stage then does not show, not even before the run gets there.
+   * Without it only `run` knows.
+   */
+  chosen?(answers: Answers): boolean;
+  /**
+   * Does the work; `"skipped"` when nothing was chosen, a text for a hint. Throws when it does not work. A long one
+   * calls `report` whenever it is further.
+   */
+  run(report: (progress: StageProgress) => void): Promise<string | void>;
 }
 
 /** What a stage returns when nothing was chosen for it. */
@@ -58,7 +77,7 @@ export interface SetupFlowOptions<Answers, Step extends string, Stage extends st
   noSecrets(): Secrets;
   /** The steps of this setup in their order; may depend on where the app runs. */
   steps(): readonly Step[];
-  stages: ReadonlyArray<SetupStage<Step, Stage>>;
+  stages: ReadonlyArray<SetupStage<Step, Stage, Answers>>;
   /**
    * The first stage that makes something. Until it is done nothing exists yet, so "Change" goes back to collecting.
    * Without it the first of `stages`.
@@ -111,15 +130,15 @@ export class SetupFlow<Answers, Step extends string, Stage extends string, Secre
         : (kept.answers ?? null);
       if (answers === null) return null;
       const state = { ...this.start(answers), ...kept, answers };
-      return { ...state, run: state.run && this.interrupted(state.run) };
+      return { ...state, run: state.run && this.interrupted(state.run, answers) };
     } catch {
       return null; // a private window, or something else under this name
     }
   }
 
   /** After a reload: the running stage was cut off, and stages a newer version brought wait. */
-  private interrupted(run: RunStatus<Stage>): RunStatus<Stage> {
-    const stages = this.waiting();
+  private interrupted(run: RunStatus<Stage>, answers: Answers): RunStatus<Stage> {
+    const stages = this.waiting(answers);
     for (const { id } of this.options.stages) {
       const kept = run.stages[id];
       if (kept?.state === "running")
@@ -129,10 +148,15 @@ export class SetupFlow<Answers, Step extends string, Stage extends string, Secre
     return { stages, running: false, finished: run.finished };
   }
 
-  private waiting(): Record<Stage, StageStatus> {
+  private waiting(answers: Answers): Record<Stage, StageStatus> {
     return Object.fromEntries(
-      this.options.stages.map((s) => [s.id, { state: "waiting" }]),
+      this.options.stages.map((s) => [s.id, this.before(s, answers)]),
     ) as Record<Stage, StageStatus>;
+  }
+
+  /** A stage the run did not get to yet. */
+  private before(stage: SetupStage<Step, Stage, Answers>, answers: Answers): StageStatus {
+    return { state: stage.chosen?.(answers) === false ? "skipped" : "waiting" };
   }
 
   /** Passwords and the like: only in memory, never kept, never part of the state. */
@@ -245,7 +269,7 @@ export class SetupFlow<Answers, Step extends string, Stage extends string, Secre
     const stages = { ...run.stages };
     for (const s of this.options.stages)
       if (s.steps?.includes(step) && stages[s.id].state !== "done")
-        stages[s.id] = { state: "waiting" };
+        stages[s.id] = this.before(s, this.state.answers);
     return { ...run, stages };
   }
 
@@ -279,14 +303,18 @@ export class SetupFlow<Answers, Step extends string, Stage extends string, Secre
   /** "Set up now" and "Try again": the stages one after the other, up to the first that fails. */
   async run(): Promise<void> {
     if (this.state.run?.running || this.state.run?.finished) return;
-    const stages = this.state.run?.stages ?? this.waiting();
+    const stages = this.state.run?.stages ?? this.waiting(this.state.answers);
     this.set({ run: { stages, running: true, finished: false } });
     for (const { id, run } of this.options.stages) {
       const now = this.state.run?.stages[id].state;
       if (now === "done" || now === "skipped") continue;
       this.stage(id, { state: "running" });
       try {
-        const message = await run();
+        const message = await run((progress) => {
+          // a late report must not bring a finished stage back
+          if (this.state.run?.stages[id].state === "running")
+            this.stage(id, { state: "running", progress });
+        });
         this.stage(
           id,
           message === SKIPPED
@@ -317,7 +345,7 @@ export class SetupFlow<Answers, Step extends string, Stage extends string, Secre
    * count as skipped.
    */
   async resume(only: readonly Stage[]): Promise<void> {
-    const stages = this.waiting();
+    const stages = this.waiting(this.state.answers);
     for (const { id } of this.options.stages)
       if (!only.includes(id)) stages[id] = { state: "skipped" };
     this.set({ run: { stages, running: false, finished: false } });

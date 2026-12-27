@@ -373,7 +373,7 @@ export function SetupRun<Stage extends string>({
     <>
       <ol className="ba-setup__run" aria-live="polite">
         {stages.map((s) => {
-          const { state, message } = run.stages[s];
+          const { state, message, progress } = run.stages[s];
           const change = state === "failed" ? onChange(s) : null;
           return (
             <li
@@ -397,6 +397,17 @@ export function SetupRun<Stage extends string>({
                   {label(s)}
                   <span className="ba-sr">: {texts.state[state]}</span>
                 </p>
+                {progress && (
+                  // Not read out for every package; the bar tells who asks.
+                  <div className="ba-setup__stage-progress" aria-live="off">
+                    <p className="ba-setup__hint">{progress.text}</p>
+                    <progress
+                      aria-label={progress.text}
+                      value={progress.value}
+                      max={progress.max}
+                    />
+                  </div>
+                )}
                 {message && (
                   <p className={state === "failed" ? "ba-setup__error" : "ba-setup__hint"}>
                     {message}

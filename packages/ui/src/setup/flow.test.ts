@@ -98,6 +98,53 @@ describe("collecting", () => {
   });
 });
 
+describe("a long stage", () => {
+  it("reports how far it is, until it ends", async () => {
+    let report: (p: { text: string; value?: number; max?: number }) => void = () => {};
+    let end: () => void = () => {};
+    const { flow } = make({
+      stages: [
+        {
+          id: "create",
+          run: (r) => {
+            report = r;
+            return new Promise<void>((done) => void (end = done));
+          },
+        },
+      ],
+    });
+    const running = flow.run();
+    report({ text: "Package 2 of 3", value: 1, max: 3 });
+    expect(flow.get().run?.stages.create).toEqual({
+      state: "running",
+      progress: { text: "Package 2 of 3", value: 1, max: 3 },
+    });
+    end();
+    await running;
+    report({ text: "too late" });
+    expect(flow.get().run?.stages.create).toEqual({ state: "done" });
+  });
+
+  it("does not show stages without an answer from the start, and asks again after a change", async () => {
+    const mail = vi.fn(async () => {});
+    const { flow } = make({
+      stages: [
+        { id: "create", steps: ["account"], run: async () => {} },
+        { id: "mail", steps: ["name"], chosen: (a) => a.name === "Mail", run: mail },
+        { id: "extras", steps: ["extras"], run: () => Promise.reject(new Error("no")) },
+      ],
+    });
+    const running = flow.run();
+    expect(flow.get().run?.stages.mail.state).toBe("skipped");
+    await running;
+    expect(mail).not.toHaveBeenCalled();
+    flow.answer((a) => ({ ...a, name: "Mail" }));
+    flow.changeStage("extras");
+    flow.next("name");
+    await vi.waitFor(() => expect(mail).toHaveBeenCalledOnce());
+  });
+});
+
 describe("a reload", () => {
   it("keeps the answers, but nothing secret", () => {
     const { flow, options, storage } = make({

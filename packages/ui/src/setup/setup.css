@@ -333,6 +333,39 @@ html:has(.ba-setup) {
   font-weight: 600;
 }
 
+.ba-setup__stage-progress {
+  margin-top: 4px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.ba-setup__stage-progress progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--ba-sunken);
+  border: 0;
+  border-radius: 999px;
+  accent-color: var(--ba-accent);
+}
+
+.ba-setup__stage-progress progress::-webkit-progress-bar {
+  background: var(--ba-sunken);
+}
+
+.ba-setup__stage-progress progress::-webkit-progress-value {
+  background: var(--ba-accent);
+  border-radius: 999px;
+}
+
+.ba-setup__stage-progress progress::-moz-progress-bar {
+  background: var(--ba-accent);
+  border-radius: 999px;
+}
+
 .ba-setup__mark {
   flex: none;
   display: grid;

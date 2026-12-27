@@ -24,6 +24,8 @@ Zum Durchklicken: [Vorführung](../../examples/showcase/README.md), Bausteine, �
 - **Vor „Jetzt einrichten“ entsteht nichts.** Die Schritte sammeln nur. Was jemand noch nicht angesehen hat (zum Beispiel nach dem Laden einer Datei), nennt die Zusammenfassung (`flow.notVisited()`).
 - **Eine Antwort, die einen anderen Schritt ändert.** Passt eine Auswahl nach einer Änderung nicht mehr, verwirf sie und ruf `flow.reopen(step)` auf: Der Schritt gilt als nicht angesehen, und die Zusammenfassung wartet auf ihn.
 - **Stufen.** „Jetzt einrichten“ führt `stages` nacheinander aus. Klappt eine nicht, bleibt alles Erledigte: „Erneut versuchen“ macht dort weiter, „Ändern“ öffnet den Schritt, von dem sie abhängt. Jede Stufe prüft selbst, ob ihre Arbeit schon getan ist, also wird nichts doppelt angelegt.
+- **Fortschritt.** Eine lange Stufe bekommt `report` und ruft es auf, sobald sie weiter ist: `report({ text: "Paket 5 von 27: Basis wird installiert", value: 4, max: 27 })`. `SetupRun` zeigt den Text und einen Balken unter der Stufe. Gemeldet wird, was wirklich geschehen ist, nie eine Schätzung; ohne `value` zeigt der Balken nur, dass etwas geschieht.
+- **`chosen(answers)`** einer Stufe liefert false, wenn es für sie nichts zu tun gibt. Dann erscheint sie gar nicht erst, statt zu verschwinden, wenn der Lauf bei ihr ankommt.
 - **`commits`** nennt die erste Stufe, die etwas anlegt. Klappt eine Stufe bis dahin nicht, führt „Ändern“ zurück zum Sammeln; danach öffnet sich nur der eine Schritt, und dann geht es weiter.
 - **Ein Neuladen verliert nichts** außer Geheimem: Antworten liegen im `sessionStorage`, Passwörter (`flow.setSecrets`) nie. Braucht eine Stufe nach dem Neuladen ein Passwort, sagt sie das in ihrem Fehler, und „Ändern“ führt zum Konto.
 - **`keep`** nimmt aus den Antworten heraus, was nicht im Browser liegen darf; **`revive`** bringt Antworten einer älteren Version in die heutige Form oder verwirft sie.
@@ -36,7 +38,6 @@ Zum Durchklicken: [Vorführung](../../examples/showcase/README.md), Bausteine, �
 ```tsx
 import {
   AccountStep,
-  SETUP_SKIPPED,
   SETUP_SUMMARY,
   SetupFlow,
   SetupForm,
@@ -59,7 +60,8 @@ const flow = new SetupFlow<Answers, Step, Stage, { password: string }>({
     {
       id: "mail",
       steps: ["mail"],
-      run: async () => (flow.get().answers.mail ? await saveMail() : SETUP_SKIPPED),
+      chosen: (answers) => answers.mail !== "",
+      run: saveMail,
     },
   ],
   interruptedText: () => "Cut off because the page was reloaded. Please try again.",
