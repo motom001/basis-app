@@ -127,7 +127,9 @@ An app with its own page head uses `<CustomiseForm>` (#505), the same form witho
 
 ![Order of groups and areas](../../docs/screenshots/workbench/customise-order-de.png)
 
-At the foot of the navigation: "27 areas hidden, 3 of them set up · Customise Workbench"; the first part shows the hidden areas.
+At the foot of the navigation a button "Show 27 hidden areas" (3 of them set up) shows them for the moment, muted and in italics, without changing a setting; "Hide hidden areas" puts them away again. "Customise Workbench" stands below it as a link. An app that keeps its own view state uses `<HiddenAreas count setUp open onToggle texts>` with its own link inside (#538).
+
+![Show hidden areas](../../docs/screenshots/workbench/hidden-areas-de.png)
 
 ## Foot: manual and support
 

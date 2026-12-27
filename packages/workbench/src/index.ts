@@ -106,6 +106,7 @@ export {
   CustomiseForm,
   type CustomiseFormProps,
   type CustomiseSaveBar,
+  HiddenAreas,
   HiddenNote,
   useView,
   viewApi,

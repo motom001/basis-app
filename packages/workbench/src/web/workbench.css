@@ -319,7 +319,10 @@
 
 /* Customise Workbench (#52). */
 .ba-wb-hidden {
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
   color: var(--ba-muted);
   font-size: 0.9em;
 }
@@ -442,11 +445,19 @@
   }
 }
 
+/* The button fills the narrow navigation and may wrap; the count of set-up areas on its own line. */
 .ba-wb-hidden .ba-button {
-  min-height: 0;
-  padding: 0;
+  justify-content: flex-start;
+  width: 100%;
+  padding-block: 7px;
   text-align: left;
   white-space: normal;
+}
+
+.ba-wb-hidden__set-up {
+  display: block;
+  color: var(--ba-muted);
+  font-weight: 400;
 }
 
 /* Foot of the navigation (#53): support the project, manual. */

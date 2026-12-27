@@ -306,7 +306,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     ],
     languages: { texts: SHOWCASE_TEXTS.de },
     // Start at "household": tours, tips, languages, designs and services are hidden, and the
-    // navigation says so ("5 areas hidden, 2 of them set up · Customise Workbench").
+    // navigation says so ("Show 5 hidden areas", 2 of them set up).
     defaultLevel: "household",
     setUp: {
       languages: async () => true, // German and English are there

@@ -93,7 +93,9 @@ describe("customise in the browser", () => {
     }));
     render(<App api={fakeApi()} />);
     const nav = screen.getByRole("navigation", { name: "Areas of the Workbench" });
-    const note = await screen.findByRole("button", { name: "5 areas hidden, 1 of them set up" });
+    const note = await screen.findByRole("button", {
+      name: "Show 5 hidden areas 1 of them set up",
+    });
     expect(within(nav).queryByRole("link", { name: "Log" })).toBeNull();
     fireEvent.change(within(nav).getByRole("searchbox"), { target: { value: "log" } });
     expect(within(nav).getByRole("link", { name: "Log" })).toBeTruthy();
@@ -106,6 +108,10 @@ describe("customise in the browser", () => {
     expect(within(nav).getByRole("link", { name: "Overview" }).className).not.toContain(
       "ba-sidenav__item--muted",
     );
+    const hide = screen.getByRole("button", { name: "Hide hidden areas" });
+    expect(hide.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(hide);
+    expect(within(nav).queryByRole("link", { name: "Tours" })).toBeNull();
     expect(screen.getByRole("link", { name: "Customise Workbench" }).getAttribute("href")).toBe(
       "/workbench/customise",
     );
