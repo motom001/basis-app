@@ -188,10 +188,15 @@ jobs:
             npm publish --workspace "$dir" --access public --provenance --tag next || { failed="$failed $dir"; continue; }
             # npm makes the first version of a new package "latest", here a nightly one. Until a stable
             # version takes over (job "latest"), newer nightly versions move it along.
+            # Right after its first version npm may not know the package yet (an error instead of the list):
+            # then "latest" stays as it is.
             name=$(node -p "require('./$dir/package.json').name")
             version=$(node -p "require('./$dir/package.json').version")
             stable=$(npm view "$name" versions --json 2>/dev/null |
-              node -p '[].concat(JSON.parse(fs.readFileSync(0, "utf8") || "[]")).some((v) => !v.includes("-"))')
+              node -p '
+                const v = [].concat(JSON.parse(fs.readFileSync(0, "utf8") || "[]"));
+                v.length && v.every((x) => typeof x === "string") ? v.some((x) => !x.includes("-")) : "unknown"
+              ' || true)
             case "$stable" in
               false) npm dist-tag add "$name@$version" latest || echo "::warning::$name: latest was not moved" ;;
             esac
