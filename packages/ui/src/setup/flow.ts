@@ -51,6 +51,10 @@ export interface SetupState<Answers, Step extends string, Stage extends string> 
   run: RunStatus<Stage> | null;
   /** A step that is changed while the run waits after an error. */
   changing: Step | null;
+  /** Steps this change already went through, when it leads through more than one. */
+  changed: Step[];
+  /** Steps another answer changed, until somebody looks at them again. */
+  reopened: Step[];
 }
 
 export interface SetupStage<Step extends string, Stage extends string, Answers = unknown> {
@@ -117,6 +121,8 @@ export class SetupFlow<Answers, Step extends string, Stage extends string, Secre
       problems: {},
       run: null,
       changing: null,
+      changed: [],
+      reopened: [],
     };
   }
 
@@ -210,7 +216,10 @@ export class SetupFlow<Answers, Step extends string, Stage extends string, Secre
   /** Another answer changed what this step offers: it counts as not looked at again, and the summary waits for it. */
   reopen(step: Step): void {
     if (!this.state.visited.includes(step)) return;
-    this.set({ visited: this.state.visited.filter((s) => s !== step) });
+    this.set({
+      visited: this.state.visited.filter((s) => s !== step),
+      reopened: [...this.state.reopened, step],
+    });
   }
 
   /** The first step that does not fit, else the first one not looked at yet, else the summary. */
@@ -227,19 +236,31 @@ export class SetupFlow<Answers, Step extends string, Stage extends string, Secre
     return this.options.steps().filter((s) => !this.state.visited.includes(s));
   }
 
-  /** "Next" in a step. During a run after an error: on with the run, with the changed answer. */
+  /**
+   * "Next" in a step. During a run after an error: first through the steps this answer reopened, then on with the run,
+   * with the changed answers.
+   */
   next(from: Step): void {
     const { state } = this;
     const steps = this.options.steps();
     const visited = [...new Set([...state.visited, from])];
+    const reopened = state.reopened.filter((s) => s !== from);
     const problems = { ...state.problems };
     delete problems[from];
     if (state.changing) {
+      const changed = [...state.changed.filter((s) => s !== from), from];
+      const open = steps.find((s) => reopened.includes(s));
+      if (open) {
+        this.set({ visited, reopened, problems, changing: open, changed, view: open });
+        return;
+      }
       this.set({
         visited,
+        reopened,
         problems,
         changing: null,
-        run: state.run && this.again(state.run, from),
+        changed: [],
+        run: state.run && changed.reduce((run, s) => this.again(run, s), state.run),
       });
       void this.run();
       return;
@@ -247,13 +268,21 @@ export class SetupFlow<Answers, Step extends string, Stage extends string, Secre
     const view = state.toSummary
       ? steps.find((s) => s !== from && (problems[s]?.length || !visited.includes(s)))
       : steps[steps.indexOf(from) + 1];
-    this.set({ visited, problems, view: view ?? SUMMARY });
+    this.set({ visited, reopened, problems, view: view ?? SUMMARY });
   }
 
-  /** "Back". False in the first step: what comes before collecting is the app's. */
+  /**
+   * "Back". False in the first step: what comes before collecting is the app's. During a change after an error to the
+   * step before in this change, from the first one to the run.
+   */
   back(from: Step | typeof SUMMARY): boolean {
     if (this.state.changing) {
-      this.set({ changing: null });
+      const before = this.state.changed.at(-1);
+      this.set({
+        changing: before ?? null,
+        changed: this.state.changed.slice(0, -1),
+        ...(before ? { view: before } : {}),
+      });
       return true;
     }
     const steps = this.options.steps();
@@ -287,7 +316,11 @@ export class SetupFlow<Answers, Step extends string, Stage extends string, Secre
     if (!step || !run || run.running) return;
     const commits = this.options.commits ?? this.options.stages[0]?.id;
     const made = commits !== undefined && run.stages[commits].state === "done";
-    this.set(made ? { changing: step, view: step } : { run: null, view: step, toSummary: true });
+    this.set(
+      made
+        ? { changing: step, changed: [], view: step }
+        : { run: null, view: step, toSummary: true },
+    );
   }
 
   private stage(id: Stage, status: StageStatus): void {

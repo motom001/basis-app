@@ -300,6 +300,22 @@ describe("summary and run", () => {
     expect(screen.getByText(text)).toBeTruthy();
   });
 
+  it("shows only the way to the answer when trying again cannot help", () => {
+    const change = vi.fn();
+    render(
+      <SetupRun
+        run={{ running: false, finished: false, stages: { rights: { state: "failed" } } }}
+        label={() => "Rights"}
+        onRetry={() => {}}
+        onChange={() => change}
+        onlyChange={() => "Look at it and confirm"}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    fireEvent.click(button("Look at it and confirm"));
+    expect(change).toHaveBeenCalledOnce();
+  });
+
   it("offers no Change when no answer can help", () => {
     render(
       <SetupRun

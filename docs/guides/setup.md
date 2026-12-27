@@ -22,7 +22,8 @@ Click through it: [showcase](../../examples/showcase/README.md), Building blocks
 ## How it behaves
 
 - **Nothing is made before "Set up now".** Steps only collect. What a person did not look at yet (after loading a file, for example) is named in the summary (`flow.notVisited()`).
-- **An answer that changes another step.** When a choice no longer fits after a change, drop it and call `flow.reopen(step)`: the step counts as not looked at, and the summary waits for it.
+- **An answer that changes another step.** When a choice no longer fits after a change, drop it and call `flow.reopen(step)`: the step counts as not looked at, and the summary waits for it. During a change after an error, "Next" leads through that step first and only then goes on with the run.
+- **Only another answer helps.** When trying again cannot work, such as a missing consent, give `SetupRun` an `onlyChange` that returns the words of the button for that stage: "Look at it and confirm" then stands alone, without "Try again".
 - **Stages.** "Set up now" runs `stages` one after the other. When one fails, everything done stays: "Try again" goes on there, "Change" opens the step it depends on. A stage checks for itself whether its work is already there, so nothing is made twice.
 - **Progress.** A long stage gets `report` and calls it whenever it is further: `report({ text: "Package 5 of 27: Basis is being installed", value: 4, max: 27 })`. `SetupRun` shows the text and a bar under the stage. Report what really happened, never an estimate; without `value` the bar only shows that something happens.
 - **`chosen(answers)`** of a stage returns false when there is nothing to do for it. It then does not show at all, instead of disappearing when the run gets there.

@@ -242,6 +242,32 @@ describe("setting up", () => {
     expect(flow.get()).toMatchObject({ run: null, view: "account", changing: null });
   });
 
+  it("leads a change through the step it reopened before the run goes on", async () => {
+    let works = false;
+    const mail = vi.fn(async () => {
+      if (!works) throw new Error("No answer");
+    });
+    const { flow } = make({}, { mail });
+    for (const s of ["name", "account", "extras"] as const) flow.next(s);
+    await flow.run();
+    flow.changeStage("mail");
+    flow.reopen("account");
+    flow.next("extras");
+    expect(flow.get()).toMatchObject({ changing: "account", view: "account" });
+    expect(flow.get().run?.stages.mail.state).toBe("failed"); // nothing goes on yet
+    flow.back("account"); // to the answer that reopened it, then to the run
+    expect(flow.get()).toMatchObject({ changing: "extras", view: "extras" });
+    flow.back("extras");
+    expect(flow.get().changing).toBeNull();
+    flow.changeStage("mail");
+    flow.next("extras");
+    works = true;
+    flow.next("account");
+    await vi.waitFor(() => expect(flow.get().run?.finished).toBe(true));
+    expect(flow.get()).toMatchObject({ changing: null, changed: [], reopened: [] });
+    expect(mail).toHaveBeenCalledTimes(2);
+  });
+
   it("afterwards changes one answer and goes on where it stopped", async () => {
     const create = vi.fn(async () => {});
     let works = false;
