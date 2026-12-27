@@ -522,9 +522,9 @@ export function Picker({
             setQuery(event.currentTarget.value);
             if (!inline) setOpen(true);
           }}
-          onMouseDown={(event) => {
-            // In a field that has the focus the name is marked already; the browser would unmark it after the click.
-            if (resting && event.currentTarget === document.activeElement) event.preventDefault();
+          onMouseUp={(event) => {
+            // The browser would unmark the name after the click (`onClick` marks it), once it was marked before.
+            if (resting) event.preventDefault();
           }}
           onFocus={(event) => {
             if (!inline) setOpen(true);
