@@ -28,6 +28,7 @@ Zum Durchklicken: [Vorführung](../../examples/showcase/README.md), Bausteine, �
 - **Ein Neuladen verliert nichts** außer Geheimem: Antworten liegen im `sessionStorage`, Passwörter (`flow.setSecrets`) nie. Braucht eine Stufe nach dem Neuladen ein Passwort, sagt sie das in ihrem Fehler, und „Ändern“ führt zum Konto.
 - **`keep`** nimmt aus den Antworten heraus, was nicht im Browser liegen darf; **`revive`** bringt Antworten einer älteren Version in die heutige Form oder verwirft sie.
 - **Gesperrte Schritte sagen, warum.** Gib `locked` in der Schrittleiste einen Satz; ein Klick auf den Schritt zeigt ihn. Ohne ihn ist der Schritt nur blass.
+- **Nichts springt.** Die Karte hängt oben an der Seite, und der Platz für die Bildlaufleiste bleibt immer frei. Eine Antwort, die weitere Fragen öffnet, fügt also nur unten etwas an. Jeder Schritt beginnt oben.
 - Der Fokus geht auf die Überschrift jedes neuen Schritts, Ergebnisse werden angesagt, und auf dem Handy zeigt nur der aktuelle Schritt seinen Namen.
 
 ## Im Code
