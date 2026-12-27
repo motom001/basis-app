@@ -127,9 +127,9 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.level.household.text": "Für den Haushalt, der mehr selbst einrichtet.",
   "workbench.level.business.text": "Für Betriebe mit mehreren Leuten.",
   "workbench.level.all.text": "Jeder Bereich der Werkbank.",
-  "workbench.customise.hidden_one": "Ein Bereich ausgeblendet{setUp}",
-  "workbench.customise.hidden_other": "{count} Bereiche ausgeblendet{setUp}",
-  "workbench.customise.hidden-set-up": ", {count} davon eingerichtet",
+  "workbench.customise.show-hidden_one": "Einen ausgeblendeten Bereich anzeigen",
+  "workbench.customise.show-hidden_other": "{count} ausgeblendete Bereiche anzeigen",
+  "workbench.customise.hidden-set-up": "{count} davon eingerichtet",
   "workbench.customise.hide-hidden": "Ausgeblendete verbergen",
   "workbench.customise.nothing-off": "Ausblenden schaltet nichts ab:",
   "workbench.customise.lead":

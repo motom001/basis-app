@@ -44,7 +44,7 @@ export interface WorkbenchServerOptions {
   readonly app?: AppInfo;
   /** The app's own colours and mark, for every built-in design nobody has changed yet (#356). */
   readonly brand?: AppBrand;
-  /** Areas that can say "I am set up", for "27 areas hidden, 3 of them set up" (#52). */
+  /** Areas that can say "I am set up", for "Show 27 hidden areas, 3 of them set up" (#52). */
   readonly setUp?: Readonly<Record<string, () => Promise<boolean>>>;
   /** Level of the navigation before anyone chose one; default the last (everything). */
   readonly defaultLevel?: string;

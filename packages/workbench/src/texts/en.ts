@@ -120,9 +120,9 @@ export const en = {
   "workbench.level.household.text": "For a household that sets up more itself.",
   "workbench.level.business.text": "For a business with several people.",
   "workbench.level.all.text": "Every area of the Workbench.",
-  "workbench.customise.hidden_one": "One area hidden{setUp}",
-  "workbench.customise.hidden_other": "{count} areas hidden{setUp}",
-  "workbench.customise.hidden-set-up": ", {count} of them set up",
+  "workbench.customise.show-hidden_one": "Show one hidden area",
+  "workbench.customise.show-hidden_other": "Show {count} hidden areas",
+  "workbench.customise.hidden-set-up": "{count} of them set up",
   "workbench.customise.hide-hidden": "Hide hidden areas",
   "workbench.customise.nothing-off": "Hiding switches nothing off:",
   "workbench.customise.lead":

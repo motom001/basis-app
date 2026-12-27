@@ -13,6 +13,8 @@ export const NAMES = [
   "archive",
   "check",
   "door-open",
+  "eye",
+  "eye-off",
   "database",
   "globe",
   "grip-vertical",

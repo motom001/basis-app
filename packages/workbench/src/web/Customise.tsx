@@ -10,6 +10,7 @@ import {
 import {
   Button,
   DragHandle,
+  Icon,
   movedBeside,
   Notice,
   SaveBar,
@@ -138,8 +139,8 @@ export function useView(
 export type ViewState = ReturnType<typeof useView>;
 
 /**
- * At the foot of the navigation: "27 areas hidden, 3 of them set up · Customise Workbench". The
- * first part shows the hidden areas (and hides them again).
+ * At the foot of the navigation: a button "Show 27 hidden areas" (3 of them set up) that shows them
+ * for the moment and hides them again, and the link to "Customise Workbench".
  */
 export function HiddenNote({
   view,
@@ -166,33 +167,71 @@ export function HiddenNote({
     : [];
   const setUp = hidden.filter((a) => answer?.setUp.includes(a.path)).length;
   return (
-    <p className="ba-wb-hidden">
-      {hidden.length > 0 && (
-        <>
-          <Button
-            kind="link"
-            small
-            aria-expanded={view.showHidden}
-            onClick={() => {
-              view.setShowHidden(!view.showHidden);
-            }}
-          >
-            {view.showHidden
-              ? texts.t("workbench.customise.hide-hidden")
-              : texts.t("workbench.customise.hidden", {
-                  count: hidden.length,
-                  setUp: setUp
-                    ? texts.t("workbench.customise.hidden-set-up", { count: setUp })
-                    : "",
-                })}
-          </Button>
-          {" · "}
-        </>
-      )}
+    <HiddenAreas
+      count={hidden.length}
+      setUp={setUp}
+      open={view.showHidden}
+      onToggle={() => {
+        view.setShowHidden(!view.showHidden);
+      }}
+      texts={texts}
+    >
       <a href={areas.href(CUSTOMISE)} data-anchor="workbench.customise">
         {texts.t("workbench.area.customise.name")}
       </a>
-    </p>
+    </HiddenAreas>
+  );
+}
+
+/**
+ * The look of `HiddenNote` for an app that keeps its own view state (#538): a button that says what
+ * it does ("Show 27 hidden areas", below it "3 of them set up"), and as `children` the app's link to
+ * "Customise Workbench". Without hidden areas only the link stands there.
+ */
+export function HiddenAreas({
+  count,
+  setUp = 0,
+  open,
+  onToggle,
+  texts,
+  children,
+}: {
+  /** How many areas are hidden. */
+  readonly count: number;
+  /** How many of them are set up. */
+  readonly setUp?: number;
+  /** The hidden areas show at the moment. */
+  readonly open: boolean;
+  readonly onToggle: () => void;
+  readonly texts: Texts;
+  readonly children?: ReactNode;
+}) {
+  return (
+    <div className="ba-wb-hidden">
+      {count > 0 && (
+        <Button
+          small
+          icon={<Icon name={open ? "eye-off" : "eye"} />}
+          aria-expanded={open}
+          onClick={onToggle}
+        >
+          <span>
+            {texts.t(open ? "workbench.customise.hide-hidden" : "workbench.customise.show-hidden", {
+              count,
+            })}
+            {!open && setUp > 0 && (
+              <>
+                {" "}
+                <span className="ba-wb-hidden__set-up">
+                  {texts.t("workbench.customise.hidden-set-up", { count: setUp })}
+                </span>
+              </>
+            )}
+          </span>
+        </Button>
+      )}
+      {children}
+    </div>
   );
 }
 

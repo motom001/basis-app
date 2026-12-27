@@ -8,7 +8,7 @@ import { Tag, type Tone } from "./Tag.js";
  * SideNav (after Ablago's Werkbank bar, #354, #1287): the views of an area in the left column. A
  * search field on top filters the entries by name; entries stand in groups with small capitals as
  * titles, each with an optional count; the chosen one has a soft accent fill. Below the groups an
- * app can put a note (e.g. "27 areas hidden · Customise the Workbench") and a foot. The search
+ * app can put a note (e.g. "Show 27 hidden areas") and a foot. The search
  * ignores case and accents and also finds entries kept only for it (`searchOnly`). Groups and entries
  * may carry an icon (#415, e.g. `<Icon name="users" />`) in front of their name; the name stays the
  * label, the icon helps to find a place by its look.

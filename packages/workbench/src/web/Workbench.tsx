@@ -61,7 +61,7 @@ export interface WorkbenchProps {
   readonly phoneGroups?: "list" | "tabs" | undefined;
   /** Above the search in the navigation, e.g. where one is and the way back to the app. */
   readonly navHead?: ReactNode;
-  /** Below the areas, e.g. "27 areas hidden · Customise Workbench" (#52). */
+  /** Below the areas, e.g. "Show 27 hidden areas" and "Customise Workbench" (#52). */
   readonly navNote?: ReactNode;
   /** At the foot of the areas; default "Support the project" and the manual from the frame (#53). */
   readonly navFoot?: ReactNode;
