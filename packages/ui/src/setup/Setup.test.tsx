@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AccountStep,
@@ -69,6 +70,29 @@ describe("SetupFrame and SetupForm", () => {
     expect(document.activeElement).toBe(document.body);
     rerender(frame("b"));
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Title b" }));
+  });
+
+  it("begins every step at the top of the page and keeps a focused field in sight", () => {
+    const scrolled: string[] = [];
+    const before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element, how) {
+      scrolled.push(`${this.tagName} ${(how as ScrollIntoViewOptions).block}`);
+    };
+    try {
+      const frame = (current: string, content: ReactNode) => (
+        <SetupFrame brand="Pinboard" steps={steps} current={current} title="Title">
+          {content}
+        </SetupFrame>
+      );
+      const { rerender } = render(frame("a", <p>Content</p>));
+      scrolled.length = 0;
+      rerender(frame("a", <p>More content</p>));
+      expect(scrolled).toEqual([]);
+      rerender(frame("b", <input autoFocus aria-label="Name" />));
+      expect(scrolled).toEqual(["MAIN start", "INPUT nearest"]);
+    } finally {
+      Element.prototype.scrollIntoView = before;
+    }
   });
 
   it("runs Continue once at a time and shows what it throws", async () => {

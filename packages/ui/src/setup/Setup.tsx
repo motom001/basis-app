@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -15,7 +16,7 @@ import type { RunStatus, SetupFlow, SetupState } from "./flow.js";
 import { SETUP_TEXTS_EN, type SetupTexts } from "./texts.js";
 
 /**
- * The look of an app's setup (#524, from Ablago): one card in the middle of the page with the step bar, the title, what
+ * The look of an app's setup (#524, from Ablago): one card at the top of the page with the step bar, the title, what
  * the step asks for, and "Back" and "Continue" always in the same place. The app brings its own steps; the general ones
  * are in `steps.tsx`. Needs `parts.css` and `setup.css`, no Workbench and no account.
  *
@@ -64,17 +65,26 @@ export function SetupFrame({
   texts = SETUP_TEXTS_EN,
 }: SetupFrameProps) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const page = useRef<HTMLElement>(null);
   const shown = useRef(current);
+  // Every step begins at the top of the page (#540), also when the app draws a new frame for it; a field that already
+  // took the focus stays in sight.
+  useLayoutEffect(() => {
+    page.current?.scrollIntoView?.({ block: "start" });
+    const active = document.activeElement;
+    if (active?.matches("input, select, textarea") && page.current?.contains(active))
+      active.scrollIntoView?.({ block: "nearest" });
+  }, [current]);
   // A new step: the keyboard and the screen reader begin at its title, unless a field took the focus.
   useEffect(() => {
     if (shown.current === current) return;
     shown.current = current;
     const active = document.activeElement;
     if (active && active !== document.body && active.matches("input, select, textarea")) return;
-    heading.current?.focus();
+    heading.current?.focus({ preventScroll: true });
   }, [current]);
   return (
-    <main className="ba-setup">
+    <main ref={page} className="ba-setup">
       <div className="ba-setup__card">
         <div className="ba-setup__brand">{brand}</div>
         <div className="ba-setup__top">

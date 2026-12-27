@@ -1,10 +1,17 @@
 /*
- * The setup of an app (#524): one card in the middle of the page. Values only from tokens.css; load after parts.css.
+ * The setup of an app (#524): one card at the top of the page. Values only from tokens.css; load after parts.css.
  */
+
+/* The card must not move sideways when a longer step brings the scrollbar (#540). */
+html:has(.ba-setup) {
+  scrollbar-gutter: stable;
+}
+
 .ba-setup {
   box-sizing: border-box;
   display: grid;
-  place-items: center;
+  /* At the top, not in the middle: an answer that opens more questions must not move what stands above it (#540). */
+  place-items: start center;
   min-height: 100vh;
   padding: 24px 16px;
   color: var(--ba-ink);
