@@ -1,5 +1,6 @@
 /** The names of an app that wrote backups before, the ZIP of a download, and one backup at a time (#512). */
 import { randomBytes } from "node:crypto";
+import type * as fsPromises from "node:fs/promises";
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -111,7 +112,7 @@ async function setup(o: Partial<BackupsOptions> = {}, root?: string) {
 /** Files the storage refuses to delete, like write-once storage. */
 const writeOnce = vi.hoisted(() => new Set<string>());
 vi.mock("node:fs/promises", async (original) => {
-  const fs = await original<typeof import("node:fs/promises")>();
+  const fs = await original<typeof fsPromises>();
   const rm: typeof fs.rm = async (path, options) => {
     if (writeOnce.has(String(path))) throw Object.assign(new Error("EPERM"), { code: "EPERM" });
     return fs.rm(path, options);
@@ -495,7 +496,10 @@ describe("a source that keeps something outside the staging folder", () => {
   it("an old backup that cannot be deleted does not make the new one fail", async () => {
     let now = Date.parse("2026-10-29T01:00:00Z");
     const t = await setup({ clock: () => now });
-    await t.backups.savePlan({ active: true, retention: { daily: 1, weekly: 0, monthly: 0 } }, ADMIN);
+    await t.backups.savePlan(
+      { active: true, retention: { daily: 1, weekly: 0, monthly: 0 } },
+      ADMIN,
+    );
     const first = await (await t.backups.create("automatic", null)).finished;
     writeOnce.add(join(t.backups.folder, first!.file));
     now += 86_400_000;
