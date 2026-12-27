@@ -981,7 +981,8 @@ export class Backups {
 
   /**
    * Retention: remove older automatic backups – or all but the newest ("keep only the newest locally", only while
-   * the off-site copy works). Backups made by hand stay until someone deletes them.
+   * the off-site copy works). Backups made by hand stay until someone deletes them. One that cannot be deleted stays
+   * too and is in the log; the next run tries again.
    */
   async cleanUp(): Promise<string[]> {
     const plan = await this.plan();
@@ -1000,6 +1001,7 @@ export class Backups {
       : keep(auto, plan.retention, this.options.timeZone);
     const now = this.now();
     const gone: string[] = [];
+    const locked: string[] = [];
     for (const x of auto) {
       if (stays.has(x.name)) continue;
       // A backup whose off-site copy is still on its way stays (at most 2 days).
@@ -1007,10 +1009,16 @@ export class Backups {
         now - Date.parse(x.start) < TOO_OLD_DAYS * DAY_MS &&
         (await this.options.offsite?.inTransit?.(x.name).catch(() => false));
       if (travelling) continue;
-      await rm(join(this.folder, `${x.name}${this.format.extension}`), { force: true });
-      await rm(join(this.folder, `${x.name}.json`), { force: true });
-      gone.push(x.name);
+      try {
+        await rm(join(this.folder, `${x.name}${this.format.extension}`), { force: true });
+        await rm(join(this.folder, `${x.name}.json`), { force: true });
+        gone.push(x.name);
+      } catch {
+        // Write-once storage or a missing right: the new backup is complete all the same, the old one stays.
+        locked.push(x.name);
+      }
     }
+    if (locked.length) this.record("backup.retention_failed", null, { names: locked });
     await this.forget(gone);
     await this.tellRemoved(list, gone, "retention");
     if (gone.length) this.record("backup.retention_removed", null, { names: gone });
