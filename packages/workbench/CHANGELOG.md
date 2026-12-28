@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.12.0](https://github.com/motom001/basis-app/compare/workbench-v0.11.0...workbench-v0.12.0) (2026-12-28)
+
+
+### Features
+
+* **workbench:** let an app bring its own parts to the backup page ([#531](https://github.com/motom001/basis-app/issues/531)) ([529d519](https://github.com/motom001/basis-app/commit/529d5197ee9883f7f18d21df79f0d5d76e0a3add))
+* **workbench:** say plainly that hidden areas can be shown ([#539](https://github.com/motom001/basis-app/issues/539)) ([3d0be7f](https://github.com/motom001/basis-app/commit/3d0be7fb1310c788a01d4651a10337a338493e2b)), refs [#538](https://github.com/motom001/basis-app/issues/538)
+
+
+### Bug Fixes
+
+* **workbench:** full tap area for "Customise Workbench" on touch screens ([#548](https://github.com/motom001/basis-app/issues/548)) ([87fa813](https://github.com/motom001/basis-app/commit/87fa8130f8032a81559229b631636cd793bd72b7))
+* **workbench:** one space needed on the backup page, calm links on the phone ([#533](https://github.com/motom001/basis-app/issues/533)) ([cb4bcde](https://github.com/motom001/basis-app/commit/cb4bcdefce7d5c43e4a8b823e4de6d240c8d4dfb))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/packages bumped from ^0.14.0 to ^0.15.0
+    * @basis-app/ui bumped from ^0.10.0 to ^0.11.0
+
 ## [0.11.0](https://github.com/motom001/basis-app/compare/workbench-v0.10.0...workbench-v0.11.0) (2026-12-26)
 
 

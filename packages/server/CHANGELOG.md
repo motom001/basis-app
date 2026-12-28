@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.4.0](https://github.com/motom001/basis-app/compare/server-v1.3.0...server-v1.4.0) (2026-12-28)
+
+
+### Features
+
+* **postgres:** back up and restore a PostgreSQL database ([#516](https://github.com/motom001/basis-app/issues/516)) ([af23332](https://github.com/motom001/basis-app/commit/af233321188f834f749200e3e33c0b2b7ae475dd)), refs [#514](https://github.com/motom001/basis-app/issues/514)
+* **server:** backup with own file names, as a ZIP and once across processes ([#513](https://github.com/motom001/basis-app/issues/513)) ([1a96d00](https://github.com/motom001/basis-app/commit/1a96d0058d40d7d338fe134452c19206f11727a7)), refs [#512](https://github.com/motom001/basis-app/issues/512)
+* **server:** let an app word the messages of its setup file ([#527](https://github.com/motom001/basis-app/issues/527)) ([ab900e1](https://github.com/motom001/basis-app/commit/ab900e17acfcb64e5c0532ea1831cac2a71a6e2f)), refs [#526](https://github.com/motom001/basis-app/issues/526)
+* **server:** off-site copies made by packages ([#517](https://github.com/motom001/basis-app/issues/517)) ([9914b8b](https://github.com/motom001/basis-app/commit/9914b8b90b85cad2df187bb504d51f7c208e99c3)), refs [#515](https://github.com/motom001/basis-app/issues/515)
+* **server:** set up an app from home without a code, or from a file ([#523](https://github.com/motom001/basis-app/issues/523)) ([806578f](https://github.com/motom001/basis-app/commit/806578fb0b5e1641c9ee8f92daf6718404f9716b)), refs [#522](https://github.com/motom001/basis-app/issues/522)
+
+
+### Bug Fixes
+
+* **server:** clear final when an off-site copy is tried again ([#521](https://github.com/motom001/basis-app/issues/521)) ([cf75cde](https://github.com/motom001/basis-app/commit/cf75cdea4baaced30ea53a2f62a8b7334d27aef3))
+* **server:** keep a backup done when an old one cannot be deleted ([#537](https://github.com/motom001/basis-app/issues/537)) ([997d5f0](https://github.com/motom001/basis-app/commit/997d5f0c0666dfc970ce6a4363bb9b0e7a90794c))
+* **server:** load SQLite only for a backup that needs it ([#519](https://github.com/motom001/basis-app/issues/519)) ([d355f0c](https://github.com/motom001/basis-app/commit/d355f0c7ef46dbfedb2893d6f012d4abbb263c0a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @basis-app/ui bumped from ^0.10.0 to ^0.11.0
+
 ## [1.3.0](https://github.com/motom001/basis-app/compare/server-v1.2.0...server-v1.3.0) (2026-12-26)
 
 

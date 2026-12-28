@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.11.0](https://github.com/motom001/basis-app/compare/ui-v0.10.0...ui-v0.11.0) (2026-12-28)
+
+
+### Features
+
+* **ui:** a setup assistant for the first start of an app ([#525](https://github.com/motom001/basis-app/issues/525)) ([c9d38de](https://github.com/motom001/basis-app/commit/c9d38de5f4be1f2f9933f300eb71096bbdd13eeb)), refs [#524](https://github.com/motom001/basis-app/issues/524)
+* **ui:** ask for a setup step again when another answer changed it ([#529](https://github.com/motom001/basis-app/issues/529)) ([f05d057](https://github.com/motom001/basis-app/commit/f05d057441687d32e013e05ba63ad8170d6834b0))
+* **ui:** keep the buttons of a step always in the same place ([#550](https://github.com/motom001/basis-app/issues/550)) ([fb2a84b](https://github.com/motom001/basis-app/commit/fb2a84b618b6a4b6710797dc1dfba05f57a8f589)), refs [#549](https://github.com/motom001/basis-app/issues/549)
+* **ui:** lead to the one answer that helps after a setup error ([#547](https://github.com/motom001/basis-app/issues/547)) ([e44200f](https://github.com/motom001/basis-app/commit/e44200fb812eeb1e1281daa50a4d3c1f1734512f))
+* **ui:** show how far a running stage of the setup is ([#545](https://github.com/motom001/basis-app/issues/545)) ([aac07fe](https://github.com/motom001/basis-app/commit/aac07fe12e8aa39033f45e46a96ea34bc29a4156)), refs [#544](https://github.com/motom001/basis-app/issues/544)
+* **ui:** show the chosen entry in the picker's field ([#543](https://github.com/motom001/basis-app/issues/543)) ([4e8b77c](https://github.com/motom001/basis-app/commit/4e8b77c872416a04b06fd7d704635afaf23a2a25)), refs [#542](https://github.com/motom001/basis-app/issues/542)
+* **workbench:** say plainly that hidden areas can be shown ([#539](https://github.com/motom001/basis-app/issues/539)) ([3d0be7f](https://github.com/motom001/basis-app/commit/3d0be7fb1310c788a01d4651a10337a338493e2b)), refs [#538](https://github.com/motom001/basis-app/issues/538)
+
+
+### Bug Fixes
+
+* **ui:** keep the setup at the top so that nothing jumps ([#541](https://github.com/motom001/basis-app/issues/541)) ([0d20ff5](https://github.com/motom001/basis-app/commit/0d20ff5b97af0c2c8d1b2d1f005d3728c86189f8)), refs [#540](https://github.com/motom001/basis-app/issues/540)
+
 ## [0.10.0](https://github.com/motom001/basis-app/compare/ui-v0.9.0...ui-v0.10.0) (2026-12-26)
 
 

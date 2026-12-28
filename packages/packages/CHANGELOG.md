@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/motom001/basis-app/compare/packages-v0.14.0...packages-v0.15.0) (2026-12-28)
+
+
+### Features
+
+* **packages:** add a small code kit for packages with code ([#551](https://github.com/motom001/basis-app/issues/551)) ([d3959b4](https://github.com/motom001/basis-app/commit/d3959b4ad48ba41b2eaba2129a37fbc60ccf71be))
+
 ## [0.14.0](https://github.com/motom001/basis-app/compare/packages-v0.13.0...packages-v0.14.0) (2026-12-26)
 
 
