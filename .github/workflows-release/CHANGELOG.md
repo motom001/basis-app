@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.1.0](https://github.com/motom001/basis-app/compare/workflows/v2.0.0...workflows/v2.1.0) (2026-12-28)
+
+
+### Features
+
+* **packages:** add a small code kit for packages with code ([#551](https://github.com/motom001/basis-app/issues/551)) ([d3959b4](https://github.com/motom001/basis-app/commit/d3959b4ad48ba41b2eaba2129a37fbc60ccf71be))
+* **postgres:** database layer for PostgreSQL ([#511](https://github.com/motom001/basis-app/issues/511)) ([4d03e39](https://github.com/motom001/basis-app/commit/4d03e39777dd2067f97f4daa3ebef115397961c0)), refs [#510](https://github.com/motom001/basis-app/issues/510)
+* **server:** set up an app from home without a code, or from a file ([#523](https://github.com/motom001/basis-app/issues/523)) ([806578f](https://github.com/motom001/basis-app/commit/806578fb0b5e1641c9ee8f92daf6718404f9716b)), refs [#522](https://github.com/motom001/basis-app/issues/522)
+* **ui:** keep the buttons of a step always in the same place ([#550](https://github.com/motom001/basis-app/issues/550)) ([fb2a84b](https://github.com/motom001/basis-app/commit/fb2a84b618b6a4b6710797dc1dfba05f57a8f589)), refs [#549](https://github.com/motom001/basis-app/issues/549)
+* **workbench:** say plainly that hidden areas can be shown ([#539](https://github.com/motom001/basis-app/issues/539)) ([3d0be7f](https://github.com/motom001/basis-app/commit/3d0be7fb1310c788a01d4651a10337a338493e2b)), refs [#538](https://github.com/motom001/basis-app/issues/538)
+
 ## [2.0.0](https://github.com/motom001/basis-app/compare/workflows/v1.0.1...workflows/v2.0.0) (2026-12-26)
 
 
