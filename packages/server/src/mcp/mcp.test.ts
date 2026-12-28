@@ -5,8 +5,9 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { Client as Client1 } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport as Transport1 } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Accounts, type Actor } from "../accounts/accounts.js";
-import { nodeListener } from "../http/node.js";
+import { chain, nodeListener } from "../http/node.js";
 import { AuditLog } from "../log/audit.js";
+import { Maintenance, memorySettings } from "../maintenance/maintenance.js";
 import { OAuthServer, type OAuthAccess } from "../oauth/server.js";
 import { Confirmations } from "../rights/confirm.js";
 import { Rights } from "../rights/rights.js";
@@ -39,6 +40,8 @@ describe("mcpRoutes", () => {
   /** Who the next request is: the made-up access of a connection. */
   let access: OAuthAccess | null;
   let scopes: string[];
+  /** Maintenance mode in front of the endpoint, as an app wires it. */
+  let locked: (req: Request) => Response | null;
 
   beforeEach(async () => {
     const clock = Date.now;
@@ -96,7 +99,8 @@ describe("mcpRoutes", () => {
       server: { name: "shelf", version: "0.0.0" },
       authenticate: async () => access,
     });
-    http = createServer(nodeListener(handler));
+    locked = () => null;
+    http = createServer(nodeListener(chain(async (req) => locked(req), handler)));
     await new Promise<void>((done) => http.listen(0, "127.0.0.1", done));
     base = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
   });
@@ -384,6 +388,26 @@ describe("mcpRoutes", () => {
     expect((await client.listTools()).tools.map((t) => t.name)).toContain("shelf_list");
     expect(text(await client.callTool({ name: "shelf_list", arguments: {} }))).toBe("2 × Rice");
     await client.close();
+  });
+
+  it("maintenance turns away connected assistants too, and lets them go on afterwards (#557)", async () => {
+    const lock = new Maintenance({ settings: memorySettings(), endOtherSessions: async () => 0 });
+    locked = (req) => lock.checkRequest(req, null) ?? null;
+    signIn(lea);
+    const legacy = new Client1({ name: "legacy", version: "0.0.0" });
+    await legacy.connect(new Transport1(new URL(`${base}/mcp`)));
+    const modern = await as(lea);
+    const call = { name: "shelf_list", arguments: {} };
+    const sam = { id: "a1", email: "sam@example.org", role: "admin" };
+    await lock.lockNow({ text: "New set-up" }, sam, null);
+    await expect(legacy.callTool(call)).rejects.toThrow(/New set-up/u);
+    await expect(modern.callTool(call)).rejects.toThrow();
+    expect(await toolCalls()).toEqual([]);
+    await lock.switchOff(sam);
+    expect(text(await legacy.callTool(call))).toBe("2 × Rice");
+    expect(text(await modern.callTool(call))).toBe("2 × Rice");
+    await legacy.close();
+    await modern.close();
   });
 
   it("tells a 2026 client when the tool list changes (#283)", async () => {

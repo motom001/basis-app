@@ -1,0 +1,119 @@
+/*
+ * Maintenance mode (MaintenancePage.tsx, #557), after Ablago's Wartungsmodus. Load after
+ * @basis-app/ui/tokens.css, parts.css and @basis-app/workbench/workbench.css.
+ */
+.ba-maintenance {
+  max-width: 820px;
+  padding-bottom: 32px;
+}
+
+.ba-maintenance > section {
+  margin-top: 24px;
+}
+
+.ba-maintenance__quiet,
+.ba-maintenance__field small {
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+}
+
+.ba-maintenance__bad {
+  color: var(--ba-bad);
+  font-size: 0.875rem;
+}
+
+.ba-maintenance__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: start;
+  margin-top: 16px;
+}
+
+.ba-maintenance__field,
+.ba-maintenance__field > label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ba-maintenance__field--wide {
+  flex: 1 1 100%;
+}
+
+.ba-maintenance__field span:first-child {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.ba-maintenance__field input {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 5px 8px;
+  color: var(--ba-ink);
+  font: inherit;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+}
+
+.ba-maintenance__field input:disabled {
+  color: var(--ba-muted);
+}
+
+.ba-maintenance__quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ba-maintenance__quick .ba-button span {
+  font-weight: inherit;
+  font-size: inherit;
+}
+
+.ba-maintenance form .ba-button-row,
+.ba-maintenance .ba-notice {
+  margin-top: 16px;
+}
+
+.ba-maintenance__lock {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ba-line);
+}
+
+.ba-maintenance__lock p {
+  margin: 6px 0 0;
+}
+
+.ba-maintenance__scroll {
+  overflow-x: auto;
+}
+
+.ba-maintenance__table {
+  width: 100%;
+  font-size: 0.9rem;
+  border-collapse: collapse;
+}
+
+.ba-maintenance__table th,
+.ba-maintenance__table td {
+  padding-block: 8px;
+  padding-inline: 0 12px;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.ba-maintenance__table th {
+  color: var(--ba-muted);
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .ba-maintenance__field input {
+    min-height: 44px;
+  }
+}

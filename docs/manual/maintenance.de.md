@@ -2,7 +2,9 @@
 
 [English](maintenance.md) · **Deutsch**
 
-Vor einem Update oder einer Wiederherstellung soll niemand gleichzeitig arbeiten – sonst gehen Änderungen verloren. Der Wartungsmodus sorgt dafür in zwei Stufen. Er kommt aus Ablago; `@basis-app/server` enthält Logik und Routen, die App zeigt die Seite in ihrer Werkbank.
+Vor einem Update oder einer Wiederherstellung soll niemand gleichzeitig arbeiten – sonst gehen Änderungen verloren. Der Wartungsmodus sorgt dafür in zwei Stufen. Er kommt aus Ablago; `@basis-app/server` enthält Logik und Routen, `@basis-app/workbench` die Seite und `@basis-app/ui` das Hinweisband.
+
+![Wartungsmodus in der Werkbank](../screenshots/workbench/maintenance-de.png)
 
 ## Einschalten
 
@@ -26,12 +28,14 @@ Text und erwartetes Ende werden übernommen, wenn du sie ausgefüllt hast. Im Pr
 - Alle Angemeldeten sehen ein Banner mit Countdown und können weiter speichern.
 - Neu anmelden können sich nur noch Personen, die verwalten dürfen; die Anmeldeseite zeigt den Hinweis.
 
+![Angekündigt: das Band mit dem Countdown](../screenshots/workbench/maintenance-announced-de.png)
+
 ## Stufe 2: aktiv
 
 Zum gewählten Beginn – oder sofort mit **Alle jetzt abmelden** bzw. **Jetzt sofort sperren**:
 
 - Alle Sitzungen außer deiner enden (andere Verwaltende können sich wieder anmelden).
-- Die Schnittstelle für Programme (vorgegeben `/api/v1/`) antwortet mit **503** und `Retry-After` (Sekunden bis zum erwarteten Ende, sonst 15 Minuten). Angemeldete, die nicht verwalten dürfen, bekommen dieselbe Antwort.
+- KI-Assistenten (`/mcp`), auch schon verbundene, die REST-Schnittstelle (`/rest/v1`) und eine eigene Schnittstelle der App (`/api/v1/`) antworten mit **503** und `Retry-After` (Sekunden bis zum erwarteten Ende, sonst 15 Minuten). Angemeldete, die nicht verwalten dürfen, bekommen dieselbe Antwort. Verbundene KI-Assistenten bleiben zugelassen und arbeiten nach der Wartung weiter. Ein Aufruf, der schon läuft, wird noch fertig.
 - Hintergrundarbeiten, die die App oder ihre Pakete angemeldet haben, pausieren und laufen nach dem Ausschalten weiter.
 
 ## Signal an andere Systeme
@@ -63,12 +67,55 @@ Ein, Aus und das Abmelden stehen im Protokoll (`maintenance.*`).
 ## Für Entwickler
 
 ```ts
-const maintenance = new Maintenance({ settings, endOtherSessions, log, appName: "Demo" });
-await maintenance.load();
+import {
+  type Handler,
+  Maintenance,
+  chain,
+  maintenanceRoutes,
+  maintenanceSessions,
+  sessionOf,
+} from "@basis-app/server";
+
+const signedIn = maintenanceSessions(store); // beendet und listet die Sitzungen aller Konten
+const maintenance = new Maintenance({
+  settings: store.settings,
+  endOtherSessions: signedIn.endOtherSessions,
+  log: maintenanceLog, // { record({ action, actor, details }) }
+  appName: "Demo",
+  version,
+});
+await maintenance.load(); // bevor der Port aufgeht: Eine Wartung von vor dem Neustart gilt ab der ersten Anfrage
 maintenance.start(); // prüft alle 5 Sekunden
 maintenance.registerPausable({ name: "mail fetch", pause, resume });
-const handle = maintenanceRoutes(maintenance, { authenticate, sessionId });
-// je Anfrage: maintenance.checkRequest(request, actor) ?? (await handle(request)) ?? …
+
+const maintained: Handler = async (request, info) => {
+  const me = await sessionOf(sessions, request, info);
+  const turnedAway = maintenance.checkRequest(request, me?.account);
+  if (turnedAway) return turnedAway;
+  const routes = maintenanceRoutes(maintenance, {
+    authenticate: async () => me?.account ?? null,
+    sessionId: () => me?.session.id ?? null,
+    sessions: signedIn.sessions,
+  });
+  return (await routes(request)) ?? null;
+};
+const handler = chain(maintained, oauthRoutes(oauth), mcp, rest /* … */); // zuerst, vor MCP und REST
 ```
 
-Der Stand liegt unter dem Einstellungsschlüssel `maintenance.state` und wird bei jeder Prüfung neu gelesen, damit mehrere Prozesse übereinstimmen.
+```tsx
+import { MaintenanceBar, MAINTENANCE_BAR_TEXTS_DE } from "@basis-app/ui";
+import { MAINTENANCE_AREA, MaintenancePage } from "@basis-app/workbench";
+import "@basis-app/workbench/maintenance.css";
+
+// ganz oben, für alle Angemeldeten
+<MaintenanceBar
+  admin={isAdmin}
+  href="/workbench/maintenance-mode"
+  onSignedOut={() => location.assign("/signin")}
+  texts={MAINTENANCE_BAR_TEXTS_DE}
+/>;
+// der Bereich: MAINTENANCE_AREA in der Liste der Bereiche, am Server rule("*", "/api/maintenance*", "maintenance-mode")
+<MaintenancePage texts={texts} narrow={narrow} />;
+```
+
+`apiPrefixes` nennt andere Pfade der Schnittstelle; sie sind auch für Verwaltende gesperrt. Der Stand liegt unter dem Einstellungsschlüssel `maintenance.state` und wird bei jeder Prüfung neu gelesen, damit mehrere Prozesse übereinstimmen.

@@ -43,6 +43,7 @@ import {
   DEMO_TOOL_VIEWERS,
   demoToolAnswer,
   demoAiAssistants,
+  demoMaintenance,
   demoPackagesFetcher,
   demoSuggestions,
   demoUsersHandler,
@@ -184,6 +185,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     // What the request log keeps (#338), in memory for the showcase.
     requests: demoCallsRequestLog(),
   });
+  // Maintenance mode (#557) in memory; nobody but you is signed in here.
+  const maintenance = demoMaintenance(() => clock().getTime());
   let aiAssistants = demoAiAssistants();
   let apiKeys = demoAllApiKeys();
   // Made-up trusted people (#350), one list per language, kept until the page is loaded again.
@@ -300,6 +303,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/keys*", "api-keys"),
       rule("*", "/api/account/second-factor/requirement", "users"),
       rule("*", "/api/passkeys/requirement", "users"),
+      rule("*", "/api/maintenance*", "maintenance-mode"),
       rule("*", "/api/web-access", "users"),
       rule("*", "/api/account/password-off", "users"),
       ...backup.rules,
@@ -320,7 +324,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     const path = new URL(request.url).pathname;
     // Like a proxy in front of a stopped app: 503 without the app's JSON.
     if (!status.reachable) return new Response("Service Unavailable", { status: 503 });
-    if (path === "/api/status") return json({ state: "running", version: status.version });
+    if (path === "/api/status")
+      return json({ state: "running", version: status.version, ...maintenance.status() });
     const own = await workbench.handle(request);
     if (own) return own;
     // The same order as on a real server: the guard first, then the app's routes.
@@ -345,6 +350,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
         ...(key === "passkey" ? { address: new URL(request.url).origin } : {}),
       });
     }
+    const maintained = await maintenance.handle(request);
+    if (maintained) return maintained;
     // Made-up web access (#301): the showcase runs in the browser, so it counts as the local network.
     if (path === "/api/web-access") {
       if (request.method === "PUT") {

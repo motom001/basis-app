@@ -10,7 +10,15 @@ import {
   memorySettings,
 } from "./maintenance.js";
 import { maintenanceRoutes } from "./routes.js";
+import { maintenanceSessions } from "./sessions.js";
 import { texts } from "./texts.js";
+import { Accounts } from "../accounts/accounts.js";
+import type { Handler, RequestInfo } from "../http/node.js";
+import { sessionOf } from "../pages/routes.js";
+import { cookieName } from "../pages/respond.js";
+import { AuditLog } from "../log/audit.js";
+import { Sessions } from "../signin/sessions.js";
+import { memoryStore } from "../store/memory.js";
 
 /** Made-up people only. */
 const admin: Actor = { id: "a1", email: "sam@example.org", role: "admin" };
@@ -367,6 +375,119 @@ describe("maintenance mode (#36)", () => {
   });
 });
 
+describe("no gap in the lock (#557)", () => {
+  it("locks MCP and REST by default, for admins too, and only those paths", async () => {
+    const { maintenance } = setup();
+    await maintenance.lockNow({}, admin, null);
+    for (const path of ["/mcp", "/mcp/", "/rest/v1", "/rest/v1/lights/list", "/api/v1/items"])
+      expect(maintenance.checkRequest(path, admin)?.status, path).toBe(503);
+    for (const path of ["/mcp-help", "/rest/v10", "/api/v1", "/signin", "/api/status"])
+      expect(maintenance.checkRequest(path, null), path).toBeUndefined();
+  });
+
+  it("a check that read before the switch does not take the lock back", async () => {
+    const settings = memorySettings();
+    const waiting: (() => void)[] = [];
+    let slow = false;
+    const { maintenance } = setup({
+      settings: {
+        async get<T>(key: string) {
+          const value = await settings.get<T>(key);
+          if (slow) {
+            slow = false;
+            await new Promise<void>((go) => waiting.push(go));
+          }
+          return value;
+        },
+        set: (key, value) => settings.set(key, value),
+      },
+    });
+    slow = true;
+    const old = maintenance.check();
+    await vi.waitFor(() => expect(waiting).toHaveLength(1));
+    await maintenance.lockNow({}, admin, null);
+    waiting[0]!();
+    await old;
+    expect(maintenance.active).toBe(true);
+  });
+});
+
+describe("maintenanceSessions (#557)", () => {
+  it("lists and ends the sessions of all accounts in the store", async () => {
+    const store = memoryStore();
+    const log = new AuditLog(store, Date.now);
+    const accounts = new Accounts(store, log, Date.now);
+    const sessions = new Sessions(store, log, Date.now);
+    const system = { account: null, via: "system", viaId: null } as const;
+    const sam = await accounts.create(system, { email: admin.email, name: "Sam", role: "admin" });
+    const kim = await accounts.create(system, { email: member.email, name: "Kim" });
+    const from = { address: "192.0.2.7", userAgent: "Firefox/1" };
+    const own = (await sessions.start(sam, from)).session.id;
+    await sessions.start(sam, from);
+    await sessions.start(kim, from);
+    const port = maintenanceSessions(store);
+    const lines = await port.sessions(own);
+    expect(lines).toHaveLength(3);
+    expect(lines.filter((l) => l.current)).toMatchObject([{ id: own, name: "Sam", admin: true }]);
+    expect(lines.find((l) => l.name === "Kim")).toMatchObject({ admin: false, current: false });
+    expect(await port.endOtherSessions(own)).toBe(2);
+    expect((await port.sessions(own)).map((l) => l.id)).toEqual([own]);
+    expect(await port.endOtherSessions(null)).toBe(1);
+  });
+});
+
+describe("wired as in the manual (#557)", () => {
+  it("keeps the admin's session, turns programs away, and the routes know who asks", async () => {
+    const store = memoryStore();
+    const log = new AuditLog(store, Date.now);
+    const sessions = new Sessions(store, log, Date.now);
+    const system = { account: null, via: "system", viaId: null } as const;
+    const sam = await new Accounts(store, log, Date.now).create(system, {
+      email: admin.email,
+      name: "Sam",
+      role: "admin",
+    });
+    const signedIn = maintenanceSessions(store);
+    const maintenance = new Maintenance({
+      settings: store.settings,
+      endOtherSessions: signedIn.endOtherSessions,
+    });
+    await maintenance.load();
+    const maintained: Handler = async (request, info) => {
+      const me = await sessionOf(sessions, request, info);
+      const turnedAway = maintenance.checkRequest(request, me?.account);
+      if (turnedAway) return turnedAway;
+      const routes = maintenanceRoutes(maintenance, {
+        authenticate: async () => me?.account ?? null,
+        sessionId: () => me?.session.id ?? null,
+        sessions: signedIn.sessions,
+      });
+      return (await routes(request)) ?? null;
+    };
+    const info = { address: "192.0.2.7", https: false } as RequestInfo;
+    const from = { address: info.address, userAgent: "" };
+    const { token, session } = await sessions.start(sam, from);
+    await sessions.start(sam, from);
+    const ask = (path: string, init: RequestInit = {}) =>
+      maintained(
+        new Request(`http://example.org${path}`, {
+          ...init,
+          headers: { cookie: `${cookieName(info)}=${token}` },
+        }),
+        info,
+      );
+    const r = await ask("/api/maintenance/on", { method: "POST", body: '{"lockNow":true}' });
+    expect(await r!.json()).toMatchObject({
+      stage: "active",
+      sessions: [{ id: session.id, current: true }],
+    });
+    expect((await ask("/mcp"))?.status).toBe(503);
+    expect(await ask("/workbench")).toBeNull();
+    expect((await ask("/api/maintenance/off", { method: "POST" }))?.status).toBe(200);
+    expect(await ask("/mcp")).toBeNull();
+  });
+});
+
 describe("maintenance routes", () => {
   const sessionOf: Record<string, Actor> = { "s-admin": admin, "s-phone": member };
   function routes() {
@@ -469,6 +590,24 @@ describe("maintenance routes", () => {
     });
     r = await call("POST", "/api/maintenance/on", "s-admin", "{not json");
     expect(r?.status).toBe(400);
+  });
+
+  it("every admin route answers with the sessions when the app gives them", async () => {
+    const { maintenance, call } = routes();
+    expect(await (await call("GET", "/api/maintenance", "s-admin"))!.json()).toMatchObject({
+      sessions: null,
+    });
+    const sessions = vi.fn(async () => []);
+    const handle = maintenanceRoutes(maintenance, {
+      authenticate: async () => admin,
+      sessionId: () => "s-admin",
+      sessions,
+    });
+    const r = await handle(
+      new Request("http://example.org/api/maintenance/off", { method: "POST" }),
+    );
+    expect(await r!.json()).toMatchObject({ stage: "off", sessions: [] });
+    expect(sessions).toHaveBeenCalledWith("s-admin");
   });
 
   it("503 on the API while active, the status route stays open", async () => {

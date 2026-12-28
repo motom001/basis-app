@@ -3,6 +3,8 @@ import {
   type Actor,
   type Maintenance,
   MaintenanceError,
+  type MaintenanceState,
+  type MaintenanceStatus,
   type SwitchOnInput,
 } from "./maintenance.js";
 import { type Locale, type TextKey, localeOf, text } from "./texts.js";
@@ -13,10 +15,33 @@ export interface MaintenanceRoutesOptions {
   authenticate(request: Request): Promise<Actor | null>;
   /** The asker's session, which stays when all others are signed out; default none. */
   sessionId?(request: Request): string | null | Promise<string | null>;
+  /** Who is signed in, for the page of the Workbench (`maintenanceSessions`); default: the page shows no list. */
+  sessions?(currentSessionId: string | null): Promise<MaintenanceSession[]>;
   /** The asker's language; default from `Accept-Language`. */
   locale?(request: Request): Locale;
   /** Prefix of the admin routes; default `/api/maintenance`. */
   prefix?: string;
+}
+
+/** One signed-in session on the page of the Workbench. */
+export interface MaintenanceSession {
+  id: string;
+  /** Name of the person, else the e-mail address. */
+  name: string;
+  admin: boolean;
+  /** The asker's own session. */
+  current: boolean;
+  userAgent: string;
+  /** Shortened, as the app shows it elsewhere; empty when unknown. */
+  address: string;
+  /** Last use (ISO). */
+  lastUsed: string;
+}
+
+/** What `GET {prefix}` and every switch answer: state, public status and sessions. */
+export interface MaintenanceAnswer extends MaintenanceState, MaintenanceStatus {
+  /** null: the app gives no list. */
+  sessions: MaintenanceSession[] | null;
 }
 
 /**
@@ -24,10 +49,12 @@ export interface MaintenanceRoutesOptions {
  * undefined for requests that are not its own.
  *
  * - `GET  /api/status` (the maintenance's `statusPath`): public status, no sign-in needed
- * - `GET  {prefix}`: full state (admins)
+ * - `GET  {prefix}`: full state and sessions (admins)
  * - `POST {prefix}/on`: switch on, body `{ text, start, leadMinutes, end, lockNow }` (admins)
  * - `POST {prefix}/now`: "Sign everyone out now" (admins)
  * - `POST {prefix}/off`: switch off (admins)
+ *
+ * All admin routes answer with `MaintenanceAnswer`.
  */
 export function maintenanceRoutes(
   maintenance: Maintenance,
@@ -66,22 +93,36 @@ export function maintenanceRoutes(
     if (!maintenance.isAdmin(actor)) return error(403, "adminsOnly", locale);
     const sessionId = (await options.sessionId?.(request)) ?? null;
 
+    const answer = async () => {
+      await maintenance.check();
+      const body: MaintenanceAnswer = {
+        ...maintenance.state,
+        ...maintenance.status(),
+        sessions: (await options.sessions?.(sessionId)) ?? null,
+      };
+      return json(body);
+    };
+
     try {
-      if (sub === "") {
-        await maintenance.check();
-        return json({ ...maintenance.state, ...maintenance.status() });
+      if (sub === "") return await answer();
+      if (sub === "/now") {
+        await maintenance.activateNow(actor, sessionId);
+        return await answer();
       }
-      if (sub === "/now") return json(await maintenance.activateNow(actor, sessionId));
-      if (sub === "/off") return json(await maintenance.switchOff(actor));
-      let body: SwitchOnInput;
+      if (sub === "/off") {
+        await maintenance.switchOff(actor);
+        return await answer();
+      }
+      let body: unknown;
       try {
         const raw = await request.text();
-        body = raw.trim() ? (JSON.parse(raw) as SwitchOnInput) : {};
+        body = raw.trim() ? JSON.parse(raw) : {};
       } catch {
         return error(400, "invalidJson", locale);
       }
       if (typeof body !== "object" || body === null) return error(400, "invalidJson", locale);
-      return json(await maintenance.switchOn(body, actor, sessionId));
+      await maintenance.switchOn(body as SwitchOnInput, actor, sessionId);
+      return await answer();
     } catch (e) {
       if (e instanceof MaintenanceError) return error(e.status, e.key, locale);
       throw e;

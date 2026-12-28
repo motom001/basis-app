@@ -112,7 +112,7 @@ Stand: 2026-12-18
 | <a id="wort-storage"></a>**Speicherplatz** (Storage) | Wie voll die Datenordner sind, mit Schwellen für Warnungen (unter Systemzustand). → [Systemzustand](#wort-system-health) | Alltag | Sam, Mo |  |  |
 | <a id="wort-system-health"></a>**Systemzustand** (System health) | Wie es dem Rechner und der App geht, etwa Last, Speicher und Platte. „System“ meint hier den Rechner, nie ein Paket. | Alltag | Sam, Mo |  | `health` |
 | <a id="wort-trusted-person"></a>**Vertrauensperson** (Trusted person) | Jemand, dem der Admin vertraut, etwa aus der Familie. Weiß, dass es die App gibt, und steht auf dem Notfallblatt unter „Wen fragen?“, ohne Konto, Recht und Link. → [Notfallblatt](#wort-emergency-sheet) | Alltag | Sam | Notfallkontakt, Vertretung | `TrustedPeople`, `TrustedPerson`, `trustedPeople` |
-| <a id="wort-maintenance-mode"></a>**Wartungsmodus** (Maintenance mode) | Eine angekündigte, vorübergehende Sperre für Benutzer, etwa während einer Wiederherstellung. → [Wiederherstellen](#wort-restore) | erklären | Sam, Lea |  |  |
+| <a id="wort-maintenance-mode"></a>**Wartungsmodus** (Maintenance mode) | Eine angekündigte, vorübergehende Sperre für Benutzer, etwa während einer Wiederherstellung. → [Wiederherstellen](#wort-restore) | erklären | Sam, Lea |  | `Maintenance`, `MaintenancePage`, `MaintenanceBar`, `maintenance.state` |
 | <a id="wort-restore"></a>**Wiederherstellen** (Restore) | Eine Sicherung in die App zurückspielen. → [Sicherung](#wort-backup), [Probe-Wiederherstellung](#wort-trial-restore) | Alltag | Sam |  |  |
 
 ## Entscheidungen

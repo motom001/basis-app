@@ -58,7 +58,8 @@ export interface MaintenanceOptions {
   timeZone?: string;
   /**
    * Paths of the machine interface that answer 503 during active maintenance, even for admins
-   * (Ablago: `/api/v1/`). The status path is never blocked.
+   * (Ablago: `/api/v1/`). The status path is never blocked. Default `DEFAULT_API_PREFIXES`: `/api/v1/`, the MCP
+   * endpoint `/mcp` and the REST API `/rest/v1`. A prefix without a slash at its end means that path and all below.
    */
   apiPrefixes?: string[];
   /** Path of the public status; never blocked. Default `/api/status`. */
@@ -121,6 +122,7 @@ export interface SwitchOnInput {
 }
 
 export const SETTINGS_KEY = "maintenance.state";
+export const DEFAULT_API_PREFIXES: readonly string[] = ["/api/v1/", "/mcp", "/rest/v1"];
 export const DEFAULT_LEAD_MINUTES = 30;
 export const MAX_LEAD_MINUTES = 24 * 60;
 export const MAX_TEXT_LENGTH = 200;
@@ -154,6 +156,10 @@ const OFF: MaintenanceState = {
   lockedNow: false,
 };
 
+/** `/mcp` means `/mcp` and `/mcp/…`, not `/mcp-help`; `/api/v1/` means everything below it. */
+const below = (path: string, prefix: string) =>
+  prefix.endsWith("/") ? path.startsWith(prefix) : path === prefix || path.startsWith(`${prefix}/`);
+
 const present = (v: unknown) => v !== undefined && v !== null && v !== "";
 
 export class Maintenance {
@@ -161,13 +167,16 @@ export class Maintenance {
   private timer: ReturnType<typeof setInterval> | undefined;
   private pausables: Pausable[] = [];
   private paused = false;
+  /** Grows with every write, so a `check()` that read meanwhile knows that its state is old. */
+  private writes = 0;
+  private saving = 0;
   private readonly now: () => number;
-  private readonly apiPrefixes: string[];
+  private readonly apiPrefixes: readonly string[];
   readonly statusPath: string;
 
   constructor(private readonly options: MaintenanceOptions) {
     this.now = options.clock ?? Date.now;
-    this.apiPrefixes = options.apiPrefixes ?? ["/api/v1/"];
+    this.apiPrefixes = options.apiPrefixes ?? DEFAULT_API_PREFIXES;
     this.statusPath = options.statusPath ?? "/api/status";
   }
 
@@ -266,7 +275,10 @@ export class Maintenance {
    * "announced" to "active" once the start is reached, and pauses or resumes background work.
    */
   async check(): Promise<void> {
+    const writes = this.writes;
     const saved = await this.options.settings.get<Partial<MaintenanceState>>(SETTINGS_KEY);
+    // Switched on or off while reading: what was read is old and must not take the lock back (#557).
+    if (writes !== this.writes || this.saving > 0) return;
     this.s = saved?.stage && saved.stage !== "off" ? { ...OFF, ...saved } : { ...OFF };
     const start = this.s.start ? Date.parse(this.s.start) : NaN;
     if (this.s.stage === "announced" && Number.isFinite(start) && start <= this.now()) {
@@ -433,7 +445,7 @@ export class Maintenance {
     const path = typeof request === "string" ? request : new URL(request.url).pathname;
     if (path === this.statusPath) return undefined;
     const locale = typeof request === "string" ? "en" : localeOf(request);
-    if (this.apiPrefixes.some((prefix) => path.startsWith(prefix)))
+    if (this.apiPrefixes.some((prefix) => below(path, prefix)))
       return maintenanceResponse(this, locale);
     if (actor && !this.isAdmin(actor)) return maintenanceResponse(this, locale);
     return undefined;
@@ -451,7 +463,13 @@ export class Maintenance {
   /* ---------- inside ---------- */
 
   private async save(): Promise<void> {
-    await this.options.settings.set(SETTINGS_KEY, this.s.stage === "off" ? null : this.s);
+    this.writes++;
+    this.saving++;
+    try {
+      await this.options.settings.set(SETTINGS_KEY, this.s.stage === "off" ? null : this.s);
+    } finally {
+      this.saving--;
+    }
   }
 
   private async activate(reason: string, by: Actor | null): Promise<void> {

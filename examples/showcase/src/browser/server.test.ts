@@ -133,7 +133,11 @@ describe("showcase server in the browser", () => {
     expect((await call("/api/status")).status).toBe(503);
     server.status.reachable = true;
     server.status.version = "0.8.0";
-    expect((await call("/api/status")).body).toEqual({ state: "running", version: "0.8.0" });
+    expect((await call("/api/status")).body).toMatchObject({
+      state: "running",
+      version: "0.8.0",
+      maintenance: "off",
+    });
   });
 
   it("binds every route of the app to an area", () => {

@@ -2,7 +2,9 @@
 
 **English** · [Deutsch](maintenance.de.md)
 
-Before an update or a restore, nobody should be working at the same time – otherwise changes get lost. Maintenance mode takes care of this in two stages. It comes from Ablago; `@basis-app/server` holds the logic and the routes, the app shows the page in its Workbench.
+Before an update or a restore, nobody should be working at the same time – otherwise changes get lost. Maintenance mode takes care of this in two stages. It comes from Ablago; `@basis-app/server` holds the logic and the routes, `@basis-app/workbench` the page and `@basis-app/ui` the notice bar.
+
+![Maintenance mode in the Workbench](../screenshots/workbench/maintenance-en.png)
 
 ## Switching on
 
@@ -26,12 +28,14 @@ Text and expected end are taken over if you filled them in. The log says `mainte
 - Everyone signed in sees a banner with a countdown and can still save.
 - Only people who may administer can sign in anew; the sign-in page shows the notice.
 
+![Announced: the bar with the countdown](../screenshots/workbench/maintenance-announced-en.png)
+
 ## Stage 2: active
 
 At the chosen start – or at once with **Sign everyone out now** or **Lock right now**:
 
 - All sessions except yours end (others who administer can sign in again).
-- The machine interface (by default `/api/v1/`) answers with **503** and `Retry-After` (seconds until the expected end, otherwise 15 minutes). Signed-in people who may not administer get the same answer.
+- AI assistants (`/mcp`), also those already connected, the REST API (`/rest/v1`) and an app's own interface (`/api/v1/`) answer with **503** and `Retry-After` (seconds until the expected end, otherwise 15 minutes). Signed-in people who may not administer get the same answer. Connected AI assistants stay approved and go on after maintenance. A call that already runs is still finished.
 - Background work that the app or its packages registered pauses, and resumes after switching off.
 
 ## Signal to other systems
@@ -63,12 +67,55 @@ On, off and signing out are recorded in the log (`maintenance.*`).
 ## For developers
 
 ```ts
-const maintenance = new Maintenance({ settings, endOtherSessions, log, appName: "Demo" });
-await maintenance.load();
+import {
+  type Handler,
+  Maintenance,
+  chain,
+  maintenanceRoutes,
+  maintenanceSessions,
+  sessionOf,
+} from "@basis-app/server";
+
+const signedIn = maintenanceSessions(store); // ends and lists the sessions of all accounts
+const maintenance = new Maintenance({
+  settings: store.settings,
+  endOtherSessions: signedIn.endOtherSessions,
+  log: maintenanceLog, // { record({ action, actor, details }) }
+  appName: "Demo",
+  version,
+});
+await maintenance.load(); // before the port opens: a maintenance from before a restart holds from the first request
 maintenance.start(); // checks every 5 seconds
 maintenance.registerPausable({ name: "mail fetch", pause, resume });
-const handle = maintenanceRoutes(maintenance, { authenticate, sessionId });
-// per request: maintenance.checkRequest(request, actor) ?? (await handle(request)) ?? …
+
+const maintained: Handler = async (request, info) => {
+  const me = await sessionOf(sessions, request, info);
+  const turnedAway = maintenance.checkRequest(request, me?.account);
+  if (turnedAway) return turnedAway;
+  const routes = maintenanceRoutes(maintenance, {
+    authenticate: async () => me?.account ?? null,
+    sessionId: () => me?.session.id ?? null,
+    sessions: signedIn.sessions,
+  });
+  return (await routes(request)) ?? null;
+};
+const handler = chain(maintained, oauthRoutes(oauth), mcp, rest /* … */); // first, before MCP and REST
 ```
 
-The state is kept under the settings key `maintenance.state` and read again on every check, so several processes agree.
+```tsx
+import { MaintenanceBar, MAINTENANCE_BAR_TEXTS_DE } from "@basis-app/ui";
+import { MAINTENANCE_AREA, MaintenancePage } from "@basis-app/workbench";
+import "@basis-app/workbench/maintenance.css";
+
+// above everything, for everyone signed in
+<MaintenanceBar
+  admin={isAdmin}
+  href="/workbench/maintenance-mode"
+  onSignedOut={() => location.assign("/signin")}
+  texts={MAINTENANCE_BAR_TEXTS_DE}
+/>;
+// the area: MAINTENANCE_AREA in the list of areas, rule("*", "/api/maintenance*", "maintenance-mode") on the server
+<MaintenancePage texts={texts} narrow={narrow} />;
+```
+
+`apiPrefixes` names other paths of the machine interface; they are locked for admins too. The state is kept under the settings key `maintenance.state` and read again on every check, so several processes agree.
