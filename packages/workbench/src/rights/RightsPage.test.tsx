@@ -8,6 +8,7 @@ import {
   type RightsAnswer,
   rowType,
   shortTitles,
+  type TableCell,
   updateOf,
   visibleRows,
 } from "./matrix.js";
@@ -69,6 +70,28 @@ describe("marks of the table of rights (#481)", () => {
     expect(of("connection-default", "omada.clients.scan", "R")!.click.kind).toBe("give");
     // An API key has no such lock.
     expect(of("key-default", "omada", "R")).toMatchObject({ on: 2 });
+  });
+
+  it("lets a right be allowed beside one the person allows less of", () => {
+    const column = answer.columns.find((c) => c.key === "connection:demo-claude")!;
+    const row = answer.rows.find((r) => r.name === "omada.clients.change")!;
+    const having = (limited: NonNullable<TableCell["limited"]>): RightsAnswer => ({
+      ...answer,
+      table: {
+        ...answer.table,
+        cells: { [column.key]: { [row.name]: { has: { U: "ask", D: "no" }, limited } } },
+      },
+    });
+    const click = (limited: NonNullable<TableCell["limited"]>, right: Right) =>
+      markOf(having(limited), column, row, right)!;
+    expect(click(["U"], "U")).toMatchObject({ limited: true, click: { kind: "take" } });
+    expect(click(["U"], "D")).toMatchObject({
+      limited: false,
+      click: { kind: "give", rights: ["D"] },
+    });
+    expect(click(["D"], "D")).toMatchObject({ limited: true, click: { kind: "stuck" } });
+    // An older server does not say which right.
+    expect(click(true, "D")).toMatchObject({ limited: true, click: { kind: "stuck" } });
   });
 
   it("names packages, connections and groups, and shows only what is open", () => {

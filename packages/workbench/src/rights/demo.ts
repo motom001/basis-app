@@ -179,9 +179,10 @@ const cellOf = (tool: MatrixRow, grants: Grants, column: MatrixColumn): TableCel
   const readOnly =
     tool.toolKind === "write" && !!column.scopes && !column.scopes.includes("mcp:write");
   const allowed = (r: Right) => (tool.by ? grants[r] : lowest);
+  const limited = readOnly ? tool.needs!.filter((r) => allowed(r) !== "no") : [];
   return {
     has: Object.fromEntries(tool.needs!.map((r) => [r, readOnly ? "no" : allowed(r)])),
-    ...(readOnly && tool.needs!.some((r) => allowed(r) !== "no") ? { limited: true as const } : {}),
+    ...(limited.length ? { limited } : {}),
   };
 };
 

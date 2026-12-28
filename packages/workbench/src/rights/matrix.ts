@@ -58,8 +58,11 @@ export interface MatrixColumn {
 /** One tool in one column: what holds in the end, for each right it needs. */
 export interface TableCell {
   has: Partial<Record<Right, Grant>>;
-  /** The column allows more than holds: the person, the sign-in or the key itself allow less. */
-  limited?: true;
+  /**
+   * The rights of which the column allows more than holds: the person, the sign-in or the key itself allow less.
+   * `true` comes from an older `@basis-app/server`, which does not say which.
+   */
+  limited?: true | readonly Right[];
 }
 
 /** A change made in the table. */
@@ -169,6 +172,10 @@ export function updateOf(
 const together = (tool: MatrixRow, right: Right): readonly Right[] =>
   tool.by ? [right] : needsOf(tool);
 
+/** Whether the column allows more of this right than holds. */
+const limits = (cell: TableCell | undefined, right: Right): boolean =>
+  cell?.limited === true || !!cell?.limited?.includes(right);
+
 /** Whether the package locks this right of the tool for the column until the tool's own row allows it (#344). */
 function locks(tool: MatrixRow, column: MatrixColumn, right: Right): boolean {
   if (column.kind !== "connection" && column.kind !== "connection-default") return false;
@@ -230,7 +237,7 @@ export function markOf(
   const rights = tools.every((t) => together(t, right).length > 1)
     ? RIGHTS.filter((r) => tools.some((t) => together(t, right).includes(r)))
     : [right];
-  const limited = off.filter((t) => cell(t)?.limited);
+  const limited = off.filter((t) => limits(cell(t), right));
   const open = off.filter((t) => !limited.includes(t));
   const locked = row.kind === "tool" ? [] : open.filter((t) => locks(t, column, right));
   const rest = open.filter((t) => !locked.includes(t));
@@ -245,7 +252,7 @@ export function markOf(
     tools,
     on: allowed.length,
     free: right !== "R" && allowed.some((t) => grant(t) === "yes"),
-    limited: tools.some((t) => cell(t)?.limited),
+    limited: tools.some((t) => limits(cell(t), right)),
     click,
   };
 }
