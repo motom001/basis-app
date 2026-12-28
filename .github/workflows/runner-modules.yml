@@ -1,8 +1,8 @@
 name: Runner modules
 
-# Builds the package runner's test modules from C with the WASI SDK (fixed version, checked checksum) and runs the
-# runner against them. Only when the runner or its test modules change, to keep CI lean. A slow job
-# (AGENTS.md, "CI"): drafts skip it; it runs when the pull request is ready, has the label "preview", or on main.
+# Builds the package runner's test modules and the code kit from C with the WASI SDK (fixed version, checked
+# checksum) and runs the runner against them. Only when the runner, the kit or the test modules change, to keep CI
+# lean. A slow job (AGENTS.md, "CI"): drafts skip it; it runs when the pull request is ready, has the label "preview", or on main.
 # Other labels do not start it again.
 on:
   pull_request:
@@ -10,6 +10,7 @@ on:
     paths:
       [
         "packages/packages/src/runner/**",
+        "packages/packages/kit/**",
         "packages/packages/test-modules/**",
         "packages/packages/scripts/**",
         ".github/workflows/runner-modules.yml",
@@ -19,6 +20,7 @@ on:
     paths:
       [
         "packages/packages/src/runner/**",
+        "packages/packages/kit/**",
         "packages/packages/test-modules/**",
         "packages/packages/scripts/**",
         ".github/workflows/runner-modules.yml",
@@ -65,4 +67,4 @@ jobs:
       - name: Run the runner against them
         env:
           WASI_TEST_MODULES: ${{ runner.temp }}/modules
-        run: npx vitest run --project packages packages/packages/src/runner/wasi-sdk.test.ts
+        run: npx vitest run --project packages packages/packages/src/runner/wasi-sdk.test.ts packages/packages/src/runner/kit.test.ts
