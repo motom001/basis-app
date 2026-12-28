@@ -460,6 +460,21 @@
   font-weight: 400;
 }
 
+@media (pointer: coarse) {
+  .ba-wb-hidden {
+    gap: 0;
+  }
+
+  .ba-wb-hidden > * {
+    min-height: 44px;
+  }
+
+  .ba-wb-hidden > a {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
 /* Foot of the navigation (#53): support the project, manual. */
 .ba-wb-foot {
   display: flex;
