@@ -1,4 +1,5 @@
 /* Talking to the app through ABI 1, see kit.h and ABI.md. */
+#define _GNU_SOURCE /* vasprintf */
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -41,6 +42,32 @@ int32_t kit_fail(int32_t code, const char *format, ...) {
 }
 
 void kit_result(const char *text) { basis_result(text ? text : "", text ? strlen(text) : 0); }
+
+#ifndef KIT_DMS
+/* A character takes at most six bytes as JSON (\u001f). */
+_Static_assert(KIT_FAILED_MAX * 6 + 100 <= KIT_RESULT_MAX, "a failed answer must fit into a result");
+
+int32_t kit_result_failed(const char *format, ...) {
+  va_list values;
+  va_start(values, format);
+  char *s = NULL;
+  int len = vasprintf(&s, format, values);
+  va_end(values);
+  kit_text message = kit_text_new(KIT_FAILED_MAX);
+  if (len >= 0) kit_add(&message, s);
+  kit_end_cut(&message, "…");
+  kit_text answer = kit_text_new(KIT_RESULT_MAX);
+  kit_add(&answer, "{\"text\":");
+  kit_add_quoted(&answer, message.data);
+  kit_add(&answer, ",\"failed\":true}");
+  /* Only without memory; never half a JSON, which would count as a plain, successful text. */
+  kit_result(answer.cut ? "{\"text\":\"\",\"failed\":true}" : answer.data);
+  kit_text_free(&answer);
+  kit_text_free(&message);
+  if (len >= 0) free(s);
+  return 0;
+}
+#endif
 
 char *kit_answer(size_t *len) {
   int32_t n = basis_answer_length();

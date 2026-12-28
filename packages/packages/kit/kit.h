@@ -44,6 +44,12 @@ void kit_add(kit_text *t, const char *s); /* NULL adds nothing */
 void kit_add_bytes(kit_text *t, const char *s, size_t len);
 void kit_addf(kit_text *t, const char *format, ...) KIT_PRINTF(2, 3);
 void kit_add_quoted(kit_text *t, const char *s); /* as a JSON string with its quotes; NULL is "" */
+/*
+ * Ends a text that was cut with `ending`, such as "\n… (shortened)", within the limit: as many characters as
+ * needed go. Call it once, after the last kit_add; `cut` stays set. Does nothing when the text is complete or
+ * `ending` alone is over the limit.
+ */
+void kit_end_cut(kit_text *t, const char *ending);
 void kit_text_free(kit_text *t);
 
 /* ---------- JSON ---------- */
@@ -79,7 +85,10 @@ void kit_json_free(kit_json *document); /* what kit_json_read returned, with eve
 kit_json_kind kit_json_kind_of(const kit_json *j);
 /* The value of a key; NULL when it is missing or `j` is no object. The last one counts if a key comes twice. */
 const kit_json *kit_json_get(const kit_json *j, const char *key);
-/* Entries of a list or an object: for (e = kit_json_first(j); e; e = kit_json_next(e)) */
+/*
+ * Entries of a list or an object: for (e = kit_json_first(j); e; e = kit_json_next(e)). Where only a list will
+ * do, check kit_json_kind_of(j) == KIT_JSON_LIST first.
+ */
 const kit_json *kit_json_first(const kit_json *j);
 const kit_json *kit_json_next(const kit_json *j);
 size_t kit_json_count(const kit_json *j);
@@ -89,6 +98,11 @@ const char *kit_json_key(const kit_json *j); /* the key of an entry of an object
 const char *kit_json_text(const kit_json *j, const char *otherwise);
 double kit_json_number(const kit_json *j, double otherwise);
 int kit_json_bool(const kit_json *j, int otherwise);
+
+/* The same for a key of an object in one step: kit_text_of(device, "name", "?"). */
+const char *kit_text_of(const kit_json *j, const char *key, const char *otherwise);
+double kit_number_of(const kit_json *j, const char *key, double otherwise);
+int kit_bool_of(const kit_json *j, const char *key, int otherwise);
 
 /* Writes a value without spaces; numbers exactly as they were read, NULL as null. */
 void kit_add_json(kit_text *t, const kit_json *j);
@@ -155,6 +169,15 @@ void kit_log(kit_level level, const char *format, ...) KIT_PRINTF(2, 3);
 int32_t kit_fail(int32_t code, const char *format, ...) KIT_PRINTF(2, 3);
 /* Sets the result of the call. */
 void kit_result(const char *text);
+#ifndef KIT_DMS
+/* A message of kit_result_failed is cut after this many bytes, so that it always fits into a result. */
+#define KIT_FAILED_MAX 10000
+/*
+ * Sets an answer that says why the tool could not do its job, marked as failed (ABI.md), and returns 0, because
+ * the call itself worked: return kit_result_failed("The service answered with HTTP %d.", status);
+ */
+int32_t kit_result_failed(const char *format, ...) KIT_PRINTF(1, 2);
+#endif
 
 /*
  * The answer of the last call that returned data. `len` may be NULL; a zero byte follows the answer. NULL when

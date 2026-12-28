@@ -22,26 +22,28 @@ basis-registry build --out built packages/<id>
   -o code/package.wasm code/main.c "$BASIS_KIT"/*.c
 ```
 
-In C++, name the kit last, as C: `clang++ … code/main.cpp -x c "$BASIS_KIT"/*.c`. For Ablago's names add `-DKIT_DMS` to the same line. `--allow-undefined` is not needed.
+In C++, name the kit last, as C: `clang++ … code/main.cpp -x c "$BASIS_KIT"/*.c`. Leave `-std=c++17` out: it would also apply to the kit's C sources and fail, and it is the compiler's default for C++ anyway. For Ablago's names add `-DKIT_DMS` to the same line. `--allow-undefined` is not needed.
+
+If you build without `basis-registry build`, for example for tests inside the package folder, set `BASIS_KIT` yourself to `node_modules/@basis-app/packages/kit` (as an absolute path). In the shared registry workflow the kit needs `tools: "0.15.0"` or newer.
 
 ## What is in it
 
 [`kit.h`](../../packages/packages/kit/kit.h) describes every function; this is the overview.
 
-| Part   | Functions                                                                                               | Good to know                                                                                                                |
-| ------ | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Entry  | `KIT_EVENT`, `KIT_ACTION`                                                                               | The exports of the ABI, the room for the input included. Return 0 or `kit_fail(…)`.                                         |
-| Host   | `basis_api`, `basis_net` … (all of [ABI 1](../../packages/packages/ABI.md))                             | The calls as they are. With `KIT_DMS` the import names are German; the keys of the JSON (`methode`, `pfad`) stay up to you. |
-| Answer | `kit_answer`, `kit_answer_json`                                                                         | The answer of the last call, as bytes or read as JSON.                                                                      |
-| Result | `kit_result`, `kit_log`, `kit_fail`                                                                     | `kit_fail` logs an error and returns a code that is never 0. Pass foreign text only through `"%s"`.                         |
-| JSON   | `kit_json_read`, `kit_json_get`, `kit_json_first`, `kit_json_text`, `kit_json_number`, `kit_add_json` … | A missing value is `NULL`, and every function takes it, so lookups can be chained with one fallback at the end.             |
-| Text   | `kit_text_new`, `kit_add`, `kit_addf`, `kit_add_quoted`                                                 | Grows up to the limit you give, then sets `cut`. Check `cut` before you use JSON you built.                                 |
+| Part   | Functions                                                                                                                           | Good to know                                                                                                                                                                                                                                                  |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entry  | `KIT_EVENT`, `KIT_ACTION`                                                                                                           | The exports of the ABI, the room for the input included. Return 0 or `kit_fail(…)`.                                                                                                                                                                           |
+| Host   | `basis_api`, `basis_net` … (all of [ABI 1](../../packages/packages/ABI.md))                                                         | The calls as they are. With `KIT_DMS` the import names are German; the keys of the JSON (`methode`, `pfad`) stay up to you.                                                                                                                                   |
+| Answer | `kit_answer`, `kit_answer_json`                                                                                                     | The answer of the last call, as bytes or read as JSON.                                                                                                                                                                                                        |
+| Result | `kit_result`, `kit_result_failed`, `kit_log`, `kit_fail`                                                                            | `kit_fail` logs an error and returns a code that is never 0. `kit_result_failed` tells the assistant why the tool could not do its job and returns 0; Ablago does not have it. Pass foreign text only through `"%s"`.                                         |
+| JSON   | `kit_json_read`, `kit_json_get`, `kit_json_first`, `kit_json_text`, `kit_text_of`, `kit_number_of`, `kit_bool_of`, `kit_add_json` … | A missing value is `NULL`, and every function takes it, so lookups can be chained with one fallback at the end. `kit_text_of(j, "name", "")` reads a key in one step. Loops take lists and objects alike; check `kit_json_kind_of` where only a list will do. |
+| Text   | `kit_text_new`, `kit_add`, `kit_addf`, `kit_add_quoted`, `kit_end_cut`                                                              | Grows up to the limit you give, then sets `cut`. Check `cut` before you use JSON you built. `kit_end_cut` closes a cut text with a line such as "… (shortened)".                                                                                              |
 
 ```c
 KIT_ACTION(json, len) {
   kit_json *call = kit_json_read(json, len);
   const kit_json *input = kit_json_get(call, "input");
-  const char *name = kit_json_text(kit_json_get(input, "name"), "");
+  const char *name = kit_text_of(input, "name", "");
   if (!*name) return kit_fail(1, "no name");
 
   kit_text answer = kit_text_new(KIT_RESULT_MAX);

@@ -295,6 +295,18 @@ int kit_json_bool(const kit_json *j, int otherwise) {
   return kit_json_kind_of(j) == KIT_JSON_BOOL ? j->yes : otherwise;
 }
 
+const char *kit_text_of(const kit_json *j, const char *key, const char *otherwise) {
+  return kit_json_text(kit_json_get(j, key), otherwise);
+}
+
+double kit_number_of(const kit_json *j, const char *key, double otherwise) {
+  return kit_json_number(kit_json_get(j, key), otherwise);
+}
+
+int kit_bool_of(const kit_json *j, const char *key, int otherwise) {
+  return kit_json_bool(kit_json_get(j, key), otherwise);
+}
+
 void kit_add_json(kit_text *t, const kit_json *j) {
   int object = 0;
   switch (kit_json_kind_of(j)) {

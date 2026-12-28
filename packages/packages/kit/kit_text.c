@@ -90,6 +90,20 @@ void kit_add_quoted(kit_text *t, const char *s) {
   kit_add(t, "\"");
 }
 
+void kit_end_cut(kit_text *t, const char *ending) {
+  size_t need = strlen(ending);
+  if (!t->cut || need > t->max) return;
+  size_t keep = t->max - need;
+  if (t->len > keep) {
+    while (keep && ((unsigned char)t->data[keep] & 0xc0) == 0x80) keep--;
+    t->len = keep;
+    ((char *)t->data)[keep] = 0;
+  }
+  t->cut = 0;
+  kit_add_bytes(t, ending, need);
+  t->cut = 1;
+}
+
 void kit_text_free(kit_text *t) {
   if (t->room) free((char *)t->data);
   *t = kit_text_new(t->max);
