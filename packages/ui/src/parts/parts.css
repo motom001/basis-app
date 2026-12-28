@@ -1677,6 +1677,26 @@ a.ba-sidenav__part[aria-current] {
   gap: 8px;
 }
 
+/* Notice bar of maintenance mode (#557), after Ablago's Wartungsbanner. */
+.ba-maintenance-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px max(16px, env(safe-area-inset-left));
+  color: var(--ba-ink);
+  font-family: var(--ba-font);
+  font-size: calc(0.875rem * var(--ba-scale, 1));
+  background: var(--ba-warn-soft);
+  border-bottom: 1px solid var(--ba-warn);
+}
+.ba-maintenance-bar p {
+  flex: 1 1 280px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Sections of a long page (#174): jump bar, framed sections that fold. */
 .ba-jumps {
   display: flex;

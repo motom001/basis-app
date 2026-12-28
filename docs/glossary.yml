@@ -1281,6 +1281,7 @@ terms:
       }
     plain: explain
     meets: [sam, lea]
+    code: [Maintenance, MaintenancePage, MaintenanceBar, "maintenance.state"]
     related: [restore]
 
   - id: storage

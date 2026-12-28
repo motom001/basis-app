@@ -12,6 +12,9 @@ import {
   CONNECTION_BAR_TEXTS_DE,
   CONNECTION_BAR_TEXTS_EN,
   ConnectionBar,
+  MAINTENANCE_BAR_TEXTS_DE,
+  MAINTENANCE_BAR_TEXTS_EN,
+  MaintenanceBar,
   type Reachability,
 } from "@basis-app/ui";
 import {
@@ -38,6 +41,7 @@ import {
   ErrorsLead,
   HealthPage,
   BackupPage,
+  MaintenancePage,
   HiddenNote,
   LanguagesPage,
   LogDetail,
@@ -476,6 +480,8 @@ export function App({
         };
       case "versions":
         return { page: <VersionsPage texts={texts} narrow={narrow} /> };
+      case "maintenance-mode":
+        return { page: <MaintenancePage texts={texts} narrow={narrow} /> };
       case "health":
         return {
           page: (
@@ -616,6 +622,12 @@ export function App({
         appName={t("showcase.name")}
         texts={language === "de" ? CONNECTION_BAR_TEXTS_DE : CONNECTION_BAR_TEXTS_EN}
         reload={() => status.reload()}
+      />
+      <MaintenanceBar
+        admin
+        href={href("maintenance-mode")}
+        reachability={reachability}
+        texts={language === "de" ? MAINTENANCE_BAR_TEXTS_DE : MAINTENANCE_BAR_TEXTS_EN}
       />
       {/* No sign-in in the showcase, so no account menu (#181). */}
       <AppBar

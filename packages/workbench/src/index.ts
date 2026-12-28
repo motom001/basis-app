@@ -715,6 +715,13 @@ export {
   type WebAccessMode,
   type WebAccessSettingProps,
 } from "./web-access/WebAccessSetting.js";
+// maintenance mode (#557)
+export { MaintenancePage, type MaintenancePageProps } from "./maintenance/MaintenancePage.js";
+export {
+  MAINTENANCE_AREA,
+  type MaintenanceAnswer,
+  type MaintenanceSession,
+} from "./maintenance/maintenance.js";
 // trusted people on the emergency sheet (#350)
 export {
   TrustedPeople,

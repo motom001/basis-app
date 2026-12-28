@@ -274,6 +274,7 @@ export {
   Maintenance,
   MaintenanceError,
   SETTINGS_KEY as MAINTENANCE_SETTINGS_KEY,
+  DEFAULT_API_PREFIXES as MAINTENANCE_DEFAULT_API_PREFIXES,
   maintenanceResponse,
   type Actor as MaintenanceActor,
   type EventLog as MaintenanceEventLog,
@@ -285,7 +286,13 @@ export {
   type Stage as MaintenanceStage,
   type SwitchOnInput as MaintenanceSwitchOnInput,
 } from "./maintenance/maintenance.js";
-export { maintenanceRoutes, type MaintenanceRoutesOptions } from "./maintenance/routes.js";
+export {
+  maintenanceRoutes,
+  type MaintenanceAnswer,
+  type MaintenanceRoutesOptions,
+  type MaintenanceSession,
+} from "./maintenance/routes.js";
+export { maintenanceSessions } from "./maintenance/sessions.js";
 export {
   text as maintenanceText,
   texts as maintenanceTexts,

@@ -141,6 +141,20 @@ export {
   useReachability,
   type ConnectionBarTexts,
 } from "./status/ConnectionBar.js";
+// notice bar of maintenance mode (#557)
+export {
+  MAINTENANCE_ASK_MS,
+  MAINTENANCE_BAR_TEXTS_DE,
+  MAINTENANCE_BAR_TEXTS_EN,
+  MAINTENANCE_CHANGED,
+  MaintenanceBar,
+  durationText,
+  maintenanceChanged,
+  useMaintenance,
+  type MaintenanceBarTexts,
+  type MaintenanceInfo,
+  type UseMaintenanceOptions,
+} from "./status/MaintenanceBar.js";
 // app bar: logo, work area and Workbench, search, action, account (#181)
 export {
   APP_BAR_TEXTS_DE,
