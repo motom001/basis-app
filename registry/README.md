@@ -14,14 +14,8 @@ Start a registry:
 
 ## Package code
 
-A package with code has a `code` section in its manifest (see `ABI.md` of `@basis-app/packages`) and `code/build.sh`, which the registry's CI runs with `WASI_SDK` (the WASI SDK) and `BUILD` (a work folder outside the package). It writes the module named in `code.module`; data for the module goes to `code/data/`. Neither is committed. A small example in C:
+A package with code has a `code` section in its manifest (see `ABI.md` of `@basis-app/packages`) and `code/build.sh`, which the registry's CI runs with `WASI_SDK` (the WASI SDK), `BASIS_KIT` (the [code kit](../docs/guides/code-kit.md)) and `BUILD` (a work folder outside the package). It writes the module named in `code.module`; data for the module goes to `code/data/`. Neither is committed.
 
-```sh
-#!/usr/bin/env bash
-set -euo pipefail
-"$WASI_SDK/bin/clang" --target=wasm32-wasip1 -O2 -mexec-model=reactor \
-  -Wl,--import-memory -Wl,--allow-undefined -Wl,--strip-all \
-  -o code/package.wasm code/main.c
-```
+Start from the kit's example: copy `main.c` and `build.sh` from [`packages/packages/kit/example`](../packages/packages/kit/example/) into `code/`. The kit reads and writes JSON, builds text, writes the log and sets the result, so a package needs no groundwork of its own.
 
 Locally: `basis-registry build --out built packages/<id>` and then `basis-registry catalogue --out site --built built`.

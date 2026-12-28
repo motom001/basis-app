@@ -4,6 +4,7 @@
  *
  *   WASI_SDK  path of the WASI SDK (`scripts/wasi-sdk.sh` of this package fetches it in a fixed version)
  *   BUILD     a work folder outside the package (library sources, intermediate files)
+ *   BASIS_KIT folder of the code kit (`kit/` of this package): C sources a package may compile into its module
  *
  * and must write the module named in `code.module` of the manifest; data for the module goes to `code/data/`.
  * Both are moved out of the package folder into the output folder (`<out>/<id>/…`), so the folder stays as in
@@ -64,6 +65,9 @@ export function unpublished(dirs: readonly string[], catalogueJson: unknown): st
 export const wasiSdkScript = (): string =>
   join(dirname(fileURLToPath(import.meta.url)), "../../scripts/wasi-sdk.sh");
 
+/** Folder of the shipped code kit (C sources, docs/guides/code-kit.md). */
+export const codeKit = (): string => join(dirname(fileURLToPath(import.meta.url)), "../../kit");
+
 /** The WASI SDK: from `WASI_SDK`, else fetched by the shipped script (fixed version, checked checksum). */
 export function wasiSdk(env: Record<string, string | undefined> = process.env): string {
   if (env.WASI_SDK) return env.WASI_SDK;
@@ -114,7 +118,7 @@ export function buildCode(dir: string, o: CodeBuildOptions): CodeBuildResult {
   mkdirSync(work, { recursive: true });
   const r = spawnSync("bash", [BUILD_SCRIPT], {
     cwd: dir,
-    env: { ...process.env, WASI_SDK: o.wasiSdk, BUILD: work },
+    env: { ...process.env, WASI_SDK: o.wasiSdk, BUILD: work, BASIS_KIT: codeKit() },
     stdio: o.stdio ?? "inherit",
     timeout: o.timeoutMs ?? 30 * 60_000,
   });

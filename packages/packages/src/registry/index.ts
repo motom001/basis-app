@@ -49,6 +49,7 @@ export {
 export {
   buildCode,
   builtFiles,
+  codeKit,
   codePackages,
   unpublished,
   wasiSdk,

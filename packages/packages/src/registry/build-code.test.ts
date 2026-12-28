@@ -99,6 +99,13 @@ describe("building code from source", () => {
     expect(unpublished([r.dir], null)).toEqual([r.dir]);
   });
 
+  it("tells build.sh where the code kit is", () => {
+    const r = registry(`${copying}test -f "$BASIS_KIT/kit.h"\n`);
+    process.env.MODULE_SOURCE = join(r.root, "good.wasm");
+    const b = buildCode(r.dir, { wasiSdk: "/nowhere", work: r.work, out: r.out, stdio: "ignore" });
+    expect(b.problems).toEqual([]);
+  });
+
   it("names a failing script, a missing module and a module outside the ABI", () => {
     const r = registry("exit 3\n");
     const o = { wasiSdk: "/nowhere", work: r.work, out: r.out, stdio: "ignore" as const };

@@ -17,6 +17,8 @@ How a package's WebAssembly code talks to the app. Compatible with Ablago's "DMS
 | `action(pointer, length)`  | `dms_aktion`   | optional: handles an action a person started                                |
 | `_initialize()`            |                | optional: called once before the call (reactor model of wasi-sdk)           |
 
+The code kit (`kit/`, `kit.h`) brings these exports, the functions of the host module below and what nearly every package needs around them, for C and C++.
+
 Every call runs in a fresh worker thread with limits on memory (default 256 MB) and time (default 120 s). An endless loop ends at the time limit.
 
 ## Host module `basis`
@@ -91,12 +93,12 @@ The certificate must be the pinned one of that address, or else one a public CA 
 
 ## Test modules
 
-`test-modules/` holds small made-up modules in C (echo, an API call, a refused import, an endless loop, too much memory). The workflow "Runner modules" builds them with the WASI SDK 25 (`wasi-sdk.sh` checks its checksum) and runs `src/runner/wasi-sdk.test.ts` against them:
+`test-modules/` holds small made-up modules in C (echo, an API call, a refused import, an endless loop, too much memory). The workflow "Runner modules" builds them with the WASI SDK 25 (`wasi-sdk.sh` checks its checksum) together with those of the code kit (`test-modules/kit/`) and runs `src/runner/wasi-sdk.test.ts` and `src/runner/kit.test.ts` against them:
 
 ```sh
 sdk=$(packages/packages/scripts/wasi-sdk.sh)
 packages/packages/test-modules/build.sh "$sdk" /tmp/modules
-WASI_TEST_MODULES=/tmp/modules npx vitest run --project packages packages/packages/src/runner/wasi-sdk.test.ts
+WASI_TEST_MODULES=/tmp/modules npx vitest run --project packages packages/packages/src/runner/{wasi-sdk,kit}.test.ts
 ```
 
 ## Test on a sample file
