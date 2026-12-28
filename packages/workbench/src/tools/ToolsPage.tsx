@@ -454,7 +454,7 @@ export function ToolPage({
       : null;
   const result =
     answer?.status === 200 && answer.body && typeof answer.body === "object"
-      ? (answer.body as { text?: string; data?: unknown })
+      ? (answer.body as { text?: string; data?: unknown; failed?: boolean })
       : null;
 
   return (
@@ -566,6 +566,7 @@ export function ToolPage({
                 {answer.method} {answer.url}
               </span>
             </p>
+            {result?.failed && <Notice tone="bad">{t("workbench.tools.call.says-failed")}</Notice>}
             {result?.text && <pre className="ba-tools-code ba-tools-code--text">{result.text}</pre>}
             <details open={!result}>
               <summary>{t("workbench.tools.call.answer")}</summary>

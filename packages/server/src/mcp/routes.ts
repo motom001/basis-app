@@ -21,6 +21,7 @@ import {
   type McpTool,
   type McpToolContext,
   type McpToolResult,
+  saysFailed,
   mcpNameOf,
   type McpTools,
   type ObjectSchema,
@@ -247,6 +248,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           run: (trace) => tool.run(given, { ...context, trace }),
           // A change keeps its preview and result in the log (#293); a read keeps neither.
           kind: tool.kind,
+          failed: saysFailed,
           ...(tool.kind === "write" && {
             logged: {
               preview: (p: string) => p,

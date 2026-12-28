@@ -222,6 +222,34 @@ describe("restRoutes", () => {
     expect((await send("/rest/v1/shelf/list", { method: "POST" })).status).toBe(405);
   });
 
+  it("says and logs that a tool could not do its job, for a read and a confirmed change", async () => {
+    const failing = async () => ({ text: "The shelf is out of reach.", failed: true as const });
+    const about = { title: { en: "Reach", de: "Reichen" }, description: "Reaches the shelf." };
+    tools.add({ name: "shelf.look", ...about, kind: "read", run: failing });
+    tools.add({
+      name: "shelf.clear",
+      ...about,
+      kind: "write",
+      preview: async () => "Would clear the shelf.",
+      run: failing,
+    });
+    asKey(lea, "write");
+    const read = await send("/rest/v1/shelf/look");
+    expect(read.status).toBe(200);
+    expect(await read.json()).toEqual({ text: "The shelf is out of reach.", failed: true });
+    const first = await send("/rest/v1/shelf/clear", { method: "POST" });
+    const { confirmation } = (await first.json()) as { confirmation: string };
+    const done = await send("/rest/v1/shelf/clear", { method: "POST", headers: { confirmation } });
+    expect(await done.json()).toEqual({ text: "The shelf is out of reach.", failed: true });
+    const lines = await log.read(ada, { action: "tool.call" });
+    expect(lines.map((l) => `${l.target} ${l.result}`)).toEqual([
+      "shelf.clear failed",
+      "shelf.clear previewed",
+      "shelf.look failed",
+    ]);
+    expect(lines[0]!.details).toMatchObject({ result: "The shelf is out of reach." });
+  });
+
   it("writes after a preview and the confirmation, once, and logs both", async () => {
     asKey(lea, "write");
     const body = JSON.stringify({ item: "Rice" });

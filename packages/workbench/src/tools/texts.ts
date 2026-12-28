@@ -63,6 +63,7 @@ export const toolsEn = {
   "workbench.tools.call.preview": "Nothing has changed yet. This is what would happen:",
   "workbench.tools.call.confirm": "Confirm and carry out",
   "workbench.tools.call.answer": "Full answer",
+  "workbench.tools.call.says-failed": "The tool could not do its job. Its answer says why:",
   "workbench.tools.call.curl": "The same call in a terminal",
   "workbench.tools.call.json": "A field with a list or an object holds no valid JSON.",
   "workbench.tools.call.failed": "The server could not be reached.",
@@ -136,6 +137,8 @@ export const toolsDe: Record<keyof typeof toolsEn, string> = {
   "workbench.tools.call.preview": "Noch ist nichts geändert. Das würde passieren:",
   "workbench.tools.call.confirm": "Bestätigen und ausführen",
   "workbench.tools.call.answer": "Ganze Antwort",
+  "workbench.tools.call.says-failed":
+    "Das Werkzeug konnte seine Aufgabe nicht erledigen. Seine Antwort sagt, warum:",
   "workbench.tools.call.curl": "Derselbe Aufruf im Terminal",
   "workbench.tools.call.json":
     "Ein Feld mit einer Liste oder einem Objekt enthält kein gültiges JSON.",

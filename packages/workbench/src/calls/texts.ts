@@ -53,6 +53,8 @@ export const callsEn = {
     "Refused: the confirmation did not fit, was used already or had run out.",
   "workbench.calls.rights": "Rights",
   "workbench.calls.error": "Failed: {error}",
+  "workbench.calls.error.no-answer":
+    "Failed: the package could not do its job. Its answer says why; the request log did not keep it.",
   "workbench.calls.input": "Input",
   "workbench.calls.input.none": "The tool keeps none of its input in the log.",
   "workbench.calls.steps": "Steps",
@@ -214,6 +216,8 @@ export const callsDe: Record<keyof typeof callsEn, string> = {
     "Abgelehnt: Die Bestätigung passte nicht, war schon verbraucht oder abgelaufen.",
   "workbench.calls.rights": "Berechtigungen",
   "workbench.calls.error": "Fehlgeschlagen: {error}",
+  "workbench.calls.error.no-answer":
+    "Fehlgeschlagen: Das Paket konnte seine Aufgabe nicht erledigen. Warum, steht in seiner Antwort; das Abfrageprotokoll hat sie nicht aufbewahrt.",
   "workbench.calls.input": "Eingabe",
   "workbench.calls.input.none": "Das Werkzeug behält nichts von seiner Eingabe im Protokoll.",
   "workbench.calls.steps": "Schritte",

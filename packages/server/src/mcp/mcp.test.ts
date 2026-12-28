@@ -185,6 +185,10 @@ describe("mcpRoutes", () => {
     expect(text(r)).toBe("The shelf is out of reach.");
     expect(r.isError).toBe(true);
     expect((await client.callTool({ name: "shelf_list", arguments: {} })).isError).toBeFalsy();
+    // The log counts it as failed, and like every read it keeps nothing of the answer in the line.
+    expect(await toolCalls()).toEqual(["shelf.check failed", "shelf.list ok"]);
+    const lines = await log.read(ada, { action: "tool.call" });
+    expect(JSON.stringify(lines)).not.toContain("out of reach");
     await client.close();
   });
 

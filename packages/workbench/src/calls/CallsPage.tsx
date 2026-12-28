@@ -19,6 +19,7 @@ import { BlockCall } from "./BlockCall.js";
 import type { Texts } from "../texts/texts.js";
 import {
   bytes,
+  failedWhy,
   filterCalls,
   type CallEntry,
   type CallRawBody,
@@ -495,6 +496,7 @@ export function CallPage({
         ? t("workbench.calls.how.rest")
         : null;
   const input = Object.entries(call.input);
+  const why = failedWhy(call);
   return (
     <div className="ba-calls-page">
       <PageHead
@@ -540,8 +542,10 @@ export function CallPage({
           )}
         </Notice>
       )}
-      {call.error && (
-        <Notice tone="bad">{t("workbench.calls.error", { error: call.error })}</Notice>
+      {call.result === "failed" && (
+        <Notice tone="bad">
+          {why ? t("workbench.calls.error", { error: why }) : t("workbench.calls.error.no-answer")}
+        </Notice>
       )}
 
       <section aria-labelledby="ba-calls-input">

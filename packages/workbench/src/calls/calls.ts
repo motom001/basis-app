@@ -282,6 +282,18 @@ export function callOf(
   };
 }
 
+/**
+ * Why a failed call failed: the error of a run that broke off, else the first line of the answer in which the package
+ * says why it could not do its job. Null when no answer was kept.
+ */
+export function failedWhy(call: CallEntry): string | null {
+  if (call.result !== "failed") return null;
+  if (call.error) return call.error;
+  const raw = call.raw?.answer;
+  const said = call.answer ?? text(isObj(raw) ? raw.text : raw);
+  return said?.trim().split("\n")[0] || null;
+}
+
 /** The kind of caller from how the call came (`via` of the log). */
 export function callerKindOf(via: string | null): CallerKind {
   switch (via) {
