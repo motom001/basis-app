@@ -23,6 +23,8 @@ Rule of thumb: a dialog is for something that ends. Whatever people come back to
 - Title at the top, an X top right; Esc closes. Tab stays inside, and the focus goes back to the button that opened it.
 - The focus starts on what the app marks with `autoFocus`, else on the first control of the body, else on the X, never on the main action, so Enter cannot confirm by accident.
 - The body scrolls; the footer stays at the bottom. A `hint` takes its own row over the buttons; the buttons sit together on the right, the main action last.
+- **The buttons of a step are always in the same place.** A flow that lives inside the dialog writes its buttons as `StepActions`: they appear in the footer, wherever in the content they stand. The order is the same everywhere: back or cancel first, further ways, the button for going on at the far right. Use either `actions` or `StepActions`, not both. Outside a dialog the same bar sticks to the bottom of what scrolls.
+- **Every step starts at the top.** `const start = useStepStart(step)` with `<div ref={start} tabIndex={-1}>` around the step scrolls back to the beginning and puts the focus there when `step` changes.
 - On a phone (up to 600 px) the window fills the screen and the buttons share the width.
 - The browser's back button closes it. With `address` the address bar shows that address while it is open, so a link can open it (the app reads the address and opens the dialog).
 - Without `onClose` there is no X and Esc does nothing: use that only while something runs that must not be cut off, and give `onClose` back when it is done.

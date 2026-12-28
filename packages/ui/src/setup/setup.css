@@ -5,6 +5,8 @@
 /* The card must not move sideways when a longer step brings the scrollbar (#540). */
 html:has(.ba-setup) {
   scrollbar-gutter: stable;
+  /* A field the keyboard goes to does not hide behind the buttons. */
+  scroll-padding-bottom: 112px;
 }
 
 .ba-setup {
@@ -13,7 +15,8 @@ html:has(.ba-setup) {
   /* At the top, not in the middle: an answer that opens more questions must not move what stands above it (#540). */
   place-items: start center;
   min-height: 100vh;
-  padding: 24px 16px;
+  /* Nothing below the card: its buttons end where the window ends, on a short step as on a long one. */
+  padding: 24px 16px 0;
   color: var(--ba-ink);
   font-family: var(--ba-font);
   line-height: 1.5;
@@ -22,6 +25,10 @@ html:has(.ba-setup) {
 
 .ba-setup__card {
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  /* A short step is as high as a long one begins to be, so the buttons stay where they are (#549). */
+  min-height: min(calc(100vh - 24px), 760px);
   width: 100%;
   min-width: 0;
   max-width: 760px;
@@ -253,6 +260,34 @@ html:has(.ba-setup) {
   min-height: 44px;
 }
 
+/* The buttons of the step: at the bottom of the card, and of the window while the step is longer. */
+.ba-setup__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--ba-layer-sticky);
+  margin: auto -32px -28px;
+  padding: 16px 32px calc(16px + env(safe-area-inset-bottom));
+  background: var(--ba-surface);
+  border-top: 1px solid var(--ba-line);
+  border-radius: 0 0 13px 13px;
+}
+
+.ba-setup__card > :has(+ .ba-setup__foot) {
+  margin-bottom: 24px;
+}
+
+.ba-setup__foot .ba-setup__error {
+  margin: 0;
+}
+
+.ba-setup__foot:empty {
+  display: none;
+}
+
+.ba-setup__foot .ba-button {
+  min-height: 44px;
+}
+
 /* What does not fit: reasons, the errors of a file, the code asked for later. */
 .ba-setup__problems {
   display: grid;
@@ -404,6 +439,12 @@ html:has(.ba-setup) {
     border: 0;
     border-radius: 0;
     box-shadow: none;
+  }
+
+  .ba-setup__foot {
+    margin: auto -16px -20px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-radius: 0;
   }
 
   .ba-setup__buttons > .ba-button {

@@ -1464,6 +1464,41 @@ a.ba-sidenav__part[aria-current] {
   }
 }
 
+/* The buttons of a step (StepActions): back and cancel first, the way on at the far right. */
+.ba-step-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--ba-layer-sticky);
+  margin-top: 24px;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  background: var(--ba-surface);
+  border-top: 1px solid var(--ba-line);
+}
+
+.ba-step-actions__hint {
+  margin-bottom: 12px;
+  color: var(--ba-muted);
+  font-size: calc(0.875rem * var(--ba-scale, 1));
+}
+
+/* The foot of a dialog sets the distance itself. */
+.ba-dialog__foot > .ba-step-actions__hint {
+  margin-bottom: 0;
+}
+
+.ba-step-actions__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .ba-step-actions__buttons > * {
+    flex: 1 1 auto;
+  }
+}
+
 /* SaveBar: sticks to the bottom of a form; "… delete" left, state in the middle, buttons right.
    When the bar gets too narrow, the buttons move as one group to a row of their own, flush right;
    in a very narrow bar they share its full width. The bar measures itself (container), so it

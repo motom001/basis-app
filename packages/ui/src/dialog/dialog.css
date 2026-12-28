@@ -116,11 +116,17 @@ dialog.ba-dialog::backdrop {
   background: var(--ba-sunken);
   border-top: 1px solid var(--ba-line);
 }
-.ba-dialog__hint {
+/* The foot for `StepActions` inside the body; without them it does not show. */
+.ba-dialog__foot:empty {
+  display: none;
+}
+.ba-dialog__hint,
+.ba-dialog__foot .ba-step-actions__hint {
   color: var(--ba-muted);
   font-size: calc(0.8125rem * var(--ba-scale, 1));
 }
-.ba-dialog__actions {
+.ba-dialog__actions,
+.ba-dialog__foot .ba-step-actions__buttons {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -145,7 +151,11 @@ dialog.ba-dialog::backdrop {
     padding-left: 16px;
     padding-right: 16px;
   }
-  .ba-dialog__actions > * {
+  .ba-dialog__foot {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .ba-dialog__actions > *,
+  .ba-dialog__foot .ba-step-actions__buttons > * {
     flex: 1 1 auto;
   }
 }

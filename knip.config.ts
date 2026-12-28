@@ -59,7 +59,7 @@ export default {
       entry: ["src/index.ts", tests],
       project: ["src/**/*.{ts,tsx}"],
       // Optional peer: only an app that uses the React parts needs it.
-      ignoreDependencies: ["react"],
+      ignoreDependencies: ["react", "react-dom"],
     },
     "packages/workbench": {
       entry: ["src/{index,server,demo}.ts", "src/versions/components-cli.ts", tests],

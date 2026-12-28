@@ -32,6 +32,7 @@ Click through it: [showcase](../../examples/showcase/README.md), Building blocks
 - **`keep`** takes out of the answers what must not be stored in the browser; **`revive`** brings answers of an older version into today's form, or drops them.
 - **Locked steps say why.** Give `locked` in the step bar a sentence; a click on the step shows it. Without it the step is just pale.
 - **Nothing jumps.** The card hangs at the top of the page and the room for the scrollbar is always kept, so an answer that opens more questions only adds something below. Every step begins at the top.
+- **The buttons stay where they are.** "Back" and "Continue" are in the foot of the card, which stays at the bottom of the window while a step is longer. Your own steps without `SetupForm` use `StepActions` (back first, the way on last); it fills the same foot. A submit button there needs `form={id}` of its form.
 - The focus goes to the title of each new step, results are announced, and on a phone only the current step shows its name.
 
 ## In code
