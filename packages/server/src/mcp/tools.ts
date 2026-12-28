@@ -20,7 +20,17 @@ export interface ObjectSchema {
 
 /** What a tool returns: a text for the assistant, optionally with structured data. */
 export type McpToolResult =
-  string | { text: string; data?: Record<string, unknown>; failed?: true };
+  | string
+  | {
+      text: string;
+      data?: Record<string, unknown>;
+      /** The tool could not do its job and `text` says why: marked as an error, `failed` in the log. */
+      failed?: true;
+    };
+
+/** Whether an answer says that the tool could not do its job. */
+export const saysFailed = (value: McpToolResult): boolean =>
+  typeof value !== "string" && value.failed === true;
 
 /** Who calls a tool, through which connection. */
 export interface McpToolContext {

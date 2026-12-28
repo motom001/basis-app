@@ -176,6 +176,8 @@ export class Confirmations {
     /** A read may be left out of the log when the request log says so (#338); default `read`. */
     kind?: "read" | "write";
     logged?: { preview?: (preview: P) => string; result?: (result: R) => string };
+    /** Whether a result says that the tool could not do its job: the log then gets `failed`. */
+    failed?: (result: R) => boolean;
   }): Promise<GuardedResult<P, R>> {
     const { actor, tool } = input;
     const summary = input.summary ?? {};
@@ -214,7 +216,8 @@ export class Confirmations {
       await this.record(
         actor,
         tool,
-        result,
+        // The text of the answer says why; it stays with the answer, since the line keeps none of a read.
+        input.failed?.(r) ? "failed" : result,
         { ...summary, ...extra, ms: ms(), ...resultText(r) },
         { kind, steps, input: input.args, answer: r },
       );

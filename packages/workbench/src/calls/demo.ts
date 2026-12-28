@@ -185,6 +185,40 @@ export const DEMO_CALL_LINES: readonly CallLogLine[] = [
     result: "refused",
     details: { app: "Claude", api: "mcp", reason: "rights", amps: 32 },
   },
+  {
+    // The run itself went well; the package says in its answer that the device refused it.
+    seq: 102,
+    at: at(70),
+    actor: "acc-anna",
+    via: "connection",
+    viaId: "conn-claude",
+    target: "wallbox.@carport.status",
+    result: "failed",
+    details: {
+      app: "Claude",
+      api: "mcp",
+      ms: 749,
+      steps: [
+        {
+          kind: "net",
+          method: "GET",
+          host: "carport.home.example",
+          status: 401,
+          count: 1,
+          sent: 0,
+          received: 0,
+        },
+        { kind: "run", ms: 740, memoryMB: 1, ok: true },
+      ],
+      raw: {
+        input: { instance: "carport" },
+        answer: {
+          text: "The wallbox does not accept the password (401). Check it under Settings of the package.",
+          failed: true,
+        },
+      },
+    },
+  },
 ];
 
 /** Names of the made-up callers. */

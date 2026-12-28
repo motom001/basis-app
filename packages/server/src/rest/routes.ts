@@ -8,7 +8,13 @@ import type { OAuthServer } from "../oauth/server.js";
 import { sessionOf } from "../pages/routes.js";
 import type { Sessions } from "../signin/sessions.js";
 import type { AuditLog } from "../log/audit.js";
-import type { McpTool, McpToolResult, McpTools, ObjectSchema } from "../mcp/tools.js";
+import {
+  type McpTool,
+  type McpToolResult,
+  type McpTools,
+  type ObjectSchema,
+  saysFailed,
+} from "../mcp/tools.js";
 import {
   type Confirmations,
   type ToolStep,
@@ -92,6 +98,16 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
       ...headers,
     },
   });
+
+/** The answer of a tool as the REST API gives it. */
+const bodyOf = (value: McpToolResult) =>
+  typeof value === "string"
+    ? { text: value }
+    : {
+        text: value.text,
+        ...(value.data ? { data: value.data } : {}),
+        ...(value.failed ? { failed: true } : {}),
+      };
 
 const langOf = (request: Request, account: Account | null): Lang => {
   const asked = new URL(request.url).searchParams.get("lang");
@@ -228,12 +244,8 @@ export function restRoutes(options: RestRoutesOptions): Handler {
       // Tools that ask other tools (CustosHome ADR 0003) ask them with the rights of the one looked through.
       const may = (tool: string) => rights.authorize({ ...viewer, tool });
       const value = await op.tool.run(args, { actor: caller.actor, scopes: [], trace, may });
-      await entry("ok", {}, value);
-      return json(
-        typeof value === "string"
-          ? { text: value }
-          : { text: value.text, ...(value.data ? { data: value.data } : {}) },
-      );
+      await entry(saysFailed(value) ? "failed" : "ok", {}, value);
+      return json(bodyOf(value));
     } catch (error) {
       await entry("failed", { error: error instanceof Error ? error.name : "error" });
       return json({ error: say.failed, code: "failed" }, 500);
@@ -291,6 +303,7 @@ export function restRoutes(options: RestRoutesOptions): Handler {
         preview: () => op.tool.preview!(args, context),
         run: (trace) => op.tool.run(args, { ...context, trace }),
         kind: op.tool.kind,
+        failed: saysFailed,
         ...(op.tool.kind === "write" && {
           logged: {
             preview: (p: string) => p,
@@ -314,12 +327,7 @@ export function restRoutes(options: RestRoutesOptions): Handler {
           },
           202,
         );
-      const value = result.result;
-      return json(
-        typeof value === "string"
-          ? { text: value }
-          : { text: value.text, ...(value.data ? { data: value.data } : {}) },
-      );
+      return json(bodyOf(result.result));
     } catch (error) {
       // A failure while running is logged already, with its time and steps (#322).
       if (!(error instanceof ToolRunFailed))

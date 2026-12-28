@@ -42,7 +42,7 @@ const viewOf = (calls: CallEntry[]): CallsView => ({
 describe("calls (#322)", () => {
   it("reads the calls of tools from the log, names the callers and splits tool and connection", async () => {
     const a = await answer();
-    expect(a.calls.map((c) => c.seq)).toEqual([108, 107, 106, 105, 104, 103]);
+    expect(a.calls.map((c) => c.seq)).toEqual([108, 107, 106, 105, 104, 103, 102]);
     const first = a.calls[0]!;
     expect(first).toMatchObject({
       tool: "wallbox.@garage.status",
@@ -66,12 +66,39 @@ describe("calls (#322)", () => {
     });
   });
 
+  it("shows a call whose package says it failed as failed, with the reason from its answer", async () => {
+    const line: CallLogLine = {
+      seq: 1,
+      at: 0,
+      actor: "acc-anna",
+      via: "connection",
+      target: "wallbox.@garage.status",
+      result: "failed",
+      details: {
+        steps: [{ kind: "run", ms: 3, ok: true }],
+        raw: { answer: { text: "The password is wrong (401).\nCheck it.", failed: true } },
+      },
+    };
+    const who = { kind: "assistant", name: "Claude", id: null } as const;
+    const call = callOf(line, who);
+    expect(filterCalls([call], { result: "failed" })).toEqual([call]);
+    expect(filterCalls([call], { result: "ok" })).toEqual([]);
+    const texts = createTexts("en");
+    const page = render(<CallPage view={viewOf([call])} entry="1" texts={texts} />);
+    expect(screen.getByText("Failed: The password is wrong (401).")).toBeTruthy();
+    page.unmount();
+    // Without a kept answer the page still says that it failed.
+    const bare = callOf({ ...line, details: {} }, who);
+    render(<CallPage view={viewOf([bare])} entry="1" texts={texts} />);
+    expect(screen.getByText(/the package could not do its job/u)).toBeTruthy();
+  });
+
   it("pages backwards and says when older calls are there", async () => {
     const a = await answer("?limit=2");
     expect(a.calls.map((c) => c.seq)).toEqual([108, 107]);
     expect(a.more).toBe(true);
     const b = await answer("?limit=10&before=105");
-    expect(b.calls.map((c) => c.seq)).toEqual([104, 103]);
+    expect(b.calls.map((c) => c.seq)).toEqual([104, 103, 102]);
     expect(b.more).toBe(false);
   });
 
@@ -80,7 +107,7 @@ describe("calls (#322)", () => {
     expect(filterCalls(calls, { result: "ok" }).map((c) => c.seq)).toEqual([108, 106, 104]);
     expect(filterCalls(calls, { package: "weather" }).map((c) => c.seq)).toEqual([104]);
     expect(filterCalls(calls, { who: "person:demo-ben" }).map((c) => c.seq)).toEqual([106, 105]);
-    expect(filterCalls(calls, { search: "carport" }).map((c) => c.seq)).toEqual([107]);
+    expect(filterCalls(calls, { search: "carport" }).map((c) => c.seq)).toEqual([107, 102]);
     expect(toolParts("docker.containers")).toEqual({ package: "docker", connection: null });
   });
 
@@ -88,13 +115,13 @@ describe("calls (#322)", () => {
     const { calls } = await answer();
     const texts = createTexts("de");
     render(<CallList view={viewOf(calls)} texts={texts} hrefOf={(e) => `/calls/${e ?? ""}`} />);
-    expect(screen.getByText("6 von 6 Aufrufen")).toBeTruthy();
+    expect(screen.getByText("7 von 7 Aufrufen")).toBeTruthy();
     fireEvent.click(
       within(screen.getByRole("group", { name: "Nur zeigen" })).getByRole("button", {
         name: "Fehlgeschlagen",
       }),
     );
-    expect(screen.getByText("1 von 6 Aufrufen")).toBeTruthy();
+    expect(screen.getByText("2 von 7 Aufrufen")).toBeTruthy();
     cleanup();
     render(<CallPage view={viewOf(calls)} texts={texts} entry="107" />);
     expect(screen.getByRole("heading", { name: "wallbox.@carport.status", level: 1 })).toBeTruthy();
@@ -115,7 +142,7 @@ describe("calls (#322)", () => {
     const { calls } = await answer();
     const loaded = calls.slice(2);
     expect(newestOnTop(calls.slice(0, 3), loaded).map((c) => c.seq)).toEqual([
-      108, 107, 106, 105, 104, 103,
+      108, 107, 106, 105, 104, 103, 102,
     ]);
     expect(newestOnTop([], loaded)).toBe(loaded);
     expect(newestOnTop(calls, null)).toBe(calls);

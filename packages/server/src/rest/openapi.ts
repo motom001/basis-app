@@ -116,6 +116,7 @@ const SAY = {
     notAllowed: "You may use this tool, but not for this.",
     token: "The confirmation does not fit, ran out or was used already.",
     failed: "The tool failed; the error is in the log of the app.",
+    saysFailed: "Only there when the tool could not do its job; the text says why.",
     instance: (name: string) => `Connection: ${name}.`,
     viewOnly: "Through someone else's eyes you can only read; a change runs only as yourself.",
   },
@@ -137,6 +138,8 @@ const SAY = {
     notAllowed: "Du darfst dieses Werkzeug verwenden, aber nicht hierfür.",
     token: "Die Bestätigung passt nicht, ist abgelaufen oder wurde schon benutzt.",
     failed: "Das Werkzeug ist fehlgeschlagen; der Fehler steht im Protokoll der App.",
+    saysFailed:
+      "Nur da, wenn das Werkzeug seine Aufgabe nicht erledigen konnte; der Text sagt, warum.",
     instance: (name: string) => `Verbindung: ${name}.`,
     viewOnly:
       "In der Sicht eines anderen kannst du nur lesen; Änderungen laufen nur als du selbst.",
@@ -276,7 +279,11 @@ export function openApiDocument(input: {
       schemas: {
         Result: {
           type: "object",
-          properties: { text: { type: "string" }, data: { type: "object" } },
+          properties: {
+            text: { type: "string" },
+            data: { type: "object" },
+            failed: { const: true, description: say.saysFailed },
+          },
           required: ["text"],
         },
         Preview: {
