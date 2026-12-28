@@ -281,8 +281,8 @@ export interface ColumnLimits {
 export interface TableCell {
   /** What holds in the end for each right the tool needs: table, person, scopes, lock and rules together. */
   has: Grants;
-  /** The column allows more than holds: the person, the scopes or the key itself allow less. */
-  limited?: true;
+  /** The rights of which the column allows more than holds: the person, the scopes or the key itself allow less. */
+  limited?: readonly Right[];
 }
 
 /** A change of the table that can be taken back. */
@@ -1141,11 +1141,10 @@ export class Rights {
         // By an input each right counts for itself; else a call needs all, so the lowest holds for each.
         const of = (grants: AllGrants, r: Right) =>
           isByInput(spec) ? grants[r] : grantFor(grants, needs);
+        const limited = needs.filter((r) => higher(of(allowed, r), of(held, r)));
         cells[tool.name] = {
           has: Object.fromEntries(needs.map((r) => [r, of(held, r)])),
-          ...(needs.some((r) => higher(of(allowed, r), of(held, r)))
-            ? { limited: true as const }
-            : {}),
+          ...(limited.length ? { limited } : {}),
         };
       }
       out[key] = cells;

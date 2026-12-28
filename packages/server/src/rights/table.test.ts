@@ -195,16 +195,38 @@ describe("one table of rights", () => {
     // A person's own level for a writing tool is "ask" by default.
     expect(cells["connection:g1"]!["home.scenes.add"]).toEqual({
       has: { C: "ask" },
-      limited: true,
+      limited: ["C"],
     });
     expect(cells["connection:g1"]!["home.scenes.remove"]).toEqual({
       has: { D: "no" },
-      limited: true,
+      limited: ["D"],
     });
     expect(cells["connection:g1"]!["home.lights.change"]).toEqual({
       has: { C: "no", U: "no", D: "no", X: "no" },
     });
     expect(cells["connection-default"]!["net.hosts.scan"]).toEqual({ has: { R: "no" } });
+  });
+
+  it("names only the right that is allowed less, where they go by an input", async () => {
+    rights.register(
+      tool("home.setup.change", "write", {
+        rights: { by: "action", values: { add: ["C"], edit: ["U"], remove: ["D"] } },
+      }),
+    );
+    const limits = {
+      "connection:g1": { account: lea, scopes: ["mcp:read", "mcp:write"] },
+    };
+    const cell = async () =>
+      (await rights.cells(admin, [CLAUDE], limits))["connection:g1"]!["home.setup.change"];
+    await rights.acceptNeeds(admin, "home.setup.change", {
+      by: "action",
+      values: { add: ["C"], edit: ["U"], remove: ["D"] },
+    });
+    await set(CLAUDE, "home.setup.change", "C", "yes");
+    expect(await cell()).toEqual({ has: { C: "ask", U: "no", D: "no" }, limited: ["C"] });
+    // The others can still be allowed.
+    await set(CLAUDE, "home.setup.change", "U", "ask");
+    expect(await cell()).toEqual({ has: { C: "ask", U: "ask", D: "no" }, limited: ["C"] });
   });
 
   describe("moving the rules and levels", () => {
