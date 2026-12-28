@@ -31,6 +31,7 @@ export {
   type ActionResultProps,
   type LookKind,
 } from "./parts/ActionButton.js";
+export { StepActions, useStepStart, type StepActionsProps } from "./parts/StepActions.js";
 export { type ButtonLock } from "./parts/LockReason.js";
 export { Tag, type TagProps, type Tone } from "./parts/Tag.js";
 export {

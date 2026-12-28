@@ -11,6 +11,7 @@ import {
 } from "react";
 import { Button } from "../parts/Button.js";
 import { Icon } from "../parts/Icon.js";
+import { StepActions, StepFoot } from "../parts/StepActions.js";
 import { StepBar, type StepBarStep } from "../parts/StepBar.js";
 import type { RunStatus, SetupFlow, SetupState } from "./flow.js";
 import { SETUP_TEXTS_EN, type SetupTexts } from "./texts.js";
@@ -66,6 +67,7 @@ export function SetupFrame({
 }: SetupFrameProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const page = useRef<HTMLElement>(null);
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
   const shown = useRef(current);
   // Every step begins at the top of the page (#540), also when the app draws a new frame for it; a field that already
   // took the focus stays in sight.
@@ -106,7 +108,8 @@ export function SetupFrame({
           {title}
         </h1>
         {lead && <p className="ba-setup__lead">{lead}</p>}
-        {children}
+        <StepFoot value={foot}>{children}</StepFoot>
+        <div ref={setFoot} className="ba-setup__foot ba-step-foot" />
       </div>
     </main>
   );
@@ -124,7 +127,7 @@ export interface SetupFormProps extends WithTexts {
   readonly children?: ReactNode | undefined;
 }
 
-/** The content of a step with its buttons; Enter is "Continue". */
+/** The content of a step with its buttons in the foot of the card; Enter is "Continue". */
 export function SetupForm({
   onNext,
   onBack,
@@ -134,6 +137,7 @@ export function SetupForm({
   children,
   texts = SETUP_TEXTS_EN,
 }: SetupFormProps) {
+  const id = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const here = useRef(true);
@@ -155,6 +159,7 @@ export function SetupForm({
   };
   return (
     <form
+      id={id}
       className="ba-setup__form"
       noValidate
       onSubmit={(e) => {
@@ -163,12 +168,15 @@ export function SetupForm({
       }}
     >
       {children}
-      {error && (
-        <p className="ba-setup__error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="ba-setup__buttons">
+      <StepActions
+        hint={
+          error && (
+            <p className="ba-setup__error" role="alert">
+              {error}
+            </p>
+          )
+        }
+      >
         {onBack && (
           <Button onClick={onBack} disabled={busy}>
             {changing ? texts.backToRun : texts.back}
@@ -177,13 +185,14 @@ export function SetupForm({
         <Button
           kind="primary"
           type="submit"
+          form={id}
           busy={busy}
           busyText={texts.checking}
           disabled={disabled}
         >
           {nextLabel ?? (changing ? texts.applyAndRetry : texts.next)}
         </Button>
-      </div>
+      </StepActions>
     </form>
   );
 }

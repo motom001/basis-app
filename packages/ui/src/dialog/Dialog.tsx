@@ -2,10 +2,12 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type KeyboardEvent,
   type ReactNode,
   type SyntheticEvent,
 } from "react";
+import { StepFoot } from "../parts/StepActions.js";
 
 /**
  * Dialog (#413): one calm window over the page for a flow that needs attention, such as updating
@@ -16,6 +18,7 @@ import {
  *   goes back to where it was when the dialog closes.
  * - The body scrolls, the footer with the actions stays at the bottom: a hint takes its own row
  *   above the buttons, the buttons sit together on the right, the main action last.
+ * - A flow inside the dialog that knows its own buttons writes them as `StepActions`; they fill the same footer.
  * - Two sizes: `medium` for a flow, `large` (nearly the whole window) for My account or a
  *   document viewer. On a phone it fills the screen.
  * - The browser's back button closes it: opening adds an entry to the history, closing takes it
@@ -92,6 +95,7 @@ export function Dialog({
   children,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
   const id = useId();
   const close = useRef(onClose);
   close.current = onClose;
@@ -211,13 +215,16 @@ export function Dialog({
             </button>
           )}
         </header>
-        <div className="ba-dialog__body">{children}</div>
+        <div className="ba-dialog__body">
+          <StepFoot value={foot}>{children}</StepFoot>
+        </div>
         {(hint || actions) && (
           <footer className="ba-dialog__foot">
             {hint && <div className="ba-dialog__hint">{hint}</div>}
             {actions && <div className="ba-dialog__actions">{actions}</div>}
           </footer>
         )}
+        <footer ref={setFoot} className="ba-dialog__foot ba-step-foot" />
       </div>
     </dialog>
   );

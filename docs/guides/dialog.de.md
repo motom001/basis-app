@@ -23,6 +23,8 @@ Faustregel: Ein Fenster ist für etwas, das endet. Was man immer wieder aufsucht
 - Titel oben, ein X oben rechts; Esc schließt. Tab bleibt im Fenster, und der Fokus geht zurück zum Knopf, der es geöffnet hat.
 - Der Fokus beginnt bei dem, was die App mit `autoFocus` markiert, sonst beim ersten Bedienelement im Inhalt, sonst beim X, nie beim Hauptknopf, damit Enter nichts aus Versehen bestätigt.
 - Der Inhalt scrollt, der Fuß bleibt unten. Ein `hint` steht in einer eigenen Zeile über den Knöpfen; die Knöpfe stehen zusammen rechts, der Hauptknopf zuletzt.
+- **Die Knöpfe eines Schritts stehen immer an derselben Stelle.** Ein Ablauf im Fenster schreibt seine Knöpfe als `StepActions`: Sie erscheinen im Fuß, egal wo im Inhalt sie stehen. Die Reihenfolge ist überall gleich: zuerst Zurück oder Abbrechen, dann weitere Wege, der Knopf zum Weitergehen ganz rechts. Entweder `actions` oder `StepActions`, nicht beides. Außerhalb eines Fensters klebt dieselbe Leiste unten an dem, was scrollt.
+- **Jeder Schritt beginnt oben.** `const start = useStepStart(step)` mit `<div ref={start} tabIndex={-1}>` um den Schritt scrollt an den Anfang und setzt den Fokus dorthin, sobald sich `step` ändert.
 - Auf dem Handy (bis 600 px) füllt das Fenster den Bildschirm, die Knöpfe teilen sich die Breite.
 - Die Zurück-Taste des Browsers schließt es. Mit `address` zeigt die Adresszeile diese Adresse, solange es offen ist; so kann ein Link es öffnen (die App liest die Adresse und öffnet das Fenster).
 - Ohne `onClose` gibt es kein X und Esc tut nichts: nur, solange etwas läuft, das nicht abgebrochen werden darf; danach `onClose` wieder mitgeben.
