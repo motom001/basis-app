@@ -33,16 +33,20 @@ static void look(const kit_json *e, kit_text *out) {
   kit_addf(out, ",\"size\":%g,\"huge\":%g", kit_json_number(kit_json_get(v, "size"), -1),
            kit_json_number(kit_json_get(v, "huge"), -1));
   kit_addf(out, ",\"on\":%d,\"notOn\":%d", kit_json_bool(kit_json_get(v, "on"), 0), kit_json_bool(kit_json_get(v, "name"), 7));
+  kit_addf(out, ",\"of\":[\"%s\",\"%s\",%g,%g,%d,%d]", kit_text_of(v, "name", "?"), kit_text_of(v, "no", "?"),
+           kit_number_of(v, "size", -1), kit_number_of(v, "name", -1), kit_bool_of(v, "on", 0), kit_bool_of(NULL, "on", 7));
   kit_addf(out, ",\"count\":%zu,\"last\":\"%s\",\"keys\":\"", kit_json_count(kit_json_get(v, "list")),
            kit_json_text(kit_json_get(v, "twice"), "?"));
   for (const kit_json *x = kit_json_first(v); x; x = kit_json_next(x)) kit_addf(out, "%s ", kit_json_key(x));
   kit_add(out, "\"}");
 }
 
-/* "text" added again and again with a limit. */
+/* "text" added again and again with a limit, ended with "ending" if there is one. */
 static void limit(const kit_json *e, kit_text *out) {
   kit_text t = kit_text_new((size_t)kit_json_number(kit_json_get(e, "max"), 0));
   for (int i = 0; i < 3; i++) kit_add(&t, kit_json_text(kit_json_get(e, "text"), ""));
+  const char *ending = kit_text_of(e, "ending", NULL);
+  if (ending) kit_end_cut(&t, ending);
   kit_add(out, "{\"text\":");
   kit_add_quoted(out, t.data);
   kit_addf(out, ",\"len\":%zu,\"cut\":%d}", t.len, t.cut);
@@ -59,6 +63,10 @@ KIT_EVENT(input, len) {
     look(e, &out);
   } else if (strcmp(what, "limit") == 0) {
     limit(e, &out);
+#ifndef KIT_DMS
+  } else if (strcmp(what, "failed") == 0) {
+    return kit_result_failed("%s", kit_text_of(e, "text", ""));
+#endif
   } else if (strcmp(what, "log") == 0) {
     kit_log(KIT_WARNING, "%s", kit_json_text(kit_json_get(e, "text"), ""));
   } else if (strcmp(what, "answer") == 0) {

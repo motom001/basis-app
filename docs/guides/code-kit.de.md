@@ -22,26 +22,28 @@ basis-registry build --out built packages/<id>
   -o code/package.wasm code/main.c "$BASIS_KIT"/*.c
 ```
 
-In C++ nennst du den Baukasten zuletzt, als C: `clang++ … code/main.cpp -x c "$BASIS_KIT"/*.c`. Für die Namen von Ablago kommt `-DKIT_DMS` in dieselbe Zeile. `--allow-undefined` ist nicht nötig.
+In C++ nennst du den Baukasten zuletzt, als C: `clang++ … code/main.cpp -x c "$BASIS_KIT"/*.c`. Lass `-std=c++17` weg: Es würde auch für die C-Quellen des Baukastens gelten und den Bau abbrechen, und für C++ ist es ohnehin die Voreinstellung. Für die Namen von Ablago kommt `-DKIT_DMS` in dieselbe Zeile. `--allow-undefined` ist nicht nötig.
+
+Baust du ohne `basis-registry build`, zum Beispiel für Tests im Ordner des Pakets, setzt du `BASIS_KIT` selbst auf `node_modules/@basis-app/packages/kit` (als absoluten Pfad). Im gemeinsamen Registry-Workflow braucht der Baukasten `tools: "0.15.0"` oder neuer.
 
 ## Was drin ist
 
 [`kit.h`](../../packages/packages/kit/kit.h) beschreibt jede Funktion; hier der Überblick.
 
-| Teil     | Funktionen                                                                                              | Gut zu wissen                                                                                                                         |
-| -------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Einstieg | `KIT_EVENT`, `KIT_ACTION`                                                                               | Die Exporte der ABI, samt Platz für die Eingabe. Gib 0 oder `kit_fail(…)` zurück.                                                     |
-| App      | `basis_api`, `basis_net` … (alle aus [ABI 1](../../packages/packages/ABI.md))                           | Die Aufrufe, wie sie sind. Mit `KIT_DMS` sind die Importnamen deutsch; die Schlüssel im JSON (`methode`, `pfad`) schreibst du selbst. |
-| Antwort  | `kit_answer`, `kit_answer_json`                                                                         | Die Antwort des letzten Aufrufs, als Bytes oder als JSON gelesen.                                                                     |
-| Ergebnis | `kit_result`, `kit_log`, `kit_fail`                                                                     | `kit_fail` schreibt einen Fehler ins Protokoll und gibt einen Code zurück, der nie 0 ist. Fremden Text nur über `"%s"` übergeben.     |
-| JSON     | `kit_json_read`, `kit_json_get`, `kit_json_first`, `kit_json_text`, `kit_json_number`, `kit_add_json` … | Ein fehlender Wert ist `NULL`, und jede Funktion nimmt ihn an. So lassen sich Zugriffe verketten, mit einem Ersatzwert am Ende.       |
-| Text     | `kit_text_new`, `kit_add`, `kit_addf`, `kit_add_quoted`                                                 | Wächst bis zur Grenze, die du nennst, und setzt dann `cut`. Prüfe `cut`, bevor du selbst gebautes JSON benutzt.                       |
+| Teil     | Funktionen                                                                                                                          | Gut zu wissen                                                                                                                                                                                                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Einstieg | `KIT_EVENT`, `KIT_ACTION`                                                                                                           | Die Exporte der ABI, samt Platz für die Eingabe. Gib 0 oder `kit_fail(…)` zurück.                                                                                                                                                                                                                   |
+| App      | `basis_api`, `basis_net` … (alle aus [ABI 1](../../packages/packages/ABI.md))                                                       | Die Aufrufe, wie sie sind. Mit `KIT_DMS` sind die Importnamen deutsch; die Schlüssel im JSON (`methode`, `pfad`) schreibst du selbst.                                                                                                                                                               |
+| Antwort  | `kit_answer`, `kit_answer_json`                                                                                                     | Die Antwort des letzten Aufrufs, als Bytes oder als JSON gelesen.                                                                                                                                                                                                                                   |
+| Ergebnis | `kit_result`, `kit_result_failed`, `kit_log`, `kit_fail`                                                                            | `kit_fail` schreibt einen Fehler ins Protokoll und gibt einen Code zurück, der nie 0 ist. `kit_result_failed` sagt dem Assistenten, warum das Werkzeug seine Aufgabe nicht erledigen konnte, und gibt 0 zurück; für Ablago gibt es das nicht. Fremden Text nur über `"%s"` übergeben.               |
+| JSON     | `kit_json_read`, `kit_json_get`, `kit_json_first`, `kit_json_text`, `kit_text_of`, `kit_number_of`, `kit_bool_of`, `kit_add_json` … | Ein fehlender Wert ist `NULL`, und jede Funktion nimmt ihn an. So lassen sich Zugriffe verketten, mit einem Ersatzwert am Ende. `kit_text_of(j, "name", "")` liest einen Schlüssel in einem Schritt. Schleifen nehmen Listen und Objekte; prüfe `kit_json_kind_of`, wo es nur eine Liste sein darf. |
+| Text     | `kit_text_new`, `kit_add`, `kit_addf`, `kit_add_quoted`, `kit_end_cut`                                                              | Wächst bis zur Grenze, die du nennst, und setzt dann `cut`. Prüfe `cut`, bevor du selbst gebautes JSON benutzt. `kit_end_cut` schließt einen gekürzten Text mit einer Zeile wie „… (gekürzt)“ ab.                                                                                                   |
 
 ```c
 KIT_ACTION(json, len) {
   kit_json *call = kit_json_read(json, len);
   const kit_json *input = kit_json_get(call, "input");
-  const char *name = kit_json_text(kit_json_get(input, "name"), "");
+  const char *name = kit_text_of(input, "name", "");
   if (!*name) return kit_fail(1, "no name");
 
   kit_text answer = kit_text_new(KIT_RESULT_MAX);

@@ -173,6 +173,7 @@ describe.skipIf(!dir)("the code kit, built with the WASI SDK", () => {
       huge: -1,
       on: 1,
       notOn: 7,
+      of: ["Lamp", "?", 2.5, -1, 1, 7],
       count: 3,
       last: "b",
       keys: "name size huge on list twice twice ",
@@ -195,6 +196,41 @@ describe.skipIf(!dir)("the code kit, built with the WASI SDK", () => {
       len: Buffer.byteLength(expected),
       cut,
     });
+  });
+
+  it.each([
+    [6, "ab", "…", "ababab", 0],
+    [5, "ab", "…", "ab…", 1],
+    [7, "€", "...", "€...", 1],
+    [8, "🌻", "…", "🌻…", 1],
+    [6, "🌻", "…", "…", 1],
+    [3, "ab", "…", "…", 1],
+    [2, "ab", "…", "ab", 1],
+    [5, "ab", "", "ababa", 1],
+    [100, "a".repeat(60), "…", `${"a".repeat(97)}…`, 1],
+  ])(
+    "ends a cut text of at most %i bytes from 3 × %j with %j",
+    async (max, text, ending, expected, cut) => {
+      for (const name of ["kit", "kit-dms"]) {
+        const r = await call(name, { do: "limit", max, text, ending });
+        expect(JSON.parse(r.result)).toEqual({
+          text: expected,
+          len: Buffer.byteLength(expected),
+          cut,
+        });
+      }
+    },
+  );
+
+  it.each([
+    ["short", 'HTTP 502 "Bad\nGateway" 100 % %s', 'HTTP 502 "Bad\nGateway" 100 % %s'],
+    ["empty", "", ""],
+    ["too long", "€".repeat(5000), `${"€".repeat(3332)}…`],
+    ["too long and all escaped", "\u001f".repeat(20_000), `${"\u001f".repeat(9997)}…`],
+  ])("an answer marked as failed, %s", async (_, text, expected) => {
+    const r = await call("kit", { do: "failed", text });
+    expect(r).toMatchObject({ rc: 0, lines: [] });
+    expect(JSON.parse(r.result)).toEqual({ text: expected, failed: true });
   });
 
   it("logs foreign text as it is and cuts long lines between characters", async () => {
@@ -241,6 +277,16 @@ describe.skipIf(!dir)("the code kit, built with the WASI SDK", () => {
     expect(JSON.parse(r.result)).toEqual({
       text: '- Lamp "left"\n- Heating\n- (no name)\n',
       data: { count: 3 },
+    });
+    const refused = await call(
+      "kit-example",
+      { action: "tool", tool: "devices.list", input: {} },
+      { kind: "action" },
+    );
+    expect(refused.rc).toBe(0);
+    expect(JSON.parse(refused.result)).toEqual({
+      text: "The devices could not be read (HTTP 404).",
+      failed: true,
     });
   });
 });
