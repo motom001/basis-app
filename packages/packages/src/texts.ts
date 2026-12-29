@@ -146,6 +146,14 @@ export const TEXTS_EN: Record<string, string> = {
   "settings.notHttps": "{setting} has no https address; only https certificates can be pinned.",
   "settings.certificateUnreachable": "The certificate of {address} could not be read.",
   "settings.fingerprint": "The fingerprint is not a SHA-256 fingerprint.",
+  "code.pairing": "code.pairing: {part} is missing or does not fit.",
+  "pairing.none": "The package {id} does not connect by a button on the device.",
+  "pairing.address": "That is not an address. The IP address is enough, like 192.0.2.10.",
+  "pairing.unreachable":
+    "Nothing answers at {address}. Is the address right, and is the device switched on?",
+  "pairing.changed": "Another device answers at this address now. Please start again.",
+  "pairing.confirm": "Please confirm first that this is your device.",
+  "pairing.noKey": "The device answered, but gave no key. Is this the right device?",
   "certificates.fingerprint": "The fingerprint is not a SHA-256 fingerprint.",
   "certificates.unknown": "No trusted certificate has the fingerprint {fingerprint}.",
   "instances.kind": "{where}: one or many (with code also user).",
@@ -440,6 +448,16 @@ export const TEXTS_DE: Record<string, string> = {
     "{setting} hat keine https-Adresse; nur https-Zertifikate lassen sich festhalten.",
   "settings.certificateUnreachable": "Das Zertifikat von {address} ließ sich nicht lesen.",
   "settings.fingerprint": "Der Fingerabdruck ist kein SHA-256-Fingerabdruck.",
+  "code.pairing": "code.pairing: {part} fehlt oder passt nicht.",
+  "pairing.none": "Das Paket {id} verbindet sich nicht über einen Knopf am Gerät.",
+  "pairing.address": "Das ist keine Adresse. Die IP-Adresse genügt, zum Beispiel 192.0.2.10.",
+  "pairing.unreachable":
+    "Unter {address} antwortet nichts. Stimmt die Adresse, und ist das Gerät eingeschaltet?",
+  "pairing.changed":
+    "Unter dieser Adresse antwortet jetzt ein anderes Gerät. Bitte fang noch einmal an.",
+  "pairing.confirm": "Bitte bestätige zuerst, dass das dein Gerät ist.",
+  "pairing.noKey":
+    "Das Gerät hat geantwortet, aber keinen Schlüssel geliefert. Ist es das richtige Gerät?",
   "certificates.fingerprint": "Der Fingerabdruck ist kein SHA-256-Fingerabdruck.",
   "certificates.unknown": "Kein vertrautes Zertifikat hat den Fingerabdruck {fingerprint}.",
   "instances.kind": "{where}: one oder many (mit Code auch user).",

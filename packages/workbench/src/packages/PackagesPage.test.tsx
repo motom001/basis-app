@@ -560,6 +560,106 @@ describe("package pages", () => {
     expect(within(card).getAllByText(/Demo-Wallbox · Garage/u)).toHaveLength(1);
   });
 
+  describe("connecting by a button on the device (#563)", () => {
+    const FP = DEMO_CERTIFICATE.fingerprint;
+    const fields = [
+      { key: "address", name: "Address", nameDe: "Adresse", type: "address", required: true },
+      { key: "app_key", name: "Key", type: "secret", required: true },
+    ];
+    const pairing = {
+      address: "address",
+      key: "app_key",
+      press: "Press the round button.",
+      pressDe: "Drück den runden Knopf.",
+      device: "The number is on its bottom.",
+      deviceDe: "Die Nummer steht auf der Unterseite.",
+    };
+    const settings = (paired: boolean) => ({
+      fields,
+      pairing,
+      values: paired ? { address: "https://192.0.2.10" } : {},
+      secretsSet: paired ? ["app_key"] : [],
+      saved: paired ? "2026-12-12T10:00:00.000Z" : null,
+      by: paired ? "demo-anna" : null,
+      pins: paired ? { address: FP } : {},
+    });
+    /** The demo weather package as a lamp bridge: its button counts from the second try on. */
+    function bridge(confirm: boolean) {
+      const demo = demoPackagesFetcher();
+      const sent: Record<string, unknown>[] = [];
+      let tries = 0;
+      const json = (x: unknown) =>
+        new Response(JSON.stringify(x), { headers: { "content-type": "application/json" } });
+      const fetcher: typeof fetch = async (input, init) => {
+        const url = String(input);
+        if (url.endsWith("/item/weather/settings/pairing")) {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          sent.push(body);
+          if (init?.method === "POST")
+            return json({
+              address: `https://${String(body.address)}`,
+              device: "aabbccfffe00d3e0",
+              fingerprint: FP,
+              verified: !confirm,
+              confirm,
+            });
+          return json(
+            ++tries > 1
+              ? { paired: true, settings: settings(true) }
+              : { paired: false, waiting: true },
+          );
+        }
+        if (url.endsWith("/item/weather/settings")) return json(settings(tries > 1));
+        return demo(input, init);
+      };
+      return { fetcher, sent };
+    }
+    const type = async (address: string) => {
+      fireEvent.change(await screen.findByRole("textbox", { name: "Adresse" }), {
+        target: { value: address },
+      });
+      await click("Verbinden");
+    };
+
+    it("leads from the address over the button to a connection that works", async () => {
+      const { fetcher, sent } = bridge(false);
+      render(<Area texts={createTexts("de")} id="weather" fetcher={fetcher} />);
+      fireEvent.click(await screen.findByRole("tab", { name: "Verbindung" }));
+      await screen.findByText("Per Knopfdruck verbinden");
+      expect(screen.queryByRole("button", { name: "Einstellungen speichern" })).toBeNull();
+      await type("192.0.2.10");
+      expect(await screen.findByText(/Die Unterschrift des Herstellers ist gültig/u)).toBeTruthy();
+      expect(screen.getByText("Drück den runden Knopf.")).toBeTruthy();
+      await click("Habe ich gemacht");
+      expect(await screen.findByText(/noch nicht bemerkt/u)).toBeTruthy();
+      await click("Habe ich gemacht");
+      expect(
+        await screen.findByText("Verbunden. Der Schlüssel ist verschlüsselt gespeichert."),
+      ).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "Neu verbinden" })).toBeTruthy();
+      expect(sent.at(-1)).toMatchObject({
+        address: "https://192.0.2.10",
+        fingerprint: FP,
+        confirmed: false,
+      });
+      history.replaceState(null, "", "/");
+    });
+
+    it("asks first when the maker did not sign for the device", async () => {
+      const { fetcher, sent } = bridge(true);
+      render(<Area texts={createTexts("de")} id="weather" fetcher={fetcher} />);
+      fireEvent.click(await screen.findByRole("tab", { name: "Verbindung" }));
+      await type("192.0.2.10");
+      expect(await screen.findByText(/Es nennt die Nummer aabbccfffe00d3e0/u)).toBeTruthy();
+      expect(screen.getByText("Die Nummer steht auf der Unterseite.")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Habe ich gemacht" })).toBeNull();
+      await click("Ja, das ist mein Gerät");
+      await click("Habe ich gemacht");
+      expect(sent.at(-1)).toMatchObject({ confirmed: true });
+      history.replaceState(null, "", "/");
+    });
+  });
+
   it("checks and trusts the certificate of a service address in the settings (#193)", async () => {
     const calls: string[] = [];
     render(<Area texts={createTexts("en")} id="weather" fetcher={demoPackagesFetcher(calls)} />);

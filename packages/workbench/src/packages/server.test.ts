@@ -57,6 +57,20 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
         log("pinCertificate", id, key, fingerprint, by.id);
         return { ...DEMO_SETTINGS, pins: fingerprint ? { [key]: fingerprint } : {} };
       },
+      pairingDevice: async (id, address, instance) => {
+        log("pairingDevice", id, address, instance ?? null);
+        return {
+          address: "https://192.0.2.10",
+          device: "aabbccfffe00d3e0",
+          fingerprint: DEMO_CERTIFICATE.fingerprint,
+          verified: true,
+          confirm: false,
+        };
+      },
+      pair: async (id, input, by, instance) => {
+        log("pair", id, input, by.id, instance ?? null);
+        return { paired: false, waiting: true };
+      },
       trustedCertificates: async () => {
         log("trustedCertificates");
         return [{ ...DEMO_WILDCARD, listed: true as const, usedBy: [] }];
@@ -197,6 +211,28 @@ describe("packages server", () => {
     expect(calls).toEqual(["fetchAll [true]", `newerIn [${DEMO_CATALOGUES.length}]`]);
     // With the newer versions of installed packages in them (#56).
     expect(body.updates).toEqual(DEMO_UPDATES.updates);
+  });
+
+  it("pairs a device by its button, for a package and for one of its connections (#563)", async () => {
+    const { server, calls } = setup();
+    const send = (path: string, method: string, body: unknown) =>
+      server.handle(at(path, { method, body: JSON.stringify(body) }));
+    const path = "/item/weather/settings/pairing";
+    expect(await read(await send(path, "POST", { address: "192.0.2.10" }))).toMatchObject({
+      status: 200,
+      body: { verified: true },
+    });
+    const press = { address: "https://192.0.2.10", fingerprint: "AB", confirmed: "yes" };
+    expect(await read(await send(path, "PUT", press))).toEqual({
+      status: 200,
+      body: { paired: false, waiting: true },
+    });
+    expect(calls).toEqual([
+      'pairingDevice ["weather","192.0.2.10",null]',
+      'pair ["weather",{"address":"https://192.0.2.10","fingerprint":"AB","confirmed":false,"values":{}},"demo-anna",null]',
+    ]);
+    expect((await send(path, "POST", {}))?.status).toBe(422);
+    expect((await send(path, "DELETE", {}))?.status).toBe(405);
   });
 
   it("plans updates from the catalogues when the app has no search for new versions", async () => {

@@ -51,6 +51,8 @@ import {
   type PackageSettings,
   type KnownNetwork,
   type AddressCertificate,
+  type PairingDevice,
+  type PairingResult,
   type TrustedCertificateEntry,
   type SettingValue,
   type TestResult,
@@ -1929,6 +1931,200 @@ function CertificateCheck({
 }
 
 /**
+ * Pairing by a button on the device (#563): address, press the button, done. The server fetches the key, checks the
+ * certificate and saves both; a device its maker did not sign for needs a clear yes first.
+ */
+function Pairing({
+  view,
+  texts,
+  id,
+  instance,
+  data,
+  form,
+  onPaired,
+  onProblem,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  instance?: string | undefined;
+  data: PackageSettings;
+  form: Draft;
+  onPaired: (s: PackageSettings) => void;
+  /** Problems of other fields of the form. */
+  onProblem: (fields: Record<string, string>) => void;
+}) {
+  const t = texts.t;
+  const de = inGerman(texts);
+  const ids = useId();
+  const info = data.pairing!;
+  const paired = data.secretsSet.includes(info.key);
+  const [open, setOpen] = useState(!paired);
+  const [device, setDevice] = useState<PairingDevice | null>(null);
+  const [mine, setMine] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const field = data.fields.find((f) => f.key === info.address);
+  // Not a draft of the form: the server completes a bare IP address, and nothing is saved before the key is there.
+  const [address, setAddress] = useState(() => {
+    const v = form[info.address];
+    return typeof v === "string" ? v : "";
+  });
+  const path = `${settingsPath(id, instance)}/pairing`;
+  const back = () => {
+    setDevice(null);
+    setMine(false);
+    setWaiting(false);
+    setProblem(null);
+  };
+  const run = async (step: () => Promise<void>) => {
+    setBusy(true);
+    setProblem(null);
+    setWaiting(false);
+    try {
+      await step();
+    } catch (e) {
+      const fields = e instanceof PackageRequestError ? e.details.fields : undefined;
+      const all = fields && typeof fields === "object" ? (fields as Record<string, string>) : {};
+      setProblem(all[info.address] ?? (e as Error).message);
+      onProblem(all);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const look = () =>
+    run(async () => {
+      setDevice(
+        await view.call<PairingDevice>(path, {
+          method: "POST",
+          body: JSON.stringify({ address }),
+        }),
+      );
+    });
+  const fetchKey = () =>
+    run(async () => {
+      const got = await view.call<PairingResult>(path, {
+        method: "PUT",
+        body: JSON.stringify({
+          address: device!.address,
+          fingerprint: device!.fingerprint,
+          confirmed: mine,
+          values: form,
+        }),
+      });
+      if (!got.paired) {
+        setWaiting(true);
+        return;
+      }
+      back();
+      setOpen(false);
+      onPaired(got.settings);
+    });
+  const deviceHelp = de && info.deviceDe ? info.deviceDe : info.device;
+  if (!open)
+    return (
+      <div className="ba-pk-pairing ba-pk-pairing--closed">
+        <Button onClick={() => setOpen(true)}>{t("workbench.packages.pairing.again")}</Button>
+      </div>
+    );
+  return (
+    <form
+      className="ba-pk-settings ba-pk-pairing"
+      aria-labelledby={`${ids}-title`}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!device) void look();
+      }}
+    >
+      <strong id={`${ids}-title`}>{t("workbench.packages.pairing.title")}</strong>
+      {!device && (
+        <>
+          <p className="ba-pk__quiet">{t("workbench.packages.pairing.lead")}</p>
+          <div className="ba-pk-settings__field">
+            <label htmlFor={`${ids}-address`} className="ba-pk-settings__label">
+              {de && field?.nameDe ? field.nameDe : field?.name}
+            </label>
+            <input
+              id={`${ids}-address`}
+              type="text"
+              inputMode="url"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={field?.example?.replace(/^https?:\/\//u, "") ?? ""}
+              value={address}
+              onChange={(e) => {
+                setAddress(e.currentTarget.value);
+              }}
+            />
+            {(de && field?.helpDe ? field.helpDe : field?.help) && (
+              <small className="ba-pk__quiet">
+                {de && field?.helpDe ? field.helpDe : field?.help}
+              </small>
+            )}
+          </div>
+          <ButtonRow>
+            <Button type="submit" kind="primary" busy={busy} disabled={!address.trim()}>
+              {t("workbench.packages.pairing.connect")}
+            </Button>
+            {paired && (
+              <Button onClick={() => setOpen(false)}>
+                {t("workbench.packages.pairing.cancel")}
+              </Button>
+            )}
+          </ButtonRow>
+        </>
+      )}
+      {device?.confirm && !mine && (
+        <>
+          <Notice tone="warn">
+            {t("workbench.packages.pairing.unsure", { device: device.device ?? "–" })}
+          </Notice>
+          {deviceHelp && <p className="ba-pk__quiet">{deviceHelp}</p>}
+          <small className="ba-pk__quiet">
+            {t("workbench.packages.cert.fingerprint")}:{" "}
+            <code className="ba-pk-cert__fp">{device.fingerprint}</code>
+          </small>
+          <ButtonRow>
+            <Button kind="primary" onClick={() => setMine(true)}>
+              {t("workbench.packages.pairing.mine")}
+            </Button>
+            <Button onClick={back}>{t("workbench.packages.pairing.cancel")}</Button>
+          </ButtonRow>
+        </>
+      )}
+      {device && (!device.confirm || mine) && (
+        <>
+          {!mine && (
+            <Notice tone="good">
+              {device.verified && device.device
+                ? t("workbench.packages.pairing.real", { device: device.device })
+                : device.fingerprint && device.device
+                  ? t("workbench.packages.pairing.known", { device: device.device })
+                  : t("workbench.packages.pairing.found", { address: device.address })}
+            </Notice>
+          )}
+          <div className="ba-pk-pairing__press" role="status">
+            <strong>{t("workbench.packages.pairing.press")}</strong>
+            <p>{de && info.pressDe ? info.pressDe : info.press}</p>
+          </div>
+          {waiting && <Notice tone="warn">{t("workbench.packages.pairing.waiting")}</Notice>}
+          <ButtonRow>
+            <Button kind="primary" busy={busy} onClick={() => void fetchKey()}>
+              {t("workbench.packages.pairing.pressed")}
+            </Button>
+            <Button onClick={back}>{t("workbench.packages.pairing.cancel")}</Button>
+          </ButtonRow>
+        </>
+      )}
+      {problem && <Notice tone="bad">{problem}</Notice>}
+    </form>
+  );
+}
+
+/**
  * A package whose connection each person sets up for themselves (#396): who is connected (never their details) and
  * which hosts users may enter although they are in the home network.
  */
@@ -2091,6 +2287,8 @@ export function PackageSettingsTab({
   const [saved, setSaved] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [paired, setPaired] = useState(false);
+  const [handOpen, setHandOpen] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checked, setChecked] = useState<ConnectionCheck | null>(null);
   const { call } = view;
@@ -2120,6 +2318,7 @@ export function PackageSettingsTab({
   const form: Draft = draft ?? data.values;
   const set = (key: string, value: SettingValue | undefined) => {
     setSaved(false);
+    setPaired(false);
     setChecked(null);
     setDraft({ ...form, [key]: value });
   };
@@ -2163,6 +2362,195 @@ export function PackageSettingsTab({
       onChange?.();
     }
   };
+  // With pairing (#563), address and key stand folded below: nobody has to fill them in by hand.
+  const byHand = data.pairing ? [data.pairing.address, data.pairing.key] : [];
+  const renderField = (f: PackageSettings["fields"][number]) => {
+    const fid = `${ids}-${f.key}`;
+    const help = de && f.helpDe ? f.helpDe : f.help;
+    const link = settingLink(f.link, form);
+    const error = fieldErrors[f.key];
+    const described = [help ? `${fid}-help` : "", error ? `${fid}-error` : ""]
+      .filter(Boolean)
+      .join(" ");
+    const value = form[f.key];
+    const common = {
+      id: fid,
+      ...(described ? { "aria-describedby": described } : {}),
+      ...(error ? { "aria-invalid": true } : {}),
+      ...(f.required ? { required: true } : {}),
+    };
+    const label = (de && f.nameDe ? f.nameDe : f.name) + (f.required ? " *" : "");
+    const optionLabel = (o: { label: string; labelDe?: string }) =>
+      de && o.labelDe ? o.labelDe : o.label;
+    let input: ReactNode;
+    if (f.type === "yesno")
+      input = (
+        <input
+          {...common}
+          type="checkbox"
+          checked={value === true}
+          onChange={(e) => {
+            set(f.key, e.currentTarget.checked);
+          }}
+        />
+      );
+    else if (f.type === "multiline")
+      input = (
+        <textarea
+          {...common}
+          rows={4}
+          value={typeof value === "string" ? value : ""}
+          onChange={(e) => {
+            set(f.key, e.currentTarget.value);
+          }}
+        />
+      );
+    else if (f.type === "choice")
+      input = (
+        <select
+          {...common}
+          value={typeof value === "string" ? value : ""}
+          onChange={(e) => {
+            set(f.key, e.currentTarget.value || undefined);
+          }}
+        >
+          {!f.required || value === undefined ? (
+            <option value="">{t("workbench.packages.settings.none-chosen")}</option>
+          ) : null}
+          {f.options?.map((o) => (
+            <option key={o.value} value={o.value}>
+              {optionLabel(o)}
+            </option>
+          ))}
+        </select>
+      );
+    else if (f.type === "multichoice") {
+      const chosen = Array.isArray(value) ? value : [];
+      input = (
+        <span className="ba-pk-settings__choices" role="group" aria-labelledby={`${fid}-label`}>
+          {f.options?.map((o) => (
+            <label key={o.value} className="ba-pk-check">
+              <input
+                type="checkbox"
+                checked={chosen.includes(o.value)}
+                onChange={(e) => {
+                  set(
+                    f.key,
+                    e.currentTarget.checked
+                      ? [...chosen, o.value]
+                      : chosen.filter((x) => x !== o.value),
+                  );
+                }}
+              />{" "}
+              {optionLabel(o)}
+            </label>
+          ))}
+        </span>
+      );
+    } else if (f.type === "ranges")
+      input = (
+        <RangesInput
+          id={fid}
+          labelId={`${fid}-label`}
+          value={typeof value === "string" ? value : ""}
+          example={f.example ?? ""}
+          networks={data.networks ?? []}
+          texts={texts}
+          invalid={!!error}
+          onChange={(v) => {
+            set(f.key, v);
+          }}
+        />
+      );
+    else if (f.type === "number")
+      input = (
+        <input
+          {...common}
+          type="number"
+          {...(f.min !== undefined ? { min: f.min } : {})}
+          {...(f.max !== undefined ? { max: f.max } : {})}
+          {...(f.step !== undefined ? { step: f.step } : {})}
+          value={typeof value === "number" ? value : ""}
+          onChange={(e) => {
+            const v = e.currentTarget.value;
+            set(f.key, v === "" ? undefined : Number(v));
+          }}
+        />
+      );
+    else
+      input = (
+        <input
+          {...common}
+          type={
+            f.type === "secret"
+              ? "password"
+              : f.type === "date"
+                ? "date"
+                : f.type === "address"
+                  ? "url"
+                  : "text"
+          }
+          autoComplete={f.type === "secret" ? "new-password" : "off"}
+          placeholder={
+            f.type === "secret" && data.secretsSet.includes(f.key)
+              ? t("workbench.packages.settings.secret-set")
+              : (f.example ?? "")
+          }
+          value={typeof value === "string" ? value : ""}
+          onChange={(e) => {
+            set(f.key, e.currentTarget.value);
+          }}
+        />
+      );
+    return (
+      <div key={f.key} className="ba-pk-settings__field" data-type={f.type}>
+        {f.type === "multichoice" || f.type === "ranges" ? (
+          <span id={`${fid}-label`} className="ba-pk-settings__label">
+            {label}
+          </span>
+        ) : (
+          <label htmlFor={fid} className="ba-pk-settings__label">
+            {label}
+          </label>
+        )}
+        {/* A list of ranges grows downwards: its help stands above it (#403). */}
+        {f.type !== "ranges" && input}
+        {(help || link) && (
+          <small id={`${fid}-help`} className="ba-pk__quiet">
+            {help}
+            {help && link && " "}
+            {link && (
+              <a href={link} target="_blank" rel="noopener noreferrer">
+                {t("workbench.packages.settings.link")} ↗
+              </a>
+            )}
+          </small>
+        )}
+        {f.type === "ranges" && input}
+        {error && (
+          <small id={`${fid}-error`} className="ba-pk-bad">
+            {error}
+          </small>
+        )}
+        {f.type === "address" && typeof data.values[f.key] === "string" && (
+          <CertificateCheck
+            view={view}
+            texts={texts}
+            id={id}
+            instance={instance}
+            setting={f.key}
+            saved={data.values[f.key] as string}
+            pinned={data.pins?.[f.key] ?? null}
+            changed={value !== data.values[f.key]}
+            onSettings={setData}
+          />
+        )}
+      </div>
+    );
+  };
+  const others = data.fields.filter((f) => !byHand.includes(f.key));
+  // Nothing to save while address and key are folded and there is no other field.
+  const editing = others.length > 0 || handOpen;
   const body = (
     <>
       {data.saved && (
@@ -2173,6 +2561,28 @@ export function PackageSettingsTab({
           })}
         </p>
       )}
+      {data.pairing && (
+        <Pairing
+          view={view}
+          texts={texts}
+          id={id}
+          instance={instance}
+          data={data}
+          form={form}
+          onProblem={setFieldErrors}
+          onPaired={(next) => {
+            setData(next);
+            setDraft(null);
+            setFieldErrors({});
+            setProblem(null);
+            setPaired(true);
+            // The proof that it works: the first read tool of the package, as "Test connection".
+            if (view.answer?.canRun) void check();
+            else onChange?.();
+          }}
+        />
+      )}
+      {paired && <Notice tone="good">{t("workbench.packages.pairing.done")}</Notice>}
       <form
         className="ba-pk-settings"
         noValidate
@@ -2181,199 +2591,25 @@ export function PackageSettingsTab({
           void save();
         }}
       >
-        {data.fields.map((f) => {
-          const fid = `${ids}-${f.key}`;
-          const help = de && f.helpDe ? f.helpDe : f.help;
-          const link = settingLink(f.link, form);
-          const error = fieldErrors[f.key];
-          const described = [help ? `${fid}-help` : "", error ? `${fid}-error` : ""]
-            .filter(Boolean)
-            .join(" ");
-          const value = form[f.key];
-          const common = {
-            id: fid,
-            ...(described ? { "aria-describedby": described } : {}),
-            ...(error ? { "aria-invalid": true } : {}),
-            ...(f.required ? { required: true } : {}),
-          };
-          const label = (de && f.nameDe ? f.nameDe : f.name) + (f.required ? " *" : "");
-          const optionLabel = (o: { label: string; labelDe?: string }) =>
-            de && o.labelDe ? o.labelDe : o.label;
-          let input: ReactNode;
-          if (f.type === "yesno")
-            input = (
-              <input
-                {...common}
-                type="checkbox"
-                checked={value === true}
-                onChange={(e) => {
-                  set(f.key, e.currentTarget.checked);
-                }}
-              />
-            );
-          else if (f.type === "multiline")
-            input = (
-              <textarea
-                {...common}
-                rows={4}
-                value={typeof value === "string" ? value : ""}
-                onChange={(e) => {
-                  set(f.key, e.currentTarget.value);
-                }}
-              />
-            );
-          else if (f.type === "choice")
-            input = (
-              <select
-                {...common}
-                value={typeof value === "string" ? value : ""}
-                onChange={(e) => {
-                  set(f.key, e.currentTarget.value || undefined);
-                }}
-              >
-                {!f.required || value === undefined ? (
-                  <option value="">{t("workbench.packages.settings.none-chosen")}</option>
-                ) : null}
-                {f.options?.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {optionLabel(o)}
-                  </option>
-                ))}
-              </select>
-            );
-          else if (f.type === "multichoice") {
-            const chosen = Array.isArray(value) ? value : [];
-            input = (
-              <span
-                className="ba-pk-settings__choices"
-                role="group"
-                aria-labelledby={`${fid}-label`}
-              >
-                {f.options?.map((o) => (
-                  <label key={o.value} className="ba-pk-check">
-                    <input
-                      type="checkbox"
-                      checked={chosen.includes(o.value)}
-                      onChange={(e) => {
-                        set(
-                          f.key,
-                          e.currentTarget.checked
-                            ? [...chosen, o.value]
-                            : chosen.filter((x) => x !== o.value),
-                        );
-                      }}
-                    />{" "}
-                    {optionLabel(o)}
-                  </label>
-                ))}
-              </span>
-            );
-          } else if (f.type === "ranges")
-            input = (
-              <RangesInput
-                id={fid}
-                labelId={`${fid}-label`}
-                value={typeof value === "string" ? value : ""}
-                example={f.example ?? ""}
-                networks={data.networks ?? []}
-                texts={texts}
-                invalid={!!error}
-                onChange={(v) => {
-                  set(f.key, v);
-                }}
-              />
-            );
-          else if (f.type === "number")
-            input = (
-              <input
-                {...common}
-                type="number"
-                {...(f.min !== undefined ? { min: f.min } : {})}
-                {...(f.max !== undefined ? { max: f.max } : {})}
-                {...(f.step !== undefined ? { step: f.step } : {})}
-                value={typeof value === "number" ? value : ""}
-                onChange={(e) => {
-                  const v = e.currentTarget.value;
-                  set(f.key, v === "" ? undefined : Number(v));
-                }}
-              />
-            );
-          else
-            input = (
-              <input
-                {...common}
-                type={
-                  f.type === "secret"
-                    ? "password"
-                    : f.type === "date"
-                      ? "date"
-                      : f.type === "address"
-                        ? "url"
-                        : "text"
-                }
-                autoComplete={f.type === "secret" ? "new-password" : "off"}
-                placeholder={
-                  f.type === "secret" && data.secretsSet.includes(f.key)
-                    ? t("workbench.packages.settings.secret-set")
-                    : (f.example ?? "")
-                }
-                value={typeof value === "string" ? value : ""}
-                onChange={(e) => {
-                  set(f.key, e.currentTarget.value);
-                }}
-              />
-            );
-          return (
-            <div key={f.key} className="ba-pk-settings__field" data-type={f.type}>
-              {f.type === "multichoice" || f.type === "ranges" ? (
-                <span id={`${fid}-label`} className="ba-pk-settings__label">
-                  {label}
-                </span>
-              ) : (
-                <label htmlFor={fid} className="ba-pk-settings__label">
-                  {label}
-                </label>
-              )}
-              {/* A list of ranges grows downwards: its help stands above it (#403). */}
-              {f.type !== "ranges" && input}
-              {(help || link) && (
-                <small id={`${fid}-help`} className="ba-pk__quiet">
-                  {help}
-                  {help && link && " "}
-                  {link && (
-                    <a href={link} target="_blank" rel="noopener noreferrer">
-                      {t("workbench.packages.settings.link")} ↗
-                    </a>
-                  )}
-                </small>
-              )}
-              {f.type === "ranges" && input}
-              {error && (
-                <small id={`${fid}-error`} className="ba-pk-bad">
-                  {error}
-                </small>
-              )}
-              {f.type === "address" && typeof data.values[f.key] === "string" && (
-                <CertificateCheck
-                  view={view}
-                  texts={texts}
-                  id={id}
-                  instance={instance}
-                  setting={f.key}
-                  saved={data.values[f.key] as string}
-                  pinned={data.pins?.[f.key] ?? null}
-                  changed={value !== data.values[f.key]}
-                  onSettings={setData}
-                />
-              )}
-            </div>
-          );
-        })}
+        {others.map(renderField)}
+        {byHand.length > 0 && (
+          <details
+            className="ba-pk-pairing__by-hand"
+            onToggle={(e) => {
+              setHandOpen(e.currentTarget.open);
+            }}
+          >
+            <summary>{t("workbench.packages.pairing.by-hand")}</summary>
+            {data.fields.filter((f) => byHand.includes(f.key)).map(renderField)}
+          </details>
+        )}
         <ButtonRow>
-          <Button type="submit" kind="primary" busy={saving} disabled={!draft}>
-            {t("workbench.packages.settings.save")}
-          </Button>
-          {draft && (
+          {editing && (
+            <Button type="submit" kind="primary" busy={saving} disabled={!draft}>
+              {t("workbench.packages.settings.save")}
+            </Button>
+          )}
+          {editing && draft && (
             <Button
               onClick={() => {
                 setDraft(null);
@@ -2396,7 +2632,9 @@ export function PackageSettingsTab({
             </Button>
           )}
         </ButtonRow>
-        {draft && <p className="ba-pk__quiet">{t("workbench.packages.settings.unsaved")}</p>}
+        {editing && draft && (
+          <p className="ba-pk__quiet">{t("workbench.packages.settings.unsaved")}</p>
+        )}
         {checked &&
           (checked.ok ? (
             <Notice tone="good">

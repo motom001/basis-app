@@ -236,6 +236,24 @@ export const packagesEn = {
   "workbench.packages.settings.discard": "Discard changes",
   "workbench.packages.settings.unsaved": "Unsaved changes. The tab Try out already uses them.",
   "workbench.packages.settings.done": "Settings saved.",
+  "workbench.packages.pairing.title": "Connect by pressing a button",
+  "workbench.packages.pairing.lead":
+    "Type the address of the device. Then you press its button, and the key comes by itself.",
+  "workbench.packages.pairing.connect": "Connect",
+  "workbench.packages.pairing.real": "Found: device {device}. Its maker's signature is valid.",
+  "workbench.packages.pairing.known": "Found: device {device}. You already trust it.",
+  "workbench.packages.pairing.found": "Found: {address}.",
+  "workbench.packages.pairing.unsure":
+    "Something answers, but its maker has not signed for it. That is normal for some older devices. It says it is number {device}. Is that yours?",
+  "workbench.packages.pairing.mine": "Yes, that is my device",
+  "workbench.packages.pairing.press": "Now press the button",
+  "workbench.packages.pairing.pressed": "I pressed it",
+  "workbench.packages.pairing.cancel": "Cancel",
+  "workbench.packages.pairing.waiting":
+    "The device has not noticed the button yet. Press it once more, then click “I pressed it” within 30 seconds.",
+  "workbench.packages.pairing.done": "Connected. The key is stored encrypted.",
+  "workbench.packages.pairing.again": "Connect again",
+  "workbench.packages.pairing.by-hand": "Enter address and key by hand",
   "workbench.packages.cert.check": "Check certificate",
   "workbench.packages.cert.pinned":
     "The confirmed certificate counts here, and every trusted certificate that names this address.",
@@ -706,6 +724,25 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.settings.unsaved":
     "Ungespeicherte Änderungen. Der Reiter „Ausprobieren“ nutzt sie schon.",
   "workbench.packages.settings.done": "Einstellungen gespeichert.",
+  "workbench.packages.pairing.title": "Per Knopfdruck verbinden",
+  "workbench.packages.pairing.lead":
+    "Gib die Adresse des Geräts ein. Danach drückst du seinen Knopf, und der Schlüssel kommt von selbst.",
+  "workbench.packages.pairing.connect": "Verbinden",
+  "workbench.packages.pairing.real":
+    "Gefunden: Gerät {device}. Die Unterschrift des Herstellers ist gültig.",
+  "workbench.packages.pairing.known": "Gefunden: Gerät {device}. Du vertraust ihm schon.",
+  "workbench.packages.pairing.found": "Gefunden: {address}.",
+  "workbench.packages.pairing.unsure":
+    "Es antwortet ein Gerät, aber ohne Unterschrift des Herstellers. Bei manchen älteren Geräten ist das normal. Es nennt die Nummer {device}. Ist das deins?",
+  "workbench.packages.pairing.mine": "Ja, das ist mein Gerät",
+  "workbench.packages.pairing.press": "Drück jetzt den Knopf",
+  "workbench.packages.pairing.pressed": "Habe ich gemacht",
+  "workbench.packages.pairing.cancel": "Abbrechen",
+  "workbench.packages.pairing.waiting":
+    "Das Gerät hat den Knopfdruck noch nicht bemerkt. Drück ihn noch einmal und klick dann innerhalb von 30 Sekunden auf „Habe ich gemacht“.",
+  "workbench.packages.pairing.done": "Verbunden. Der Schlüssel ist verschlüsselt gespeichert.",
+  "workbench.packages.pairing.again": "Neu verbinden",
+  "workbench.packages.pairing.by-hand": "Adresse und Schlüssel von Hand eintragen",
   "workbench.packages.cert.check": "Zertifikat prüfen",
   "workbench.packages.cert.pinned":
     "Hier gilt das bestätigte Zertifikat und jedes vertraute, das diese Adresse nennt.",

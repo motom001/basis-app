@@ -175,6 +175,37 @@ Types: `text`, `multiline`, `number`, `yesno`, `date`, `choice`, `multichoice`, 
 
 A package **without code** may bring settings too, as a top-level `settings` list with the same fields (#223): its contents are read by the app (for example CustosHome's pass-through to another MCP server, which needs an address and a token), and the app gets the values, secrets opened, through `PackageManager.settingValues(id)`; `onSettings(listener)` tells it when they were saved. A package with code keeps its settings under `code.settings`; both at once is refused.
 
+### Pairing by a button on the device (#563)
+
+Some devices hand out a key only shortly after somebody pressed a button on them (Philips Hue Bridge, Nanoleaf …). `code.pairing` describes how, and the settings page leads through it: type the address, press the button, "I pressed it". The app sends the request itself, seals the key and never shows it; the module is not called.
+
+```yaml
+code:
+  addresses: [address]
+  settings:
+    - { key: address, name: Address, type: address, required: true }
+    - { key: app_key, name: Key, type: secret, required: true }
+  pairing:
+    address: address # the address setting, one of code.addresses
+    key: app_key # the secret setting the key goes into
+    press: Press the round button on top of the bridge. # up to 300 characters, German needed too
+    device: The last six characters are printed on its bottom. # optional: where to find its number
+    de: { press: Drück den runden Knopf oben auf der Bridge., device: … }
+    authorities: | # optional: certificates (PEM) of the maker's authorities
+      -----BEGIN CERTIFICATE-----
+      …
+    request: { method: POST, path: /api, body: { devicetype: "demo#app" } } # POST by default; body as JSON
+    answer:
+      key: /0/success/username # JSON pointer to the key
+      waiting: { pointer: /0/error/type, equals: 101 } # "not pressed yet"; or { status: 403 }
+```
+
+- **The address** may be typed bare (`192.0.2.10`): `https` with `authorities`, else `http`. Only scheme, host and port are kept.
+- **The certificate** is never skipped. One that an authority of the package signed counts without a question (the host name does not matter: a device at home carries its number), without `authorities` one of a public authority. Any other one needs a clear yes of the admin, with the number in the certificate (common name), `device` and the fingerprint to compare. The certificate is then pinned like any confirmed one (#193), and the request goes out only over a connection with exactly it.
+- The other required settings must be filled in first; address and key by hand stay possible, folded below.
+
+`PackageManager`: `pairingDevice(id, address, instance)` looks at the device and sends nothing, `pair(id, { address, fingerprint, confirmed, values }, by, instance)` fetches the key and saves, or answers `waiting`. Not for instances of users (#396). An app older than this ignores `code.pairing` and shows the plain fields.
+
 ## Several instances (ADR 0004)
 
 A package for a kind of device (wallbox, printer, TV) says `instances: many` under `code` (a package without code: top-level `instances`). The admin then adds as many instances as there are devices, each with a name and its own values of the same `settings`; secrets are sealed per instance. Every package has at least one instance, `default`, whose settings keep the store key of before; a package that says nothing (`one`) keeps exactly that one.

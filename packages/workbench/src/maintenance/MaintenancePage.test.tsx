@@ -55,6 +55,30 @@ describe("maintenance page (#557)", () => {
     removeEventListener(MAINTENANCE_CHANGED, changed);
   });
 
+  it("keeps what is typed the moment the form appears", async () => {
+    // Outside act(), as in a browser: the page paints first, effects follow later.
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const typed = new Promise<HTMLTextAreaElement | HTMLInputElement>((done) => {
+      const seen = new MutationObserver(() => {
+        const field = screen.queryByLabelText<HTMLInputElement>(/Text for everyone/u);
+        if (!field) return;
+        seen.disconnect();
+        fireEvent.change(field, { target: { value: "Update" } });
+        done(field);
+      });
+      seen.observe(document.body, { childList: true, subtree: true });
+    });
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      setup();
+      const field = await typed;
+      await new Promise((r) => setTimeout(r, 50));
+      expect(field.value).toBe("Update");
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = true;
+    }
+  });
+
   it("locks right now only after the question, and shows who is left", async () => {
     const { calls, ask } = setup("de");
     const table = await screen.findByRole("table");

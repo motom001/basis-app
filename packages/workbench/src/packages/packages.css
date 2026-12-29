@@ -356,6 +356,43 @@
   font-weight: 600;
 }
 
+.ba-pk-pairing {
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: 10px;
+}
+
+.ba-pk-pairing--closed {
+  padding: 0;
+  margin-bottom: 0;
+  border: 0;
+}
+
+.ba-pk-pairing ~ .ba-notice,
+.ba-pk-pairing ~ .ba-pk-settings {
+  margin-top: 12px;
+}
+
+.ba-pk-pairing p {
+  margin: 0;
+}
+
+.ba-pk-pairing__press {
+  display: grid;
+  gap: 4px;
+  font-size: 1.1rem;
+}
+
+.ba-pk-pairing__by-hand summary {
+  cursor: pointer;
+}
+
+.ba-pk-pairing__by-hand[open] {
+  display: grid;
+  gap: 12px;
+}
+
 .ba-pk-cert {
   display: grid;
   gap: 8px;
