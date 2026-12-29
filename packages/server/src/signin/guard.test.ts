@@ -41,6 +41,8 @@ describe("addresses", () => {
     expect(checkExceptions("192.168.0.0/16, 10.0.0.5")).toEqual(["192.168.0.0/16", "10.0.0.5"]);
     expect(() => checkExceptions("192.168.0.0/33")).toThrow();
     expect(() => checkExceptions("home")).toThrow();
+    for (const bad of ["192.0.2.7/", "192.0.2.0/24/1", "192.0.2.0/0x8", "2001:db8::/"])
+      expect(() => checkExceptions(bad), bad).toThrow();
   });
 
   it("tells weaker settings", () => {
@@ -321,6 +323,12 @@ describe("sign-in protection on an app's own entries (#569)", () => {
     for (const a of ["192.0.2.1", "2001:db8:1::5", "::ffff:192.0.2.1"])
       expect(await g.attempt("bo@example.org", a)).toMatchObject({ excepted: true });
     expect(await g.attempt("bo@example.org", "192.0.2.66")).toMatchObject({ excepted: false });
+  });
+
+  it("reads a stored exception with an empty prefix as this address only", async () => {
+    const g = make({}, { "signin-guard": { exceptions: ["192.0.2.7/"] } });
+    expect(await g.attempt("bo@example.org", "192.0.2.7")).toMatchObject({ excepted: true });
+    expect(await g.attempt("bo@example.org", "198.51.100.1")).toMatchObject({ excepted: false });
   });
 
   it("counts afterwards when nothing was counted before the check", async () => {

@@ -620,16 +620,14 @@ export function checkExceptions(input: unknown): string[] {
   const raw = Array.isArray(input) ? input : String(input ?? "").split(/[\s,;]+/);
   const list = raw.map((x) => String(x).trim()).filter(Boolean);
   const bad = list.filter((x) => {
-    const [ip = "", prefix] = x.split("/");
+    const [ip = "", prefix, ...rest] = x.split("/");
     const family = isIP(ip);
+    // Digits only: `Number("")` is 0, and a network /0 would be everyone.
     return (
       !family ||
+      rest.length > 0 ||
       (prefix !== undefined &&
-        !(
-          Number.isInteger(Number(prefix)) &&
-          Number(prefix) >= 0 &&
-          Number(prefix) <= (family === 4 ? 32 : 128)
-        ))
+        !(/^\d{1,3}$/.test(prefix) && Number(prefix) <= (family === 4 ? 32 : 128)))
     );
   });
   if (bad.length) throw new Refused("invalid", `exceptions: ${bad.join(", ")}`);
@@ -641,7 +639,7 @@ function blockList(exceptions: string[]): BlockList {
   for (const x of exceptions) {
     const [ip = "", prefix] = x.split("/");
     const type = isIP(ip) === 6 ? "ipv6" : "ipv4";
-    if (prefix !== undefined) list.addSubnet(ip, Number(prefix), type);
+    if (prefix) list.addSubnet(ip, Number(prefix), type);
     else list.addAddress(ip, type);
   }
   return list;
