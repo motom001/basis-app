@@ -204,7 +204,7 @@ describe.skipIf(!server)("PostgreSQL in a backup", () => {
     const seen: unknown[] = [];
     const steps: string[] = [];
     const t = setup({
-      onStep: (...step) => steps.push(step.filter(Boolean).join(" ")),
+      onStep: (step, { table = "" }) => steps.push(`${step} ${table}`.trim()),
       check: async (sql, { schema, test }) => {
         const [row] = await sql`SELECT room FROM shelves WHERE id = 7`;
         seen.push([schema.startsWith("restore_new_"), test, row?.room]);

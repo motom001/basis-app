@@ -64,9 +64,12 @@ export interface PostgresSourceOptions {
   check?(sql: postgres.Sql, restored: RestoredSchema): Promise<string | void>;
   /**
    * What a restore is doing now, for a progress of the app's own: `rows` with the name of each table, then `counts`,
-   * `migrate` (to today's version) and `check`.
+   * `migrate` (to today's version) and `check`. `schema` is the restored one.
    */
-  onStep?(step: "rows" | "counts" | "migrate" | "check", table?: string): void;
+  onStep?(
+    step: "rows" | "counts" | "migrate" | "check",
+    at: { schema: string; table?: string },
+  ): void;
   /** How the schemas of a restore begin; default "restore_new_" and "restore_previous_". */
   schemaNames?: { restored: string; previous: string };
   /** A previous schema that was kept is dropped after this many days, default 7. */
@@ -381,7 +384,7 @@ export function postgresSource(options: PostgresSourceOptions): PostgresSource {
         );
       found.tables = new Set(empty.map((table) => table.name));
       return async (item) => {
-        options.onStep?.("rows", item.path);
+        options.onStep?.("rows", { schema, table: item.path });
         if (await fill(found, item)) found.filled++;
       };
     },
@@ -397,12 +400,12 @@ export function postgresSource(options: PostgresSourceOptions): PostgresSource {
           details: `${filled}/${expected}`,
         });
       await moveSequences(to, schema);
-      options.onStep?.("counts");
+      options.onStep?.("counts", { schema });
       const counts = await checkCounts(to, schema, staged);
-      options.onStep?.("migrate");
+      options.onStep?.("migrate", { schema });
       await migrate(to, migrations);
       await analyze(to, schema);
-      options.onStep?.("check");
+      options.onStep?.("check", { schema });
       const note = await options.check?.(to, { schema, test: staged.test });
       return [counts, note].filter(Boolean).join("; ") || undefined;
     },
