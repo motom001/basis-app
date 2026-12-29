@@ -111,12 +111,12 @@ export function MaintenancePage({
   const [said, setSaid] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
   const [, tick] = useState(0);
 
-  useEffect(() => {
-    if (!s || filled) return;
+  // While rendering, not in an effect: the form would show empty first, and what is typed then would be lost.
+  if (s && !filled) {
     setText(s.text);
     setEnd(s.end ? localInput(new Date(s.end)) : "");
     setFilled(true);
-  }, [s, filled]);
+  }
   // Whether the start still fits depends on the time of day.
   useEffect(() => {
     const timer = setInterval(() => tick((n) => n + 1), 30_000);
