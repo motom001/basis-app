@@ -19,6 +19,12 @@ import { memoryStore } from "../store/memory.js";
 import { sqliteStore } from "../store/sqlite.js";
 import type { Account, Session, Store } from "../store/types.js";
 import {
+  type PasskeyKey,
+  type PasskeyWarning,
+  PasskeyCeremony,
+  accountFromAnswer,
+} from "./ceremony.js";
+import {
   PASSKEY_OPEN_PER_ADDRESS,
   PasskeyRefused,
   Passkeys,
@@ -832,5 +838,137 @@ describe("passkey pages under a path (#160)", () => {
     // The JSON routes stay where they are.
     expect((await all(new Request(`${SITE}/api/passkeys`), info))!.status).toBe(401);
     expect((await all(new Request(`${SITE}/auth/_basis/passkeys.js`), info))!.status).toBe(200);
+  });
+});
+
+describe("passkey ceremonies on an app's own tables (#569)", () => {
+  type Own = PasskeyKey & { usedAt?: number };
+  const rp = relyingParty(SITE, "Demo")!;
+  const person = { id: "3f0c6f0e-0000-4000-8000-000000000001", email: "ada@example.org", name: "" };
+  let now: number;
+  let lists: Map<string, Own[]>;
+  let warnings: PasskeyWarning<string>[];
+  let ceremony: PasskeyCeremony<Own, "signin" | "documents">;
+
+  beforeEach(() => {
+    now = 1_700_000_000_000;
+    lists = new Map();
+    warnings = [];
+    ceremony = new PasskeyCeremony({
+      short: memoryStore({ clock: () => now }).short,
+      clock: () => now,
+      records: {
+        // Kept per account only, so the device's hint decides where to look.
+        find: async (id, accountId) =>
+          (accountId && lists.get(accountId)?.find((p) => p.credentialId === id)) || null,
+        use: async (p, counter, at) => {
+          const found = lists.get(p.accountId)?.find((x) => x.credentialId === p.credentialId);
+          if (!found || found.counter !== p.counter) return false;
+          if ((counter > 0 || p.counter > 0) && counter <= p.counter) return false;
+          Object.assign(found, { counter, usedAt: at });
+          return true;
+        },
+      },
+      warn: (w) => void warnings.push(w),
+    });
+  });
+
+  async function add(device: Authenticator): Promise<void> {
+    const own = lists.get(person.id) ?? [];
+    const options = await ceremony.beginRegistration(rp, person, own);
+    const made = await ceremony.finishRegistration(person.id, device.create(options));
+    lists.set(person.id, [...own, { ...made, accountId: person.id, name: "Key" }]);
+  }
+
+  it("adds a passkey and signs in without an e-mail address", async () => {
+    const device = new Authenticator(1);
+    await add(device);
+    const { challenge, options } = await ceremony.beginOpen(rp, "signin", "192.0.2.1");
+    expect(await ceremony.peek(challenge)).toEqual({
+      purpose: "signin",
+      accountId: null,
+      bound: null,
+    });
+    device.counter++;
+    const answer = { challenge, response: device.get(options, person.id) };
+    expect(accountFromAnswer(answer.response)).toBe(person.id);
+    expect(await ceremony.check(answer, { purpose: "signin" })).toMatchObject({
+      accountId: person.id,
+      passkey: { name: "Key" },
+      bound: null,
+    });
+    expect(lists.get(person.id)![0]).toMatchObject({ counter: 2, usedAt: now });
+    await expect(ceremony.check(answer, { purpose: "signin" })).rejects.toMatchObject({
+      reason: "expired",
+    });
+  });
+
+  it("keeps a challenge to its purpose, account and binding", async () => {
+    const device = new Authenticator();
+    await add(device);
+    const own = lists.get(person.id)!;
+    const binding = { purpose: "documents" as const, accountId: person.id, bound: "session-1" };
+    const answer = async () => {
+      const { challenge, options } = await ceremony.begin(rp, binding, own);
+      return { challenge, response: device.get(options, person.id) };
+    };
+    for (const expected of [
+      { purpose: "signin" as const },
+      { purpose: "documents" as const, accountId: "someone-else" },
+      { purpose: "documents" as const, bound: "session-2" },
+    ])
+      await expect(ceremony.check(await answer(), expected)).rejects.toMatchObject({
+        reason: "wrong",
+      });
+    expect(await ceremony.check(await answer(), { purpose: "documents" })).toMatchObject({
+      bound: "session-1",
+    });
+  });
+
+  it("refuses a store that finds someone else's passkey, and says why only to the app", async () => {
+    const device = new Authenticator();
+    await add(device);
+    const { challenge, options } = await ceremony.begin(
+      rp,
+      { purpose: "signin", accountId: "other", bound: null },
+      lists.get(person.id)!,
+    );
+    lists.set("other", lists.get(person.id)!);
+    const answer = { challenge, response: device.get(options, person.id) };
+    await expect(ceremony.check(answer, { purpose: "signin" })).rejects.toMatchObject({
+      reason: "wrong",
+    });
+    expect(warnings).toEqual([expect.objectContaining({ kind: "unknown", purpose: "signin" })]);
+  });
+
+  it("warns of a copy and of a foreign origin", async () => {
+    const device = new Authenticator(5);
+    await add(device);
+    for (const [origin, kind] of [
+      [SITE, "counter"],
+      ["https://evil.example", "check"],
+    ] as const) {
+      const { challenge, options } = await ceremony.beginOpen(rp, "signin", "192.0.2.1");
+      const response = device.get(options, person.id, origin);
+      await expect(
+        ceremony.check({ challenge, response }, { purpose: "signin" }),
+      ).rejects.toThrow();
+      expect(warnings.at(-1)).toMatchObject({ kind, accountId: person.id, name: "Key" });
+    }
+  });
+
+  it("takes only something like an id from the device", () => {
+    const handle = (s: string) => ({
+      response: { userHandle: Buffer.from(s).toString("base64url") },
+    });
+    for (const x of [
+      null,
+      {},
+      { response: { userHandle: 7 } },
+      handle("a b"),
+      handle("x|y"),
+      handle("%"),
+    ])
+      expect(accountFromAnswer(x)).toBeNull();
   });
 });

@@ -27,6 +27,10 @@
     "./setup": {
       "types": "./dist/setup/index.d.ts",
       "import": "./dist/setup/index.js"
+    },
+    "./sign-in": {
+      "types": "./dist/sign-in/index.d.ts",
+      "import": "./dist/sign-in/index.js"
     }
   },
   "scripts": {

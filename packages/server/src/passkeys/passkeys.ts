@@ -1,15 +1,5 @@
 // From Ablago (motom001/dms), server/src/anmeldung/passkeys.ts.
-import {
-  type AuthenticationResponseJSON,
-  type AuthenticatorTransport,
-  type PublicKeyCredentialCreationOptionsJSON,
-  type PublicKeyCredentialRequestOptionsJSON,
-  type RegistrationResponseJSON,
-  generateAuthenticationOptions,
-  generateRegistrationOptions,
-  verifyAuthenticationResponse,
-  verifyRegistrationResponse,
-} from "@simplewebauthn/server";
+import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/server";
 import {
   type Actor,
   endFreshness,
@@ -18,20 +8,42 @@ import {
   requireFresh,
 } from "../accounts/accounts.js";
 import { type Clock, systemClock } from "../clock.js";
-import { Forbidden, Refused, type RefusalCode } from "../errors.js";
+import { Forbidden } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
-import { hashToken, newId, newToken } from "../secrets.js";
+import { hashToken, newId } from "../secrets.js";
 import type { PasskeyAnswer, PasskeyPurpose, PasskeyStep, SignInStep } from "../signin/flow.js";
-import { type SignInGuard, addressKey } from "../signin/guard.js";
-import type {
-  Requirement,
-  RequirementGroup,
-  RequirementState,
-  SecondFactor,
-} from "../signin/second-factor.js";
+import type { SignInGuard } from "../signin/guard.js";
+import {
+  type Requirement,
+  type RequirementGroup,
+  type RequirementState,
+  RoleRequirement,
+  requirementSettings,
+} from "../signin/role-requirement.js";
+import type { SecondFactor } from "../signin/second-factor.js";
 import { type RequestContext, type Sessions, shortenAddress } from "../signin/sessions.js";
 import { type Account, type Store, StoreConflict, type StoredPasskey } from "../store/types.js";
+import {
+  type NewPasskey,
+  type PasskeyChallenge,
+  PasskeyCeremony,
+  PasskeyRefused,
+  type PasskeyWarning,
+  cleanPasskeyName,
+} from "./ceremony.js";
 import { type RelyingParty, relyingParty } from "./relying-party.js";
+
+export {
+  PASSKEY_ANSWER_MAX,
+  PASSKEY_CHALLENGE_MS,
+  PASSKEY_NAME_MAX,
+  PASSKEY_OPEN_PER_ADDRESS,
+  PASSKEY_OPEN_TOTAL,
+  type PasskeyChallenge,
+  type PasskeyReason,
+  PasskeyRefused,
+  cleanPasskeyName,
+} from "./ceremony.js";
 
 /**
  * Passkeys (#44, WebAuthn): sign in with fingerprint, face or the device's PIN — as a way of its own, as the
@@ -55,58 +67,9 @@ import { type RelyingParty, relyingParty } from "./relying-party.js";
 
 /** At most this many passkeys per person (phone, computer, security key …). */
 export const PASSKEYS_MAX = 20;
-/** Length of a passkey's name. */
-export const PASSKEY_NAME_MAX = 60;
-/** Largest answer of a device that is looked at. */
-export const PASSKEY_ANSWER_MAX = 16 * 1024;
-/** How long a challenge is valid. */
-export const PASSKEY_CHALLENGE_MS = 5 * 60_000;
-/** Open challenges (sign-in without e-mail address) per address (IPv6: per /64) in five minutes. */
-export const PASSKEY_OPEN_PER_ADDRESS = 20;
-/** Emergency brake for open challenges of everyone together in five minutes. */
-export const PASSKEY_OPEN_TOTAL = 20_000;
 
-export const PASSKEY_CHALLENGE_PREFIX = "bas_pk_";
-
-const NEW = "passkeys.new";
-/** Challenges for a known account (second step, fresh sign-in). */
-const BOUND = "passkeys.bound";
-/** Challenges for signing in without an e-mail address: open to anyone, therefore limited. */
-const OPEN = "passkeys.open";
-const PER_ADDRESS = "passkeys.per-address";
-const OPEN_TOTAL = "passkeys.open-total";
 const SETTING = "passkeys.required";
 const SETTING_SINCE = "passkeys.required-since";
-
-/** Why a passkey action was refused; routes turn it into a sentence (`texts.ts`, `error.<reason>`). */
-export type PasskeyReason =
-  | "off"
-  | "https"
-  | "too-many"
-  | "too-large"
-  | "expired"
-  | "invalid"
-  | "duplicate"
-  | "unknown"
-  | "busy"
-  | "busy-address"
-  | "none-here"
-  | "wrong"
-  | "last"
-  | "last-second-factor"
-  | "requirement-address"
-  | "other-address";
-
-export class PasskeyRefused extends Refused {
-  constructor(
-    code: RefusalCode,
-    readonly reason: PasskeyReason,
-    readonly values: Record<string, string | number> = {},
-  ) {
-    super(code, reason);
-    this.name = "PasskeyRefused";
-  }
-}
 
 /** Settings port; the store's `settings` fits. */
 export interface PasskeySettings {
@@ -162,54 +125,36 @@ export interface PasskeyView {
   rpId: string;
 }
 
-interface Challenge {
-  challenge: string;
-  rpId: string;
-  origin: string;
-  purpose: PasskeyPurpose;
-  accountId: string | null;
-  /** What the challenge is tied to, for example the hash of a pending sign-in. */
-  bound: string | null;
-}
-
-/** A challenge for the device: send `challenge` back with the answer. */
-export interface PasskeyChallenge {
-  challenge: string;
-  options: PublicKeyCredentialRequestOptionsJSON;
-}
-
 const ACTOR_SYSTEM: Actor = { account: null, via: "system", viaId: null };
-
-/** A name without control characters, white space collapsed, shortened; empty = `fallback`. */
-export function cleanPasskeyName(value: unknown, fallback: string): string {
-  const raw = [...(typeof value === "string" ? value : "")]
-    .map((c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? " " : c))
-    .join("");
-  const s = [...raw.replace(/\s+/gu, " ").trim()].slice(0, PASSKEY_NAME_MAX).join("");
-  return s || fallback;
-}
-
-const size = (x: unknown) => {
-  try {
-    return JSON.stringify(x ?? null).length;
-  } catch {
-    return Infinity;
-  }
-};
-
-const wrong = () => new PasskeyRefused("forbidden", "wrong");
 
 export class Passkeys implements PasskeyStep {
   private readonly store: Store;
   private readonly log: AuditLog;
   private readonly clock: Clock;
-  private readonly settings: PasskeySettings;
+  private readonly rule: RoleRequirement;
+  private readonly ceremony: PasskeyCeremony<StoredPasskey, PasskeyPurpose>;
 
   constructor(private readonly options: PasskeyOptions) {
     this.store = options.store;
     this.log = options.log;
     this.clock = options.clock ?? systemClock;
-    this.settings = options.settings ?? options.store.settings;
+    this.rule = new RoleRequirement(
+      requirementSettings(options.settings ?? options.store.settings, {
+        required: SETTING,
+        since: SETTING_SINCE,
+      }),
+      this.clock,
+    );
+    const { passkeys, short } = options.store;
+    this.ceremony = new PasskeyCeremony({
+      short,
+      clock: this.clock,
+      records: {
+        find: (credentialId) => passkeys.findByCredential(credentialId),
+        use: (p, counter, at) => passkeys.use(p.id, p.counter, counter, at),
+      },
+      warn: (w) => this.warn(w),
+    });
   }
 
   /**
@@ -267,67 +212,28 @@ export class Passkeys implements PasskeyStep {
     const existing = await this.store.passkeys.listByAccount(account.id);
     if (existing.length >= PASSKEYS_MAX)
       throw new PasskeyRefused("conflict", "too-many", { count: PASSKEYS_MAX });
-    const options = await generateRegistrationOptions({
-      rpName: rp.name,
-      rpID: rp.rpId,
-      userName: account.email,
-      userDisplayName: account.name || account.email,
-      // The account id (random, never the e-mail address): with it a sign-in without e-mail finds the account.
-      userID: new TextEncoder().encode(account.id),
-      attestationType: "none",
-      excludeCredentials: existing
-        .filter((p) => p.rpId === rp.rpId)
-        .map((p) => ({ id: p.credentialId, transports: transports(p) })),
-      authenticatorSelection: { residentKey: "preferred", userVerification: "required" },
-    });
-    await this.store.short.set(
-      NEW,
-      account.id,
-      { challenge: options.challenge, rpId: rp.rpId, origin: rp.origin },
-      this.clock() + PASSKEY_CHALLENGE_MS,
-    );
-    return options;
+    return this.ceremony.beginRegistration(rp, account, existing);
   }
 
   /** Step 2: checks and stores the device's answer. The challenge is used up, also when it fails. */
   async finishRegistration(actor: Actor, response: unknown, name: unknown): Promise<PasskeyView> {
     const account = own(actor);
-    if (size(response) > PASSKEY_ANSWER_MAX) throw new PasskeyRefused("invalid", "too-large");
-    const h = (await this.store.short.take(NEW, account.id))?.value as
-      { challenge: string; rpId: string; origin: string } | undefined;
-    if (!h) throw new PasskeyRefused("invalid", "expired");
-    let info;
+    let made: NewPasskey;
     try {
-      const r = await verifyRegistrationResponse({
-        response: response as RegistrationResponseJSON,
-        expectedChallenge: h.challenge,
-        expectedOrigin: h.origin,
-        expectedRPID: h.rpId,
-        requireUserPresence: true,
-        requireUserVerification: true,
-      });
-      if (!r.verified) throw new Error("not verified");
-      info = r.registrationInfo;
+      made = await this.ceremony.finishRegistration(account.id, response);
     } catch (error) {
-      await this.record(actor, "passkey.add", account.id, "refused", {
-        reason: reasonOf(error),
-      });
-      throw new PasskeyRefused("invalid", "invalid");
+      if (error instanceof PasskeyRefused && error.detail !== null)
+        await this.record(actor, "passkey.add", account.id, "refused", { reason: error.detail });
+      throw error;
     }
+    const { origin, ...device } = made;
     const count = (await this.store.passkeys.listByAccount(account.id)).length;
     const now = this.clock();
     const passkey: StoredPasskey = {
       id: newId(),
       accountId: account.id,
-      credentialId: info.credential.id,
-      publicKey: Buffer.from(info.credential.publicKey).toString("base64url"),
-      counter: info.credential.counter,
+      ...device,
       name: cleanPasskeyName(name, `Passkey ${count + 1}`),
-      rpId: h.rpId,
-      transports: (info.credential.transports ?? [])
-        .filter((x) => typeof x === "string")
-        .slice(0, 8),
-      multiDevice: info.credentialDeviceType === "multiDevice",
       createdAt: now,
       lastUsedAt: null,
     };
@@ -344,7 +250,7 @@ export class Passkeys implements PasskeyStep {
       name: passkey.name,
       multiDevice: passkey.multiDevice,
     });
-    return view(passkey, { rpId: h.rpId, origin: h.origin, name: "" });
+    return view(passkey, { rpId: made.rpId, origin, name: "" });
   }
 
   /* ---------- Renaming and removing ---------- */
@@ -418,11 +324,7 @@ export class Passkeys implements PasskeyStep {
   /* ---------- Requirement ---------- */
 
   async requirement(): Promise<Requirement> {
-    return {
-      admin: false,
-      person: false,
-      ...(await this.settings.get<Partial<Requirement>>(SETTING)),
-    };
+    return this.rule.get();
   }
 
   /**
@@ -432,22 +334,9 @@ export class Passkeys implements PasskeyStep {
   async setRequirement(actor: Actor, change: Partial<Requirement>): Promise<Requirement> {
     if (!isAdmin(actor)) throw new Forbidden();
     requireFresh(actor);
-    const before = await this.requirement();
-    const after: Requirement = {
-      admin: change.admin ?? before.admin,
-      person: change.person ?? before.person,
-    };
-    const switchedOn = (["admin", "person"] as const).some((g) => after[g] && !before[g]);
-    if (switchedOn && !this.requirementRp())
+    if ((await this.rule.plan(change)).switchedOn && !this.requirementRp())
       throw new PasskeyRefused("conflict", "requirement-address");
-    const since =
-      (await this.settings.get<Partial<Record<RequirementGroup, number>>>(SETTING_SINCE)) ?? {};
-    for (const g of ["admin", "person"] as const) {
-      if (after[g] && !before[g]) since[g] = this.clock();
-      if (!after[g]) delete since[g];
-    }
-    await this.settings.set(SETTING_SINCE, since);
-    await this.settings.set(SETTING, after);
+    const { before, after } = await this.rule.set(change);
     await this.record(actor, "passkey.requirement", null, "ok", { before, after });
     return after;
   }
@@ -458,15 +347,7 @@ export class Passkeys implements PasskeyStep {
    * requirement that is on stays closed (`missing`): nobody can fulfil it until the address is back.
    */
   async state(account: Account, sessionStartedAt?: number): Promise<RequirementState> {
-    const group = groupOf(account);
-    if (!(await this.requirement())[group]) return "ok";
-    if (await this.fulfils(account.id)) return "ok";
-    const since = (
-      await this.settings.get<Partial<Record<RequirementGroup, number>>>(SETTING_SINCE)
-    )?.[group];
-    if (sessionStartedAt !== undefined && since !== undefined && sessionStartedAt < since)
-      return "pending";
-    return "missing";
+    return this.rule.state(groupOf(account), sessionStartedAt, () => this.fulfils(account.id));
   }
 
   /* ---------- Signing in ---------- */
@@ -494,15 +375,7 @@ export class Passkeys implements PasskeyStep {
   async beginSignIn(origin: string, address: string): Promise<PasskeyChallenge> {
     const rp = this.rpOrRefuse(origin);
     await this.options.guard.check("", address);
-    const { count } = await this.store.short.count(
-      PER_ADDRESS,
-      addressKey(address),
-      PASSKEY_CHALLENGE_MS,
-    );
-    if (count > PASSKEY_OPEN_PER_ADDRESS) throw new PasskeyRefused("blocked", "busy-address");
-    const total = await this.store.short.count(OPEN_TOTAL, "all", PASSKEY_CHALLENGE_MS);
-    if (total.count > PASSKEY_OPEN_TOTAL) throw new PasskeyRefused("blocked", "busy");
-    return this.challenge(OPEN, rp, "signin", null, null, undefined);
+    return this.ceremony.beginOpen(rp, "signin", address);
   }
 
   /** Options for the second step after the password, with the passkeys of that account only. */
@@ -537,7 +410,7 @@ export class Passkeys implements PasskeyStep {
     const attempt = await this.options.guard.attempt(email, context.address);
     let accountId: string;
     try {
-      accountId = (await this.check(answer, { purpose: "signin" })).accountId;
+      accountId = (await this.ceremony.check(answer, { purpose: "signin" })).accountId;
     } catch (error) {
       if (!(error instanceof PasskeyRefused)) {
         await this.options.guard.undo(email, context.address, attempt);
@@ -570,7 +443,7 @@ export class Passkeys implements PasskeyStep {
     bound?: string | null,
   ): Promise<boolean> {
     try {
-      await this.check(answer, { purpose, accountId, bound: bound ?? null });
+      await this.ceremony.check(answer, { purpose, accountId, bound: bound ?? null });
       return true;
     } catch (error) {
       if (error instanceof PasskeyRefused) return false;
@@ -597,48 +470,8 @@ export class Passkeys implements PasskeyStep {
     bound: string | null,
   ): Promise<PasskeyChallenge> {
     const rp = this.rpOrRefuse(origin);
-    const allow = (await this.store.passkeys.listByAccount(accountId)).filter(
-      (p) => p.rpId === rp.rpId,
-    );
-    if (!allow.length) throw new PasskeyRefused("conflict", "none-here");
-    return this.challenge(
-      BOUND,
-      rp,
-      purpose,
-      accountId,
-      bound,
-      allow.map((p) => ({ id: p.credentialId, transports: transports(p) })),
-    );
-  }
-
-  private async challenge(
-    kind: string,
-    rp: RelyingParty,
-    purpose: PasskeyPurpose,
-    accountId: string | null,
-    bound: string | null,
-    allow: { id: string; transports?: AuthenticatorTransport[] }[] | undefined,
-  ): Promise<PasskeyChallenge> {
-    const options = await generateAuthenticationOptions({
-      rpID: rp.rpId,
-      ...(allow ? { allowCredentials: allow } : {}),
-      userVerification: "required",
-    });
-    const challenge = newToken(PASSKEY_CHALLENGE_PREFIX);
-    await this.store.short.set(
-      kind,
-      hashToken(challenge),
-      {
-        challenge: options.challenge,
-        rpId: rp.rpId,
-        origin: rp.origin,
-        purpose,
-        accountId,
-        bound,
-      } satisfies Challenge,
-      this.clock() + PASSKEY_CHALLENGE_MS,
-    );
-    return { challenge, options };
+    const passkeys = await this.store.passkeys.listByAccount(accountId);
+    return this.ceremony.begin(rp, { purpose, accountId, bound }, passkeys);
   }
 
   /** The account a device's answer names (its passkey), as a hint for sign-in protection only. */
@@ -647,74 +480,6 @@ export class Passkeys implements PasskeyStep {
     if (typeof id !== "string" || !id || id.length > 1024) return null;
     const p = await this.store.passkeys.findByCredential(id);
     return p ? this.store.accounts.get(p.accountId) : null;
-  }
-
-  /**
-   * Redeems the challenge once, finds the passkey (only of the bound account, if any), checks signature, origin,
-   * RP id, user verification and counter, stores the counter. Throws `PasskeyRefused`; the reason goes to the
-   * log only.
-   */
-  private async check(
-    answer: PasskeyAnswer,
-    expected: { purpose: PasskeyPurpose; accountId?: string; bound?: string | null },
-  ): Promise<{ accountId: string; passkey: StoredPasskey }> {
-    if (size(answer?.response) > PASSKEY_ANSWER_MAX)
-      throw new PasskeyRefused("invalid", "too-large");
-    const key =
-      typeof answer?.challenge === "string" && answer.challenge ? hashToken(answer.challenge) : "";
-    const taken = key
-      ? ((await this.store.short.take(BOUND, key)) ?? (await this.store.short.take(OPEN, key)))
-      : null;
-    const h = taken?.value as Challenge | undefined;
-    if (!h) throw new PasskeyRefused("invalid", "expired");
-    if (
-      h.purpose !== expected.purpose ||
-      (expected.accountId !== undefined && h.accountId !== expected.accountId) ||
-      (expected.bound !== undefined && h.bound !== expected.bound)
-    )
-      throw wrong();
-    const response = answer.response as AuthenticationResponseJSON | null;
-    const credentialId =
-      response && typeof response === "object" && typeof response.id === "string"
-        ? response.id
-        : "";
-    const p = credentialId ? await this.store.passkeys.findByCredential(credentialId) : null;
-    if (!p || p.rpId !== h.rpId || (h.accountId !== null && p.accountId !== h.accountId)) {
-      await this.warn("passkey.unknown", p?.accountId ?? h.accountId, { purpose: h.purpose });
-      throw wrong();
-    }
-    let counter: number;
-    try {
-      const r = await verifyAuthenticationResponse({
-        response: response!,
-        expectedChallenge: h.challenge,
-        expectedOrigin: h.origin,
-        expectedRPID: h.rpId,
-        requireUserVerification: true,
-        credential: {
-          id: p.credentialId,
-          publicKey: Buffer.from(p.publicKey, "base64url"),
-          counter: p.counter,
-          transports: transports(p),
-        },
-      });
-      if (!r.verified) throw new Error("not verified");
-      counter = r.authenticationInfo.newCounter;
-    } catch (error) {
-      const reason = reasonOf(error);
-      await this.warn(/counter/iu.test(reason) ? "passkey.counter" : "passkey.check", p.accountId, {
-        name: p.name,
-        purpose: h.purpose,
-        ...(/counter/iu.test(reason) ? {} : { reason }),
-      });
-      throw wrong();
-    }
-    // Only by compare-and-set: of two requests with the same counter one loses (a replay or a copy).
-    if (!(await this.store.passkeys.use(p.id, p.counter, counter, this.clock()))) {
-      await this.warn("passkey.counter", p.accountId, { name: p.name, purpose: h.purpose });
-      throw wrong();
-    }
-    return { accountId: p.accountId, passkey: p };
   }
 
   private async signInLog(
@@ -734,15 +499,15 @@ export class Passkeys implements PasskeyStep {
     });
   }
 
-  private async warn(action: string, accountId: string | null, details: Record<string, unknown>) {
+  private async warn({ kind, accountId, name, purpose, reason }: PasskeyWarning<PasskeyPurpose>) {
     await this.log.record({
       actor: null,
       via: "system",
       viaId: null,
-      action,
+      action: `passkey.${kind}`,
       target: accountId,
       result: "refused",
-      details,
+      details: { ...(name !== null ? { name } : {}), purpose, ...(reason ? { reason } : {}) },
     });
   }
 
@@ -782,10 +547,6 @@ function view(p: StoredPasskey, rp: RelyingParty | null): PasskeyView {
   };
 }
 
-function transports(p: StoredPasskey): AuthenticatorTransport[] {
-  return p.transports as AuthenticatorTransport[];
-}
-
 function own(actor: Actor): Account {
   if (!actor.account || actor.via !== "session") throw new Forbidden();
   // Passkeys belong to the person, never to an admin signed in as them (#347).
@@ -795,11 +556,4 @@ function own(actor: Actor): Account {
 
 function groupOf(account: Account): RequirementGroup {
   return account.role === "admin" ? "admin" : "person";
-}
-
-/** The library's reason, without quoted values (they may hold ids), shortened. */
-function reasonOf(error: unknown): string {
-  return String((error as Error)?.message ?? error)
-    .replace(/"[^"]*"/gu, "…")
-    .slice(0, 200);
 }

@@ -2,12 +2,17 @@ import { Accounts, type Actor } from "../accounts/accounts.js";
 import { AuditLog } from "../log/audit.js";
 import { memoryStore } from "../store/memory.js";
 import { sqliteStore } from "../store/sqlite.js";
-import type { Store } from "../store/types.js";
+import type { ShortState, Store } from "../store/types.js";
 import { SignInFlow } from "./flow.js";
 import {
   ACCOUNT_OVERALL,
   Blocked,
+  type BlockEvent,
   GUARD_DEFAULTS,
+  type GuardEntries,
+  type GuardOptions,
+  type GuardStore,
+  type Report,
   SignInGuard,
   addressKey,
   checkExceptions,
@@ -36,6 +41,8 @@ describe("addresses", () => {
     expect(checkExceptions("192.168.0.0/16, 10.0.0.5")).toEqual(["192.168.0.0/16", "10.0.0.5"]);
     expect(() => checkExceptions("192.168.0.0/33")).toThrow();
     expect(() => checkExceptions("home")).toThrow();
+    for (const bad of ["192.0.2.7/", "192.0.2.0/24/1", "192.0.2.0/0x8", "2001:db8::/"])
+      expect(() => checkExceptions(bad), bad).toThrow();
   });
 
   it("tells weaker settings", () => {
@@ -184,5 +191,152 @@ describe.each(stores)("%s store: sign-in protection", (_name, open) => {
     const digest = await guard.dailyDigest(tomorrow);
     expect(digest?.map((r) => r.kind)).toEqual(["account", "account"]);
     expect(await guard.dailyDigest(tomorrow)).toBeNull(); // once a day
+  });
+});
+
+describe("sign-in protection on an app's own entries (#569)", () => {
+  const store = (short: ShortState, settings: Record<string, unknown> = {}): GuardStore => ({
+    short,
+    settings: {
+      get: async <T>(key: string) => (settings[key] as T | undefined) ?? null,
+      set: async (key, value) => void (settings[key] = value),
+    },
+    accounts: { findByEmail: async (e) => (e === "bo@example.org" ? { id: "7" } : null) },
+  });
+  const entries: GuardEntries = {
+    kinds: {
+      pair: "own-pair",
+      overall: "own-overall",
+      overallSince: "own-since",
+      address: "own-address",
+      addressBlock: "own-block",
+      report: "own-report",
+    },
+    addressBlock: {
+      write: (b) => ({ from: new Date(b.since).toISOString(), n: b.attempts, last: b.email }),
+      read: (v) => {
+        const x = v as { from: string; n: number };
+        return { since: Date.parse(x.from), attempts: x.n };
+      },
+    },
+    overallSince: { write: (ms) => ({ from: ms }), read: (v) => (v as { from: number }).from },
+    report: {
+      write: (r) => ({ ...r, own: true }),
+      read: (v) => {
+        const { own: _, ...r } = v as Report & { own: boolean };
+        return r;
+      },
+    },
+  };
+  const at = Date.UTC(2026, 0, 5, 23, 30);
+  let now: number;
+  let short: ShortState;
+  let logged: string[];
+  let blocks: BlockEvent[];
+  const make = (options: GuardOptions = {}, settings: Record<string, unknown> = {}) =>
+    new SignInGuard(
+      store(short, settings),
+      { record: async (e) => void logged.push(e.action) },
+      () => now,
+      { blocked: async (e) => void blocks.push(e) },
+      options,
+    );
+  const fail = async (g: SignInGuard, email: string, address: string) =>
+    g.failure(email, address, email === "bo@example.org", await g.attempt(email, address));
+
+  beforeEach(() => {
+    now = at;
+    short = memoryStore({ clock: () => now }).short;
+    logged = [];
+    blocks = [];
+  });
+
+  it("reads and writes entries in the app's own form", async () => {
+    const g = make({ entries, day: () => "2026-01-06" });
+    for (let i = 0; i < 30; i++) await fail(g, `demo${i}@example.org`, "203.0.113.9");
+    expect((await short.get("own-block", "203.0.113.9"))?.value).toEqual({
+      from: new Date(at).toISOString(),
+      n: 30,
+      last: "demo29@example.org",
+    });
+    expect(await g.active()).toEqual([
+      expect.objectContaining({ kind: "address", attempts: 30, since: at, until: at + 60 * MIN }),
+    ]);
+    expect((await short.list("own-report")).map((x) => x.value)).toEqual([
+      { day: "2026-01-06", kind: "address", who: "203.0.113.9", attempts: 30, own: true },
+    ]);
+    expect(await short.list("guard-report")).toEqual([]);
+  });
+
+  it("keeps a block that was running before", async () => {
+    await short.set("own-block", "203.0.113.9", { from: new Date(at).toISOString(), n: 30 }, null);
+    const g = make({ entries });
+    await expect(g.check("bo@example.org", "203.0.113.9")).rejects.toMatchObject({
+      kind: "address",
+      minutes: null,
+      until: null,
+    });
+    expect(await g.unlockAddress("203.0.113.9", null)).toBe(true);
+    await g.check("bo@example.org", "203.0.113.9");
+  });
+
+  it("tells of every block once, with its end, for known and unknown accounts", async () => {
+    const g = make();
+    for (const email of ["bo@example.org", "nobody@example.org"])
+      for (let i = 0; i < 5; i++) await fail(g, email, "192.0.2.1");
+    expect(blocks).toEqual([
+      {
+        kind: "pair",
+        email: "bo@example.org",
+        address: "192.0.2.1",
+        attempts: 5,
+        until: at + MIN,
+        known: true,
+      },
+      expect.objectContaining({ kind: "pair", email: "nobody@example.org", known: false }),
+    ]);
+    // Only the known account is remembered for the digest.
+    expect(await short.list("guard-report")).toHaveLength(1);
+  });
+
+  it("can leave out the block per account, and unlock one pair", async () => {
+    const g = make();
+    for (let i = 0; i < 30; i++) await fail(g, "bo@example.org", `192.0.2.${i + 1}`);
+    const there = ["bo@example.org", "198.51.100.7"] as const;
+    await expect(g.check(...there)).rejects.toMatchObject({
+      kind: "account",
+      until: at + 60 * MIN,
+    });
+    await g.check(...there, { account: false });
+    await g.unlockAccount("bo@example.org", null);
+
+    for (let i = 0; i < 5; i++) await fail(g, ...there);
+    await expect(g.check(...there, { account: false })).rejects.toMatchObject({ kind: "pair" });
+    expect(await g.unlockPair("bo@example.org", "192.0.2.1", null)).toBe(false);
+    expect(await g.unlockPair(...there, null)).toBe(true);
+    await g.check(...there);
+  });
+
+  it("exceptions count only for an address the app has really seen", async () => {
+    const settings = { "signin-guard": { exceptions: ["192.0.2.0/24", "2001:db8:1::/48"] } };
+    const g = make({ seen: (a) => a !== "192.0.2.66" }, settings);
+    for (const a of ["192.0.2.1", "2001:db8:1::5", "::ffff:192.0.2.1"])
+      expect(await g.attempt("bo@example.org", a)).toMatchObject({ excepted: true });
+    expect(await g.attempt("bo@example.org", "192.0.2.66")).toMatchObject({ excepted: false });
+  });
+
+  it("reads a stored exception with an empty prefix as this address only", async () => {
+    const g = make({}, { "signin-guard": { exceptions: ["192.0.2.7/"] } });
+    expect(await g.attempt("bo@example.org", "192.0.2.7")).toMatchObject({ excepted: true });
+    expect(await g.attempt("bo@example.org", "198.51.100.1")).toMatchObject({ excepted: false });
+  });
+
+  it("counts afterwards when nothing was counted before the check", async () => {
+    const g = make();
+    for (let i = 0; i < 5; i++) await g.failure("bo@example.org", "192.0.2.1", true);
+    await expect(g.check("bo@example.org", "192.0.2.1")).rejects.toBeInstanceOf(Blocked);
+    await g.success("bo@example.org", "192.0.2.1");
+    await g.check("bo@example.org", "192.0.2.1");
+    expect((await short.get("guard-overall", "bo@example.org"))?.count).toBe(5);
   });
 });

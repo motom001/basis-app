@@ -667,6 +667,8 @@ await importAccounts(store, serverKey, data, { log: new AuditLog(store, clock) }
 
 ### Ablago
 
+This mapping is for an app that moves its accounts here. Ablago itself keeps its tables and takes the checks one by one ([section 16](#16-only-the-checks-at-sign-in)).
+
 The first mapping, from Ablago's store (`motom001/dms`, paths under `server/src/`). Do the switch in one release, with a backup before it: import, then serve the package's routes, then remove Ablago's own.
 
 | `ImportedAccount`               | Ablago                                                                                                                                                                                                                                                    |
@@ -761,3 +763,38 @@ const yaml = setupFile.write(plan, "de");
 - **Limits.** 64 KB (`maxBytes`), no aliases.
 
 Read a file only for someone who may set up the app: check the setup code first.
+
+## 16. Only the checks at sign-in
+
+An app that keeps its own accounts, tables and sentences does not have to move them to use the rules (#569). `@basis-app/server/sign-in` holds the checks one by one, without accounts, sessions and log. The app says where its entries are; it decides who may do what, writes its own log and turns the reasons into sentences. The classes of the other sections are built on the same parts.
+
+```ts
+import {
+  PasskeyCeremony,
+  SignInGuard,
+  checkSecondFactor,
+  scryptPasswords,
+} from "@basis-app/server/sign-in";
+
+const passwords = scryptPasswords(); // writes scrypt$16384$8$5$salt$hash
+const { ok, stale } = await passwords.verify(typed, row?.hash ?? null);
+
+const how = await checkSecondFactor(
+  {
+    secret, // null when it cannot be read: then only recovery codes work
+    lastStep: row.lastStep,
+    useStep: (step) => table.useStep(row.id, row.lastStep, step), // compare and set
+    useRecoveryCode: (hash) => table.useRecoveryCode(row.id, hash),
+  },
+  code,
+  Date.now(),
+); // "totp", "recovery" or null
+
+const guard = new SignInGuard({ settings, short, accounts }, log, Date.now, events, options);
+```
+
+- **Passwords.** `scryptPasswords` is for an app whose older versions and backups can only read scrypt. Only a weaker hash is `stale`. A missing or unreadable hash costs the same work, so the answer does not tell whether an account exists. `HashBusy`: answer 503 with `Retry-After`.
+- **Second factor.** Store the time step and the used recovery code by compare-and-set; otherwise the same code counts twice when two requests arrive together. `RoleRequirement` holds the requirement per role, for the second factor and for passkeys.
+- **Passkeys.** `PasskeyCeremony` makes and checks challenges; `PasskeyRecords` finds a passkey and stores its counter. When passkeys are kept per account, `find` gets the account the device names. That is a hint where to look, never a proof.
+- **Provider.** `OidcClient` returns the checked claims of the ID token. Recognise people by `iss` and `sub`; an e-mail address counts only when the provider verified it.
+- **Sign-in protection.** `options.entries` names the entries and their form, so that running blocks stay. `options.seen` says whether the app or a trusted proxy has seen an address: exceptions count only then. `events.blocked` is told of every block. `check(…, { account: false })` leaves out the block per account, `unlockPair` lifts one pair.

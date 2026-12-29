@@ -1,7 +1,10 @@
 import {
   hashPassword,
   parseHash,
+  HashBusy,
+  hashQueue,
   parseScrypt,
+  scryptPasswords,
   setTestParameters,
   verifyPassword,
 } from "./password-hash.js";
@@ -72,5 +75,63 @@ describe("password hashes", () => {
     expect(parseHash(GREEDY)).toBeNull();
     expect(await verifyPassword("x", null)).toEqual({ ok: false, stale: false });
     expect(await verifyPassword("x", "garbage")).toEqual({ ok: false, stale: false });
+  });
+});
+
+describe("passwords that stay scrypt (#569)", () => {
+  const cheap = { N: 1024, r: 8, p: 2 };
+  const passwords = scryptPasswords(cheap);
+
+  it("writes the scrypt form and does not call its own hashes stale", async () => {
+    const stored = await passwords.hash("demo-pässword");
+    expect(stored).toMatch(/^scrypt\$1024\$8\$2\$[^$]+\$[^$]+$/);
+    expect(parseScrypt(stored)?.hash).toHaveLength(64);
+    // Typed as "a" + combining dots on another device: the same password.
+    expect(await passwords.verify("demo-pa\u0308ssword", stored)).toEqual({
+      ok: true,
+      stale: false,
+    });
+    expect(await passwords.verify("demo-password", stored)).toEqual({ ok: false, stale: false });
+  });
+
+  it("only a weaker hash is stale, a stronger one stays", async () => {
+    const weak = await scryptPasswords({ ...cheap, p: 1 }).hash("demo-password");
+    const strong = await scryptPasswords({ ...cheap, p: 3 }).hash("demo-password");
+    expect(await passwords.verify("demo-password", weak)).toEqual({ ok: true, stale: true });
+    expect(await passwords.verify("wrong", weak)).toEqual({ ok: false, stale: false });
+    expect(await passwords.verify("demo-password", strong)).toEqual({ ok: true, stale: false });
+    expect(passwords.stale(weak)).toBe(true);
+    for (const x of [strong, null, undefined, "", "scrypt$x", KNOWN])
+      expect(passwords.stale(x)).toBe(false);
+  });
+
+  it("checks an Argon2id hash too", async () => {
+    expect(await passwords.verify("x", KNOWN)).toEqual({ ok: true, stale: false });
+  });
+
+  it("never accepts a missing or unreadable hash, but does the work", async () => {
+    for (const x of [null, undefined, "", "scrypt$3$8$1$AAAA$AAAA", GREEDY]) {
+      const answer = passwords.verify("", x);
+      expect(hashQueue().running).toBe(1);
+      expect(await answer).toEqual({ ok: false, stale: false });
+    }
+  });
+
+  it("allows what scrypt really needs, and refuses more than 256 MiB", () => {
+    const hash = (n: number, r: number, p: number) =>
+      ["scrypt", n, r, p, "A".repeat(24), "A".repeat(88)].join("$");
+    // 128 MiB for one lane after the other, not 8 x 128 MiB.
+    expect(parseScrypt(hash(2 ** 17, 8, 8))).not.toBeNull();
+    expect(parseScrypt(hash(2 ** 18, 8, 1))).toBeNull();
+  });
+
+  it("shares the queue: two at a time, fifty wait, then HashBusy", async () => {
+    const all = Array.from({ length: 53 }, () => passwords.verify("demo", null));
+    expect(hashQueue()).toEqual({ running: 2, waiting: 50 });
+    const results = await Promise.allSettled(all);
+    const refused = results.filter((r) => r.status === "rejected");
+    expect(refused).toHaveLength(1);
+    expect(refused[0]!.reason).toBeInstanceOf(HashBusy);
+    expect(hashQueue()).toEqual({ running: 0, waiting: 0 });
   });
 });

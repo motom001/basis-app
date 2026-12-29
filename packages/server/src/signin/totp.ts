@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { sameSecret } from "../secrets.js";
 
 /**
  * TOTP (RFC 6238) as authenticator apps use it: HMAC-SHA1, 6 digits, 30-second steps (ADR 0001, decision 4).
@@ -73,7 +74,7 @@ export function matchStep(
   const current = stepAt(now);
   for (const step of [current - 1, current, current + 1]) {
     if (lastUsed !== null && step <= lastUsed) continue;
-    if (totp(secret, step) === clean) return step;
+    if (sameSecret(totp(secret, step), clean)) return step;
   }
   return null;
 }
@@ -81,12 +82,7 @@ export function matchStep(
 /** The `otpauth://` link an authenticator app reads from the QR code. */
 export function otpauthUri(secret: Buffer, issuer: string, accountName: string): string {
   const label = encodeURIComponent(`${issuer}:${accountName}`);
-  const params = new URLSearchParams({
-    secret: base32(secret),
-    issuer,
-    algorithm: "SHA1",
-    digits: String(DIGITS),
-    period: String(STEP_SECONDS),
-  });
-  return `otpauth://totp/${label}?${params.toString()}`;
+  // Spaces as %20: some apps show the "+" of a form encoding as it is.
+  const by = encodeURIComponent(issuer);
+  return `otpauth://totp/${label}?secret=${base32(secret)}&issuer=${by}&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`;
 }

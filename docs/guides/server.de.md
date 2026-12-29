@@ -666,6 +666,8 @@ await importAccounts(store, serverKey, data, { log: new AuditLog(store, clock) }
 
 ### Ablago
 
+Diese Zuordnung ist für eine App, die ihre Konten hierher umzieht. Ablago selbst behält seine Tabellen und nimmt die Prüfungen einzeln ([Abschnitt 16](#16-nur-die-prüfungen-bei-der-anmeldung)).
+
 Die erste Zuordnung, aus Ablagos Speicher (`motom001/dms`, Pfade unter `server/src/`). Der Wechsel geschieht in einer Version, mit einer Sicherung davor: importieren, dann die Routen des Pakets ausliefern, dann Ablagos eigene entfernen.
 
 | `ImportedAccount`               | Ablago                                                                                                                                                                                                                                                             |
@@ -760,3 +762,38 @@ const yaml = setupFile.write(plan, "de");
 - **Grenzen.** 64 KB (`maxBytes`), keine Aliase.
 
 Lies eine Datei nur für jemanden, der die App einrichten darf: Prüfe zuerst den Einrichtungscode.
+
+## 16. Nur die Prüfungen bei der Anmeldung
+
+Eine App, die ihre eigenen Konten, Tabellen und Sätze behält, muss sie nicht umziehen, um die Regeln zu nutzen (#569). `@basis-app/server/sign-in` enthält die Prüfungen einzeln, ohne Konten, Sitzungen und Protokoll. Die App sagt, wo ihre Einträge liegen; sie entscheidet, wer was darf, schreibt ihr eigenes Protokoll und macht aus den Gründen Sätze. Die Klassen der anderen Abschnitte bauen auf denselben Teilen auf.
+
+```ts
+import {
+  PasskeyCeremony,
+  SignInGuard,
+  checkSecondFactor,
+  scryptPasswords,
+} from "@basis-app/server/sign-in";
+
+const passwords = scryptPasswords(); // schreibt scrypt$16384$8$5$salt$hash
+const { ok, stale } = await passwords.verify(typed, row?.hash ?? null);
+
+const how = await checkSecondFactor(
+  {
+    secret, // null, wenn es sich nicht lesen lässt: dann gelten nur Wiederherstellungscodes
+    lastStep: row.lastStep,
+    useStep: (step) => table.useStep(row.id, row.lastStep, step), // nur mit Vergleich speichern
+    useRecoveryCode: (hash) => table.useRecoveryCode(row.id, hash),
+  },
+  code,
+  Date.now(),
+); // "totp", "recovery" oder null
+
+const guard = new SignInGuard({ settings, short, accounts }, log, Date.now, events, options);
+```
+
+- **Passwörter.** `scryptPasswords` ist für eine App, deren ältere Versionen und Sicherungen nur scrypt lesen können. Nur ein schwächerer Hash ist `stale`. Ein fehlender oder unlesbarer Hash kostet dieselbe Arbeit, die Antwort verrät also nicht, ob es ein Konto gibt. `HashBusy`: mit 503 und `Retry-After` antworten.
+- **Zweiter Faktor.** Den Zeitschritt und den benutzten Wiederherstellungscode nur mit Vergleich speichern, sonst gilt derselbe Code doppelt, wenn zwei Anfragen zugleich kommen. `RoleRequirement` enthält die Pflicht je Rolle, für den zweiten Faktor und für Passkeys.
+- **Passkeys.** `PasskeyCeremony` stellt Herausforderungen aus und prüft sie; `PasskeyRecords` findet einen Passkey und speichert seinen Zähler. Liegen Passkeys je Konto, bekommt `find` das Konto, das das Gerät nennt. Das ist ein Hinweis, wo zu suchen ist, nie ein Beweis.
+- **Anbieter.** `OidcClient` liefert die geprüften Angaben des ID-Tokens. Personen an `iss` und `sub` wiedererkennen; eine E-Mail-Adresse zählt nur, wenn der Anbieter sie bestätigt hat.
+- **Anmeldeschutz.** `options.entries` nennt die Einträge und ihre Form, damit laufende Sperren bleiben. `options.seen` sagt, ob die App oder ein vertrauter Proxy eine Adresse gesehen hat: Nur dann zählen Ausnahmen. `events.blocked` erfährt von jeder Sperre. `check(…, { account: false })` lässt die Sperre je Konto weg, `unlockPair` hebt ein Paar auf.

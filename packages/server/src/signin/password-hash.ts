@@ -9,7 +9,8 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
  * first, as in Ablago, so that the same characters typed on different devices give the same hash.
  *
  * Ablago's scrypt hashes (`scrypt$N$r$p$salt$hash`) are still accepted and reported as `stale`, so an app that
- * moves to this package keeps its passwords and rehashes each one to Argon2id at the next sign-in.
+ * moves to this package keeps its passwords and rehashes each one to Argon2id at the next sign-in. An app whose
+ * older versions must still be able to read the hashes keeps writing scrypt with `scryptPasswords` (#569).
  */
 export interface Argon2Parameters {
   /** Memory in KiB. */
@@ -47,6 +48,11 @@ export class HashBusy extends Error {
 
 let running = 0;
 const waiting: (() => void)[] = [];
+
+/** How many hash runs are going on and how many wait in this process, for a status page and tests. */
+export function hashQueue(): { running: number; waiting: number } {
+  return { running, waiting: waiting.length };
+}
 
 async function queued<T>(work: () => Promise<T>): Promise<T> {
   if (running >= MAX_RUNNING) {
@@ -179,12 +185,68 @@ export async function verifyPassword(
   return { ok, stale };
 }
 
-interface Scrypt {
+/** Cost of a scrypt run: `N` (a power of two), block size `r`, lanes `p`. */
+export interface ScryptParameters {
   N: number;
   r: number;
   p: number;
+}
+
+interface Scrypt extends ScryptParameters {
   salt: Buffer;
   hash: Buffer;
+}
+
+/** OWASP Password Storage Cheat Sheet: N = 2^14, r = 8, p = 5 (as strong as 2^17/8/1, with 16 MiB). */
+export const SCRYPT_PARAMETERS: Readonly<ScryptParameters> = { N: 2 ** 14, r: 8, p: 5 };
+const SCRYPT_LENGTH = 64;
+
+/** Memory one scrypt run needs, counted as OpenSSL does: the lanes run one after the other. */
+const scryptMemory = ({ N, r, p }: ScryptParameters) => 128 * r * (N + p + 2);
+
+export interface PasswordHasher {
+  hash(password: string): Promise<string>;
+  /** As `verifyPassword`: a missing or unreadable hash costs the same work and is never `ok`. */
+  verify(
+    password: string,
+    stored: string | null | undefined,
+  ): Promise<{ ok: boolean; stale: boolean }>;
+  /** Is a stored hash weaker than what `hash` writes? Unreadable hashes and other formats are not. */
+  stale(stored: string | null | undefined): boolean;
+}
+
+/**
+ * Passwords that stay in the scrypt form `scrypt$N$r$p$salt$hash` (#569): for an app whose older versions and
+ * backups know only this form. Only a weaker hash (less work, or shorter) is `stale`; a stronger one stays.
+ * Argon2id hashes are checked too. Shares the queue with `hashPassword` (`HashBusy` when it is full).
+ */
+export function scryptPasswords(
+  parameters: Readonly<ScryptParameters> = SCRYPT_PARAMETERS,
+): PasswordHasher {
+  const work = (x: ScryptParameters) => x.N * x.r * x.p;
+  const stale = (stored: string | null | undefined) => {
+    const x = stored ? parseScrypt(stored) : null;
+    return x !== null && (work(x) < work(parameters) || x.hash.length < SCRYPT_LENGTH);
+  };
+  const run = (password: string, salt: Buffer) =>
+    queued(() => scryptRun(password.normalize("NFKC"), salt, SCRYPT_LENGTH, parameters));
+  return {
+    stale,
+    async hash(password) {
+      const salt = randomBytes(16);
+      const hash = await run(password, salt);
+      const { N, r, p } = parameters;
+      return ["scrypt", N, r, p, salt.toString("base64"), hash.toString("base64")].join("$");
+    },
+    async verify(password, stored) {
+      if (!stored || (!parseScrypt(stored) && !parseHash(stored))) {
+        await run(password, randomBytes(16));
+        return { ok: false, stale: false };
+      }
+      const { ok } = await verifyPassword(password, stored);
+      return { ok, stale: ok && stale(stored) };
+    },
+  };
 }
 
 /** Ablago's format `scrypt$N$r$p$salt$hash` (base64); null for anything else or for greedy parameters. */
@@ -201,14 +263,19 @@ export function parseScrypt(stored: string): Scrypt | null {
     !whole(x.p, 64)
   )
     return null;
-  if (128 * x.N * x.r * x.p > MAX_MEMORY_KIB * 1024) return null;
+  if (scryptMemory(x) > MAX_MEMORY_KIB * 1024) return null;
   const expected = Buffer.from(hash, "base64");
   if (expected.length < 16 || expected.length > 128) return null;
   return { ...x, salt: Buffer.from(salt, "base64"), hash: expected };
 }
 
-function scryptRun(password: string, salt: Buffer, length: number, x: Scrypt): Promise<Buffer> {
-  const maxmem = 128 * x.N * x.r * x.p + 2 ** 20;
+function scryptRun(
+  password: string,
+  salt: Buffer,
+  length: number,
+  x: ScryptParameters,
+): Promise<Buffer> {
+  const maxmem = scryptMemory(x) + 2 ** 20;
   return new Promise((resolve, reject) =>
     scrypt(password, salt, length, { N: x.N, r: x.r, p: x.p, maxmem }, (error, key) =>
       error ? reject(error) : resolve(key),
