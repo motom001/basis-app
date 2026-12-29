@@ -43,6 +43,7 @@ import {
   DEMO_TOOL_VIEWERS,
   demoToolAnswer,
   demoAiAssistants,
+  demoApprovals,
   demoMaintenance,
   demoPackagesFetcher,
   demoSuggestions,
@@ -187,6 +188,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   });
   // Maintenance mode (#557) in memory; nobody but you is signed in here.
   const maintenance = demoMaintenance(() => clock().getTime());
+  // What waits for a yes (#561), in memory.
+  const approvals = demoApprovals(() => clock().getTime());
   let aiAssistants = demoAiAssistants();
   let apiKeys = demoAllApiKeys();
   // Made-up trusted people (#350), one list per language, kept until the page is loaded again.
@@ -234,6 +237,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rooms: async () => (await rooms.list()).length,
       packages: async () => DEMO_INSTALLED.length + SYSTEM_PACKAGES.length,
       errors: () => errors.counter(),
+      approvals: async () => ({ todo: approvals.count() }),
       users: async () => {
         const answer = options.accounts
           ? await options.accounts(`${options.base}api/accounts`, { credentials: "same-origin" })
@@ -304,6 +308,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/account/second-factor/requirement", "users"),
       rule("*", "/api/passkeys/requirement", "users"),
       rule("*", "/api/maintenance*", "maintenance-mode"),
+      rule("*", "/api/approvals*", "approvals"),
+      rule("*", "/api/push*", "approvals"),
       rule("*", "/api/web-access", "users"),
       rule("*", "/api/account/password-off", "users"),
       ...backup.rules,
@@ -350,6 +356,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
         ...(key === "passkey" ? { address: new URL(request.url).origin } : {}),
       });
     }
+    const approved = await approvals.handle(request);
+    if (approved) return approved;
     const maintained = await maintenance.handle(request);
     if (maintained) return maintained;
     // Made-up web access (#301): the showcase runs in the browser, so it counts as the local network.

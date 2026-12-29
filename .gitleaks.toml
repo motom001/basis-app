@@ -1,0 +1,8 @@
+# On top of the family's rules (packages/tooling/gitleaks.toml), only for this repository.
+[extend]
+path = "node_modules/@basis-app/tooling/gitleaks.toml"
+
+# Only the value, no path: a path would leave out the whole file.
+[[allowlists]]
+description = "The auth secret printed in the example of RFC 8291, appendix A; the test of web push computes that example (#561)."
+regexes = ['^BTBZMqHH6r4Tts7J_aSIgg$']

@@ -65,4 +65,5 @@ export {
 } from "./backup/demo.js";
 export { demoAllApiKeys } from "./api-keys/demo.js";
 export { demoTrustedPeople, demoTrustedPeopleFetcher } from "./trusted-people/demo.js";
+export { demoApprovals, demoWaitingApprovals } from "./approvals/demo.js";
 export { demoMaintenance, demoMaintenanceSessions } from "./maintenance/demo.js";

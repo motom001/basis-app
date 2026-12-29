@@ -3,6 +3,7 @@
  * Workbench's standard areas an app takes over as they are.
  */
 import {
+  APPROVALS_AREA,
   createAreaList,
   DESIGNS_AREA,
   LANGUAGES_AREA,
@@ -36,6 +37,7 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   USERS_AREA,
   REGION_AREA,
   RIGHTS_AREA,
+  APPROVALS_AREA,
   { path: "ai-assistants", group: "settings", middle: true },
   // Every API key of the REST API, whoever made it (#319).
   { path: "api-keys", group: "settings", middle: true },

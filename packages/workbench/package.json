@@ -42,6 +42,7 @@
     "./tools.css": "./src/tools/tools.css",
     "./calls.css": "./src/calls/calls.css",
     "./api-keys.css": "./src/api-keys/api-keys.css",
+    "./approvals.css": "./src/approvals/approvals.css",
     "./maintenance.css": "./src/maintenance/maintenance.css",
     "./web-access.css": "./src/web-access/web-access.css",
     "./trusted-people.css": "./src/trusted-people/trusted-people.css",

@@ -25,7 +25,7 @@
 # says something different for the same thing, the app wins for that app, and its glossary says so.
 # A new word comes here with the pull request that brings it to a screen.
 
-updated: "2026-12-18"
+updated: "2026-12-29"
 
 terms:
   # ---------- Basics ----------
@@ -661,6 +661,59 @@ terms:
     meets: [sam, dana]
     code: ["@basis-app/rules", Rule]
     related: [rights]
+
+  - id: approval
+    area: rights
+    en:
+      {
+        term: Approval,
+        meaning: "The app holds what an AI assistant wants to change and asks the person itself. Nothing happens before their yes.",
+      }
+    de:
+      {
+        term: Rückfrage,
+        meaning: "Die App hält an, was ein KI-Assistent ändern möchte, und fragt die Person selbst. Vor ihrem Ja passiert nichts.",
+      }
+    plain: everyday
+    meets: [sam, lea, assistant]
+    code: [Approvals, ApprovalsPage]
+    related: [release, notification, ai-assistant, rights]
+
+  - id: release
+    area: rights
+    en:
+      {
+        term: Release,
+        meaning: "For a short time an AI assistant may change one system without asking. Deleting is still asked every time.",
+      }
+    de:
+      {
+        term: Freigabe,
+        meaning: "Für kurze Zeit darf ein KI-Assistent ein System ohne Rückfrage ändern. Vor dem Löschen wird trotzdem jedes Mal gefragt.",
+      }
+    plain: explain
+    meets: [sam, lea]
+    code: [Release]
+    related: [approval]
+
+  - id: notification
+    area: operations
+    en:
+      {
+        term: Notification,
+        meaning: "A message of the app on the phone or computer, also while its page is closed.",
+        others: [push],
+      }
+    de:
+      {
+        term: Mitteilung,
+        meaning: "Eine Nachricht der App auf dem Handy oder Computer, auch wenn ihre Seite zu ist.",
+        others: [Push],
+      }
+    plain: everyday
+    meets: [sam, lea]
+    code: [WebPush]
+    related: [approval]
 
   - id: rest-api
     area: rights

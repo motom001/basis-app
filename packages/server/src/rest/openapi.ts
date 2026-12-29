@@ -115,6 +115,7 @@ const SAY = {
     notFound: "No such tool, or you may not use it.",
     notAllowed: "You may use this tool, but not for this.",
     token: "The confirmation does not fit, ran out or was used already.",
+    person: "The person said no. Nothing has changed.",
     failed: "The tool failed; the error is in the log of the app.",
     saysFailed: "Only there when the tool could not do its job; the text says why.",
     instance: (name: string) => `Connection: ${name}.`,
@@ -137,6 +138,7 @@ const SAY = {
     notFound: "Dieses Werkzeug gibt es nicht, oder du darfst es nicht verwenden.",
     notAllowed: "Du darfst dieses Werkzeug verwenden, aber nicht hierfür.",
     token: "Die Bestätigung passt nicht, ist abgelaufen oder wurde schon benutzt.",
+    person: "Die Person hat abgelehnt. Nichts ist geändert.",
     failed: "Das Werkzeug ist fehlgeschlagen; der Fehler steht im Protokoll der App.",
     saysFailed:
       "Nur da, wenn das Werkzeug seine Aufgabe nicht erledigen konnte; der Text sagt, warum.",

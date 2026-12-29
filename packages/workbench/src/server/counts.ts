@@ -28,10 +28,15 @@ function countValue(value: Awaited<ReturnType<CountSource>>): CountValue | null 
   return null;
 }
 
-async function count(source: CountSource | undefined, logger: Logger, name: string) {
+async function count(
+  source: CountSource | undefined,
+  logger: Logger,
+  name: string,
+  request?: Request,
+) {
   if (!source) return null;
   try {
-    return countValue(await source());
+    return countValue(await source(request));
   } catch (error) {
     logger.warn("Workbench count failed", { counter: name, error: String(error) });
     return null;
@@ -43,16 +48,17 @@ export async function workbenchCounts(
   counters: Readonly<Record<string, CountSource>>,
   managed: readonly string[] | null,
   logger: Logger = SILENT,
+  request?: Request,
 ): Promise<Counts> {
   const areas = list.all().filter((a) => a.counter !== undefined && list.mayOpen(managed, a.path));
   const values = await Promise.all(
-    areas.map((a) => count(counters[a.counter as string], logger, a.counter as string)),
+    areas.map((a) => count(counters[a.counter as string], logger, a.counter as string, request)),
   );
   const result: Record<string, CountValue | null> = Object.fromEntries(
     areas.map((a, i) => [a.path, values[i] ?? null]),
   );
   const overview = list.overviewCount;
   if (overview && list.mayOpen(managed, overview.area ?? OVERVIEW))
-    result[OVERVIEW] = await count(counters[overview.counter], logger, overview.counter);
+    result[OVERVIEW] = await count(counters[overview.counter], logger, overview.counter, request);
   return result;
 }

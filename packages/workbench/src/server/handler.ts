@@ -383,7 +383,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         if (error instanceof OverviewError) return json({ error: error.code }, error.status);
         throw error;
       }
-      const counts = await workbenchCounts(options.areas, counters, managed, logger);
+      const counts = await workbenchCounts(options.areas, counters, managed, logger, request);
       if (path === `${api}/counts`) return json(counts);
       const answer: FrameAnswer = { managed, counts, help: await help() };
       return json(answer);

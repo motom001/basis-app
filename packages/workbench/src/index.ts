@@ -715,6 +715,16 @@ export {
   type WebAccessMode,
   type WebAccessSettingProps,
 } from "./web-access/WebAccessSetting.js";
+// what waits for a person's yes, and their notifications (#561)
+export { ApprovalsPage, type ApprovalsPageProps } from "./approvals/ApprovalsPage.js";
+export {
+  APPROVALS_AREA,
+  type ActiveRelease,
+  type ApprovalsAnswer,
+  type PushAnswer,
+  type WaitingApproval,
+} from "./approvals/approvals.js";
+export { browserPush, type PushBrowser, type PushSupport } from "./approvals/push.js";
 // maintenance mode (#557)
 export { MaintenancePage, type MaintenancePageProps } from "./maintenance/MaintenancePage.js";
 export {

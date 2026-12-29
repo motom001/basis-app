@@ -33,6 +33,7 @@ import {
   UsersLead,
   SignInProtection,
   PasswordOffSetting,
+  ApprovalsPage,
   WebAccessSetting,
   TrustedPeople,
   isSystemEntry,
@@ -480,6 +481,8 @@ export function App({
         };
       case "versions":
         return { page: <VersionsPage texts={texts} narrow={narrow} /> };
+      case "approvals":
+        return { page: <ApprovalsPage texts={texts} narrow={narrow} /> };
       case "maintenance-mode":
         return { page: <MaintenancePage texts={texts} narrow={narrow} /> };
       case "health":

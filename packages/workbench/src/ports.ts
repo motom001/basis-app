@@ -63,11 +63,11 @@ export interface AppInfo {
 /**
  * What a counter returns: a number, or a list whose length is the number (an amount, grey);
  * `{ todo }` for things still to do (bold, hidden at 0); `{ hint }` for something new without a
- * number, e.g. a newer version (a dot, hidden when false).
+ * number, e.g. a newer version (a dot, hidden when false). `request`: for a count of the person who asks.
  */
-export type CountSource = () => Promise<
-  number | readonly unknown[] | { readonly todo: number } | { readonly hint: boolean }
->;
+export type CountSource = (
+  request?: Request,
+) => Promise<number | readonly unknown[] | { readonly todo: number } | { readonly hint: boolean }>;
 
 /** The app's own Workbench areas, groups and counts. */
 export interface Areas {
