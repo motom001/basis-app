@@ -202,7 +202,9 @@ describe.skipIf(!server)("PostgreSQL in a backup", () => {
 
   it("brings an older backup to today's state, and tests without touching anything", async () => {
     const seen: unknown[] = [];
+    const steps: string[] = [];
     const t = setup({
+      onStep: (step, { table = "" }) => steps.push(`${step} ${table}`.trim()),
       check: async (sql, { schema, test }) => {
         const [row] = await sql`SELECT room FROM shelves WHERE id = 7`;
         seen.push([schema.startsWith("restore_new_"), test, row?.room]);
@@ -216,6 +218,7 @@ describe.skipIf(!server)("PostgreSQL in a backup", () => {
     const { finished } = await t.backups.restorer.startTest(null, SAM);
     expect(await finished).toBe(true);
     const verified = t.backups.restorer.currentRun()!.steps.find((s) => s.name === "verify");
+    expect(steps.slice(-4)).toEqual(["rows jars", "counts", "migrate", "check"]);
     expect(verified?.info?.values?.details).toBe("database: shelves: 3, jars: 3000; looks good");
     expect(await content()).toEqual(before);
     expect(await schemas()).toEqual([]);
@@ -265,6 +268,15 @@ describe.skipIf(!server)("PostgreSQL in a backup", () => {
     const other = setup();
     t.backups.sources.splice(0, t.backups.sources.length, other.source, files);
     expect((await t.restore(m.file)).run.error?.values?.message).toBe("disk");
+    expect(await content()).toEqual(before);
+    expect(await schemas()).toEqual([]);
+    // The database already took its place when the one listed before it fails: back again.
+    const before1: BackupSource = { ...folderSource({ name: "first", path: join(root, "files") }) };
+    before1.restore = async () => Promise.reject(new Error("later"));
+    t.backups.sources.splice(0, t.backups.sources.length, before1, setup().source, files);
+    const m2 = await t.make();
+    t.backups.sources.splice(2, 1, folderSource({ path: join(root, "files") }));
+    expect((await t.restore(m2.file)).run.error?.values?.message).toBe("later");
     expect(await content()).toEqual(before);
     expect(await schemas()).toEqual([]);
     await writeFile(

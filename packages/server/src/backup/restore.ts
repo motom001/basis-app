@@ -9,7 +9,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, readdir, rm, statfs } from "node:fs/promises";
+import { mkdir, readdir, rm, stat, statfs } from "node:fs/promises";
 import { once } from "node:events";
 import { dirname, join } from "node:path";
 import type { Writable } from "node:stream";
@@ -44,7 +44,13 @@ import {
   type SourceSummary,
   type TestResult,
 } from "./plan.js";
-import { isSafePath, type RestoreHandle, type StagedSource } from "./sources.js";
+import {
+  isSafePath,
+  type BackupSource,
+  type ReceivedItem,
+  type RestoreHandle,
+  type StagedSource,
+} from "./sources.js";
 import { text } from "./texts.js";
 import { dueUntil, localTime, weekdayOf } from "./time.js";
 
@@ -82,6 +88,8 @@ export interface RestoreRun {
   beforeFailed?: boolean;
   /** Without a backup of the current state (chosen). */
   withoutBefore?: boolean;
+  /** A test restore that went well, only its result could not be saved (reason in `error`). */
+  resultNotSaved?: boolean;
   result?: RestoreSummary;
 }
 
@@ -386,18 +394,33 @@ export class Restorer {
     }
   }
 
+  /** Where the items of a source go until they are put in place: next to its data. */
+  private stagingPlace(source: BackupSource) {
+    return source.path ? dirname(source.path) : this.b.folder;
+  }
+
+  /** Is there room where the data goes? Sources on the same disk count together. */
   private async checkSpace(m: Metadata) {
-    try {
-      const f = await statfs(this.b.folder);
+    const disks = new Map<number, { place: string; bytes: number }>();
+    for (const { name, bytes } of m.sources) {
+      const source = this.b.sources.find((s) => s.name === name);
+      // Taken in as it is read and no path: it lies elsewhere, e.g. in a database server.
+      if (!source || (source.receive && !source.path)) continue;
+      const place = this.stagingPlace(source);
+      const disk = (await stat(place).catch(() => null))?.dev;
+      if (disk === undefined) continue;
+      disks.set(disk, { place, bytes: (disks.get(disk)?.bytes ?? 0) + bytes });
+    }
+    for (const { place, bytes } of disks.values()) {
+      const f = await statfs(place).catch(() => null);
+      if (!f) continue;
       const free = f.bavail * f.bsize;
-      const need = m.sizes.sourcesBytes * 1.05 + SPACE_RESERVE;
+      const need = bytes * 1.05 + SPACE_RESERVE;
       if (free < need)
         throw new BackupError(507, "restore.tooLittleSpace", {
           free: (free / 1024 ** 3).toFixed(1),
           need: (need / 1024 ** 3).toFixed(1),
         });
-    } catch (e) {
-      if (e instanceof BackupError) throw e;
     }
   }
 
@@ -471,7 +494,7 @@ export class Restorer {
   /** After a restart: staging folders of aborted runs. */
   async removeLeftovers() {
     for (const s of this.b.sources) await s.removeLeftovers?.().catch(() => {});
-    const places = new Set(this.b.sources.filter((s) => s.path).map((s) => dirname(s.path!)));
+    const places = new Set([this.b.folder, ...this.b.sources.map((s) => this.stagingPlace(s))]);
     for (const dir of places)
       for (const n of await readdir(dir).catch(() => [] as string[]))
         if (n.startsWith(".restore-")) await rm(join(dir, n), { recursive: true, force: true });
@@ -518,6 +541,11 @@ export class Restorer {
   }
 
   private async rememberTest(name: string, ok: boolean, info: Message) {
+    if (this.b.options.saveTestResult) {
+      await this.b.options.saveTestResult({ name, ok, info });
+      this.b.record(ok ? "backup.test_succeeded" : "backup.test_failed", null, { name });
+      return;
+    }
     const s = this.b.settings;
     const all = (await s.get<Record<string, TestResult>>(KEYS.tests)) ?? {};
     const result: TestResult = {
@@ -566,7 +594,7 @@ export class Restorer {
         const s = this.b.sources.find((x) => x.name === source);
         dir =
           !test && s?.path
-            ? join(dirname(s.path), `.restore-${stamp}-${source}`)
+            ? join(this.stagingPlace(s), `.restore-${stamp}-${source}`)
             : join(this.b.folder, `.restore-${stamp}`, source);
         staging.set(source, dir);
       }
@@ -583,6 +611,7 @@ export class Restorer {
     let open: Writable | null = null;
     let beforeDone = false;
     let staged: StagedSource[] = [];
+    const receivers = new Map<string, (item: ReceivedItem) => Promise<void>>();
     const discard = async () => {
       for (const st of staged)
         await this.b.sources
@@ -626,22 +655,49 @@ export class Restorer {
       begin("decrypt");
       run.bytes = 0;
       const received: Record<string, number> = {};
-      const facts: Record<string, Record<string, Record<string, unknown>>> = {};
       let endItems: Record<string, number> | null = null;
       const sources = new Map(this.b.sources.map((s) => [s.name, s]));
       const { format } = this.b;
       const archive = readArchive(at, deriveKey(key, format), (n) => (run.bytes = n), format);
       for await (const e of archive) {
-        if (e.kind === "D") {
-          const { source: from, path, size: _size, ...more } = e.head;
+        if (e.kind === "M") {
+          const inside = Array.isArray(e.head.sources)
+            ? (e.head.sources as Array<Partial<SourceSummary>>)
+            : [];
+          staged = m.sources
+            .filter((s) => sources.has(s.name))
+            .map((s) => ({
+              name: s.name,
+              dir: stagingOf(s.name),
+              // What stands encrypted in the backup counts, not the readable file next to it.
+              info: { ...s.info, ...inside.find((x) => x.name === s.name)?.info },
+              counts: s.counts,
+              facts: {},
+              test,
+            }));
+          for (const st of staged) {
+            const receive = await sources.get(st.name)!.receive?.(st);
+            if (receive) receivers.set(st.name, receive);
+          }
+        } else if (e.kind === "D") {
+          const { source: from, path, size, ...more } = e.head;
           const source = String(from ?? "");
           const rel = String(path ?? "");
           const s = sources.get(source);
           if (!s) throw new BackupError(422, "restore.unknownSource", { source });
           if (!isSafePath(rel)) throw new BackupError(422, "restore.unsafePath", { source });
           received[source] = (received[source] ?? 0) + 1;
-          if (Object.keys(more).length) (facts[source] ??= {})[rel] = more;
-          if (!test || s.verify) {
+          const st = staged.find((x) => x.name === source);
+          if (st && Object.keys(more).length) st.facts[rel] = more;
+          const receive = receivers.get(source);
+          if (receive) {
+            await receive({
+              path: rel,
+              ...(typeof size === "number" ? { size } : {}),
+              facts: more,
+              data: e.data,
+            });
+          } else if (!test || s.verify) {
             const target = join(stagingOf(source), ...rel.split("/"));
             await mkdir(dirname(target), { recursive: true });
             const out = createWriteStream(target, { flags: "wx", flush: true });
@@ -655,6 +711,7 @@ export class Restorer {
       }
       // Only here is the GCM tag checked: the file is genuine and complete.
       if (!endItems) throw new BackupError(422, "format.truncated");
+      if (!staged.length) throw new BackupError(422, "format.noManifest");
       for (const [source, n] of Object.entries(endItems))
         if ((received[source] ?? 0) !== Number(n))
           throw new BackupError(422, "restore.countMismatch", {
@@ -667,16 +724,6 @@ export class Restorer {
       });
       // 4. Each source checks its staged copy.
       begin("verify");
-      staged = m.sources
-        .filter((s) => sources.has(s.name))
-        .map((s) => ({
-          name: s.name,
-          dir: stagingOf(s.name),
-          info: s.info,
-          counts: s.counts,
-          facts: facts[s.name] ?? {},
-          test,
-        }));
       const notes: string[] = [];
       for (const st of staged) {
         await mkdir(st.dir, { recursive: true });
@@ -693,18 +740,26 @@ export class Restorer {
         await discard();
         await this.removeStaging(staging, stamp);
         ok();
-        await this.rememberTest(run.backup, true, { key: "restore.testOk" });
+        try {
+          await this.rememberTest(run.backup, true, { key: "restore.testOk" });
+        } catch (x) {
+          // The backup is fine, so no step failed and nothing is noted against it.
+          run.resultNotSaved = true;
+          this.fail(run, null, messageOf(x));
+          return false;
+        }
         run.ended = iso(this.b.now());
         run.status = "done";
         return true;
       }
-      // 5. Put in place, source by source; undo on a failure.
+      // 5. Put in place, source by source, the last one first (see `BackupSource.restore`); undo on a failure.
       begin("switch");
       const operating = new Map<string, unknown>();
-      for (const k of OPERATING_KEYS) operating.set(k, await this.b.settings.get(k));
+      if (!this.b.options.carriesNotes)
+        for (const k of OPERATING_KEYS) operating.set(k, await this.b.settings.get(k));
       const handles: Array<{ name: string; h: RestoreHandle }> = [];
       try {
-        for (const st of staged)
+        for (const st of [...staged].reverse())
           handles.push({ name: st.name, h: await sources.get(st.name)!.restore(st) });
       } catch (x) {
         for (const { h } of handles.reverse()) await h.undo().catch(() => {});
@@ -715,7 +770,7 @@ export class Restorer {
         const where = await h.commit(!beforeDone).catch(() => null);
         if (where) kept[name] = where;
       }
-      await this.carryOver(operating);
+      if (!this.b.options.carriesNotes) await this.carryOver(operating);
       ok();
       const keyStep = await this.keyStep(run, key, keyChoice, actor);
       const summary: RestoreSummary = {

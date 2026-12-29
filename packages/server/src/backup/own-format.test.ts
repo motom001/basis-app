@@ -493,6 +493,117 @@ describe("a source that keeps something outside the staging folder", () => {
     expect(calls).toEqual([["leftovers"]]);
   });
 
+  it("takes its items while the backup is read, with the facts from inside the backup", async () => {
+    const calls: unknown[] = [];
+    let damaged = false;
+    const source = (name: string, own: Partial<BackupSource> = {}): BackupSource => ({
+      name,
+      size: async () => 4,
+      dump: async () => ({
+        info: { version: "7" },
+        items: (async function* () {
+          yield { path: "a", size: 1, facts: { columns: ["id"] }, data: Buffer.from("1") };
+          yield { path: "b", data: Buffer.from("2") };
+        })(),
+      }),
+      receive: async ({ info, test, dir }) => {
+        calls.push([name, "receive", info, test]);
+        return async ({ path, size, facts, data }) => {
+          if (damaged) throw new Error("no room");
+          const text: Uint8Array[] = [];
+          for await (const c of data) text.push(c);
+          calls.push([name, path, size, facts, Buffer.concat(text).toString()]);
+          await expect(readdir(dir)).rejects.toThrow("ENOENT");
+        };
+      },
+      restore: async () => {
+        calls.push([name, "restore"]);
+        return { undo: async () => {}, commit: async () => null };
+      },
+      discard: async () => void calls.push([name, "discard"]),
+      ...own,
+    });
+    const t = await setup({ sources: [source("first"), source("second")] });
+    const m = await t.make();
+    // Someone changed the readable file next to the backup.
+    const json = join(t.backups.folder, m.file.replace(".backup", ".json"));
+    await writeFile(json, (await readFile(json, "utf8")).replaceAll('"7"', '"8"'));
+    const run = async () =>
+      (
+        await t.backups.restorer.restore(
+          { name: m.file.replace(".backup", ""), confirmed: true, backupFirst: false },
+          ADMIN,
+        )
+      ).finished;
+    expect(await run()).toBe(true);
+    const items = (name: string) => [
+      [name, "a", 1, { columns: ["id"] }, "1"],
+      [name, "b", undefined, {}, "2"],
+    ];
+    expect(calls.splice(0)).toEqual([
+      ["first", "receive", { version: "7" }, false],
+      ["second", "receive", { version: "7" }, false],
+      ...items("first"),
+      ...items("second"),
+      // What others point to comes first.
+      ["second", "restore"],
+      ["first", "restore"],
+    ]);
+    damaged = true;
+    expect(await run()).toBe(false);
+    expect(calls.slice(-2)).toEqual([
+      ["first", "discard"],
+      ["second", "discard"],
+    ]);
+  });
+
+  it("an app keeps the results of its tests itself; failing to save one is no failed test", async () => {
+    const saved: unknown[] = [];
+    let full = false;
+    const t = await setup({
+      saveTestResult: async (result) => {
+        if (full) throw new Error("full");
+        saved.push(result);
+      },
+    });
+    const m = await t.make();
+    const name = m.file.replace(".backup", "");
+    expect(await (await t.backups.restorer.startTest(null, ADMIN)).finished).toBe(true);
+    expect(saved).toEqual([{ name, ok: true, info: { key: "restore.testOk" } }]);
+    expect((await t.backups.list())[0]!.test).toBeUndefined();
+    full = true;
+    expect(await (await t.backups.restorer.startTest(null, ADMIN)).finished).toBe(false);
+    const run = t.backups.restorer.currentRun()!;
+    expect(run).toMatchObject({ status: "failed", resultNotSaved: true });
+    expect(run.error?.values?.message).toBe("full");
+    expect(run.steps.every((s) => s.status === "ok")).toBe(true);
+  });
+
+  it("an app that carries its notes itself finds them untouched", async () => {
+    for (const carriesNotes of [true, false]) {
+      const written: string[] = [];
+      const settings = memorySettings();
+      const t = await setup({
+        carriesNotes,
+        settings: {
+          get: (key) => settings.get(key),
+          set: async (key, value) => {
+            written.push(key);
+            await settings.set(key, value);
+          },
+        },
+      });
+      const m = await t.make();
+      written.length = 0;
+      const { finished } = await t.backups.restorer.restore(
+        { name: m.file.replace(".backup", ""), confirmed: true, backupFirst: false },
+        ADMIN,
+      );
+      expect(await finished).toBe(true);
+      expect(written.includes("backup.lastAuto")).toBe(!carriesNotes);
+    }
+  });
+
   it("an old backup that cannot be deleted does not make the new one fail", async () => {
     let now = Date.parse("2026-10-29T01:00:00Z");
     const t = await setup({ clock: () => now });

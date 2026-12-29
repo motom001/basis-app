@@ -45,6 +45,11 @@ export interface StagedSource {
   test: boolean;
 }
 
+/** An item as it comes out of the backup. */
+export interface ReceivedItem extends BackupItem {
+  data: AsyncIterable<Buffer>;
+}
+
 /** What putting a source in place returns: undo it, or make it final. */
 export interface RestoreHandle {
   /** Put the previous state back (another source failed after this one). */
@@ -62,11 +67,19 @@ export interface BackupSource {
   size(): Promise<number>;
   /** Take the snapshot and hand out the items. `tempDir` is a folder for temporary files. */
   dump(context: { tempDir: string }): Promise<SourceDump>;
+  /**
+   * Take the items while the backup is read, instead of finding them in the staging folder (e.g. rows straight into
+   * a second schema, or files that a test restore only checks). Called before the first item; the function it returns
+   * gets one item after the other. Whether the backup is genuine and complete is certain only at `verify`: until then
+   * keep everything apart from the current state, and remove it in `discard`.
+   */
+  receive?(staged: StagedSource): Promise<(item: ReceivedItem) => Promise<void>>;
   /** Check a staged copy (test restore and before a real restore). Throws on a problem; may return a note. */
   verify?(staged: StagedSource): Promise<string | void>;
   /**
-   * Put a staged copy in place (real restore only, after every source was verified). Whether staged items are
-   * written in a test restore: only when the source has `verify`.
+   * Put a staged copy in place (real restore only, after every source was verified). The last source of the list comes
+   * first: a database listed before the files it points to takes its place only when they are there. In a test restore
+   * the items are written to the staging folder only when the source has `verify` and no `receive`.
    */
   restore(staged: StagedSource): Promise<RestoreHandle>;
   /**
