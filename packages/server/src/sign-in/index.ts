@@ -35,6 +35,7 @@ export {
   addressKey,
   checkExceptions,
   ipv6Net64,
+  weaker,
   type ActiveBlock,
   type Attempt,
   type BlockEvent,

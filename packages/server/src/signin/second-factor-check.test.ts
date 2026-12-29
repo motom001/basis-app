@@ -5,7 +5,7 @@ import {
   hashRecoveryCode,
   newRecoveryCodes,
 } from "./second-factor-check.js";
-import { stepAt, totp } from "./totp.js";
+import { otpauthUri, stepAt, totp } from "./totp.js";
 
 describe("second factor on an app's own tables (#569)", () => {
   const now = 1_700_000_000_000;
@@ -61,6 +61,12 @@ describe("second factor on an app's own tables (#569)", () => {
       expect(
         await checkSecondFactor(record({ useRecoveryCode: async () => true }), x, now),
       ).toBeNull();
+  });
+
+  it("writes a space in the app's name as %20 in the link for the QR code", () => {
+    expect(otpauthUri(secret, "Demo Home", "ada@example.org")).toBe(
+      "otpauth://totp/Demo%20Home%3Aada%40example.org?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Demo%20Home&algorithm=SHA1&digits=6&period=30",
+    );
   });
 
   it("still takes a recovery code when the secret cannot be read", async () => {

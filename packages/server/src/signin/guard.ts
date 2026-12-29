@@ -205,6 +205,11 @@ export class SignInGuard {
     this.day = options.day ?? dayOf;
   }
 
+  /** Reads the settings again next time, for an app that saves them itself. */
+  forget(): void {
+    this.loadedAt = 0;
+  }
+
   async settings(): Promise<GuardSettings> {
     if (this.loadedAt && this.clock() - this.loadedAt < SETTINGS_TTL_MS) return this.settingsCache;
     const stored = await this.store.settings.get<Partial<GuardSettings>>(SETTINGS);

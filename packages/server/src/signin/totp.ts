@@ -82,12 +82,7 @@ export function matchStep(
 /** The `otpauth://` link an authenticator app reads from the QR code. */
 export function otpauthUri(secret: Buffer, issuer: string, accountName: string): string {
   const label = encodeURIComponent(`${issuer}:${accountName}`);
-  const params = new URLSearchParams({
-    secret: base32(secret),
-    issuer,
-    algorithm: "SHA1",
-    digits: String(DIGITS),
-    period: String(STEP_SECONDS),
-  });
-  return `otpauth://totp/${label}?${params.toString()}`;
+  // Spaces as %20: some apps show the "+" of a form encoding as it is.
+  const by = encodeURIComponent(issuer);
+  return `otpauth://totp/${label}?secret=${base32(secret)}&issuer=${by}&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`;
 }
