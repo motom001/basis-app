@@ -192,13 +192,15 @@ export function netTarget(url: string, grant: NetworkGrant): NetTarget | null {
   }
   if (u.username || u.password) return null;
   // Encoded slashes: `/v1/..%2Fadmin` lies under `/v1/` for this check, but a service that decodes `%2F` before
-  // resolving the path lands at `/admin`. No package needs such paths.
-  if (/%2f|%5c/i.test(u.pathname)) return null;
+  // resolving the path lands at `/admin`. Only a service address confirmed without a path takes them: there every
+  // path is allowed anyway, and some APIs need them (a topic of an MQTT broker as one part of the path).
+  const encoded = /%2f|%5c/i.test(u.pathname);
   if (
     (u.protocol === "https:" || u.protocol === "http:") &&
-    (grant.confirmed ?? []).some((e) => under(u, e))
+    (grant.confirmed ?? []).some((e) => under(u, e) && (!encoded || new URL(e).pathname === "/"))
   )
     return "confirmed";
+  if (encoded) return null;
   if (u.protocol === "https:" && grant.manifest.some((e) => under(u, e))) return "manifest";
   for (const x of grant.user ?? []) {
     const t = userTarget(url, x.address);
