@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { sameSecret } from "../secrets.js";
 
 /**
  * TOTP (RFC 6238) as authenticator apps use it: HMAC-SHA1, 6 digits, 30-second steps (ADR 0001, decision 4).
@@ -73,7 +74,7 @@ export function matchStep(
   const current = stepAt(now);
   for (const step of [current - 1, current, current + 1]) {
     if (lastUsed !== null && step <= lastUsed) continue;
-    if (totp(secret, step) === clean) return step;
+    if (sameSecret(totp(secret, step), clean)) return step;
   }
   return null;
 }

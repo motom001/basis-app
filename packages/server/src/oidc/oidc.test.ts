@@ -5,6 +5,7 @@ import { AuditLog } from "../log/audit.js";
 import { Sessions } from "../signin/sessions.js";
 import { memoryStore } from "../store/memory.js";
 import type { Account, Store } from "../store/types.js";
+import { OidcClient } from "./client.js";
 import {
   type JsonWebKey,
   OidcError,
@@ -651,5 +652,43 @@ describe("sign-in through an OpenID Connect provider (#39)", () => {
     });
     expect(await codeOf(down.start(REDIRECT))).toBe("unreachable");
     await expect(down.test()).rejects.toMatchObject({ key: "unreachable", status: 502 });
+  });
+});
+
+describe("the provider without accounts (#569)", () => {
+  it("returns the checked claims and the access token, once, and names each request", async () => {
+    const now = 1_700_000_000_000;
+    const p = provider({ keys: [keyPair("ec", "k1")], now: () => now });
+    const purposes: (string | undefined)[] = [];
+    const secrets = serverKeySecrets(Buffer.alloc(32, 7));
+    const client = new OidcClient({
+      short: memoryStore({ clock: () => now }).short,
+      secrets,
+      clock: () => now,
+      fetch: async (url, init, purpose) => {
+        purposes.push(purpose);
+        const r = await p.fetch(url, init);
+        if (purpose !== "token") return r;
+        const data = (await r.json()) as object;
+        return { ...r, json: async () => ({ ...data, access_token: "for-a-picture" }) };
+      },
+    });
+    const access = {
+      issuer: ISS,
+      clientId: "app-client",
+      clientSecret: secrets.seal("secret 123"),
+    };
+    const { url, binding } = await client.start(access, REDIRECT, { next: "/inbox" });
+    const back = p.approve(url);
+    expect(await client.redeem(access, back, binding)).toMatchObject({
+      claims: { sub: "abc", email: "sam@example.org" },
+      accessToken: "for-a-picture",
+      next: "/inbox",
+      reauth: false,
+    });
+    expect(purposes).toEqual(["discovery", "token", "keys"]);
+    await expect(client.redeem(access, back, binding)).rejects.toMatchObject({ code: "expired" });
+    expect(await client.test(ISS)).toEqual({ issuer: ISS, logout: true, keys: 1 });
+    expect(await client.logoutUrl(access, APP)).toContain("client_id=app-client");
   });
 });

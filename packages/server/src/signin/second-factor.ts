@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { renderSVG } from "uqr";
 import {
   type Actor,
@@ -12,7 +12,17 @@ import { Forbidden, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
 import { type ServerKey, seal, unseal } from "../seal.js";
 import type { Account, Store } from "../store/types.js";
+import {
+  type Requirement,
+  type RequirementGroup,
+  type RequirementState,
+  RoleRequirement,
+  requirementSettings,
+} from "./role-requirement.js";
+import { checkSecondFactor, hashRecoveryCode, newRecoveryCodes } from "./second-factor-check.js";
 import { matchStep, otpauthUri } from "./totp.js";
+
+export type { Requirement, RequirementGroup, RequirementState } from "./role-requirement.js";
 
 /**
  * Second factor with an authenticator app and recovery codes (#16), taken over from Ablago's
@@ -21,28 +31,13 @@ import { matchStep, otpauthUri } from "./totp.js";
  * applies only to sessions that start after it was switched on.
  */
 
-/** Whom a requirement covers: admins, or everyone else. */
-export type RequirementGroup = "admin" | "person";
-export type Requirement = Record<RequirementGroup, boolean>;
-
-/**
- * Must this person still set up a second factor?
- * - `missing`: yes, and this session started after the requirement: set it up before going on.
- * - `pending`: yes, but the session was already running: keep working, with a notice.
- * - `ok`: no.
- */
-export type RequirementState = "ok" | "pending" | "missing";
-
 /** Settings of the requirement (also written by the import, #346). */
 export const REQUIREMENT_SETTINGS = {
   required: "second-factor.required",
   since: "second-factor.required-since",
 } as const;
-const SETTING = REQUIREMENT_SETTINGS.required;
-const SETTING_SINCE = REQUIREMENT_SETTINGS.since;
 const PURPOSE = "totp";
 const DRAFT_MS = 10 * 60 * 1000;
-const RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 export interface SetupStart {
   /** The secret in groups of four, for typing into an app by hand. */
@@ -62,6 +57,7 @@ export interface SecondFactorStatus {
 export class SecondFactor {
   /** Another way that fulfils the requirement (passkeys, later #44). */
   alternative: ((accountId: string) => Promise<boolean>) | null = null;
+  private readonly rule: RoleRequirement;
 
   constructor(
     private readonly store: Store,
@@ -70,7 +66,12 @@ export class SecondFactor {
     private readonly key: ServerKey,
     /** Name shown in the authenticator app, for example the app's name. */
     private readonly issuer: string,
-  ) {}
+  ) {
+    this.rule = new RoleRequirement(
+      requirementSettings(store.settings, REQUIREMENT_SETTINGS),
+      clock,
+    );
+  }
 
   async status(accountId: string): Promise<SecondFactorStatus> {
     const r = await this.store.totp.get(accountId);
@@ -124,7 +125,7 @@ export class SecondFactor {
       throw new Refused("invalid", "setup-expired");
     }
     const codes = newRecoveryCodes();
-    await this.store.recovery.replace(account.id, codes.map(hashRecovery), now);
+    await this.store.recovery.replace(account.id, codes.map(hashRecoveryCode), now);
     await endFreshness(this.store, account.id, actor.viaId);
     await this.record(actor, "second-factor.enable", account.id, {
       replaced: r.sealedSecret !== null,
@@ -139,16 +140,17 @@ export class SecondFactor {
   async verify(accountId: string, input: string): Promise<"totp" | "recovery" | null> {
     const r = await this.store.totp.get(accountId);
     if (!r?.sealedSecret || r.confirmedAt === null) return null;
-    const step = matchStep(
-      unseal(this.key, PURPOSE, r.sealedSecret),
+    const how = await checkSecondFactor(
+      {
+        secret: unseal(this.key, PURPOSE, r.sealedSecret),
+        lastStep: r.lastStep,
+        useStep: (step) => this.store.totp.useStep(accountId, r.lastStep, step),
+        useRecoveryCode: (hash) => this.store.recovery.use(accountId, hash),
+      },
       input,
       this.clock(),
-      r.lastStep,
     );
-    if (step !== null)
-      return (await this.store.totp.useStep(accountId, r.lastStep, step)) ? "totp" : null;
-    const clean = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (clean.length >= 8 && (await this.store.recovery.use(accountId, hashRecovery(clean)))) {
+    if (how === "recovery") {
       const left = await this.store.recovery.count(accountId);
       await this.log.record({
         actor: accountId,
@@ -159,9 +161,8 @@ export class SecondFactor {
         result: "ok",
         details: { left },
       });
-      return "recovery";
     }
-    return null;
+    return how;
   }
 
   /** New recovery codes for one's own account; the old ones stop working. */
@@ -170,7 +171,7 @@ export class SecondFactor {
     requireFresh(actor);
     if (!(await this.enabled(account.id))) throw new Refused("invalid", "not-enabled");
     const codes = newRecoveryCodes();
-    await this.store.recovery.replace(account.id, codes.map(hashRecovery), this.clock());
+    await this.store.recovery.replace(account.id, codes.map(hashRecoveryCode), this.clock());
     await this.record(actor, "second-factor.recovery-codes", account.id, {});
     return codes;
   }
@@ -195,50 +196,27 @@ export class SecondFactor {
   }
 
   async requirement(): Promise<Requirement> {
-    return {
-      admin: false,
-      person: false,
-      ...(await this.store.settings.get<Partial<Requirement>>(SETTING)),
-    };
+    return this.rule.get();
   }
 
   /** Switches the requirement per group. Admins only; it applies to sessions that start from now on. */
   async setRequirement(actor: Actor, change: Partial<Requirement>): Promise<Requirement> {
     if (!isAdmin(actor)) throw new Forbidden();
     requireFresh(actor);
-    const before = await this.requirement();
-    const after: Requirement = {
-      admin: change.admin ?? before.admin,
-      person: change.person ?? before.person,
-    };
-    const since =
-      (await this.store.settings.get<Partial<Record<RequirementGroup, number>>>(SETTING_SINCE)) ??
-      {};
-    for (const g of ["admin", "person"] as const) {
-      if (after[g] && !before[g]) since[g] = this.clock();
-      if (!after[g]) delete since[g];
-    }
-    await this.store.settings.set(SETTING_SINCE, since);
-    await this.store.settings.set(SETTING, after);
+    const { before, after } = await this.rule.set(change);
     await this.record(actor, "second-factor.requirement", null, { before, after });
     return after;
   }
 
   /** See `RequirementState`. Without a session start every requirement counts as `missing`. */
   async state(account: Account, sessionStartedAt?: number): Promise<RequirementState> {
-    const group = groupOf(account);
-    if (!(await this.requirement())[group]) return "ok";
-    if (
-      (await this.enabled(account.id)) ||
-      (this.alternative && (await this.alternative(account.id)))
-    )
-      return "ok";
-    const since = (
-      await this.store.settings.get<Partial<Record<RequirementGroup, number>>>(SETTING_SINCE)
-    )?.[group];
-    if (sessionStartedAt !== undefined && since !== undefined && sessionStartedAt < since)
-      return "pending";
-    return "missing";
+    return this.rule.state(
+      groupOf(account),
+      sessionStartedAt,
+      async () =>
+        (await this.enabled(account.id)) ||
+        (this.alternative !== null && (await this.alternative(account.id))),
+    );
   }
 
   private async record(
@@ -268,21 +246,4 @@ function own(actor: Actor): Account {
 
 function groupOf(account: Account): RequirementGroup {
   return account.role === "admin" ? "admin" : "person";
-}
-
-/** Ten one-time codes like `K7PX-3MNA-Q9`, without characters that are easy to mix up. */
-function newRecoveryCodes(): string[] {
-  return Array.from({ length: 10 }, () => {
-    const s = Array.from(
-      { length: 10 },
-      () => RECOVERY_ALPHABET[randomInt(RECOVERY_ALPHABET.length)],
-    ).join("");
-    return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8, 10)}`;
-  });
-}
-
-function hashRecovery(code: string): string {
-  return createHash("sha256")
-    .update(code.toUpperCase().replace(/[^A-Z0-9]/g, ""))
-    .digest("hex");
 }
