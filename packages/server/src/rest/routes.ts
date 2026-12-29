@@ -299,6 +299,7 @@ export function restRoutes(options: RestRoutesOptions): Handler {
         through: caller.through,
         args,
         token: op.tool.kind === "write" ? token : null,
+        ...(caller.app ? { app: caller.app } : {}),
         summary,
         preview: () => op.tool.preview!(args, context),
         run: (trace) => op.tool.run(args, { ...context, trace }),
@@ -314,9 +315,11 @@ export function restRoutes(options: RestRoutesOptions): Handler {
       if (result.status === "denied")
         return result.reason === "token"
           ? json({ error: say.token, code: "confirmation" }, 409)
-          : op.only
-            ? json({ error: say.notAllowed, code: "not-allowed" }, 403)
-            : json({ error: say.notFound, code: "not-found" }, 404);
+          : result.reason === "person"
+            ? json({ error: say.person, code: "person" }, 403)
+            : op.only
+              ? json({ error: say.notAllowed, code: "not-allowed" }, 403)
+              : json({ error: say.notFound, code: "not-found" }, 404);
       if (result.status === "preview")
         return json(
           {
@@ -325,6 +328,12 @@ export function restRoutes(options: RestRoutesOptions): Handler {
             confirmation: result.token,
             expiresAt: result.expiresAt,
           },
+          202,
+        );
+      // The app asks the person itself (#561): the same call again goes on waiting.
+      if (result.status === "waiting")
+        return json(
+          { status: "waiting", preview: result.preview, url: result.url, expiresAt: result.until },
           202,
         );
       return json(bodyOf(result.result));

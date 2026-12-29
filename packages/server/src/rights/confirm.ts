@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Actor } from "../accounts/accounts.js";
+import type { Approvals } from "../approvals/approvals.js";
 import type { Clock } from "../clock.js";
 import { canonical } from "../log/chain.js";
 import type { AuditLog } from "../log/audit.js";
@@ -13,6 +14,9 @@ import type { Rights, Through } from "./rights.js";
  * one-time token bound to account, connection, tool and a hash of the arguments. The same call with the token
  * carries out the change; other arguments, a second use or an expired token are refused. Both steps are logged
  * (`previewed`, `confirmed`); with `logged`, the log keeps the preview and the result of a change as text (#293).
+ *
+ * The token shows only that the caller asked twice, not that a person agreed: an AI assistant can send it back by
+ * itself. With `approvals` (#561) a call of an AI assistant gets no token; the app asks the person directly.
  */
 
 export const CONFIRM_PREFIX = "bas_cf_";
@@ -99,7 +103,10 @@ export class ToolRunFailed extends Error {
 export type GuardedResult<P, R> =
   | { status: "done"; result: R }
   | { status: "preview"; preview: P; token: string; expiresAt: number }
-  | { status: "denied"; reason: "rights" | "token" };
+  /** The person has not answered yet (#561); the same call goes on waiting. */
+  | { status: "waiting"; preview: string; url: string; until: number }
+  /** `person`: the person said no (#561). */
+  | { status: "denied"; reason: "rights" | "token" | "person" };
 
 export class Confirmations {
   constructor(
@@ -109,6 +116,8 @@ export class Confirmations {
     private readonly rights: Rights,
     /** What is kept besides the line (#338); without it, the steps go into the line as before. */
     private readonly requests?: RequestLog,
+    /** Asks the person itself when an AI assistant calls (#561); without it, the assistant gets the token. */
+    readonly approvals?: Approvals,
   ) {}
 
   /**
@@ -175,6 +184,8 @@ export class Confirmations {
     summary?: Record<string, unknown>;
     /** A read may be left out of the log when the request log says so (#338); default `read`. */
     kind?: "read" | "write";
+    /** Name of the calling app, for the person who is asked (#561). */
+    app?: string;
     logged?: { preview?: (preview: P) => string; result?: (result: R) => string };
     /** Whether a result says that the tool could not do its job: the log then gets `failed`. */
     failed?: (result: R) => boolean;
@@ -244,6 +255,7 @@ export class Confirmations {
     if (decision === "allow") {
       return { status: "done", result: await timed("ok", {}) };
     }
+    if (this.approvals && actor.via === "connection") return this.askPerson(input, timed);
     const hash = argsHash(input.args);
     if (!input.token) {
       const preview = await input.preview();
@@ -288,5 +300,80 @@ export class Confirmations {
     }
     const result = await timed("confirmed", p.preview !== undefined ? { preview: p.preview } : {});
     return { status: "done", result };
+  }
+
+  /** A change an AI assistant wants (#561): released for a short time, or held until the person answered. */
+  private async askPerson<P, R>(
+    input: {
+      actor: Actor;
+      tool: string;
+      through: Through | null;
+      args: unknown;
+      app?: string;
+      preview: () => Promise<P>;
+      summary?: Record<string, unknown>;
+      logged?: { preview?: (preview: P) => string };
+    },
+    timed: (result: "ok" | "confirmed", extra: Record<string, unknown>) => Promise<R>,
+  ): Promise<GuardedResult<P, R>> {
+    const { actor, tool, args } = input;
+    const approvals = this.approvals!;
+    const summary = input.summary ?? {};
+    const needs = await this.rights.neededBy(tool, args);
+    if (await approvals.released(actor, tool, needs))
+      return { status: "done", result: await timed("ok", { released: true }) };
+    const textOf = (preview: P) =>
+      input.logged?.preview
+        ? input.logged.preview(preview)
+        : typeof preview === "string"
+          ? preview
+          : JSON.stringify(preview);
+    const held = await approvals.hold({
+      actor,
+      tool,
+      args,
+      ask: async () => {
+        const preview = textOf(await input.preview());
+        await this.record(
+          actor,
+          tool,
+          "previewed",
+          { ...summary, preview: clip(preview) },
+          { kind: "write", input: args, answer: preview },
+        );
+        return {
+          app: input.app ?? null,
+          title: this.rights.info(tool)?.title ?? { en: tool, de: tool },
+          groups: this.rights.groups(),
+          needs,
+          preview,
+        };
+      },
+    });
+    if (held.outcome === "waiting")
+      return { status: "waiting", preview: held.preview, url: approvals.url, until: held.until };
+    const refused = async (reason: "person" | "rights"): Promise<GuardedResult<P, R>> => {
+      await this.record(
+        actor,
+        tool,
+        "refused",
+        { ...summary, reason },
+        { kind: "write", input: args },
+      );
+      return { status: "denied", reason };
+    };
+    if (held.outcome === "denied") return refused("person");
+    // The rights may have changed while the call was held.
+    const now = await this.rights.authorize({
+      account: actor.account!,
+      tool,
+      through: input.through,
+      args: args ?? {},
+    });
+    if (now === "deny") return refused("rights");
+    return {
+      status: "done",
+      result: await timed("confirmed", { preview: clip(held.preview), by: "person" }),
+    };
   }
 }

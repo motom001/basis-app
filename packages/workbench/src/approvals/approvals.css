@@ -1,0 +1,106 @@
+/*
+ * What waits for a person's yes (ApprovalsPage.tsx, #561). Load after @basis-app/ui/tokens.css, parts.css and
+ * @basis-app/workbench/workbench.css.
+ */
+.ba-approvals {
+  max-width: 720px;
+  padding-bottom: 32px;
+}
+
+.ba-approvals > section {
+  margin-top: 24px;
+}
+
+.ba-approvals__quiet {
+  margin: 0;
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+}
+
+.ba-approvals__request {
+  margin-top: 12px;
+  padding: 16px;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-approvals__request:target {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 1px;
+}
+
+.ba-approvals__request h3 {
+  margin: 4px 0 8px;
+  font-size: 1.1rem;
+}
+
+.ba-approvals__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.ba-approvals__preview {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ba-approvals__tool {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.ba-approvals__input {
+  max-height: 40vh;
+  margin: 6px 0 0;
+  padding: 8px;
+  overflow: auto;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-approvals__answers,
+.ba-approvals__release {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.ba-approvals__release {
+  padding-top: 12px;
+  border-top: 1px solid var(--ba-line);
+}
+
+.ba-approvals__list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-approvals__list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+@media (pointer: coarse) {
+  .ba-approvals .ba-button {
+    min-height: 44px;
+  }
+
+  .ba-approvals__answers .ba-button {
+    flex: 1 1 120px;
+  }
+}

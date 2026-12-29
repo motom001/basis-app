@@ -5,6 +5,7 @@ import { aiAssistantsDe } from "../ai-assistants/texts.js";
 import { toolsDe } from "../tools/texts.js";
 import { callsDe } from "../calls/texts.js";
 import { apiKeysDe } from "../api-keys/texts.js";
+import { approvalsDe } from "../approvals/texts.js";
 import { maintenanceDe } from "../maintenance/texts.js";
 import { webAccessDe } from "../web-access/texts.js";
 import { trustedPeopleDe } from "../trusted-people/texts.js";
@@ -373,6 +374,7 @@ export const de: Record<keyof typeof en, string> = {
   ...callsDe,
   ...apiKeysDe,
   ...maintenanceDe,
+  ...approvalsDe,
   ...webAccessDe,
   ...trustedPeopleDe,
   ...versionsDe,

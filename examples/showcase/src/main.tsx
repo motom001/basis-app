@@ -24,6 +24,7 @@ import "@basis-app/workbench/api-keys.css";
 import "@basis-app/workbench/rights.css";
 import "@basis-app/workbench/errors.css";
 import "@basis-app/workbench/users.css";
+import "@basis-app/workbench/approvals.css";
 import "@basis-app/workbench/maintenance.css";
 import "@basis-app/workbench/web-access.css";
 import "@basis-app/workbench/trusted-people.css";

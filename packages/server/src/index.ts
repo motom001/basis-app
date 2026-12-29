@@ -887,3 +887,35 @@ export {
   type WebAccessAnswer,
   type WebAccessMode,
 } from "./http/web-access.js";
+// The app itself asks the person before an AI assistant changes something, with push notifications (#561)
+export {
+  ALLOWED_MS,
+  APPROVAL_MS,
+  Approvals,
+  DENIED_MS,
+  HOLD_MS,
+  RELEASE_MINUTES,
+  type ApprovalOutcome,
+  type ApprovalRequest,
+  type ApprovalsOptions,
+  type Release,
+} from "./approvals/approvals.js";
+export { approvalRoutes, type ApprovalRoutesOptions } from "./approvals/routes.js";
+export {
+  PUSH_DEVICES_MAX,
+  WebPush,
+  pushDeviceId,
+  pushKeyKind,
+  type PushDevice,
+  type PushMessage,
+  type PushResult,
+  type PushSubscriptionInput,
+  type WebPushOptions,
+} from "./push/push.js";
+export {
+  PUSH_WORKER,
+  WEB_APP_MANIFEST,
+  webAppIcon,
+  webAppRoutes,
+  type WebAppOptions,
+} from "./push/web-app.js";

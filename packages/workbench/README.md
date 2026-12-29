@@ -567,6 +567,14 @@ A package each person connects in their own account (`code.instances: "user"`, #
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | ![Web interface](../../docs/screenshots/workbench/web-access-de.png) | ![Web interface in English](../../docs/screenshots/workbench/web-access-en.png) |
 
+## Approvals (#561)
+
+`APPROVALS_AREA`, `<ApprovalsPage texts={texts} />` and `@basis-app/workbench/approvals.css`: what an AI assistant wants to change waits here until the person allows or denies it, with releases for a short time and the notifications of this device. It talks to `approvalRoutes` of `@basis-app/server` (`api`, default `/api/approvals`; `pushApi`, default `/api/push`). Everyone answers only for themselves, so an app also shows it on a page of its own for people without the Workbench; a notification opens it with `#<id>` of the request. The counter `approvals` gets the request of the person who asks: `approvals: async (request) => ({ todo: … })`. How it is wired: [`docs/guides/server.md`](../../docs/guides/server.md#7a-the-app-asks-the-person-itself-561).
+
+| German                                                          | English                                                                    | Phone, after a release                                                   |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| ![Approvals](../../docs/screenshots/workbench/approvals-de.png) | ![Approvals in English](../../docs/screenshots/workbench/approvals-en.png) | ![On the phone](../../docs/screenshots/workbench/approvals-phone-de.png) |
+
 ## Maintenance mode (#557)
 
 `MAINTENANCE_AREA`, `<MaintenancePage texts={texts} />` and `@basis-app/workbench/maintenance.css`, as in Ablago: announce maintenance with a text, start and expected end, lock right now, sign everyone out, end it, and see who is signed in. It talks to `maintenanceRoutes` of `@basis-app/server` (`api`, default `/api/maintenance`). `<MaintenanceBar>` of `@basis-app/ui` shows the countdown to everyone. How it is wired: [`docs/manual/maintenance.md`](../../docs/manual/maintenance.md#for-developers).

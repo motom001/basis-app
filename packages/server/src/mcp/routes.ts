@@ -10,6 +10,7 @@ import {
   isLegacyRequest,
 } from "@modelcontextprotocol/server";
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/server/validators/ajv";
+import { Refused } from "../errors.js";
 import type { Handler } from "../http/node.js";
 import type { AuditLog } from "../log/audit.js";
 import { bearerOf, insufficientScope, unauthorized } from "../oauth/http.js";
@@ -68,6 +69,10 @@ const SAY = {
     confirm: (preview: string, tool: string, token: string, minutes: number) =>
       `${preview}\n\nNothing has changed yet. Ask the person. If they agree, call ${tool} again with the same arguments and confirmation "${token}". The confirmation works once, for ${minutes} minutes.`,
     confirmation: "Only after the person agreed to the preview: the confirmation from the preview.",
+    waiting: (preview: string, tool: string, url: string, minutes: number) =>
+      `${preview}\n\nNothing has changed yet. The app has asked the person itself and waits for the answer; you cannot answer for them. Tell them to allow or deny it in the notification on their phone or at ${url} (${minutes} minutes left). Then call ${tool} again with exactly the same arguments: the call waits for the answer and carries out the change once they allowed it.`,
+    person: "The person said no. Nothing has changed. Do not try again unless they ask you to.",
+    busy: "Too many changes already wait for the person. Ask them to answer those first.",
   },
   de: {
     unknown: "Dieses Werkzeug gibt es nicht.",
@@ -79,6 +84,11 @@ const SAY = {
       `${preview}\n\nNoch ist nichts geändert. Frag die Person. Wenn sie zustimmt, rufe ${tool} noch einmal mit denselben Argumenten und confirmation "${token}" auf. Die Bestätigung gilt einmal, ${minutes} Minuten lang.`,
     confirmation:
       "Erst wenn die Person der Vorschau zugestimmt hat: die Bestätigung aus der Vorschau.",
+    waiting: (preview: string, tool: string, url: string, minutes: number) =>
+      `${preview}\n\nNoch ist nichts geändert. Die App hat die Person selbst gefragt und wartet auf die Antwort; du kannst nicht für sie antworten. Sag ihr, dass sie in der Mitteilung auf dem Handy oder unter ${url} zulassen oder ablehnen kann (noch ${minutes} Minuten). Rufe danach ${tool} noch einmal mit genau denselben Argumenten auf: Der Aufruf wartet auf die Antwort und führt die Änderung aus, sobald sie zugelassen ist.`,
+    person:
+      "Die Person hat abgelehnt. Nichts ist geändert. Versuch es nicht noch einmal, außer sie bittet dich darum.",
+    busy: "Es warten schon zu viele Änderungen auf die Person. Bitte sie, zuerst diese zu beantworten.",
   },
 } as const;
 
@@ -183,7 +193,8 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           open.map((o) => o.offer),
         );
         const inputSchema =
-          decision === "confirm"
+          // Where the app asks the person itself (#561), there is no confirmation to send back.
+          decision === "confirm" && !confirmations.approvals
             ? {
                 ...schema,
                 properties: {
@@ -243,6 +254,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           through,
           args: given,
           token,
+          app: access.client.name,
           summary,
           preview: () => tool.preview!(given, context),
           run: (trace) => tool.run(given, { ...context, trace }),
@@ -257,7 +269,23 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           }),
         });
         if (result.status === "denied")
-          return textResult(result.reason === "token" ? say.token : say.denied, true);
+          return textResult(
+            result.reason === "token"
+              ? say.token
+              : result.reason === "person"
+                ? say.person
+                : say.denied,
+            true,
+          );
+        if (result.status === "waiting")
+          return textResult(
+            say.waiting(
+              result.preview,
+              mcpNameOf(tool),
+              result.url,
+              Math.max(1, Math.round((result.until - Date.now()) / 60_000)),
+            ),
+          );
         if (result.status === "preview")
           return textResult(
             say.confirm(result.preview, mcpNameOf(tool), result.token, CONFIRM_MS / 60_000),
@@ -271,6 +299,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           ...(value.failed ? { isError: true } : {}),
         };
       } catch (error) {
+        if (error instanceof Refused && error.code === "blocked") return textResult(say.busy, true);
         // A failure while running is logged already, with its time and steps (#322).
         if (!(error instanceof ToolRunFailed))
           await log.record({

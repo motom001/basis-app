@@ -9,6 +9,7 @@ import { chain, nodeListener } from "../http/node.js";
 import { AuditLog } from "../log/audit.js";
 import { Maintenance, memorySettings } from "../maintenance/maintenance.js";
 import { OAuthServer, type OAuthAccess } from "../oauth/server.js";
+import { Approvals } from "../approvals/approvals.js";
 import { Confirmations } from "../rights/confirm.js";
 import { Rights } from "../rights/rights.js";
 import { memoryStore } from "../store/memory.js";
@@ -40,6 +41,8 @@ describe("mcpRoutes", () => {
   /** Who the next request is: the made-up access of a connection. */
   let access: OAuthAccess | null;
   let scopes: string[];
+  let confirming: Confirmations;
+  let oauth: OAuthServer;
   /** Maintenance mode in front of the endpoint, as an app wires it. */
   let locked: (req: Request) => Response | null;
 
@@ -49,8 +52,7 @@ describe("mcpRoutes", () => {
     log = new AuditLog(store, clock);
     const accounts = new Accounts(store, log, clock);
     rights = new Rights(store, log, clock);
-    const confirmations = new Confirmations(store, log, clock, rights);
-    const oauth = new OAuthServer(store, log, { issuer: "http://127.0.0.1" });
+    confirming = new Confirmations(store, log, clock, rights);
     ada = await accounts.create(system, {
       email: "ada@example.org",
       name: "Ada Demo",
@@ -90,10 +92,15 @@ describe("mcpRoutes", () => {
       },
     ]);
     access = null;
+    oauth = new OAuthServer(store, log, { issuer: "http://127.0.0.1" });
+    await listen();
+  });
+  async function listen() {
+    if (http?.listening) await new Promise<void>((done) => http.close(() => done()));
     const handler = mcpRoutes({
       oauth,
       rights,
-      confirmations,
+      confirmations: confirming,
       log,
       tools,
       server: { name: "shelf", version: "0.0.0" },
@@ -103,7 +110,7 @@ describe("mcpRoutes", () => {
     http = createServer(nodeListener(chain(async (req) => locked(req), handler)));
     await new Promise<void>((done) => http.listen(0, "127.0.0.1", done));
     base = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
-  });
+  }
   afterEach(() => new Promise<void>((done) => http.close(() => done())));
 
   function signIn(account: Account) {
@@ -124,6 +131,41 @@ describe("mcpRoutes", () => {
   const text = (r: unknown) => (r as { content: { text: string }[] }).content[0]!.text;
   const toolCalls = async () =>
     (await log.read(ada, { action: "tool.call" })).map((e) => `${e.target} ${e.result}`).reverse();
+
+  it("gives an assistant no confirmation where the app asks the person itself (#561)", async () => {
+    const approvals = new Approvals({
+      store,
+      log,
+      clock: Date.now,
+      url: "https://shelf.example.org/approvals",
+      holdMs: 20,
+      pollMs: 2,
+    });
+    confirming = new Confirmations(store, log, Date.now, rights, undefined, approvals);
+    await listen();
+    const client = await as(lea);
+    const add = (await client.listTools()).tools.find((t) => t.name === "shelf_add")!;
+    expect(Object.keys(add.inputSchema.properties!)).toEqual(["item"]);
+    const call = () => client.callTool({ name: "shelf_add", arguments: { item: "Salt" } });
+    const held = text(await call());
+    expect(held).toContain("Would put Salt on the shelf.");
+    expect(held).toContain("https://shelf.example.org/approvals");
+    expect(held).not.toContain("bas_cf_");
+    expect(shelf).toEqual([]);
+    const person: Actor = { account: lea, via: "session", viaId: "s1" };
+    const answer = async (allow: boolean) =>
+      approvals.answer(person, (await approvals.waiting(person))[0]!.id, { allow });
+    await answer(true);
+    expect(text(await call())).toBe("Put Salt on the shelf.");
+    expect(shelf).toEqual(["Salt"]);
+    await call();
+    await answer(false);
+    const denied = await call();
+    expect(denied.isError).toBe(true);
+    expect(text(denied)).toContain("The person said no");
+    expect(shelf).toEqual(["Salt"]);
+    await client.close();
+  });
 
   it("answers 401 without a token and leaves other paths alone", async () => {
     expect((await fetch(`${base}/mcp`, { method: "POST" })).status).toBe(401);

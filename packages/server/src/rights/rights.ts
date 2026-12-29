@@ -561,6 +561,16 @@ export class Rights {
     return decisionOf(tool, grants, neededFor(needs, input.args));
   }
 
+  /** What a tool says about itself, for a page that names it; null when there is no such tool. */
+  info(name: string): ToolInfo | null {
+    return this.tools.get(name) ?? null;
+  }
+
+  /** The rights one call of a tool needs. */
+  async neededBy(name: string, args: unknown): Promise<readonly Right[]> {
+    return neededFor((await this.needsNow())(this.tool(name)), args ?? {});
+  }
+
   /** What a list of tools offers: a tool is open when some call of it is. */
   async offer(input: { account: Account; tool: string; through: Through | null }): Promise<Offer> {
     const tool = this.tool(input.tool);

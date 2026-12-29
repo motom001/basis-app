@@ -31,7 +31,8 @@ account, the scopes in force and an actor for the log; without it answer `unauth
 and `preview` for write tools) and registers them in `Rights`; tools come and go while the server runs.
 `mcpRoutes({ oauth, rights, confirmations, log, tools, server })` serves them over MCP Streamable HTTP: only
 the tools the person and the connection may use are listed, input is checked, write tools go through
-`Confirmations`, and every call is logged (#191, guide section 5).
+`Confirmations`, and every call is logged (#191, guide section 5). With `Approvals`, the app asks the person
+itself before an AI assistant changes something, with push notifications (`WebPush`, #561, guide section 7a).
 
 ## Single sign-on (one app as provider)
 
