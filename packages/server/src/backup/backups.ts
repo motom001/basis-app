@@ -123,6 +123,16 @@ export interface BackupsOptions {
   lock?(): Promise<HeldLock | null>;
   /** After a restore was put in place (e.g. restart the app). */
   afterRestore?(summary: RestoreSummary): void | Promise<void>;
+  /**
+   * The app keeps the results of test restores itself, in its own words, instead of the settings `backup.tests` and
+   * `backup.testLast`. It then also tells the admins about a failed one.
+   */
+  saveTestResult?(result: { name: string; ok: boolean; info: Message }): Promise<void>;
+  /**
+   * The app itself carries its notes about backup files and runs (last runs, checks, test results) into the restored
+   * data, e.g. in `check` of `postgresSource`. Without this, a restore writes them back after the switch.
+   */
+  carriesNotes?: boolean;
   /** The encryption part (#202): check word in each manifest, key handling after a restore with another key. */
   keys?: RestoreKeys;
 }

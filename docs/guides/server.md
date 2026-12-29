@@ -695,6 +695,10 @@ Then `new ApiKeys({ …, earlierPrefixes: ["dms_"] })` and `new Encryption({ …
 
 **PostgreSQL as a source** (#514): `postgresSource` of `@basis-app/postgres` stands next to `folderSource` and reads the tables without pg_dump, see [its README](../../packages/postgres/README.md#backup). A source of your own that makes something outside the staging folder while it checks (a second schema, for example) removes it in `discard` and, after a restart, in `removeLeftovers`.
 
+**A restore without a second copy on disk** (#565): a source with `receive` gets its items while the backup is read, instead of finding them in the staging folder. `postgresSource` fills its second schema that way, so no readable rows lie on disk. A source of files can check them in a test restore without writing any. Whether the backup is genuine and complete is certain only at `verify`. The sources are then put in place from the last to the first, so the files are there before the database that points to them (list the database first).
+
+An app that already has its own words and notes around restoring uses three more options: `saveTestResult` keeps the results of test restores, `carriesNotes` says that the app writes its notes about backup files into the restored data itself, and `onStep` of `postgresSource` tells what the database is doing. `readBackup`, `readBackupHeader` and `backupChecksum` read a backup file directly.
+
 **Off-site copies made by packages** (#515): `Offsite` copies to one WebDAV folder by itself. An app whose packages do that uses `PackageOffsite` instead, also as the `offsite` hook:
 
 ```ts

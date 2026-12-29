@@ -17,6 +17,7 @@ export {
   type BackupItem,
   type BackupSource,
   type FolderSourceOptions,
+  type ReceivedItem,
   type RestoreHandle,
   type SourceDump,
   type SqliteSourceOptions,
@@ -54,7 +55,15 @@ export {
   type BackupFormat,
   type RawEntry as RawBackupEntry,
 } from "./file-format.js";
-export { type FileHeader as BackupFileHeader } from "./format.js";
+export {
+  deriveKey as backupArchiveKey,
+  readArchive as readBackup,
+  readHeader as readBackupHeader,
+  sha256Of as backupChecksum,
+  type FileHeader as BackupFileHeader,
+  type Location as BackupLocation,
+  type ReadEntry as BackupEntry,
+} from "./format.js";
 export { type EnvelopeOptions as BackupEnvelopeOptions, type SpaceNeeded } from "./envelope.js";
 export { fingerprint as keyFingerprint, keyFromText } from "./format.js";
 export { backupRoutes, type BackupRoutesOptions } from "./http.js";

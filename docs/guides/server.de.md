@@ -694,6 +694,10 @@ Danach `new ApiKeys({ …, earlierPrefixes: ["dms_"] })` und `new Encryption({ �
 
 **PostgreSQL als Quelle** (#514): `postgresSource` aus `@basis-app/postgres` steht neben `folderSource` und liest die Tabellen ohne pg_dump, siehe [dessen README](../../packages/postgres/README.md#backup). Eine eigene Quelle, die beim Prüfen etwas außerhalb des Zwischenordners anlegt (zum Beispiel ein zweites Schema), räumt es in `discard` wieder weg und nach einem Neustart in `removeLeftovers`.
 
+**Wiederherstellen ohne zweite Kopie auf der Platte** (#565): Eine Quelle mit `receive` bekommt ihre Einträge, während die Sicherung gelesen wird, statt sie im Zwischenordner zu finden. `postgresSource` füllt so sein zweites Schema, darum liegen keine lesbaren Zeilen auf der Platte. Eine Quelle mit Dateien kann sie in einer Probe prüfen, ohne eine zu schreiben. Ob die Sicherung echt und vollständig ist, steht erst bei `verify` fest. Danach kommen die Quellen von der letzten zur ersten an ihren Platz: Die Dateien sind also da, bevor die Datenbank auf sie zeigt (die Datenbank steht zuerst in der Liste).
+
+Eine App, die rund um das Wiederherstellen schon eigene Worte und Angaben hat, nutzt drei weitere Optionen: `saveTestResult` bewahrt die Ergebnisse der Proben auf, `carriesNotes` sagt, dass die App ihre Angaben zu den Sicherungsdateien selbst in die wiederhergestellten Daten schreibt, und `onStep` von `postgresSource` meldet, was die Datenbank gerade macht. `readBackup`, `readBackupHeader` und `backupChecksum` lesen eine Sicherungsdatei direkt.
+
 **Kopien außer Haus durch Pakete** (#515): `Offsite` kopiert selbst in einen WebDAV-Ordner. Eine App, deren Pakete das tun, nimmt stattdessen `PackageOffsite`, ebenfalls als Haken `offsite`:
 
 ```ts

@@ -83,7 +83,7 @@ const backups = new Backups({
 The app reads its own tables, all at one point in time, while others keep writing. The backup holds rows and the list of migrations, no tables or indexes. So it does not depend on the version of PostgreSQL and also serves a move to a new one.
 
 - **What stays out:** `withoutRows` (sessions, an index that triggers fill again), `withoutColumns` (what the database computes) and `onlyRows` (only some rows, as an SQL condition).
-- **Restore:** a second schema is built next to the current one, with the migrations the backup knew, its rows, and then today's migrations. `check` can look at it or adjust it. Only when every source is checked do the two schemas swap their names. If anything fails before, the current data was never touched.
+- **Restore:** a second schema is built next to the current one, with the migrations the backup knew, its rows (straight from the backup, never readable on disk), and then today's migrations. `check` can look at it or adjust it. Only when every source is checked do the two schemas swap their names. If anything fails before, the current data was never touched.
 - **Previous state:** dropped when it was backed up first, otherwise kept for `keepPreviousDays` (7) as `restore_previous_…`.
 - **Test restore:** the same up to the swap, then the schema is dropped.
 

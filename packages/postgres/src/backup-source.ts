@@ -1,7 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
-import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type postgres from "postgres";
 import { connect, identifier } from "./client.js";
@@ -65,6 +62,11 @@ export interface PostgresSourceOptions {
    * restore, a returned text goes to the run.
    */
   check?(sql: postgres.Sql, restored: RestoredSchema): Promise<string | void>;
+  /**
+   * What a restore is doing now, for a progress of the app's own: `rows` with the name of each table, then `counts`,
+   * `migrate` (to today's version) and `check`.
+   */
+  onStep?(step: "rows" | "counts" | "migrate" | "check", table?: string): void;
   /** How the schemas of a restore begin; default "restore_new_" and "restore_previous_". */
   schemaNames?: { restored: string; previous: string };
   /** A previous schema that was kept is dropped after this many days, default 7. */
@@ -94,11 +96,28 @@ interface Staged {
   test: boolean;
 }
 
+/** An item as the restore hands it over. */
+interface Received {
+  path: string;
+  facts?: Record<string, unknown>;
+  data: AsyncIterable<Uint8Array>;
+}
+
+/** A schema being filled, until it is in place or discarded. */
+interface Restored {
+  schema: string;
+  stamp: string;
+  sql: postgres.Sql;
+  tables: ReadonlySet<string>;
+  filled: number;
+}
+
 /** Fits `BackupSource` of `@basis-app/server`. */
 export interface PostgresSource {
   name: string;
   size(): Promise<number>;
   dump(): Promise<Dump>;
+  receive(staged: Staged): Promise<(item: Received) => Promise<void>>;
   verify(staged: Staged): Promise<string | undefined>;
   restore(staged: Staged): Promise<{
     undo(): Promise<void>;
@@ -153,8 +172,8 @@ async function countRows(
 /**
  * A PostgreSQL database as a source of the backup.
  *
- * A restore builds a second schema next to the current one: the migrations the backup knew, then its rows, then
- * today's migrations. Only when every source of the backup is checked do the two schemas swap their names, in one
+ * A restore builds a second schema next to the current one: the migrations the backup knew, then its rows, straight
+ * from the backup without a readable copy on disk, then today's migrations. Only when every source of the backup is checked do the two schemas swap their names, in one
  * transaction. Open connections find the new tables with their next query; what the app remembers in memory it has
  * to read again.
  */
@@ -170,7 +189,7 @@ export function postgresSource(options: PostgresSourceOptions): PostgresSource {
   const notes = migrations.table ?? { name: "schema_migrations", file: "name", ranAt: "ran_at" };
   const withoutRows = new Set([...(options.withoutRows ?? []), notes.name]);
   /** Restored schemas by staging folder, until they are in place or discarded. */
-  const restored = new Map<string, { stamp: string; sql: postgres.Sql }>();
+  const restored = new Map<string, Restored>();
 
   const newStamp = () =>
     `${new Date(now()).toISOString().replace(/\D/g, "").slice(0, 14)}_${randomBytes(3).toString("hex")}`;
@@ -205,24 +224,36 @@ export function postgresSource(options: PostgresSourceOptions): PostgresSource {
     await done();
   }
 
-  /** Rows of one table from the staging folder. */
-  async function fill(to: postgres.Sql, schema: string, table: Table, staged: Staged) {
-    const file = join(staged.dir, table.name);
-    const columns = staged.facts[table.name]?.columns;
-    if (!(await stat(file).catch(() => null))) return false;
+  /** Rows of one table straight from the backup; false = this schema has no such table. */
+  async function fill({ sql: to, schema, tables }: Restored, { path, facts, data }: Received) {
     // An earlier version of the app still backed it up.
-    if (withoutRows.has(table.name)) return true;
-    if (!Array.isArray(columns))
-      throw new PostgresSourceError("restore.itemMissing", { source: `${name}/${table.name}` });
+    const leaveOut = withoutRows.has(path);
+    if (leaveOut || !tables.has(path)) {
+      for await (const _ of data);
+      return leaveOut;
+    }
+    if (!Array.isArray(facts?.columns))
+      throw new PostgresSourceError("restore.itemMissing", { source: `${name}/${path}` });
+    let unreadable: unknown;
+    const rows = async function* () {
+      try {
+        yield* data;
+      } catch (error) {
+        unreadable = error;
+        throw error;
+      }
+    };
     try {
       const into = await to
-        .unsafe(`COPY ${full(schema, table.name)} (${list(columns.map(String))}) FROM STDIN`)
+        .unsafe(`COPY ${full(schema, path)} (${list(facts.columns.map(String))}) FROM STDIN`)
         .writable();
-      await pipeline(createReadStream(file), into);
+      await pipeline(rows, into);
     } catch (error) {
+      // The backup file itself is damaged, not the rows.
+      if (unreadable) throw unreadable;
       throw new PostgresSourceError("restore.databaseDamaged", {
         source: name,
-        result: `${table.name}: ${(error as Error).message}`,
+        result: `${path}: ${(error as Error).message}`,
       });
     }
     return true;
@@ -272,7 +303,7 @@ export function postgresSource(options: PostgresSourceOptions): PostgresSource {
     if (!found) return;
     restored.delete(staged.dir);
     await found.sql.end({ timeout: 5 }).catch(() => {});
-    await drop(names.restored + found.stamp);
+    await drop(found.schema);
   };
 
   return {
@@ -322,14 +353,15 @@ export function postgresSource(options: PostgresSourceOptions): PostgresSource {
       });
     },
 
-    async verify(staged) {
+    async receive(staged) {
       const ran = staged.info.migrations;
       if (!Array.isArray(ran))
         throw new PostgresSourceError("restore.itemMissing", { source: name });
       const stamp = newStamp();
       const schema = names.restored + stamp;
       const to = connect(options.url, { max: 1, schema });
-      restored.set(staged.dir, { stamp, sql: to });
+      const found: Restored = { schema, stamp, sql: to, tables: new Set(), filled: 0 };
+      restored.set(staged.dir, found);
       await to.unsafe(`CREATE SCHEMA ${identifier(schema)}`);
       try {
         await migrate(to, { ...migrations, only: ran.map(String) });
@@ -347,8 +379,17 @@ export function postgresSource(options: PostgresSourceOptions): PostgresSource {
         await to.unsafe(
           `TRUNCATE ${empty.map((table) => full(schema, table.name)).join(", ")} CASCADE`,
         );
-      let filled = 0;
-      for (const table of tables) if (await fill(to, schema, table, staged)) filled++;
+      found.tables = new Set(empty.map((table) => table.name));
+      return async (item) => {
+        options.onStep?.("rows", item.path);
+        if (await fill(found, item)) found.filled++;
+      };
+    },
+
+    async verify(staged) {
+      const found = restored.get(staged.dir);
+      if (!found) throw new PostgresSourceError("restore.itemMissing", { source: name });
+      const { sql: to, schema, filled } = found;
       const expected = staged.counts.items;
       if (expected !== undefined && filled !== expected)
         throw new PostgresSourceError("restore.countMismatch", {
@@ -356,9 +397,12 @@ export function postgresSource(options: PostgresSourceOptions): PostgresSource {
           details: `${filled}/${expected}`,
         });
       await moveSequences(to, schema);
+      options.onStep?.("counts");
       const counts = await checkCounts(to, schema, staged);
+      options.onStep?.("migrate");
       await migrate(to, migrations);
       await analyze(to, schema);
+      options.onStep?.("check");
       const note = await options.check?.(to, { schema, test: staged.test });
       return [counts, note].filter(Boolean).join("; ") || undefined;
     },
@@ -366,7 +410,7 @@ export function postgresSource(options: PostgresSourceOptions): PostgresSource {
     async restore(staged) {
       const found = restored.get(staged.dir);
       if (!found) throw new PostgresSourceError("restore.itemMissing", { source: name });
-      const next = names.restored + found.stamp;
+      const next = found.schema;
       const previous = names.previous + found.stamp;
       await found.sql.end();
       const rename = (steps: Array<[from: string, to: string]>) =>
@@ -389,7 +433,11 @@ export function postgresSource(options: PostgresSourceOptions): PostgresSource {
         },
         async commit(keepPrevious) {
           if (keepPrevious) return previous;
-          await drop(previous);
+          // A query that still reads it must not hold the restore up: what stays is removed after a few days.
+          await sql.begin(async (tx) => {
+            await tx`SET LOCAL lock_timeout = '10s'`;
+            await tx.unsafe(`DROP SCHEMA ${identifier(previous)} CASCADE`);
+          });
           return null;
         },
       };
@@ -400,7 +448,7 @@ export function postgresSource(options: PostgresSourceOptions): PostgresSource {
     async removeLeftovers() {
       const keep = (options.keepPreviousDays ?? 7) * DAY_MS;
       const schemas = await sql`SELECT nspname AS name FROM pg_namespace`;
-      const own = new Set([...restored.values()].map(({ stamp }) => names.restored + stamp));
+      const own = new Set([...restored.values()].map(({ schema }) => schema));
       for (const { name: schema } of schemas as unknown as Array<{ name: string }>) {
         if (schema.startsWith(names.restored)) {
           if (!own.has(schema)) await drop(schema);
