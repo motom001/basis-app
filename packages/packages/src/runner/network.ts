@@ -480,10 +480,12 @@ const nameOf = (n: PeerCertificate["subject"] | undefined) =>
 /**
  * Fetches the certificate a confirmed HTTPS service address shows, for the admin to confirm on first contact (or
  * after a change). Sends nothing but the TLS handshake. Home network addresses allowed, never-addresses not.
+ * With `authorities` (PEM, #563), `trusted` says whether one of them signed it, whatever host it names: a device at
+ * home carries its number, not its address.
  */
 export function probeCertificate(
   url: string,
-  options: { resolve?: Resolve; ms?: number } = {},
+  options: { resolve?: Resolve; ms?: number; authorities?: string } = {},
 ): Promise<CertificateInfo> {
   const u = new URL(url);
   if (u.protocol !== "https:")
@@ -496,6 +498,9 @@ export function probeCertificate(
       port: Number(u.port) || 443,
       ...(isIP(host) ? {} : { servername: host }),
       rejectUnauthorized: false,
+      ...(options.authorities
+        ? { ca: options.authorities, checkServerIdentity: () => undefined }
+        : {}),
       lookup: checkingLookup(true, options.resolve ?? dnsAll) as never,
     });
     socket.setTimeout(options.ms ?? NET_MS, () => socket.destroy(new Error("time limit reached")));

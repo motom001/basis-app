@@ -5,6 +5,7 @@
  * Ablago's own events, interfaces and folder types (the app names its events and rights through `RunnerApp`).
  */
 import type { RunnerApp, Texts } from "../ports.js";
+import { type PackagePairing, readPairing } from "./pairing.js";
 import { readInstances, readSettings, type SettingField } from "./settings.js";
 import { type PackageTool, readTools } from "./tools.js";
 
@@ -30,6 +31,8 @@ export interface PackageCode {
   test?: PackageTest;
   /** Its settings (#176), shown as a form in the Settings tab and given to every call as `settings`. */
   settings?: SettingField[];
+  /** Pairing by a button on the device (#563): the manager fetches the key itself. */
+  pairing?: PackagePairing;
   /** MCP tools the package answers as the action `tool` (#192). */
   tools?: PackageTool[];
   /**
@@ -177,6 +180,8 @@ export function readCode(
       if (!settings.some((f) => f.key === a && f.type === "address"))
         problems.push({ key: "settings.addressMissing", values: { setting: a } });
   const instances = readInstances(x.instances, !!settings?.length, "code.instances", problems);
+  const pairing =
+    x.pairing === undefined ? null : readPairing(x.pairing, settings ?? [], addresses, problems);
   // An instance of a user (#396) reaches the addresses its user entered, never service addresses of the admin;
   // an address a user enters (`scope: public`) belongs to such an instance only.
   if (instances === "user" && addresses.length)
@@ -195,6 +200,7 @@ export function readCode(
           addresses,
           ...(test ? { test } : {}),
           ...(settings?.length ? { settings } : {}),
+          ...(pairing ? { pairing } : {}),
           ...(tools.length ? { tools } : {}),
           ...(instances ? { instances } : {}),
         },

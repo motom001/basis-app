@@ -53,10 +53,13 @@ import {
   type CertificateInfo,
   namesCover,
   normalFingerprint,
+  packageNetwork,
   probeCertificate,
 } from "../runner/network.js";
+import { pairingAddress, pairingAnswer, type PairingInfo } from "../runner/pairing.js";
 import {
   checkSettings,
+  checkValue,
   settingDefaults,
   type SettingField,
   type SettingProblem,
@@ -170,7 +173,7 @@ export interface ManagerOptions {
     instance: string,
   ) => readonly KnownNetwork[] | Promise<readonly KnownNetwork[]>;
   /** For tests: what the certificate check of a service address sees (#193). */
-  probe?: (url: string) => Promise<CertificateInfo>;
+  probe?: (url: string, authorities?: string) => Promise<CertificateInfo>;
   /** For tests. */
   fetch?: (url: string, max: number) => Promise<Uint8Array>;
   now?: () => number;
@@ -281,7 +284,26 @@ export interface PackageSettings {
   pins: Record<string, string>;
   /** Networks the app knows (#403), only when a field has the type `ranges`. */
   networks?: KnownNetwork[];
+  /** The key can be fetched by pressing a button on the device (#563). */
+  pairing?: PairingInfo;
 }
+
+/** The device at an address, before pairing (#563): its certificate checked, nothing sent. */
+export interface PairingDevice {
+  /** The address as it will be saved. */
+  address: string;
+  /** The number (common name) in its certificate; null without one (`http://`). */
+  device: string | null;
+  fingerprint: string | null;
+  /** Signed by an authority of the maker, or else by a public one: counts without a question. */
+  verified: boolean;
+  /** Its certificate must be confirmed by a person: nobody signed it, and it is not in the list of trusted ones. */
+  confirm: boolean;
+}
+
+/** `waiting`: the button was not pressed yet. */
+export type PairingResult =
+  { paired: false; waiting: true } | { paired: true; settings: PackageSettings };
 
 /** Store key of the list of trusted certificates (#277). */
 export const CERTIFICATES_KEY = "packages.certificates";
@@ -611,7 +633,8 @@ export class PackageManager {
     instance: string,
     owner?: string,
   ): Promise<PackageSettings> {
-    const { fields, stored } = await this.settingsOf(id, instance, owner);
+    const { p, fields, stored } = await this.settingsOf(id, instance, owner);
+    const pairing = p.code?.pairing;
     const values = stored ? { ...stored.values } : settingDefaults(fields);
     const secretsSet: string[] = [];
     for (const f of fields)
@@ -630,6 +653,18 @@ export class PackageManager {
       by: stored?.by ?? null,
       pins: { ...stored?.pins },
       ...(networks.length ? { networks } : {}),
+      ...(pairing
+        ? {
+            pairing: {
+              address: pairing.address,
+              key: pairing.key,
+              press: pairing.press,
+              ...(pairing.pressDe ? { pressDe: pairing.pressDe } : {}),
+              ...(pairing.device ? { device: pairing.device } : {}),
+              ...(pairing.deviceDe ? { deviceDe: pairing.deviceDe } : {}),
+            },
+          }
+        : {}),
     };
   }
 
@@ -1016,6 +1051,126 @@ export class PackageManager {
       by: who(by),
     });
     return this.settings(id, instance);
+  }
+
+  /**
+   * Looks at the device a person wants to pair (#563): its address as it will be saved, and whether its certificate
+   * counts. Only the handshake, nothing is sent or stored.
+   */
+  async pairingDevice(
+    id: string,
+    typed: unknown,
+    instance: string = DEFAULT_INSTANCE,
+  ): Promise<PairingDevice> {
+    const { p } = await this.settingsOf(id, instance);
+    const pairing = p.code?.pairing;
+    if (!pairing) this.fail(404, "pairing.none", { id });
+    const address = pairingAddress(typed, !!pairing.authorities);
+    if (!address)
+      this.fail(
+        422,
+        "settings.invalid",
+        {},
+        { fields: { [pairing.address]: this.t("pairing.address") } },
+      );
+    if (!address.startsWith("https://"))
+      return { address, device: null, fingerprint: null, verified: false, confirm: false };
+    let info: CertificateInfo;
+    try {
+      info = await (
+        this.o.probe ??
+        ((url, authorities) =>
+          probeCertificate(url, { ms: 10_000, ...(authorities ? { authorities } : {}) }))
+      )(address, pairing.authorities);
+    } catch (e) {
+      this.o.logger.info("Device to pair not reached", { package: id, error: String(e) });
+      this.fail(502, "pairing.unreachable", { address });
+    }
+    const listed = (await this.certificateList()).some((c) => c.fingerprint === info.fingerprint);
+    return {
+      address,
+      device: /(?:^|, )CN=([^,]+)/u.exec(info.subject)?.[1] ?? null,
+      fingerprint: info.fingerprint,
+      verified: info.trusted,
+      confirm: !info.trusted && !listed,
+    };
+  }
+
+  /**
+   * Fetches the key of a device after somebody pressed its button (#563), and saves it with the address and the
+   * other `values` of the form. The certificate must be the one shown before (`fingerprint`), and one nobody signed
+   * needs `confirmed`; it is pinned, and the request goes out only over a connection with exactly it.
+   */
+  async pair(
+    id: string,
+    input: {
+      address: unknown;
+      fingerprint?: string | null;
+      confirmed?: boolean;
+      values?: Readonly<Record<string, unknown>>;
+    },
+    by: Actor,
+    instance: string = DEFAULT_INSTANCE,
+  ): Promise<PairingResult> {
+    const seen = await this.pairingDevice(id, input.address, instance);
+    const { p, fields, stored } = await this.settingsOf(id, instance);
+    const pairing = p.code!.pairing!;
+    if (seen.fingerprint !== (normalFingerprint(input.fingerprint) ?? null))
+      this.fail(409, "pairing.changed");
+    if (seen.confirm && input.confirmed !== true) this.fail(409, "pairing.confirm");
+    if (!this.o.secrets) this.fail(501, "settings.noSecrets");
+    // The other settings first: a key fetched for a form that cannot be saved would be lost.
+    const values: Record<string, unknown> = {
+      ...(await this.settings(id, instance)).values,
+      ...input.values,
+      [pairing.address]: seen.address,
+    };
+    delete values[pairing.key];
+    const others = checkSettings(
+      fields.filter((f) => f.key !== pairing.key),
+      values,
+      stored?.values ?? {},
+    );
+    const problems = Object.entries(others.problems);
+    if (problems.length)
+      this.fail(
+        422,
+        "settings.invalid",
+        {},
+        { fields: Object.fromEntries(problems.map(([k, x]) => [k, this.t(x.key, x.values)])) },
+      );
+
+    // A public authority signed it and the package names none: no pin, so the device may renew its certificate.
+    const pin = seen.verified && !pairing.authorities ? null : seen.fingerprint;
+    const { method, path, body } = pairing.request;
+    const answer = await packageNetwork({
+      grant: {
+        manifest: [],
+        confirmed: [seen.address],
+        ...(pin ? { pinned: { [seen.address]: pin } } : {}),
+      },
+      callMs: 30_000,
+    }).net(
+      JSON.stringify({
+        method,
+        url: `${seen.address}${path}`,
+        ...(body ? { headers: { "Content-Type": "application/json" } } : {}),
+      }),
+      body ? new TextEncoder().encode(JSON.stringify(body)) : undefined,
+      false,
+    );
+    if (answer.status < 0) this.fail(502, "pairing.unreachable", { address: seen.address });
+    const got = pairingAnswer(pairing.answer, answer.status, answer.body);
+    if (got === "waiting") return { paired: false, waiting: true };
+    const field = fields.find((f) => f.key === pairing.key)!;
+    if (!got || checkValue(field, got.key)) {
+      this.o.logger.warn("Device gave no key", { package: id, instance, status: answer.status });
+      this.fail(502, "pairing.noKey");
+    }
+    let settings = await this.saveSettings(id, { ...values, [pairing.key]: got.key }, by, instance);
+    if (pin) settings = await this.pinCertificate(id, pairing.address, pin, by, instance);
+    this.o.logger.info("Device paired", { package: id, instance, by: who(by) });
+    return { paired: true, settings };
   }
 
   private async certificateList(): Promise<TrustedCertificate[]> {

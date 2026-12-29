@@ -15,6 +15,8 @@
  *   DELETE forgets them with their secrets (#315), the way to remove the only connection of a package.
  * - `GET|PUT|DELETE /packages/item/<id>/settings/certificate/<key>`: the certificate of a saved HTTPS service
  *   address (#193), `{fingerprint}` to trust exactly that one, DELETE to trust none again.
+ * - `POST /packages/item/<id>/settings/pairing` `{address}`: looks at a device that pairs by a button (#563);
+ *   `PUT` `{address, fingerprint, confirmed?, values?}` fetches its key and saves it, or answers `waiting`.
  * - `GET /packages/certificates`: the trusted certificates (#277) and where they count; `DELETE
  *   /packages/certificates/<fingerprint>` stops trusting one, at every address.
  * - `POST /packages/item/<id>/test`: tries it on a sample file `{name, type, data (base64), settings}` (#178), read-only.
@@ -83,6 +85,8 @@ export interface PackagesServerOptions {
         | "speaking"
         | "certificate"
         | "pinCertificate"
+        | "pairingDevice"
+        | "pair"
         | "trustedCertificates"
         | "untrustCertificate"
         | "instances"
@@ -421,6 +425,31 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       });
       return json(result);
     };
+    // Pairing by a button on the device (#563).
+    const pairing = async (id: string, instance?: string): Promise<Response> => {
+      if (!manager.pairingDevice || !manager.pair) return problem("no-settings", 404);
+      if (method !== "POST" && method !== "PUT") return notAllowed("POST, PUT");
+      const b = await body(request);
+      if (typeof b?.address !== "string") return problem("address");
+      if (method === "POST") return json(await manager.pairingDevice(id, b.address, instance));
+      const values =
+        b.values && typeof b.values === "object" && !Array.isArray(b.values)
+          ? (b.values as Record<string, unknown>)
+          : {};
+      return json(
+        await manager.pair(
+          id,
+          {
+            address: b.address,
+            fingerprint: typeof b.fingerprint === "string" ? b.fingerprint : null,
+            confirmed: b.confirmed === true,
+            values,
+          },
+          await by(),
+          instance,
+        ),
+      );
+    };
     if (at === path) {
       if (method !== "GET") return notAllowed("GET");
       return json(await overview());
@@ -501,7 +530,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       return json({ packages: await connections(true) } satisfies InstancesAnswer);
     }
     const inst =
-      /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/check|\/switch-on|\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(
+      /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/check|\/switch-on|\/settings\/pairing|\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(
         rest,
       );
     if (inst) {
@@ -533,6 +562,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       }
       if (tail === "/check") return check(id, instance);
       if (tail === "/switch-on") return switchOn(id, instance);
+      if (tail === "/settings/pairing") return pairing(id, instance);
       if (!m.settings || !m.saveSettings || !m.certificate || !m.pinCertificate)
         return problem("no-settings", 404);
       if (key) {
@@ -584,7 +614,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       return json(await manager.pinCertificate(id, key, b.fingerprint, await by()));
     }
     const found =
-      /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/check|\/switch-on|\/settings)?$/u.exec(
+      /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/check|\/switch-on|\/settings|\/settings\/pairing)?$/u.exec(
         rest,
       );
     if (found) {
@@ -597,6 +627,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       }
       if (tail === "/check") return check(id);
       if (tail === "/switch-on") return switchOn(id);
+      if (tail === "/settings/pairing") return pairing(id);
       if (tail === "/usage") {
         if (method !== "GET") return notAllowed("GET");
         const asked = Number(new URL(request.url).searchParams.get("days") ?? 7);

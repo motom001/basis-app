@@ -152,6 +152,8 @@ export {
   type ConnectedUser,
   type PackageInstance,
   type PackageSettings,
+  type PairingDevice,
+  type PairingResult,
   type KnownNetwork,
   NETWORKS_MAX,
   type AddressCertificate,
@@ -199,6 +201,7 @@ export {
   type SettingValue,
   type SettingProblem,
 } from "./runner/settings.js";
+export { type PackagePairing, type PairingInfo, readPairing } from "./runner/pairing.js";
 export {
   checkRange,
   checkRanges,

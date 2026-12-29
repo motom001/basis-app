@@ -56,6 +56,12 @@ export class BlockList {
     return false;
   }
 }
+/** Reads certificates of a package that pairs by a button; the showcase has none. */
+export class X509Certificate {
+  constructor() {
+    missing("X509Certificate")();
+  }
+}
 export class DatabaseSync {
   constructor() {
     throw new Error("node:sqlite is not available in the browser; use a memory store");
