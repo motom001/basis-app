@@ -169,7 +169,7 @@ export function ApprovalsPage({
             lang={lang}
             now={now}
             busy={busy}
-            minutes={w.deletes ? [] : answer.releaseMinutes}
+            minutes={w.deletes || w.reads ? [] : answer.releaseMinutes}
             onReply={(key, allow, minutes) => reply(w, key, allow, minutes)}
           />
         ))}
@@ -251,7 +251,12 @@ function Request({
   const key = (what: string) => `${request.id}:${what}`;
   return (
     <article id={request.id} className="ba-approvals__request" aria-labelledby={`${id}-title`}>
-      <p className="ba-approvals__quiet">{t("workbench.approvals.wants", { app, system })}</p>
+      <p className="ba-approvals__quiet">
+        {t(request.reads ? "workbench.approvals.wants-read" : "workbench.approvals.wants", {
+          app,
+          system,
+        })}
+      </p>
       <h3 id={`${id}-title`}>{request.title[lang]}</h3>
       <p className="ba-approvals__marks">
         {request.deletes && <Tag tone="warn">{t("workbench.approvals.deletes")}</Tag>}

@@ -33,7 +33,7 @@ export interface ToolOperation {
   readonly method: "get" | "post";
   readonly title: string;
   readonly description: string;
-  /** `allow` reads (read tools) or writes; `confirm` writes after a preview. */
+  /** `allow` runs at once; `confirm` only after a preview was confirmed, reading too where that is asked. */
   readonly decision: "allow" | "confirm";
   readonly instance: { readonly id: string; readonly name: string } | null;
   readonly fields: readonly ToolField[];
@@ -112,7 +112,7 @@ export function operationsOf(doc: OpenApiDocument): ToolOperation[] {
 
 /** What a person may do with an operation, as the level is called on the screens. */
 export const levelOf = (op: Pick<ToolOperation, "method" | "decision">) =>
-  op.method === "get" ? "read" : op.decision === "confirm" ? "confirm" : "write";
+  op.decision === "confirm" ? "confirm" : op.method === "get" ? "read" : "write";
 
 /** Values typed into the form, as the schema wants them; empty fields are left out. Throws on bad JSON. */
 export function valuesOf(

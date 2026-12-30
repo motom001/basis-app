@@ -68,11 +68,16 @@ const SAY = {
     failed: "The tool failed. The error is in the log of the app.",
     confirm: (preview: string, tool: string, token: string, minutes: number) =>
       `${preview}\n\nNothing has changed yet. Ask the person. If they agree, call ${tool} again with the same arguments and confirmation "${token}". The confirmation works once, for ${minutes} minutes.`,
+    reads: "Only reads, changes nothing.",
+    confirmRead: (preview: string, tool: string, token: string, minutes: number) =>
+      `${preview}\n\nNothing has been read yet. Ask the person. If they agree, call ${tool} again with the same arguments and confirmation "${token}". The confirmation works once, for ${minutes} minutes.`,
     confirmation: "Only after the person agreed to the preview: the confirmation from the preview.",
     waiting: (preview: string, tool: string, url: string, minutes: number) =>
       `${preview}\n\nNothing has changed yet. The app has asked the person itself and waits for the answer; you cannot answer for them. Tell them to allow or deny it in the notification on their phone or at ${url} (${minutes} minutes left). Then call ${tool} again with exactly the same arguments: the call waits for the answer and carries out the change once they allowed it.`,
+    waitingRead: (preview: string, tool: string, url: string, minutes: number) =>
+      `${preview}\n\nNothing has been read yet. The app has asked the person itself and waits for the answer; you cannot answer for them. Tell them to allow or deny it in the notification on their phone or at ${url} (${minutes} minutes left). Then call ${tool} again with exactly the same arguments: the call waits for the answer and reads once they allowed it.`,
     person: "The person said no. Nothing has changed. Do not try again unless they ask you to.",
-    busy: "Too many changes already wait for the person. Ask them to answer those first.",
+    busy: "Too many requests already wait for the person. Ask them to answer those first.",
   },
   de: {
     unknown: "Dieses Werkzeug gibt es nicht.",
@@ -82,13 +87,18 @@ const SAY = {
     failed: "Das Werkzeug ist fehlgeschlagen. Der Fehler steht im Protokoll der App.",
     confirm: (preview: string, tool: string, token: string, minutes: number) =>
       `${preview}\n\nNoch ist nichts geändert. Frag die Person. Wenn sie zustimmt, rufe ${tool} noch einmal mit denselben Argumenten und confirmation "${token}" auf. Die Bestätigung gilt einmal, ${minutes} Minuten lang.`,
+    reads: "Liest nur, ändert nichts.",
+    confirmRead: (preview: string, tool: string, token: string, minutes: number) =>
+      `${preview}\n\nNoch ist nichts gelesen. Frag die Person. Wenn sie zustimmt, rufe ${tool} noch einmal mit denselben Argumenten und confirmation "${token}" auf. Die Bestätigung gilt einmal, ${minutes} Minuten lang.`,
     confirmation:
       "Erst wenn die Person der Vorschau zugestimmt hat: die Bestätigung aus der Vorschau.",
     waiting: (preview: string, tool: string, url: string, minutes: number) =>
       `${preview}\n\nNoch ist nichts geändert. Die App hat die Person selbst gefragt und wartet auf die Antwort; du kannst nicht für sie antworten. Sag ihr, dass sie in der Mitteilung auf dem Handy oder unter ${url} zulassen oder ablehnen kann (noch ${minutes} Minuten). Rufe danach ${tool} noch einmal mit genau denselben Argumenten auf: Der Aufruf wartet auf die Antwort und führt die Änderung aus, sobald sie zugelassen ist.`,
+    waitingRead: (preview: string, tool: string, url: string, minutes: number) =>
+      `${preview}\n\nNoch ist nichts gelesen. Die App hat die Person selbst gefragt und wartet auf die Antwort; du kannst nicht für sie antworten. Sag ihr, dass sie in der Mitteilung auf dem Handy oder unter ${url} zulassen oder ablehnen kann (noch ${minutes} Minuten). Rufe danach ${tool} noch einmal mit genau denselben Argumenten auf: Der Aufruf wartet auf die Antwort und liest, sobald es zugelassen ist.`,
     person:
       "Die Person hat abgelehnt. Nichts ist geändert. Versuch es nicht noch einmal, außer sie bittet dich darum.",
-    busy: "Es warten schon zu viele Änderungen auf die Person. Bitte sie, zuerst diese zu beantworten.",
+    busy: "Es warten schon zu viele Anfragen auf die Person. Bitte sie, zuerst diese zu beantworten.",
   },
 } as const;
 
@@ -234,7 +244,8 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
         rightsName = instancePath(tool.name, named.id);
       }
       let token: string | null = null;
-      if (tool.kind === "write" && "confirmation" in given) {
+      // A read tool may have an input of this name itself; where reading is asked, that one is not a confirmation.
+      if (!tool.inputSchema?.properties?.confirmation && "confirmation" in given) {
         token = typeof given.confirmation === "string" ? given.confirmation : null;
         delete given.confirmation;
       }
@@ -256,7 +267,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           token,
           app: access.client.name,
           summary,
-          preview: () => tool.preview!(given, context),
+          preview: async () => tool.preview?.(given, context) ?? say.reads,
           run: (trace) => tool.run(given, { ...context, trace }),
           // A change keeps its preview and result in the log (#293); a read keeps neither.
           kind: tool.kind,
@@ -279,7 +290,7 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           );
         if (result.status === "waiting")
           return textResult(
-            say.waiting(
+            (tool.kind === "read" ? say.waitingRead : say.waiting)(
               result.preview,
               mcpNameOf(tool),
               result.url,
@@ -288,7 +299,12 @@ export function mcpRoutes(options: McpRoutesOptions): Handler {
           );
         if (result.status === "preview")
           return textResult(
-            say.confirm(result.preview, mcpNameOf(tool), result.token, CONFIRM_MS / 60_000),
+            (tool.kind === "read" ? say.confirmRead : say.confirm)(
+              result.preview,
+              mcpNameOf(tool),
+              result.token,
+              CONFIRM_MS / 60_000,
+            ),
           );
         const value = result.result;
         if (typeof value === "string") return textResult(value);

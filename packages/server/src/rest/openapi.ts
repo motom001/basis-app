@@ -109,6 +109,9 @@ const SAY = {
       "Nothing has changed yet: the preview of the change. Send the same request again with the header `Confirmation` to carry it out.",
     confirmNote:
       "Changes something only after confirmation: the first call answers 202 with a preview and a confirmation; the same call with the header `Confirmation` carries it out. The confirmation works once, for 5 minutes.",
+    reads: "Only reads, changes nothing.",
+    confirmReadNote:
+      "Reads only after confirmation: the first call answers 202 with a confirmation; the same call with the header `Confirmation` reads. The confirmation works once, for 5 minutes.",
     confirmHeader: "The confirmation from the preview (202), once the person agreed to it.",
     input: "The input does not fit the schema.",
     signIn: "Not signed in, or the key is not valid.",
@@ -132,6 +135,9 @@ const SAY = {
       "Noch ist nichts geändert: die Vorschau der Änderung. Schick dieselbe Anfrage noch einmal mit dem Header `Confirmation`, um sie auszuführen.",
     confirmNote:
       "Ändert erst nach Bestätigung: Der erste Aufruf antwortet mit 202, einer Vorschau und einer Bestätigung; derselbe Aufruf mit dem Header `Confirmation` führt ihn aus. Die Bestätigung gilt einmal, 5 Minuten lang.",
+    reads: "Liest nur, ändert nichts.",
+    confirmReadNote:
+      "Liest erst nach Bestätigung: Der erste Aufruf antwortet 202 mit einer Bestätigung; derselbe Aufruf mit dem Header `Confirmation` liest. Die Bestätigung gilt einmal, 5 Minuten lang.",
     confirmHeader: "Die Bestätigung aus der Vorschau (202), wenn die Person ihr zugestimmt hat.",
     input: "Die Eingabe passt nicht zum Schema.",
     signIn: "Nicht angemeldet, oder der Schlüssel gilt nicht.",
@@ -206,7 +212,7 @@ export function openApiDocument(input: {
     const description = [
       op.tool.description,
       ...(op.instance ? [say.instance(op.instance.name)] : []),
-      ...(confirm ? [say.confirmNote] : []),
+      ...(confirm ? [op.tool.kind === "read" ? say.confirmReadNote : say.confirmNote] : []),
     ].join("\n\n");
     const responses: Record<string, unknown> = {
       "200": {

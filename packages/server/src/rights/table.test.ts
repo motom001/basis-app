@@ -87,6 +87,23 @@ describe("one table of rights", () => {
     expect(await decide("home.scenes.add")).toBe("confirm");
   });
 
+  it("asks before reading where the table says so (#592)", async () => {
+    await set(CLAUDE, "docker", "R", "ask");
+    expect(await decide("docker.images.list")).toBe("confirm");
+    expect(await decide("home.lights.change")).toBe("deny");
+    await set(CLAUDE, "docker.images", "R", "yes");
+    expect(await decide("docker.images.list")).toBe("allow");
+    expect(await decide("docker.containers.logs")).toBe("confirm");
+    // Several rights allowed at once for a group are about the others: reading stays asked.
+    await set(CLAUDE, "docker", "RU", "yes");
+    expect(await decide("docker.containers.logs")).toBe("confirm");
+    await set(CLAUDE, "docker", "R", "yes");
+    expect(await decide("docker.containers.logs")).toBe("allow");
+    // No fresh sign-in to ask more often, one to ask less.
+    await set(CLAUDE, "docker", "R", "ask", stale);
+    await expect(set(CLAUDE, "docker", "R", "yes", stale)).rejects.toBeInstanceOf(NotFresh);
+  });
+
   it("needs C, U, D and X for a tool that does not say what it does", async () => {
     await set(CLAUDE, "home.lights", "CUD", "ask");
     expect(await decide("home.lights.change")).toBe("deny");

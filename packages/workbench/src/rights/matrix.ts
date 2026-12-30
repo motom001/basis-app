@@ -187,8 +187,10 @@ export interface Mark {
   readonly tools: readonly MatrixRow[];
   /** How many of them are allowed. */
   readonly on: number;
-  /** One of them is allowed without asking first; reading never asks and does not count. */
+  /** One of them may change something without asking first; reading does not count. */
   readonly free: boolean;
+  /** Reading (#592): how many of them are asked first. */
+  readonly asked: number;
   /** One of them would be allowed here, but the person, the sign-in or the key allows less. */
   readonly limited: boolean;
   /** What a click does. */
@@ -252,6 +254,7 @@ export function markOf(
     tools,
     on: allowed.length,
     free: right !== "R" && allowed.some((t) => grant(t) === "yes"),
+    asked: right === "R" ? allowed.filter((t) => grant(t) === "ask").length : 0,
     limited: tools.some((t) => limits(cell(t), right)),
     click,
   };

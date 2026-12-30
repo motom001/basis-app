@@ -24,6 +24,8 @@ export interface WaitingApproval {
   readonly preview: string;
   readonly input: string;
   readonly deletes: boolean;
+  /** It only reads: asked every time. */
+  readonly reads?: true;
   readonly askedAt: number;
   readonly until: number;
 }

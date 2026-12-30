@@ -495,7 +495,11 @@ export function ToolPage({
               label: asName
                 ? t("workbench.tools.level-of", { name: asName })
                 : t("workbench.tools.level"),
-              value: t(`workbench.tools.level.${level}.long`),
+              value: t(
+                level === "confirm" && op.method === "get"
+                  ? "workbench.tools.level.confirm-read.long"
+                  : `workbench.tools.level.${level}.long`,
+              ),
             },
           ]}
         />
@@ -549,7 +553,13 @@ export function ToolPage({
         {problem && <Notice tone="bad">{problem}</Notice>}
         {preview && (
           <div className="ba-tools-preview">
-            <Notice tone="warn">{t("workbench.tools.call.preview")}</Notice>
+            <Notice tone="warn">
+              {t(
+                answer?.method === "GET"
+                  ? "workbench.tools.call.preview-read"
+                  : "workbench.tools.call.preview",
+              )}
+            </Notice>
             <pre className="ba-tools-code">{preview.preview}</pre>
             <Button kind="primary" busy={busy} onClick={() => void send(preview.confirmation)}>
               {t("workbench.tools.call.confirm")}

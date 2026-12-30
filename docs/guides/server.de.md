@@ -259,7 +259,7 @@ const handler = chain(
 );
 ```
 
-- Ein Werkzeug mit der Stufe `confirm` bekommt eine optionale Eingabe `confirmation`. Der erste Aufruf antwortet mit Vorschau und Token, in der Sprache der Person, und bittet den Assistenten, damit wiederzukommen, sobald die Person zustimmt.
+- Ein Werkzeug mit der Stufe `confirm` bekommt eine optionale Eingabe `confirmation`. Der erste Aufruf antwortet mit Vorschau und Token, in der Sprache der Person, und bittet den Assistenten, damit wiederzukommen, sobald die Person zustimmt. Ein lesendes Werkzeug, dessen Lesen eine Rückfrage braucht (`R` auf `ask`, #592), antwortet genauso, über REST mit 202.
 - `tools.add(tool)` und `tools.remove(name)` gehen im laufenden Betrieb (Werkzeuge installierter Pakete); `Rights` zieht mit.
 - Ein Werkzeug, das einen Fehler wirft, antwortet „Das Werkzeug ist fehlgeschlagen“; im Protokoll steht `failed` mit dem Namen des Fehlers, nie seine Meldung.
 - Ein Werkzeug, das seine Aufgabe nicht erledigen konnte (ein abgelehntes Passwort, ein Gerät, das nicht antwortet), liefert `{ text, failed: true }` mit dem Grund in `text`. Der Assistent bekommt die Antwort als Fehler markiert, die REST-API ergänzt `failed: true`, und im Protokoll steht `failed`. Der Grund bleibt bei der Antwort: Die Zeile bewahrt von einem Lesen keine auf.
@@ -382,7 +382,7 @@ webAppRoutes({
 
 - **Der Aufruf wartet.** Höchstens 40 Sekunden (`holdMs`, unter den 60 Sekunden, die viele Proxys erlauben), dann erfährt der Assistent, dass die App noch wartet, und ruft mit denselben Argumenten noch einmal auf. Die Person hat 10 Minuten; ein Ja gilt für einen Aufruf innerhalb von 5 Minuten, ein Nein lehnt denselben Aufruf eine Minute lang ab, ohne noch einmal zu fragen.
 - **Nur die Person antwortet,** angemeldet im Browser: kein KI-Assistent, kein API-Schlüssel, kein Admin, der als sie angemeldet ist. Sie sieht die Vorschau und die Eingabe, wie sie geschickt wurde (Geheimnisse verdeckt).
-- **Eine Freigabe** lässt eine Verbindung ein System 15 oder 60 Minuten lang ohne Rückfrage ändern. Vor einem Aufruf, der löschen kann, wird jedes Mal gefragt; dazu zählt jedes Werkzeug, das seine `rights` nicht nennt (Abschnitt 6).
+- **Eine Freigabe** lässt eine Verbindung ein System 15 oder 60 Minuten lang ohne Rückfrage ändern. Vor einem Aufruf, der löschen kann, wird jedes Mal gefragt; dazu zählt jedes Werkzeug, das seine `rights` nicht nennt (Abschnitt 6). Ebenso vor jedem Lesen, für das die Berechtigungen eine Rückfrage verlangen (`reads` in der Anfrage): Eine Freigabe gilt für Änderungen.
 - **Mitteilungen** gehen über den Push-Dienst des Browserherstellers (Web Push), verschlüsselt für das Gerät. Er erfährt die Adresse der App (`subject`), nicht den Text. Der Server erreicht nur die bekannten Push-Dienste und braucht dafür einen Weg ins Internet. Auf iPhone und iPad muss die Seite auf dem Home-Bildschirm liegen (iOS 16.4 oder neuer); verlinke Manifest und Symbol in der Seite: `<link rel="manifest" href="/app.webmanifest">`, `<link rel="apple-touch-icon" href="/app-icon-192.png">`. `webAppRoutes` gehört dorthin, wo keine Sitzung nötig ist.
 - **Der Schlüssel,** der Mitteilungen unterschreibt, ist mit dem Serverschlüssel versiegelt; melde `pushKeyKind(store.settings)` bei `Encryption` an, damit ein Schlüsselwechsel ihn erreicht.
 - Aufrufe einer Person im Browser und von API-Schlüsseln behalten das Token.

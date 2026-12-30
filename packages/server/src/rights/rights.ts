@@ -75,7 +75,7 @@ export interface ToolInfo {
   name: string;
   /** What the tool does, for the rights page. */
   title: { en: string; de: string };
-  /** A read tool only needs `read`; a write tool runs with `write` and asks with `confirm`. */
+  /** A read tool only needs `read`; a write tool runs with `write` and asks with `confirm`. Either asks where the table says so. */
   kind: "read" | "write";
   /** Level when neither the role nor the person has one. Default: `read` for read tools, `confirm` else. */
   level?: Level;
@@ -355,8 +355,8 @@ function rowGrants(table: RightsTable, name: string): Grants {
 function decisionOf(tool: ToolInfo, grants: AllGrants, needs: readonly Right[]): Decision {
   const grant = grantFor(grants, needs);
   if (grant !== "ask") return grant === "no" ? "deny" : "allow";
-  // A read tool has no preview to confirm. Reading alone is never asked.
-  if (tool.kind === "read") return needs.some((r) => r !== "R") ? "deny" : "allow";
+  // A read tool that needs more than reading (an update says so) has no preview of a change to confirm.
+  if (tool.kind === "read" && needs.some((r) => r !== "R")) return "deny";
   return "confirm";
 }
 
@@ -1178,7 +1178,8 @@ export class Rights {
   /**
    * Sets some rights of a row at once (ADR 0006). It holds for everything below: rows there lose what they set for
    * these rights. A tool locked for AI assistants (#344) keeps its own row when a group is allowed. Allowing more
-   * needs a fresh sign-in, taking away does not. Returns the change, or null when nothing changed. Admins only,
+   * needs a fresh sign-in, taking away does not. Where a group is allowed several rights at once, reading that is asked
+   * there or below stays asked (#592): the change is about the other rights. Returns the change, or null when nothing changed. Admins only,
    * never their own person.
    */
   async setGrant(
@@ -1199,13 +1200,15 @@ export class Rights {
       const old = await this.rowsOf(column);
       const next: RightsTable = { ...old };
       const own = { ...grantsOfRow(old[row]) };
-      for (const r of rights) own[r] = r === "R" && grant === "ask" ? "yes" : grant;
+      for (const r of rights) own[r] = grant;
+      const beside = grant !== "no" && rights.length > 1 && !this.tools.has(row);
+      if (beside && rights.includes("R")) own.R = rowGrants(old, row).R === "ask" ? "ask" : "yes";
       next[row] = own;
       for (const below of Object.keys(old)) {
         if (!below.startsWith(`${row}.`)) continue;
         if (grant !== "no" && isApp(column) && this.tools.get(below)?.assistant) continue;
         const rest = { ...grantsOfRow(old[below]) };
-        for (const r of rights) delete rest[r];
+        for (const r of rights) if (!(beside && r === "R" && rest.R === "ask")) delete rest[r];
         if (Object.keys(rest).length) next[below] = rest;
         else delete next[below];
       }

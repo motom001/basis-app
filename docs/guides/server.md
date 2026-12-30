@@ -259,7 +259,7 @@ const handler = chain(
 );
 ```
 
-- A tool at level `confirm` gets an optional input `confirmation`. The first call answers with the preview and the token, in the person's language, and asks the assistant to come back with it once the person agrees.
+- A tool at level `confirm` gets an optional input `confirmation`. The first call answers with the preview and the token, in the person's language, and asks the assistant to come back with it once the person agrees. A read tool whose reading is asked (`R` at `ask`, #592) answers the same way, and over REST with 202.
 - `tools.add(tool)` and `tools.remove(name)` work while the server runs (tools of installed packages); `Rights` follows.
 - Then connected AI assistants hear `notifications/tools/list_changed` (#283), one per burst of changes (`tools.onChange`): 2026 clients on their `subscriptions/listen` stream, 2025 clients in their session. A 2025 client that starts with `initialize` gets a session (`Mcp-Session-Id`) bound to its OAuth connection; it ends after 30 minutes without a request, and a request without a session is answered on its own as before.
 - A tool that throws answers "The tool failed"; the log gets `failed` with the error's name, never its message.
@@ -383,7 +383,7 @@ webAppRoutes({
 
 - **The call waits.** At most 40 seconds (`holdMs`, below the 60 seconds many proxies allow), then the assistant learns that the app still waits, and calls again with the same arguments. The person has 10 minutes; a yes counts for one call within 5 minutes, a no refuses the same call for a minute without asking again.
 - **Only the person answers,** signed in in the browser: no AI assistant, no API key, no admin signed in as them. They see the preview and the input as it was sent (secrets masked).
-- **A release** lets one connection change one system without asking for 15 or 60 minutes. A call that can delete is asked every time; that includes every tool that does not name its `rights` (section 6).
+- **A release** lets one connection change one system without asking for 15 or 60 minutes. A call that can delete is asked every time; that includes every tool that does not name its `rights` (section 6). So is reading that the rights ask for (`reads` in the request): a release is about changes.
 - **Notifications** go through the push service of the browser maker (Web Push), encrypted for the device. It learns the address of the app (`subject`), not the text. The server reaches only the known push services, so it needs a way to the internet. On an iPhone or iPad the page has to be on the Home Screen (iOS 16.4 or newer); link the manifest and the icon in the page: `<link rel="manifest" href="/app.webmanifest">`, `<link rel="apple-touch-icon" href="/app-icon-192.png">`. Put `webAppRoutes` where no session is needed.
 - **The key** that signs notifications is sealed with the server key; register `pushKeyKind(store.settings)` with `Encryption`, so that a key change reaches it.
 - Calls of a person in the browser and of API keys keep the token.

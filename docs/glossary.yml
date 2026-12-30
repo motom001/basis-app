@@ -680,12 +680,12 @@ terms:
     en:
       {
         term: Approval,
-        meaning: "The app holds what an AI assistant wants to change and asks the person itself. Nothing happens before their yes.",
+        meaning: "The app holds what an AI assistant wants to change (or to read, where you set it so) and asks the person itself. Nothing happens before their yes.",
       }
     de:
       {
         term: Rückfrage,
-        meaning: "Die App hält an, was ein KI-Assistent ändern möchte, und fragt die Person selbst. Vor ihrem Ja passiert nichts.",
+        meaning: "Die App hält an, was ein KI-Assistent ändern möchte (oder lesen, wo du das so einstellst), und fragt die Person selbst. Vor ihrem Ja passiert nichts.",
       }
     plain: everyday
     meets: [sam, lea, assistant]
