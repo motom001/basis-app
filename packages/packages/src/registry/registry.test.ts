@@ -1,8 +1,9 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { generateKeyPairSync } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { parse, stringify } from "yaml";
 import { readBundle } from "../bundle.js";
 import { readCatalogue, versionTexts } from "../catalogue.js";
 import { demoCatalogue } from "../test-support.js";
@@ -231,6 +232,32 @@ describe("command line and bundle", () => {
     const code = main(args, { cwd, env, out: (l) => out.push(l), err: (l) => err.push(l) });
     return { code, out, err };
   };
+
+  it("puts the app's own head and foot around the website when registry.yaml names a folder", () => {
+    const root = registry();
+    run(root, ["catalogue", "--out", "site", "--created", CREATED]);
+    const before = readFileSync(join(root, "site/catalogue.json"), "utf8");
+    const config = parse(readFileSync(join(root, "registry.yaml"), "utf8")) as {
+      website: Record<string, unknown>;
+    };
+    config.website.frame = "frame";
+    writeFileSync(join(root, "registry.yaml"), stringify(config));
+    mkdirSync(join(root, "frame"));
+    for (const f of ["header.de", "header.en", "footer.de"])
+      writeFileSync(join(root, `frame/${f}.html`), `<p>${f}</p>`);
+    writeFileSync(join(root, "frame/frame.css"), "p { margin: 0 }");
+    const missing = run(root, ["website", "--out", "site"]);
+    expect(missing.code).toBe(1);
+    expect(missing.err.join()).toContain("footer.en.html is missing");
+    writeFileSync(join(root, "frame/footer.en.html"), "<p>footer.en</p>");
+    expect(run(root, ["website", "--out", "site"]).out).toEqual(["website: 13 files"]);
+    const page = readFileSync(join(root, "site/en/index.html"), "utf8");
+    expect(page).toContain("<p>header.en</p>");
+    expect(page).toContain("<p>footer.en</p>");
+    expect(page).toContain('href="../frame/frame.css?v=');
+    expect(readFileSync(join(root, "site/frame/frame.css"), "utf8")).toBe("p { margin: 0 }");
+    expect(readFileSync(join(root, "site/catalogue.json"), "utf8")).toBe(before);
+  });
 
   it("checks, builds, signs and bundles a registry", () => {
     const root = registry();
