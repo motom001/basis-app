@@ -333,6 +333,12 @@ const page = usePageBelow(router, (path) => path.startsWith("/account"), "/rooms
 
 Vorführung: [`App.tsx`](../../examples/showcase/src/app/App.tsx) und [`Home.tsx`](../../examples/showcase/src/app/Home.tsx).
 
+### Versionen, die von selbst zählen
+
+Der Starter beginnt bei `0.1.0` und bringt `.github/workflows/release.yml` mit: Jeden Montag sammelt release-please die Conventional Commits seit dem letzten Release in einem Pull Request, der die Version erhöht und `CHANGELOG.md` schreibt; er wird gemergt, sobald seine Prüfungen grün sind, dann bekommt das Release seinen Tag. Die Regel dahinter steht in [AGENTS.de.md](../../AGENTS.de.md#releases), was einmal einzurichten ist, in der README der neuen App. Eine App, die es schon gibt, übernimmt `release.yml`, `release-please-config.json` und `release-please-manifest.json` aus der [Vorlage](../../packages/create/template/.github) und trägt ihre jetzige Version in das Manifest ein.
+
+`server/version.ts` des Starters nennt einen Build zwischen zwei Releases `0.4.0+1a2b3c4`, für Seite und Server gleich; so klappt der Hinweis „Eine neue Version ist da“ bei jedem Build ([Status](status.de.md)).
+
 ## Regeln für jede App
 
 - Englisch und Deutsch für jeden Text, den jemand sieht; Code und Doku auf Englisch.

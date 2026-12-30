@@ -7,6 +7,7 @@ import { defineConfig, type Plugin } from "vite";
 import { APP } from "./shared/app.ts";
 import { port } from "./server/settings.ts";
 import { startApp } from "./server/start.ts";
+import { released, versionOfBuild } from "./server/version.ts";
 
 const appServer = (): Plugin => ({
   name: "app-server",
@@ -27,9 +28,22 @@ const appServer = (): Plugin => ({
   },
 });
 
-export default defineConfig({
-  plugins: [appServer()],
-  server: { port, strictPort: true },
-  // The Workbench comes in one piece; the page is for signed-in people, who load it once.
-  build: { chunkSizeWarningLimit: 1000 },
+/** Writes the version beside the page, so the server says the same as the page. */
+const versionFile = (version: string): Plugin => ({
+  name: "version-file",
+  apply: "build",
+  generateBundle() {
+    this.emitFile({ type: "asset", fileName: "version.txt", source: `${version}\n` });
+  },
+});
+
+export default defineConfig(({ command }) => {
+  const version = command === "build" ? versionOfBuild() : released;
+  return {
+    plugins: [appServer(), versionFile(version)],
+    define: { "import.meta.env.VITE_VERSION": JSON.stringify(version) },
+    server: { port, strictPort: true },
+    // The Workbench comes in one piece; the page is for signed-in people, who load it once.
+    build: { chunkSizeWarningLimit: 1000 },
+  };
 });

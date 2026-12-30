@@ -62,7 +62,7 @@ import {
   type Texts,
   type Where,
 } from "@basis-app/workbench";
-import { repository, version } from "../package.json";
+import { repository } from "../package.json";
 import { isAccountPage } from "../shared/account.ts";
 import { APP, STORAGE_PREFIX } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
@@ -70,6 +70,7 @@ import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK, workEntry, workHref } from "../shared/work.ts";
 import { AccountWindow } from "./Account.tsx";
 import { NoteList, NotePage } from "./Notes.tsx";
+import { version } from "./version.ts";
 
 /** What `GET /api/account` says about the signed-in person. */
 export interface Me {

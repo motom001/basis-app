@@ -42,6 +42,12 @@ Releases laufen automatisch in drei Kanälen:
 
 Versionen und Änderungslisten entstehen aus den Commits: Feature-PRs **erhöhen keine Versionen** und ändern kein `CHANGELOG.md`; das macht der wöchentliche Release-PR (basis-app: `docs/guides/ci.de.md`, „Releases“).
 
+**So zählen Versionen,** solange die App keinen eigenen Weg wählt und ihn in ihrer `AGENTS.md` nennt:
+
+- Eine neue App beginnt bei `0.1.0`. Ein Release nur mit Fehlerbehebungen erhöht die letzte Zahl (`0.1.1`), eines mit einer neuen Funktion die mittlere (`0.2.0`). Vor `1.0.0` erhöht auch eine unverträgliche Änderung die mittlere Zahl, danach die erste. `1.0.0` entscheidet ein Mensch: Die App taugt für jeden Tag.
+- **Mit jedem Release steigt die Zahl,** welchen Weg die App auch wählt. Keine App bleibt bei ihrer ersten Version stehen, während sich dahinter nur der Commit ändert.
+- Ein Build zwischen zwei Releases zeigt das letzte Release und einen kurzen Commit (`0.4.0+1a2b3c4`), ein Image des Kanals `next` die Version, die ihm `image.yml` gibt. Einen ganzen Commit sieht niemand.
+
 ## Niemals personenbezogene Daten
 
 Keine echten Adressen, Namen, Fotos, Grundrisse, Scans, Geräte-IDs, Tokens oder Schlüssel: nicht in Code, Issues, Bildschirmfotos, Beispielen oder Testdaten. Erfundene Daten verwenden (Ablagos Demodaten, DomusVox' Demohaus).

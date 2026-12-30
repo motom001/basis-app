@@ -333,6 +333,12 @@ const page = usePageBelow(router, (path) => path.startsWith("/account"), "/rooms
 
 Showcase: [`App.tsx`](../../examples/showcase/src/app/App.tsx) and [`Home.tsx`](../../examples/showcase/src/app/Home.tsx).
 
+### Versions that count by themselves
+
+The starter begins at `0.1.0` and brings `.github/workflows/release.yml`: every Monday release-please collects the Conventional Commits since the last release in one pull request, which raises the version and writes `CHANGELOG.md`; it merges once its checks pass, then the release gets its tag. The rule behind it is in [AGENTS.md](../../AGENTS.md#releases), what to set up once in the README of the new app. An app that exists already copies `release.yml`, `release-please-config.json` and `release-please-manifest.json` from the [template](../../packages/create/template/.github) and writes its current version into the manifest.
+
+`server/version.ts` of the starter names a build between two releases `0.4.0+1a2b3c4`, the same for page and server, so the hint "A new version is there" works for every build ([status](status.md)).
+
 ## Rules that hold for every app
 
 - English and German for every text a person sees; code and docs in English.
