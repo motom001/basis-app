@@ -10,3 +10,6 @@ export const APP = {
   colourDark: "{{colourDark}}",
   colourDarkInk: "{{colourDarkInk}}",
 } as const;
+
+/** What the page keeps in the browser (column widths, font size) starts with this. */
+export const STORAGE_PREFIX = `${APP.prefix.toLowerCase()}:`;
