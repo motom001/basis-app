@@ -34,6 +34,9 @@ website:
   # home: https://example.org/
   # manual: https://example.org/{lang}/manual/
   # logo: logo.svg
+  # The app's own head and foot, a folder with header.{de,en}.html, footer.{de,en}.html and their styles and pictures
+  # (README of @basis-app/packages, "Registry tools"); without it the catalogue has a plain head and foot.
+  # frame: frame
   # kinds:
   #   myKind: { en: My things, de: Meine Dinge }
   # icons:

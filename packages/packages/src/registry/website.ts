@@ -55,6 +55,21 @@ export interface ManifestView {
   instances?: string;
 }
 
+/**
+ * Head and foot of the app's website, so that the catalogue looks like a part of it. The HTML comes from the
+ * registry itself and goes into the pages as it is, with these placeholders filled in:
+ *
+ *   {{ROOT}}          from the page to the root of the catalogue ("", "../" …); the files are in {{ROOT}}frame/
+ *   {{DE}}, {{EN}}    the same page in German and in English
+ *   {{EXTRA}}         the catalogue's own notes: rules, catalogue.json, licence of the icons (belongs in the foot)
+ */
+export interface WebsiteFrame {
+  header: Texts;
+  footer: Texts;
+  /** Further files by name (styles, logos), published in `frame/`; every `.css` is linked in all pages. */
+  files?: ReadonlyMap<string, string | Uint8Array>;
+}
+
 export interface WebsiteOptions {
   /** `catalogue.json` as published (bytes or parsed). */
   catalogue: Uint8Array | unknown;
@@ -73,6 +88,8 @@ export interface WebsiteOptions {
   manualUrl?: string;
   /** The app's logo (SVG), shown next to the name and used as favicon. */
   logo?: string;
+  /** The app's own head and foot for every page, in place of the built-in ones. */
+  frame?: WebsiteFrame;
   /** Names of the app's own content kinds. */
   kinds?: Record<string, Texts>;
   /** Icon (Lucide name in `site/icons/`) per package id; wins over the icon of the catalogue entry. */
@@ -421,10 +438,9 @@ export function buildWebsite(o: WebsiteOptions): Map<string, string | Uint8Array
     ["style.css", "site.js", "bundle.js"].map((f) => [f, readFileSync(join(assets, f), "utf8")]),
   );
   // Changes with the browser files, so that a new style is fetched, not the cached one.
-  const stamp = createHash("sha256")
-    .update([...browser.values()].join("\n"))
-    .digest("hex")
-    .slice(0, 10);
+  const hash = createHash("sha256").update([...browser.values()].join("\n"));
+  for (const c of o.frame?.files?.values() ?? []) hash.update(c);
+  const stamp = hash.digest("hex").slice(0, 10);
   const files = new Map<string, string | Uint8Array>();
   const ctx: Ctx = { k, o, stamp, logo: o.logo && /<svg[\s>]/.test(o.logo) ? o.logo : undefined };
   for (const lang of ["de", "en"] as const) {
@@ -436,6 +452,7 @@ export function buildWebsite(o: WebsiteOptions): Map<string, string | Uint8Array
   for (const [f, c] of browser) files.set(f, c);
   files.set("icons-LICENSE.txt", readFileSync(join(assets, "icons", "LICENSE"), "utf8"));
   if (ctx.logo) files.set("logo.svg", ctx.logo);
+  for (const [f, c] of o.frame?.files ?? []) files.set(`frame/${f}`, c);
   return files;
 }
 
@@ -489,6 +506,39 @@ function frame(
   const alternates = (["de", "en"] as const)
     .map((l) => `\n  <link rel="alternate" hreflang="${l}" href="${root}${prefix(l)}${here}">`)
     .join("");
+  const bundle = `<a href="${root}${prefix(lang)}bundle.html">${e(t.offline)}</a>`;
+  const registry = link(o.registryUrl, t.registry);
+  const address = `<button type="button" class="link" data-app-address>${e(fill(t.appAddress, v))}</button>`;
+  const extra = `${o.rulesUrl && safeHref(o.rulesUrl) ? `<a href="${e(o.rulesUrl)}">${e(t.rules)}</a> · ` : ""}<a href="${root}catalogue.json">catalogue.json</a> · <a href="${root}icons-LICENSE.txt">${e(t.icons)}</a>`;
+  const own = (part: Texts) =>
+    part[lang]
+      .trim()
+      .replaceAll("{{ROOT}}", () => root)
+      .replaceAll("{{DE}}", () => `${root}${prefix("de")}${here}`)
+      .replaceAll("{{EN}}", () => `${root}${prefix("en")}${here}`)
+      .replaceAll("{{EXTRA}}", () => extra);
+  const styles = [...(o.frame?.files?.keys() ?? [])]
+    .filter((f) => f.endsWith(".css"))
+    .map((f) => `\n  <link rel="stylesheet" href="${root}frame/${e(f)}?v=${c.stamp}">`)
+    .join("");
+  const head = o.frame
+    ? own(o.frame.header)
+    : `<header class="top">
+    <a class="brand" href="${start}">${c.logo ? `<img src="${root}logo.svg" alt="" width="28" height="28">` : ""}${e(`${o.app} – ${t.catalogue}`)}</a>
+    <nav>
+      ${bundle}
+      ${link(o.manualUrl, t.manual)}
+      ${link(o.homeUrl, t.home)}
+      ${registry}
+      ${address}
+    </nav>
+    <nav class="languages" aria-label="${e(t.languages)}">${languages}</nav>
+  </header>`;
+  // With the app's own head, the links of the catalogue itself stand in a row above the foot.
+  const foot = o.frame
+    ? `<nav class="site-links" aria-label="${e(t.catalogue)}">${bundle}${registry}${address}</nav>
+  ${own(o.frame.footer)}`
+    : `<footer>${extra}</footer>`;
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -496,21 +546,11 @@ function frame(
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${e(title)}</title>
   <meta name="description" content="${e(options.description ?? fill(t.description, v))}">${alternates}${c.logo ? `\n  <link rel="icon" href="${root}logo.svg" type="image/svg+xml">` : ""}
-  <link rel="stylesheet" href="${root}style.css?v=${c.stamp}">
+  <link rel="stylesheet" href="${root}style.css?v=${c.stamp}">${styles}
   <script src="${root}site.js?v=${c.stamp}" defer></script>${(options.scripts ?? []).map((s) => `\n  <script src="${root}${s}?v=${c.stamp}" defer></script>`).join("")}
 </head>
 <body data-install-path="${e(o.installPath ?? "/workbench/packages?install=")}" data-texts="${e(texts)}">
-  <header class="top">
-    <a class="brand" href="${start}">${c.logo ? `<img src="${root}logo.svg" alt="" width="28" height="28">` : ""}${e(`${o.app} – ${t.catalogue}`)}</a>
-    <nav>
-      <a href="${root}${prefix(lang)}bundle.html">${e(t.offline)}</a>
-      ${link(o.manualUrl, t.manual)}
-      ${link(o.homeUrl, t.home)}
-      ${link(o.registryUrl, t.registry)}
-      <button type="button" class="link" data-app-address>${e(fill(t.appAddress, v))}</button>
-    </nav>
-    <nav class="languages" aria-label="${e(t.languages)}">${languages}</nav>
-  </header>
+  ${head}
   <main>
 ${body}
   </main>
@@ -523,7 +563,7 @@ ${body}
       <div class="buttons"><button value="ok" class="button primary">${e(t.save)}</button><button value="cancel" class="link" formnovalidate>${e(t.cancel)}</button></div>
     </form>
   </dialog>
-  <footer>${o.rulesUrl && safeHref(o.rulesUrl) ? `<a href="${e(o.rulesUrl)}">${e(t.rules)}</a> · ` : ""}<a href="${root}catalogue.json">catalogue.json</a> · <a href="${root}icons-LICENSE.txt">${e(t.icons)}</a></footer>
+  ${foot}
 </body>
 </html>
 `;

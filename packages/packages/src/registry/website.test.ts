@@ -107,6 +107,57 @@ describe("catalogue website", () => {
     );
   });
 
+  it("takes the app's own head and foot, and keeps the links of the catalogue in a row above the foot", () => {
+    const options = {
+      catalogue: catalogue(),
+      title: "Demo packages",
+      app: "Demo",
+      registryUrl: "https://example.org/registry",
+      rulesUrl: "https://example.org/rules",
+      manualUrl: "https://example.org/{lang}/manual/",
+    };
+    const own = buildWebsite({
+      ...options,
+      frame: {
+        header: {
+          de: '<header id="own">Kopf <img src="{{ROOT}}frame/mark.svg"><a href="{{EN}}">EN</a></header>\n',
+          en: '<header id="own">Head <a href="{{DE}}">DE</a></header>\n',
+        },
+        footer: {
+          de: "<footer>Fuß {{EXTRA}}</footer>\n",
+          en: "<footer>Foot {{EXTRA}}</footer>\n",
+        },
+        files: new Map([
+          ["frame.css", "header { color: red }"],
+          ["mark.svg", "<svg></svg>"],
+        ]),
+      },
+    });
+    const g = String(own.get("package/garden/index.html"));
+    expect(g).toContain(
+      '<header id="own">Kopf <img src="../../frame/mark.svg"><a href="../../en/package/garden/index.html">EN</a></header>',
+    );
+    expect(String(own.get("en/package/garden/index.html"))).toContain(
+      'Head <a href="../../../package/garden/index.html">DE</a>',
+    );
+    expect(g).not.toContain('<header class="top">');
+    expect(g).toMatch(
+      /<nav class="site-links" aria-label="Paketkatalog"><a href="..\/..\/bundle.html">.*example.org\/registry.*data-app-address.*<\/nav>\n {2}<footer>Fuß /,
+    );
+    expect(g).not.toContain("/manual/");
+    expect(g).toMatch(/<footer>Fuß .*example.org\/rules.*catalogue.json.*icons-LICENSE.txt/);
+    expect(g).toMatch(
+      /style.css\?v=\w+">\n {2}<link rel="stylesheet" href="..\/..\/frame\/frame.css\?v=/,
+    );
+    expect(own.get("frame/mark.svg")).toBe("<svg></svg>");
+    expect([...own.values()].some((c) => String(c).includes("{{"))).toBe(false);
+    // Without it nothing of it is in the pages.
+    const plain = buildWebsite(options);
+    expect(String(plain.get("index.html"))).toContain('<header class="top">');
+    expect(String(plain.get("index.html"))).not.toContain("site-links");
+    expect([...plain.keys()].some((f) => f.startsWith("frame/"))).toBe(false);
+  });
+
   it("shows the tools and settings of the manifest, and an icon", () => {
     const withTools = buildWebsite({
       catalogue: catalogue(),

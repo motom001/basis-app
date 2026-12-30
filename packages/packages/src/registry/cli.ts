@@ -29,7 +29,7 @@ import { parseArgs } from "node:util";
 import { parse as parseYaml } from "yaml";
 import { readCatalogue, type Catalogue } from "../catalogue.js";
 import { buildBundle } from "./bundle-build.js";
-import { buildWebsite, type ManifestView } from "./website.js";
+import { buildWebsite, type ManifestView, type WebsiteFrame } from "./website.js";
 import { buildCode, builtFiles, codePackages, unpublished, wasiSdk } from "./build-code.js";
 import { buildCatalogue, catalogueBytes } from "./build.js";
 import { checkPackage } from "./check.js";
@@ -60,8 +60,8 @@ export interface RegistryConfig {
   anchors: Anchor[];
   /**
    * Catalogue website: its title, the app's name, the rules, the path in the app that installs, the app's website
-   * and manual, its logo (SVG file, relative to registry.yaml), the names of the app's own content kinds and
-   * icons per package that win over the manifest's.
+   * and manual, its logo (SVG file, relative to registry.yaml), its own head and foot (folder, relative to
+   * registry.yaml), the names of the app's own content kinds and icons per package that win over the manifest's.
    */
   website: {
     title: string;
@@ -71,6 +71,7 @@ export interface RegistryConfig {
     home?: string;
     manual?: string;
     logo?: string;
+    frame?: string;
     kinds?: Record<string, { en: string; de: string }>;
     /** Icon (Lucide name) per package id; wins over the manifest's icon. */
     icons?: Record<string, string>;
@@ -128,6 +129,7 @@ export function readConfig(dir: string): RegistryConfig {
         ...(typeof w.home === "string" ? { home: w.home } : {}),
         ...(typeof w.manual === "string" ? { manual: w.manual } : {}),
         ...(typeof w.logo === "string" ? { logo: w.logo } : {}),
+        ...(typeof w.frame === "string" ? { frame: w.frame } : {}),
         ...(w.kinds && typeof w.kinds === "object"
           ? {
               kinds: Object.fromEntries(
@@ -184,6 +186,29 @@ function anchorsOf(dir: string, v: unknown): Anchor[] {
   if (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string"))
     return v.flatMap((name: string) => file(name));
   return readAnchors(v);
+}
+
+/**
+ * The app's own head and foot (`website.frame` in registry.yaml): `header.de.html`, `header.en.html`,
+ * `footer.de.html`, `footer.en.html`, and next to them the styles and pictures they use.
+ */
+function readFrame(dir: string): WebsiteFrame {
+  const text = (name: string) => {
+    const file = join(dir, name);
+    if (!existsSync(file)) throw new Error(`website.frame: ${file} is missing`);
+    return readFileSync(file, "utf8");
+  };
+  const part = (name: string) => ({ de: text(`${name}.de.html`), en: text(`${name}.en.html`) });
+  return {
+    header: part("header"),
+    footer: part("footer"),
+    files: new Map(
+      readdirSync(dir, { withFileTypes: true })
+        .filter((f) => f.isFile() && !f.name.endsWith(".html"))
+        .map((f): [string, Uint8Array] => [f.name, new Uint8Array(readFileSync(join(dir, f.name)))])
+        .sort(([a], [b]) => (a < b ? -1 : 1)),
+    ),
+  };
 }
 
 /** Tools, settings and addresses from each package's manifest, for the catalogue website. */
@@ -374,6 +399,7 @@ export function main(argv: readonly string[], io: Io): number {
           ...(config.website.logo && existsSync(at(config.website.logo))
             ? { logo: readFileSync(at(config.website.logo), "utf8") }
             : {}),
+          ...(config.website.frame ? { frame: readFrame(at(config.website.frame)) } : {}),
           ...(config.website.kinds ? { kinds: config.website.kinds } : {}),
           ...(config.website.icons ? { icons: config.website.icons } : {}),
           manifests: manifestViews(at(config.packages)),
