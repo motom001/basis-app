@@ -107,6 +107,7 @@ export {
   BACK_MS as REACHABILITY_BACK_MS,
   CHECK_GAP_MS as REACHABILITY_CHECK_GAP_MS,
   RETRY_MS as REACHABILITY_RETRY_MS,
+  STATUS_TIMEOUT_MS as REACHABILITY_STATUS_TIMEOUT_MS,
   Reachability,
   browserReachability,
   isOutage,
@@ -126,6 +127,7 @@ export {
   type SignInFetchOptions,
 } from "./status/sign-in.js";
 export {
+  POLL_MS as REACHABILITY_POLL_MS,
   RELOAD_GAP_MS,
   isPageFile,
   lastReload,

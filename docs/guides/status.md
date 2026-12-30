@@ -60,12 +60,14 @@ import "@basis-app/ui/parts.css";
 
 export const reachability = browserReachability({ clientVersion: import.meta.env.VITE_VERSION });
 export const api = watchedFetch(reachability); // use it for every request of the page
-watchPage(reachability); // missing files under /assets/, focus, online
+watchPage(reachability); // every 30 seconds, focus, online, missing files under /assets/
 
 <ConnectionBar reachability={reachability} appName="Ablago" texts={CONNECTION_BAR_TEXTS_DE} />;
 ```
 
 - `watchedFetch` marks an outage at the first request without connection or with a proxy's `502`/`503`/`504`, instead of an error message. Maintenance mode's `503` brings its status and is no outage.
+- `watchPage` asks for the status every 30 seconds while the page is visible (`pollMs`, 0 turns it off), so a lost server or a new version shows without a click. A status request without an answer counts as an outage after 10 seconds.
+- **Every build needs its own version.** The hint compares versions, and `package.json` keeps the same one between two releases. Images of the `next` channel therefore take `APP_VERSION` from the image workflow ([build arguments](ci.md)) for the page (`clientVersion`) and for `/api/status`.
 - The retry runs every 10 seconds; pass `retryMs: (attempt) => …` for another rhythm.
 - Without `clientVersion`, the first version the status reports counts.
 - `reloadOnce()` reloads without asking, at most once a minute, for pages where nothing gets lost (a wizard whose state lives in the browser).
