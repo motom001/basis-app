@@ -69,6 +69,7 @@ Der Starter hat Workflows, Labels, Issue-Formulare und das Gerüst der Personas 
 - [ ] Personas in der Doku der App (`docs/personas.md` und die deutsche Fassung), ihre Labels und die beiden Issue-Formulare (`.github/ISSUE_TEMPLATE/`) nennen dieselben Leute.
 - [ ] Labels auf GitHub angelegt: Actions → Labels → Run workflow.
 - [ ] Ersten Meilenstein angelegt.
+- [ ] Bei einer App: Secret `RELEASE_TOKEN` gesetzt und einmal Actions → Release gestartet, damit die Version von selbst steigt ([Regel](../AGENTS.de.md#releases)).
 - [ ] Releases in den drei Kanälen `next`, `beta`, `latest`, sobald es etwas zu veröffentlichen gibt (siehe [AGENTS.de.md](../AGENTS.de.md)).
 - [ ] Beim Veröffentlichen auf npm: Trusted Publishing für den Scope, kein Token in den Secrets.
 

@@ -56,7 +56,8 @@ The notes are an example of the **work area**, the place next to the Workbench w
    gh api repos/{{repository}}/milestones -f title="First version" -f description="The smallest version somebody can use every day."
    ```
 
-5. Fill in the [personas](docs/personas.md) and write the first issue.
+5. Let the versions count by themselves (`.github/workflows/release.yml`, [rules](https://github.com/motom001/basis-app/blob/main/AGENTS.md#releases)). GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token: only this repository, permissions Contents and Pull requests **Read and write**. Save it under Settings → Secrets and variables → Actions as `RELEASE_TOKEN`, and turn on Settings → General → "Allow auto-merge". From then on, every Monday a pull request raises the version from the commits since the last release; Actions → Release → Run workflow does it at once.
+6. Fill in the [personas](docs/personas.md) and write the first issue.
 
 ## Licence
 

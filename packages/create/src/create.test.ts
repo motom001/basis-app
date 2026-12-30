@@ -83,6 +83,13 @@ describe("the files of a new app", () => {
     }
   });
 
+  it("count their versions from the number they start with (#580)", () => {
+    const { version } = JSON.parse(text("package.json")) as { version: string };
+    expect(version).toBe("0.1.0");
+    expect(JSON.parse(text(".github/release-please-manifest.json"))).toEqual({ ".": version });
+    expect(text(".github/workflows/release.yml")).toContain("release-please-config.json");
+  });
+
   it("pin every workflow and action to a commit", () => {
     const refs = [...appFiles(pantry)]
       .filter(([path]) => path.startsWith(".github/workflows/"))

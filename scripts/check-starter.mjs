@@ -86,6 +86,8 @@ async function signIn(script, page) {
     expect("page", html.includes('id="root"') && html.includes("<title>Demo pantry</title>"));
     const source = /src="(\/(?:assets|src)\/[^"]+)"/.exec(html)?.[1];
     expect("script of the page", source?.startsWith(page) && (await get(source)).ok);
+    const { version } = await (await fetch(`${base}/api/status`)).json();
+    expect("version", /^0\.1\.0(\+[0-9a-f]{7})?$/.test(version));
     expect("logo", (await (await get("/logo.svg")).text()).includes("<svg"));
     expect("passkeys", (await get("/api/passkeys")).ok);
     expect("Workbench", (await (await get("/api/workbench/frame")).json()).managed === null);

@@ -41,10 +41,10 @@ import { areas } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
 import { createNotes } from "./notes.ts";
+import { released } from "./version.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-const { version, repository } = JSON.parse(read("../package.json")) as {
-  version: string;
+const { repository } = JSON.parse(read("../package.json")) as {
   repository: string;
 };
 
@@ -54,13 +54,22 @@ export interface AppOptions {
   readonly publicUrl: string;
   /** Start with made-up notes. */
   readonly demo?: boolean;
+  /** Of this build (`version.ts`); default the last release. */
+  readonly version?: string;
   /** Where the technical log goes besides the Workbench; default the console. */
   readonly out?: (line: string) => void;
 }
 
 type Session = Awaited<ReturnType<typeof sessionOf>>;
 
-export function createApp({ store, key, publicUrl, demo = false, out }: AppOptions) {
+export function createApp({
+  store,
+  key,
+  publicUrl,
+  demo = false,
+  version = released,
+  out,
+}: AppOptions) {
   const clock = Date.now;
   const settings = store.settings;
   const log = createLog({ modules: ["notes"], ...(out ? { out } : {}) });
@@ -135,7 +144,13 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
   });
   const errors = createErrorsServer({ version, actor, logger: log.module("workbench") });
   const versions = createVersionsServer({
-    build: { name: APP.name, version, built: null, commit: null, repository },
+    build: {
+      name: APP.name,
+      version,
+      built: null,
+      commit: version.split("+")[1] ?? null,
+      repository,
+    },
     libraries: Object.fromEntries(
       ["@basis-app/server", "@basis-app/ui", "@basis-app/workbench", "react"].map((name) => [
         name,

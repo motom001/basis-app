@@ -42,6 +42,12 @@ Releases run automatically in three channels:
 
 Versions and changelogs come from the commits: feature pull requests **do not bump versions** or edit `CHANGELOG.md`; the weekly release pull request does that (basis-app: `docs/guides/ci.md`, "Releases").
 
+**How versions count,** unless the app chooses its own way and says so in its `AGENTS.md`:
+
+- A new app starts at `0.1.0`. A release with only fixes raises the last number (`0.1.1`), one with a feature the middle one (`0.2.0`). Before `1.0.0` a breaking change raises the middle number too, afterwards the first. `1.0.0` is a decision of a human: the app is ready for everyday use.
+- **The number rises with every release,** whatever way the app chooses. An app never stays at its first version with only the commit changing behind it.
+- A build between two releases shows the last release and a short commit (`0.4.0+1a2b3c4`), an image of `next` the version `image.yml` gives it. People never see a whole commit.
+
 ## Never personal data
 
 No real addresses, names, photos, floor plans, scans, device IDs, tokens or keys: not in code, issues, screenshots, examples or test data. Use made-up data (Ablago's demo files, DomusVox's demo house).

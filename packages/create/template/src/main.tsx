@@ -19,11 +19,11 @@ import {
   installErrorReporter,
   readFontSize,
 } from "@basis-app/workbench";
-import { version } from "../package.json";
 import { isAccountPage } from "../shared/account.ts";
 import { STORAGE_PREFIX } from "../shared/app.ts";
 import { isWorkPage } from "../shared/work.ts";
 import { App, type Me } from "./App.tsx";
+import { version } from "./version.ts";
 
 // Every request of the page: a lost connection shows the bar on top, a lost sign-in the sign-in page.
 const reachability = browserReachability({ clientVersion: version });

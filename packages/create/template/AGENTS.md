@@ -8,4 +8,5 @@ The [rules of the family](https://github.com/motom001/basis-app/blob/main/AGENTS
 - **Personas:** [docs/personas.md](docs/personas.md). Every issue names one.
 - **Check before a pull request:** `npm run check`.
 - **Settings** from the environment start with `{{prefix}}_`; none is required (`server/settings.ts`).
+- **Versions** count as in the [rules](https://github.com/motom001/basis-app/blob/main/AGENTS.md#releases), by the weekly release pull request (`.github/workflows/release.yml`); nobody raises them by hand. Another way is fine: describe it here.
 - **What more than one app needs** goes into basis-app as a package, not into this repository.
