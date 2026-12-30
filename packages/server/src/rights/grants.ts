@@ -6,7 +6,7 @@
 export type Right = "C" | "R" | "U" | "D" | "X";
 export const RIGHTS: readonly Right[] = ["C", "R", "U", "D", "X"];
 
-/** `ask`: allowed, but each call is confirmed first. Reading is never asked. */
+/** `ask`: allowed, but each call is confirmed first, reading too (#592). */
 export type Grant = "no" | "ask" | "yes";
 export const GRANTS: readonly Grant[] = ["no", "ask", "yes"];
 
@@ -59,10 +59,13 @@ export const sameGrants = (a: AllGrants, b: AllGrants): boolean =>
 export const grantFor = (grants: AllGrants, needs: readonly Right[]): Grant =>
   needs.reduce<Grant>((lowest, r) => lowerGrant(lowest, grants[r]), "yes");
 
-/** The level closest to these rights, never above them; for places that still speak of levels. */
+/**
+ * The level closest to these rights, never above them; for places that still speak of levels. No level asks before
+ * reading, so that counts as `none`.
+ */
 export function levelOfGrants(grants: AllGrants): Level {
   const change = grantFor(grants, CHANGES);
-  if (grants.R === "no") return "none";
+  if (grants.R !== "yes") return "none";
   return change === "yes" ? "write" : change === "ask" ? "confirm" : "read";
 }
 

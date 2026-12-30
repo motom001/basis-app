@@ -167,6 +167,43 @@ describe("mcpRoutes", () => {
     await client.close();
   });
 
+  it("reads only after the confirmation where reading is asked (#592)", async () => {
+    const admin: Actor = { account: ada, via: "session", viaId: "s2", fresh: true };
+    const column = { kind: "person", id: lea.id } as const;
+    await rights.setGrant(admin, { column, row: "shelf", rights: ["R"], grant: "ask" });
+    shelf.push("Rice");
+    let client = await as(lea);
+    const list = (await client.listTools()).tools.find((t) => t.name === "shelf_list")!;
+    expect(list.annotations?.readOnlyHint).toBe(true);
+    expect(Object.keys(list.inputSchema.properties!)).toContain("confirmation");
+    const call = (args = {}) => client.callTool({ name: "shelf_list", arguments: args });
+    const asked = text(await call());
+    expect(asked).toContain("Only reads, changes nothing.");
+    expect(asked).toContain("Nothing has been read yet.");
+    const confirmation = /bas_cf_[\w-]+/u.exec(asked)![0];
+    const read = await call({ confirmation });
+    expect(read.isError).toBeFalsy();
+    expect(text(read)).not.toContain("bas_cf_");
+    expect(await toolCalls()).toEqual(["shelf.list previewed", "shelf.list confirmed"]);
+    await client.close();
+    // Where the app asks the person itself, there is nothing to send back.
+    const approvals = new Approvals({
+      store,
+      log,
+      clock: Date.now,
+      url: "https://shelf.example.org/approvals",
+      holdMs: 20,
+      pollMs: 2,
+    });
+    confirming = new Confirmations(store, log, Date.now, rights, undefined, approvals);
+    await listen();
+    client = await as(lea);
+    const held = text(await call());
+    expect(held).toContain("Nothing has been read yet.");
+    expect(held).not.toContain("bas_cf_");
+    await client.close();
+  });
+
   it("answers 401 without a token and leaves other paths alone", async () => {
     expect((await fetch(`${base}/mcp`, { method: "POST" })).status).toBe(401);
     expect((await fetch(`${base}/other`)).status).toBe(404);

@@ -35,6 +35,8 @@ export const toolsEn = {
   "workbench.tools.level.read.long": "Read: it only reads, nothing changes.",
   "workbench.tools.level.confirm.long":
     "Write after confirmation: it first shows what would change, then changes it once confirmed.",
+  "workbench.tools.level.confirm-read.long":
+    "Read after confirmation: it only reads once confirmed.",
   "workbench.tools.level.write.long": "Write: it changes something at once, without asking.",
   "workbench.tools.level": "Your level",
   "workbench.tools.level-of": "Level of {name}",
@@ -61,6 +63,7 @@ export const toolsEn = {
   "workbench.tools.call.send-read": "Call",
   "workbench.tools.call.send-write": "Call",
   "workbench.tools.call.preview": "Nothing has changed yet. This is what would happen:",
+  "workbench.tools.call.preview-read": "Nothing has been read yet.",
   "workbench.tools.call.confirm": "Confirm and carry out",
   "workbench.tools.call.answer": "Full answer",
   "workbench.tools.call.says-failed": "The tool could not do its job. Its answer says why:",
@@ -109,6 +112,8 @@ export const toolsDe: Record<keyof typeof toolsEn, string> = {
   "workbench.tools.level.read.long": "Lesen: Es liest nur, nichts ändert sich.",
   "workbench.tools.level.confirm.long":
     "Schreiben nach Bestätigung: Es zeigt erst, was sich ändern würde, und ändert es nach der Bestätigung.",
+  "workbench.tools.level.confirm-read.long":
+    "Lesen nach Bestätigung: Es liest erst, wenn du bestätigt hast.",
   "workbench.tools.level.write.long": "Schreiben: Es ändert sofort, ohne Rückfrage.",
   "workbench.tools.level": "Deine Berechtigungsstufe",
   "workbench.tools.level-of": "Berechtigungsstufe von {name}",
@@ -135,6 +140,7 @@ export const toolsDe: Record<keyof typeof toolsEn, string> = {
   "workbench.tools.call.send-read": "Aufrufen",
   "workbench.tools.call.send-write": "Aufrufen",
   "workbench.tools.call.preview": "Noch ist nichts geändert. Das würde passieren:",
+  "workbench.tools.call.preview-read": "Noch ist nichts gelesen.",
   "workbench.tools.call.confirm": "Bestätigen und ausführen",
   "workbench.tools.call.answer": "Ganze Antwort",
   "workbench.tools.call.says-failed":

@@ -17,6 +17,8 @@ import type { Rights, Through } from "./rights.js";
  *
  * The token shows only that the caller asked twice, not that a person agreed: an AI assistant can send it back by
  * itself. With `approvals` (#561) a call of an AI assistant gets no token; the app asks the person directly.
+ *
+ * Reading that is asked (#592) goes the same way; its preview only says that nothing changes.
  */
 
 export const CONFIRM_PREFIX = "bas_cf_";
@@ -275,7 +277,7 @@ export class Confirmations {
         tool,
         "previewed",
         { ...summary, ...(shown !== undefined && { preview: shown }) },
-        { kind: "write", input: input.args, answer: preview },
+        { kind, input: input.args, answer: preview },
       );
       return { status: "preview", preview, token, expiresAt };
     }
@@ -294,7 +296,7 @@ export class Confirmations {
         tool,
         "refused",
         { ...summary, reason: "token" },
-        { kind: "write", input: input.args },
+        { kind, input: input.args },
       );
       return { status: "denied", reason: "token" };
     }
@@ -302,7 +304,7 @@ export class Confirmations {
     return { status: "done", result };
   }
 
-  /** A change an AI assistant wants (#561): released for a short time, or held until the person answered. */
+  /** A call of an AI assistant that is asked (#561): released for a short time, or held until the person answered. */
   private async askPerson<P, R>(
     input: {
       actor: Actor;
@@ -310,6 +312,7 @@ export class Confirmations {
       through: Through | null;
       args: unknown;
       app?: string;
+      kind?: "read" | "write";
       preview: () => Promise<P>;
       summary?: Record<string, unknown>;
       logged?: { preview?: (preview: P) => string };
@@ -317,6 +320,7 @@ export class Confirmations {
     timed: (result: "ok" | "confirmed", extra: Record<string, unknown>) => Promise<R>,
   ): Promise<GuardedResult<P, R>> {
     const { actor, tool, args } = input;
+    const kind = input.kind ?? "read";
     const approvals = this.approvals!;
     const summary = input.summary ?? {};
     const needs = await this.rights.neededBy(tool, args);
@@ -339,7 +343,7 @@ export class Confirmations {
           tool,
           "previewed",
           { ...summary, preview: clip(preview) },
-          { kind: "write", input: args, answer: preview },
+          { kind, input: args, answer: preview },
         );
         return {
           app: input.app ?? null,
@@ -353,13 +357,7 @@ export class Confirmations {
     if (held.outcome === "waiting")
       return { status: "waiting", preview: held.preview, url: approvals.url, until: held.until };
     const refused = async (reason: "person" | "rights"): Promise<GuardedResult<P, R>> => {
-      await this.record(
-        actor,
-        tool,
-        "refused",
-        { ...summary, reason },
-        { kind: "write", input: args },
-      );
+      await this.record(actor, tool, "refused", { ...summary, reason }, { kind, input: args });
       return { status: "denied", reason };
     };
     if (held.outcome === "denied") return refused("person");

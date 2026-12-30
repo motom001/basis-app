@@ -13,14 +13,15 @@ import type { ShortEntry, Store } from "../store/types.js";
 import { approvalText } from "./texts.js";
 
 /**
- * The app itself asks the person before an AI assistant changes something (#561). A call at "ask" is held: the
+ * The app itself asks the person before an AI assistant changes something (#561), or reads where that is asked. A call at "ask" is held: the
  * person gets a push notification, sees what would happen on the page of the app, and allows or denies it. The
  * assistant gets no code it could send back itself; it only learns the outcome.
  *
  * - A request is bound to person, connection, tool and a hash of the input. The same call finds its request again,
  *   so an assistant that was told "still waiting" goes on waiting by calling again.
  * - An answer counts once, for one call.
- * - A release lets one connection change one system without asking for a short time. Deleting always asks.
+ * - A release lets one connection change one system without asking for a short time. Deleting always asks, and so does
+ *   reading where the rights say so (#592): a release is about changes.
  *
  * Only the person themselves answers, signed in in the browser (`Actor.via` = `session`), never an admin signed in
  * as them. Everything lives in the short-lived state of the store, so it survives a restart and ends by itself.
@@ -61,6 +62,8 @@ interface StoredRequest {
   preview: string;
   input: string;
   deletes: boolean;
+  /** It only reads. */
+  reads?: true;
   askedAt: number;
 }
 
@@ -112,6 +115,12 @@ function scopeTitle(scope: string, groups: readonly GroupInfo[]): Title {
   return own ? { en: `${system.en}: ${own.en}`, de: `${system.de}: ${own.de}` } : system;
 }
 
+const onlyReads = (needs: readonly Right[]) => needs.every((r) => r === "R");
+
+/** Whether a release may start with this request or let it through. */
+const releasable = (request: Pick<ApprovalRequest, "deletes" | "reads">) =>
+  !request.deletes && !request.reads;
+
 export class Approvals {
   readonly url: string;
   private readonly store: Store;
@@ -142,9 +151,9 @@ export class Approvals {
     return `${accountId}:${viaId ?? ""}:${scope}`;
   }
 
-  /** May this connection change this system without asking right now? Never for a call that deletes. */
+  /** May this connection change this system without asking right now? Never for a call that deletes or only reads. */
   async released(actor: Actor, tool: string, needs: readonly Right[]): Promise<boolean> {
-    if (needs.includes("D")) return false;
+    if (needs.includes("D") || onlyReads(needs)) return false;
     const key = this.releaseKey(actor.account!.id, actor.viaId, scopeOf(tool));
     return (await this.store.short.get(RELEASE, key)) !== null;
   }
@@ -186,6 +195,7 @@ export class Approvals {
         preview: clip(shown.preview, PREVIEW_MAX),
         input: clip(JSON.stringify(maskSecrets(args ?? {}), null, 2), INPUT_MAX),
         deletes: shown.needs.includes("D"),
+        ...(onlyReads(shown.needs) ? { reads: true as const } : {}),
         askedAt: this.clock(),
       };
       isNew = await this.store.short.claim(REQUEST, key, APPROVAL_MS, value);
@@ -273,7 +283,7 @@ export class Approvals {
 
   /**
    * The person's answer. With `releaseMinutes` the connection may change this system without asking for that long;
-   * what already waits for the same system is allowed with it, except deleting.
+   * what already waits for the same system is allowed with it, except deleting and reading.
    */
   async answer(
     actor: Actor,
@@ -285,7 +295,7 @@ export class Approvals {
     const found = open.find((o) => o.request.id === id);
     if (!found) throw new Refused("not-found");
     const minutes = input.allow ? input.releaseMinutes : undefined;
-    if (minutes !== undefined && (!RELEASE_MINUTES.includes(minutes) || found.request.deletes))
+    if (minutes !== undefined && (!RELEASE_MINUTES.includes(minutes) || !releasable(found.request)))
       throw new Refused("invalid");
     if (!(await this.give(found, input.allow))) throw new Refused("not-found");
     const { request, viaId } = found;
@@ -314,7 +324,7 @@ export class Approvals {
         other !== found &&
         other.viaId === viaId &&
         other.request.scope === request.scope &&
-        !other.request.deletes
+        releasable(other.request)
       )
         await this.give(other, true);
   }

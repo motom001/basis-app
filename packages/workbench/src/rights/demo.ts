@@ -234,7 +234,7 @@ export function createDemoRights(now: () => number = Date.now): DemoRights {
         continue;
       const old = table.get(t.name)!;
       const next = { ...old };
-      for (const r of rights) next[r] = r === "R" && grant === "ask" ? "yes" : grant;
+      for (const r of rights) next[r] = grant;
       if (RIGHTS.every((r) => old[r] === next[r])) continue;
       before[t.name] = old;
       table.set(t.name, next);

@@ -34,8 +34,8 @@ import {
  * Workbench → Rights (ADR 0006, #481): one table of who may do what. Rows are the packages with their connections,
  * groups and tools, all folded at first; columns are the AI assistants, the API keys, the start of new ones and, on
  * request, the people. Every cell has five marks: create, read, update, delete, execute. A click is in effect
- * at once and for everything below the row. Taking away and reading need no question; allowing to change something
- * asks once. Every change is listed below and can be taken back.
+ * at once and for everything below the row. Taking away needs no question; allowing asks once how: after asking for
+ * each call, or without. Every change is listed below and can be taken back.
  */
 export interface RightsPageProps {
   readonly texts: Texts;
@@ -220,9 +220,11 @@ export function RightsPage({
     const kind =
       c.grant === "no"
         ? "no"
-        : c.grant === "yes" && c.rights.some((r) => r !== "R")
-          ? "free"
-          : "yes";
+        : c.grant === "ask" && c.rights.every((r) => r === "R")
+          ? "ask"
+          : c.grant === "yes" && c.rights.some((r) => r !== "R")
+            ? "free"
+            : "yes";
     return t(`workbench.rights.change.${kind}`, {
       count: c.tools,
       path: pathOf(c.row),
@@ -234,8 +236,6 @@ export function RightsPage({
   const press = (column: MatrixColumn, row: MatrixRow, right: Right, mark: Mark) => {
     const { click } = mark;
     if (click.kind === "take") void change(column.key, row.name, click.rights, "no");
-    else if (click.kind === "give" && click.rights.every((r) => r === "R"))
-      void change(column.key, row.name, click.rights, "yes");
     else setAsked({ column, row, right, click });
   };
 
@@ -266,6 +266,9 @@ export function RightsPage({
         </li>
         <li>
           <Sign state="free" right="C" /> {t("workbench.rights.legend.free")}
+        </li>
+        <li>
+          <Sign state="on" right="R" asked /> {t("workbench.rights.legend.asked")}
         </li>
         <li>
           <Sign state="part" right="C" number="1/2" /> {t("workbench.rights.legend.part")}
@@ -529,14 +532,20 @@ export function RightsPage({
 }
 
 type SignState = "on" | "free" | "part" | "off";
+interface SignLook {
+  readonly state: SignState;
+  readonly free?: boolean;
+  readonly asked?: boolean;
+  readonly number?: string;
+}
 
-/** How a mark looks: "C" allowed, "C!" without asking, "C 1/2" partly, "−C" not allowed. */
-function signOf(mark: Mark, single: boolean): { state: SignState; free: boolean; number?: string } {
+/** How a mark looks: "C" allowed, "C!" without asking, "R?" reading after asking, "C 1/2" partly, "−C" not allowed. */
+function signOf(mark: Mark, single: boolean): SignLook {
   const count = mark.tools.length;
   const state =
     mark.on === 0 ? "off" : mark.on < count ? "part" : mark.free ? "free" : ("on" as const);
   const number = single ? undefined : state === "part" ? `${mark.on}/${count}` : String(count);
-  return { state, free: mark.free, ...(number ? { number } : {}) };
+  return { state, free: mark.free, asked: mark.asked > 0, ...(number ? { number } : {}) };
 }
 
 function Sign({
@@ -544,19 +553,15 @@ function Sign({
   right,
   number,
   free = state === "free",
-}: {
-  readonly state: SignState;
-  readonly right: Right;
-  readonly number?: string;
-  readonly free?: boolean;
-}) {
+  asked = false,
+}: SignLook & { readonly right: Right }) {
   return (
     <span
       className={`ba-rights__mark ba-rights__mark--${state}${free ? " ba-rights__mark--asks-not" : ""}`}
     >
       {state === "off" ? "−" : ""}
       {right}
-      {free ? "!" : ""}
+      {free ? "!" : asked ? "?" : ""}
       {number && <small>{number}</small>}
     </span>
   );
@@ -579,6 +584,11 @@ function MarkButton({
 }) {
   const notes = [
     mark.free ? texts.t("workbench.rights.mark.free") : "",
+    mark.asked
+      ? texts.t(
+          mark.asked < mark.on ? "workbench.rights.mark.asked-part" : "workbench.rights.mark.asked",
+        )
+      : "",
     mark.limited ? texts.t("workbench.rights.mark.limited") : "",
   ].filter(Boolean);
   const name = [label, ...notes].join(", ");
@@ -638,7 +648,7 @@ function ColumnHead({
 const readsOnly = (c: MatrixColumn) =>
   c.kind === "key" ? c.keyLevel === "read" : !!c.scopes && !c.scopes.includes("mcp:write");
 
-/** Asks once before something may be changed, or says why nothing can be allowed here. */
+/** Asks once how something is allowed, or says why nothing can be allowed here. */
 function Ask({
   asked: { column: c, click, row, right },
   texts,
@@ -659,7 +669,7 @@ function Ask({
   readonly onClose: () => void;
 }) {
   const t = texts.t;
-  const [grant, setGrant] = useState<Grant>("ask");
+  const [grant, setGrant] = useState<Grant>(right === "R" ? "yes" : "ask");
   const de = texts.language.startsWith("de");
   const quoted = (rows: readonly MatrixRow[]) =>
     rows.map((r) => (de ? `„${rowTitle(r)}“` : `“${rowTitle(r)}”`)).join(", ");
@@ -721,7 +731,7 @@ function Ask({
         <p>{t("workbench.rights.give.locked", { tools: quoted(click.locked) })}</p>
       )}
       {needMore}
-      {readsOnly(c) && (
+      {readsOnly(c) && click.rights.some((r) => r !== "R") && (
         <p>{t(key ? "workbench.rights.give.key-read-only" : "workbench.rights.give.read-only")}</p>
       )}
       <fieldset className="ba-rights__how">

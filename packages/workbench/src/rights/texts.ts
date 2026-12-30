@@ -27,10 +27,13 @@ export const rightsEn = {
   "workbench.rights.legend": "What the marks mean",
   "workbench.rights.legend.on": "allowed; except for reading, the assistant asks first",
   "workbench.rights.legend.free": "allowed without asking",
+  "workbench.rights.legend.asked": "reading allowed; the assistant asks first",
   "workbench.rights.legend.part": "partly allowed",
   "workbench.rights.legend.off": "not allowed",
   "workbench.rights.mark": "{row}, {column}, {right}: {on} of {count} allowed",
   "workbench.rights.mark.free": "without asking",
+  "workbench.rights.mark.asked": "asks first",
+  "workbench.rights.mark.asked-part": "partly asks first",
   "workbench.rights.mark.limited": "the person, the sign-in or the key allows less",
   "workbench.rights.column.connection-default": "New AI assistants",
   "workbench.rights.column.connection-default.help": "The start of every AI assistant to come",
@@ -84,6 +87,10 @@ export const rightsEn = {
   "workbench.rights.stuck.limited":
     "It is allowed here, but the person, the sign-in or the key itself allows less: {tools}.",
   "workbench.rights.stuck.close": "Close",
+  "workbench.rights.change.ask_one":
+    "{path}: {right} allowed for {column} after asking ({count} tool)",
+  "workbench.rights.change.ask_other":
+    "{path}: {right} allowed for {column} after asking ({count} tools)",
   "workbench.rights.change.yes_one": "{path}: {right} allowed for {column} ({count} tool)",
   "workbench.rights.change.yes_other": "{path}: {right} allowed for {column} ({count} tools)",
   "workbench.rights.change.free_one":
@@ -138,10 +145,13 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.legend": "Was die Zeichen bedeuten",
   "workbench.rights.legend.on": "erlaubt; außer beim Lesen fragt der Assistent vorher",
   "workbench.rights.legend.free": "erlaubt ohne Rückfrage",
+  "workbench.rights.legend.asked": "Lesen erlaubt; der Assistent fragt vorher",
   "workbench.rights.legend.part": "teilweise erlaubt",
   "workbench.rights.legend.off": "nicht erlaubt",
   "workbench.rights.mark": "{row}, {column}, {right}: {on} von {count} erlaubt",
   "workbench.rights.mark.free": "ohne Rückfrage",
+  "workbench.rights.mark.asked": "mit Rückfrage",
+  "workbench.rights.mark.asked-part": "teilweise mit Rückfrage",
   "workbench.rights.mark.limited": "die Person, die Anmeldung oder der Schlüssel erlaubt weniger",
   "workbench.rights.column.connection-default": "Neue KI-Assistenten",
   "workbench.rights.column.connection-default.help": "Vorlage für jeden künftigen KI-Assistenten",
@@ -196,6 +206,10 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.stuck.limited":
     "Hier ist es erlaubt, aber die Person, die Anmeldung oder der Schlüssel selbst erlaubt weniger: {tools}.",
   "workbench.rights.stuck.close": "Schließen",
+  "workbench.rights.change.ask_one":
+    "{path}: {right} für {column} mit Rückfrage erlaubt ({count} Werkzeug)",
+  "workbench.rights.change.ask_other":
+    "{path}: {right} für {column} mit Rückfrage erlaubt ({count} Werkzeuge)",
   "workbench.rights.change.yes_one": "{path}: {right} für {column} erlaubt ({count} Werkzeug)",
   "workbench.rights.change.yes_other": "{path}: {right} für {column} erlaubt ({count} Werkzeuge)",
   "workbench.rights.change.free_one":

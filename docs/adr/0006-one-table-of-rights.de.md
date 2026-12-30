@@ -15,7 +15,7 @@ Zwei Seiten entschieden gemeinsam, was eine verbundene App darf: die Leseregeln 
 
 ### 1. Fünf Rechte je Zeile
 
-**C** Anlegen, **R** Lesen, **U** Ändern, **D** Löschen, **X** Ausführen (schalten, starten, neu starten). Jedes ist `no`, `ask` (erlaubt, jeder Aufruf wird vorher bestätigt) oder `yes`. Beim Lesen wird nie gefragt.
+**C** Anlegen, **R** Lesen, **U** Ändern, **D** Löschen, **X** Ausführen (schalten, starten, neu starten). Jedes ist `no`, `ask` (erlaubt, jeder Aufruf wird vorher bestätigt) oder `yes`. Lesen mit Rückfrage (#592) steht als `R?` in der Tabelle; ein lesendes Werkzeug hat keine Vorschau, deshalb sagt die Rückfrage nur, dass sich nichts ändert.
 
 Ein Werkzeug sagt, welche Rechte ein Aufruf braucht (`rights`), und ein Aufruf braucht alle davon. Ein lesendes Werkzeug braucht R. Ein schreibendes, das nichts sagt, braucht C, U, D und X, weil niemand wissen kann, was es davon nutzt. Das ist die sichere Seite, und die Werkzeuge von heute laufen weiter.
 

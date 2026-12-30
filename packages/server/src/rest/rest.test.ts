@@ -250,6 +250,24 @@ describe("restRoutes", () => {
     expect(lines[0]!.details).toMatchObject({ result: "The shelf is out of reach." });
   });
 
+  it("reads after a confirmation where reading is asked (#592)", async () => {
+    shelf.push("Rice");
+    const admin: Actor = { account: ada, via: "session", viaId: "s2", fresh: true };
+    const column = { kind: "person", id: lea.id } as const;
+    await rights.setGrant(admin, { column, row: "shelf.list", rights: ["R"], grant: "ask" });
+    asKey(lea, "read");
+    const op = (await spec()).paths["/shelf/list"]!.get!;
+    expect(op["x-decision"]).toBe("confirm");
+    expect(op.description).toContain("Reads only after confirmation");
+    const first = await send("/rest/v1/shelf/list?limit=1");
+    expect(first.status).toBe(202);
+    const { confirmation, preview } = (await first.json()) as Record<string, string>;
+    expect(preview).toBe("Only reads, changes nothing.");
+    const headers = { confirmation: confirmation! };
+    expect((await send("/rest/v1/shelf/list?limit=1", { headers })).status).toBe(200);
+    expect((await send("/rest/v1/shelf/list?limit=1", { headers })).status).toBe(409);
+  });
+
   it("writes after a preview and the confirmation, once, and logs both", async () => {
     asKey(lea, "write");
     const body = JSON.stringify({ item: "Rice" });

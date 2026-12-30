@@ -41,7 +41,8 @@ import {
  *   approved AI assistant sees it; `GET {prefix}/viewers` lists whom.
  * - With the header `View-As` (same values) an admin in the browser calls a read tool as the other would: their
  *   rights decide, the call runs for the admin and the log names the view. Changes run only as oneself (403).
- * - `GET  {prefix}/<tool path>` a read tool, its input as query parameters.
+ * - `GET  {prefix}/<tool path>` a read tool, its input as query parameters. Where reading is asked (#592), it answers
+ *   202 with a confirmation first, as a write tool does.
  * - `POST {prefix}/<tool path>` a write tool, its input as JSON. At the level `confirm` the first call answers 202
  *   with a preview and a confirmation, the same call with the header `Confirmation` carries it out.
  *
@@ -298,10 +299,10 @@ export function restRoutes(options: RestRoutesOptions): Handler {
         tool: op.rightsName,
         through: caller.through,
         args,
-        token: op.tool.kind === "write" ? token : null,
+        token,
         ...(caller.app ? { app: caller.app } : {}),
         summary,
-        preview: () => op.tool.preview!(args, context),
+        preview: async () => op.tool.preview?.(args, context) ?? say.reads,
         run: (trace) => op.tool.run(args, { ...context, trace }),
         kind: op.tool.kind,
         failed: saysFailed,

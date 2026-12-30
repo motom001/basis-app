@@ -166,6 +166,32 @@ describe("the table of rights (#481)", () => {
     expect(screen.getByText("zurückgenommen")).toBeTruthy();
   });
 
+  it("allows reading after asking, and shows it apart from reading without (#592)", async () => {
+    const { fetcher, sent } = demo();
+    render(<RightsPage texts={createTexts("de")} fetcher={fetcher} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Docker, Demo assistant, Lesen: 0 von 3 erlaubt" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    // This app was let in for reading only, which is no matter here.
+    expect(dialog.textContent).not.toContain("nur zum Lesen zugelassen");
+    const ways = within(dialog).getAllByRole<HTMLInputElement>("radio");
+    expect(ways.map((w) => w.checked)).toEqual([false, true]);
+    fireEvent.click(ways[0]!);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Erlauben" }));
+    const asked = await screen.findByRole("button", {
+      name: "Docker, Demo assistant, Lesen: 3 von 3 erlaubt, mit Rückfrage",
+    });
+    expect(asked.textContent).toBe("R?3");
+    expect(mark("Docker, Claude, Lesen: 3 von 3 erlaubt").textContent).toBe("R3");
+    expect(sent).toEqual([
+      { change: { column: "connection:demo-other", row: "docker", rights: ["R"], grant: "ask" } },
+    ]);
+    expect(screen.getByRole("status").textContent).toContain(
+      "Docker: Lesen für Demo assistant mit Rückfrage erlaubt (3 Werkzeuge)",
+    );
+  });
+
   it("asks once before a change is allowed, and names what stays off", async () => {
     const { fetcher, sent } = demo();
     render(<RightsPage texts={createTexts("en")} fetcher={fetcher} />);
@@ -229,10 +255,12 @@ describe("the table of rights (#481)", () => {
     render(<RightsPage texts={createTexts("de")} fetcher={fetcher} />);
     const off = { name: "Docker, Demo assistant, Lesen: 0 von 3 erlaubt" };
     fireEvent.click(await screen.findByRole("button", off));
+    fireEvent.click(mark("Erlauben"));
     const link = await screen.findByRole("link", { name: "Bestätigen, dass du es bist" });
     expect(link.getAttribute("href")).toMatch(/^\/signin\/fresh\?next=/u);
     code = "conflict";
     fireEvent.click(screen.getByRole("button", off));
+    fireEvent.click(mark("Erlauben"));
     await screen.findByText(/lässt sich nicht mehr zurücknehmen/u);
   });
 

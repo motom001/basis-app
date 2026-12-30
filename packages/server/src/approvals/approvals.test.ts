@@ -195,6 +195,38 @@ describe("the app asks the person itself (#561)", () => {
     expect((await call("shelf.add", { item: "Flour" })).status).toBe("waiting");
   });
 
+  it("asks for each reading, and no release covers it (#592)", async () => {
+    rights.register({ name: "shelf.list", title, kind: "read" });
+    const admin: Actor = { account: ada, via: "session", viaId: "s2", fresh: true };
+    const column = { kind: "person", id: lea.id } as const;
+    await rights.setGrant(admin, { column, row: "shelf", rights: ["R"], grant: "ask" });
+    const read = (item: string) =>
+      confirmations.run({
+        actor: assistant,
+        tool: "shelf.list",
+        through: { scopes: ["mcp:write"], connection: "g1" },
+        args: { item },
+        kind: "read",
+        preview: async () => "Only reads.",
+        run: async () => ran.push("shelf.list"),
+      });
+    expect((await read("Salt")).status).toBe("waiting");
+    expect(ran).toEqual([]);
+    expect((await approvals.waiting(person))[0]).toMatchObject({ reads: true, deletes: false });
+    await expect(answer(true, 15)).rejects.toThrow();
+    // A release of the system is about changes: what waits to read goes on waiting.
+    await call();
+    const change = (await approvals.waiting(person)).find((w) => w.tool === "shelf.add")!;
+    await approvals.answer(person, change.id, { allow: true, releaseMinutes: 15 });
+    expect((await approvals.waiting(person)).map((w) => w.tool)).toEqual(["shelf.list"]);
+    expect((await read("Rice")).status).toBe("waiting");
+    const salt = (await approvals.waiting(person)).find((w) => w.input.includes("Salt"))!;
+    await approvals.answer(person, salt.id, { allow: true });
+    expect((await read("Salt")).status).toBe("done");
+    expect(ran).toEqual(["shelf.list"]);
+    expect((await read("Salt")).status).toBe("waiting");
+  });
+
   it("ends a release by itself and offers none for deleting or for other times", async () => {
     await call();
     await expect(answer(true, 600)).rejects.toThrow();

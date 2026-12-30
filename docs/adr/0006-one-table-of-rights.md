@@ -15,7 +15,7 @@ Two pages decided together what a connected app may do: the read rules of ADR 00
 
 ### 1. Five rights per row
 
-**C** create, **R** read, **U** update, **D** delete, **X** execute (switch, start, restart). Each is `no`, `ask` (allowed, each call is confirmed first) or `yes`. Reading is never asked.
+**C** create, **R** read, **U** update, **D** delete, **X** execute (switch, start, restart). Each is `no`, `ask` (allowed, each call is confirmed first) or `yes`. Reading that is asked (#592) shows as `R?`; a tool that reads has no preview, so the question only says that nothing changes.
 
 A tool says which rights a call needs (`rights`), and a call needs all of them. A read tool needs R. A writing tool that says nothing needs C, U, D and X, because nobody can tell which it will use. That is the safe side, and tools of today keep working.
 
