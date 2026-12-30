@@ -805,6 +805,13 @@ export {
   absenceApplies,
   type Absence,
 } from "./accounts/absence.js";
+export {
+  AccountPictures,
+  PICTURE_MAX_BYTES,
+  PICTURE_MAX_EDGE,
+  type Picture,
+  type PictureType,
+} from "./accounts/picture.js";
 export { logRoutes, type LogRoutesOptions } from "./log/routes.js";
 export {
   LogRetention,

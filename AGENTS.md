@@ -83,6 +83,7 @@ People who know one app find their way in the next. These parts are the same eve
 - **Two places: the work area and the Workbench.** The work area is where people work every day; the app names it as it fits (Ablago: Ablage; elsewhere Dashboard, Rooms …). The Workbench is where the app is run, and it is called **Workbench** (German **Werkbank**) in every app. Both stand next to each other in the app bar; who manages nothing sees only the work area. An app never has only a Workbench.
 - **The work area has at least two columns,** better three: views, list, the chosen item (`WorkArea`).
 - **My account is a window** over the page the person was on, with all its groups (`MyAccountDialog`), opened from the name at the top right. No page of the app's own for it.
+- **A small round picture beside the name** at the top right: the one the person chose in My account, otherwise their initials.
 - **Passkeys** are on wherever people sign in, next to password and second factor.
 - **The version card** on the overview leads to the area Versions, where the app looks for newer ones.
 

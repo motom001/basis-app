@@ -185,8 +185,8 @@
 .ba-appbar__who {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  max-width: 24ch;
+  gap: 6px;
+  max-width: 28ch;
   min-height: 32px;
   padding: 4px 8px;
   color: var(--ba-ink);

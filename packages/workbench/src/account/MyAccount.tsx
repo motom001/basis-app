@@ -3,11 +3,13 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
 } from "react";
 import {
+  Avatar,
   Button,
   ButtonRow,
   Card,
@@ -48,6 +50,7 @@ import {
   type SessionLine,
   type UserPackageAnswer,
 } from "./account.js";
+import { PicturePart } from "./PicturePart.js";
 import { UserPackagePart, userPackageName, userPackageSub } from "./UserPackages.js";
 
 /**
@@ -129,6 +132,8 @@ export interface MyAccountProps {
     readonly licence?: string;
     readonly source?: string;
   };
+  /** The account as just loaded, also after each change: show the new name and picture in the app bar. */
+  readonly onAccount?: (answer: AccountAnswer) => void;
   /** Where "Confirm it's you" leads back to; default the current address. */
   readonly here?: () => string;
 }
@@ -162,7 +167,7 @@ const when = (ms: number | null | undefined, language: string) =>
 const day = (ms: number | null | undefined, language: string) =>
   ms ? new Date(ms).toLocaleDateString(language, { dateStyle: "medium" }) : "–";
 
-interface Shared {
+export interface Shared {
   readonly texts: Texts;
   readonly call: Call;
   readonly api: AccountApi;
@@ -171,9 +176,9 @@ interface Shared {
 }
 
 /** A message under a form: what went well or what was refused. */
-type Said = { readonly tone: "good" | "bad" | "warn"; readonly text: ReactNode } | null;
+export type Said = { readonly tone: "good" | "bad" | "warn"; readonly text: ReactNode } | null;
 
-function Said({ said }: { said: Said }) {
+export function Said({ said }: { said: Said }) {
   return said ? <Notice tone={said.tone}>{said.text}</Notice> : null;
 }
 
@@ -246,9 +251,16 @@ export function MyAccount(props: MyAccountProps) {
     setPackages((list) => list.map((x) => (x.id === p.id ? p : x)));
   }, []);
 
+  const { onAccount } = props;
+  const told = useRef(onAccount);
+  useEffect(() => {
+    told.current = onAccount;
+  });
   const reload = useCallback(async () => {
     try {
-      setAnswer(await call<AccountAnswer>(api.account));
+      const now = await call<AccountAnswer>(api.account);
+      setAnswer(now);
+      told.current?.(now);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -368,6 +380,14 @@ export function MyAccount(props: MyAccountProps) {
           )}
           <div className="ba-acc__who">
             {!props.inDialog && <h1 className="ba-acc__title">{title}</h1>}
+            {answer?.picture !== undefined && (
+              <Avatar
+                name={answer.account.name || answer.account.email}
+                picture={answer.picture}
+                id={answer.account.id}
+                size={48}
+              />
+            )}
             {answer && (
               <p className="ba-acc__quiet">
                 <strong>{answer.account.name || answer.account.email}</strong>
@@ -521,6 +541,9 @@ function accountGroups({
       lead: t("workbench.account.account-lead"),
       items: [
         item("name", account("name")),
+        ...(answer?.picture === undefined
+          ? []
+          : [item("picture", <PicturePart {...shared} answer={answer} reload={reload} />)]),
         item("language", account("language")),
         item("email", account("email")),
         item(

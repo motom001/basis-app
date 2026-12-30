@@ -395,7 +395,7 @@ Jeder Dienst schreibt ins Protokoll: Anmeldungen, Kontoänderungen, Berechtigung
 
 ## 8a. Konto- und Protokoll-Routen für die Workbench
 
-`accountRoutes({ store, accounts, passwords: password, sessions, secondFactor, oauth, links, authenticate })` liefert JSON für das eigene Konto unter `/api/account` (Profil, E-Mail, Passwort, angemeldete Geräte, zweiter Faktor, verbundene Apps) und für Admins unter `/api/accounts` (Liste, Anlegen mit Einladung, Ändern, Sperren, Löschen, Links, zweiten Faktor zurücksetzen, Sitzungen). `logRoutes({ log, retention, authenticate })` liefert `/api/log` (filtern und blättern; Admins sehen alles, alle anderen ihre eigenen Einträge), `/api/log/verify` und `/api/log/retention`. Die Seite „Mein Konto“ der Workbench baut darauf auf.
+`accountRoutes({ store, accounts, passwords: password, sessions, secondFactor, oauth, links, authenticate })` liefert JSON für das eigene Konto unter `/api/account` (Profil, Bild, E-Mail, Passwort, angemeldete Geräte, zweiter Faktor, verbundene Apps) und für Admins unter `/api/accounts` (Liste, Anlegen mit Einladung, Ändern, Sperren, Löschen, Links, zweiten Faktor zurücksetzen, Sitzungen). `logRoutes({ log, retention, authenticate })` liefert `/api/log` (filtern und blättern; Admins sehen alles, alle anderen ihre eigenen Einträge), `/api/log/verify` und `/api/log/retention`. Die Seite „Mein Konto“ der Workbench baut darauf auf.
 
 `authenticate` ist meist `async (req) => (await sessionOf(sessions, req, info))?.actor ?? null`. Änderungen gehen nur als JSON; eine Ablehnung antwortet `{ error, code }` mit einem festen Satz in der Sprache der Person, und `code: "not-fresh"` heißt: Schick die Person zu `/signin/fresh?next=…` und versuch es danach noch einmal.
 

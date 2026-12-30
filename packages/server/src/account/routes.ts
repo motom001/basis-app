@@ -7,6 +7,9 @@
  *
  * - `GET    {prefix}`                           account, password set?, second factor, open notices
  * - `PATCH  {prefix}`                           `{ name?, locale? }`
+ * - `GET    {prefix}/picture`                   the profile picture (#578); its address is `picture` of `GET {prefix}`
+ * - `PUT    {prefix}/picture`                   `{ picture }`: PNG, JPEG or WebP in base64 → `{ picture }`
+ * - `DELETE {prefix}/picture`
  * - `POST   {prefix}/email`                     `{ email, password }`
  * - `POST   {prefix}/password`                  `{ current, password }`; every other session ends
  * - `GET    {prefix}/sessions`                  signed-in devices, `current` marks this one
@@ -52,6 +55,7 @@
  */
 import { type Accounts, type Actor, isAdmin } from "../accounts/accounts.js";
 import type { Absences } from "../accounts/absence.js";
+import { AccountPictures, PICTURE_MAX_BYTES, type Picture } from "../accounts/picture.js";
 import type { AdminAreas } from "../accounts/admin-areas.js";
 import { type Clock, systemClock } from "../clock.js";
 import { Forbidden, NotFresh, Refused } from "../errors.js";
@@ -147,6 +151,19 @@ async function body(request: Request): Promise<Record<string, unknown>> {
   throw new Problem(400, "invalid", "api.invalid");
 }
 
+/** The image itself; only its own person gets it, and nothing in it can run. */
+function pictureAnswer(picture: Picture | null): Response {
+  if (!picture) throw new Problem(404, "not-found", "api.not-found");
+  return new Response(Uint8Array.from(Buffer.from(picture.data, "base64")), {
+    headers: {
+      "content-type": picture.type,
+      "cache-control": "private, max-age=31536000, immutable",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "default-src 'none'; sandbox",
+    },
+  });
+}
+
 const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 
 function sessionView(s: Session, currentId: string | null, now: number): SessionView {
@@ -182,6 +199,9 @@ export function accountRoutes(
     signInAs,
   } = options;
   const clock = options.clock ?? systemClock;
+  const pictures = new AccountPictures(store);
+  /** Where the picture is; the version makes the address new with every change. */
+  const pictureAt = (p: Picture | null) => (p ? `${prefix}/picture?v=${p.version}` : null);
   const areasOf = async (a: Account) =>
     adminAreas ? adminAreas.of(a) : a.role === "admin" && !a.locked ? null : [];
   /** Giving admin rights and changing another admin's account needs full administration (#174). */
@@ -206,6 +226,7 @@ export function accountRoutes(
         const own = !actor.signedInBy;
         return json({
           account: fresh,
+          picture: pictureAt(await pictures.get(me.id)),
           hasPassword: await passwords.hasPassword(me.id),
           secondFactor: await secondFactor.status(me.id),
           notices: links && own ? await links.unseen(me.id) : [],
@@ -235,6 +256,21 @@ export function accountRoutes(
         if (b.locale !== undefined)
           change.locale = b.locale === null ? null : (str(b.locale) ?? "");
         return json({ account: await accounts.update(actor, me.id, change) });
+      }
+    }
+    if (rest === "/picture") {
+      if (m === "GET") return pictureAnswer(await pictures.get(me.id));
+      if (m === "PUT") {
+        if (Number(request.headers.get("content-length") ?? 0) > PICTURE_MAX_BYTES * 2)
+          throw new Refused("invalid", "picture-size");
+        const data = str((await body(request)).picture) ?? "";
+        return json({
+          picture: pictureAt(await pictures.setOwn(actor, Buffer.from(data, "base64"))),
+        });
+      }
+      if (m === "DELETE") {
+        await pictures.setOwn(actor, null);
+        return new Response(null, { status: 204 });
       }
     }
     if (rest === "/email" && m === "POST") {
@@ -500,6 +536,8 @@ export function refusal(error: Refused): [number, TextKey] {
     "sign-in-as-admin": [403, "api.sign-in-as-admin"],
     "not-admin": [400, "api.not-admin"],
     absence: [400, "api.absence"],
+    "picture-type": [400, "api.picture-type"],
+    "picture-size": [400, "api.picture-size"],
     "one-account": [409, "api.one-account"],
     "password-off": [409, "api.password-off"],
     hint: [400, "api.hint"],

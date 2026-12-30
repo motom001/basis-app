@@ -51,6 +51,7 @@ export function installFetch(handler: Handler, server?: typeof fetch): void {
 export interface ServerSession {
   readonly me: string;
   readonly name: string;
+  readonly picture: string | null;
   /** All of the administration (`adminAreas: null`). */
   readonly managesAll: boolean;
 }
@@ -72,12 +73,14 @@ export async function findServer(
     if (!response.ok || !response.headers.get("content-type")?.includes("json")) return null;
     const answer = (await response.json()) as {
       account?: { id?: string; name?: string };
+      picture?: string | null;
       adminAreas?: readonly string[] | null;
     };
     if (typeof answer.account?.id !== "string") return null;
     return {
       me: answer.account.id,
       name: answer.account.name ?? "",
+      picture: answer.picture ?? null,
       managesAll: answer.adminAreas === null,
     };
   } catch {

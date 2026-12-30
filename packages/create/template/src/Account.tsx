@@ -3,6 +3,7 @@ import {
   MyAccountDialog,
   MyDesign,
   MyLanguage,
+  type AccountAnswer,
   type Router,
   type Texts,
   type useLanguage,
@@ -19,6 +20,7 @@ export function AccountWindow({
   texts,
   router,
   below,
+  onAccount,
   person,
   look,
   language,
@@ -27,6 +29,8 @@ export function AccountWindow({
   readonly router: Router;
   /** Address of the page below the window; closing leads back there. */
   readonly below: string;
+  /** The account as loaded and after each change, for name and picture in the app bar. */
+  readonly onAccount: (answer: AccountAnswer) => void;
   readonly person: string;
   readonly look: ReturnType<typeof useLook>;
   readonly language: ReturnType<typeof useLanguage>;
@@ -40,6 +44,7 @@ export function AccountWindow({
       hrefOf={accountHref}
       onSection={(g, i) => router.go(accountHref(g, i))}
       onClose={() => router.go(below)}
+      onAccount={onAccount}
       hide={HIDDEN}
       language={<MyLanguage look={language.look} choose={language.choose} texts={texts} />}
       display={<MyDesign look={look.look} choose={look.choose} texts={texts} />}

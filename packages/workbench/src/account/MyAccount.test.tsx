@@ -33,6 +33,40 @@ describe("my account", () => {
     vi.useRealTimers();
   });
 
+  it("removes the picture and tells the app, and hides it where the server keeps none (#578)", async () => {
+    const calls: string[] = [];
+    const demo = demoAccountFetcher(calls);
+    await demo("/api/account/picture", { method: "PUT", body: '{"picture":"AA=="}' });
+    const told: (string | null | undefined)[] = [];
+    const show = (fetcher: typeof fetch) =>
+      render(
+        <MyAccount
+          texts={createTexts("en")}
+          fetcher={fetcher}
+          section="account"
+          item="picture"
+          onAccount={(a) => told.push(a.picture)}
+        />,
+      );
+    show(demo);
+    await screen.findByRole("button", { name: "Choose another picture" });
+    await click("Remove picture");
+    expect(calls).toContain("DELETE /api/account/picture");
+    expect(await screen.findByText("The picture is removed.")).toBeTruthy();
+    expect(told).toEqual(["data:image/png;base64,AA==", null]);
+    cleanup();
+
+    const before: typeof fetch = async (input, init) => {
+      const answer = await demo(input, init);
+      if (!String(input).endsWith("/api/account")) return answer;
+      const { picture: _picture, ...older } = (await answer.json()) as Record<string, unknown>;
+      return new Response(JSON.stringify(older));
+    };
+    show(before);
+    await screen.findByText(/anna@demo\.invalid/u);
+    expect(screen.queryByText("Picture")).toBeNull();
+  });
+
   it("stands in three columns: groups, their items, the chosen item", async () => {
     const picked: string[] = [];
     render(
@@ -66,7 +100,7 @@ describe("my account", () => {
     const items = within(screen.getByRole("list", { name: "Account" }))
       .getAllByRole("link")
       .map((a) => a.querySelector(".ba-entry__title")?.textContent);
-    expect(items).toEqual(["Name", "Language", "E-mail address", "My rights"]);
+    expect(items).toEqual(["Name", "Picture", "Language", "E-mail address", "My rights"]);
     expect(screen.getByRole("heading", { name: "Name" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Back to the Workbench/u }).getAttribute("href")).toBe(
       "/workbench",

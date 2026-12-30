@@ -83,6 +83,7 @@ Wer eine App kennt, findet sich in der nächsten zurecht. Diese Teile sind über
 - **Zwei Orte: Arbeitsbereich und Werkbank.** Im Arbeitsbereich arbeiten die Leute jeden Tag; die App nennt ihn, wie es passt (Ablago: Ablage; anderswo Dashboard, Räume …). In der Werkbank wird die App betrieben, und sie heißt in jeder App **Werkbank** (englisch **Workbench**). Beide stehen nebeneinander in der Kopfleiste; wer nichts verwaltet, sieht nur den Arbeitsbereich. Eine App hat nie nur eine Werkbank.
 - **Der Arbeitsbereich hat mindestens zwei Spalten,** besser drei: Ansichten, Liste, das Gewählte (`WorkArea`).
 - **Mein Konto ist ein Fenster** über der Seite, auf der man gerade war, mit allen Gruppen (`MyAccountDialog`), geöffnet über den Namen oben rechts. Keine eigene Seite der App dafür.
+- **Ein kleines rundes Bild beim Namen** oben rechts: das, was man in Mein Konto gewählt hat, sonst die Initialen.
 - **Passkeys** sind überall dabei, wo sich Leute anmelden, neben Passwort und zweitem Faktor.
 - **Die Kachel „Version“** in der Übersicht führt zum Bereich Versionen, wo die App nach neueren sucht.
 

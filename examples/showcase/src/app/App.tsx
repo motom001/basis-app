@@ -156,6 +156,10 @@ export function App({
   );
   // On GitHub Pages the account is made up as well.
   const [demoAccount] = useState(() => demoAccountFetcher());
+  const [me, setMe] = useState<{ name: string; picture?: string | null }>({
+    name: session?.name ?? "Anna Demo",
+    ...(session ? { picture: session.picture } : {}),
+  });
   const look = useLook(lookApi());
   const lang = useLanguage(languageApi());
   const language = lang.look?.language ?? (navigator.language.startsWith("de") ? "de" : "en");
@@ -676,7 +680,8 @@ export function App({
             }
           : {})}
         account={{
-          name: session?.name ?? "Anna Demo",
+          name: me.name,
+          picture: me.picture ?? null,
           accountHref: accountBase,
         }}
         texts={language === "de" ? APP_BAR_TEXTS_DE : APP_BAR_TEXTS_EN}
@@ -719,6 +724,12 @@ export function App({
           hrefOf={(g, i) => `${accountBase}/${g}${i ? `/${i}` : ""}`}
           onSection={(g, i) => router.go(`${accountBase}/${g}${i ? `/${i}` : ""}`)}
           onClose={() => router.go(where.path)}
+          onAccount={(a) =>
+            setMe({
+              name: a.account.name || a.account.email,
+              ...(a.picture === undefined ? {} : { picture: a.picture }),
+            })
+          }
           hide={session ? ["passkeys", "keys", "apps", "packages"] : []}
           language={<MyLanguage look={lang.look} choose={lang.choose} texts={texts} />}
           display={<MyDesign look={look.look} choose={look.choose} texts={texts} />}

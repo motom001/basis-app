@@ -1,5 +1,5 @@
 /** The page: connection bar, app bar, the work area, the Workbench, and "My account" as a window over them. */
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   APP_BAR_TEXTS_DE,
   APP_BAR_TEXTS_EN,
@@ -73,6 +73,8 @@ import { NoteList, NotePage } from "./Notes.tsx";
 /** What `GET /api/account` says about the signed-in person. */
 export interface Me {
   readonly account: { readonly id: string; readonly name: string; readonly email: string };
+  /** Address of the profile picture; null shows the initials. */
+  readonly picture?: string | null | undefined;
   readonly adminAreas: readonly string[] | null;
 }
 
@@ -102,12 +104,14 @@ const idOf = (entry: string | undefined) => (entry === undefined ? {} : { id: en
 export function App({
   router,
   reachability,
-  me,
+  me: start,
 }: {
   readonly router: Router;
   readonly reachability: Reachability;
   readonly me: Me;
 }) {
+  // Name and picture may change in "My account".
+  const [me, setMe] = useState(start);
   // "My account" is a window: the page below stays the one the person came from.
   const below = usePageBelow(router, isAccountPage, WORK);
   const working = isWorkPage(below.pathname);
@@ -154,6 +158,8 @@ export function App({
         account={{
           name: me.account.name,
           detail: me.account.email,
+          id: me.account.id,
+          picture: me.picture ?? null,
           accountHref: "/account",
           signOut: () => void signOut(),
         }}
@@ -183,6 +189,9 @@ export function App({
           texts={texts}
           router={router}
           below={below.path}
+          onAccount={({ account: { id, name, email }, picture }) =>
+            setMe((old) => ({ ...old, account: { id, name, email }, picture }))
+          }
           person={me.account.id}
           look={look}
           language={own}

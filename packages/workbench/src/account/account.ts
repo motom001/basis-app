@@ -17,6 +17,8 @@ export interface OwnAccount {
 /** `GET /api/account`. */
 export interface AccountAnswer {
   readonly account: OwnAccount;
+  /** Address of the profile picture (#578), null without one; missing when the server keeps no pictures. */
+  readonly picture?: string | null;
   readonly hasPassword: boolean;
   readonly secondFactor: {
     readonly enabled: boolean;

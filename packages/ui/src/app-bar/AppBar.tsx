@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { Avatar } from "../parts/Avatar.js";
 
 /**
  * The app bar: the frame every app of the family puts on top of its work area and the Workbench.
@@ -54,6 +55,10 @@ export interface AccountMenuItem {
 export interface AppBarAccount {
   /** Shown on the button and on top of the menu. */
   readonly name: string;
+  /** Address of the person's picture (`picture` of `GET /api/account`); without one the initials show. */
+  readonly picture?: string | null;
+  /** The account's id: the initials keep their colour when the name changes. */
+  readonly id?: string;
   /** A quiet second line on top of the menu, e.g. the e-mail address. */
   readonly detail?: string;
   /** "My account"; left out when the app has no such page. */
@@ -445,6 +450,7 @@ function AccountMenu({
         data-anchor="appbar.account"
         onClick={() => setOpen(!open)}
       >
+        <Avatar name={account.name} picture={account.picture} id={account.id} />
         <span className="ba-appbar__name">{account.name}</span>
         <Glyph name="down" />
       </button>

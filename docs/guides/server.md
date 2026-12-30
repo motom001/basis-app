@@ -396,7 +396,7 @@ Every service writes to the log: sign-ins, account changes, rights, OAuth connec
 
 ## 8a. Account and log routes for the Workbench
 
-`accountRoutes({ store, accounts, passwords: password, sessions, secondFactor, oauth, links, authenticate })` serves JSON for one's own account under `/api/account` (profile, e-mail, password, signed-in devices, second factor, connected apps) and, for admins, `/api/accounts` (list, create with an invitation, change, lock, delete, links, reset the second factor, sessions). `logRoutes({ log, retention, authenticate })` serves `/api/log` (filter and page; admins see everything, everyone else their own entries), `/api/log/verify` and `/api/log/retention`. The Workbench's "My account" page builds on them.
+`accountRoutes({ store, accounts, passwords: password, sessions, secondFactor, oauth, links, authenticate })` serves JSON for one's own account under `/api/account` (profile, picture, e-mail, password, signed-in devices, second factor, connected apps) and, for admins, `/api/accounts` (list, create with an invitation, change, lock, delete, links, reset the second factor, sessions). `logRoutes({ log, retention, authenticate })` serves `/api/log` (filter and page; admins see everything, everyone else their own entries), `/api/log/verify` and `/api/log/retention`. The Workbench's "My account" page builds on them.
 
 `authenticate` is usually `async (req) => (await sessionOf(sessions, req, info))?.actor ?? null`. Changes are accepted only as JSON; a refusal answers `{ error, code }` with a fixed sentence in the person's language, and `code: "not-fresh"` means: send the person to `/signin/fresh?next=…` and try again.
 
