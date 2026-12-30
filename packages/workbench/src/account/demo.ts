@@ -24,6 +24,7 @@ export const DEMO_ACCOUNT: AccountAnswer = {
     lastSignInAt: day(12, 8),
     createdAt: day(1),
   },
+  picture: null,
   hasPassword: true,
   secondFactor: { enabled: true, since: day(2), recoveryCodesLeft: 9 },
   notices: [],
@@ -169,6 +170,8 @@ export function demoAccountFetcher(calls: string[] = []): typeof fetch {
       status,
       headers: { "content-type": "application/json" },
     });
+  // Kept while the page is open, so the picture can be tried out; the image itself as its address.
+  let picture: string | null = null;
   return async (input, init) => {
     const url = new URL(String(input), "https://demo.invalid");
     const method = init?.method ?? "GET";
@@ -176,7 +179,13 @@ export function demoAccountFetcher(calls: string[] = []): typeof fetch {
     calls.push(`${method} ${url.pathname}`);
     switch (`${method} ${url.pathname}`) {
       case "GET /api/account":
-        return answer(DEMO_ACCOUNT);
+        return answer({ ...DEMO_ACCOUNT, picture });
+      case "PUT /api/account/picture":
+        picture = `data:image/png;base64,${String(body.picture)}`;
+        return answer({ picture });
+      case "DELETE /api/account/picture":
+        picture = null;
+        return answer(null, 204);
       case "PATCH /api/account":
         return answer({ account: { ...DEMO_ACCOUNT.account, ...body } });
       case "POST /api/account/email":

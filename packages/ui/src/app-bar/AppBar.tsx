@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { Avatar } from "../parts/Avatar.js";
 
 /**
  * The app bar: the frame every app of the family puts on top of its work area and the Workbench.
@@ -39,8 +40,27 @@ export interface AppBarSearch {
   readonly label: string;
   /** e.g. "Search in your rooms …" */
   readonly placeholder: string;
+  /** Results in a list below the field while something is typed (#577); without it the page filters itself. */
+  readonly results?: AppBarResults;
   /** "/" jumps into the field from anywhere (default on). */
   readonly shortcut?: boolean;
+}
+
+/** One line of the list below the search field: a link. */
+export interface AppBarResult {
+  readonly id: string;
+  readonly label: string;
+  readonly href: string;
+  /** Where it belongs, in front of the label, e.g. "Region". */
+  readonly path?: string;
+  /** A quiet second line. */
+  readonly sub?: string;
+}
+
+export interface AppBarResults {
+  readonly items: readonly AppBarResult[];
+  /** What stands there, and is read out, e.g. "3 results" or "Nothing fits". */
+  readonly status: string;
 }
 
 /** An entry of the account menu: a link or something to do. */
@@ -54,6 +74,10 @@ export interface AccountMenuItem {
 export interface AppBarAccount {
   /** Shown on the button and on top of the menu. */
   readonly name: string;
+  /** Address of the person's picture (`picture` of `GET /api/account`); without one the initials show. */
+  readonly picture?: string | null;
+  /** The account's id: the initials keep their colour when the name changes. */
+  readonly id?: string;
   /** A quiet second line on top of the menu, e.g. the e-mail address. */
   readonly detail?: string;
   /** "My account"; left out when the app has no such page. */
@@ -257,7 +281,36 @@ function typing(target: EventTarget | null): boolean {
  * phone (up to 600 px) only the magnifier stands in the bar and opens the field over the whole bar.
  */
 function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTexts }) {
-  const { value, onChange, onEnter, label, placeholder, shortcut = true } = search;
+  const { value, onChange, onEnter, label, placeholder, shortcut = true, results } = search;
+  const listId = useId();
+  const items = results?.items ?? [];
+  // The first result is chosen until the arrow keys say otherwise; typing starts from the top again.
+  const [chosen, setChosen] = useState(0);
+  const at = Math.min(chosen, items.length - 1);
+  // A click beside the list or Tab puts it away; typing or coming back shows it again.
+  const [away, setAway] = useState(false);
+  const listed = results !== undefined && value.trim() !== "" && !away;
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!listed) return;
+    const beside = (e: Event) => {
+      if (!frame.current?.contains(e.target as Node)) setAway(true);
+    };
+    addEventListener("pointerdown", beside);
+    return () => removeEventListener("pointerdown", beside);
+  }, [listed]);
+  const optionId = (index: number) => `${listId}-${String(index)}`;
+  const move = (to: number) => {
+    const next = (to + items.length) % items.length;
+    setChosen(next);
+    document.getElementById(optionId(next))?.scrollIntoView?.({ block: "nearest" });
+  };
+  /** After a result was opened: the field is empty and, on a phone, folded away. */
+  const opened = () => {
+    onChange("");
+    setChosen(0);
+    setUnfolded(false);
+  };
   const field = useRef<HTMLInputElement>(null);
   const magnifier = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -271,7 +324,8 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
     field.current?.focus();
   }, []);
   useEffect(() => {
-    if (!jump.current) return;
+    // Only once it is unfolded: a render in between would find it still hidden on a phone.
+    if (!jump.current || !unfolded) return;
     jump.current = false;
     field.current?.focus();
   });
@@ -293,6 +347,20 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
     requestAnimationFrame(() => magnifier.current?.focus());
   };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (listed && items.length > 0 && !e.nativeEvent.isComposing) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        move(at + (e.key === "ArrowDown" ? 1 : -1));
+        return;
+      }
+      if (e.key === "Enter") {
+        // A real click on the link, so the app's router opens it.
+        e.preventDefault();
+        document.getElementById(optionId(at))?.click();
+        return;
+      }
+    }
+    if (e.key === "Tab") setAway(true);
     if (e.key === "Escape") {
       if (value) {
         e.preventDefault();
@@ -326,7 +394,7 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
       >
         <Glyph name="search" />
       </button>
-      <div className="ba-appbar__field">
+      <div className="ba-appbar__field" ref={frame}>
         <Glyph name="search" />
         <label htmlFor={id} className="ba-sr">
           {label}
@@ -341,7 +409,21 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
           value={value}
           placeholder={placeholder}
           aria-keyshortcuts={shortcut ? "/" : undefined}
-          onChange={(e) => onChange(e.target.value)}
+          {...(results
+            ? {
+                role: "combobox",
+                "aria-expanded": listed && items.length > 0,
+                "aria-controls": listId,
+                "aria-autocomplete": "list" as const,
+                "aria-activedescendant": listed && items.length > 0 ? optionId(at) : undefined,
+              }
+            : {})}
+          onFocus={() => setAway(false)}
+          onChange={(e) => {
+            setChosen(0);
+            setAway(false);
+            onChange(e.target.value);
+          }}
           onKeyDown={onKey}
         />
         {shortcut && !value && (
@@ -370,6 +452,33 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
         >
           <Glyph name="close" />
         </button>
+        {listed && (
+          <div className="ba-appbar__results" data-anchor="appbar.results">
+            <p role="status" className={items.length > 0 ? "ba-sr" : "ba-appbar__nothing"}>
+              {results.status}
+            </p>
+            <div id={listId} role="listbox" aria-label={label}>
+              {items.map((r, index) => (
+                <a
+                  key={r.id}
+                  id={optionId(index)}
+                  role="option"
+                  aria-selected={index === at}
+                  tabIndex={-1}
+                  className="ba-appbar__result"
+                  href={r.href}
+                  onClick={opened}
+                >
+                  <span>
+                    {r.path && <span className="ba-appbar__path">{r.path} › </span>}
+                    <strong>{r.label}</strong>
+                  </span>
+                  {r.sub && <span className="ba-appbar__sub">{r.sub}</span>}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -445,6 +554,7 @@ function AccountMenu({
         data-anchor="appbar.account"
         onClick={() => setOpen(!open)}
       >
+        <Avatar name={account.name} picture={account.picture} id={account.id} />
         <span className="ba-appbar__name">{account.name}</span>
         <Glyph name="down" />
       </button>

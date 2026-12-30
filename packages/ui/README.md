@@ -63,6 +63,8 @@ import { AppBar, AdminModeBar, APP_BAR_TEXTS_DE } from "@basis-app/ui";
 
 - The app names its work area and brings its own search; leave `search` out where an area has none (e.g. the Workbench). "/" jumps into the field, Esc clears it, Enter calls `onEnter`. Up to 600 px only the magnifier shows.
 - `account` is optional: an app without sign-in leaves it out and there is no menu. With `adminMode` the menu offers "Administer {app}" or "End administration" (the admin mode of `@basis-app/server`); `items` adds the app's own entries.
+- With `results` a list stands below the field while something is typed: arrow keys choose, Enter or a click opens the link, Esc and a click beside it put it away.
+- The account shows a small round picture (`picture`) or the initials (`Avatar`, `initials`); with `id` the initials keep their colour when the name changes.
 - `AdminModeBar` goes above the bar while the admin mode runs: red with the reason in the work area, a quiet line with the minutes left (`quiet`) in the Workbench and My account.
 - The bar renders plain links; the app's router decides how they open.
 

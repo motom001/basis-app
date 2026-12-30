@@ -208,6 +208,41 @@ describe("account and log routes (#28, #27)", () => {
     expect(await factor.requirement()).toEqual({ admin: true, person: false });
   });
 
+  it("keeps one's own picture and gives it to nobody else (#578)", async () => {
+    const as = await signIn(bo);
+    const about = async () =>
+      ((await (await handle("/api/account", { as })).json()) as { picture: string | null }).picture;
+    // The smallest PNG: one see-through pixel.
+    const pixel =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+    expect(await about()).toBeNull();
+    expect((await handle("/api/account/picture", { as })).status).toBe(404);
+    const saved = await handle("/api/account/picture", { ...send("PUT", { picture: pixel }), as });
+    expect(saved.status).toBe(200);
+    const address = (await about())!;
+    expect(address).toMatch(/^\/api\/account\/picture\?v=/u);
+    const image = await handle(address, { as });
+    expect(image.headers.get("content-type")).toBe("image/png");
+    expect(image.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(Buffer.from(await image.arrayBuffer()).toString("base64")).toBe(pixel);
+    expect((await handle(address)).status).toBe(401);
+    expect((await handle(address, { as: await signIn(ada) })).status).toBe(404);
+
+    const svg = Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>").toString("base64");
+    const refused = await handle("/api/account/picture", { ...send("PUT", { picture: svg }), as });
+    expect(refused.status).toBe(400);
+    const large = { picture: Buffer.alloc(600 * 1024).toString("base64") };
+    expect((await handle("/api/account/picture", { ...send("PUT", large), as })).status).toBe(400);
+    expect(await about()).toBe(address);
+
+    expect((await handle("/api/account/picture", { method: "DELETE", as })).status).toBe(204);
+    expect(await about()).toBeNull();
+    // It goes with the account.
+    await handle("/api/account/picture", { ...send("PUT", { picture: pixel }), as });
+    await accounts.delete(system, bo.id, { force: true });
+    expect(await store.settings.get(`account.picture.${bo.id}`)).toBeNull();
+  });
+
   it("lets admins manage accounts, and nobody else", async () => {
     const admin = await signIn(ada);
     const person = await signIn(bo);

@@ -221,7 +221,7 @@ describe("a real server behind the page (#174)", () => {
         ),
         "/",
       ),
-    ).toEqual({ me: "a1", name: "Lea", managesAll: true });
+    ).toEqual({ me: "a1", name: "Lea", picture: null, managesAll: true });
     expect(SERVER_PATHS.test("/api/accounts/a1/sessions")).toBe(true);
     expect(SERVER_PATHS.test("/api/workbench/frame")).toBe(false);
   });

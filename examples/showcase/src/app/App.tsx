@@ -89,6 +89,7 @@ import {
   regionApi,
   useDesigns,
   useFrame,
+  useWorkbenchSearch,
   fetchFrame,
   useLanguage,
   useLanguages,
@@ -113,7 +114,7 @@ import {
 import { demoAccountFetcher } from "@basis-app/workbench/demo";
 import { SHOWCASE_TEXTS } from "./texts.js";
 import { showcaseAsk, showcaseManual } from "./assistant.js";
-import { RoomList, RoomPage } from "./Rooms.js";
+import { RoomList, RoomPage, useRooms } from "./Rooms.js";
 import { Home } from "./Home.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
@@ -156,6 +157,10 @@ export function App({
   );
   // On GitHub Pages the account is made up as well.
   const [demoAccount] = useState(() => demoAccountFetcher());
+  const [me, setMe] = useState<{ name: string; picture?: string | null }>({
+    name: session?.name ?? "Anna Demo",
+    ...(session ? { picture: session.picture } : {}),
+  });
   const look = useLook(lookApi());
   const lang = useLanguage(languageApi());
   const language = lang.look?.language ?? (navigator.language.startsWith("de") ? "de" : "en");
@@ -172,6 +177,24 @@ export function App({
   const manual = useMemo(() => showcaseManual(language), [language]);
   const ask = useMemo(() => showcaseAsk(language, manual), [language, manual]);
   const frame = useFrame(fetchFrame());
+  // The rooms of the demo house stand in the Workbench's search beside its areas and settings (#577).
+  const { rooms } = useRooms();
+  const roomEntries = useMemo(
+    () =>
+      (rooms ?? []).map((r) => ({
+        area: "rooms",
+        id: r.id,
+        title: r.name,
+        ...(r.sensor ? { also: [r.sensor] } : {}),
+      })),
+    [rooms],
+  );
+  const search = useWorkbenchSearch({
+    areas,
+    texts,
+    managed: frame.managed,
+    entries: roomEntries,
+  });
   const overview = useOverview(overviewApi());
   const view = useView(viewApi(), areas);
   const location = parseLocation(areas, where.pathname, where.search);
@@ -674,9 +697,10 @@ export function App({
                 </a>
               ),
             }
-          : {})}
+          : { search })}
         account={{
-          name: session?.name ?? "Anna Demo",
+          name: me.name,
+          picture: me.picture ?? null,
           accountHref: accountBase,
         }}
         texts={language === "de" ? APP_BAR_TEXTS_DE : APP_BAR_TEXTS_EN}
@@ -719,6 +743,12 @@ export function App({
           hrefOf={(g, i) => `${accountBase}/${g}${i ? `/${i}` : ""}`}
           onSection={(g, i) => router.go(`${accountBase}/${g}${i ? `/${i}` : ""}`)}
           onClose={() => router.go(where.path)}
+          onAccount={(a) =>
+            setMe({
+              name: a.account.name || a.account.email,
+              ...(a.picture === undefined ? {} : { picture: a.picture }),
+            })
+          }
           hide={session ? ["passkeys", "keys", "apps", "packages"] : []}
           language={<MyLanguage look={lang.look} choose={lang.choose} texts={texts} />}
           display={<MyDesign look={look.look} choose={look.choose} texts={texts} />}

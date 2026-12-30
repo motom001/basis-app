@@ -101,6 +101,21 @@ What `<Workbench>` can show beside the areas on top of counts and notices (#497)
 
 An area that moved keeps its old links: `createAreaList({ moved: { languages: "region#languages" } })` sends `/workbench/languages?a=1` to `/workbench/region?a=1#languages`. For tours the navigation carries the anchors `workbench.navigation`, `workbench.middle`, `workbench.customise` and `workbench.area:<path>`.
 
+## Search (#577)
+
+`useWorkbenchSearch({ areas, texts, managed, entries })` gives the `search` of the `AppBar` while the Workbench is open: it finds areas by name, "when" and former names, and the settings on the pages of the standard areas, in the person's language, without accents, and only what the person may open. The app adds its own with `entries`:
+
+```ts
+const entries = [
+  { area: "rooms", title: t("rooms.temperature") }, // a setting on the page of the area
+  { area: "rooms", id: "kitchen", title: "Kitchen", also: ["Sensor 2"] }, // something with its own page
+];
+```
+
+A new setting on a standard page gets its text key in `STANDARD_SETTINGS` (`src/search.ts`). The field on the left still filters the navigation alone.
+
+![The search over the Workbench, with a setting and a room](../../docs/screenshots/workbench/search.png)
+
 ## Customise Workbench
 
 ![Customise Workbench](../../docs/screenshots/workbench/customise-de.png)
@@ -591,9 +606,13 @@ A package each person connects in their own account (`code.instances: "user"`, #
 
 ## My account (#75)
 
-**In an app, show it as a window** (#574): `MyAccountDialog` takes the same options without `back`, plus `onClose`. `usePageBelow(router, isWindow, start)` keeps the page the person was on below it, also after a reload and when the address was opened directly ([guide](../../docs/guides/build-an-app.md#what-every-app-has)). `MyAccount` is what stands in it.
+**In an app, show it as a window** (#574): `MyAccountDialog` takes the same options without `back`, plus `onClose`. `usePageBelow(router, isWindow, start)` keeps the page the person was on below it, also after a reload and when the address was opened directly ([guide](../../docs/guides/build-an-app.md#what-every-app-has)). `MyAccount` is what stands in it. `onAccount(answer)` tells the app of the account as loaded and after each change, for name and picture in the app bar.
 
-One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes), in the three columns of the Workbench like Ablago's "Mein Konto" (#256): groups on the left, their items in the middle, the chosen item on the right. **Account** (name, language, e-mail address with the current password, my rights), **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys with the API documentation), **Display** (font size per device, the app's design, tips, reset columns), the app's own groups (a page, or `items` with a middle), and **About** (a page). Under Security's list: "1 active API key and 1 connected app may act in your name" with a link to Interfaces. On a phone one column at a time, with the way back on top. `hrefOf` makes groups and items links (they open without loading the page), `onSection(group, item)` keeps the choice in the address, `back` puts a way back above "My account", `hide` leaves out items the app does not serve (e.g. `["passkeys", "keys"]`). A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.
+**Picture** (#578): chosen, cut in a circle and made small in the browser (256 pixels, without place and camera data); the server takes only PNG, JPEG and WebP and removes such data again. It shows where the server answers `picture` in `GET /api/account`.
+
+![The initials beside the name, choosing a picture, the picture beside the name](../../docs/screenshots/workbench/account-picture.png)
+
+One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes), in the three columns of the Workbench like Ablago's "Mein Konto" (#256): groups on the left, their items in the middle, the chosen item on the right. **Account** (name, picture, language, e-mail address with the current password, my rights), **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys with the API documentation), **Display** (font size per device, the app's design, tips, reset columns), the app's own groups (a page, or `items` with a middle), and **About** (a page). Under Security's list: "1 active API key and 1 connected app may act in your name" with a link to Interfaces. On a phone one column at a time, with the way back on top. `hrefOf` makes groups and items links (they open without loading the page), `onSection(group, item)` keeps the choice in the address, `back` puts a way back above "My account", `hide` leaves out items the app does not serve (e.g. `["passkeys", "keys"]`). A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.
 
 Packages each person connects for themselves (`code.instances: "user"`, #396, e.g. their own calendar) appear under Interfaces, one item each, with the form of the package, "Connect", "Save" and "Disconnect"; only that person sees the details. Serve the routes with `accountPackagesRoutes` (`hide: ["packages"]` leaves them out):
 

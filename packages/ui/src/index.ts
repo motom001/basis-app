@@ -33,6 +33,7 @@ export {
 } from "./parts/ActionButton.js";
 export { StepActions, useStepStart, type StepActionsProps } from "./parts/StepActions.js";
 export { type ButtonLock } from "./parts/LockReason.js";
+export { Avatar, initials, type AvatarProps } from "./parts/Avatar.js";
 export { Tag, type TagProps, type Tone } from "./parts/Tag.js";
 export {
   Count,
@@ -169,6 +170,8 @@ export {
   type AppBarAccount,
   type AppBarArea,
   type AppBarProps,
+  type AppBarResult,
+  type AppBarResults,
   type AppBarSearch,
   type AppBarTexts,
 } from "./app-bar/AppBar.js";

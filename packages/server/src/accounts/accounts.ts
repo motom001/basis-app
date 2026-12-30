@@ -3,6 +3,7 @@ import { Forbidden, NotFresh, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
 import { isEmail } from "../email.js";
 import { newId } from "../secrets.js";
+import { pictureKey } from "./picture.js";
 import {
   type Account,
   type AccountPatch,
@@ -212,6 +213,7 @@ export class Accounts {
     if (current.role === "admin") await this.keepOneAdmin(id);
     await this.endAccess(id);
     await this.store.accounts.delete(id);
+    await this.store.settings.set(pictureKey(id), null);
     await this.record(actor, "account.delete", id, {
       forced: Boolean(options.force && current.lastSignInAt),
     });
