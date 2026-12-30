@@ -205,6 +205,41 @@ describe("stale page (#154)", () => {
     expect(w.r.state.newVersion).toBe(true);
     stop();
   });
+
+  it("notices a new version and a lost server by itself while the page is visible", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const visible = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    try {
+      const w = world();
+      const stop = watchPage(w.r);
+      await w.pass(0);
+      expect(w.asked.count).toBe(1);
+
+      w.set({ state: "running", version: "2" });
+      visible.mockReturnValue("hidden");
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(w.asked.count).toBe(1);
+      visible.mockReturnValue("visible");
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(w.r.state.newVersion).toBe(true);
+
+      w.set(null);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(w.r.state.stage).toBe("down");
+      // From here the countdown of the outage asks, not the page.
+      await vi.advanceTimersByTimeAsync(90_000);
+      expect(w.asked.count).toBe(3);
+
+      stop();
+      w.set({ state: "running", version: "2" });
+      await w.r.check();
+      await vi.advanceTimersByTimeAsync(90_000);
+      expect(w.asked.count).toBe(4);
+    } finally {
+      visible.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("ConnectionBar (#153, #154)", () => {

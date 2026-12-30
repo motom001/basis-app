@@ -63,6 +63,9 @@ export const BACK_MS = 8000;
 /** When the window comes back to the front, look at most this often for a new version. */
 export const CHECK_GAP_MS = 60_000;
 
+/** A status request without an answer counts as an outage after this long. */
+export const STATUS_TIMEOUT_MS = 10_000;
+
 /**
  * Did the answer not come from the app? Status 0 means no connection. 502/503/504 without the
  * app's JSON come from the proxy; the 503 of maintenance mode brings JSON (`maintenance`, `error`
@@ -257,7 +260,12 @@ export function statusFetcher(
   base: typeof fetch = globalThis.fetch.bind(globalThis),
 ): () => Promise<AppStatus | null> {
   return async () => {
-    const res = await base(path, { cache: "no-store", credentials: "same-origin" });
+    const res = await base(path, {
+      cache: "no-store",
+      credentials: "same-origin",
+      // A server that is gone may leave the request open for minutes.
+      signal: AbortSignal.timeout(STATUS_TIMEOUT_MS),
+    });
     const body = (await res.json().catch(() => null)) as AppStatus | null;
     if (res.ok) return body;
     // The start page answers 503 with its state; everything else of 5xx is an outage.
