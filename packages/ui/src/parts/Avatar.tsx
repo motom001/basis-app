@@ -42,10 +42,8 @@ export function Avatar({ name, picture, id, size = 24 }: AvatarProps) {
 
 /** "Lena Muster" gives "LM", "lena@example.org" gives "L". */
 export function initials(name: string): string {
-  const words = name
-    .replace(/@.*$/u, "")
-    .split(/[\s._-]+/u)
-    .filter((w) => /[\p{L}\p{N}]/u.test(w));
+  const [local = ""] = name.split("@", 1);
+  const words = local.split(/[\s._-]+/u).filter((w) => /[\p{L}\p{N}]/u.test(w));
   const first = (word: string | undefined) => /[\p{L}\p{N}]/u.exec(word ?? "")?.[0] ?? "";
   if (words.length === 0) return "?";
   return (first(words[0]) + (words.length > 1 ? first(words.at(-1)) : "")).toLocaleUpperCase();
