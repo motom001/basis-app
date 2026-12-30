@@ -376,8 +376,10 @@ Three reusable workflows use the files; none is part of the gate:
   `.github/workflows/labels.yml`, runs both: on a push that changes the labels and on Monday morning (template in
   the header of `labels-sync.yml`).
 - `labels-exclusive.yml` runs when a label is added to an issue or pull request and removes the older labels of
-  its group. It checks out no pull request code; its token starts no further run. Caller
-  `.github/workflows/exclusive.yml`, template in the header of `labels-exclusive.yml`.
+  its group. It checks out no pull request code; its token starts no further run. The caller uses `pull_request`,
+  because GitHub blocks `pull_request_target` in public repositories, and leaves out pull requests from forks, whose
+  token may not change labels. Caller `.github/workflows/exclusive.yml`, template in the header of
+  `labels-exclusive.yml`.
 
 ## Ruleset
 
