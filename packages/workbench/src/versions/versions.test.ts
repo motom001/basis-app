@@ -16,6 +16,7 @@ import {
   compareVersions,
   componentsFromCsv,
   componentsToCsv,
+  shortVersion,
   summarise,
   supportSummary,
   type Comparison,
@@ -30,6 +31,11 @@ const answers =
   };
 
 describe("versions", () => {
+  it("shortens only a long commit behind the version", () => {
+    expect(shortVersion("0.0.1+0123456789abcdef0123456789abcdef01234567")).toBe("0.0.1+0123456");
+    expect(shortVersion("1.2.0-beta.1")).toBe("1.2.0-beta.1");
+  });
+
   it("compares versions with a v, a build mark and different lengths", () => {
     expect(compareVersions("v1.10.0", "1.9.9")).toBeGreaterThan(0);
     expect(compareVersions("1.2", "1.2.0")).toBe(0);

@@ -583,7 +583,15 @@ A package each person connects in their own account (`code.instances: "user"`, #
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | ![Maintenance mode](../../docs/screenshots/workbench/maintenance-de.png) | ![Announced, with the bar](../../docs/screenshots/workbench/maintenance-announced-de.png) | ![On the phone](../../docs/screenshots/workbench/maintenance-phone-en.png) |
 
+## Work area (#575)
+
+`WorkArea` is the place next to the Workbench where people work every day, after Ablago's Ablage: `views` on the left, `list` in the middle, `page` on the right. Without `views` the list stands on the left (two columns); one column alone is not possible. The app names it (`name`), the widths are kept per person and device, and on a phone it goes one step at a time with the way back on top (`open`, `home`).
+
+![The work area of the showcase: floors, rooms, one room](../../docs/screenshots/workbench/work-area.png)
+
 ## My account (#75)
+
+**In an app, show it as a window** (#574): `MyAccountDialog` takes the same options without `back`, plus `onClose`. `usePageBelow(router, isWindow, start)` keeps the page the person was on below it, also after a reload and when the address was opened directly ([guide](../../docs/guides/build-an-app.md#what-every-app-has)). `MyAccount` is what stands in it.
 
 One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes), in the three columns of the Workbench like Ablago's "Mein Konto" (#256): groups on the left, their items in the middle, the chosen item on the right. **Account** (name, language, e-mail address with the current password, my rights), **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys with the API documentation), **Display** (font size per device, the app's design, tips, reset columns), the app's own groups (a page, or `items` with a middle), and **About** (a page). Under Security's list: "1 active API key and 1 connected app may act in your name" with a link to Interfaces. On a phone one column at a time, with the way back on top. `hrefOf` makes groups and items links (they open without loading the page), `onSection(group, item)` keeps the choice in the address, `back` puts a way back above "My account", `hide` leaves out items the app does not serve (e.g. `["passkeys", "keys"]`). A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.
 

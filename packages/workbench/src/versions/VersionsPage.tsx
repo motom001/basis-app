@@ -3,6 +3,7 @@ import { Button, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import {
+  shortVersion,
   supportSummary,
   type CheckStatus,
   type Comparison,
@@ -123,7 +124,10 @@ export function VersionsPage({
             </SectionTitle>
             <Facts
               rows={[
-                { label: t("workbench.versions.version"), value: state.build.version },
+                {
+                  label: t("workbench.versions.version"),
+                  value: shortVersion(state.build.version),
+                },
                 {
                   label: t("workbench.versions.commit"),
                   value: state.build.commit ? (

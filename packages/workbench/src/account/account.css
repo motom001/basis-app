@@ -5,6 +5,22 @@
   min-height: 0;
 }
 
+/* The window (MyAccountDialog.tsx, #574): the columns fill it and scroll, each by itself. */
+.ba-acc-dialog .ba-dialog__body {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.ba-acc-dialog .ba-acc {
+  flex: 1;
+}
+
+.ba-acc-dialog .ba-three {
+  height: 100%;
+}
+
 .ba-acc__left,
 .ba-acc__middle,
 .ba-acc__right {

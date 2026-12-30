@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
-import { unboundRoutes } from "@basis-app/workbench/server";
 import { APP } from "../shared/app.ts";
+import { WORK } from "../shared/work.ts";
 import { createApp } from "./app.ts";
 
 const ORIGIN = "http://app.invalid";
@@ -26,11 +26,11 @@ describe("the server", () => {
       body: JSON.stringify(body),
     });
   const json = async <T>(answer: ReturnType<typeof call>) => (await answer)?.json() as Promise<T>;
-  const signIn = async () => {
+  const signIn = async (email = "admin@example.org") => {
     const response = await call("/signin", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ email: "admin@example.org", password: PASSWORD }).toString(),
+      body: new URLSearchParams({ email, password: PASSWORD }).toString(),
     });
     cookie = response?.headers.get("set-cookie")?.split(";")[0] ?? "";
     return response;
@@ -52,9 +52,9 @@ describe("the server", () => {
   });
 
   it("shows nothing before sign-in", async () => {
-    const page = await call("/workbench/notes");
+    const page = await call("/workbench/log");
     expect(page?.status).toBe(303);
-    expect(page?.headers.get("location")).toBe("/signin?next=%2Fworkbench%2Fnotes");
+    expect(page?.headers.get("location")).toBe("/signin?next=%2Fworkbench%2Flog");
     expect((await call("/api/notes"))?.status).toBe(401);
     expect(await (await call("/signin"))?.text()).toContain(APP.name);
   });
@@ -62,7 +62,8 @@ describe("the server", () => {
   it("signs in and shows the Workbench with every area", async () => {
     const response = await signIn();
     expect(response?.status).toBe(303);
-    expect(response?.headers.get("location")).toBe("/workbench");
+    expect(response?.headers.get("location")).toBe(WORK);
+    expect((await call("/"))?.headers.get("location")).toBe(WORK);
     for (const path of ["frame", "overview", "designs", "region", "languages", "log", "errors"])
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(200);
     expect((await call("/api/workbench/versions"))?.status).toBe(200);
@@ -78,6 +79,14 @@ describe("the server", () => {
       expect(await call(path), path).toBeNull();
     // The server's own pages below it stay.
     expect((await call("/account/second-factor"))?.status).toBe(200);
+  });
+
+  it("offers passkeys at sign-in and under My account", async () => {
+    expect(await (await call("/signin"))?.text()).toContain("/signin/passkey");
+    expect((await call("/signin/passkey"))?.status).toBe(200);
+    await signIn();
+    expect((await call("/api/passkeys"))?.status).toBe(200);
+    expect((await call("/api/passkeys/requirement"))?.status).toBe(200);
   });
 
   it("carries the app's own logo and colour", async () => {
@@ -100,12 +109,22 @@ describe("the server", () => {
     expect((await call(`/api/notes/${added.id}`, { method: "DELETE" }))?.status).toBe(404);
   });
 
-  it("binds every route of the app to an area", () => {
-    expect(
-      unboundRoutes(app.rules, [
-        { method: "GET", path: "/api/notes" },
-        { method: "PUT", path: "/api/notes/1" },
-      ]),
-    ).toEqual([]);
+  it("gives everyone the work area, and the Workbench only to those who manage something", async () => {
+    await signIn();
+    const made = await json<{ link: { link: string } }>(
+      send("/api/accounts", "POST", { email: "lea@example.org", name: "Lea" }),
+    );
+    const { pathname } = new URL(made.link.link);
+    cookie = "";
+    await call(pathname, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ password: PASSWORD, repeat: PASSWORD }).toString(),
+    });
+    await signIn("lea@example.org");
+    expect((await call("/api/notes"))?.status).toBe(200);
+    expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
+    for (const path of ["log", "errors", "versions", "designs"])
+      expect((await call(`/api/workbench/${path}`))?.status, path).toBe(403);
   });
 });

@@ -8,12 +8,13 @@ Diese Seite entsteht aus [`glossary.yml`](glossary.yml) mit `node scripts/glossa
 
 **Verständlich** sagt, wie gut Sam und Lea ([Personas](personas.de.md)) das Wort ohne Hilfe verstehen: _Alltag_ sofort, _erklären_ mit einer Zeile in der Oberfläche, _Fachwort_ nur mit Erklärung oder nur für Entwickler.
 
-Stand: 2026-12-29
+Stand: 2026-12-30
 
 ## Grundbegriffe
 
 | Wort | Bedeutung | Verständlich | Begegnet | Nicht | Code |
 | --- | --- | --- | --- | --- | --- |
+| <a id="wort-work-area"></a>**Arbeitsbereich** (Work area) | Der Ort, an dem die Leute jeden Tag mit der App arbeiten, neben der Werkbank. Jede App gibt ihm den Namen, der passt, etwa Notizen, Räume oder Dashboard; auf dem Bildschirm steht dieser Name, nicht „Arbeitsbereich“. → [Werkbank](#wort-workbench) | Alltag | Sam, Dana, Mo |  | `WorkArea` |
 | <a id="wort-hidden"></a>**Ausgeblendet** (Hidden) | Ein Bereich, der in der Navigation fehlt, durch die Stufe oder die eigene Wahl. Die Suche findet ihn trotzdem; ist er offen oder hat er einen Hinweis, steht er kursiv mit dem Tooltip „Ausgeblendet“. → [Bereich](#wort-area) | Alltag | Sam, Dana | Unsichtbar, Versteckt | `workbench.nav.hidden`, `muted` |
 | <a id="wort-picker"></a>**Auswahlfeld** (Picker) | Das Feld, mit dem man einen Eintrag aus einer langen Liste wählt, überall gleich (eine Person, eine Organisation, eine Ansicht). Oben die Suche, Gruppen mit Überschriften, die wahrscheinlichen Einträge unter „Vorschläge“ oben und „+ … anlegen“, wenn nichts passt. Auch bekannt als: Auswahlliste, Auswahlmenü. → [Vorschläge](#wort-suggestion) | Alltag | Sam, Lea, Dana | Klappliste, Dropdown, Combobox (auf Bildschirmen) | `Picker`, `PickerItem`, `pickerRows` |
 | <a id="wort-area"></a>**Bereich** (Area) | Ein Eintrag in der Navigation der Werkbank, etwa Pakete oder Sicherung. Jeder Bereich füllt die mittlere und die rechte Spalte. → [Werkbank](#wort-workbench) | Alltag | Sam, Dana |  | `WorkbenchArea`, `workbench.area.<id>` |

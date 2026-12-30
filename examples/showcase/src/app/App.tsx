@@ -105,7 +105,12 @@ import {
   type AreaList,
   type Discover,
   type Router,
+  MyAccountDialog,
+  MyDesign,
+  MyLanguage,
+  usePageBelow,
 } from "@basis-app/workbench";
+import { demoAccountFetcher } from "@basis-app/workbench/demo";
 import { SHOWCASE_TEXTS } from "./texts.js";
 import { showcaseAsk, showcaseManual } from "./assistant.js";
 import { RoomList, RoomPage } from "./Rooms.js";
@@ -141,7 +146,16 @@ export function App({
   restart,
   session = null,
 }: AppProps) {
-  const where = router.useLocation();
+  // "My account" (#574) is a window with addresses of its own; the page below it stays.
+  const accountBase = `${router.base}account`;
+  const at = router.useLocation().pathname;
+  const where = usePageBelow(
+    router,
+    (path) => path === accountBase || path.startsWith(`${accountBase}/`),
+    `${router.base}rooms`,
+  );
+  // On GitHub Pages the account is made up as well.
+  const [demoAccount] = useState(() => demoAccountFetcher());
   const look = useLook(lookApi());
   const lang = useLanguage(languageApi());
   const language = lang.look?.language ?? (navigator.language.startsWith("de") ? "de" : "en");
@@ -164,7 +178,7 @@ export function App({
   const { area } = location;
   // The work area (#181): the rooms of the demo house, searched from the app bar.
   const workArea = `${router.base}rooms`;
-  const inWorkArea = where.pathname === workArea;
+  const inWorkArea = where.pathname === workArea || where.pathname.startsWith(`${workArea}/`);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
@@ -172,15 +186,17 @@ export function App({
   }, [location.redirect, router]);
   useEffect(() => {
     document.documentElement.lang = language;
-    const name = inWorkArea
-      ? t("showcase.rooms.title")
-      : area === "overview"
-        ? t("workbench.area.overview.name")
-        : areas.get(area)
-          ? t(`workbench.area.${area}.name`)
-          : t("workbench.name");
+    const name = where.covered
+      ? t("workbench.account.title")
+      : inWorkArea
+        ? t("showcase.rooms.title")
+        : area === "overview"
+          ? t("workbench.area.overview.name")
+          : areas.get(area)
+            ? t(`workbench.area.${area}.name`)
+            : t("workbench.name");
     document.title = brandTitle(look.look?.brand, t("showcase.name"), name);
-  }, [area, areas, inWorkArea, language, look.look?.brand, t]);
+  }, [area, areas, inWorkArea, language, look.look?.brand, t, where.covered]);
   useEffect(() => {
     void discover.load();
   }, [discover, language]);
@@ -632,7 +648,6 @@ export function App({
         reachability={reachability}
         texts={language === "de" ? MAINTENANCE_BAR_TEXTS_DE : MAINTENANCE_BAR_TEXTS_EN}
       />
-      {/* No sign-in in the showcase, so no account menu (#181). */}
       <AppBar
         brand={<BrandMark brand={look.look?.brand} name={t("showcase.name")} />}
         home={start}
@@ -660,11 +675,26 @@ export function App({
               ),
             }
           : {})}
+        account={{
+          name: session?.name ?? "Anna Demo",
+          accountHref: accountBase,
+        }}
         texts={language === "de" ? APP_BAR_TEXTS_DE : APP_BAR_TEXTS_EN}
       />
       <main className={inWorkArea ? "showcase-main showcase-main--work" : "showcase-main"}>
         {inWorkArea ? (
-          <Home texts={texts} query={query} hrefOf={(r) => href("rooms", r)} />
+          <Home
+            texts={texts}
+            query={query}
+            home={workArea}
+            entry={
+              inWorkArea && where.pathname !== workArea
+                ? decodeURIComponent(where.pathname.slice(workArea.length + 1))
+                : undefined
+            }
+            floor={new URLSearchParams(where.search).get("floor")}
+            setUpHref={(r) => href("rooms", r)}
+          />
         ) : (
           <Workbench
             areas={areas}
@@ -681,6 +711,24 @@ export function App({
           />
         )}
       </main>
+      {where.covered && (
+        <MyAccountDialog
+          texts={texts}
+          {...(session ? {} : { fetcher: demoAccount })}
+          {...accountPlace(at.slice(accountBase.length))}
+          hrefOf={(g, i) => `${accountBase}/${g}${i ? `/${i}` : ""}`}
+          onSection={(g, i) => router.go(`${accountBase}/${g}${i ? `/${i}` : ""}`)}
+          onClose={() => router.go(where.path)}
+          hide={session ? ["passkeys", "keys", "apps", "packages"] : []}
+          language={<MyLanguage look={lang.look} choose={lang.choose} texts={texts} />}
+          display={<MyDesign look={look.look} choose={look.choose} texts={texts} />}
+          discover={discover}
+          person="you"
+          columns={["work", "workbench", "account"]}
+          storagePrefix="basis-app-showcase:"
+          about={{ name: t("showcase.name"), version, licence: "Apache-2.0", source: SOURCE }}
+        />
+      )}
       <TourPlayer discover={discover} texts={texts} />
       <Assistant
         texts={texts}
@@ -691,4 +739,10 @@ export function App({
       />
     </div>
   );
+}
+
+/** Group and item of "My account" from the rest of its address, such as "/security/passkeys". */
+function accountPlace(rest: string): { section?: string; item?: string } {
+  const [section, item] = rest.split("/").filter(Boolean);
+  return { ...(section ? { section } : {}), ...(item ? { item } : {}) };
 }

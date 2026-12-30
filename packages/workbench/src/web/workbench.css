@@ -665,3 +665,62 @@
   padding: 0;
   list-style: none;
 }
+
+/* The work area (WorkArea.tsx, #575): two or three columns, one step at a time on a phone. */
+.ba-work {
+  height: 100%;
+  min-height: 0;
+}
+
+.ba-work > .ba-three--wide {
+  height: 100%;
+}
+
+.ba-work__views,
+.ba-work__list,
+.ba-work__page {
+  box-sizing: border-box;
+}
+
+.ba-work__views {
+  padding: 12px 10px;
+}
+
+.ba-work__list,
+.ba-work__page {
+  padding: 20px 24px 24px;
+}
+
+.ba-work .ba-three--wide .ba-work__page {
+  min-height: 100%;
+}
+
+.ba-work__page:has(.ba-savebar) {
+  padding-bottom: 0;
+}
+
+.ba-work__page .ba-savebar {
+  background: var(--ba-ground);
+}
+
+/* A list on the left has the same ground as one in the middle. */
+.ba-work .ba-col--left:has(> .ba-work__list) {
+  background: var(--ba-surface);
+}
+
+@media (max-width: 767px) {
+  .ba-work {
+    overflow-y: auto;
+  }
+
+  .ba-work__list,
+  .ba-work__page {
+    padding: 16px;
+  }
+
+  .ba-work[data-step="list"] .ba-col--right,
+  .ba-work[data-step="page"] .ba-col--left,
+  .ba-work[data-step="page"] .ba-col--middle {
+    display: none;
+  }
+}

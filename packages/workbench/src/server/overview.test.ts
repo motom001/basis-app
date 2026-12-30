@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createAreaList } from "../areas.js";
 import { demoAreaList } from "../demo/demo.js";
 import { memoryStore, type Rights } from "../ports.js";
 import { createWorkbenchServer } from "./handler.js";
@@ -222,4 +223,27 @@ describe("version card says why the update state is unknown (#153)", () => {
       "workbench.overview.card.version.unknown",
     );
   });
+});
+
+it("leads from the version to the versions, only for those who may open them (#576)", async () => {
+  const { createOverview } = await import("./overview.js");
+  const href = async (areas: ReturnType<typeof demoAreaList>, managed: string[] | null) =>
+    (
+      await createOverview({
+        areas,
+        sources: [],
+        store: memoryStore(),
+        app: { name: "Demo", version: "1.0.0" },
+        logger: { info() {}, warn() {}, error() {} } as never,
+      }).load(new Request("http://app.test/"), managed)
+    ).cards[0]?.href;
+  const areas = createAreaList({
+    groups: ["maintenance"],
+    areas: [{ path: "versions", group: "maintenance" }],
+  });
+  expect(await href(areas, null)).toBe("/workbench/versions");
+  expect(await href(areas, ["versions"])).toBe("/workbench/versions");
+  expect(await href(areas, [])).toBeUndefined();
+  // An app without this area has nowhere to lead to.
+  expect(await href(demoAreaList(), null)).toBeUndefined();
 });

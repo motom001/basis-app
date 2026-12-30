@@ -5,9 +5,8 @@
 import type { Dictionary } from "@basis-app/workbench";
 
 const en = {
-  "workbench.group.own": "Your content",
-  "workbench.area.notes.name": "Notes",
-  "workbench.area.notes.when": "write down, change and remove notes",
+  // The name of the work area in the app bar: whatever fits the app ("Dashboard", "Rooms" …).
+  "app.work": "Notes",
   "workbench.area.log.name": "Log",
   "workbench.area.log.when": "read the technical log, switch on debug mode",
   "workbench.area.errors.name": "Errors",
@@ -15,10 +14,8 @@ const en = {
   "workbench.area.versions.name": "Versions",
   "workbench.area.versions.when": "the running version and the check for newer ones",
 
-  "account.back": "Back to the Workbench",
-
   "notes.card": "Notes",
-  "notes.lead": "The app's own area: a list in the middle, one note on the right.",
+  "notes.lead": "The app's work area: the list on the left, one note on the right.",
   "notes.add": "Add note",
   "notes.new": "New note",
   "notes.item": "note",
@@ -36,9 +33,7 @@ const en = {
 } satisfies Dictionary;
 
 const de: Record<keyof typeof en, string> = {
-  "workbench.group.own": "Deine Inhalte",
-  "workbench.area.notes.name": "Notizen",
-  "workbench.area.notes.when": "Notizen aufschreiben, ändern und entfernen",
+  "app.work": "Notizen",
   "workbench.area.log.name": "Protokoll",
   "workbench.area.log.when": "das technische Protokoll lesen, Fehlersuche einschalten",
   "workbench.area.errors.name": "Fehler",
@@ -46,10 +41,8 @@ const de: Record<keyof typeof en, string> = {
   "workbench.area.versions.name": "Versionen",
   "workbench.area.versions.when": "die laufende Version und die Suche nach neueren",
 
-  "account.back": "Zurück zur Werkbank",
-
   "notes.card": "Notizen",
-  "notes.lead": "Der eigene Bereich der App: eine Liste in der Mitte, rechts eine Notiz.",
+  "notes.lead": "Der Arbeitsbereich der App: links die Liste, rechts eine Notiz.",
   "notes.add": "Notiz hinzufügen",
   "notes.new": "Neue Notiz",
   "notes.item": "Notiz",

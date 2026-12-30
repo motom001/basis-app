@@ -105,6 +105,13 @@ const parts = (v: string) =>
     .split(/[.-]/u)
     .map((x) => Number.parseInt(x, 10) || 0);
 
+/**
+ * A version as people read it (#576): a long commit behind it is cut to seven characters, so
+ * "0.3.0+4f2c…" stays one short line. Everything else stays as it is.
+ */
+export const shortVersion = (version: string): string =>
+  version.replace(/\b(?=[0-9a-f]*[a-f])([0-9a-f]{7})[0-9a-f]{5,57}\b/giu, "$1");
+
 /** Compares two versions: below 0 when `a` is older, 0 when equal, above 0 when newer. */
 export function compareVersions(a: string, b: string): number {
   const x = parts(a);

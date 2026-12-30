@@ -101,6 +101,8 @@ export interface MyAccountProps {
    * `"packages"` without packages of their own per user (#396). A group whose items are all hidden is left out.
    */
   readonly hide?: readonly string[];
+  /** Inside `MyAccountDialog`: the window already says "My account". */
+  readonly inDialog?: boolean;
   /** A way back above "My account", e.g. to the Workbench. */
   readonly back?: { readonly href: string; readonly label: string };
   /** Language choice in "Account", e.g. `<MyLanguage …/>`; without it a plain choice of `languages`. */
@@ -201,6 +203,11 @@ const EARLIER: Readonly<Record<string, readonly [string, string]>> = {
   rights: ["account", "rights"],
 };
 
+const placeOf = (section: string | undefined, item: string | undefined) => {
+  const [group, chosen] = section ? (EARLIER[section] ?? [section, item]) : [null, undefined];
+  return { group, item: chosen };
+};
+
 /** Phone: which column stands alone. */
 type Step = "groups" | "list" | "page";
 
@@ -211,11 +218,14 @@ export function MyAccount(props: MyAccountProps) {
   const fetcher = useMemo(() => props.fetcher ?? ((...a) => fetch(...a)), [props.fetcher]);
   const call = useCall(fetcher);
   const narrow = useNarrow(PHONE_UP_TO);
-  const start = props.section ? (EARLIER[props.section] ?? [props.section, props.item]) : null;
-  const [at, setAt] = useState<{ group: string | null; item: string | undefined }>({
-    group: start?.[0] ?? null,
-    item: start?.[1],
-  });
+  const start = placeOf(props.section, props.item);
+  const [at, setAt] = useState<{ group: string | null; item: string | undefined }>(start);
+  // Another address from outside, e.g. the browser's back button: follow it.
+  const [shown, setShown] = useState(start);
+  if (shown.group !== start.group || shown.item !== start.item) {
+    setShown(start);
+    setAt(start);
+  }
   const [answer, setAnswer] = useState<AccountAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [fresh, setFresh] = useState(false);
@@ -357,7 +367,7 @@ export function MyAccount(props: MyAccountProps) {
             </p>
           )}
           <div className="ba-acc__who">
-            <h1 className="ba-acc__title">{title}</h1>
+            {!props.inDialog && <h1 className="ba-acc__title">{title}</h1>}
             {answer && (
               <p className="ba-acc__quiet">
                 <strong>{answer.account.name || answer.account.email}</strong>

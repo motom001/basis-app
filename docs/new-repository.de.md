@@ -74,5 +74,6 @@ Der Starter hat Workflows, Labels, Issue-Formulare und das Gerüst der Personas 
 
 ## 8. Prüfen
 
+- [ ] Bei einer App: Sie hat alles aus „[Was jede App hat](../AGENTS.de.md#was-jede-app-hat)“.
 - [ ] Ein Test-Pull-Request: CI läuft, nur „Squash and merge“ wird angeboten, der Branch ist nach dem Merge weg.
 - [ ] Ein direkter Push auf `main` wird abgelehnt.

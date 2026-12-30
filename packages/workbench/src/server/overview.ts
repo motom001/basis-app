@@ -4,6 +4,7 @@
  * paths server/src/werkbank/meldungen.ts and the overview route of server/src/werkbank/.
  */
 import { OVERVIEW, type AreaList } from "../areas.js";
+import { compareVersions, shortVersion } from "../versions/versions.js";
 import {
   checkAcceptance,
   NOTICE_KEY,
@@ -52,16 +53,8 @@ export interface OverviewOptions {
   readonly now?: () => Date;
 }
 
-const compare = (a: string, b: string) => {
-  const pa = a.split(/[.-]/u).map(Number);
-  const pb = b.split(/[.-]/u).map(Number);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (Number.isNaN(d)) return a.localeCompare(b);
-    if (d) return d;
-  }
-  return 0;
-};
+/** The area the version card leads to (#576), when the app has it and the person may open it. */
+const VERSIONS = "versions";
 
 export function createOverview(options: OverviewOptions) {
   const { areas, sources, store, logger } = options;
@@ -76,8 +69,8 @@ export function createOverview(options: OverviewOptions) {
     return Array.isArray(value) ? value : [];
   }
 
-  /** The version card: everyone sees it. */
-  async function versionCard(): Promise<OverviewCard[]> {
+  /** The version card: everyone sees it; it leads to the versions for those who may open them. */
+  async function versionCard(managed: readonly string[] | null): Promise<OverviewCard[]> {
     const app = options.app;
     if (!app) return [];
     let latest: string | null = null;
@@ -89,13 +82,16 @@ export function createOverview(options: OverviewOptions) {
       why = "check-failed";
       logger.warn("Workbench overview: update check failed", { error: String(error) });
     }
-    const newer = latest !== null && compare(latest, app.version) > 0;
+    const newer = latest !== null && compareVersions(latest, app.version) > 0;
     return [
       {
         id: "version",
         area: OVERVIEW,
         title: { key: "workbench.overview.card.version" },
-        value: app.version,
+        value: shortVersion(app.version),
+        ...(areas.get(VERSIONS) && areas.mayOpen(managed, VERSIONS)
+          ? { href: areas.href(VERSIONS) }
+          : {}),
         sub:
           latest === null
             ? { key: `workbench.overview.card.version.${why}` }
@@ -148,7 +144,7 @@ export function createOverview(options: OverviewOptions) {
     }
     return {
       notices: [...notices.flat(), ...failed].filter((n) => fresh(n.key)),
-      cards: [...(await versionCard()), ...cards.flat()],
+      cards: [...(await versionCard(managed)), ...cards.flat()],
       suggestions,
     };
   }

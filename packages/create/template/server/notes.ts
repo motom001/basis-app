@@ -1,6 +1,6 @@
 /**
  * The app's own part: notes. Web `Request` in, `Response` out, data through the `Store` port, every
- * change in the log. The Workbench's guard has checked the right to the area "notes" before.
+ * change in the log. Everyone who is signed in may use them (`app.ts` has checked the sign-in).
  */
 import type { Logger, Store } from "@basis-app/workbench/server";
 import { readNote, type Note } from "../shared/notes.ts";
