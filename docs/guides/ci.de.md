@@ -317,6 +317,10 @@ Dockerfile deklarieren kann (#245): `APP_VERSION`, den nächsten Patch der Versi
 die Zeit des Builds. Die App übernimmt sie in ihre eigenen Variablen, zum Beispiel `ARG APP_VERSION` und
 `ENV CUSTOSHOME_VERSION=$APP_VERSION`, damit ihre Workbench den Build nennt.
 
+Eine App, bei der jedes Image ein Release ist, setzt `release: true` und ruft `image.yml` aus ihrem Release-Workflow
+auf, nachdem release-please das Release gemacht hat: Das Image trägt dann genau die Version aus `version-file`, ohne
+`-next…`, und bekommt sie neben `next` und `sha-<commit>` auch als Tag. DomusPagina macht es so.
+
 Bevor etwas gepusht wird, prüft [Trivy](https://trivy.dev) das amd64-Image auf bekannte Schwachstellen in seinen
 Betriebssystem- und npm-Paketen (#366). Eine Schwachstelle der Stufe `scan-severity` (Standard `critical`) oder
 schlimmer, für die es einen Fix gibt, lässt den Lauf fehlschlagen, das Image wird also nicht veröffentlicht. Eine, die
