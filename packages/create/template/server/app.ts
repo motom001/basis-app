@@ -7,6 +7,7 @@ import {
   AdminAreas,
   Accounts,
   AuditLog,
+  Passkeys,
   PasswordLinks,
   PasswordSignIn,
   SecondFactor,
@@ -16,6 +17,7 @@ import {
   accountRoutes,
   chain,
   pageRoutes,
+  passkeyRoutes,
   sessionOf,
   signInHeaders,
   signInRedirect,
@@ -30,13 +32,14 @@ import {
   createLogServer,
   createVersionsServer,
   createWorkbenchServer,
+  OVERVIEW,
   installedVersion,
-  rule,
 } from "@basis-app/workbench/server";
 import { isAccountPage } from "../shared/account.ts";
 import { APP } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
+import { isWorkPage, WORK } from "../shared/work.ts";
 import { createNotes } from "./notes.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -70,6 +73,17 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
   const secondFactor = new SecondFactor(store, audit, clock, key, APP.name);
   const guard = new SignInGuard(store, audit, clock);
   const flow = new SignInFlow(store, audit, clock, passwords, secondFactor, sessions, guard);
+  // Passkeys work over HTTPS and on localhost; elsewhere "My account" says so.
+  const passkeys = new Passkeys({
+    store,
+    log: audit,
+    clock,
+    name: APP.name,
+    publicUrl: () => publicUrl,
+    secondFactor,
+    guard,
+    sessions,
+  }).attach(flow);
   // No mail yet: an admin passes invitation and password links on by hand.
   const links = new PasswordLinks({ store, log: audit, clock, passwords, publicUrl });
   const adminAreas = new AdminAreas(store, audit, clock);
@@ -88,7 +102,8 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
     flow,
     sessions,
     links,
-    home: "/workbench",
+    home: WORK,
+    passkeys: true,
     account: { accounts, passwords, secondFactor },
     brand: {
       accent: APP.colour,
@@ -98,6 +113,7 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
       logo: read("../public/logo.svg"),
     },
   });
+  const passkeyPages = passkeyRoutes({ passkeys, flow, sessions, site: APP.name, home: WORK });
   const accountApi = accountRoutes({
     store,
     accounts,
@@ -110,7 +126,7 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
     clock,
   });
 
-  // The Workbench with its standard areas, and the app's own.
+  // The app's own part, then the Workbench with its standard areas.
   const notes = createNotes({
     store: settings,
     logger: log.module("notes"),
@@ -134,12 +150,12 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
     store: settings,
     logger: log.module("workbench"),
     rights: {
-      // Everyone who is signed in may work with notes; admins manage what their account allows.
+      // Admins manage what their account allows; everyone else who is signed in manages nothing.
       async managedAreas(request) {
         const who = await authenticate(request);
         if (!who) return false;
         const managed = await adminAreas.managedAreas(who);
-        return managed === null ? null : [...new Set([...(managed || []), "notes"])];
+        return managed === false ? [] : managed;
       },
       actor,
       person,
@@ -147,32 +163,26 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
     app: { name: APP.name, version, repository: `https://github.com/${repository}` },
     brand: { primary: APP.colour, logo: read("../public/logo.svg") },
     counters: {
-      notes: async () => (await notes.list()).length,
       errors: () => errors.counter(),
       users: async () => (await store.accounts.list()).filter((a) => !a.locked).length,
     },
     overview: [
       {
-        area: "notes",
+        area: OVERVIEW,
         cards: async () => [
           {
             id: "notes",
-            area: "notes",
+            area: OVERVIEW,
             title: { key: "notes.card" },
             value: (await notes.list()).length,
-            href: "/workbench/notes",
+            href: WORK,
           },
         ],
       },
       errors.overview,
     ],
-    // Every route of the app belongs to an area; without a rule only full admins get in.
-    rules: [
-      rule("*", "/api/notes*", "notes"),
-      ...errors.rules,
-      ...versions.rules,
-      ...logServer.rules,
-    ],
+    // Every route of the Workbench belongs to an area; without a rule only full admins get in.
+    rules: [...errors.rules, ...versions.rules, ...logServer.rules],
     languages: { texts: TEXTS.de },
   });
 
@@ -193,8 +203,9 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
         (await accountApi(request)) ??
         (await workbench.handle(request)) ??
         (url.pathname === "/api/client-errors" ? await errors.handle(request) : null) ??
-        (await workbench.guard(request)) ??
+        // The work area is open to everyone who is signed in; from here on the Workbench's rights count.
         (await notes.handle(request)) ??
+        (await workbench.guard(request)) ??
         (await logServer.handle(request)) ??
         (await errors.handle(request)) ??
         (await versions.handle(request)) ??
@@ -210,11 +221,12 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
   /** The page itself opens only after sign-in. */
   const start: Handler = async (request) => {
     const { pathname } = new URL(request.url);
-    if (pathname !== "/" && !/^\/workbench(\/|$)/u.test(pathname) && !isAccountPage(pathname))
-      return null;
+    const page =
+      isWorkPage(pathname) || /^\/workbench(\/|$)/u.test(pathname) || isAccountPage(pathname);
+    if (pathname !== "/" && !page) return null;
     if (!(await session(request))) return signInRedirect(request);
     if (pathname !== "/") return null;
-    return new Response(null, { status: 303, headers: { Location: "/workbench" } });
+    return new Response(null, { status: 303, headers: { Location: WORK } });
   };
 
   const handler: Handler = async (request, info: RequestInfo) => {
@@ -222,7 +234,7 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
     // "My account" is a page in the browser; `pages` would answer with its plain one.
     if (request.method === "GET" && isAccountPage(new URL(request.url).pathname))
       return start(request, info);
-    return chain(pages, api, start)(request, info);
+    return chain(passkeyPages, pages, api, start)(request, info);
   };
 
   return {

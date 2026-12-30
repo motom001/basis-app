@@ -8,7 +8,7 @@ This page is written from [`glossary.yml`](glossary.yml) by `node scripts/glossa
 
 **Plain** rates how well Sam and Lea ([personas](personas.md)) understand the word without help: _everyday_ at once, _explain_ with one line on the screen, _technical_ only with an explanation or only for developers.
 
-Updated: 2026-12-29
+Updated: 2026-12-30
 
 ## Basics
 
@@ -30,6 +30,7 @@ Updated: 2026-12-29
 | <a id="word-settings"></a>**Settings** (Einstellungen) | The values of a form that change how something behaves, such as the address and password of a connection, or the region of the app. Settings always belong to something; say whose ("settings of the connection Garage"). → [Connection](#word-connection), [Secret](#word-secret) | everyday | Sam, Lea, Dana | Configuration, Config (on screens) | `code.settings`, `settings` |
 | <a id="word-tip"></a>**Tip** (Tipp) | One sentence that shows what else you can do, at most one new a day in the assistant; "Show me" leads to the place. → [Tour](#word-tour), [Assistant](#word-assistant) | everyday | Sam, Lea |  |  |
 | <a id="word-tour"></a>**Tour** (Rundgang) | A short guided walk over the real screen in a few steps, each step highlighting one place. → [Tip](#word-tip), [Assistant](#word-assistant) | everyday | Sam, Lea |  |  |
+| <a id="word-work-area"></a>**Work area** (Arbeitsbereich) | The place where people work with the app every day, next to the Workbench. Each app gives it the name that fits, such as Notes, Rooms or Dashboard; screens show that name, not "work area". → [Workbench](#word-workbench) | everyday | Sam, Dana, Mo |  | `WorkArea` |
 | <a id="word-workbench"></a>**Workbench** (Werkbank) | The place for running the app, open to admins. Packages, connections, accounts, rights, backup and the log are looked after here. → [Area](#word-area) | explain | Sam, Dana, Mo | Admin panel, Settings (for the whole Workbench) | `@basis-app/workbench` |
 
 ## Packages and connections

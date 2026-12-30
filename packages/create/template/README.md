@@ -43,7 +43,7 @@ Every setting is optional and comes from the environment, with `{{prefix}}_` in 
 | `public/` | The logo; replace `logo.svg` with your own, and later the pictures too |
 | `docs/`   | [Personas](docs/personas.md)                                           |
 
-The notes are an example. Replace `shared/notes.ts`, `server/notes.ts` and `src/Notes.tsx` with what your app is about; the [guide of basis-app](https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.md) goes on from there.
+The notes are an example of the **work area**, the place next to the Workbench where people work every day. Name it as it fits (`shared/work.ts`, `"app.work"` in `shared/texts.ts`) and replace `shared/notes.ts`, `server/notes.ts` and `src/Notes.tsx` with what your app is about; the [guide of basis-app](https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.md) goes on from there.
 
 ## First steps on GitHub
 

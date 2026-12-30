@@ -215,13 +215,13 @@ describe("a real server behind the page (#174)", () => {
     expect(
       await findServer(
         answer(
-          JSON.stringify({ account: { id: "a1" }, adminAreas: null }),
+          JSON.stringify({ account: { id: "a1", name: "Lea" }, adminAreas: null }),
           200,
           "application/json",
         ),
         "/",
       ),
-    ).toEqual({ me: "a1", managesAll: true });
+    ).toEqual({ me: "a1", name: "Lea", managesAll: true });
     expect(SERVER_PATHS.test("/api/accounts/a1/sessions")).toBe(true);
     expect(SERVER_PATHS.test("/api/workbench/frame")).toBe(false);
   });

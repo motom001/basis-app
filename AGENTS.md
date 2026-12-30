@@ -76,6 +76,18 @@ These principles hold for every app of the family; Ablago brought them, CustosHo
 - **Variables carry the app's prefix** (`CUSTOSHOME_`, `ABLAGO_` …), and none is required; old names work for a while with a warning.
 - Packages for Windows or other platforms follow these principles in spirit: a service account without admin rights, data only in its own folder.
 
+## What every app has
+
+People who know one app find their way in the next. These parts are the same everywhere, the starter (`npm create @basis-app`) writes them, and an app that leaves one out says why in its own `AGENTS.md`:
+
+- **Two places: the work area and the Workbench.** The work area is where people work every day; the app names it as it fits (Ablago: Ablage; elsewhere Dashboard, Rooms …). The Workbench is where the app is run, and it is called **Workbench** (German **Werkbank**) in every app. Both stand next to each other in the app bar; who manages nothing sees only the work area. An app never has only a Workbench.
+- **The work area has at least two columns,** better three: views, list, the chosen item (`WorkArea`).
+- **My account is a window** over the page the person was on, with all its groups (`MyAccountDialog`), opened from the name at the top right. No page of the app's own for it.
+- **Passkeys** are on wherever people sign in, next to password and second factor.
+- **The version card** on the overview leads to the area Versions, where the app looks for newer ones.
+
+How to build them: `docs/guides/build-an-app.md`, "What every app has".
+
 ## Shared base
 
 What more than one app needs (building blocks, three-column frame, Workbench, accounts, backup …) goes into `basis-app` as a package, not into one app. A fix there reaches every app through a new version; never copy code between the apps.

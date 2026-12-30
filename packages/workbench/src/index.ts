@@ -1,5 +1,11 @@
 /** @basis-app/workbench in the browser (React API; Preact apps alias `react` to `preact/compat`). */
-export { createRouter, type Router, type RouterOptions, type Where } from "./web/router.js";
+export {
+  createRouter,
+  usePageBelow,
+  type Router,
+  type RouterOptions,
+  type Where,
+} from "./web/router.js";
 export {
   createAreaList,
   areaKey,
@@ -32,6 +38,7 @@ export {
   type TextValues,
 } from "./texts/texts.js";
 export { Workbench, type WorkbenchProps, type AreaContent } from "./web/Workbench.js";
+export { WorkArea, type WorkAreaProps } from "./web/WorkArea.js";
 export {
   Navigation,
   navigationGroups,
@@ -569,6 +576,7 @@ export {
   type ManualSection,
   type TextPart,
 } from "./assistant/manual.js";
+export { MyAccountDialog } from "./account/MyAccountDialog.js";
 export { MyAccount, type MyAccountProps, type AccountExtraSection } from "./account/MyAccount.js";
 export {
   ACCOUNT_SECTIONS,

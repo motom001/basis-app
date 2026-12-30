@@ -3,7 +3,7 @@
  * with this router a click on a link of the app changes the address without loading the page again.
  * From the showcase (#166), shared with the starter for new apps (#355).
  */
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 export interface Where {
   readonly pathname: string;
@@ -88,4 +88,49 @@ export function createRouter(options: RouterOptions = {}): Router {
       };
     },
   };
+}
+
+/** Kept for this tab, so that the page below stays the same after a reload or a fresh sign-in. */
+const BELOW = "basis-app:page-below";
+
+/**
+ * The page below a window that has addresses of its own, such as "My account" (#574): the last page
+ * that was no window, or `start` when the window's address was opened directly. Show it as usual and
+ * the window over it; closing the window leads back to `path`.
+ */
+export function usePageBelow(
+  router: Router,
+  isWindow: (pathname: string) => boolean,
+  start: string,
+): Where & { readonly path: string; readonly covered: boolean } {
+  const at = router.useLocation();
+  const covered = isWindow(at.pathname);
+  const [last, setLast] = useState<Where>(() => (covered ? keptBelow(isWindow, start) : at));
+  const { pathname, search } = at;
+  useEffect(() => {
+    if (covered) return;
+    setLast({ pathname, search });
+    try {
+      sessionStorage.setItem(BELOW, pathname + search);
+    } catch {
+      // Without storage: only until the page is loaded again.
+    }
+  }, [covered, pathname, search]);
+  const page = covered ? last : at;
+  return { ...page, path: page.pathname + page.search, covered };
+}
+
+function keptBelow(isWindow: (pathname: string) => boolean, start: string): Where {
+  let kept: string | null = null;
+  try {
+    kept = sessionStorage.getItem(BELOW);
+  } catch {
+    // Nothing kept.
+  }
+  const read = (path: string): Where => {
+    const url = new URL(path, "http://page.invalid");
+    return { pathname: url.pathname, search: url.search };
+  };
+  const page = kept?.startsWith("/") && !kept.startsWith("//") ? read(kept) : null;
+  return page && !isWindow(page.pathname) ? page : read(start);
 }

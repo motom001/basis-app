@@ -22,6 +22,7 @@ import {
 import { version } from "../package.json";
 import { isAccountPage } from "../shared/account.ts";
 import { STORAGE_PREFIX } from "../shared/app.ts";
+import { isWorkPage } from "../shared/work.ts";
 import { App, type Me } from "./App.tsx";
 
 // Every request of the page: a lost connection shows the bar on top, a lost sign-in the sign-in page.
@@ -33,9 +34,9 @@ installErrorReporter({ version, area: () => location.pathname.slice(1) });
 // The font size chosen under "My account" on this device.
 applyFontSize(readFontSize(STORAGE_PREFIX));
 
-// The Workbench and "My account" are pages in the browser; sign-in comes from the server.
+// The work area, the Workbench and "My account" are pages in the browser; sign-in comes from the server.
 const router = createRouter({
-  owns: (path) => /^\/workbench(\/|$)/u.test(path) || isAccountPage(path),
+  owns: (path) => isWorkPage(path) || /^\/workbench(\/|$)/u.test(path) || isAccountPage(path),
 });
 router.start();
 

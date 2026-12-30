@@ -25,7 +25,7 @@
 # says something different for the same thing, the app wins for that app, and its glossary says so.
 # A new word comes here with the pull request that brings it to a screen.
 
-updated: "2026-12-29"
+updated: "2026-12-30"
 
 terms:
   # ---------- Basics ----------
@@ -43,6 +43,19 @@ terms:
     meets: [sam, dana, mo]
     code: ["@basis-app/workbench"]
     related: [area]
+
+  - id: work-area
+    area: basics
+    en:
+      term: Work area
+      meaning: The place where people work with the app every day, next to the Workbench. Each app gives it the name that fits, such as Notes, Rooms or Dashboard; screens show that name, not "work area".
+    de:
+      term: Arbeitsbereich
+      meaning: Der Ort, an dem die Leute jeden Tag mit der App arbeiten, neben der Werkbank. Jede App gibt ihm den Namen, der passt, etwa Notizen, Räume oder Dashboard; auf dem Bildschirm steht dieser Name, nicht „Arbeitsbereich“.
+    plain: everyday
+    meets: [sam, dana, mo]
+    code: [WorkArea]
+    related: [workbench]
 
   - id: area
     area: basics

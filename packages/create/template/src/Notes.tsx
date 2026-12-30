@@ -1,4 +1,4 @@
-/** The app's own area: the list of notes in the middle, one note as a form on the right. */
+/** The work area: the list of notes on the left, one note as a form on the right. */
 import { useCallback, useEffect, useState } from "react";
 import {
   Button,
@@ -11,7 +11,7 @@ import {
   SaveBar,
   useDraft,
 } from "@basis-app/ui";
-import { PageHead, useWorkbench, type Texts } from "@basis-app/workbench";
+import { PageHead, type Texts } from "@basis-app/workbench";
 import { TEXT_MAX, TITLE_MAX, type Note } from "../shared/notes.ts";
 
 /** Told to the list and the page after every change. */
@@ -62,7 +62,7 @@ export function NoteList({
   const { notes, failed } = useNotes();
   return (
     <>
-      <ColumnHead title={t("workbench.area.notes.name")} />
+      <ColumnHead title={t("app.work")} />
       <p>
         <a className="ba-button ba-button--create ba-button--small" href={hrefOf(NEW)}>
           {t("notes.add")}
@@ -72,7 +72,7 @@ export function NoteList({
       {!notes && !failed && <p className="app-quiet">{t("notes.loading")}</p>}
       {notes?.length === 0 && <p className="app-quiet">{t("notes.empty")}</p>}
       {notes && notes.length > 0 && (
-        <EntryList label={t("workbench.area.notes.name")}>
+        <EntryList label={t("app.work")}>
           {notes.map((note) => (
             <ListEntry
               key={note.id}
@@ -108,7 +108,6 @@ export function NotePage({ id, ...props }: PageProps & { readonly id?: string })
 
 function NoteForm({ note, texts, narrow, go }: PageProps & { readonly note?: Note }) {
   const { t } = texts;
-  const { reloadCounts } = useWorkbench();
   const [saved, setSaved] = useState({ ...EMPTY, ...note });
   const [form, setForm] = useState(saved);
   const [busy, setBusy] = useState(false);
@@ -119,14 +118,13 @@ function NoteForm({ note, texts, narrow, go }: PageProps & { readonly note?: Not
     close: () => go(null),
   });
 
-  /** Runs a change, tells the list and the counts, and says in words what went wrong. */
+  /** Runs a change, tells the list, and says in words what went wrong. */
   const run = async (change: () => Promise<void>) => {
     setBusy(true);
     setError(null);
     try {
       await change();
       window.dispatchEvent(new Event(CHANGED));
-      await reloadCounts();
     } catch (e) {
       const reason = e instanceof Error && ["title", "text"].includes(e.message) ? e.message : "";
       setError(t(`notes.error.${reason || "other"}`));
@@ -159,7 +157,7 @@ function NoteForm({ note, texts, narrow, go }: PageProps & { readonly note?: Not
     >
       <PageHead
         title={note ? saved.title : t("notes.new")}
-        over={t("workbench.area.notes.name")}
+        over={t("app.work")}
         narrow={narrow}
         texts={texts}
       >

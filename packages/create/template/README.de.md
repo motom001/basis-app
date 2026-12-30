@@ -43,7 +43,7 @@ Jede Einstellung ist freiwillig und kommt aus der Umgebung, mit `{{prefix}}_` da
 | `public/` | Das Logo; ersetze `logo.svg` durch dein eigenes, später auch die Bilder |
 | `docs/`   | [Personas](docs/personas.de.md)                                         |
 
-Die Notizen sind ein Beispiel. Ersetze `shared/notes.ts`, `server/notes.ts` und `src/Notes.tsx` durch das, worum es in deiner App geht; die [Anleitung von basis-app](https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.de.md) führt von dort weiter.
+Die Notizen sind ein Beispiel für den **Arbeitsbereich**, den Ort neben der Werkbank, an dem man jeden Tag arbeitet. Nenne ihn, wie es passt (`shared/work.ts`, `"app.work"` in `shared/texts.ts`), und ersetze `shared/notes.ts`, `server/notes.ts` und `src/Notes.tsx` durch das, worum es in deiner App geht; die [Anleitung von basis-app](https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.de.md) führt von dort weiter.
 
 ## Erste Schritte auf GitHub
 

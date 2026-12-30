@@ -1,4 +1,3 @@
-import { areas } from "./areas.ts";
 import { TEXTS } from "./texts.ts";
 
 describe("texts", () => {
@@ -8,8 +7,8 @@ describe("texts", () => {
       expect(text.trim()).not.toBe("");
   });
 
-  it("name the app's own area", () => {
-    expect(areas.get("notes")).toBeDefined();
-    expect(TEXTS.en["workbench.area.notes.name"]).toBe("Notes");
+  it("name the work area, and leave the Workbench its name", () => {
+    expect(TEXTS.en["app.work"]).toBe("Notes");
+    expect(Object.keys(TEXTS.en)).not.toContain("workbench.name");
   });
 });

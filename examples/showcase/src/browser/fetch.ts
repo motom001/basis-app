@@ -50,6 +50,7 @@ export function installFetch(handler: Handler, server?: typeof fetch): void {
 /** Who is signed in at the real server, or `null` when there is none (GitHub Pages, nginx). */
 export interface ServerSession {
   readonly me: string;
+  readonly name: string;
   /** All of the administration (`adminAreas: null`). */
   readonly managesAll: boolean;
 }
@@ -70,11 +71,15 @@ export async function findServer(
     if (response.status === 401 && response.headers.has("x-sign-in")) return "sign-in";
     if (!response.ok || !response.headers.get("content-type")?.includes("json")) return null;
     const answer = (await response.json()) as {
-      account?: { id?: string };
+      account?: { id?: string; name?: string };
       adminAreas?: readonly string[] | null;
     };
     if (typeof answer.account?.id !== "string") return null;
-    return { me: answer.account.id, managesAll: answer.adminAreas === null };
+    return {
+      me: answer.account.id,
+      name: answer.account.name ?? "",
+      managesAll: answer.adminAreas === null,
+    };
   } catch {
     return null;
   }

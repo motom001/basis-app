@@ -12,6 +12,7 @@ import "@basis-app/ui/picker.css";
 import "@basis-app/ui/cards.css";
 import "@basis-app/ui/setup.css";
 import "@basis-app/workbench/workbench.css";
+import "@basis-app/workbench/account.css";
 import "@basis-app/workbench/log.css";
 import "@basis-app/workbench/versions.css";
 import "@basis-app/workbench/health.css";
@@ -72,11 +73,12 @@ packagesLog.error("Weather service did not answer in time", {
 });
 server.log.module("accounts").info("Signed in with a passkey");
 
-// The work area (`rooms`, #181) and the Workbench; everything else leads into the Workbench.
+// The work area (`rooms`, #181), the Workbench and "My account"; everything else leads into the Workbench.
 const router = createRouter({
   base,
   startAt: (path) =>
-    path.startsWith(`${base}workbench`) || [`${base}rooms`, `${base}setup`].includes(path)
+    ["workbench", "rooms", "account"].some((page) => path.startsWith(`${base}${page}`)) ||
+    path === `${base}setup`
       ? null
       : `${base}workbench`,
 });

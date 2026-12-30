@@ -27,7 +27,7 @@ All names and data below are made up.
 npm create @basis-app
 ```
 
-The starter asks for the app's name, the prefix of its settings (`PANTRY`) and one colour, and writes a running app into a new folder: server with sign-in pages, the Workbench with its standard areas, a small area of its own with made-up notes, English and German texts, tests, CI, a [placeholder logo](logo.md), personas, labels and issue forms.
+The starter asks for the app's name, the prefix of its settings (`PANTRY`) and one colour, and writes a running app into a new folder: server with sign-in pages, the Workbench with its standard areas, a small work area of its own with made-up notes, My account with passkeys, English and German texts, tests, CI, a [placeholder logo](logo.md), personas, labels and issue forms.
 
 ```sh
 cd demo-pantry
@@ -35,7 +35,7 @@ npm run dev      # http://localhost:3000, the terminal shows the first account
 npm run check    # format, lint, types, tests and build, as in CI
 ```
 
-![The app the starter writes: its sign-in page and the Workbench with the notes](images/starter.png)
+![The app the starter writes: its work area with the notes and My account as a window](images/starter.png)
 
 Its README says what is where. Replace the notes (`shared/notes.ts`, `server/notes.ts`, `src/Notes.tsx`) with what your app is about, and go through the [checklist for a new repository](../new-repository.md) on GitHub. Everything the apps share stays in the packages, so nothing in the new app is a copy that needs fixing twice. Options: [`@basis-app/create`](../../packages/create/README.md).
 
@@ -274,7 +274,7 @@ The start page and the server side: [Start page, connection bar and new-version 
 
 ## 8. Accounts and sign-in
 
-When people sign in, `@basis-app/server` brings accounts, the second factor, passkeys, sessions, OAuth 2.1 for AI connectors, rights per tool and confirmation before a change. Its account pages plug into the Workbench (`MyAccount`). Step by step: [Add `@basis-app/server` to your app](server.md); a working app with a Docker image: [demo pantry](../../examples/demo/README.md).
+When people sign in, `@basis-app/server` brings accounts, the second factor, passkeys, sessions, OAuth 2.1 for AI connectors, rights per tool and confirmation before a change. Its account pages plug into the Workbench (`MyAccountDialog`). Step by step: [Add `@basis-app/server` to your app](server.md); a working app with a Docker image: [demo pantry](../../examples/demo/README.md).
 
 An app that keeps everything in the browser, like the showcase, needs none of this: pass a `Rights` port that makes the person full admin.
 
@@ -287,6 +287,48 @@ Test your server parts like any function: build a `Request`, check the `Response
 ## 10. Run without a server
 
 Because the server parts only see ports, they also run in a browser tab. The showcase does exactly that: `fetch("/api/…")` is answered inside the tab, the store is `localStorage`, the log goes to the console. Use it for a demo, a preview of a pull request, or an app that never needs a server. What changes is one file: [`main.tsx`](../../examples/showcase/src/main.tsx) and the folder [`src/browser`](../../examples/showcase/src/browser).
+
+## What every app has
+
+The [rules of the family](../../AGENTS.md#what-every-app-has) name the parts people find in every app. The starter writes them; in an app that exists already, add them like this:
+
+| Part                               | How                                                                                                                                                                        |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Work area next to the Workbench    | `AppBar` with two `areas`: yours, named as it fits, and "Workbench" only for people who manage something                                                                   |
+| At least two columns               | `WorkArea` with `list`, better with `views` too                                                                                                                            |
+| My account as a window             | `usePageBelow` and `MyAccountDialog`; `accountHref` of the app bar leads to its address                                                                                    |
+| Passkeys                           | on the server `new Passkeys(…).attach(flow)`, `passkeyRoutes` and `passkeys: true` for the sign-in pages ([server guide](server.md)); do not hide `passkeys` in My account |
+| Version card leads to the versions | the area `versions` in your list; the card links to it by itself                                                                                                           |
+
+```tsx
+import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";
+
+// "My account" is a window with addresses of its own; the page below it stays.
+const page = usePageBelow(router, (path) => path.startsWith("/account"), "/rooms");
+
+<WorkArea
+  name="Rooms"
+  texts={texts}
+  views={<Floors />} // leave it out for two columns
+  list={<RoomList />}
+  page={<RoomPage id={id} />}
+  open={id}
+  home="/rooms"
+/>;
+
+{
+  page.covered && (
+    <MyAccountDialog
+      texts={texts}
+      hrefOf={(group, item) => `/account/${group}${item ? `/${item}` : ""}`}
+      onClose={() => router.go(page.path)}
+      about={{ name: "My app", version: "1.0.0", licence: "Apache-2.0" }}
+    />
+  );
+}
+```
+
+Showcase: [`App.tsx`](../../examples/showcase/src/app/App.tsx) and [`Home.tsx`](../../examples/showcase/src/app/Home.tsx).
 
 ## Rules that hold for every app
 

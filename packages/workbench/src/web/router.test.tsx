@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { createRouter } from "./router.js";
+import { createRouter, usePageBelow } from "./router.js";
 
 afterEach(() => {
   cleanup();
@@ -50,5 +50,48 @@ describe("createRouter", () => {
     expect(location.pathname).toBe("/app/workbench");
     expect(click("/other")).toBe("browser");
     stop();
+  });
+});
+
+describe("usePageBelow (#574)", () => {
+  const isWindow = (path: string) => path.startsWith("/account");
+  const show = () => {
+    const router = createRouter({ owns: () => true });
+    const Page = () => {
+      const page = usePageBelow(router, isWindow, "/notes");
+      return <p>{`${page.path} ${page.covered ? "covered" : "open"}`}</p>;
+    };
+    render(<Page />);
+    return router;
+  };
+  beforeEach(() => sessionStorage.clear());
+
+  it("keeps the page the person was on below the window, also after a reload", () => {
+    history.replaceState(null, "", "/notes?view=open");
+    const router = show();
+    expect(screen.getByText("/notes?view=open open")).toBeTruthy();
+    act(() => router.go("/account/security"));
+    expect(screen.getByText("/notes?view=open covered")).toBeTruthy();
+    act(() => router.go("/account/display"));
+    expect(screen.getByText("/notes?view=open covered")).toBeTruthy();
+    cleanup();
+    show();
+    expect(screen.getByText("/notes?view=open covered")).toBeTruthy();
+  });
+
+  it("starts with the app's own page when the window was opened directly", () => {
+    history.replaceState(null, "", "/account");
+    show();
+    expect(screen.getByText("/notes covered")).toBeTruthy();
+  });
+
+  it("does not trust an address of another site or of a window", () => {
+    history.replaceState(null, "", "/account");
+    for (const kept of ["//example.org/x", "https://example.org", "/account/security"]) {
+      sessionStorage.setItem("basis-app:page-below", kept);
+      show();
+      expect(screen.getByText("/notes covered")).toBeTruthy();
+      cleanup();
+    }
   });
 });

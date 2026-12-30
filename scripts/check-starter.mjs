@@ -82,11 +82,12 @@ async function signIn(script, page) {
     const cookie = signedIn.headers.get("set-cookie")?.split(";")[0] ?? "";
     expect("sign-in", signedIn.status === 303 && cookie);
     const get = (path) => fetch(`${base}${path}`, { headers: { cookie } });
-    const html = await (await get("/workbench/notes")).text();
+    const html = await (await get("/notes")).text();
     expect("page", html.includes('id="root"') && html.includes("<title>Demo pantry</title>"));
     const source = /src="(\/(?:assets|src)\/[^"]+)"/.exec(html)?.[1];
     expect("script of the page", source?.startsWith(page) && (await get(source)).ok);
     expect("logo", (await (await get("/logo.svg")).text()).includes("<svg"));
+    expect("passkeys", (await get("/api/passkeys")).ok);
     expect("Workbench", (await (await get("/api/workbench/frame")).json()).managed === null);
     const { notes } = await (await get("/api/notes")).json();
     expect("notes", notes.length === (script === "dev" ? 3 : 0));

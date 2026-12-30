@@ -27,7 +27,7 @@ Alle Namen und Daten hier sind ausgedacht.
 npm create @basis-app
 ```
 
-Der Starter fragt nach dem Namen der App, dem Präfix ihrer Einstellungen (`PANTRY`) und einer Farbe und schreibt eine laufende App in einen neuen Ordner: Server mit Anmeldeseiten, die Werkbank mit ihren Standardbereichen, einen kleinen eigenen Bereich mit ausgedachten Notizen, Texte auf Englisch und Deutsch, Tests, CI, ein [Platzhalter-Logo](logo.de.md), Personas, Labels und Issue-Formulare.
+Der Starter fragt nach dem Namen der App, dem Präfix ihrer Einstellungen (`PANTRY`) und einer Farbe und schreibt eine laufende App in einen neuen Ordner: Server mit Anmeldeseiten, die Werkbank mit ihren Standardbereichen, einen kleinen Arbeitsbereich mit ausgedachten Notizen, Mein Konto mit Passkeys, Texte auf Englisch und Deutsch, Tests, CI, ein [Platzhalter-Logo](logo.de.md), Personas, Labels und Issue-Formulare.
 
 ```sh
 cd demo-pantry
@@ -35,7 +35,7 @@ npm run dev      # http://localhost:3000, das Terminal zeigt das erste Konto
 npm run check    # Format, Lint, Typen, Tests und Build, wie in der CI
 ```
 
-![Die App, die der Starter schreibt: ihre Anmeldeseite und die Werkbank mit den Notizen](images/starter.png)
+![Die App, die der Starter schreibt: ihr Arbeitsbereich mit den Notizen und Mein Konto als Fenster](images/starter.png)
 
 Ihre README sagt, was wo steht. Ersetze die Notizen (`shared/notes.ts`, `server/notes.ts`, `src/Notes.tsx`) durch das, worum es in deiner App geht, und geh auf GitHub die [Checkliste für ein neues Repository](../new-repository.de.md) durch. Was die Apps teilen, bleibt in den Paketen; in der neuen App steht also keine Kopie, die man zweimal korrigieren müsste. Optionen: [`@basis-app/create`](../../packages/create/README.md).
 
@@ -274,7 +274,7 @@ Startseite und Serverseite: [Startseite, Verbindungsleiste und Hinweis auf eine 
 
 ## 8. Konten und Anmeldung
 
-Wenn sich Leute anmelden, bringt `@basis-app/server` Konten, den zweiten Faktor, Passkeys, Sitzungen, OAuth 2.1 für KI-Konnektoren, Berechtigungen je Werkzeug und die Bestätigung vor einer Änderung. Seine Kontoseiten passen in die Werkbank (`MyAccount`). Schritt für Schritt: [`@basis-app/server` in deine App einbauen](server.de.md); eine laufende App mit Docker-Image: [Demo-Vorratskammer](../../examples/demo/README.de.md).
+Wenn sich Leute anmelden, bringt `@basis-app/server` Konten, den zweiten Faktor, Passkeys, Sitzungen, OAuth 2.1 für KI-Konnektoren, Berechtigungen je Werkzeug und die Bestätigung vor einer Änderung. Seine Kontoseiten passen in die Werkbank (`MyAccountDialog`). Schritt für Schritt: [`@basis-app/server` in deine App einbauen](server.de.md); eine laufende App mit Docker-Image: [Demo-Vorratskammer](../../examples/demo/README.de.md).
 
 Eine App, die alles im Browser hält, wie die Vorführung, braucht nichts davon: Gib einen `Rights`-Port mit, der die Person zum Voll-Admin macht.
 
@@ -287,6 +287,48 @@ Teste deine Serverteile wie jede Funktion: `Request` bauen, `Response` prüfen. 
 ## 10. Ohne Server laufen
 
 Weil die Serverteile nur Ports sehen, laufen sie auch in einem Browser-Tab. Genau das macht die Vorführung: `fetch("/api/…")` wird im Tab beantwortet, der Store ist `localStorage`, das Protokoll geht in die Konsole. Nutze das für eine Vorführung, eine Vorschau eines Pull Requests oder eine App, die nie einen Server braucht. Anders ist nur eine Datei: [`main.tsx`](../../examples/showcase/src/main.tsx) und der Ordner [`src/browser`](../../examples/showcase/src/browser).
+
+## Was jede App hat
+
+Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, die man in jeder App findet. Der Starter schreibt sie; in einer App, die es schon gibt, kommen sie so dazu:
+
+| Teil                                    | Wie                                                                                                                                                                                     |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arbeitsbereich neben der Werkbank       | `AppBar` mit zwei `areas`: deiner, benannt wie es passt, und „Werkbank“ nur für Leute, die etwas verwalten                                                                              |
+| Mindestens zwei Spalten                 | `WorkArea` mit `list`, besser auch mit `views`                                                                                                                                          |
+| Mein Konto als Fenster                  | `usePageBelow` und `MyAccountDialog`; `accountHref` der Kopfleiste führt zu seiner Adresse                                                                                              |
+| Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden |
+| Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                              |
+
+```tsx
+import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";
+
+// "My account" is a window with addresses of its own; the page below it stays.
+const page = usePageBelow(router, (path) => path.startsWith("/account"), "/rooms");
+
+<WorkArea
+  name="Räume"
+  texts={texts}
+  views={<Floors />} // weglassen für zwei Spalten
+  list={<RoomList />}
+  page={<RoomPage id={id} />}
+  open={id}
+  home="/rooms"
+/>;
+
+{
+  page.covered && (
+    <MyAccountDialog
+      texts={texts}
+      hrefOf={(group, item) => `/account/${group}${item ? `/${item}` : ""}`}
+      onClose={() => router.go(page.path)}
+      about={{ name: "My app", version: "1.0.0", licence: "Apache-2.0" }}
+    />
+  );
+}
+```
+
+Vorführung: [`App.tsx`](../../examples/showcase/src/app/App.tsx) und [`Home.tsx`](../../examples/showcase/src/app/Home.tsx).
 
 ## Regeln für jede App
 
