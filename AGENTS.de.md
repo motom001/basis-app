@@ -84,6 +84,7 @@ Wer eine App kennt, findet sich in der nächsten zurecht. Diese Teile sind über
 - **Der Arbeitsbereich hat mindestens zwei Spalten,** besser drei: Ansichten, Liste, das Gewählte (`WorkArea`).
 - **Mein Konto ist ein Fenster** über der Seite, auf der man gerade war, mit allen Gruppen (`MyAccountDialog`), geöffnet über den Namen oben rechts. Keine eigene Seite der App dafür.
 - **Ein kleines rundes Bild beim Namen** oben rechts: das, was man in Mein Konto gewählt hat, sonst die Initialen.
+- **Die Werkbank hat ihre Suche** in der Kopfleiste: Bereiche und die Einstellungen auf ihren Seiten, dazu, was die App ergänzt (`useWorkbenchSearch`).
 - **Passkeys** sind überall dabei, wo sich Leute anmelden, neben Passwort und zweitem Faktor.
 - **Die Kachel „Version“** in der Übersicht führt zum Bereich Versionen, wo die App nach neueren sucht.
 

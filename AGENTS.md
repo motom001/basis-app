@@ -84,6 +84,7 @@ People who know one app find their way in the next. These parts are the same eve
 - **The work area has at least two columns,** better three: views, list, the chosen item (`WorkArea`).
 - **My account is a window** over the page the person was on, with all its groups (`MyAccountDialog`), opened from the name at the top right. No page of the app's own for it.
 - **A small round picture beside the name** at the top right: the one the person chose in My account, otherwise their initials.
+- **The Workbench has its search** in the app bar: areas and the settings on their pages, plus what the app adds (`useWorkbenchSearch`).
 - **Passkeys** are on wherever people sign in, next to password and second factor.
 - **The version card** on the overview leads to the area Versions, where the app looks for newer ones.
 

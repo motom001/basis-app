@@ -201,3 +201,58 @@ describe("AdminModeBar", () => {
     expect(minutesLeft(new Date(0).toISOString(), 60_000)).toBe(0);
   });
 });
+
+describe("results below the search (#577)", () => {
+  const results = {
+    status: "2 results",
+    items: [
+      { id: "a", label: "Region", href: "#region" },
+      { id: "b", label: "Time zone", path: "Region", href: "#zone", sub: "Settings" },
+    ],
+  };
+  const Bar = () => {
+    const [value, onChange] = useState("");
+    return (
+      <AppBar
+        brand="Demo"
+        home="/"
+        appName="Demo"
+        areas={[]}
+        search={{ value, onChange, label: "Search the Workbench", placeholder: "…", results }}
+        texts={APP_BAR_TEXTS_EN}
+      />
+    );
+  };
+  it("opens the chosen one with the arrow keys and Enter, then is empty again", () => {
+    render(<Bar />);
+    const field = screen.getByRole("combobox", { name: "Search the Workbench" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.change(field, { target: { value: "zone" } });
+    const options = screen.getAllByRole("option");
+    expect(options.map((o) => o.getAttribute("aria-selected"))).toEqual(["true", "false"]);
+    expect(options[1]?.textContent).toBe("Region › Time zoneSettings");
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    expect(field.getAttribute("aria-activedescendant")).toBe(options[1]?.id);
+    // The app's router takes real clicks on links.
+    let opened: string | null | undefined;
+    const router = (e: Event) => {
+      e.preventDefault();
+      opened = (e.target as Element).closest("a")?.getAttribute("href");
+    };
+    addEventListener("click", router, { once: true });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(opened).toBe("#zone");
+    expect((field as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("goes away with a click beside it and comes back when one types on", () => {
+    render(<Bar />);
+    const field = screen.getByRole("combobox");
+    fireEvent.change(field, { target: { value: "z" } });
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.change(field, { target: { value: "zo" } });
+    expect(screen.getByRole("status").textContent).toBe("2 results");
+  });
+});

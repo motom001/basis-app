@@ -298,6 +298,7 @@ The [rules of the family](../../AGENTS.md#what-every-app-has) name the parts peo
 | At least two columns               | `WorkArea` with `list`, better with `views` too                                                                                                                            |
 | My account as a window             | `usePageBelow` and `MyAccountDialog`; `accountHref` of the app bar leads to its address                                                                                    |
 | Picture beside the name            | `picture` and `id` of the app bar's `account`, from `GET /api/account`; `onAccount` of `MyAccountDialog` brings a new one                                                  |
+| Search over the Workbench          | `useWorkbenchSearch({ areas, texts, managed, entries })`, passed to the app bar as `search` while the Workbench is open; `entries` adds settings of your own areas         |
 | Passkeys                           | on the server `new Passkeys(…).attach(flow)`, `passkeyRoutes` and `passkeys: true` for the sign-in pages ([server guide](server.md)); do not hide `passkeys` in My account |
 | Version card leads to the versions | the area `versions` in your list; the card links to it by itself                                                                                                           |
 

@@ -170,6 +170,8 @@ export {
   type AppBarAccount,
   type AppBarArea,
   type AppBarProps,
+  type AppBarResult,
+  type AppBarResults,
   type AppBarSearch,
   type AppBarTexts,
 } from "./app-bar/AppBar.js";

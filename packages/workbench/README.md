@@ -101,6 +101,21 @@ What `<Workbench>` can show beside the areas on top of counts and notices (#497)
 
 An area that moved keeps its old links: `createAreaList({ moved: { languages: "region#languages" } })` sends `/workbench/languages?a=1` to `/workbench/region?a=1#languages`. For tours the navigation carries the anchors `workbench.navigation`, `workbench.middle`, `workbench.customise` and `workbench.area:<path>`.
 
+## Search (#577)
+
+`useWorkbenchSearch({ areas, texts, managed, entries })` gives the `search` of the `AppBar` while the Workbench is open: it finds areas by name, "when" and former names, and the settings on the pages of the standard areas, in the person's language, without accents, and only what the person may open. The app adds its own with `entries`:
+
+```ts
+const entries = [
+  { area: "rooms", title: t("rooms.temperature") }, // a setting on the page of the area
+  { area: "rooms", id: "kitchen", title: "Kitchen", also: ["Sensor 2"] }, // something with its own page
+];
+```
+
+A new setting on a standard page gets its text key in `STANDARD_SETTINGS` (`src/search.ts`). The field on the left still filters the navigation alone.
+
+![The search over the Workbench, with a setting and a room](../../docs/screenshots/workbench/search.png)
+
 ## Customise Workbench
 
 ![Customise Workbench](../../docs/screenshots/workbench/customise-de.png)

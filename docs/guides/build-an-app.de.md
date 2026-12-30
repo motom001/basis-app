@@ -298,6 +298,7 @@ Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, 
 | Mindestens zwei Spalten                 | `WorkArea` mit `list`, besser auch mit `views`                                                                                                                                          |
 | Mein Konto als Fenster                  | `usePageBelow` und `MyAccountDialog`; `accountHref` der Kopfleiste führt zu seiner Adresse                                                                                              |
 | Bild beim Namen                         | `picture` und `id` im `account` der Kopfleiste, aus `GET /api/account`; `onAccount` von `MyAccountDialog` bringt ein neues                                                              |
+| Suche über die Werkbank                 | `useWorkbenchSearch({ areas, texts, managed, entries })`, solange die Werkbank offen ist als `search` an die Kopfleiste; `entries` ergänzt Einstellungen deiner eigenen Bereiche        |
 | Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden |
 | Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                              |
 

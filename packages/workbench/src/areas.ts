@@ -169,7 +169,8 @@ export const areaKey = (path: string, part: "name" | "short" | "when" | "also" |
   `workbench.area.${path}.${part}`;
 export const groupKey = (group: string) => `workbench.group.${group}`;
 
-const fold = (text: string, language: string) =>
+/** Lower case without accents, for comparing in a search: "Übersicht" becomes "ubersicht". */
+export const fold = (text: string, language: string) =>
   text.toLocaleLowerCase(language).normalize("NFKD").replace(/[̀-ͯ]/gu, "").replace(/ß/gu, "ss");
 
 export function createAreaList(options: AreaListOptions = {}): AreaList {

@@ -12,6 +12,8 @@
 - anchor: appbar.search
   description: The search in the bar
   phone: true
+- anchor: appbar.results
+  description: The results below the search in the bar
 - anchor: appbar.account
   description: The account button at the right of the bar
   phone: true

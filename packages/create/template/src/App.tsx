@@ -54,6 +54,7 @@ import {
   useRegion,
   useUsers,
   useView,
+  useWorkbenchSearch,
   usersApi,
   viewApi,
   type AreaContent,
@@ -122,6 +123,7 @@ export function App({
   const { look: chosen, texts: packs } = own;
   const language = chosen?.language ?? (navigator.language.startsWith("de") ? "de" : "en");
   const texts = useMemo(() => createTexts(language, { ...TEXTS, ...packs }), [language, packs]);
+  const search = useWorkbenchSearch({ areas, texts, managed: me.adminAreas });
   const german = language.startsWith("de");
   const account = below.covered;
   const brand = look.look?.brand;
@@ -155,6 +157,8 @@ export function App({
             : []),
         ]}
         current={working ? "work" : "workbench"}
+        // Give the work area a search of its own as soon as there is enough to look for.
+        {...(working ? {} : { search })}
         account={{
           name: me.account.name,
           detail: me.account.email,
