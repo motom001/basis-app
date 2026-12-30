@@ -790,6 +790,24 @@ terms:
     code: [ServiceAccounts]
     related: [account, package, log]
 
+  - id: site-role
+    area: accounts
+    en:
+      term: Role
+      meaning: "A group of users that says which sites they may open, for example “Parents”. A site is open to a role or not; what a person may do inside it is up to the site. The right to manage the app is something else. The role “All users” is always there, and everyone with an account is in it."
+      avoid: [Group (packages have groups), Permission level]
+      others: [user group, team]
+    de:
+      term: Rolle
+      meaning: "Eine Gruppe von Benutzern, die sagt, welche Seiten sie öffnen dürfen, zum Beispiel „Eltern“. Eine Seite ist für eine Rolle offen oder nicht; was ein Mensch darin tun darf, regelt die Seite. Das Recht, die App zu verwalten, ist etwas anderes. Die Rolle „Alle Nutzer“ gibt es immer, und jeder mit einem Konto ist darin."
+      avoid: [Gruppe (die haben Pakete), Berechtigungsstufe]
+      others: [Benutzergruppe, Team]
+    plain: explain
+    meets: [sam, dana]
+    code: [Role, EVERYONE]
+    related: [account]
+    apps: [domuspagina]
+
   # ---------- Operations ----------
   - id: backup
     area: operations

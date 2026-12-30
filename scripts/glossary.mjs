@@ -22,7 +22,7 @@ export const PAGES = {
 export const AREAS = ["basics", "packages", "rights", "accounts", "operations"];
 export const PLAIN = ["everyday", "explain", "technical"];
 export const PERSONAS = ["sam", "lea", "assistant", "dana", "mo"];
-const APPS = ["ablago", "custoshome", "domusvox", "laserlog"];
+const APPS = ["ablago", "custoshome", "domuspagina", "domusvox", "laserlog"];
 
 const WORDS = {
   en: {
@@ -84,6 +84,7 @@ const PERSONA_NAMES = {
 const APP_NAMES = {
   ablago: "Ablago",
   custoshome: "CustosHome",
+  domuspagina: "DomusPagina",
   domusvox: "DomusVox",
   laserlog: "laserlog",
 };
