@@ -385,8 +385,10 @@ Drei wiederverwendbare Workflows nutzen die Dateien; keiner gehört zum Gate:
   Ein Aufrufer, `.github/workflows/labels.yml`, startet beide: bei einem Push, der die Labels ändert, und am
   Montagmorgen (Vorlage im Kopf von `labels-sync.yml`).
 - `labels-exclusive.yml` läuft, wenn ein Issue oder Pull Request ein Label bekommt, und nimmt die älteren Labels
-  seiner Gruppe weg. Er checkt keinen Code des Pull Requests aus; sein Token startet keinen weiteren Lauf.
-  Aufrufer `.github/workflows/exclusive.yml`, Vorlage im Kopf von `labels-exclusive.yml`.
+  seiner Gruppe weg. Er checkt keinen Code des Pull Requests aus; sein Token startet keinen weiteren Lauf. Der
+  Aufrufer nutzt `pull_request`, weil GitHub `pull_request_target` in öffentlichen Repositories sperrt, und lässt
+  Pull Requests aus Forks aus, deren Token keine Labels ändern darf. Aufrufer
+  `.github/workflows/exclusive.yml`, Vorlage im Kopf von `labels-exclusive.yml`.
 
 ## Ruleset
 

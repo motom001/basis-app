@@ -1,11 +1,13 @@
 name: Exclusive labels
 
 # basis-app's own issues and pull requests keep one label per exclusive group, through the reusable
-# workflow the apps call (labels-exclusive.yml). pull_request_target checks out no code here.
+# workflow the apps call (labels-exclusive.yml).
+# GitHub blocks pull_request_target in public repositories, so pull requests use pull_request. A pull request
+# from a fork is left out: its token may not change labels.
 on:
   issues:
     types: [labeled]
-  pull_request_target:
+  pull_request:
     types: [labeled]
 
 permissions: {}
@@ -17,6 +19,7 @@ concurrency:
 jobs:
   exclusive:
     name: Exclusive labels
+    if: github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       issues: write
