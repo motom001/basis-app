@@ -10,6 +10,8 @@ import type { Reachability } from "./reachability.js";
 /** The page reloads itself at most this often: no loop if reloading does not help. */
 export const RELOAD_GAP_MS = 60_000;
 const LAST = "basis-app:reloaded-at";
+/** A visible page asks for the status this often, also when nobody touches it. */
+export const POLL_MS = 30_000;
 
 /** May the page reload itself now? `last`: time of the last own reload, or null. */
 export function mayReload(last: number | null, now: number): boolean {
@@ -57,12 +59,18 @@ export function isPageFile(
 
 /**
  * Watches the page for missing files of an older version and tells the reachability, which then
- * shows "A new version is there". Also looks for a new version when the window comes back to the
- * front or the network returns. Returns a function that stops watching.
+ * shows "A new version is there". Also asks for the status every 30 seconds while the page is
+ * visible, when the window comes back to the front and when the network returns, so a lost server
+ * or a new version shows without a click. Returns a function that stops watching.
  */
 export function watchPage(
   reachability: Reachability,
-  options: { assetsPath?: string; target?: Window } = {},
+  options: {
+    assetsPath?: string;
+    target?: Window;
+    /** Milliseconds between two looks while the page is visible; 0 turns them off. */
+    pollMs?: number;
+  } = {},
 ): () => void {
   const w = options.target ?? window;
   const onPreload = (e: Event) => {
@@ -83,8 +91,18 @@ export function watchPage(
   w.addEventListener("focus", wake);
   w.addEventListener("online", wake);
   w.document.addEventListener("visibilitychange", onVisible);
+  const pollMs = options.pollMs ?? POLL_MS;
+  const poll =
+    pollMs > 0
+      ? w.setInterval(() => {
+          // During an outage the reachability counts down to its own next try.
+          if (w.document.visibilityState === "visible" && reachability.state.stage !== "down")
+            void reachability.check();
+        }, pollMs)
+      : undefined;
   void reachability.check();
   return () => {
+    w.clearInterval(poll);
     w.removeEventListener("vite:preloadError", onPreload);
     w.removeEventListener("error", onError, true);
     w.removeEventListener("focus", wake);
