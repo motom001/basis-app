@@ -234,6 +234,7 @@ it("leads from the version to the versions, only for those who may open them (#5
         sources: [],
         store: memoryStore(),
         app: { name: "Demo", version: "1.0.0" },
+        logger: { info() {}, warn() {}, error() {} } as never,
       }).load(new Request("http://app.test/"), managed)
     ).cards[0]?.href;
   const areas = createAreaList({
