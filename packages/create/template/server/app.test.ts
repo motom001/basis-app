@@ -69,6 +69,17 @@ describe("the server", () => {
     expect((await call("/api/accounts"))?.status).toBe(200);
   });
 
+  it("leaves My account to the page in the browser, after sign-in", async () => {
+    const closed = await call("/account/security/devices");
+    expect(closed?.status).toBe(303);
+    expect(closed?.headers.get("location")).toBe("/signin?next=%2Faccount%2Fsecurity%2Fdevices");
+    await signIn();
+    for (const path of ["/account", "/account/security", "/account/security/devices"])
+      expect(await call(path), path).toBeNull();
+    // The server's own pages below it stay.
+    expect((await call("/account/second-factor"))?.status).toBe(200);
+  });
+
   it("carries the app's own logo and colour", async () => {
     const look = (await (await call("/_basis/brand.css"))?.text()) ?? "";
     expect(look).toContain(APP.colour);

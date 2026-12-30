@@ -33,6 +33,7 @@ import {
   installedVersion,
   rule,
 } from "@basis-app/workbench/server";
+import { isAccountPage } from "../shared/account.ts";
 import { APP } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
@@ -209,7 +210,8 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
   /** The page itself opens only after sign-in. */
   const start: Handler = async (request) => {
     const { pathname } = new URL(request.url);
-    if (pathname !== "/" && !/^\/workbench(\/|$)/u.test(pathname)) return null;
+    if (pathname !== "/" && !/^\/workbench(\/|$)/u.test(pathname) && !isAccountPage(pathname))
+      return null;
     if (!(await session(request))) return signInRedirect(request);
     if (pathname !== "/") return null;
     return new Response(null, { status: 303, headers: { Location: "/workbench" } });
@@ -217,6 +219,9 @@ export function createApp({ store, key, publicUrl, demo = false, out }: AppOptio
 
   const handler: Handler = async (request, info: RequestInfo) => {
     people.set(request, sessionOf(sessions, request, info));
+    // "My account" is a page in the browser; `pages` would answer with its plain one.
+    if (request.method === "GET" && isAccountPage(new URL(request.url).pathname))
+      return start(request, info);
     return chain(pages, api, start)(request, info);
   };
 

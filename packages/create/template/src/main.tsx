@@ -8,12 +8,20 @@ import "@basis-app/workbench/users.css";
 import "@basis-app/workbench/log.css";
 import "@basis-app/workbench/errors.css";
 import "@basis-app/workbench/versions.css";
+import "@basis-app/workbench/account.css";
 import "./app.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserReachability, signInFetch, watchedFetch, watchPage } from "@basis-app/ui";
-import { createRouter, installErrorReporter } from "@basis-app/workbench";
+import {
+  applyFontSize,
+  createRouter,
+  installErrorReporter,
+  readFontSize,
+} from "@basis-app/workbench";
 import { version } from "../package.json";
+import { isAccountPage } from "../shared/account.ts";
+import { STORAGE_PREFIX } from "../shared/app.ts";
 import { App, type Me } from "./App.tsx";
 
 // Every request of the page: a lost connection shows the bar on top, a lost sign-in the sign-in page.
@@ -22,8 +30,13 @@ window.fetch = signInFetch(watchedFetch(reachability, window.fetch.bind(window))
 watchPage(reachability);
 installErrorReporter({ version, area: () => location.pathname.slice(1) });
 
-// The Workbench is the page in the browser; sign-in and account pages come from the server.
-const router = createRouter({ owns: (path) => /^\/workbench(\/|$)/u.test(path) });
+// The font size chosen under "My account" on this device.
+applyFontSize(readFontSize(STORAGE_PREFIX));
+
+// The Workbench and "My account" are pages in the browser; sign-in comes from the server.
+const router = createRouter({
+  owns: (path) => /^\/workbench(\/|$)/u.test(path) || isAccountPage(path),
+});
 router.start();
 
 const answer = await fetch("/api/account", { headers: { accept: "application/json" } });

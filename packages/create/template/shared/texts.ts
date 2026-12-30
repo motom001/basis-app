@@ -15,6 +15,8 @@ const en = {
   "workbench.area.versions.name": "Versions",
   "workbench.area.versions.when": "the running version and the check for newer ones",
 
+  "account.back": "Back to the Workbench",
+
   "notes.card": "Notes",
   "notes.lead": "The app's own area: a list in the middle, one note on the right.",
   "notes.add": "Add note",
@@ -43,6 +45,8 @@ const de: Record<keyof typeof en, string> = {
   "workbench.area.errors.when": "Fehler im Browser und auf dem Server",
   "workbench.area.versions.name": "Versionen",
   "workbench.area.versions.when": "die laufende Version und die Suche nach neueren",
+
+  "account.back": "Zurück zur Werkbank",
 
   "notes.card": "Notizen",
   "notes.lead": "Der eigene Bereich der App: eine Liste in der Mitte, rechts eine Notiz.",
