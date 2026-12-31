@@ -46,9 +46,11 @@ Der Wert bleibt der getippte Text, darum springt beim Tippen nichts. `readPercen
 
 ## Platzhalter in einem Text
 
-Für Vorlagen, in denen sich jedes Mal etwas ändert. Setz den Cursor irgendwo in den Text und klick auf einen Platzhalter.
+Für Vorlagen, in denen sich jedes Mal etwas ändert. Zieh einen Platzhalter an seine Stelle im Text, oder setz den Cursor dorthin und klick.
 
 <!-- example: placeholders -->
 
+- **`dropAt`** schaltet das Ziehen ein, für Maus und Stift. Der Cursor zeigt, wo der Platzhalter landet, nie mitten in einem anderen. Am Handy und mit der Tastatur klickt man.
+- **`key`** steht in dem Text, den Menschen lesen. Nimm also ein Wort, das sie verstehen, in ihrer Sprache, und ändere es nicht mehr, sobald Vorlagen es nutzen.
 - **`usePlaceholders`** merkt sich, welches Feld zuletzt dran war und wo der Cursor stand. Gib `field()` an jede Eingabe, die Platzhalter annimmt.
 - **Zu sehen ist ein Name, im Text steht der Schlüssel:** „Temperatur“ schreibt `{temperature}`. Das Ausfüllen macht deine App.

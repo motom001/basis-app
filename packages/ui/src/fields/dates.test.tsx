@@ -14,7 +14,7 @@ import {
 } from "./calendar.js";
 import { DATE_TEXTS_DE, DateInput, type DateInputProps } from "./DateInput.js";
 import { Field } from "./Field.js";
-import { Placeholders, usePlaceholders } from "./Placeholders.js";
+import { besidePlaceholders, Placeholders, usePlaceholders } from "./Placeholders.js";
 import { PercentInput, PeriodInput, readCount, readPercent, type Period } from "./Units.js";
 
 afterEach(cleanup);
@@ -161,7 +161,7 @@ describe("Placeholders", () => {
   function Template() {
     const [title, setTitle] = useState("Light");
     const [text, setText] = useState("Now  degrees");
-    const { field, insert } = usePlaceholders();
+    const { field, insert, dropAt } = usePlaceholders();
     return (
       <>
         <input
@@ -179,6 +179,7 @@ describe("Placeholders", () => {
         <Placeholders
           label="Insert"
           onInsert={insert}
+          dropAt={dropAt}
           groups={[
             { title: "Room", items: [{ key: "room", label: "Name" }] },
             { title: "None", items: [] },
@@ -201,5 +202,51 @@ describe("Placeholders", () => {
     press();
     expect(title.value).toBe("{room}");
     await waitFor(() => expect(title.selectionStart).toBe(6));
+  });
+
+  it("never lands inside another placeholder", () => {
+    const text = "In {room}: {time}";
+    expect([0, 3, 4, 7, 9, 12, 17].map((at) => besidePlaceholders(text, at))).toEqual([
+      0, 3, 3, 9, 9, 11, 17,
+    ]);
+  });
+
+  it("drags one to its place, and puts the cursor back when it is dropped elsewhere", async () => {
+    render(<Template />);
+    const text = screen.getByLabelText<HTMLTextAreaElement>("Text");
+    const title = screen.getByLabelText<HTMLInputElement>("Title");
+    const button = screen.getByRole("button", { name: "Name" });
+    title.focus();
+    title.setSelectionRange(1, 3);
+    // jsdom has no layout: below 100 px stands the text, x is the place in it.
+    document.elementFromPoint = (_x, y) => (y > 100 ? text : document.body);
+    document.caretPositionFromPoint = (x) =>
+      ({ offsetNode: text, offset: x }) as unknown as CaretPosition;
+    const at = (type: string, x: number, y: number, pointerType = "mouse") => {
+      const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 });
+      Object.assign(event, { pointerId: 1, pointerType });
+      fireEvent(button, event);
+    };
+    at("pointerdown", 0, 0);
+    at("pointermove", 4, 200);
+    expect([document.activeElement, text.selectionStart]).toEqual([text, 4]);
+    at("pointermove", 4, 50);
+    at("pointerup", 4, 50);
+    expect(text.value).toBe("Now  degrees");
+    expect([document.activeElement, title.selectionStart, title.selectionEnd]).toEqual([
+      title,
+      1,
+      3,
+    ]);
+    at("pointerdown", 0, 0);
+    at("pointermove", 4, 200);
+    at("pointerup", 4, 200);
+    expect(text.value).toBe("Now {room} degrees");
+    await waitFor(() => expect(text.selectionStart).toBe(10));
+    // Fingers scroll the page.
+    at("pointerdown", 0, 0, "touch");
+    at("pointermove", 4, 200, "touch");
+    at("pointerup", 4, 200, "touch");
+    expect(text.value).toBe("Now {room} degrees");
   });
 });

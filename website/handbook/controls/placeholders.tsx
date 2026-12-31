@@ -4,7 +4,7 @@ import type { Say } from "../example.js";
 
 export default function Template({ say }: { readonly say: Say }) {
   const [text, setText] = useState(say("Fenster offen in: ", "Window open in: "));
-  const { field, insert } = usePlaceholders();
+  const { field, insert, dropAt } = usePlaceholders();
   return (
     <div className="fields">
       <Field label={say("Nachricht", "Message")}>
@@ -16,19 +16,20 @@ export default function Template({ say }: { readonly say: Say }) {
         />
       </Field>
       <Placeholders
-        label={say("Klick zum Einsetzen:", "Click to insert:")}
+        label={say("Platzhalter einsetzen:", "Insert a placeholder:")}
         onInsert={insert}
+        dropAt={dropAt}
         groups={[
           {
             title: say("Raum", "Room"),
             items: [
-              { key: "room", label: say("Name", "Name") },
-              { key: "temperature", label: say("Temperatur", "Temperature") },
+              { key: say("raum", "room"), label: say("Name", "Name") },
+              { key: say("temperatur", "temperature"), label: say("Temperatur", "Temperature") },
             ],
           },
           {
             title: say("Allgemein", "General"),
-            items: [{ key: "time", label: say("Uhrzeit", "Time") }],
+            items: [{ key: say("uhrzeit", "time"), label: say("Uhrzeit", "Time") }],
           },
         ]}
       />
