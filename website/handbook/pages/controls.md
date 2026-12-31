@@ -31,7 +31,8 @@ Everything people click, read and fill in comes from one package, `@basis-app/ui
 | let people select rows                    | `useSelection`, `RowCheck`    | [Tables, search and tiles](tables.md#selecting-rows)            |
 | search a list and show where it was found | `ListSearch`, `useListSearch` | [Tables, search and tiles](tables.md#search-above-a-list)       |
 | lead somewhere with a number              | `Tile`, `Tiles`               | [Tables, search and tiles](tables.md#tiles-with-a-number)       |
-| only the search field of a list           | `SearchField`                 | [Entering and saving](forms.md#search)                          |
+| offer suggestions while people type       | `Picker`                      | [Entering and saving](forms.md#suggest-something-to-pick)       |
+| only the search field of a list           | `SearchField`                 | [Entering and saving](forms.md#make-a-list-shorter)             |
 | show a list and one entry of it           | `EntryList`, `ListEntry`      | [Lists and tabs](navigation.md#a-list-to-choose-from)           |
 | split one thing into several views        | `Tabs`                        | [Lists and tabs](navigation.md#tabs)                            |
 | show details, and more only when asked    | `Facts`, `Disclosure`         | [Lists and tabs](navigation.md#facts-and-what-is-rarely-needed) |

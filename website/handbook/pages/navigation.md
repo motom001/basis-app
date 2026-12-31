@@ -15,7 +15,7 @@ An area of an app usually has three parts: views on the left, a list in the midd
 <!-- example: heads -->
 
 - **`ListHead`** stands above a list, with the one action that adds to it. **`ColumnHead`** is the head of the chosen entry, **`SectionTitle`** a small title between groups.
-- **`Avatar`** shows the picture a person chose, otherwise their initials on a colour that stays theirs. The name always stands beside it.
+- **`Avatar`** shows the picture a person chose, otherwise their initials on a colour that stays theirs. The name always stands beside it. In a list keep the default size of 24 pixels and leave 12 between the rows, so the pictures do not touch.
 
 ## A list to choose from
 

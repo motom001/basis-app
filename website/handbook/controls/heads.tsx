@@ -10,12 +10,14 @@ export default function Heads({ say }: { readonly say: Say }) {
         lead={say("Wer sich anmelden darf.", "Who may sign in.")}
       />
       <SectionTitle>{say("Im Haus", "In the house")}</SectionTitle>
-      <p className="row">
-        <Avatar name="Lena Muster" size={32} /> Lena Muster
-      </p>
-      <p className="row">
-        <Avatar name="Noah Beispiel" size={32} /> Noah Beispiel
-      </p>
+      <ul className="people">
+        <li className="row">
+          <Avatar name="Lena Muster" /> Lena Muster
+        </li>
+        <li className="row">
+          <Avatar name="Noah Beispiel" /> Noah Beispiel
+        </li>
+      </ul>
       <ColumnHead
         over={say("Person", "Person")}
         title="Lena Muster"
