@@ -39,6 +39,10 @@ const en = {
   "fresh.none": "This account has no way to confirm here. Please ask an admin for a password link.",
   "consent.title": "Connect an app",
   "consent.lead": "{app} wants to use {site} on your behalf, signed in as {name}.",
+  "consent.owner":
+    "It will belong to {name}: it never gets more than {name} may do, and only {name} is asked and notified about what it wants to do.",
+  "consent.other": "Not {name}?",
+  "consent.other-submit": "Use another account",
   "consent.host": "It takes your answer back to {host}.",
   "consent.loopback": "It takes your answer back to a program on this computer.",
   "consent.fixed": "An admin set up this app.",
@@ -179,6 +183,10 @@ const de: Record<TextKey, string> = {
     "Dieses Konto kann hier nicht bestätigen. Bitte frag einen Admin nach einem Passwort-Link.",
   "consent.title": "KI-Assistent zulassen",
   "consent.lead": "{app} möchte {site} in deinem Namen nutzen, angemeldet als {name}.",
+  "consent.owner":
+    "Er gehört dann zu {name}: Er bekommt nie mehr, als {name} darf, und nur {name} bekommt seine Rückfragen und Mitteilungen.",
+  "consent.other": "Nicht {name}?",
+  "consent.other-submit": "Anderes Konto verwenden",
   "consent.host": "Deine Antwort geht zurück an {host}.",
   "consent.loopback": "Deine Antwort geht zurück an ein Programm auf diesem Computer.",
   "consent.fixed": "Diesen KI-Assistenten hat ein Admin eingerichtet.",

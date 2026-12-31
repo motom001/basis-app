@@ -268,6 +268,7 @@ describe("sign-in, consent and connected apps pages", () => {
     const body = await page.text();
     expect(body).toContain('lang="de"');
     expect(body).toContain("Claude möchte Demo in deinem Namen nutzen, angemeldet als Bo Demo.");
+    expect(body).toContain("nur Bo Demo bekommt seine Rückfragen und Mitteilungen");
     expect(body).toContain("claude.ai");
     expect(body).toContain('value="mcp:write"');
 
@@ -372,6 +373,45 @@ describe("sign-in, consent and connected apps pages", () => {
     const back = new URL(answer.headers.get("location")!);
     expect(back.searchParams.get("code")).toMatch(/^bas_c_/u);
     expect((await get(consentPath, cookie))!.status).toBe(410);
+  });
+
+  it("lets another person approve the app instead, without losing the request", async () => {
+    const client = await oauth.register({
+      client_name: "Claude",
+      redirect_uris: [CLAUDE_CALLBACK],
+      token_endpoint_auth_method: "none",
+    });
+    const { redirect } = await oauth.authorize(
+      new URLSearchParams({
+        response_type: "code",
+        client_id: String(client.client_id),
+        redirect_uri: CLAUDE_CALLBACK,
+        code_challenge: createHash("sha256").update("v".repeat(43)).digest("base64url"),
+        code_challenge_method: "S256",
+      }),
+    );
+    const consent = new URL(redirect);
+    const path = consent.pathname + consent.search;
+    const adas = await signIn("ada@example.org", "demo-password-ada");
+    const page = await (await get(path, adas))!.text();
+    expect(page).toContain("Not Ada Demo?");
+    expect(/name="next"\s+value="([^"]+)"/u.exec(page)![1]).toBe(path);
+
+    const out = (await post("/signout", { next: path }, adas))!;
+    expect(out.headers.get("location")).toBe(`/signin?next=${encodeURIComponent(path)}`);
+    expect((await get(path, adas))!.status).toBe(303);
+    const signedIn = (await post("/signin", {
+      email: "bo@example.org",
+      password: "demo-password-bo",
+      next: path,
+    }))!;
+    expect(signedIn.headers.get("location")).toBe(path);
+    const bos = cookieOf(signedIn);
+    expect(await (await get(path, bos))!.text()).toContain("angemeldet als Bo Demo");
+
+    // Never to another site.
+    const away = (await post("/signout", { next: "//evil.example/x" }, bos))!;
+    expect(away.headers.get("location")).toBe("/signin");
   });
 
   it("says when a consent request is gone, and signs out", async () => {

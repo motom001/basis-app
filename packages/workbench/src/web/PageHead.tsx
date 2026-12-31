@@ -5,6 +5,30 @@ import type { AreaList } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
 import { WorkbenchContext } from "./frame.js";
 
+/** The small "?" after a title: opens the manual at `href` in a new tab. */
+export function HelpLink({
+  href,
+  title,
+  texts,
+}: {
+  readonly href: string;
+  /** What the help is about, for screen readers. */
+  readonly title: string;
+  readonly texts: Texts;
+}) {
+  return (
+    <a
+      className="ba-wb-help"
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={texts.t("workbench.head.help", { title })}
+    >
+      ?
+    </a>
+  );
+}
+
 /**
  * Head of a Workbench page. From Ablago (motom001/dms), path web/src/werkbank/Kopf.tsx: over-line
  * "Workbench", the title with its help link right after it, then the lead. On the phone the lead is
@@ -54,17 +78,7 @@ export function PageHead({
       {help && (
         <>
           {" "}
-          <a
-            className="ba-wb-help"
-            href={help}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={texts.t("workbench.head.help", {
-              title: typeof title === "string" ? title : "",
-            })}
-          >
-            ?
-          </a>
+          <HelpLink href={help} title={typeof title === "string" ? title : ""} texts={texts} />
         </>
       )}
     </>

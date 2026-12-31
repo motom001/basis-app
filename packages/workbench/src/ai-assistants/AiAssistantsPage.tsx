@@ -415,6 +415,7 @@ export function AiAssistantsPage({
 
       <section aria-labelledby={`${id}-connect`}>
         <SectionTitle id={`${id}-connect`}>{t("workbench.ai-assistants.connect")}</SectionTitle>
+        <p>{t("workbench.ai-assistants.for-other", { app })}</p>
         {systems.length > 1 && (
           <Tabs
             id={`${id}-systems`}
