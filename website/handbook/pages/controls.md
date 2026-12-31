@@ -4,33 +4,36 @@ Everything people click, read and fill in comes from one package, `@basis-app/ui
 
 ## Which one for what
 
-| You want to …                            | Take                        | Page                                                            |
-| ---------------------------------------- | --------------------------- | --------------------------------------------------------------- |
-| let people start something               | `Button`                    | [Buttons](buttons.md#kinds)                                     |
-| start something that takes time or fails | `ActionButton`              | [Buttons](buttons.md#a-button-that-says-how-it-went)            |
-| offer several actions behind one button  | `Menu`                      | [Buttons](buttons.md#several-actions-behind-one-button)         |
-| say how something stands                 | `Notice`                    | [Notices and tags](messages.md#notices)                         |
-| mark an entry or show a number           | `Tag`, `Count`              | [Notices and tags](messages.md#tags-and-numbers)                |
-| let people fill something in             | `Field`, `CheckField`       | [Fields and switches](fields.md#the-frame-of-a-field)           |
-| switch something on or off               | `Switch`                    | [Fields and switches](fields.md#on-and-off)                     |
-| let people change something and save it  | `SaveBar` with `useDraft`   | [Entering and saving](forms.md#save)                            |
-| offer two to four equal choices          | `Segments`                  | [Choosing](choosing.md#a-few-equal-choices)                     |
-| let people pick several                  | `Checks`, `MultiPicker`     | [Choosing](choosing.md#several-at-once)                         |
-| ask for a country                        | `CountryPicker`             | [Choosing](choosing.md#a-country)                               |
-| let people pick from many things         | `Picker`                    | [Choosing](choosing.md#pick-from-a-long-list)                   |
-| filter a list                            | `SearchField`               | [Entering and saving](forms.md#search)                          |
-| show a list and one entry of it          | `EntryList`, `ListEntry`    | [Lists and tabs](navigation.md#a-list-to-choose-from)           |
-| split one thing into several views       | `Tabs`                      | [Lists and tabs](navigation.md#tabs)                            |
-| show details, and more only when asked   | `Facts`, `Disclosure`       | [Lists and tabs](navigation.md#facts-and-what-is-rarely-needed) |
-| ask before something happens             | `ask()` with `Questions`    | [Windows](dialogs.md#ask-before-something-happens)              |
-| lead through several steps to a decision | `Dialog` with `DialogSteps` | [Windows](dialogs.md)                                           |
-| show the views of an area                | `SideNav`                   | [Lists and tabs](navigation.md#the-views-on-the-left)           |
-| have people put things in order          | `useSort`, `DragHandle`     | [Lists and tabs](navigation.md#put-in-order)                    |
-| fold a long page                         | `Section`, `SectionJumps`   | [Long pages and steps](long-pages.md#sections-that-fold)        |
-| lead from start to end on a page         | `StepBar`, `StepActions`    | [Long pages and steps](long-pages.md#steps-from-start-to-end)   |
-| have people build an automation          | `CardFlow`, `CardCatalog`   | [Automations](automations.md)                                   |
-| show a log                               | `LogLines`, `LogFilter`     | [Logs](logs.md)                                                 |
-| build the bar and the columns around it  | `AppBar`, `ThreeColumns`    | [The frame of an app](frame.md)                                 |
+| You want to …                            | Take                          | Page                                                            |
+| ---------------------------------------- | ----------------------------- | --------------------------------------------------------------- |
+| let people start something               | `Button`                      | [Buttons](buttons.md#kinds)                                     |
+| start something that takes time or fails | `ActionButton`                | [Buttons](buttons.md#a-button-that-says-how-it-went)            |
+| offer several actions behind one button  | `Menu`                        | [Buttons](buttons.md#several-actions-behind-one-button)         |
+| say how something stands                 | `Notice`                      | [Notices and tags](messages.md#notices)                         |
+| mark an entry or show a number           | `Tag`, `Count`                | [Notices and tags](messages.md#tags-and-numbers)                |
+| let people fill something in             | `Field`, `CheckField`         | [Fields and switches](fields.md#the-frame-of-a-field)           |
+| ask for a date                           | `DateInput`                   | [Fields and switches](fields.md#a-date)                         |
+| ask for a period or a percentage         | `PeriodInput`, `PercentInput` | [Fields and switches](fields.md#a-number-with-its-unit)         |
+| offer placeholders for a template        | `Placeholders`                | [Fields and switches](fields.md#placeholders-in-a-text)         |
+| switch something on or off               | `Switch`                      | [Fields and switches](fields.md#on-and-off)                     |
+| let people change something and save it  | `SaveBar` with `useDraft`     | [Entering and saving](forms.md#save)                            |
+| offer two to four equal choices          | `Segments`                    | [Choosing](choosing.md#a-few-equal-choices)                     |
+| let people pick several                  | `Checks`, `MultiPicker`       | [Choosing](choosing.md#several-at-once)                         |
+| ask for a country                        | `CountryPicker`               | [Choosing](choosing.md#a-country)                               |
+| let people pick from many things         | `Picker`                      | [Choosing](choosing.md#pick-from-a-long-list)                   |
+| filter a list                            | `SearchField`                 | [Entering and saving](forms.md#search)                          |
+| show a list and one entry of it          | `EntryList`, `ListEntry`      | [Lists and tabs](navigation.md#a-list-to-choose-from)           |
+| split one thing into several views       | `Tabs`                        | [Lists and tabs](navigation.md#tabs)                            |
+| show details, and more only when asked   | `Facts`, `Disclosure`         | [Lists and tabs](navigation.md#facts-and-what-is-rarely-needed) |
+| ask before something happens             | `ask()` with `Questions`      | [Windows](dialogs.md#ask-before-something-happens)              |
+| lead through several steps to a decision | `Dialog` with `DialogSteps`   | [Windows](dialogs.md)                                           |
+| show the views of an area                | `SideNav`                     | [Lists and tabs](navigation.md#the-views-on-the-left)           |
+| have people put things in order          | `useSort`, `DragHandle`       | [Lists and tabs](navigation.md#put-in-order)                    |
+| fold a long page                         | `Section`, `SectionJumps`     | [Long pages and steps](long-pages.md#sections-that-fold)        |
+| lead from start to end on a page         | `StepBar`, `StepActions`      | [Long pages and steps](long-pages.md#steps-from-start-to-end)   |
+| have people build an automation          | `CardFlow`, `CardCatalog`     | [Automations](automations.md)                                   |
+| show a log                               | `LogLines`, `LogFilter`       | [Logs](logs.md)                                                 |
+| build the bar and the columns around it  | `AppBar`, `ThreeColumns`      | [The frame of an app](frame.md)                                 |
 
 The [README of the package](../../../packages/ui/README.md) lists all of them with their options, and the [showcase](https://basis-app.de/showcase/workbench/blocks) shows them inside a running app.
 

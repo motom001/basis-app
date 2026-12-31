@@ -2453,7 +2453,7 @@ a.ba-sidenav__part[aria-current] {
   color: var(--ba-bad);
 }
 
-/* Menu (after Ablago's Menü, #619): the layer lies over the whole page, the list stands in it. */
+/* What opens over the page (menu, calendar): the layer lies over all of it, the box stands in it. */
 .ba-menu {
   display: inline-flex;
 }
@@ -2466,7 +2466,7 @@ a.ba-sidenav__part[aria-current] {
   transform: rotate(180deg);
 }
 
-.ba-menu__layer {
+.ba-floating {
   position: fixed;
   inset: 0;
   z-index: var(--ba-layer-menu);
@@ -2480,12 +2480,10 @@ a.ba-sidenav__part[aria-current] {
   pointer-events: none;
 }
 
-.ba-menu__list {
+.ba-floating__box {
   position: absolute;
   box-sizing: border-box;
-  min-width: 220px;
-  max-width: min(360px, calc(100vw - 16px));
-  padding: 4px;
+  max-width: calc(100vw - 16px);
   overflow-y: auto;
   overscroll-behavior: contain;
   color: var(--ba-ink);
@@ -2495,6 +2493,13 @@ a.ba-sidenav__part[aria-current] {
   border-radius: var(--ba-radius);
   box-shadow: 0 8px 24px var(--ba-shadow-soft);
   pointer-events: auto;
+}
+
+/* Menu (after Ablago's Menü, #619). */
+.ba-menu__list {
+  min-width: 220px;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 4px;
 }
 
 .ba-menu__group + .ba-menu__group {
@@ -2567,13 +2572,13 @@ a.ba-sidenav__part[aria-current] {
 }
 
 @media (max-width: 600px) {
-  .ba-menu__layer {
+  .ba-floating {
     z-index: var(--ba-layer-sheet);
     background: var(--ba-veil);
     pointer-events: auto;
   }
 
-  .ba-menu__list {
+  .ba-floating__box.ba-floating__box {
     inset: auto 0 0;
     max-width: none;
     max-height: 80vh;
@@ -2828,5 +2833,218 @@ a.ba-sidenav__part[aria-current] {
     text-align: start;
     white-space: normal;
     border-radius: 10px;
+  }
+}
+
+/* Date with calendar (after Ablago's Datum, #621). */
+.ba-date {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.ba-date > input {
+  padding-inline-end: 40px;
+}
+
+/* The button beside it opens the calendar with the weeks. */
+.ba-date > input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.ba-date__open.ba-date__open,
+.ba-calendar__turn.ba-calendar__turn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  color: var(--ba-muted);
+  font: inherit;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ba-date__open.ba-date__open {
+  position: absolute;
+  inset-inline-end: 3px;
+}
+
+:is(.ba-date__open.ba-date__open, .ba-calendar__turn.ba-calendar__turn):hover:not(:disabled) {
+  color: var(--ba-ink);
+  background: var(--ba-sunken);
+}
+
+:is(
+  .ba-date__open.ba-date__open,
+  .ba-calendar__turn.ba-calendar__turn,
+  .ba-calendar__day.ba-calendar__day
+):focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 0;
+}
+
+.ba-calendar {
+  width: max-content;
+  padding: 8px;
+}
+
+.ba-calendar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.ba-calendar table {
+  margin: 4px auto 0;
+  border-spacing: 2px;
+  border-collapse: separate;
+}
+
+.ba-calendar :is(th, td) {
+  padding: 0;
+  font-weight: 600;
+  text-align: center;
+  border: 0;
+}
+
+.ba-calendar abbr {
+  text-decoration: none;
+}
+
+/* The week belongs to its row but is no day: quiet and set apart. */
+.ba-calendar tr > th:first-child {
+  min-width: 2.4em;
+  padding-inline-end: 4px;
+  color: var(--ba-muted);
+  font-size: calc(0.75rem * var(--ba-scale, 1));
+  font-weight: 400;
+  border-inline-end: 1px solid var(--ba-line);
+}
+
+.ba-calendar__day.ba-calendar__day {
+  width: 34px;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ba-calendar__day.ba-calendar__day:hover {
+  background: var(--ba-sunken);
+}
+
+.ba-calendar__day.ba-calendar__day[data-other] {
+  color: var(--ba-muted);
+}
+
+.ba-calendar__day.ba-calendar__day[aria-current="date"] {
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--ba-accent);
+}
+
+[aria-selected="true"] > .ba-calendar__day.ba-calendar__day {
+  color: var(--ba-accent-ink);
+  background: var(--ba-accent);
+}
+
+.ba-calendar__day.ba-calendar__day[aria-disabled="true"] {
+  color: var(--ba-muted);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.ba-calendar__foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+/* A number with its unit (after Ablago's Einheit, #621). */
+.ba-unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ba-unit > input {
+  flex: 0 1 90px;
+}
+
+.ba-unit > select {
+  flex: 0 1 150px;
+}
+
+/* Placeholders to click into a text (after Ablago's Platzhalter, #621). */
+.ba-placeholders {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ba-muted);
+  font-size: calc(0.8125rem * var(--ba-scale, 1));
+}
+
+.ba-placeholders__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ba-placeholders__title {
+  font-weight: 600;
+}
+
+.ba-placeholders__extra {
+  color: var(--ba-muted);
+  font-weight: 400;
+}
+
+@media (pointer: coarse) {
+  .ba-date > input {
+    padding-inline-end: 48px;
+  }
+
+  .ba-date__open.ba-date__open {
+    inset-inline-end: 0;
+  }
+
+  :is(
+    .ba-date__open.ba-date__open,
+    .ba-calendar__turn.ba-calendar__turn,
+    .ba-calendar__day.ba-calendar__day
+  ) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Eight columns on a narrow phone. */
+@media (max-width: 420px) {
+  .ba-calendar__day.ba-calendar__day {
+    width: 40px;
+  }
+
+  .ba-calendar table {
+    border-spacing: 1px;
   }
 }

@@ -26,3 +26,29 @@ Ein Schalter wirkt sofort, ohne Speichern. Probier beide aus, beim zweiten geht 
 - **Schalter oder Haken?** Was läuft oder nicht läuft, ist ein `Switch`. Eine Option in einem Formular, das man danach speichert, ist ein `CheckField`.
 - **Nenn die Sache, ohne Verb:** „Nächtliche Sicherung“ statt „Sicherung einschalten“. Der Zustand steht als Wort daneben.
 - **Gib dein Promise zurück** in `onChange`: Bis es fertig ist, wartet der Schalter, und ein Fehler steht darunter.
+
+## Ein Datum
+
+Tipp es ein oder öffne den Kalender. Das zweite Feld will nur einen Monat.
+
+<!-- example: date -->
+
+- **Der Wert ist immer ein Tag** wie `2027-03-14` oder leer. Mit `precision="month"` oder `"year"` ist es der letzte Tag davon, mit `stands="first"` der erste.
+- **Was sich nicht lesen lässt, kommt so an, wie es getippt wurde.** Dann kann deine Prüfung sagen, wie es geht.
+- **Der Kalender zeigt die Kalenderwochen** (ISO 8601). `weekStart` legt den ersten Tag der Woche fest, `min` und `max` die Grenzen.
+- **Mit der Tastatur:** Alt und Pfeil nach unten öffnet ihn, Pfeile und Bild auf und ab wandern, Enter wählt, Esc schließt.
+
+## Eine Zahl mit Einheit
+
+<!-- example: units -->
+
+Der Wert bleibt der getippte Text, darum springt beim Tippen nichts. `readPercent()` und `readCount()` machen eine Zahl daraus, oder `null`, wenn es keine ist. `units` schränkt die Auswahl beim Zeitraum ein.
+
+## Platzhalter in einem Text
+
+Für Vorlagen, in denen sich jedes Mal etwas ändert. Setz den Cursor irgendwo in den Text und klick auf einen Platzhalter.
+
+<!-- example: placeholders -->
+
+- **`usePlaceholders`** merkt sich, welches Feld zuletzt dran war und wo der Cursor stand. Gib `field()` an jede Eingabe, die Platzhalter annimmt.
+- **Zu sehen ist ein Name, im Text steht der Schlüssel:** „Temperatur“ schreibt `{temperature}`. Das Ausfüllen macht deine App.

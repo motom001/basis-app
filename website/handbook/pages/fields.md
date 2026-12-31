@@ -26,3 +26,29 @@ A switch takes effect at once, without saving. Try both, the second one fails.
 - **Switch or check mark?** Something that runs or does not run is a `Switch`. An option inside a form that is saved later is a `CheckField`.
 - **Name the thing, without a verb:** "Nightly backup" instead of "Switch on backup". The state stands beside it as a word.
 - **Return your promise** from `onChange`: until it is done the switch waits, and an error stands below it.
+
+## A date
+
+Type it, or open the calendar. The second field only wants a month.
+
+<!-- example: date -->
+
+- **The value is always a day** such as `2027-03-14`, or empty. With `precision="month"` or `"year"` it is the last day of it, with `stands="first"` the first.
+- **What cannot be read goes out as typed,** so your check can say how it works.
+- **The calendar shows the week numbers** (ISO 8601). `weekStart` sets the first day of the week, `min` and `max` the limits.
+- **By keyboard:** Alt and the arrow down open it, arrows and Page Up and Down move, Enter picks, Esc closes.
+
+## A number with its unit
+
+<!-- example: units -->
+
+The value stays the text people type, so nothing jumps while typing. `readPercent()` and `readCount()` turn it into a number, or into `null` when it is none. `units` limits the choice of the period.
+
+## Placeholders in a text
+
+For templates in which something changes each time. Put the cursor somewhere in the text and click a placeholder.
+
+<!-- example: placeholders -->
+
+- **`usePlaceholders`** remembers which field was used last and where the cursor stood. Give `field()` to every input that takes placeholders.
+- **People see a name, the text gets the key:** "Temperature" writes `{temperature}`. Filling it in is up to your app.
