@@ -3,6 +3,7 @@ import type { Clock } from "../clock.js";
 import { Forbidden, Refused } from "../errors.js";
 import type { LogEntry, LogInput, Store } from "../store/types.js";
 import type { AuditLog } from "./audit.js";
+import { hideSecretsInText, looksLikeKey } from "./hide.js";
 
 /**
  * The request log (#338): how much of a tool call is kept besides the bare line of who called what. The line stays
@@ -81,16 +82,23 @@ export interface RequestDetailsRepo {
   trim(before: number, maxBytes: number): Promise<number>;
   /** Removes all; returns how many. */
   clear(): Promise<number>;
+  /** Replaces every kept detail that `change` changes, leaving nothing of the old one behind; returns how many. */
+  rewrite?(change: (details: RequestDetails) => RequestDetails): Promise<number>;
   usage(): Promise<{ count: number; bytes: number }>;
 }
 
 const SETTING = "log.requests";
 const TICK = "log.requests.tick";
+const MASKED = "log.requests.masked";
+/** Raise it when more names count as secrets: what is kept already is then masked anew. */
+const MASK_VERSION = 1;
 const HOUR = 60 * 60 * 1000;
 
 /** Names whose values never get kept. */
 const SECRET_NAME =
-  /pass(word|phrase)?|secret|token|api[-_]?key|^key$|private|authori[sz]ation|cookie|credential|session|^pin$|otp/iu;
+  /pass(word|phrase)?|secret|token|api[-_]?key|^key$|private|authori[sz]ation|cookie|credential|session|^pin$|otp|psk|passwd|^pwd$|^dsk$|tlvs?$|(?:network|encryption|security|access|auth|shared|wpa|wep)[-_ ]?keys?/iu;
+/** `s2_legacy_key`, `keys`: masked where the value looks like a real key; `translation_key` stays readable. */
+const KEY_NAME = /(?<!public[-_ ]?)keys?$/iu;
 export const MASK = "•••";
 
 /** In a pair such as `{ key: "color", label: "Color", value: "blue" }` these say what `value` is. */
@@ -108,9 +116,13 @@ const hidesValue = (name: unknown) => typeof name === "string" && SECRET_NAME.te
  * the name of a field: it is masked only when it looks like a real key. In a pair with `value` it decides about the
  * value. This is the safety net; a package leaves its secrets out of its answers itself.
  */
-export function maskSecrets(value: unknown, depth = 0): unknown {
-  if (depth > 20 || value === null || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value.map((v) => maskSecrets(v, depth + 1));
+export function maskSecrets(value: unknown, depth = 0, keys = false): unknown {
+  // `keys`: below a name such as `keys`.
+  if (keys && typeof value === "string" && looksLikeKey(value)) return MASK;
+  if (value === null || typeof value !== "object") return value;
+  // Deeper than anything a tool sends: better nothing than a secret.
+  if (depth > 60) return MASK;
+  if (Array.isArray(value)) return value.map((v) => maskSecrets(v, depth + 1, keys));
   const o = value as Record<string, unknown>;
   const hidden = "value" in o && PAIR_NAMES.some((n) => hidesValue(o[n]));
   return Object.fromEntries(
@@ -118,8 +130,8 @@ export function maskSecrets(value: unknown, depth = 0): unknown {
       if (v === null || v === undefined || v === "") return [k, v];
       if (k === "value" && hidden) return [k, MASK];
       if (k === "key" && (typeof v !== "string" || isFieldName(v)))
-        return [k, maskSecrets(v, depth + 1)];
-      return [k, SECRET_NAME.test(k) ? MASK : maskSecrets(v, depth + 1)];
+        return [k, maskSecrets(v, depth + 1, keys)];
+      return [k, SECRET_NAME.test(k) ? MASK : maskSecrets(v, depth + 1, keys || KEY_NAME.test(k))];
     }),
   );
 }
@@ -138,11 +150,29 @@ function maskPairText(text: string): string {
 
 /** A kept part as it is handed out: details from an earlier version follow today's rule as well. */
 const handedOut = (value: unknown): unknown =>
-  typeof value === "string" ? maskPairText(value) : maskSecrets(value);
+  typeof value === "string" ? maskText(value) : maskTexts(maskSecrets(value));
+
+const maskText = (text: string) => hideSecretsInText(maskPairText(text));
+
+/** The texts inside a value: the answer of a tool is mostly `{ text }` with `name: value` lines. */
+function maskTexts(value: unknown): unknown {
+  if (typeof value === "string") return maskText(value);
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(maskTexts);
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, maskTexts(v)]));
+}
+
+/** Details by today's rule. */
+const remasked = (d: RequestDetails): RequestDetails => ({
+  ...d,
+  ...(d.steps ? { steps: d.steps.map((s) => keptStep(s, true, Infinity)) } : {}),
+  ...(d.input !== undefined ? { input: handedOut(d.input) } : {}),
+  ...(d.answer !== undefined ? { answer: handedOut(d.answer) } : {}),
+});
 
 /** A value as it is kept: masked, and as text when it is longer than `maxBytes` (then cut). */
 function kept(value: unknown, maxBytes: number): { value: unknown; cut: boolean } {
-  const masked = maskSecrets(value);
+  const masked = handedOut(value);
   const text = typeof masked === "string" ? masked : (JSON.stringify(masked) ?? "null");
   if (Buffer.byteLength(text) <= maxBytes) return { value: masked, cut: false };
   // Cut on a character, not in the middle of one.
@@ -205,7 +235,7 @@ function maskBody(b: unknown, maxBytes: number): unknown {
     text = JSON.stringify(maskSecrets(JSON.parse(text)), null, 2);
   } catch {
     // Not whole JSON: the runner masked its pairs.
-    text = maskPairText(text);
+    text = maskText(text);
   }
   const k = kept(text, maxBytes);
   return { bytes, text: k.value as string, ...(k.cut || body.cut ? { cut: true } : {}) };
@@ -476,17 +506,18 @@ export class RequestLog {
   async details(seqs: readonly number[]): Promise<Map<number, RequestDetails>> {
     if (seqs.length === 0) return new Map();
     const found = await this.repo(await this.settings()).get(seqs);
-    return new Map(
-      [...found].map(([seq, d]): [number, RequestDetails] => [
-        seq,
-        {
-          ...d,
-          ...(d.steps ? { steps: d.steps.map((s) => keptStep(s, true, Infinity)) } : {}),
-          ...(d.input !== undefined ? { input: handedOut(d.input) } : {}),
-          ...(d.answer !== undefined ? { answer: handedOut(d.answer) } : {}),
-        },
-      ]),
-    );
+    return new Map([...found].map(([seq, d]): [number, RequestDetails] => [seq, remasked(d)]));
+  }
+
+  /**
+   * Takes secrets out of the details an earlier version kept, by today's rule: they are written anew, not only hidden
+   * when shown. Once per version of the rule; {@link start} calls it. Returns how many details changed.
+   */
+  async clean(): Promise<number> {
+    if ((await this.store.settings.get<number>(MASKED)) === MASK_VERSION) return 0;
+    const changed = (await this.disk?.rewrite?.(remasked)) ?? 0;
+    await this.store.settings.set(MASKED, MASK_VERSION);
+    return changed;
   }
 
   /** Lines of the log with their details put into `details.steps`, `details.raw`. */
@@ -529,6 +560,7 @@ export class RequestLog {
   /** Runs every `intervalMs` (default 5 minutes); with several processes on one store only one trims. */
   start(intervalMs = 5 * 60 * 1000): void {
     if (this.timer) return;
+    void this.clean().catch(() => {});
     this.timer = setInterval(() => {
       void (async () => {
         // The memory is this process's own; the disk is trimmed by one of them.

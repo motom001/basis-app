@@ -619,3 +619,39 @@ describe("mcpRoutes", () => {
     ).toThrow(/confirmation/u);
   });
 });
+
+describe("McpTools with hideSecrets", () => {
+  const radio = "0a".repeat(16);
+  const leaky: McpTool = {
+    name: "radio.change",
+    title: { en: "Radio", de: "Funk" },
+    description: "Answers with keys.",
+    kind: "write",
+    preview: async () => `Now:\n  networkKeys: ${radio}`,
+    run: async () => ({ text: `networkKeys:\n  S0: ${radio}`, data: { networkKeys: [radio] } }),
+  };
+  const rightsOf = () => {
+    const store = memoryStore();
+    return new Rights(store, new AuditLog(store, Date.now), Date.now);
+  };
+
+  it("hides them in text, data and preview of every tool, whenever it was added", async () => {
+    const tools = new McpTools(rightsOf(), [], { hideSecrets: true });
+    tools.add(leaky);
+    for (const tool of [
+      tools.get("radio.change")!,
+      tools.byMcp("radio_change")!,
+      ...tools.list(),
+    ]) {
+      expect(await tool.run({}, {} as never)).toEqual({
+        text: "networkKeys:\n  S0: (hidden)",
+        data: { networkKeys: ["(hidden)"] },
+      });
+      expect(await tool.preview!({}, {} as never)).toBe("Now:\n  networkKeys: (hidden)");
+    }
+  });
+
+  it("changes nothing without it", () => {
+    expect(new McpTools(rightsOf(), [leaky]).get("radio.change")).toBe(leaky);
+  });
+});

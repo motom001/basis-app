@@ -42,6 +42,16 @@ describe("raw requests (#411)", () => {
     });
   });
 
+  it("masks the network keys of Z-Wave whole, however deep, and leaves a public key", () => {
+    const text = m.body(
+      enc('{"a":[{"networkKeys":{"S0":"made-up"},"s2_key":"x","psk":"y","publicKey":"z"}]}'),
+      "application/json",
+    )!.text!;
+    expect(JSON.parse(text)).toEqual({
+      a: [{ networkKeys: RAW_MASK, s2_key: RAW_MASK, psk: RAW_MASK, publicKey: "z" }],
+    });
+  });
+
   it("masks JSON values under secret names, also in a cut body, a form and XML", () => {
     const json = m.body(
       enc('{"user":"anna","password":"x","nested":{"access_token":"y"}}'),

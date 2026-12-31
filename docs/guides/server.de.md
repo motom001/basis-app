@@ -259,6 +259,7 @@ const handler = chain(
 );
 ```
 
+- Eine App, die weitergibt, was andere Systeme antworten, legt die Liste mit `new McpTools(rights, tools, { hideSecrets: true })` an: Passwörter, Tokens und Schlüssel werden dann in jeder Antwort und jeder Vorschau durch `(hidden)` ersetzt, egal wie tief, bevor der Aufrufer, die gefragte Person oder das Protokoll sie bekommt (`hideSecrets`, auch einzeln nutzbar). Das ist ein Netz: Ein Werkzeug lässt die Geheimnisse, die es kennt, weiter selbst weg. Das Anfrageprotokoll folgt derselben Regel, und `requests.start()` nimmt Geheimnisse aus Details, die eine frühere Version behalten hat.
 - Ein Werkzeug mit der Stufe `confirm` bekommt eine optionale Eingabe `confirmation`. Der erste Aufruf antwortet mit Vorschau und Token, in der Sprache der Person, und bittet den Assistenten, damit wiederzukommen, sobald die Person zustimmt. Ein lesendes Werkzeug, dessen Lesen eine Rückfrage braucht (`R` auf `ask`, #592), antwortet genauso, über REST mit 202.
 - `tools.add(tool)` und `tools.remove(name)` gehen im laufenden Betrieb (Werkzeuge installierter Pakete); `Rights` zieht mit.
 - Ein Werkzeug, das einen Fehler wirft, antwortet „Das Werkzeug ist fehlgeschlagen“; im Protokoll steht `failed` mit dem Namen des Fehlers, nie seine Meldung.
