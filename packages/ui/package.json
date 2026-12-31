@@ -12,7 +12,8 @@
   "files": [
     "dist",
     "src/**/*.css",
-    "anchors.yaml"
+    "anchors.yaml",
+    "THIRD-PARTY-NOTICES.txt"
   ],
   "exports": {
     ".": {

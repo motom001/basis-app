@@ -18,7 +18,8 @@
     "schema",
     "scripts",
     "site",
-    "ABI.md"
+    "ABI.md",
+    "THIRD-PARTY-NOTICES.txt"
   ],
   "exports": {
     ".": {

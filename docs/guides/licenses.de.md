@@ -73,6 +73,20 @@ die ihren Träger mitbringen. Wechselt der Träger die Version, schlägt die Pr�
 hat, was die neue Version bündelt, und die Liste angepasst hat. Was ein Paket bündelt, zeigen Quellpfade wie
 `node_modules/.pnpm/<name>@<version>` in seinen `dist`-Dateien und Source Maps.
 
+## Lizenztexte in den Paketen
+
+Jedes Paket auf npm enthält `LICENSE`, eine Kopie der Datei im Hauptordner des Repositorys, denn die Lizenz
+verlangt, dass ihr Text mitgeht. Ein Paket mit Werken anderer enthält außerdem `THIRD-PARTY-NOTICES.txt` mit
+Name, Lizenz, Copyright und Quelle:
+
+| Paket                 | Enthält                                                                    |
+| --------------------- | -------------------------------------------------------------------------- |
+| `@basis-app/ui`       | Formen der Lucide-Symbole (ISC, Teile MIT)                                 |
+| `@basis-app/packages` | Public Suffix List (MPL-2.0), Lucide-Symbole für die Webseite des Katalogs |
+
+Wer Code, Symbole, Schriften oder Daten übernimmt, trägt sie im selben Pull Request dort ein. Ein Test
+(`scripts/licence-texts.test.mjs`) prüft, dass die Texte da sind und mitgepackt werden.
+
 ## Lizenzübersicht
 
 `node scripts/licenses.mjs --overview LICENSES.md` schreibt die Übersicht als Markdown:

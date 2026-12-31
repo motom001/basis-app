@@ -5,6 +5,7 @@
 //   node scripts/icons.mjs package
 //
 // A new icon: add its Lucide name to NAMES and run the script again with the same version.
+// A new version of lucide-static also goes into packages/ui/THIRD-PARTY-NOTICES.txt.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 

@@ -73,6 +73,20 @@ that ship their carrier. When the carrier moves to another version, the check fa
 at what the new version bundles and updated the list. To find out what a package bundles, look for
 `node_modules/.pnpm/<name>@<version>` or similar source paths in its `dist` files and source maps.
 
+## Licence texts in the packages
+
+Every package on npm holds `LICENSE`, a copy of the one at the root of the repository, because the licence asks
+for its text to go along. A package that contains the work of others also holds `THIRD-PARTY-NOTICES.txt`, with
+name, licence, copyright and source of each:
+
+| Package               | Contains                                                               |
+| --------------------- | ---------------------------------------------------------------------- |
+| `@basis-app/ui`       | Shapes of the Lucide icons (ISC, parts MIT)                            |
+| `@basis-app/packages` | Public Suffix List (MPL-2.0), Lucide icons for the catalogue's website |
+
+Whoever takes over code, icons, fonts or data adds them there in the same pull request. A test
+(`scripts/licence-texts.test.mjs`) checks that the texts are there and are packed.
+
 ## Licence overview
 
 `node scripts/licenses.mjs --overview LICENSES.md` writes the overview as Markdown:
