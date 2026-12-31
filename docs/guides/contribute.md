@@ -67,7 +67,7 @@ The showcase runs in your browser with made-up data and needs no server. It is t
 2. **Build it in `packages/ui/src`:** a React component without a library of its own, colours only from `tokens.css`, class names starting with `ba-`. Export it from `src/index.ts`.
 3. **It works without a mouse:** reachable with Tab, usable with the keyboard, with a name for screen readers, readable in light and dark, at least 44 pixels high on a phone.
 4. **Test it** next to the component (`….test.tsx`), above all the keyboard.
-5. **Show it:** describe it in the README of the package, put it on the page of building blocks in the showcase, and add an example to this handbook: a file in `website/handbook/controls/` and the line `<!-- example: name -->` on a page in `website/handbook/pages/`. The code beside the example is made from the file.
+5. **Show it:** describe it in the README of the package (`README.md` and `README.de.md`), put it on the page of building blocks in the showcase, and add an example to this handbook: a file in `website/handbook/controls/` and the line `<!-- example: name -->` on a page in `website/handbook/pages/`. The code beside the example is made from the file.
 
 ## Look at the handbook
 

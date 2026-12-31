@@ -1,6 +1,30 @@
 # @basis-app/ui
 
-Design tokens and the three-column frame shared by Ablago, DomusVox and laserlog.
+**English** · [Deutsch](README.de.md)
+
+The look and the controls, shared by every app of the family.
+
+## What is in it
+
+- **The look:** colours, type and layers as variables, in light and dark.
+- **The frame:** the bar on top (`AppBar`), three columns with movable lines (`ThreeColumns`), the navigation (`SideNav`).
+- **The controls:** buttons, fields, lists, tables, search, windows, notices, the save bar and more, to try out in the [handbook](../../website/handbook/pages/controls.md).
+- **Whole pieces** many apps need: the first start, a start page people arrange, saved versions, automations as cards.
+- **Styles for websites** without React (`web.css`).
+
+## What it is for
+
+Someone who knows one app of the family finds their way in the next. The package also settles once what every app would have to solve again: use by keyboard and screen reader, phones, light and dark.
+
+## When you need it
+
+- **Always, as soon as your app has pages.** The Workbench is built from it, too.
+- **For a static website** the style sheets are enough, without React.
+- **Not** for a program without pages.
+
+Start with the table of [building blocks](#building-blocks). Before you build a control of your own, look whether one here fits.
+
+## Build it in
 
 ```ts
 import "@basis-app/ui/tokens.css";
@@ -31,7 +55,7 @@ The component uses the React API. Preact apps alias `react` to `preact/compat`.
 
 ## AppBar
 
-The bar on top of every app (#181, from Ablago): logo and name, the app's work area next to the Workbench, a large search in the middle, an optional primary action and an optional account menu.
+The bar on top of every app: logo and name, the app's work area next to the Workbench, a large search in the middle, an optional primary action and an optional account menu.
 
 ```tsx
 import "@basis-app/ui/app-bar.css";
@@ -71,7 +95,7 @@ import { AppBar, AdminModeBar, APP_BAR_TEXTS_DE } from "@basis-app/ui";
 
 ## Picker
 
-One way to pick from a long list, the same in every app (#414): a person, an organisation for a link field, a view for the start page. Learned once, it works everywhere.
+One way to pick from a long list, the same in every app: a person, an organisation for a link field, a view for the start page. Learned once, it works everywhere.
 
 ![Picker: a view for the start page, inline and searched; a company with "+ Create …"](../../docs/screenshots/showcase/picker-de.png)
 

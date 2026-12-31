@@ -14,4 +14,4 @@ Klick auf „im Flur“, zieh eine Karte an ihrem Symbol oder öffne „…“.
 - **`own: false`** hält eine Karte fest, etwa die, mit der alles beginnt.
 - Eine Karte zeigt auf Wunsch auch ein `problem`, das Ergebnis eines Testlaufs (`result`) und die Werte, die sie weitergibt (`outputs`).
 
-Die Karten verwaltet deine App. `@basis-app/rules` hat die Funktionen zum Verschieben, Kopieren und Löschen. Lade `@basis-app/ui/cards.css`, für den Katalog auch `dialog.css` und `picker.css`. Ein größeres Beispiel mit Bedingungen steht in der [Vorführung](https://basis-app.de/showcase/workbench/blocks), alle Einstellungen nennt das [README](../../../packages/ui/README.md) (auf Englisch).
+Die Karten verwaltet deine App. `@basis-app/rules` hat die Funktionen zum Verschieben, Kopieren und Löschen. Lade `@basis-app/ui/cards.css`, für den Katalog auch `dialog.css` und `picker.css`. Ein größeres Beispiel mit Bedingungen steht in der [Vorführung](https://basis-app.de/showcase/workbench/blocks), alle Einstellungen nennt das [README](../../../packages/ui/README.de.md).

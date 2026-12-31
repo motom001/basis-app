@@ -1,6 +1,32 @@
 # @basis-app/packages
 
-The package manager on the server, shared by Ablago, DomusVox, laserlog and CustosHome (ADR 0002). Its pages live in `@basis-app/workbench`.
+**English** · [Deutsch](README.de.md)
+
+The package manager on the server, shared by Ablago, DomusVox, laserlog and CustosHome. Its pages live in `@basis-app/workbench`.
+
+## What is in it
+
+- **The package manager:** reads signed catalogues, shows a preview, installs, updates and removes.
+- **The package runner:** runs the code of packages as WebAssembly in a process of its own, with limits on memory and time and only the rights a person confirmed.
+- **Offline bundles** for apps without internet access.
+- **Tools for package authors:** the command `basis-registry` checks, builds and signs a catalogue and makes its website; the code kit helps to write package code.
+- **Single checks** to use alone: addresses, archives, downloads, signatures.
+
+## What it is for
+
+With packages an app learns something new without a new version of itself, such as talking to another device. Other people may write them. That is why the manager checks where a package comes from, says what it may do, and keeps its code apart from the app.
+
+A package here is something a person installs **in the running app**. The npm packages `@basis-app/*` on these pages are something else: a developer builds them in.
+
+## When you need it
+
+- **When people should extend your app themselves,** or you want to publish additions apart from the app.
+- **When you run a catalogue:** then you need the tools for registries.
+- **Not** when your app brings everything it can do. The Workbench installs this package along, because it uses its checks for tours and tips; you have nothing to do for that.
+
+The pages for it, with catalogue, preview and settings, are in [`@basis-app/workbench`](../workbench/README.md#packages).
+
+## Fetch the catalogue
 
 It holds signed catalogues, their sources and the publisher rules, install, update and remove with a preview, the update check, the WebAssembly runner, the offline bundle and the registry tools.
 
@@ -35,7 +61,7 @@ const { catalogue, check } = await catalogues.fetchCatalogue();
 
 ## Packages that may fit
 
-A package names the packages it goes well with in its manifest (`goes_with: [weather, heating]`, at most ten ids, not its own); the catalogue carries them as `goesWith`. `suggestPackages(catalogue, { installed, hints, dismissed })` picks from a catalogue the packages not installed yet that may fit, strongest reason first: a hint of the app (e.g. a system it found), a relation with an installed package (read in both directions), the catalogue's packages "for the start" while little is installed. Add-ons whose main package is missing and language packs are left out; nothing is fetched. `catalogues.suggest(options)` does the same with the official catalogue last fetched, and gives none before a fetch. The Workbench shows them on the overview (`createPackagesServer(…).overview`, #311).
+A package names the packages it goes well with in its manifest (`goes_with: [weather, heating]`, at most ten ids, not its own); the catalogue carries them as `goesWith`. `suggestPackages(catalogue, { installed, hints, dismissed })` picks from a catalogue the packages not installed yet that may fit, strongest reason first: a hint of the app (e.g. a system it found), a relation with an installed package (read in both directions), the catalogue's packages "for the start" while little is installed. Add-ons whose main package is missing and language packs are left out; nothing is fetched. `catalogues.suggest(options)` does the same with the official catalogue last fetched, and gives none before a fetch. The Workbench shows them on the overview (`createPackagesServer(…).overview`).
 
 ## Address check for the app's own calls
 
@@ -207,15 +233,15 @@ All or nothing: foreign files are refused; every archive is checked for size and
 
 ## Disabling a connection for a while
 
-`manager.enableInstance(id, instance, false, actor)` disables a connection (#653), `true` enables it again; a package with one connection has the instance `default`. Settings, sealed secrets and name stay, `instances(id)` marks it with `disabled: { at, by }`. The runner offers no tools of it and calls nothing. An app that connects by itself with the settings of a package without code (`onSettings`) reads `disabled` and closes its own connection.
+`manager.enableInstance(id, instance, false, actor)` disables a connection, `true` enables it again; a package with one connection has the instance `default`. Settings, sealed secrets and name stay, `instances(id)` marks it with `disabled: { at, by }`. The runner offers no tools of it and calls nothing. An app that connects by itself with the settings of a package without code (`onSettings`) reads `disabled` and closes its own connection.
 
 ## Instances of users
 
-A package with `code.instances: "user"` (#396, ADR 0004 section 9) has one instance per person who connected it, e.g. their own calendar. Its settings with `scope: "public"` (addresses only) take public https addresses; one in the home network only when the admin allows its host (`setHomeHosts`). Each person reads and saves only their own (`userSettings`, `saveUserSettings`, `disconnectUser`); the admin sees who connected it (`connectedUsers`), never their details. The runner sends events to each person's instance and bundles calls: `runner.request(id, instance, event, reason)` calls at the earliest 2 minutes after the last request, at most every 10 minutes. Tools of such packages are not offered to AI assistants.
+A package with `code.instances: "user"` has one instance per person who connected it, e.g. their own calendar. Its settings with `scope: "public"` (addresses only) take public https addresses; one in the home network only when the admin allows its host (`setHomeHosts`). Each person reads and saves only their own (`userSettings`, `saveUserSettings`, `disconnectUser`); the admin sees who connected it (`connectedUsers`), never their details. The runner sends events to each person's instance and bundles calls: `runner.request(id, instance, event, reason)` calls at the earliest 2 minutes after the last request, at most every 10 minutes. Tools of such packages are not offered to AI assistants.
 
 ## MCP tools of packages
 
-A package can bring tools for AI assistants (`code.tools`, see [ABI.md](ABI.md#mcp-tools-192)). The runner offers the tools of every loaded package as `runner.tools()`, each in the shape `McpTools.add` of `@basis-app/server` takes, with the full name `<package>.<tool>`, `run` and, for write tools, `preview` on a read-only host. After every load and unload `onTools` hands over the whole list; `toolSync` keeps an `McpTools` in step and never removes the app's own tools:
+A package can bring tools for AI assistants (`code.tools`, see [ABI.md](ABI.md#mcp-tools)). The runner offers the tools of every loaded package as `runner.tools()`, each in the shape `McpTools.add` of `@basis-app/server` takes, with the full name `<package>.<tool>`, `run` and, for write tools, `preview` on a read-only host. After every load and unload `onTools` hands over the whole list; `toolSync` keeps an `McpTools` in step and never removes the app's own tools:
 
 ```ts
 import { toolSync } from "@basis-app/packages";
@@ -223,7 +249,7 @@ import { toolSync } from "@basis-app/packages";
 runner.onTools(toolSync(mcpTools)); // mcpTools = new McpTools(rights) of @basis-app/server
 ```
 
-Rights, confirmation and the log then work for package tools exactly as for the app's own (#191, #197). The install preview lists every tool with whether it reads or changes something.
+Rights, confirmation and the log then work for package tools exactly as for the app's own. The install preview lists every tool with whether it reads or changes something.
 
 ## Code kit
 

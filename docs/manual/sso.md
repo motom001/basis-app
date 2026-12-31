@@ -8,7 +8,7 @@ There are two ways (ADR 0001, decision 10). Choose one per home.
 
 ## Way 1: every app trusts the same sign-in provider
 
-If the home already has an OpenID Connect provider (Authentik, Keycloak, Microsoft Entra ID …), set it up in every app as its sign-in provider (#39): same provider, one client per app. People are matched by their verified e-mail address; an admin group at the provider can give the admin role. This is the cheaper way when such a provider already exists. Nothing more is needed in the apps.
+If the home already has an OpenID Connect provider (Authentik, Keycloak, Microsoft Entra ID …), set it up in every app as its sign-in provider: same provider, one client per app. People are matched by their verified e-mail address; an admin group at the provider can give the admin role. This is the cheaper way when such a provider already exists. Nothing more is needed in the apps.
 
 ## Way 2: one app is the provider for the others
 

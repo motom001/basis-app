@@ -48,7 +48,7 @@ export const texts = {
       "Acht Pakete, jedes mit eigener Version. Eine App nimmt, was sie braucht. Dazu kommen gemeinsame Prüfungen auf GitHub und die Arbeitsregeln der Familie.",
     inHandbook: "Im Handbuch nachlesen",
     packagesNote:
-      "Was ein Paket genau enthält und wie du es einbaust, steht im Handbuch. Diese Seiten gibt es bisher nur auf Englisch.",
+      "Was in einem Paket steckt, wofür es ist und wann du es brauchst, steht auf seiner Seite im Handbuch.",
     rules: "Arbeitsregeln lesen",
     sameHeading: "Wer eine App kennt, kennt die nächste",
     sameLead:
@@ -135,7 +135,8 @@ export const texts = {
     packagesLead:
       "Eight packages, each with its own version. An app takes what it needs. Shared checks on GitHub and the working rules of the family come with them.",
     inHandbook: "Read it in the handbook",
-    packagesNote: "What a package contains and how you build it in is in the handbook.",
+    packagesNote:
+      "What is in a package, what it is for and when you need it is on its page in the handbook.",
     rules: "Read the working rules",
     sameHeading: "Know one app, know the next",
     sameLead:

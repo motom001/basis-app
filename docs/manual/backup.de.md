@@ -88,7 +88,7 @@ Das Ergebnis steht je Sicherung und als Ampel: **grün** = letzte Probe erfolgre
 
 ### Mit einem anderen Schlüssel als dem vorhandenen
 
-Eine Sicherung hält den Fingerabdruck des Schlüssels fest, mit dem sie gemacht wurde, und (ab #202) das damit verschlüsselte **Prüfwort**. Weicht dieser Fingerabdruck vom Schlüssel dieser Installation ab – nach einem Schlüsselwechsel, auf einem anderen Gerät oder auf einem neuen Gerät ohne Schlüsseldatei –, fragt die Wiederherstellung nach dem Schlüssel vom **Notfallblatt** dieser Sicherung.
+Eine Sicherung hält den Fingerabdruck des Schlüssels fest, mit dem sie gemacht wurde, und das damit verschlüsselte **Prüfwort**. Weicht dieser Fingerabdruck vom Schlüssel dieser Installation ab – nach einem Schlüsselwechsel, auf einem anderen Gerät oder auf einem neuen Gerät ohne Schlüsseldatei –, fragt die Wiederherstellung nach dem Schlüssel vom **Notfallblatt** dieser Sicherung.
 
 1. Den Schlüssel so eingeben, wie er auf dem Blatt steht (43 Zeichen in Vierergruppen; Leerzeichen zählen nicht). **Schlüssel prüfen** vergleicht ihn mit dem Fingerabdruck der Sicherung und liest damit das Prüfwort – bevor irgendetwas angefasst wird. Ein Schlüssel in falscher Form, mit anderem Fingerabdruck oder einer, der das Prüfwort nicht lesen kann, wird abgelehnt, und es ändert sich nichts.
 2. Wählen, was danach mit dem Schlüssel geschieht:

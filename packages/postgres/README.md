@@ -1,6 +1,29 @@
 # @basis-app/postgres
 
-PostgreSQL for apps that need a database server, taken over from Ablago ([ADR 0007](../../docs/adr/0007-postgres-package.md)). Most apps do not: SQLite from `@basis-app/server` is the default and needs none of this. The driver [`postgres`](https://www.npmjs.com/package/postgres) is a peer dependency, so the app decides its version.
+**English** · [Deutsch](README.de.md)
+
+PostgreSQL for apps that need a database server.
+
+## What is in it
+
+- **The connection:** try settings, say in one word why it fails, keep them safe in a file.
+- **Migrations:** bring the tables to the newest state, all or nothing.
+- **Backup and restore** for the backup of `@basis-app/server`, without `pg_dump`.
+- **For running it:** locks between processes, a health check, the size of the pool.
+
+## What it is for
+
+A database server can be away, full or too old, and several processes can get in each other's way. The package brings what helps against that in everyday use, so that your app does not hang and says what is wrong.
+
+## When you need it
+
+- **When your app already uses PostgreSQL,** or several processes write to the same data.
+- **When you need what only PostgreSQL has,** such as its extensions.
+- **Not** for most apps: SQLite from [`@basis-app/server`](../server/README.md) needs no database server, and there is nothing to set up.
+
+## Build it in
+
+Why it is a package of its own: [ADR 0007](../../docs/adr/0007-postgres-package.md). The driver [`postgres`](https://www.npmjs.com/package/postgres) is a peer dependency, so the app decides its version.
 
 ```sh
 npm install @basis-app/postgres postgres

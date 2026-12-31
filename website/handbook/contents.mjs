@@ -6,7 +6,7 @@
 
 const guide = (id, de, en, source = `docs/guides/${id}`) => ({ id, source, short: { de, en } });
 const own = (id, de, en) => guide(id, de, en, `website/handbook/pages/${id}`);
-/** The README of a package: English only, the German handbook says so on the page. */
+/** The README of a package. It begins with what is in it, what it is for and when one needs it. */
 const readme = (id) => ({
   id: `package-${id}`,
   source: `packages/${id}/README`,
