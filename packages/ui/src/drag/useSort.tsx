@@ -30,6 +30,8 @@ export function movedBy<T>(list: readonly T[], id: T, by: -1 | 1): T[] {
 interface Target {
   readonly beside: string;
   readonly side: SortSide;
+  /** Entries beside each other: before and after are at the sides, not above and below. */
+  readonly across: boolean;
 }
 
 const sameTarget = (a: Target | null, b: Target | null) =>
@@ -39,6 +41,8 @@ export interface SortOptions {
   /** May `id` land beside this entry? Default yes. */
   readonly may?: (id: string, beside: string) => boolean;
   readonly onDrop: (id: string, beside: string, side: SortSide) => void;
+  /** The entries stand in a grid, several in a row (#624). */
+  readonly grid?: boolean;
 }
 
 /**
@@ -48,14 +52,14 @@ export interface SortOptions {
  *
  *   const sort = useSort({ onDrop: (id, beside, side) => setList(movedBeside(list, id, beside, side)) });
  */
-export function useSort({ may, onDrop }: SortOptions) {
+export function useSort({ may, onDrop, grid }: SortOptions) {
   const list = useId();
   const [drag, setDrag] = useState<{ readonly id: string; readonly to: Target | null } | null>(
     null,
   );
   const stop = useRef<(() => void) | null>(null);
-  const latest = useRef({ may, onDrop });
-  latest.current = { may, onDrop };
+  const latest = useRef({ may, onDrop, grid });
+  latest.current = { may, onDrop, grid };
   useEffect(() => () => stop.current?.(), []);
 
   const start = (event: ReactPointerEvent<HTMLElement>, id: string) => {
@@ -68,7 +72,12 @@ export function useSort({ may, onDrop }: SortOptions) {
       if (!entry || beside === undefined || beside === id) return null;
       if (latest.current.may?.(id, beside) === false) return null;
       const box = entry.getBoundingClientRect();
-      return { beside, side: y < box.top + box.height / 2 ? "before" : "after" };
+      const row = entry.parentElement?.getBoundingClientRect().width ?? 0;
+      // An entry as wide as its row stands alone in it, also in a grid.
+      if (!latest.current.grid || box.width > row * 0.9)
+        return { beside, side: y < box.top + box.height / 2 ? "before" : "after", across: false };
+      const first = x < box.left + box.width / 2 !== (getComputedStyle(entry).direction === "rtl");
+      return { beside, side: first ? "before" : "after", across: true };
     };
     stop.current = startPointerDrag(event, {
       within: event.currentTarget,
@@ -90,6 +99,7 @@ export function useSort({ may, onDrop }: SortOptions) {
     "data-sort-list": list,
     "data-sort-id": id,
     "data-sort": drag?.id === id ? "dragged" : drag?.to?.beside === id ? drag.to.side : undefined,
+    "data-sort-across": drag?.to?.beside === id && drag.to.across ? "" : undefined,
   });
 
   return { dragging: drag !== null, item, start };
@@ -105,6 +115,7 @@ export function DragHandle({
   start,
   onUp,
   onDown,
+  grid,
 }: {
   /** What it moves, e.g. "Move Backup". */
   readonly label: string;
@@ -114,12 +125,19 @@ export function DragHandle({
   /** One place up or down; left out at the ends. */
   readonly onUp?: (() => void) | undefined;
   readonly onDown?: (() => void) | undefined;
+  /** In a grid the arrows to the sides move it too. */
+  readonly grid?: boolean;
 }) {
   const key = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    const rtl = grid && getComputedStyle(event.currentTarget).direction === "rtl";
+    const up =
+      event.key === "ArrowUp" || (grid && event.key === (rtl ? "ArrowRight" : "ArrowLeft"));
+    const down =
+      event.key === "ArrowDown" || (grid && event.key === (rtl ? "ArrowLeft" : "ArrowRight"));
+    if (!up && !down) return;
     // At the ends too: the page does not scroll away under the handle.
     event.preventDefault();
-    (event.key === "ArrowUp" ? onUp : onDown)?.();
+    (up ? onUp : onDown)?.();
   };
   return (
     <button

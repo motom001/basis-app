@@ -46,6 +46,7 @@ export const NAMES = [
   "user",
   "users",
   "wrench",
+  "x",
 ];
 
 const dir = process.argv[2];

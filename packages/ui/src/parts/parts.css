@@ -3550,3 +3550,214 @@ a.ba-sidenav__part[aria-current] {
     height: 44px;
   }
 }
+
+/* The start page people arrange (after Ablago's StartRaster, #624). */
+.ba-start {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  color: var(--ba-ink);
+  font-size: calc(0.875rem * var(--ba-scale, 1));
+  container-type: inline-size;
+}
+
+.ba-start:focus {
+  outline: none;
+}
+
+.ba-start > .ba-sr {
+  position: absolute;
+}
+
+.ba-start p,
+.ba-start h2 {
+  margin: 0;
+}
+
+.ba-start__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--ba-accent-soft);
+  border-radius: 8px;
+}
+
+.ba-start__head > p {
+  flex: 1 1 260px;
+}
+
+.ba-start .ba-entries {
+  align-content: start;
+}
+
+.ba-start__empty {
+  color: var(--ba-muted);
+}
+
+.ba-start__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.ba-start__cell {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.ba-start[data-arranging] .ba-start__cell {
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  background: var(--ba-surface);
+  border: 1px dashed var(--ba-line-strong);
+  border-radius: 8px;
+}
+
+.ba-start__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+}
+
+.ba-start__name {
+  flex: 1 1 5em;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ba-start__button.ba-start__button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--ba-ink);
+  font-size: 1rem;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ba-start__button.ba-start__button:hover:not(:disabled) {
+  background: var(--ba-sunken);
+}
+
+.ba-start__button.ba-start__button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ba-start__button.ba-start__button:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: -1px;
+}
+
+.ba-start__bar select {
+  width: auto;
+  min-height: 28px;
+  margin: 0;
+  padding: 2px 4px;
+  color: var(--ba-ink);
+  font: inherit;
+  font-size: calc(0.8125rem * var(--ba-scale, 1));
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 6px;
+}
+
+.ba-start__preview {
+  display: grid;
+  min-width: 0;
+  padding: 4px 8px 8px;
+  opacity: 0.7;
+}
+
+.ba-start__preview > p {
+  color: var(--ba-muted);
+}
+
+.ba-start__add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ba-start__add h2 {
+  font-size: calc(0.9375rem * var(--ba-scale, 1));
+}
+
+.ba-start__missing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Between two tiles in a row the place shows at the side. */
+[data-sort][data-sort-across] {
+  box-shadow: none;
+}
+
+[data-sort-across]::before {
+  position: absolute;
+  inset-block: 0;
+  width: 4px;
+  background: var(--ba-accent);
+  border-radius: 2px;
+  content: "";
+}
+
+[data-sort-across][data-sort="before"]::before {
+  inset-inline-start: -10px;
+}
+
+[data-sort-across][data-sort="after"]::before {
+  inset-inline-end: -10px;
+}
+
+@container (min-width: 460px) {
+  .ba-start__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ba-start__cell--large,
+  .ba-start__cell--medium {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (min-width: 720px) {
+  .ba-start__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .ba-start__cell--medium {
+    grid-column: auto / span 2;
+  }
+}
+
+@media (pointer: coarse) {
+  .ba-start__button.ba-start__button,
+  .ba-start__bar select {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .ba-start__bar select {
+    font-size: 1rem;
+  }
+
+  .ba-start__name {
+    flex-basis: calc(100% - 60px);
+  }
+}
