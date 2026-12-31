@@ -4,6 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { licenceNotices } from "../../packages/licenses/src/vite.ts";
 import { defineConfig } from "vitest/config";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -43,6 +44,7 @@ const components = [
 
 export default defineConfig({
   base: process.env.BASE ?? "/",
+  plugins: [licenceNotices({ app: "The basis-app showcase" })],
   define: {
     // The log asks for its process id (one process here: the tab).
     "process.pid": "1",

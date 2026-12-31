@@ -1,5 +1,6 @@
 {
   "packages/create": "1.0.1",
+  "packages/licenses": "0.0.0",
   "packages/packages": "0.15.0",
   "packages/postgres": "1.0.0",
   "packages/rules": "1.1.0",

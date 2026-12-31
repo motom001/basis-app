@@ -3,13 +3,34 @@
 **English** · [Deutsch](licenses.de.md)
 
 Every repository of the family is Apache-2.0. What we take in from others has to fit that, and anyone who
-uses our code should be able to see what is in it. Three things make sure of it:
+uses our code should be able to see what is in it. These things make sure of it:
 
 | What                       | When                                   | Where                                                                             |
 | -------------------------- | -------------------------------------- | --------------------------------------------------------------------------------- |
 | Licence check              | every push and pull request with code  | `node-ci.yml`, job "Licenses", part of `CI / Gate`                                |
 | Licence overview           | the same run; with every release       | job summary of "Licenses"; `<package>.licenses.md` on the GitHub release          |
 | Software bill of materials | with every release; every pushed image | `<package>.sbom.cdx.json` and `.sbom.spdx.json` on the release; image attestation |
+
+## The rule
+
+What decides is where a licence stands: inside our own code, or as a program of its own beside it.
+
+| Group              | Licences                                                                            | Where it may stand                                                        |
+| ------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Allowed**        | Apache-2.0, MIT, BSD, ISC, Zlib, CC0-1.0, CC-BY, OFL-1.1 for fonts and similar ones | Everywhere, also inside our own code; the notices go along                |
+| **Only beside it** | GPL, LGPL, MPL-2.0, EPL, CDDL                                                       | As a separate program or library of the system in an image, with a reason |
+| **Never**          | AGPL, SSPL, BUSL, Elastic, Commons Clause, CC licences with NC or ND                | Not at all in what we pass on                                             |
+
+An unchanged npm package under MPL-2.0 is fine inside an app too, because that licence works file by file. What
+names no licence or one the rule does not know has to be looked at first.
+
+The GPL parts in an image (BusyBox, the package manager of Alpine …) run beside the app and do not change its
+licence: the app stays Apache-2.0, and people may use it at home and in a company. Whoever passes the image on
+also passes these parts on, with their licences. Why the common base holds them is written down once for every app
+in `packages/licenses/src/base.ts`.
+
+This is a decision of the project, not legal advice. Rule, reasons and tools are the package
+[`@basis-app/licenses`](../../packages/licenses/README.md).
 
 ## Licence check
 
@@ -46,7 +67,7 @@ the check fails again; an exception that is no longer needed is reported, so it 
 
 An app needs nothing for this: `node-ci.yml` runs the check. Inputs: `license-check` (default `true`),
 `license-allow` (comma-separated SPDX ids, default the list above) and `license-exceptions` (default
-`.github/license-exceptions.json`). The check is taken from basis-app's `main`.
+`.github/license-exceptions.json`). The check comes from the commit of basis-app the app has pinned.
 
 Locally: `node scripts/licenses.mjs` (in an app: `node ../basis-app/scripts/licenses.mjs`).
 
@@ -86,6 +107,34 @@ name, licence, copyright and source of each:
 
 Whoever takes over code, icons, fonts or data adds them there in the same pull request. A test
 (`scripts/licence-texts.test.mjs`) checks that the texts are there and are packed.
+
+## Licences in an image
+
+`image.yml` looks into the finished image, for amd64: every package of Alpine and every npm package is held against
+the rule. What does not fit, or stands there without a reason, is listed in the job summary and as a warning. It is a
+hint and never fails the run; `licence-check: false` turns it off.
+
+An app gives reasons for what it adds itself in `.github/image-licenses.json`, in the form of
+`license-exceptions.json`:
+
+```json
+[
+  {
+    "package": "poppler-utils",
+    "license": "GPL-2.0-or-later",
+    "reason": "Makes pictures of PDF pages; started as a program of its own"
+  }
+]
+```
+
+When the package names another licence, the reason no longer counts. AGPL and the others of the last group cannot
+be settled with a reason.
+
+## Notices of an app
+
+A build for the browser drops the comments with the licences. The plugin `licenceNotices` of `@basis-app/licenses`
+writes them into `third-party-notices.txt` beside the page: name, version, licence, source and licence text of
+everything that went into it. `basis-notices` writes the same for the npm packages installed on the server.
 
 ## Licence overview
 

@@ -28,6 +28,7 @@ Das ist kein Template-Repository. Nichts wird kopiert; jede App hängt von den P
 | `@basis-app/server`    | Konten, Anmeldeschutz, Notfallzugang, Sicherung, Papierkorb, E-Mail, Protokoll, Wartungsmodus                                     | geplant   |
 | `@basis-app/rules`     | Berechtigungen aus Regeln: Standard, Regeln von oben nach unten und Testlauf ([ADR 0003](docs/adr/0003-rights-from-rules.de.md))  | in Arbeit |
 | `@basis-app/postgres`  | Für Apps, die einen Datenbankserver brauchen: Verbindung, Sperren, Migrationen ([ADR 0007](docs/adr/0007-postgres-package.de.md)) | in Arbeit |
+| `@basis-app/licenses`  | Lizenzregel, Begründungen für die gemeinsame Grundlage, Hinweise einer App und die Prüfung ihres Images                           | in Arbeit |
 | `@basis-app/create`    | Startet eine neue App mit einem Befehl: Server, Anmeldung, Werkbank, Tests, CI, Logo                                              | in Arbeit |
 | `@basis-app/tooling`   | Gemeinsame Konfiguration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser, gitleaks                                | in Arbeit |
 

@@ -17,6 +17,7 @@
       "changelog-path": ".github/workflows-release/CHANGELOG.md",
       "exclude-paths": [
         "packages/create",
+        "packages/licenses",
         "packages/packages",
         "packages/postgres",
         "packages/rules",
@@ -33,6 +34,9 @@
     },
     "packages/packages": {
       "component": "packages"
+    },
+    "packages/licenses": {
+      "component": "licenses"
     },
     "packages/postgres": {
       "component": "postgres"

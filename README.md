@@ -28,6 +28,7 @@ This is not a template repository. Nothing is copied; every app depends on the p
 | `@basis-app/server`    | Accounts, sign-in protection, emergency access, backup, recycle bin, e-mail, log, maintenance mode                                    | planned     |
 | `@basis-app/rules`     | Rights from rules: a standard, rules from top to bottom and a test run ([ADR 0003](docs/adr/0003-rights-from-rules.md))               | in progress |
 | `@basis-app/postgres`  | For apps that need a database server: connection, locks between processes, migrations ([ADR 0007](docs/adr/0007-postgres-package.md)) | in progress |
+| `@basis-app/licenses`  | Licence rule, reasons for the common base, notices of an app and the check of its image                                               | in progress |
 | `@basis-app/create`    | Starts a new app with one command: server, sign-in, Workbench, tests, CI, logo                                                        | in progress |
 | `@basis-app/tooling`   | Shared configuration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser, gitleaks                                        | in progress |
 

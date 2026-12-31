@@ -12,6 +12,7 @@ COPY packages/ui/package.json packages/ui/
 COPY packages/rules/package.json packages/rules/
 COPY packages/server/package.json packages/server/
 COPY packages/create/package.json packages/create/
+COPY packages/licenses/package.json packages/licenses/
 COPY packages/packages/package.json packages/packages/
 COPY packages/workbench/package.json packages/workbench/
 COPY examples/demo/package.json examples/demo/
@@ -20,6 +21,7 @@ RUN npm ci --no-audit --no-fund
 COPY packages/ui packages/ui
 COPY packages/rules packages/rules
 COPY packages/server packages/server
+COPY packages/licenses packages/licenses
 COPY packages/packages packages/packages
 COPY packages/workbench packages/workbench
 COPY examples/showcase examples/showcase
@@ -27,7 +29,7 @@ ARG APP_COMMIT=""
 RUN GITHUB_SHA="$APP_COMMIT" npm run build -w examples/showcase \
   && npm run build -w packages/ui -w packages/rules -w packages/server \
   && npm prune --omit=dev --no-audit --no-fund \
-  && rm -rf node_modules/@basis-app/create node_modules/@basis-app/packages node_modules/@basis-app/workbench
+  && rm -rf node_modules/@basis-app/create node_modules/@basis-app/licenses node_modules/@basis-app/packages node_modules/@basis-app/workbench
 
 FROM node:24-alpine
 LABEL org.opencontainers.image.title="basis-app showcase" \

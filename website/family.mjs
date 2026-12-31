@@ -97,6 +97,14 @@ export const layers = [
       en: "Connection and migrations for apps that need a PostgreSQL server.",
     },
   },
+  {
+    id: "licenses",
+    short: { de: "Lizenzen", en: "Licences" },
+    text: {
+      de: "Welche Lizenzen erlaubt sind, und die Hinweise auf fremden Code, die eine App mitgeben muss.",
+      en: "Which licences are allowed, and the notices about the work of others an app has to pass on.",
+    },
+  },
 ];
 
 export const starter = {

@@ -85,6 +85,7 @@ export const parts = [
           "packages",
           "rules",
           "postgres",
+          "licenses",
           "create",
           "tooling",
         ].map(readme),

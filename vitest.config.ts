@@ -11,6 +11,7 @@ export default defineConfig({
         test: { environment: "jsdom", include: ["packages/ui/src/**/*.test.ts?(x)"] },
       }),
       project("rules", { test: { include: ["packages/rules/src/**/*.test.ts"] } }),
+      project("licenses", { test: { include: ["packages/licenses/src/**/*.test.ts"] } }),
       project("postgres", {
         test: {
           include: ["packages/postgres/src/**/*.test.ts"],

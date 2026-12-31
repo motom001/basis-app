@@ -1,4 +1,5 @@
 import { addBundled, analyse, check, DEFAULT_ALLOW, overview, satisfies } from "./licenses.mjs";
+import { groupOf } from "../packages/licenses/src/rule.ts";
 
 const lock = {
   lockfileVersion: 3,
@@ -21,6 +22,12 @@ describe("licences", () => {
     expect(satisfies("GPL-2.0-only WITH Classpath-exception-2.0", DEFAULT_ALLOW)).toBe(false);
     expect(satisfies("", DEFAULT_ALLOW)).toBe(false);
     expect(satisfies("SEE LICENSE IN LICENSE.md", DEFAULT_ALLOW)).toBe(false);
+  });
+
+  it("allows what the rule of the family allows", () => {
+    // MPL-2.0 works per file, so an unchanged dependency is fine (packages/licenses/src/check.ts).
+    for (const id of DEFAULT_ALLOW)
+      expect([id, groupOf(id)]).toEqual([id, id === "MPL-2.0" ? "beside" : "allowed"]);
   });
 
   it("resolves nested versions and tells runtime from build", () => {
