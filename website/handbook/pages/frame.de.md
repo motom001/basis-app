@@ -16,7 +16,7 @@ Dazu gehört `@basis-app/ui/app-bar.css`. Einstellungen: [README](../../../packa
 
 ![Links die Ansichten, in der Mitte eine Liste von Räumen, rechts der gewählte Raum](../../../docs/screenshots/showcase/rooms-en.png)
 
-`ThreeColumns` hält Ansichten, Liste und den gewählten Eintrag. Man zieht die Linien dazwischen oder klappt eine Spalte weg, und die App merkt sich das je Person und Gerät. Auf dem Handy stehen die Spalten untereinander. In der [Vorführung](https://motom001.github.io/basis-app/showcase/rooms) kannst du es ausprobieren. Einstellungen: [README](../../../packages/ui/README.md#threecolumns) (auf Englisch).
+`ThreeColumns` hält Ansichten, Liste und den gewählten Eintrag. Man zieht die Linien dazwischen oder klappt eine Spalte weg, und die App merkt sich das je Person und Gerät. Auf dem Handy stehen die Spalten untereinander. In der [Vorführung](https://basis-app.de/showcase/rooms) kannst du es ausprobieren. Einstellungen: [README](../../../packages/ui/README.md#threecolumns) (auf Englisch).
 
 ## Die Werkbank
 

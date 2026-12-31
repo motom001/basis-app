@@ -12,7 +12,7 @@ Eine App auf basis-app zum Anschauen und Ausprobieren: die dreispaltige Ansicht,
 
 ## Öffnen
 
-- **Im Browser, ohne Installation:** <https://motom001.github.io/basis-app/showcase/>
+- **Im Browser, ohne Installation:** <https://basis-app.de/showcase/>
 - **Mit Docker, mit echten Benutzern:** `docker run --rm -p 8080:8080 -v showcase-data:/data ghcr.io/motom001/basis-app-showcase:next`, dann <http://localhost:8080> öffnen und als `demo@example.org` mit dem Passwort anmelden, das der erste Start ausgibt (`docker logs`).
 - **Aus den Quellen:** `npm install`, dann `npm run dev -w examples/showcase`.
 

@@ -16,7 +16,7 @@ Load `@basis-app/ui/app-bar.css` for it. Options: [README](../../../packages/ui/
 
 ![Views on the left, a list of rooms in the middle, the chosen room on the right](../../../docs/screenshots/showcase/rooms-en.png)
 
-`ThreeColumns` holds views, list and chosen entry. People drag the lines between them or fold a column away, and the app remembers it for each person and device. On a phone the columns stand below each other. In the [showcase](https://motom001.github.io/basis-app/showcase/rooms) you can try it. Options: [README](../../../packages/ui/README.md#threecolumns).
+`ThreeColumns` holds views, list and chosen entry. People drag the lines between them or fold a column away, and the app remembers it for each person and device. On a phone the columns stand below each other. In the [showcase](https://basis-app.de/showcase/rooms) you can try it. Options: [README](../../../packages/ui/README.md#threecolumns).
 
 ## The Workbench
 

@@ -4,7 +4,7 @@ This guide takes you from an empty app to one with the three-column frame, the W
 
 **English** · [Deutsch](build-an-app.de.md)
 
-Try the result first: <https://motom001.github.io/basis-app/showcase/> (runs in your browser, no server) or `docker run --rm -p 8080:8080 ghcr.io/motom001/basis-app-showcase:next`.
+Try the result first: <https://basis-app.de/showcase/> (runs in your browser, no server) or `docker run --rm -p 8080:8080 ghcr.io/motom001/basis-app-showcase:next`.
 
 All names and data below are made up.
 
