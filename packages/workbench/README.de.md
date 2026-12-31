@@ -619,6 +619,12 @@ Die ganze Seite, bevor eine Person gewählt ist, mit dem Schalter für Passwört
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | ![Freigaben](../../docs/screenshots/workbench/approvals-de.png) | ![Freigaben auf Englisch](../../docs/screenshots/workbench/approvals-en.png) | ![Auf dem Handy](../../docs/screenshots/workbench/approvals-phone-de.png) |
 
+## Abfrageprotokoll
+
+`CALL_LOG_AREA` und `<CallsSettingsPage view={useCalls({ visible })} texts={texts} here={href("call-log")} />` mit `@basis-app/workbench/calls.css`: was von jedem Aufruf neben seiner Zeile aufbewahrt wird, wo, wie lange und für wen, dazu der Debug-Modus, der eine Weile alles behält. Die Seite braucht `createCallsServer({ requests })`; dessen Regeln binden die Einstellungen an den Bereich `call-log`, das Recht für Aufrufe allein öffnet sie nicht. Mit `logHref` an `CallPage` führt ein Aufruf, dessen Antwort nicht aufbewahrt wurde, hierher.
+
+![Abfrageprotokoll](../../docs/screenshots/workbench/calls-settings-de.png)
+
 ## Wartungsmodus
 
 `MAINTENANCE_AREA`, `<MaintenancePage texts={texts} />` und `@basis-app/workbench/maintenance.css`: eine Wartung mit Text, Beginn und voraussichtlichem Ende ankündigen, sofort sperren, alle abmelden, sie beenden und sehen, wer angemeldet ist. Die Seite spricht mit `maintenanceRoutes` aus `@basis-app/server` (`api`, Vorgabe `/api/maintenance`). `<MaintenanceBar>` von `@basis-app/ui` zeigt allen den Countdown. Wie man es verbindet: [Handbuch zum Wartungsmodus](../../docs/manual/maintenance.de.md#für-entwickler).

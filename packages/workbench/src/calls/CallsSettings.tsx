@@ -1,5 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, ButtonRow, Notice, SectionTitle, Tag } from "@basis-app/ui";
+import {
+  Button,
+  Checks,
+  CheckField,
+  Field,
+  FieldGroup,
+  MULTI_PICKER_TEXTS_DE,
+  MULTI_PICKER_TEXTS_EN,
+  Notice,
+  SAVE_BAR_TEXTS_DE,
+  SAVE_BAR_TEXTS_EN,
+  SaveBar,
+  Section,
+  Tag,
+  useDraft,
+  useSections,
+} from "@basis-app/ui";
+import type { AreaDefinition } from "../areas.js";
 import { PageHead } from "../web/PageHead.js";
 import { browserFetch } from "../web/fetch.js";
 import type { Texts } from "../texts/texts.js";
@@ -12,20 +29,35 @@ import {
 } from "./calls.js";
 
 /**
- * Workbench → Calls → Settings (#338): what the request log keeps. The bare line of who called what, then the steps,
- * the raw input and the raw answer; where (only in memory or on the disk), how long and how much; only for some
- * callers or packages; and a debug mode that keeps everything for a while and then falls back by itself.
+ * Workbench → Settings → Call log: what is kept of each call. On top the state now, with the debug mode that keeps
+ * everything for a while and then falls back by itself; below it what is kept (steps, raw input, raw answer), where
+ * (only in memory or on the disk), how long and how much, and for which callers and packages.
  */
+
+/** The area of this page; the app adds it to its areas. Raw requests hold data of the devices, so it is sensitive. */
+export const CALL_LOG_AREA: AreaDefinition = {
+  path: "call-log",
+  icon: "scroll-text",
+  group: "settings",
+  sensitive: true,
+};
 
 /** Times to keep, in hours. */
 const KEEP = [1, 6, 24, 3 * 24, 7 * 24, 30 * 24, 90 * 24] as const;
 /** Lengths of the debug mode, in minutes. */
 const DEBUG = [15, 30, 60] as const;
+/** What the sizes may be, in MB and KB (`RequestLog` of `@basis-app/server` holds to the same). */
+const SIZE_MAX = 1024;
+
+const SECTIONS = ["now", "keep", "where", "only"] as const;
+type SectionId = (typeof SECTIONS)[number];
+type Said = { readonly tone: "good" | "bad"; readonly key: string };
 
 const keepLabel = (hours: number, texts: Texts) =>
   hours < 24
     ? texts.t("workbench.calls.settings.hours", { count: hours })
     : texts.t("workbench.calls.settings.days", { count: hours / 24 });
+const sizeFits = (n: number) => Number.isInteger(n) && n >= 1 && n <= SIZE_MAX;
 
 export function CallsSettingsPage({
   view,
@@ -49,13 +81,18 @@ export function CallsSettingsPage({
   readonly now?: () => number;
 }) {
   const t = texts.t;
+  const german = texts.language.startsWith("de");
   const base = `${api.replace(/\/$/u, "")}/calls`;
   const [answer, setAnswer] = useState<CallsSettingsAnswer | null>(null);
-  const [draft, setDraft] = useState<CallsSettings | null>(null);
+  // Only what was changed, so that the debug mode, which counts at once, never loses or saves it.
+  const [edits, setEdits] = useState<Partial<CallsSettings>>({});
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ tone: "good" | "bad"; key: string } | null>(null);
-  const [fresh, setFresh] = useState(false);
+  const [busy, setBusy] = useState<"now" | "form" | null>(null);
+  const [said, setSaid] = useState<(Said & { readonly at: "now" | "form" }) | null>(null);
+  const [fresh, setFresh] = useState<"now" | "form" | null>(null);
+  const sections = useSections<SectionId>(SECTIONS, ["now", "keep"], {
+    idOf: (key) => `ba-call-log-${key}`,
+  });
 
   const load = useCallback(async () => {
     try {
@@ -64,9 +101,7 @@ export function CallsSettingsPage({
         headers: { accept: "application/json" },
       });
       if (!r.ok) throw new Error(String(r.status));
-      const a = (await r.json()) as CallsSettingsAnswer;
-      setAnswer(a);
-      setDraft(a.settings);
+      setAnswer((await r.json()) as CallsSettingsAnswer);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -76,10 +111,11 @@ export function CallsSettingsPage({
     void load();
   }, [load]);
 
-  const send = async (patch: Partial<CallsSettings>, saved: string) => {
-    setBusy(true);
-    setMessage(null);
-    setFresh(false);
+  /** Saves at once; true when it worked. */
+  const send = async (at: "now" | "form", patch: Partial<CallsSettings>, key: string) => {
+    setBusy(at);
+    setSaid(null);
+    setFresh(null);
     try {
       const r = await fetcher(`${base}/settings`, {
         method: "PUT",
@@ -89,22 +125,23 @@ export function CallsSettingsPage({
       });
       const body = (await r.json().catch(() => ({}))) as { code?: string };
       if (r.status === 403 && body.code === "not-fresh") {
-        setFresh(true);
+        setFresh(at);
         return;
       }
       if (!r.ok) throw new Error(body.code ?? String(r.status));
-      setMessage({ tone: "good", key: saved });
       await load();
+      if (at === "form") setEdits({});
+      setSaid({ at, tone: "good", key });
     } catch {
-      setMessage({ tone: "bad", key: "workbench.calls.settings.save-failed" });
+      setSaid({ at, tone: "bad", key: "workbench.calls.settings.save-failed" });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   const empty = async () => {
-    setBusy(true);
-    setMessage(null);
+    setBusy("now");
+    setSaid(null);
     try {
       const r = await fetcher(`${base}/details`, {
         method: "DELETE",
@@ -112,43 +149,58 @@ export function CallsSettingsPage({
         headers: { accept: "application/json" },
       });
       if (!r.ok) throw new Error(String(r.status));
-      setMessage({ tone: "good", key: "workbench.calls.settings.emptied" });
+      setSaid({ at: "now", tone: "good", key: "workbench.calls.settings.emptied" });
       await load();
       await view.reload();
     } catch {
-      setMessage({ tone: "bad", key: "workbench.calls.settings.save-failed" });
+      setSaid({ at: "now", tone: "bad", key: "workbench.calls.settings.save-failed" });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
+  const saved = answer?.settings ?? null;
+  const current = saved && { ...saved, ...edits };
+  const draft = useDraft(saved, current, {
+    reset: () => {
+      setEdits({});
+      setSaid(null);
+      setFresh(null);
+    },
+    texts: german ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN,
+  });
+
   // Callers and packages to choose from: those seen in the loaded calls, and those chosen already.
+  const chosenCallers = current?.callers;
+  const chosenPackages = current?.packages;
   const callers = useMemo(() => {
     const out = new Map<string, CallEntry["who"]>();
     for (const c of view.calls ?? []) if (c.who.id) out.set(c.who.id, c.who);
-    for (const id of draft?.callers ?? [])
+    for (const id of chosenCallers ?? [])
       if (!out.has(id)) out.set(id, { kind: "other", name: id, id });
-    return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [view.calls, draft?.callers]);
+    return [...out.entries()]
+      .sort(([, a], [, b]) => a.name.localeCompare(b.name))
+      .map(([id, w]) => ({ id, label: `${w.name} (${t(`workbench.calls.kind.${w.kind}`)})` }));
+  }, [view.calls, chosenCallers, t]);
   const packages = useMemo(
     () =>
-      [
-        ...new Set([...(view.calls ?? []).map((c) => c.package), ...(draft?.packages ?? [])]),
-      ].sort(),
-    [view.calls, draft?.packages],
+      [...new Set([...(view.calls ?? []).map((c) => c.package), ...(chosenPackages ?? [])])]
+        .sort()
+        .map((id) => ({ id, label: id })),
+    [view.calls, chosenPackages],
   );
 
   const head = (
     <PageHead
       title={t("workbench.calls.settings.title")}
-      over={t("workbench.calls.title")}
+      over={t("workbench.group.settings")}
       texts={texts}
       narrow={narrow ?? false}
     >
       {t("workbench.calls.settings.lead")}
     </PageHead>
   );
-  if (!draft || !answer)
+  if (!current || !answer)
     return (
       <div className="ba-calls-page">
         {head}
@@ -160,231 +212,276 @@ export function CallsSettingsPage({
       </div>
     );
 
-  const set = (patch: Partial<CallsSettings>) => setDraft({ ...draft, ...patch });
-  const toggle = (list: readonly string[], item: string, on: boolean) =>
-    on ? [...list, item] : list.filter((x) => x !== item);
-  const debugging = answer.settings.debugUntil !== null && answer.settings.debugUntil > now();
-  const changed = JSON.stringify(draft) !== JSON.stringify(answer.settings);
+  const set = (patch: Partial<CallsSettings>) => {
+    setEdits({ ...edits, ...patch });
+    setSaid(null);
+  };
+  const { debugUntil } = answer.settings;
+  const debugging = debugUntil !== null && debugUntil > now();
+  const pickerTexts = german ? MULTI_PICKER_TEXTS_DE : MULTI_PICKER_TEXTS_EN;
+  const mbWrong = !sizeFits(current.maxMB);
+  const kbWrong = !sizeFits(current.entryKB);
+
   const check = (key: "reads" | "steps" | "input" | "requests" | "answer") => (
-    <label className="ba-calls-check">
+    <CheckField
+      label={t(`workbench.calls.settings.${key}`)}
+      hint={t(`workbench.calls.settings.${key}.hint`)}
+      {...(key === "requests" && { className: "ba-calls-log__under" })}
+    >
       <input
         type="checkbox"
-        role="switch"
-        // The raw requests ride on the steps (#411).
-        checked={key === "requests" ? draft.requests && draft.steps : draft[key]}
-        disabled={key === "requests" && !draft.steps}
+        // The raw requests ride on the steps.
+        checked={key === "requests" ? current.requests && current.steps : current[key]}
+        disabled={key === "requests" && !current.steps}
         onChange={(e) => set({ [key]: e.currentTarget.checked })}
       />
-      <span>
-        {t(`workbench.calls.settings.${key}`)}
-        <small>{t(`workbench.calls.settings.${key}.hint`)}</small>
-      </span>
-    </label>
+    </CheckField>
   );
+  const size = (key: "maxMB" | "entryKB", label: string, wrong: boolean) => (
+    <Field
+      label={t(label)}
+      error={wrong && t("workbench.calls.settings.size-wrong", { max: SIZE_MAX })}
+    >
+      <input
+        type="number"
+        min={1}
+        max={SIZE_MAX}
+        // An emptied field stays empty instead of showing 0.
+        value={current[key] || ""}
+        onChange={(e) => set({ [key]: Number(e.currentTarget.value) })}
+      />
+    </Field>
+  );
+  const freshNotice = (at: "now" | "form") =>
+    fresh === at && (
+      <Notice tone="warn">
+        {t("workbench.calls.settings.fresh")}{" "}
+        <a href={`${freshHref}?next=${encodeURIComponent(here ?? "/")}`}>
+          {t("workbench.calls.settings.fresh-link")}
+        </a>
+      </Notice>
+    );
+
+  const megabytes = (n: number) => `${n.toLocaleString(texts.language)} MB`;
+  const kept = t("workbench.calls.settings.usage", {
+    count: answer.usage.count,
+    size: bytes(answer.usage.bytes, texts.language),
+    max: megabytes(answer.settings.maxMB),
+  });
+  const debugState = debugging
+    ? t("workbench.calls.settings.debug-until", {
+        time: new Date(debugUntil).toLocaleTimeString(texts.language, { timeStyle: "short" }),
+      })
+    : t("workbench.calls.settings.debug-off");
+  const keeps = (["reads", "steps", "requests", "input", "answer"] as const).filter((k) =>
+    k === "requests" ? current.requests && current.steps : current[k],
+  );
+  /** What a folded section says about itself. */
+  const summary: Record<SectionId, string> = {
+    now: `${t("workbench.calls.settings.debug")}: ${debugState} ${kept}`,
+    keep: keeps.length
+      ? keeps.map((k) => t(`workbench.calls.settings.${k}`)).join(" · ")
+      : t("workbench.calls.settings.keep.none"),
+    where: [
+      t(`workbench.calls.settings.${current.storage}`),
+      keepLabel(current.keepHours, texts),
+      t("workbench.calls.settings.at-most", { size: megabytes(current.maxMB) }),
+    ].join(" · "),
+    only:
+      current.callers.length + current.packages.length === 0
+        ? t("workbench.calls.settings.only.all")
+        : [...callers, ...packages]
+            .filter((x) => current.callers.includes(x.id) || current.packages.includes(x.id))
+            .map((x) => x.label)
+            .join(" · "),
+  };
+  const section = (id: SectionId) => ({
+    id,
+    state: sections,
+    title: t(`workbench.calls.settings.${id}`),
+    summary: summary[id],
+  });
 
   return (
-    <div className="ba-calls-page">
+    <div className="ba-calls-page ba-calls-log">
       {head}
-      {fresh && (
-        <Notice tone="warn">
-          {t("workbench.calls.settings.fresh")}{" "}
-          <a href={`${freshHref}?next=${encodeURIComponent(here ?? "/")}`}>
-            {t("workbench.calls.settings.fresh-link")}
-          </a>
-        </Notice>
-      )}
-      {message && <Notice tone={message.tone}>{t(message.key)}</Notice>}
-
-      <section aria-labelledby="ba-calls-debug" className="ba-calls-form">
-        <SectionTitle id="ba-calls-debug">{t("workbench.calls.settings.debug")}</SectionTitle>
-        {debugging ? (
-          <>
-            <p>
-              <Tag tone="warn" small>
-                {t("workbench.calls.settings.debug-on")}
-              </Tag>{" "}
-              {t("workbench.calls.settings.debug-until", {
-                time: new Date(answer.settings.debugUntil!).toLocaleTimeString(texts.language, {
-                  timeStyle: "short",
-                }),
-              })}
-            </p>
-            <ButtonRow>
-              <Button
-                small
-                busy={busy}
-                onClick={() =>
-                  void send({ debugUntil: null }, "workbench.calls.settings.debug-ended")
-                }
-              >
-                {t("workbench.calls.settings.debug-end")}
-              </Button>
-            </ButtonRow>
-          </>
-        ) : (
-          <>
-            <p className="ba-calls__quiet">{t("workbench.calls.settings.debug.hint")}</p>
-            <ButtonRow>
-              {DEBUG.map((m) => (
+      <div>
+        <Section {...section("now")}>
+          <div className="ba-calls-log__body">
+            {said?.at === "now" && <Notice tone={said.tone}>{t(said.key)}</Notice>}
+            {freshNotice("now")}
+            <div className="ba-calls-log__row">
+              <div>
+                <h3>
+                  {t("workbench.calls.settings.debug")}{" "}
+                  {debugging && (
+                    <Tag tone="warn" small>
+                      {t("workbench.calls.settings.debug-on")}
+                    </Tag>
+                  )}
+                </h3>
+                <p>{debugging ? debugState : t("workbench.calls.settings.debug.hint")}</p>
+              </div>
+              {debugging ? (
                 <Button
-                  key={m}
                   small
-                  busy={busy}
+                  busy={busy === "now"}
                   onClick={() =>
-                    void send(
-                      { debugUntil: now() + m * 60_000 },
-                      "workbench.calls.settings.debug-started",
-                    )
+                    void send("now", { debugUntil: null }, "workbench.calls.settings.debug-ended")
                   }
                 >
-                  {t("workbench.calls.settings.debug-for", { count: m })}
+                  {t("workbench.calls.settings.debug-end")}
                 </Button>
-              ))}
-            </ButtonRow>
-          </>
-        )}
-      </section>
-
-      <form
-        className="ba-calls-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(draft, "workbench.calls.settings.saved");
-        }}
-      >
-        <section aria-labelledby="ba-calls-keep" className="ba-calls-form">
-          <SectionTitle id="ba-calls-keep">{t("workbench.calls.settings.keep")}</SectionTitle>
-          {check("reads")}
-          {check("steps")}
-          {check("input")}
-          {check("requests")}
-          {check("answer")}
-          <p className="ba-calls__quiet">{t("workbench.calls.settings.masked")}</p>
-        </section>
-
-        <section aria-labelledby="ba-calls-where" className="ba-calls-form">
-          <SectionTitle id="ba-calls-where">{t("workbench.calls.settings.where")}</SectionTitle>
-          {(["memory", "disk"] as const).map((where) => (
-            <label key={where} className="ba-calls-check">
-              <input
-                type="radio"
-                name="ba-calls-storage"
-                checked={draft.storage === where}
-                onChange={() => set({ storage: where })}
-              />
-              <span>
-                {t(`workbench.calls.settings.${where}`)}
-                <small>{t(`workbench.calls.settings.${where}.hint`)}</small>
-              </span>
-            </label>
-          ))}
-          <div className="ba-calls-fields">
-            <label className="ba-calls-field">
-              <span>{t("workbench.calls.settings.keep-for")}</span>
-              <select
-                value={draft.keepHours}
-                onChange={(e) => set({ keepHours: Number(e.currentTarget.value) })}
-              >
-                {[...new Set([...KEEP, draft.keepHours])]
-                  .sort((a, b) => a - b)
-                  .map((h) => (
-                    <option key={h} value={h}>
-                      {keepLabel(h, texts)}
-                    </option>
+              ) : (
+                <div
+                  className="ba-calls-log__buttons"
+                  role="group"
+                  aria-labelledby="ba-call-log-debug-for"
+                >
+                  <span id="ba-call-log-debug-for" className="ba-calls__quiet">
+                    {t("workbench.calls.settings.debug-start")}
+                  </span>
+                  {DEBUG.map((m) => (
+                    <Button
+                      key={m}
+                      small
+                      busy={busy === "now"}
+                      onClick={() =>
+                        void send(
+                          "now",
+                          { debugUntil: now() + m * 60_000 },
+                          "workbench.calls.settings.debug-started",
+                        )
+                      }
+                    >
+                      {t("workbench.calls.settings.debug-for", { count: m })}
+                    </Button>
                   ))}
-              </select>
-            </label>
-            <label className="ba-calls-field">
-              <span>{t("workbench.calls.settings.max-mb")}</span>
-              <input
-                type="number"
-                min={1}
-                max={1024}
-                value={draft.maxMB}
-                onChange={(e) => set({ maxMB: Math.round(Number(e.currentTarget.value)) })}
-              />
-            </label>
-            <label className="ba-calls-field">
-              <span>{t("workbench.calls.settings.entry-kb")}</span>
-              <input
-                type="number"
-                min={1}
-                max={1024}
-                value={draft.entryKB}
-                onChange={(e) => set({ entryKB: Math.round(Number(e.currentTarget.value)) })}
-              />
-            </label>
+                </div>
+              )}
+            </div>
+            <div className="ba-calls-log__row">
+              <div>
+                <h3>{t("workbench.calls.settings.used")}</h3>
+                <p>{kept}</p>
+              </div>
+              <Button
+                small
+                busy={busy === "now"}
+                disabled={answer.usage.count === 0}
+                onClick={() => void empty()}
+              >
+                {t("workbench.calls.settings.empty")}
+              </Button>
+            </div>
           </div>
-        </section>
+        </Section>
 
-        <section aria-labelledby="ba-calls-only" className="ba-calls-form">
-          <SectionTitle id="ba-calls-only">{t("workbench.calls.settings.only")}</SectionTitle>
-          <p className="ba-calls__quiet">{t("workbench.calls.settings.only.hint")}</p>
-          {callers.length === 0 && packages.length === 0 && (
-            <p className="ba-calls__quiet">{t("workbench.calls.settings.only.none")}</p>
-          )}
-          {callers.length > 0 && (
-            <fieldset className="ba-calls-choices">
-              <legend>{t("workbench.calls.who")}</legend>
-              {callers.map((w) => (
-                <label key={w.id} className="ba-calls-check">
-                  <input
-                    type="checkbox"
-                    checked={draft.callers.includes(w.id!)}
-                    onChange={(e) =>
-                      set({ callers: toggle(draft.callers, w.id!, e.currentTarget.checked) })
-                    }
-                  />
-                  <span>{`${w.name} (${t(`workbench.calls.kind.${w.kind}`)})`}</span>
-                </label>
-              ))}
-            </fieldset>
-          )}
-          {packages.length > 0 && (
-            <fieldset className="ba-calls-choices">
-              <legend>{t("workbench.calls.package")}</legend>
-              {packages.map((p) => (
-                <label key={p} className="ba-calls-check">
-                  <input
-                    type="checkbox"
-                    checked={draft.packages.includes(p)}
-                    onChange={(e) =>
-                      set({ packages: toggle(draft.packages, p, e.currentTarget.checked) })
-                    }
-                  />
-                  <span>{p}</span>
-                </label>
-              ))}
-            </fieldset>
-          )}
-        </section>
+        <form
+          noValidate
+          onKeyDown={draft.onKeyDown}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (busy || !draft.changed || mbWrong || kbWrong) return;
+            void send("form", edits, "workbench.calls.settings.saved");
+          }}
+        >
+          <Section {...section("keep")}>
+            <div className="ba-calls-log__body">
+              <FieldGroup label={t("workbench.calls.settings.keep.which")}>
+                {check("reads")}
+              </FieldGroup>
+              <FieldGroup
+                className="ba-calls-log__lines"
+                label={t("workbench.calls.settings.keep.each")}
+                hint={t("workbench.calls.settings.masked")}
+              >
+                {check("steps")}
+                {check("requests")}
+                {check("input")}
+                {check("answer")}
+              </FieldGroup>
+            </div>
+          </Section>
 
-        <ButtonRow>
-          <Button kind="primary" type="submit" busy={busy} disabled={!changed}>
-            {t("workbench.calls.settings.save")}
-          </Button>
-        </ButtonRow>
-      </form>
+          <Section {...section("where")} marked={mbWrong || kbWrong}>
+            <div className="ba-calls-log__body">
+              <FieldGroup
+                className="ba-calls-log__lines"
+                label={t("workbench.calls.settings.storage")}
+              >
+                {(["memory", "disk"] as const).map((where) => (
+                  <CheckField
+                    key={where}
+                    label={t(`workbench.calls.settings.${where}`)}
+                    hint={t(`workbench.calls.settings.${where}.hint`)}
+                  >
+                    <input
+                      type="radio"
+                      name="ba-calls-storage"
+                      checked={current.storage === where}
+                      onChange={() => set({ storage: where })}
+                    />
+                  </CheckField>
+                ))}
+              </FieldGroup>
+              <div className="ba-calls-fields">
+                <Field label={t("workbench.calls.settings.keep-for")}>
+                  <select
+                    value={current.keepHours}
+                    onChange={(e) => set({ keepHours: Number(e.currentTarget.value) })}
+                  >
+                    {[...new Set([...KEEP, current.keepHours])]
+                      .sort((a, b) => a - b)
+                      .map((h) => (
+                        <option key={h} value={h}>
+                          {keepLabel(h, texts)}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+                {size("maxMB", "workbench.calls.settings.max-mb", mbWrong)}
+                {size("entryKB", "workbench.calls.settings.entry-kb", kbWrong)}
+              </div>
+            </div>
+          </Section>
 
-      <section aria-labelledby="ba-calls-used" className="ba-calls-form">
-        <SectionTitle id="ba-calls-used">{t("workbench.calls.settings.used")}</SectionTitle>
-        <p>
-          {t("workbench.calls.settings.usage", {
-            count: answer.usage.count,
-            size: bytes(answer.usage.bytes, texts.language),
-          })}
-        </p>
-        <ButtonRow>
-          <Button
-            small
-            busy={busy}
-            disabled={answer.usage.count === 0}
-            onClick={() => void empty()}
-          >
-            {t("workbench.calls.settings.empty")}
-          </Button>
-        </ButtonRow>
-      </section>
+          <Section {...section("only")} description={t("workbench.calls.settings.only.hint")}>
+            <div className="ba-calls-log__body">
+              {callers.length === 0 && packages.length === 0 && (
+                <p className="ba-calls__quiet">{t("workbench.calls.settings.only.none")}</p>
+              )}
+              {callers.length > 0 && (
+                <Checks
+                  label={t("workbench.calls.who")}
+                  items={callers}
+                  value={current.callers}
+                  onChange={(value) => set({ callers: value })}
+                  texts={pickerTexts}
+                />
+              )}
+              {packages.length > 0 && (
+                <Checks
+                  label={t("workbench.calls.package")}
+                  items={packages}
+                  value={current.packages}
+                  onChange={(value) => set({ packages: value })}
+                  texts={pickerTexts}
+                />
+              )}
+            </div>
+          </Section>
+
+          {freshNotice("form")}
+          <SaveBar
+            draft={draft}
+            busy={busy === "form"}
+            invalid={mbWrong || kbWrong}
+            texts={german ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN}
+            {...(said?.at === "form" && { message: { tone: said.tone, text: t(said.key) } })}
+          />
+        </form>
+      </div>
     </div>
   );
 }

@@ -14,7 +14,6 @@ import {
   Tag,
 } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
-import { CallsSettingsPage } from "./CallsSettings.js";
 import { BlockCall } from "./BlockCall.js";
 import type { Texts } from "../texts/texts.js";
 import {
@@ -45,9 +44,6 @@ const TONE = {
 /** Refused and failed calls get a bar on the left, like warnings and errors in the log (#406). */
 const EDGE = { refused: "warn", failed: "bad" } as const;
 const RESULTS: readonly CallResult[] = ["ok", "previewed", "refused", "failed"];
-/** The entry of the settings of the request log (#338). */
-export const CALLS_SETTINGS = "settings";
-const SETTINGS = CALLS_SETTINGS;
 
 /** A raw part as text: a string as it is, anything else as indented JSON. */
 const rawText = (x: unknown) => (typeof x === "string" ? x : JSON.stringify(x, null, 2));
@@ -71,14 +67,11 @@ export function CallList({
   texts,
   current,
   hrefOf,
-  settings,
 }: {
   readonly view: CallsView;
   readonly texts: Texts;
   readonly current?: string;
   readonly hrefOf: (entry?: string) => string;
-  /** The app keeps settings of the request log (#338): a link to them in the head. */
-  readonly settings?: boolean;
 }) {
   const t = texts.t;
   const [ownSearch, setOwnSearch] = useState("");
@@ -116,15 +109,6 @@ export function CallList({
         title={t("workbench.calls.title")}
         action={
           <span className="ba-calls-head">
-            {settings && (
-              <a
-                className="ba-button ba-button--secondary ba-button--small"
-                href={hrefOf(SETTINGS)}
-                aria-current={current === SETTINGS ? "page" : undefined}
-              >
-                {t("workbench.calls.settings")}
-              </a>
-            )}
             <Button small busy={view.loading} onClick={() => void view.reload()}>
               {t("workbench.calls.reload")}
             </Button>
@@ -442,7 +426,7 @@ export function CallPage({
   entry,
   narrow,
   rightsHref,
-  api,
+  logHref,
   fetcher,
   freshHref,
   hrefOf,
@@ -454,8 +438,8 @@ export function CallPage({
   readonly narrow?: boolean;
   /** Where the rights are; linked from a refused call and after a block. */
   readonly rightsHref?: string;
-  /** For the settings of the request log (#338). */
-  readonly api?: string;
+  /** Where the settings of the call log are; linked where an answer was not kept. */
+  readonly logHref?: string;
   readonly fetcher?: typeof fetch;
   readonly freshHref?: string;
   readonly hrefOf?: (entry?: string) => string;
@@ -466,18 +450,6 @@ export function CallPage({
   readonly rightsApi?: string;
 }) {
   const t = texts.t;
-  if (entry === SETTINGS)
-    return (
-      <CallsSettingsPage
-        view={view}
-        texts={texts}
-        narrow={narrow ?? false}
-        {...(api !== undefined && { api })}
-        {...(fetcher !== undefined && { fetcher })}
-        {...(freshHref !== undefined && { freshHref })}
-        {...(hrefOf && { here: hrefOf(SETTINGS) })}
-      />
-    );
   const isEntry = (c: CallEntry) => String(c.seq) === entry;
   const call = entry ? (view.calls?.find(isEntry) ?? view.found?.calls.find(isEntry)) : undefined;
   if (!call)
@@ -623,7 +595,15 @@ export function CallPage({
             <pre className="ba-calls-text">{call.answer}</pre>
           </>
         ) : call.raw?.answer !== undefined ? null : (
-          <p className="ba-calls__quiet">{t("workbench.calls.answer.none")}</p>
+          <p className="ba-calls__quiet">
+            {t("workbench.calls.answer.none")}
+            {logHref && (
+              <>
+                {" "}
+                <a href={logHref}>{t("workbench.calls.settings.title")}</a>
+              </>
+            )}
+          </p>
         )}
         {call.raw?.answer !== undefined && (
           <>

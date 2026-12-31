@@ -49,6 +49,8 @@ export interface CallsServerOptions {
   readonly requests?: CallsRequestLog;
   /** Area; default "calls". */
   readonly area?: string;
+  /** Area of the settings of the call log (`CALL_LOG_AREA`); default "call-log". */
+  readonly logArea?: string;
   readonly api?: string;
 }
 
@@ -105,6 +107,7 @@ export function createCallsServer(options: CallsServerOptions): CallsServer {
   const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");
   const path = `${api}/calls`;
   const requests = options.requests;
+  const logArea = options.logArea ?? "call-log";
   const settings = async (request: Request, details: boolean): Promise<Response> => {
     if (!requests) return json({ code: "not-found" }, 404);
     const allowed = details ? "DELETE" : "GET, PUT";
@@ -130,7 +133,13 @@ export function createCallsServer(options: CallsServerOptions): CallsServer {
     }
   };
   return {
-    rules: [rule("*", `${path}*`, options.area ?? "calls")],
+    rules: [
+      // What the call log keeps belongs to its own area, so the right for Calls alone does not open it.
+      ...(requests
+        ? [rule("*", `${path}/settings`, logArea), rule("*", `${path}/details`, logArea)]
+        : []),
+      rule("*", `${path}*`, options.area ?? "calls"),
+    ],
     async handle(request) {
       const url = new URL(request.url);
       if (url.pathname === `${path}/settings` || url.pathname === `${path}/details`)
