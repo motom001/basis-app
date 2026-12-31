@@ -260,6 +260,42 @@ export function markOf(
   };
 }
 
+/** What a column may do in one package: how many tools per right, without asking and after asking. */
+export interface PackageRights {
+  readonly row: MatrixRow;
+  readonly free: readonly RightCount[];
+  readonly asked: readonly RightCount[];
+}
+
+export interface RightCount {
+  readonly right: Right;
+  /** The tools allowed this way, of all tools that need the right. */
+  readonly on: number;
+  readonly of: number;
+}
+
+/** The rights of one column in short: a line per package in which something is allowed, and how many have nothing. */
+export function summaryOf(
+  answer: RightsAnswer,
+  column: string,
+): { readonly packages: readonly PackageRights[]; readonly without: number } {
+  const cells = answer.table.cells[column] ?? {};
+  const all = answer.rows
+    .filter((r) => r.depth === 0)
+    .map((row): PackageRights => {
+      const tools = toolsOf(answer.rows, row);
+      const count = (grant: Grant) =>
+        RIGHTS.map((right) => {
+          const need = tools.filter((t) => needsOf(t).includes(right));
+          const on = need.filter((t) => cells[t.name]?.has[right] === grant).length;
+          return { right, on, of: need.length };
+        }).filter((c) => c.on > 0);
+      return { row, free: count("yes"), asked: count("ask") };
+    });
+  const packages = all.filter((p) => p.free.length > 0 || p.asked.length > 0);
+  return { packages, without: all.length - packages.length };
+}
+
 /**
  * Rows to show: those whose parents are all open, and with a search only the matches with their groups (all
  * open then).

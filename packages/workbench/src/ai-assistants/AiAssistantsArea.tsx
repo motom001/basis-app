@@ -14,6 +14,7 @@ import {
 } from "@basis-app/ui";
 import { WorkbenchContext } from "../web/frame.js";
 import { HelpLink, PageHead } from "../web/PageHead.js";
+import { RightsSummary } from "./RightsSummary.js";
 import type { Texts } from "../texts/texts.js";
 import {
   AiAssistantsPage,
@@ -28,8 +29,9 @@ import {
 /**
  * Workbench → AI assistants in three columns (#324), tidy like Users: in the middle the connected AI assistants,
  * above them a "?" to the manual and the button "+ AI assistant". The button opens the guide on the right (address,
- * pairing, the steps per AI system) and starts nothing by itself; pairing is opened there. An AI assistant on the right looks like a person: its
- * basics with when it was set up and last used, its rights, its requests in the log, and "Disconnect".
+ * pairing, the steps per AI system) and starts nothing by itself; pairing is opened there. An AI assistant on the
+ * right looks like a person: its basics with who is responsible, when it was set up and last used, its rights in
+ * short, the way to its calls, and "Disconnect".
  *
  * Both parts share `useAiAssistants`. Entries: `NEW_AI_ASSISTANT` or the id of an approved AI assistant.
  */
@@ -121,8 +123,10 @@ export interface AiAssistantPageProps extends Omit<AiAssistantsPageProps, "view"
   readonly entry?: string;
   readonly hrefOf: (entry?: string) => string;
   readonly go: (href: string) => void;
-  /** The log with only this AI assistant's requests; without it the section has no link. */
-  readonly logHref?: (assistant: ApprovedAiAssistant) => string;
+  /** Where the rights are read (`GET {rightsApi}`), to show them in short; without it only the link stands there. */
+  readonly rightsApi?: string;
+  /** Calls with only those of this AI assistant (`callsOfHref`); without it the section has no link. */
+  readonly callsHref?: (assistant: ApprovedAiAssistant) => string;
 }
 
 export function AiAssistantPage(props: AiAssistantPageProps) {
@@ -138,8 +142,8 @@ export function AiAssistantPage(props: AiAssistantPageProps) {
   return <AiAssistantDetail {...props} assistant={chosen} />;
 }
 
-type Key = "basics" | "rights" | "log" | "disconnect";
-const KEYS: readonly Key[] = ["basics", "rights", "log", "disconnect"];
+type Key = "basics" | "rights" | "calls" | "disconnect";
+const KEYS: readonly Key[] = ["basics", "rights", "calls", "disconnect"];
 
 /** One AI assistant like a person on Users: facts in the head, jumps, sections that fold (#324). */
 function AiAssistantDetail({
@@ -147,7 +151,9 @@ function AiAssistantDetail({
   texts,
   assistant: a,
   rightsHref,
-  logHref,
+  rightsApi,
+  fetcher,
+  callsHref,
   hrefOf,
   go,
   narrow = false,
@@ -161,7 +167,7 @@ function AiAssistantDetail({
   const names: Record<Key, string> = {
     basics: t("workbench.ai-assistants.basics"),
     rights: t("workbench.ai-assistants.its-rights"),
-    log: t("workbench.ai-assistants.its-log"),
+    calls: t("workbench.ai-assistants.its-calls"),
     disconnect: t("workbench.ai-assistants.disconnect"),
   };
   const added = whenOf(a.createdAt, lang) ?? "–";
@@ -235,6 +241,15 @@ function AiAssistantDetail({
             { person },
           )}
         </p>
+        {rightsApi !== undefined && (
+          <RightsSummary
+            key={a.id}
+            assistant={a.id}
+            texts={texts}
+            api={rightsApi}
+            {...(fetcher !== undefined && { fetcher })}
+          />
+        )}
         {rightsHref && (
           <p>
             <a href={rightsHref}>{t("workbench.ai-assistants.rights-edit")}</a>
@@ -243,15 +258,17 @@ function AiAssistantDetail({
       </Section>
 
       <Section
-        id="log"
+        id="calls"
         state={sections}
-        title={names.log}
-        summary={t("workbench.ai-assistants.its-log.summary", { time: used })}
+        title={names.calls}
+        summary={t("workbench.ai-assistants.its-calls.summary", { time: used })}
       >
-        <p className="ba-ai__quiet">{t("workbench.ai-assistants.its-log.lead")}</p>
-        {logHref && (
+        <p className="ba-ai__quiet">{t("workbench.ai-assistants.its-calls.lead")}</p>
+        {callsHref && (
           <p>
-            <a href={logHref(a)}>{t("workbench.ai-assistants.its-log.link", { name: a.app })}</a>
+            <a href={callsHref(a)}>
+              {t("workbench.ai-assistants.its-calls.link", { name: a.app })}
+            </a>
           </p>
         )}
       </Section>

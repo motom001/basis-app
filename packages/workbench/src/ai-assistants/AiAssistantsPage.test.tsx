@@ -58,7 +58,7 @@ describe("AI assistants page (#280)", () => {
     await act(async () => {
       fireEvent.click(button);
     });
-    expect(calls).toContain("DELETE /api/assistants/demo-claude-ada");
+    expect(calls).toContain("DELETE /api/assistants/demo-claude");
     expect(await screen.findByText("Claude ist getrennt.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Claude von Ada Demo trennen" })).toBeNull();
     expect(screen.getByText("Zugelassene KI-Assistenten")).toBeTruthy();

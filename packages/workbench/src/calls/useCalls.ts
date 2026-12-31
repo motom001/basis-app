@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLive } from "@basis-app/ui";
 import { browserFetch } from "../web/fetch.js";
 import {
+  isCaller,
   matchesCall,
   newestOnTop,
   type CallEntry,
@@ -13,10 +14,19 @@ import {
 /** The search asks the server this long after the last letter. */
 const SEARCH_WAIT = 300;
 
+/** What the server looks for among every kept call. */
+interface Query {
+  readonly search: string;
+  readonly who: string;
+}
+const NOTHING: Query = { search: "", who: "" };
+const asks = (q: Query) => q.search !== "" || q.who !== "";
+
 /**
  * Loads the newest calls while `visible`; `older()` adds the next ones. While live (on by default, #406) the newest
  * calls are fetched again every `every` ms and put on top; the older ones already loaded stay. A search (#488) asks
- * the server, which looks through every kept call; `older()` then searches on.
+ * the server, which looks through every kept call, and so does choosing a caller; `older()` then searches on. The
+ * caller is forgotten when the list closes.
  */
 export function useCalls(
   options: {
@@ -38,19 +48,20 @@ export function useCalls(
   const [live, setLive] = useState(true);
   const [search, setSearchText] = useState("");
   const [found, setFound] = useState<CallsFound | null>(null);
-  const word = search.trim();
-  /** The search that counts now: an answer to an earlier one is dropped. */
-  const current = useRef("");
+  const [query, setQuery] = useState(NOTHING);
+  /** The query that counts now: an answer to an earlier one is dropped. */
+  const current = useRef(NOTHING);
   const load = useCallback(
-    async (before?: number, quiet = false, search = ""): Promise<CallsAnswer | null> => {
+    async (before?: number, quiet = false, q = NOTHING): Promise<CallsAnswer | null> => {
       if (!quiet) setLoading(true);
       try {
-        const q = new URLSearchParams({
+        const params = new URLSearchParams({
           limit: String(limit),
           ...(before ? { before: String(before) } : {}),
-          ...(search ? { search } : {}),
+          ...(q.search ? { search: q.search } : {}),
+          ...(q.who ? { who: q.who } : {}),
         });
-        const r = await fetcher(`${api}/calls?${q.toString()}`, {
+        const r = await fetcher(`${api}/calls?${params.toString()}`, {
           credentials: "same-origin",
           headers: { accept: "application/json" },
         });
@@ -67,9 +78,9 @@ export function useCalls(
     [api, fetcher, limit],
   );
   const find = useCallback(
-    async (text: string, from: CallsFound | null) => {
-      const a = await load(from?.searched?.seq, false, text);
-      if (!a || current.current !== text) return;
+    async (q: Query, from: CallsFound | null) => {
+      const a = await load(from?.searched?.seq, false, q);
+      if (!a || current.current !== q) return;
       setFound((now) => ({
         calls: [...(from ? (now?.calls ?? []) : []), ...a.calls],
         searched: a.searched
@@ -80,27 +91,40 @@ export function useCalls(
     },
     [load],
   );
-  const setSearch = useCallback((text: string) => {
-    if (current.current !== text.trim()) setFound(null);
-    current.current = text.trim();
-    setSearchText(text);
+  const ask = useCallback((change: Partial<Query>) => {
+    const next = { ...current.current, ...change };
+    if (next.search === current.current.search && next.who === current.current.who) return;
+    current.current = next;
+    setQuery(next);
+    setFound(null);
   }, []);
+  const setSearch = useCallback(
+    (text: string) => {
+      setSearchText(text);
+      ask({ search: text.trim() });
+    },
+    [ask],
+  );
+  const setWho = useCallback((who: string) => ask({ who }), [ask]);
   useEffect(() => {
-    if (!visible || !word) return;
-    const timer = setTimeout(() => void find(word, null), SEARCH_WAIT);
+    if (!visible) ask({ who: "" });
+  }, [visible, ask]);
+  useEffect(() => {
+    if (!visible || !asks(query)) return;
+    const timer = setTimeout(() => void find(query, null), SEARCH_WAIT);
     return () => {
       clearTimeout(timer);
     };
-  }, [visible, word, find]);
+  }, [visible, query, find]);
   const reload = useCallback(async () => {
     const a = await load();
     if (!a) return;
     setCalls(a.calls);
     setMore(a.more);
-    if (current.current) await find(current.current, null);
+    if (asks(current.current)) await find(current.current, null);
   }, [load, find]);
   const older = useCallback(async () => {
-    if (current.current) {
+    if (asks(current.current)) {
       if (found) await find(current.current, found);
       return;
     }
@@ -118,13 +142,14 @@ export function useCalls(
     setCalls((loaded) => newestOnTop(a.calls, loaded));
     // New calls join the hits without asking the server to search again.
     const fresh = a.calls.filter((c) => c.seq > newest);
-    if (current.current && fresh.length)
+    const q = current.current;
+    if (asks(q) && fresh.length)
       setFound(
         (now) =>
           now && {
             ...now,
             calls: newestOnTop(
-              fresh.filter((c) => matchesCall(c, current.current)),
+              fresh.filter((c) => (!q.who || isCaller(c, q.who)) && matchesCall(c, q.search)),
               now.calls,
             ),
             searched: now.searched && {
@@ -149,6 +174,8 @@ export function useCalls(
     setLive,
     search,
     setSearch,
-    found: word ? found : null,
+    who: query.who,
+    setWho,
+    found: asks(query) ? found : null,
   };
 }
