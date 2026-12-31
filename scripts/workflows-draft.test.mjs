@@ -5,7 +5,8 @@ import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-const { jobs } = parse(readFileSync(".github/workflows/node-ci.yml", "utf8"));
+const read = (file) => parse(readFileSync(`.github/workflows/${file}`, "utf8")).jobs;
+const jobs = read("node-ci.yml");
 
 let folder;
 beforeEach(() => {
@@ -14,8 +15,8 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 /** Runs the script of a step as GitHub does, with a stand-in for gh that gives `answer` or fails without one. */
-function run(job, name, answer) {
-  const step = jobs[job].steps.find((s) => s.name === name);
+function run(job, name, answer, from = jobs) {
+  const step = from[job].steps.find((s) => s.name === name);
   const put = (file, text) => {
     writeFileSync(join(folder, file), text);
     chmodSync(join(folder, file), 0o755);
@@ -58,5 +59,28 @@ describe("node-ci.yml: a run made for a draft (#635)", () => {
   it("no job decides by the event whether the pull request is a draft", () => {
     for (const [name, job] of Object.entries(jobs))
       expect(String(job.if ?? ""), name).not.toContain("event.pull_request.draft");
+  });
+});
+
+describe.each([
+  ["image.yml", "image"],
+  ["codeql-scan.yml", "analyze"],
+  ["website.yml", "site"],
+  ["runner-modules.yml", "modules"],
+])("%s: a run made for a draft (#636)", (file, job) => {
+  const own = read(file);
+
+  it.each([
+    ["true", "draft=true\n"],
+    ["false", "draft=false\n"],
+    [undefined, "draft=false\n"],
+  ])("asks GitHub: %s", (answer, output) => {
+    expect(run("draft", "Still a draft?", answer, own)).toMatchObject({ status: 0, output });
+  });
+
+  it("decides by the answer and also runs when the question was not needed", () => {
+    expect(own[job].needs).toBe("draft");
+    expect(own[job].if).toContain("!cancelled() && needs.draft.outputs.draft != 'true'");
+    expect(own[job].if).not.toContain("event.pull_request.draft");
   });
 });

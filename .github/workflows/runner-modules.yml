@@ -38,12 +38,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Only for a draft: asks whether it still is one. A run made just before "Ready for review" can be the one that is
+  # left (#636). Without an answer the modules are built. It needs no permission besides the caller's.
+  draft:
+    name: Still a draft?
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.draft && github.event.action != 'labeled' &&
+      !contains(github.event.pull_request.labels.*.name, 'preview')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      draft: ${{ steps.draft.outputs.draft }}
+    steps:
+      - name: Still a draft?
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          draft=$(gh api "repos/$REPO/pulls/$PR" --jq .draft) || draft=""
+          case "$draft" in
+            true | false) echo "Draft: $draft" ;;
+            *) echo "::warning::GitHub did not say whether the pull request is a draft, so this runs."; draft=false ;;
+          esac
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+
   modules:
     name: Build test modules and run them
+    needs: draft
     if: >-
-      github.event_name != 'pull_request' ||
-      (github.event.action != 'labeled' || github.event.label.name == 'preview') &&
-      (!github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'preview'))
+      !cancelled() && needs.draft.outputs.draft != 'true' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'preview')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
