@@ -45,7 +45,7 @@ function cell(app, index, t) {
   const pile = index < deepest ? "through" : index === deepest ? "end" : "";
   const kind = [pile, used && "used"].filter(Boolean).join(" ");
   const said = `<span class="unseen">${used ? t.yes : t.no}</span>`;
-  return `<td role="cell" data-app="${app.id}" class="${kind}">${said}</td>`;
+  return `<td role="cell" data-app="${app.id}" class="${kind}" style="--column: ${apps.indexOf(app) + 1}">${said}</td>`;
 }
 
 function street(lang, t) {
@@ -87,7 +87,10 @@ function appEntry(app, lang, t) {
 </article>`;
 }
 
-/** The map: CustosHome above, the other apps in a row below it. Where their middles are, in its own units. */
+/**
+ * The map: CustosHome above, between the two that ask through it (the assistant and DomusVigil), and the
+ * other apps in a row below it. Where the middles of the row are, in its own units.
+ */
 const MAP = { domuspagina: 110, domusvox: 415, ablago: 720, domusarca: 1025 };
 
 const lines = (list, x, y, anchor) =>
@@ -98,18 +101,29 @@ const lines = (list, x, y, anchor) =>
 /** A picture of `relations` for wide screens; the list below it says the same in words. */
 function map(lang, t) {
   const gate = 568;
+  const guard = 1025;
   const home = (id, x, y) =>
     `<svg data-app="${id}" x="${x - 60}" y="${y}" width="120" height="150" viewBox="0 0 120 150">${houses[id]}</svg>`;
   const line = (relation, d, ends, words) =>
     `<g class="map__line${relation.now ? "" : " map__line--later"}"><path d="${d}"/>${ends.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6"/>`).join("")}${words}</g>`;
   const drawn = relations.map((relation) => {
     const words = relation.map[lang];
+    if (relation.to === "domusvigil")
+      return line(
+        relation,
+        `M642 140H${guard - 74}`,
+        [
+          [642, 140],
+          [guard - 74, 140],
+        ],
+        lines(words, (642 + guard - 74) / 2, 167, "middle"),
+      );
     const to = MAP[relation.to];
     if (relation.from === "custoshome") {
       // Each line leaves the gate at its own place, so none hides another.
       const order = Object.keys(MAP).indexOf(relation.to);
       const start = gate - 45 + order * 30;
-      const turn = order === 0 || order === 3 ? 215 : 250;
+      const turn = order === 0 || order === 3 ? 235 : 265;
       return line(
         relation,
         `M${start} 176V${turn}H${to}V345`,
@@ -118,7 +132,7 @@ function map(lang, t) {
           [to, 345],
         ],
         // The last one has no room to its right.
-        order === 3 ? lines(words, to - 14, 290, "end") : lines(words, to + 14, 290, "start"),
+        order === 3 ? lines(words, to - 14, 298, "end") : lines(words, to + 14, 298, "start"),
       );
     }
     const from = MAP[relation.from];
@@ -141,8 +155,11 @@ function map(lang, t) {
   <rect class="map__assistant" x="50" y="50" width="190" height="70" rx="18"/>
   <text class="map__name" x="145" y="91" text-anchor="middle">${escape(t.assistant)}</text>
   ${home("custoshome", gate, 12)}
-  <text class="map__name" x="650" y="62">${escape(byId("custoshome").name)}</text>
-  ${lines(t.gate, 650, 85, "start")}
+  <text class="map__name" x="650" y="40">${escape(byId("custoshome").name)}</text>
+  ${lines(t.gate, 650, 63, "start")}
+  ${home("domusvigil", guard, 12)}
+  <text class="map__name" x="${guard}" y="186" text-anchor="middle">${escape(byId("domusvigil").name)}</text>
+  <text x="${guard}" y="207" text-anchor="middle">${escape(byId("domusvigil").what[lang])}</text>
   ${drawn.join("\n  ")}
   ${row.join("\n  ")}
 </svg>`;

@@ -141,6 +141,7 @@ export const PUBLIC = [
   "custoshome",
   "domuspagina",
   "domusarca",
+  "domusvigil",
   "laserlog",
 ];
 
