@@ -855,4 +855,52 @@ describe("instances (ADR 0004)", () => {
       { id: "garage", name: "Garage", confirmed: ["http://192.0.2.22"] },
     ]);
   });
+
+  it("disables an instance for a while and enables it again, with everything it has (#653)", async () => {
+    const s = await installed();
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
+    await s.manager.addInstance("wallbox", "Garage", admin);
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.22" }, admin, "garage");
+    const told: string[] = [];
+    s.manager.onSettings((id) => told.push(id));
+    const off = await s.manager.enableInstance("wallbox", "garage", false, admin);
+    expect(off.disabled).toMatchObject({ by: admin.name ?? admin.id });
+    expect(told).toEqual(["wallbox"]);
+    expect(s.loads.at(-1)?.find((p) => p.id === "wallbox")?.instances).toEqual([
+      { id: "default", name: "wallbox", confirmed: ["http://192.0.2.21"] },
+      { id: "garage", name: "Garage", confirmed: ["http://192.0.2.22"], disabled: true },
+    ]);
+    // Twice changes nothing; a new name keeps it disabled.
+    await s.manager.enableInstance("wallbox", "garage", false, admin);
+    expect(told).toHaveLength(1);
+    await s.manager.renameInstance("wallbox", "garage", "Garage Nord", admin);
+    expect((await s.manager.instances("wallbox"))[1]).toMatchObject({
+      name: "Garage Nord",
+      disabled: {},
+    });
+    const on = await s.manager.enableInstance("wallbox", "garage", true, admin);
+    expect(on).not.toHaveProperty("disabled");
+    expect(await s.manager.settingValues("wallbox", "garage")).toEqual({
+      address: "http://192.0.2.22",
+    });
+    expect((await s.manager.history("wallbox")).slice(0, 3).map((h) => h.step)).toEqual([
+      "enabled",
+      "renamed",
+      "disabled",
+    ]);
+    await expect(s.manager.enableInstance("wallbox", "cellar", false, admin)).rejects.toMatchObject(
+      {
+        status: 404,
+      },
+    );
+  });
+
+  it("disables the only connection of a package that allows one (#653)", async () => {
+    const s = await installed(false);
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
+    await s.manager.enableInstance("wallbox", "default", false, admin);
+    expect(s.loads.at(-1)?.find((p) => p.id === "wallbox")).toMatchObject({ disabled: true });
+    await s.manager.enableInstance("wallbox", "default", true, admin);
+    expect(s.loads.at(-1)?.find((p) => p.id === "wallbox")).not.toHaveProperty("disabled");
+  });
 });

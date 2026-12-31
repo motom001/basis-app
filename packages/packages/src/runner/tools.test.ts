@@ -427,4 +427,33 @@ describe("tools of a package with several instances", () => {
     const answer = JSON.parse((await tool!.run({})).text) as Record<string, unknown>;
     expect(answer).toMatchObject({ instance: { id: "garage" } });
   });
+
+  it("offers no tool of a disabled instance, calls none and sends it no events (#653)", async () => {
+    const { runner, asked } = withInstances();
+    const listed: number[] = [];
+    runner.onTools((list) => listed.push(list.length));
+    await runner.load([wallbox([TWO[0]!, { ...TWO[1]!, disabled: true }])]);
+    const [tool] = runner.tools();
+    expect(tool!.instances).toEqual([{ id: "garage", name: "Garage" }]);
+    // One left: nobody has to name it.
+    expect(tool!.inputSchema?.required).toBeUndefined();
+    const answer = JSON.parse((await tool!.run({})).text) as Record<string, unknown>;
+    expect(answer).toMatchObject({ instance: { id: "garage" } });
+    await expect(tool!.run({ instance: "carport" })).rejects.toThrow(/carport .*is disabled/);
+    expect(asked).toEqual(["garage"]);
+    // All disabled: no tools. Enabled again: as before.
+    await runner.load([wallbox(TWO.map((i) => ({ ...i, disabled: true })))]);
+    expect(runner.tools()).toEqual([]);
+    await runner.load([wallbox(TWO)]);
+    expect(runner.tools()[0]!.instances).toHaveLength(2);
+    expect(listed).toEqual([1, 0, 1]);
+  });
+
+  it("offers nothing while the only connection of a package is disabled (#653)", async () => {
+    const runner = setup();
+    await runner.load([{ ...docker(), disabled: true }]);
+    expect(runner.tools()).toEqual([]);
+    await runner.load([docker()]);
+    expect(runner.tools()).toHaveLength(2);
+  });
 });

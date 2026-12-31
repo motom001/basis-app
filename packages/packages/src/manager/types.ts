@@ -42,8 +42,8 @@ export interface HistoryEntry {
   action: "installed" | "updated" | "reinstalled" | "removed" | "settings" | "instance";
   /** The instance a change of settings or an instance step is about (ADR 0004). */
   instance?: string;
-  /** An instance step: added, renamed or removed. */
-  step?: "added" | "renamed" | "removed";
+  /** An instance step: added, renamed, removed, or disabled for a while and enabled again (#653). */
+  step?: "added" | "renamed" | "removed" | "disabled" | "enabled";
   from: string | null;
   to: string | null;
   by: string;

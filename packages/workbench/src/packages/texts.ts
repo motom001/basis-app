@@ -70,6 +70,13 @@ export const packagesEn = {
   "workbench.connections.state.off-at":
     "Switched off ({time}): {host} refused it {count} times (last answer {status}). Check the sign-in, then switch it on again.",
   "workbench.connections.switch-on": "Switch on again",
+  "workbench.connections.state.disabled": "disabled",
+  "workbench.connections.state.disabled-at":
+    "Disabled by {by} ({time}). Nothing reaches it until you enable it again; its settings and rights stay.",
+  "workbench.connections.disable": "Disable",
+  "workbench.connections.enable": "Enable again",
+  "workbench.connections.remove.disable":
+    "Only for a while? “Disable” at the top keeps everything and brings it back with one click.",
   "workbench.connections.state.ok-at": "The last call worked ({time}).",
   "workbench.connections.state.missing": "Settings still missing: {fields}.",
   "workbench.connections.state.untested":
@@ -473,6 +480,11 @@ export const packagesEn = {
   "workbench.packages.history.updated": "{name} updated from {from} to {to}",
   "workbench.packages.history.reinstalled": "{name} {to} installed again",
   "workbench.packages.history.removed": "{name} {from} removed",
+  "workbench.packages.history.connection-added": "{name}: connection added",
+  "workbench.packages.history.connection-renamed": "{name}: connection renamed",
+  "workbench.packages.history.connection-removed": "{name}: connection removed",
+  "workbench.packages.history.connection-disabled": "{name}: connection disabled",
+  "workbench.packages.history.connection-enabled": "{name}: connection enabled again",
   "workbench.packages.upload-lead":
     "For an app without internet: a single package file, or a bundle file put together on the catalogue website. Both are checked as strictly as the online catalogue.",
   "workbench.packages.upload-file": "Package or bundle file (.zip)",
@@ -552,6 +564,13 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.state.off-at":
     "Abgeschaltet ({time}): {host} hat sie {count}-mal abgelehnt (zuletzt Antwort {status}). Prüfe die Zugangsdaten und schalte sie dann wieder ein.",
   "workbench.connections.switch-on": "Wieder einschalten",
+  "workbench.connections.state.disabled": "deaktiviert",
+  "workbench.connections.state.disabled-at":
+    "Deaktiviert von {by} ({time}). Nichts erreicht sie, bis du sie wieder aktivierst; Einstellungen und Berechtigungen bleiben.",
+  "workbench.connections.disable": "Deaktivieren",
+  "workbench.connections.enable": "Wieder aktivieren",
+  "workbench.connections.remove.disable":
+    "Nur vorübergehend? „Deaktivieren“ oben behält alles und holt sie mit einem Klick zurück.",
   "workbench.connections.state.ok-at": "Der letzte Aufruf hat geklappt ({time}).",
   "workbench.connections.state.missing": "Es fehlen noch Angaben: {fields}.",
   "workbench.connections.state.untested":
@@ -964,6 +983,11 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.history.updated": "{name} aktualisiert von {from} auf {to}",
   "workbench.packages.history.reinstalled": "{name} {to} erneut installiert",
   "workbench.packages.history.removed": "{name} {from} entfernt",
+  "workbench.packages.history.connection-added": "{name}: Verbindung angelegt",
+  "workbench.packages.history.connection-renamed": "{name}: Verbindung umbenannt",
+  "workbench.packages.history.connection-removed": "{name}: Verbindung entfernt",
+  "workbench.packages.history.connection-disabled": "{name}: Verbindung deaktiviert",
+  "workbench.packages.history.connection-enabled": "{name}: Verbindung wieder aktiviert",
   "workbench.packages.upload-lead":
     "Für eine App ohne Internet: eine einzelne Paketdatei oder eine Sammeldatei, zusammengestellt auf der Katalog-Webseite. Beide werden so streng geprüft wie der Online-Katalog.",
   "workbench.packages.upload-file": "Paket- oder Sammeldatei (.zip)",

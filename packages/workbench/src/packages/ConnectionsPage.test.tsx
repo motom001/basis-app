@@ -92,6 +92,28 @@ describe("connections", () => {
     expect(link.getAttribute("href")).toBe("https://garage.home.example/settings/access");
   });
 
+  it("disables a connection and enables it again (#653)", async () => {
+    const calls: string[] = [];
+    render(
+      <Area
+        texts={createTexts("de")}
+        entry="wallbox:garage"
+        fetcher={demoPackagesFetcher(calls)}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Deaktivieren" }));
+    const back = await screen.findByRole("button", { name: "Wieder aktivieren" });
+    expect(calls).toContain("POST /api/workbench/packages/item/wallbox/instances/garage/disable");
+    expect(screen.queryByRole("button", { name: "Deaktivieren" })).toBeNull();
+    // In the list and on its page; its settings stay, but there is nothing to test.
+    expect(screen.getAllByText("deaktiviert").length).toBeGreaterThan(1);
+    expect(await screen.findByDisplayValue("https://garage.home.example")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Verbindung testen" })).toBeNull();
+    fireEvent.click(back);
+    expect(await screen.findByRole("button", { name: "Deaktivieren" })).toBeTruthy();
+    expect(screen.queryByText("deaktiviert")).toBeNull();
+  });
+
   it("adds a connection with a package and a name", async () => {
     const calls: string[] = [];
     render(<Area texts={createTexts("de")} entry="new" fetcher={demoPackagesFetcher(calls)} />);

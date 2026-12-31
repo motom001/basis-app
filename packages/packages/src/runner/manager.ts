@@ -29,6 +29,8 @@ export interface RunnableInstance {
    * each whether the admin allowed its host in the home network. A call reaches only these and the manifest's.
    */
   user?: Array<{ address: string; home: boolean }>;
+  /** Disabled by a person for a while (#653): it offers no tools and nothing calls it. */
+  disabled?: boolean;
 }
 
 /** A package with code, as the install step hands it to the runner. */
@@ -51,6 +53,8 @@ export interface RunnablePackage {
    * `code.instances: user` (#396) the instances of the users who connected; none is called without one.
    */
   instances?: RunnableInstance[];
+  /** The only connection of a package without `instances` is disabled by a person (#653). */
+  disabled?: boolean;
 }
 
 /** One line of a package's history: a call or a log line of its code. */
@@ -395,13 +399,14 @@ export class PackageRunner {
 
   /**
    * The instances an event goes to: each one of a package with several (ADR 0004) or of users (#396, none while no
-   * user connected), else the package once.
+   * user connected), else the package once. Those a person disabled (#653) get none.
    */
   private instanceIds(id: string): Array<string | undefined> {
     const pkg = this.packages.get(id)?.pkg;
     const list = pkg?.instances;
-    if (pkg?.code.instances === "user") return (list ?? []).map((i) => i.id);
-    return list?.length ? list.map((i) => i.id) : [undefined];
+    if (pkg?.code.instances === "user" || list?.length)
+      return (list ?? []).filter((i) => !i.disabled).map((i) => i.id);
+    return pkg?.disabled ? [] : [undefined];
   }
 
   /**
@@ -596,7 +601,8 @@ export class PackageRunner {
       if (!l.check?.exports.action) continue;
       // Tools of users' own instances (#396) are not offered yet: an assistant would need the caller's instance.
       if (l.pkg.code.instances === "user") continue;
-      // A connection switched off after refusals (#325) offers no tools; a package without one left, none at all.
+      // A connection switched off after refusals (#325) or disabled by a person (#653) offers no tools; a package without
+      // one left, none at all.
       const on = l.pkg.instances?.filter((i) => !this.isOff(l, i.id));
       if (on ? on.length === 0 : this.isOff(l, undefined)) continue;
       for (const tool of l.pkg.code.tools ?? []) {
@@ -667,8 +673,14 @@ export class PackageRunner {
       const { instance: named, ...rest } = input;
       own = rest;
       if (typeof named === "string" && named) instance = named;
-      else if (l.pkg.instances.length === 1) instance = l.pkg.instances[0]!.id;
-      else throw new ToolFailed(`${id}.${tool}`, "instance missing: name one of the instances");
+      else {
+        // The only one there is, or the only one in use: the schema does not ask for it then.
+        const on = l.pkg.instances.filter((i) => !this.isOff(l, i.id));
+        const only = l.pkg.instances.length === 1 ? l.pkg.instances : on;
+        if (only.length === 1) instance = only[0]!.id;
+      }
+      if (!instance)
+        throw new ToolFailed(`${id}.${tool}`, "instance missing: name one of the instances");
       if (!l.pkg.instances.some((i) => i.id === instance))
         throw new ToolFailed(`${id}.${tool}`, `no instance ${instance}`);
     }
@@ -792,7 +804,19 @@ export class PackageRunner {
     };
   }
 
+  /** Switched itself off after refusals (#325), or disabled by a person (#653). */
   private isOff(l: Loaded, instance: string | undefined): boolean {
+    return this.isDisabled(l, instance) || this.isRefused(l, instance);
+  }
+
+  private isDisabled(l: Loaded, instance: string | undefined): boolean {
+    return (
+      (instance ? l.pkg.instances?.find((i) => i.id === instance)?.disabled : l.pkg.disabled) ===
+      true
+    );
+  }
+
+  private isRefused(l: Loaded, instance: string | undefined): boolean {
     return l.off.some((o) => (o.instance ?? "") === (instance ?? ""));
   }
 
@@ -835,7 +859,7 @@ export class PackageRunner {
       text: `refused by ${last.host} (${last.status})`,
       ...(instance ? { instance } : {}),
     });
-    if (times.length < limit || this.isOff(l, instance)) return;
+    if (times.length < limit || this.isRefused(l, instance)) return;
     const off: SwitchedOff = {
       ...(instance ? { instance } : {}),
       at: now,
@@ -868,10 +892,13 @@ export class PackageRunner {
     return [...(this.packages.get(id)?.off ?? [])];
   }
 
-  /** Switches a connection on again (#325); its tools come back. */
+  /**
+   * Switches a connection on again that switched itself off (#325); its tools come back. One a person disabled
+   * (#653) comes back with `PackageManager.enableInstance`.
+   */
   async switchOn(id: string, instance?: string): Promise<void> {
     const l = this.packages.get(id);
-    if (!l || !this.isOff(l, instance)) return;
+    if (!l || !this.isRefused(l, instance)) return;
     l.off = l.off.filter((o) => (o.instance ?? "") !== (instance ?? ""));
     l.refused.delete(instance ?? "");
     await this.o.store.set(switchedOffKey(id), l.off.length ? l.off : undefined);
@@ -931,7 +958,11 @@ export class PackageRunner {
     }
     if (!input.test && this.isOff(l, instance?.id))
       return this.failed(
-        `the connection${instance ? ` ${instance.id}` : ""} of ${id} is switched off: its device refused it again and again; switch it on under Connections`,
+        `the connection${instance ? ` ${instance.id}` : ""} of ${id} is ${
+          this.isDisabled(l, instance?.id)
+            ? "disabled; enable it"
+            : "switched off: its device refused it again and again; switch it on"
+        } under Connections`,
       );
     // A call of an instance reaches only the addresses confirmed in that instance's settings.
     const confirmed = instance ? (instance.confirmed ?? []) : (l.pkg.confirmed ?? []);
