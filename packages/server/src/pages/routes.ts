@@ -524,6 +524,7 @@ export function pageRoutes(
       "consent.title",
       html`<h1>${t(locale, "consent.title")}</h1>
         <p>${t(locale, "consent.lead", { app: info.app, site, name: account.name })}</p>
+        <p>${t(locale, "consent.owner", { name: account.name })}</p>
         <p class="bas-muted">
           ${info.loopback ? t(locale, "consent.loopback") : t(locale, "consent.host", { host: info.host })}
         </p>
@@ -563,7 +564,24 @@ export function pageRoutes(
                   : ""
             }${button(t(locale, "consent.deny"), "secondary", "decision", "deny")}
           </div>
-        </form>`,
+        </form>
+        ${
+          // On a shared computer another person may be signed in; the request stays open for the right one. A
+          // sign-in provider ends the sign-out on its own page, so there the way back would be lost.
+          provider
+            ? ""
+            : html`<form method="post" action="${b}/signout">
+                <input
+                  type="hidden"
+                  name="next"
+                  value="${`${b}/oauth/consent?request=${encodeURIComponent(id)}`}"
+                />
+                <p>
+                  ${t(locale, "consent.other", { name: account.name })}
+                  ${button(t(locale, "consent.other-submit"), "secondary")}
+                </p>
+              </form>`
+        }`,
     );
   };
 
@@ -897,6 +915,8 @@ export function pageRoutes(
     }
     if (path === "/signout") {
       if (method !== "POST") return redirect(`${b}/signin`);
+      // Where the next person to sign in goes on ("Use another account" on the consent page).
+      const next = localPath((await readForm(req)).get("next"), "");
       if (me) await sessions.signOut(me.session);
       // Signing out while signed in as another person signs the admin out too (#347).
       if (me?.actor.signedInBy && signInAs) {
@@ -919,7 +939,10 @@ export function pageRoutes(
           headers.append("Set-Cookie", c);
         return new Response(null, { status: 303, headers });
       }
-      const headers = new Headers({ Location: `${b}/signin`, "Cache-Control": "no-store" });
+      const headers = new Headers({
+        Location: next ? `${b}/signin?next=${encodeURIComponent(next)}` : `${b}/signin`,
+        "Cache-Control": "no-store",
+      });
       headers.append("Set-Cookie", sessionCookie(info, "", 0));
       if (readCookie(req, backCookieName(info)) !== undefined)
         headers.append("Set-Cookie", backCookie(info, "", 0));

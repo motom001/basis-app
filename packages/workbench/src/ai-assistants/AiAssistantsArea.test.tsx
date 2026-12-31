@@ -101,7 +101,9 @@ describe("AI assistants in three columns (#324)", () => {
       />,
     );
     expect(await screen.findByRole("heading", { name: "Claude", level: 1 })).toBeTruthy();
-    expect(screen.getByText("Zugelassen von")).toBeTruthy();
+    // Who is responsible stands in the head and in the basics, with who gets the approvals.
+    expect(screen.getAllByText("Verantwortlich")).toHaveLength(2);
+    expect(screen.getByText(/^Er handelt für Ada Demo\. Nur Ada Demo bekommt/u)).toBeTruthy();
     expect(screen.getAllByText("Zuletzt benutzt").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Seine Berechtigungen bearbeiten" })).toBeTruthy();
     expect(

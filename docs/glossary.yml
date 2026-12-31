@@ -772,6 +772,18 @@ terms:
     related: [rest-api, rights, tool]
 
   # ---------- Accounts ----------
+  - id: responsible-person
+    area: accounts
+    en:
+      term: Responsible person
+      meaning: The person an AI assistant acts for, the one who approved it with their account. It never gets more than they may, and only they get its approvals and notifications.
+    de:
+      term: Verantwortliche Person
+      meaning: "Der Mensch, für den ein KI-Assistent handelt: wer ihn mit seinem Konto zugelassen hat. Er bekommt nie mehr, als dieser Mensch darf, und nur dieser Mensch bekommt seine Rückfragen und Mitteilungen. Als Beschriftung kurz „Verantwortlich“."
+    plain: everyday
+    meets: [sam, lea]
+    related: [ai-assistant, approval, account]
+
   - id: account
     area: accounts
     en:

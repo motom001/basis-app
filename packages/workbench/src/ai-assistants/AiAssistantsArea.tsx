@@ -184,6 +184,10 @@ function AiAssistantDetail({
             </dd>
           </div>
           <div>
+            <dt>{t("workbench.ai-assistants.fact.person")}</dt>
+            <dd>{person}</dd>
+          </div>
+          <div>
             <dt>{t("workbench.ai-assistants.fact.added")}</dt>
             <dd>{added}</dd>
           </div>
@@ -214,6 +218,7 @@ function AiAssistantDetail({
             { label: t("workbench.ai-assistants.fact.used"), value: used },
           ]}
         />
+        {a.account && <p>{t("workbench.ai-assistants.responsible", { person })}</p>}
       </Section>
 
       <Section

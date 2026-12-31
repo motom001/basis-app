@@ -30,6 +30,8 @@ export const aiAssistantsEn = {
   "workbench.ai-assistants.pairing.failed": "That did not work. Please try again.",
   "workbench.ai-assistants.connect": "Connect an AI assistant",
   "workbench.ai-assistants.connect-label": "AI assistant to connect",
+  "workbench.ai-assistants.for-other":
+    "An AI assistant belongs to the person who approves it. For another person: create their account under Users and allow a new AI assistant here. They connect it in their own AI assistant and sign in to {app} with their own account, best in their own browser.",
   "workbench.ai-assistants.tab.claude": "Claude",
   "workbench.ai-assistants.tab.claude-code": "Claude Code",
   "workbench.ai-assistants.tab.other": "Others",
@@ -82,7 +84,9 @@ export const aiAssistantsEn = {
   "workbench.ai-assistants.basics": "Basics",
   "workbench.ai-assistants.fact.app": "AI assistant",
   "workbench.ai-assistants.fact.host": "Comes from",
-  "workbench.ai-assistants.fact.person": "Approved by",
+  "workbench.ai-assistants.fact.person": "Responsible",
+  "workbench.ai-assistants.responsible":
+    "It acts for {person}. Only {person} gets its approvals and notifications and can answer them, nobody else, not even an admin.",
   "workbench.ai-assistants.fact.added": "Set up",
   "workbench.ai-assistants.fact.used": "Last used",
   "workbench.ai-assistants.its-rights": "Rights",
@@ -134,6 +138,8 @@ export const aiAssistantsDe: Record<keyof typeof aiAssistantsEn, string> = {
     "Das hat nicht geklappt. Bitte versuche es noch einmal.",
   "workbench.ai-assistants.connect": "KI-Assistent anbinden",
   "workbench.ai-assistants.connect-label": "KI-Assistent zum Anbinden",
+  "workbench.ai-assistants.for-other":
+    "Ein KI-Assistent gehört zu dem Menschen, der ihn zulässt. Für jemand anderen: Leg unter Benutzer ein Benutzerkonto an und lass hier einen neuen KI-Assistenten zu. Die andere Person verbindet ihn in ihrem eigenen KI-Assistenten und meldet sich bei {app} mit ihrem eigenen Konto an, am besten in ihrem eigenen Browser.",
   "workbench.ai-assistants.tab.claude": "Claude",
   "workbench.ai-assistants.tab.claude-code": "Claude Code",
   "workbench.ai-assistants.tab.other": "Andere",
@@ -188,7 +194,9 @@ export const aiAssistantsDe: Record<keyof typeof aiAssistantsEn, string> = {
   "workbench.ai-assistants.basics": "Grunddaten",
   "workbench.ai-assistants.fact.app": "KI-Assistent",
   "workbench.ai-assistants.fact.host": "Kommt von",
-  "workbench.ai-assistants.fact.person": "Zugelassen von",
+  "workbench.ai-assistants.fact.person": "Verantwortlich",
+  "workbench.ai-assistants.responsible":
+    "Er handelt für {person}. Nur {person} bekommt seine Rückfragen und Mitteilungen und kann sie beantworten, sonst niemand, auch kein Admin.",
   "workbench.ai-assistants.fact.added": "Eingerichtet",
   "workbench.ai-assistants.fact.used": "Zuletzt benutzt",
   "workbench.ai-assistants.its-rights": "Rechte",
