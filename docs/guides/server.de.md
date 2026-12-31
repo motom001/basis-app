@@ -539,9 +539,27 @@ Dieselbe Erklärung gilt im eigenen Start der App: `startup.fail(error)` erkennt
 
 In der Compose-Datei: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Ohne root gestartet (`docker run --user`, außerhalb eines Containers) läuft nur die Schreibprobe.
 
-## 12. Einrichtungscode beim ersten Start
+## 12. Der erste Start
 
-Solange die App keinen Admin hat, fragt ihre Einrichtungsseite nach einem Einrichtungscode. Der Admin öffnet die übliche Adresse der App, auch hinter dem Reverse Proxy, und tippt den Code ein; niemand kopiert einen Link aus dem Protokoll.
+Solange niemand die App eingerichtet hat, führt jede Seite zu ihrem Einrichtungsassistenten. Wer ihn durchgeht, wird Admin und ist angemeldet; im Protokoll steht kein Passwort und kein Code.
+
+```ts
+import { FirstSetup, firstSetupRoutes } from "@basis-app/server";
+
+const setup = new FirstSetup({ store, accounts, passwords });
+const firstSetup = firstSetupRoutes({ setup, sessions, page: "/setup", home: "/" });
+
+return chain(firstSetup, passkeyPages, pages, api, start); // als Allererstes, noch vor der Anmeldung
+```
+
+- `GET /api/setup` antwortet `{ open, minLength }`. `POST /api/setup` mit `{ name, email, password, locale }` legt den Admin an und setzt das Sitzungs-Cookie; was nicht passt, kommt als `{ error }` zurück, und der Assistent hat für jeden Fall einen Satz.
+- Solange die Einrichtung offen ist, führt jedes GET, das HTML möchte, zu `page`; diese Seite liefert deine App mit [`FirstSetup` aus `@basis-app/ui`](setup.de.md). Danach führt `page` zu `home`.
+- **Ein einziges Konto, egal welcher Art, schließt die Einrichtung für immer.** Eine genutzte App fällt nie dorthin zurück, auch nicht nach einem Update auf diese Version. Von zwei Leuten gleichzeitig kommt nur der erste hinein (innerhalb eines Prozesses).
+- **Wer die frische App zuerst öffnet, wird ihr Admin.** Das ist Absicht: Ein Code im Protokoll war für alle eine Hürde. Sag deinen Admins, dass sie die App direkt nach dem Start einrichten, bevor sie sie ins Internet öffnen; der Assistent sagt es auch.
+
+### Mit Einrichtungscode
+
+Der übliche erste Start hat keinen Code. Für eine App, die trotzdem nach einem fragen möchte, gibt es `SetupCode`: Solange die App keinen Admin hat, fragt ihre Einrichtungsseite danach. Der Admin öffnet die übliche Adresse der App, auch hinter dem Reverse Proxy, und tippt den Code ein; niemand kopiert einen Link aus dem Protokoll.
 
 ```ts
 import { SetupCode } from "@basis-app/server";

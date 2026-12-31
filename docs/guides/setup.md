@@ -2,7 +2,43 @@
 
 **English** · [Deutsch](setup.de.md)
 
-Whoever starts an app for the first time answers a few questions, sees everything once more in a summary, and only then presses "Set up now". Until then nothing exists, so nobody has to undo a mistake. `@basis-app/ui` brings the course, the page and the steps every app needs; you add your own.
+Whoever starts an app for the first time answers a few questions, sees everything once more in a summary, and only then presses "Set up now". Until then nothing exists, so nobody has to undo a mistake. **This is how every app of the family starts** ([rules](../../AGENTS.md#what-every-app-has)): no account made beforehand, no password in the log, no setup code. Whoever opens the fresh app first sets it up.
+
+## The ready assistant
+
+An app made with `npm create @basis-app` has it already: language, your account, summary, and the person is signed in. It takes two pieces:
+
+```tsx
+// server: first in the chain, before sign-in
+const setup = new FirstSetup({ store, accounts, passwords });
+chain(firstSetupRoutes({ setup, sessions, page: "/setup", home: "/" }), …);
+
+// browser, at /setup: no router, no account needed
+import { FirstSetup } from "@basis-app/ui";
+import "@basis-app/ui/setup.css";
+
+<FirstSetup
+  brand="My app"
+  storageKey="my-app:setup"
+  onDone={(language) => languageApi().choose(language)}
+/>;
+```
+
+What the server does behind it: [server guide, section 12](server.md#12-the-first-start).
+
+![The ready assistant](images/first-setup.png)
+
+**An app that exists already** and still prints a password into its log moves like this:
+
+1. Put `firstSetupRoutes` first in the server's `chain` and take out what made the first account (`firstAccount`, `ADMIN_EMAIL`, the line in the log).
+2. Render `FirstSetup` when the address is `/setup`, before the page asks who is signed in ([template](../../packages/create/template/src/main.tsx)).
+3. Correct README, compose file and manual: "open the address and set it up" instead of "look into the log".
+
+Installations in use notice nothing: they have an account, so the assistant stays closed.
+
+## Your own questions
+
+When the app needs to know more, put an assistant of your own together. `@basis-app/ui` brings the course, the page and the steps every app needs; you add your own.
 
 ![The summary in the showcase](images/setup-summary.png)
 
@@ -10,14 +46,15 @@ Click through it: [showcase](../../examples/showcase/README.md), Building blocks
 
 ## The steps
 
-| Step         | Block           | Notes                                                                                                                        |
-| ------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Language     | `LanguageStep`  | each language in its own name; switch the page when `onNext` comes                                                           |
-| Setup code   | `SetupCodeStep` | leave it out when the server needs none ([server guide](server.md)); `where` tells people where your app shows the code      |
-| Start        | `StartStep`     | set up new, or restore a backup on an empty app; leave it out when your app has no backup                                    |
-| Your account | `AccountStep`   | checks length and repetition while typing and marks only the field that does not fit; `children` for more of your own fields |
-| Your own     | `SetupForm`     | with `SetupField` for text and `SetupChoice` for one of a few                                                                |
-| Summary      | `SetupForm`     | one `SetupSummaryPart` per step; its "Change" opens the step, and "Continue" comes straight back                             |
+| Step         | Block          | Notes                                                                                                                        |
+| ------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Language     | `LanguageStep` | each language in its own name; switch the page when `onNext` comes                                                           |
+| Start        | `StartStep`    | set up new, or restore a backup on an empty app; leave it out when your app has no backup                                    |
+| Your account | `AccountStep`  | checks length and repetition while typing and marks only the field that does not fit; `children` for more of your own fields |
+| Your own     | `SetupForm`    | with `SetupField` for text and `SetupChoice` for one of a few                                                                |
+| Summary      | `SetupForm`    | one `SetupSummaryPart` per step; its "Change" opens the step, and "Continue" comes straight back                             |
+
+The account goes to `POST /api/setup`, as in the ready assistant. An app that wants to ask for a setup code all the same finds `SetupCodeStep` and `SetupCodeAsk` ([server guide](server.md#with-a-setup-code)); the family does without.
 
 ## How it behaves
 

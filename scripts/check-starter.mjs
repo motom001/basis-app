@@ -1,6 +1,6 @@
 // Tests the starter for new apps as a person would use it (#355): packs the packages of this repository,
 // writes an app with `create`, installs it, runs its own checks (`npm run check`) and the licence check of
-// its CI, then starts it with `npm start` and `npm run dev` and signs in to both.
+// its CI, then starts it with `npm start` and `npm run dev`, sets it up and signs in to both.
 //
 //   npm run starter:check [-- --keep]     --keep leaves the app there and says where
 import { execFileSync, spawn } from "node:child_process";
@@ -38,7 +38,7 @@ const freePort = () =>
     });
   });
 
-/** Starts the app, signs in with the account from its output and opens page, Workbench and notes. */
+/** Starts the app, sets it up, signs in with that account and opens page, Workbench and notes. */
 async function signIn(script, page) {
   console.log(`\n> npm run ${script}`);
   const port = await freePort();
@@ -62,15 +62,27 @@ async function signIn(script, page) {
     console.log(`  ok: ${what}`);
   };
   try {
-    const [, email, password] = await until("first account", () =>
-      /(\S+@\S+) \/ (\S+) \(shown only now\)/.exec(output),
-    );
     await until("answer", () =>
       fetch(`${base}/api/status`).then(
         (r) => r.ok,
         () => false,
       ),
     );
+    // The first start: every page leads to the setup, which makes the admin and signs in.
+    const first = await fetch(`${base}/`, { redirect: "manual", headers: { accept: "text/html" } });
+    expect("setup first", first.headers.get("location") === "/setup");
+    const assistant = await fetch(`${base}/setup`, { headers: { accept: "text/html" } });
+    expect("setup page", (await assistant.text()).includes('id="root"'));
+    const [email, password] = ["ada@example.org", "a made-up password 42"];
+    const made = await fetch(`${base}/api/setup`, {
+      method: "POST",
+      headers: { origin: base, "content-type": "application/json" },
+      body: JSON.stringify({ name: "Ada", email, password, locale: "en" }),
+    });
+    expect("setup", made.status === 201 && made.headers.get("set-cookie"));
+    const again = await fetch(`${base}/setup`, { redirect: "manual" });
+    expect("setup closed for good", again.headers.get("location") === "/notes");
+    expect("no password in the log", !output.includes(password) && !/password/i.test(output));
     const closed = await fetch(`${base}/workbench`, { redirect: "manual" });
     expect("sign-in first", closed.headers.get("location")?.startsWith("/signin"));
     const signedIn = await fetch(`${base}/signin`, {

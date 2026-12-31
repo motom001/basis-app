@@ -20,6 +20,7 @@ _Was mit den Daten geschieht und wer sie bekommt: Dienste im Internet, KI-Assist
 
 ## Worum du dich kümmern kannst
 
+- **Erster Start.** Solange niemand {{name}} eingerichtet hat, wird Admin, wer die App zuerst öffnet. Richte sie direkt nach dem Start ein, bevor du sie ins Internet öffnest. War jemand schneller, halte sie an, lösche den Datenordner und starte sie neu: Es liegt noch nichts darin.
 - **Zugriff von außen.** {{name}} kann nicht sicher feststellen, ob jemand aus deinem eigenen Netz kommt. Behandle deshalb jeden Zugang als öffentlich. Ein Reverse Proxy mit HTTPS oder ein VPN schützt den Weg zur App; eine Portfreigabe im Router direkt auf die App überträgt Passwörter unverschlüsselt.
 - **Anmeldung.** Ein zweiter Faktor oder ein Passkey schützt ein Konto auch dann, wenn andere das Passwort kennen.
 - **Datensicherung.** Sichere den ganzen Datenordner und bewahre eine Kopie an einem separaten Ort auf. Probiere einmal aus, ob du sie zurückspielen kannst. Auch die Kopie enthält den Serverschlüssel, bewahre sie also so sorgfältig auf wie die App selbst.
