@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { getFileInfo } from "prettier";
 // @ts-expect-error -- a plain script of the repository without types
 import { checkLabels, mergeLabels, parseLabels } from "../../../scripts/labels.mjs";
 import { appFiles, idOf, prefixOf, problems, writeApp } from "./create.js";
@@ -88,6 +89,17 @@ describe("the files of a new app", () => {
     expect(version).toBe("0.1.0");
     expect(JSON.parse(text(".github/release-please-manifest.json"))).toEqual({ ".": version });
     expect(text(".github/workflows/release.yml")).toContain("release-please-config.json");
+  });
+
+  it("leave the format of what the release pull request writes to release-please (#633)", async () => {
+    const folder = join(mkdtempSync(join(tmpdir(), "app-")), "pantry");
+    writeApp(folder, pantry);
+    const ignorePath = join(folder, ".prettierignore");
+    const ignored = async (path: string) =>
+      (await getFileInfo(join(folder, path), { ignorePath, resolveConfig: false })).ignored;
+    expect(await ignored(".github/release-please-manifest.json")).toBe(true);
+    expect(await ignored("CHANGELOG.md")).toBe(true);
+    expect(await ignored("package.json")).toBe(false);
   });
 
   it("pin every workflow and action to a commit", () => {

@@ -2,3 +2,5 @@ dist/
 .data/
 .github/labels.yml
 CHANGELOG.md
+# Written by the release pull request; its format is not ours to check.
+.github/release-please-manifest.json
