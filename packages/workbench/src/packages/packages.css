@@ -477,7 +477,47 @@
   font-weight: 600;
 }
 
-/* Search and chips above the connections; the search field brings its own look (SearchField of the UI). */
+/* Connections by state: the mark at the end of the row; a fault says why, in its colour. */
+.ba-pk-state {
+  margin: 0 0 16px;
+}
+
+.ba-pk-state .ba-entry__title {
+  flex: 1;
+}
+
+.ba-pk-state--works .ba-entry,
+.ba-pk-state--disabled .ba-entry {
+  padding-block: 6px;
+}
+
+.ba-pk-state--disabled .ba-entry__title {
+  color: var(--ba-muted);
+}
+
+.ba-pk-works {
+  display: inline-flex;
+  color: var(--ba-good);
+}
+
+.ba-pk-why {
+  color: var(--ba-bad);
+}
+
+.ba-pk-why--todo {
+  color: var(--ba-warn);
+}
+
+/* As wide as its words: "Disabled 1" fits into the usual middle column too. */
+.ba-pk-filter {
+  grid-auto-columns: auto;
+}
+
+.ba-pk-only a {
+  color: var(--ba-accent);
+}
+
+/* Search and filter above the connections; the search field brings its own look (SearchField of the UI). */
 .ba-pk-find {
   display: grid;
   gap: 8px;

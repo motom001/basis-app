@@ -37,6 +37,7 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.level.all.name": "Alles",
   "workbench.nav.label": "Bereiche der Werkbank",
   "workbench.nav.loading": "Bereiche werden geladen …",
+  "workbench.nav.parts": "Einträge unter {view}",
   "workbench.nav.hidden": "Ausgeblendet",
   "workbench.nav.hidden-notice": "Ausgeblendet – steht hier wegen eines Hinweises",
   "workbench.search.placeholder": "Bereich suchen …",

@@ -52,6 +52,7 @@ import {
   ConnectionList,
   ConnectionPage,
   useConnections,
+  connectionParts,
   connectionPresetOf,
   RegionPage,
   RightsPage,
@@ -230,8 +231,8 @@ export function App({
   const calls = useCalls({ visible: area === "calls" });
   const apiKeys = useApiKeys({ visible: area === "api-keys" });
   const packages = usePackages({ visible: area === "packages" || area === "connections" });
-  // The package list says how often each package is used (#316), so it needs the connections too.
-  const connections = useConnections(packages, area === "connections" || area === "packages");
+  // The navigation lists the packages below "Connections" on every page, so they always load.
+  const connections = useConnections(packages);
   const tools = useTools({ language: texts.language, visible: area === "tools" });
   const assistants = useAiAssistants({ texts, enabled: area === "ai-assistants" });
   const usersClient = useMemo(() => usersApi(), []);
@@ -325,6 +326,7 @@ export function App({
               texts={texts}
               {...cur}
               hrefOf={(e) => href("connections", e)}
+              only={connectionPresetOf(where.search)?.package}
             />
           ),
           page: (
@@ -728,6 +730,16 @@ export function App({
             order={view.order}
             navNote={<HiddenNote view={view} areas={areas} texts={texts} managed={frame.managed} />}
             content={content}
+            parts={{
+              connections: connectionParts(
+                connections.answer,
+                texts,
+                (e) => href("connections", e),
+                area === "connections"
+                  ? { entry: location.id, only: connectionPresetOf(where.search)?.package }
+                  : {},
+              ),
+            }}
             person="you"
             storagePrefix="basis-app-showcase:"
           />

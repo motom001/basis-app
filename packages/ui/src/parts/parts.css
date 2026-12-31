@@ -1462,6 +1462,22 @@ a.ba-sidenav__part[aria-current] {
   .ba-entry {
     min-height: 44px;
   }
+
+  .ba-sidenav__part {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    white-space: pre-wrap;
+  }
+
+  .ba-sidenav .ba-sidenav__fold {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ba-sidenav__spacer {
+    width: 44px;
+  }
 }
 
 /* The buttons of a step (StepActions): back and cancel first, the way on at the far right. */

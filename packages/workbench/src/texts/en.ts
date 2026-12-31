@@ -36,6 +36,7 @@ export const en = {
   "workbench.level.all.name": "Everything",
   "workbench.nav.label": "Areas of the Workbench",
   "workbench.nav.loading": "Loading areas …",
+  "workbench.nav.parts": "Entries below {view}",
   "workbench.nav.hidden": "Hidden",
   "workbench.nav.hidden-notice": "Hidden – shown here because of a notice",
   "workbench.search.placeholder": "Find area …",
