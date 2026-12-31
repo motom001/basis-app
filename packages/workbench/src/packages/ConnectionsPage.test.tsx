@@ -510,7 +510,9 @@ describe("the list by state (#656)", () => {
 
   it("leads from a package without a connection to a new one", () => {
     const hrefOf = (x?: string) => `/c${x ? `/${x}` : ""}`;
-    const none = { packages: [{ id: "hue", name: "Philips Hue", instances: [] }] };
+    const none = {
+      packages: [{ id: "hue", name: "Philips Hue", many: false, instances: [] }],
+    };
     expect(connectionParts(none, createTexts("en"), hrefOf)).toEqual([
       { id: "hue", label: "Philips Hue", note: "0", href: "/c/new?package=hue", current: false },
     ]);
@@ -523,6 +525,8 @@ describe("the list by state (#656)", () => {
       />,
     );
     expect(screen.getByText("There is no connection yet.")).toBeTruthy();
+    // Also when it allows only one: the first one is still to be added.
+    expect(screen.getByRole("link", { name: "+ Connection" }).getAttribute("href")).toBe("/c/new");
   });
 
   it("gives the navigation each package with its number", () => {
