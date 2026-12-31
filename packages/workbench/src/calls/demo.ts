@@ -10,7 +10,7 @@ export const DEMO_CALL_LINES: readonly CallLogLine[] = [
     at: at(2),
     actor: "acc-anna",
     via: "connection",
-    viaId: "conn-claude",
+    viaId: "demo-claude",
     target: "wallbox.@garage.status",
     result: "ok",
     details: {
@@ -89,7 +89,7 @@ export const DEMO_CALL_LINES: readonly CallLogLine[] = [
     at: at(9),
     actor: "acc-anna",
     via: "connection",
-    viaId: "conn-claude",
+    viaId: "demo-claude",
     target: "wallbox.@carport.status",
     result: "failed",
     details: {
@@ -180,7 +180,7 @@ export const DEMO_CALL_LINES: readonly CallLogLine[] = [
     at: at(55),
     actor: "acc-anna",
     via: "connection",
-    viaId: "conn-claude",
+    viaId: "demo-claude",
     target: "wallbox.@garage.charge",
     result: "refused",
     details: { app: "Claude", api: "mcp", reason: "rights", amps: 32 },
@@ -191,7 +191,7 @@ export const DEMO_CALL_LINES: readonly CallLogLine[] = [
     at: at(70),
     actor: "acc-anna",
     via: "connection",
-    viaId: "conn-claude",
+    viaId: "demo-claude",
     target: "wallbox.@carport.status",
     result: "failed",
     details: {
@@ -225,7 +225,7 @@ export const DEMO_CALL_LINES: readonly CallLogLine[] = [
 export const DEMO_CALLER_NAMES: Readonly<Record<string, string>> = {
   "acc-anna": "demo-anna",
   "acc-ben": "demo-ben",
-  "conn-claude": "Claude of demo-anna",
+  "demo-claude": "Claude of demo-anna",
   "key-dashboard": "Dashboard",
 };
 

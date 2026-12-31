@@ -4,6 +4,7 @@ import { createTexts } from "../texts/texts.js";
 import { CallList, CallPage } from "./CallsPage.js";
 import {
   callOf,
+  callsOfHref,
   filterCalls,
   newestOnTop,
   toolParts,
@@ -48,7 +49,7 @@ describe("calls (#322)", () => {
       tool: "wallbox.@garage.status",
       package: "wallbox",
       connection: "garage",
-      who: { kind: "assistant", name: "Claude of demo-anna", id: "conn-claude" },
+      who: { kind: "assistant", name: "Claude of demo-anna", id: "demo-claude" },
       api: "mcp",
       app: "Claude",
       ms: 412,
@@ -359,7 +360,7 @@ describe("block from a call (#323)", () => {
     );
     expect(within(done).getByRole("link", { name: "Berechtigungen" })).toBeTruthy();
     expect(puts).toEqual([
-      { column: "connection:conn-claude", row: "wallbox.@garage", rights: all, grant: "no" },
+      { column: "connection:demo-claude", row: "wallbox.@garage", rights: all, grant: "no" },
     ]);
     // The tool lies in the blocked connection: nothing more to take.
     fireEvent.click(screen.getByRole("button", { name: "Dieses Werkzeug sperren" }));
@@ -468,5 +469,48 @@ describe("search over every kept call (#488)", () => {
     expect(screen.queryByRole("button", { name: "Search older calls" })).toBeNull();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
     await screen.findByText("200 of 200 calls");
+  });
+
+  it("sets the filter to the caller of a link and finds its calls beyond the loaded ones", async () => {
+    const texts = createTexts("en");
+    // Two assistants of the same name: one made only call 1500, the other one call 4490.
+    const two = createCallsServer({
+      read: async (_r, q) =>
+        lines
+          .filter((l) => !q.before || l.seq < q.before)
+          .slice(0, q.limit)
+          .map((l) =>
+            l.seq === 4490 || l.seq === 1500
+              ? { ...l, via: "connection", viaId: l.seq === 1500 ? "old" : "new" }
+              : l,
+          ),
+      nameOf: (kind) => (kind === "assistant" ? "Claude" : "Anna"),
+    });
+    const load = (async (url: string) =>
+      (await two.handle(new Request(new URL(url, "http://x"))))!) as unknown as typeof fetch;
+    const href = callsOfHref("/calls", "assistant", "old");
+    const who = new URL(href, "http://x").searchParams.get("who")!;
+    function Page({ visible = true }: { visible?: boolean }) {
+      const view = useCalls({ fetcher: load, every: 1_000_000, visible });
+      return visible ? (
+        <CallList view={view} texts={texts} hrefOf={(e) => `/calls/${e ?? ""}`} who={who} />
+      ) : (
+        <p>{`filter: ${view.who || "none"}`}</p>
+      );
+    }
+    const { rerender } = render(<Page />);
+    await screen.findByText("0 of 2000 calls");
+    fireEvent.click(screen.getByRole("button", { name: "Search older calls" }));
+    await screen.findByText("1 of 4000 calls");
+    const choice = screen.getByRole<HTMLSelectElement>("combobox", { name: "Caller" });
+    expect(choice.value).toBe("assistant:old");
+    expect(choice.selectedOptions[0]!.textContent).toBe("Claude (AI assistant)");
+    fireEvent.change(choice, { target: { value: "" } });
+    await screen.findByText("200 of 200 calls");
+    // By name both count.
+    fireEvent.change(choice, { target: { value: "assistant:Claude" } });
+    await screen.findByText("1 of 2000 calls");
+    rerender(<Page visible={false} />);
+    await screen.findByText("filter: none");
   });
 });

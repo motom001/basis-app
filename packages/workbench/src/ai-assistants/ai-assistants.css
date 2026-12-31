@@ -82,3 +82,20 @@
   font-weight: 700;
   font-size: 0.85em;
 }
+
+/* The rights of one AI assistant in short: a line per package. */
+.ba-ai__rights {
+  width: 100%;
+  max-width: 720px;
+  margin: 8px 0 14px;
+  border-collapse: collapse;
+}
+
+.ba-ai__rights th,
+.ba-ai__rights td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--ba-line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}

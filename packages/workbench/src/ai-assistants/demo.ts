@@ -8,7 +8,7 @@ export function demoAiAssistants(now: number = Date.now()): AiAssistantsAnswer {
     pairing: { mode: "window", until: null },
     assistants: [
       {
-        id: "demo-claude-ada",
+        id: "demo-claude",
         app: "Claude",
         host: "claude.ai",
         account: { id: "demo-ada", name: "Ada Demo" },
@@ -17,7 +17,7 @@ export function demoAiAssistants(now: number = Date.now()): AiAssistantsAnswer {
         lastUsedAt: hours(1),
       },
       {
-        id: "demo-claude-code-lea",
+        id: "demo-other",
         app: "Claude Code",
         host: "localhost",
         account: { id: "demo-lea", name: "Lea Demo" },

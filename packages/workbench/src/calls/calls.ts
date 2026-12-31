@@ -318,8 +318,19 @@ export interface CallFilter {
   readonly search?: string;
 }
 
-/** The key a caller is filtered by: kind and name. */
+/** The key a caller is chosen by in the list: kind and name. */
 export const whoKey = (c: CallEntry) => `${c.who.kind}:${c.who.name}`;
+
+/** The key of exactly this caller, for links: kind and id. Two callers may share a name, never an id. */
+export const callerKey = (kind: CallerKind, id: string) => `${kind}:${id}`;
+
+/** Whether a call is of this caller, given by either key. */
+export const isCaller = (c: CallEntry, who: string) =>
+  whoKey(c) === who || (c.who.id !== null && callerKey(c.who.kind, c.who.id) === who);
+
+/** Calls with the filter set to one caller: `callsHref` with `?who=`, which the app hands to `CallList`. */
+export const callsOfHref = (callsHref: string, kind: CallerKind, id: string) =>
+  `${callsHref}?${new URLSearchParams({ who: callerKey(kind, id) }).toString()}`;
 
 /** Whether a word is in a value: in its texts, numbers and names of fields, however deep. */
 function hasWord(value: unknown, word: string): boolean {
@@ -357,7 +368,7 @@ export function matchesCall(c: CallEntry, search: string): boolean {
 export function filterCalls(calls: readonly CallEntry[], f: CallFilter): CallEntry[] {
   return calls.filter(
     (c) =>
-      (!f.who || whoKey(c) === f.who) &&
+      (!f.who || isCaller(c, f.who)) &&
       (!f.package || c.package === f.package) &&
       (!f.result || c.result === f.result || (f.result === "ok" && c.result === "confirmed")) &&
       matchesCall(c, f.search ?? ""),
@@ -386,7 +397,10 @@ export interface CallsView {
   /** The search over every kept call (#488); without it, the list searches the loaded ones. */
   readonly search?: string;
   setSearch?(text: string): void;
-  /** What the search found; null while there is none or it still runs. `older()` then searches on. */
+  /** The caller whose calls the server looks for among every kept call; empty: everyone. */
+  readonly who?: string;
+  setWho?(who: string): void;
+  /** What search and caller found; null while there is none or it still runs. `older()` then searches on. */
   readonly found?: CallsFound | null;
 }
 
