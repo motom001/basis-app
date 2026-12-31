@@ -33,6 +33,17 @@ Every setting is optional and comes from the environment, with `{{prefix}}_` in 
 | `TRUST_PROXY` | `auto`                  | Whose `X-Forwarded-For` counts                     |
 | `DEMO`        | off                     | `1` starts with made-up notes                      |
 
+## On your server
+
+`docker-compose.yml` runs {{name}} from its image: copy the file into a folder of its own there, then
+
+```sh
+docker compose up -d
+docker compose logs     # the first account and its password, shown only after the first start
+```
+
+Everything it keeps lies in the folder `data` beside the file. `docker compose pull && docker compose up -d` updates it. Before you open it to others: [Running it safely](docs/run-safely.md).
+
 ## Where is what
 
 | Folder    | Content                                                                |
@@ -57,7 +68,8 @@ The notes are an example of the **work area**, the place next to the Workbench w
    ```
 
 5. Let the versions count by themselves (`.github/workflows/release.yml`, [rules](https://github.com/motom001/basis-app/blob/main/AGENTS.md#releases)). GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token: only this repository, permissions Contents and Pull requests **Read and write**. Save it under Settings → Secrets and variables → Actions as `RELEASE_TOKEN`, and turn on Settings → General → "Allow auto-merge". From then on, every Monday a pull request raises the version from the commits since the last release; Actions → Release → Run workflow does it at once.
-6. Fill in the [personas](docs/personas.md) and [Running it safely](docs/run-safely.md), and write the first issue.
+6. Look at the image: every change on `main` builds it as `ghcr.io/{{owner}}/{{image}}:next` (`.github/workflows/image.yml`). After the first run, check on GitHub under Packages that it is public, otherwise nobody can load it without signing in. Its [labels](https://github.com/motom001/basis-app/blob/main/docs/guides/container-labels.md) stand in the `Dockerfile`; choose the id `{{id}}` now if you want another one, because it never changes after the first release.
+7. Fill in the [personas](docs/personas.md) and [Running it safely](docs/run-safely.md), and write the first issue.
 
 ## Licence
 

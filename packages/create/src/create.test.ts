@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { getFileInfo } from "prettier";
 // @ts-expect-error -- a plain script of the repository without types
 import { checkLabels, mergeLabels, parseLabels } from "../../../scripts/labels.mjs";
-import { appFiles, idOf, prefixOf, problems, writeApp } from "./create.js";
+import { appFiles, idOf, labelIdOf, prefixOf, problems, writeApp } from "./create.js";
 
 const pantry = {
   name: "Demo pantry",
@@ -21,6 +21,13 @@ describe("answers", () => {
     expect(idOf("Κήπος")).toBe("new-app");
     expect(prefixOf("Demo pantry")).toBe("DEMO_PANTRY");
     expect(problems.prefix(prefixOf("42 things"))).toBeNull();
+  });
+
+  it("make an id for the label of the image that fits its pattern (#652)", () => {
+    expect(labelIdOf("DomusArca")).toBe("domusarca");
+    expect(labelIdOf("Demo pantry")).toBe("demo_pantry");
+    for (const name of ["42 things", "X", "7", "Κήπος", "ß".repeat(40), `${"x".repeat(39)} y`])
+      expect(labelIdOf(name), name).toMatch(/^[a-z][a-z0-9_]{1,39}$/u);
   });
 
   it("are refused with a sentence", () => {
@@ -100,6 +107,28 @@ describe("the files of a new app", () => {
     expect(await ignored(".github/release-please-manifest.json")).toBe(true);
     expect(await ignored("CHANGELOG.md")).toBe(true);
     expect(await ignored("package.json")).toBe(false);
+  });
+
+  it("bring an image that says who the app is (#652)", () => {
+    const labels = Object.fromEntries(
+      [...text("Dockerfile").matchAll(/^(?:LABEL| {5}) ([\w.-]+)="([^"]*)"/gmu)].map((m) => [
+        m[1],
+        m[2],
+      ]),
+    );
+    expect(labels).toMatchObject({
+      "de.basis-app.schema": "1",
+      "de.basis-app.id": "demo_pantry",
+      "org.opencontainers.image.title": "Demo pantry",
+      "org.opencontainers.image.source": "https://github.com/example/demo-pantry",
+    });
+    expect(text("Dockerfile")).toContain("127.0.0.1:${PANTRY_PORT}/api/status");
+    expect(text(".github/workflows/image.yml")).toContain('image: "demo-pantry"');
+    const compose = String(
+      appFiles({ ...pantry, repository: "Example/pantry" }).get("docker-compose.yml"),
+    );
+    expect(compose).toContain('image: "ghcr.io/example/demo-pantry:next"');
+    expect(appFiles(pantry).has(".dockerignore")).toBe(true);
   });
 
   it("pin every workflow and action to a commit", () => {

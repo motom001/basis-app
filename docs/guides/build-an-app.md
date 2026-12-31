@@ -27,7 +27,7 @@ All names and data below are made up.
 npm create @basis-app
 ```
 
-The starter asks for the app's name, the prefix of its settings (`PANTRY`) and one colour, and writes a running app into a new folder: server with sign-in pages, the Workbench with its standard areas, a small work area of its own with made-up notes, My account with passkeys, English and German texts, tests, CI, a [placeholder logo](logo.md), personas, labels and issue forms.
+The starter asks for the app's name, the prefix of its settings (`PANTRY`) and one colour, and writes a running app into a new folder: server with sign-in pages, the Workbench with its standard areas, a small work area of its own with made-up notes, My account with passkeys, English and German texts, tests, CI, a Dockerfile with its compose file and the workflow for the image, a [placeholder logo](logo.md), personas, labels and issue forms.
 
 ```sh
 cd demo-pantry
@@ -338,6 +338,10 @@ Showcase: [`App.tsx`](../../examples/showcase/src/app/App.tsx) and [`Home.tsx`](
 The starter begins at `0.1.0` and brings `.github/workflows/release.yml`: every Monday release-please collects the Conventional Commits since the last release in one pull request, which raises the version and writes `CHANGELOG.md`; it merges once its checks pass, then the release gets its tag. The rule behind it is in [AGENTS.md](../../AGENTS.md#releases), what to set up once in the README of the new app. An app that exists already copies `release.yml`, `release-please-config.json` and `release-please-manifest.json` from the [template](../../packages/create/template/.github) and writes its current version into the manifest.
 
 `server/version.ts` of the starter names a build between two releases `0.4.0+1a2b3c4`, the same for page and server, so the hint "A new version is there" works for every build ([status](status.md)).
+
+### An image that says who it is
+
+The starter brings a `Dockerfile`, a `docker-compose.yml` and `.github/workflows/image.yml`: every change on `main` becomes the image `next`. Four [labels](container-labels.md) in the Dockerfile name the app, so that DomusVigil shows it without a change of its own. `server/launch.ts` starts the container and drops root ([server guide](server.md#11-container-start)).
 
 ## Rules that hold for every app
 

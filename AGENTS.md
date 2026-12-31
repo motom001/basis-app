@@ -82,6 +82,7 @@ These principles hold for every app of the family; Ablago brought them, CustosHo
 - **No network counts as safe.** An app cannot tell for sure whether a request comes from the local network, so it treats every request as if it came from the internet. Sign-in and rights protect it everywhere alike; no rule and no new feature trusts an address because it looks local.
 - **Enable, do not patronise.** How an app is reached and secured is the admin's decision. An app may open its port; it explains and gives hints, but it neither demands protection nor checks for it.
 - **The manual says how to run the app safely.** Every app has a page for its admin, English and German: what the app and each of its tools may do, which data lies in it and where, how the data is processed and where it is passed on, and what the admin should take care of: access from outside, sign-in, updates, and a backup that also lies in a separate place. The starter writes the page as `docs/run-safely.md`.
+- **The image says who it is.** Every app sets the labels `de.basis-app.schema` and `de.basis-app.id` beside title and source in its Dockerfile, so that others show it with its name without keeping a list. They are only for showing and sorting, never for rights or trust (`docs/guides/container-labels.md`).
 - **Variables carry the app's prefix** (`CUSTOSHOME_`, `ABLAGO_` …), and none is required; old names work for a while with a warning.
 - Packages for Windows or other platforms follow these principles in spirit: a service account without admin rights, data only in its own folder.
 
