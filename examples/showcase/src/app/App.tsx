@@ -62,6 +62,7 @@ import {
   useAiAssistants,
   ToolList,
   CallList,
+  callsOfHref,
   ApiKeyList,
   ApiKeyPage,
   useApiKeys,
@@ -228,6 +229,7 @@ export function App({
   const region = useRegion(regionApi("/api/workbench", language));
   const languages = useLanguages(languagesApi("/api/workbench", language));
   const log = useLog({ visible: area === "log" });
+  const callsOf = new URLSearchParams(where.search).get("who");
   const calls = useCalls({ visible: area === "calls" });
   const apiKeys = useApiKeys({ visible: area === "api-keys" });
   const packages = usePackages({ visible: area === "packages" || area === "connections" });
@@ -434,6 +436,7 @@ export function App({
               {...cur}
               hrefOf={(e) => href("calls", e)}
               settings
+              {...(callsOf ? { who: callsOf } : {})}
             />
           ),
           page: (
@@ -572,7 +575,8 @@ export function App({
               {...(entry === undefined ? {} : { entry })}
               narrow={narrow}
               rightsHref={href("rights")}
-              logHref={() => href("log")}
+              rightsApi="/api/rights"
+              callsHref={(a) => callsOfHref(href("calls"), "assistant", a.id)}
               hrefOf={(e) => href("ai-assistants", e)}
               go={(to) => router.go(to)}
             />

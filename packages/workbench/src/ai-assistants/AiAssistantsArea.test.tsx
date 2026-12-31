@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { createDemoRights } from "../rights/demo.js";
+import { callsOfHref } from "../calls/calls.js";
 import { createTexts } from "../texts/texts.js";
 import { AiAssistantList, AiAssistantPage } from "./AiAssistantsArea.js";
 import { useAiAssistants } from "./AiAssistantsPage.js";
@@ -34,7 +36,9 @@ function Area({ start, fetcher }: { start?: string; fetcher: typeof fetch }) {
         hrefOf={hrefOf}
         go={go}
         rightsHref="/workbench/rights"
-        logHref={(a) => `/workbench/log?via=${a.id}`}
+        fetcher={fetcher}
+        rightsApi="/api/rights"
+        callsHref={(a) => callsOfHref("/workbench/calls", "assistant", a.id)}
       />
     </>
   );
@@ -51,13 +55,14 @@ describe("AI assistants in three columns (#324)", () => {
     expect(screen.queryByRole("button", { name: /trennen/u })).toBeNull();
   });
 
-  it("shows one like a person: basics, rights, log, and disconnects it after asking", async () => {
+  it("shows one like a person: basics, rights, calls, and disconnects it after asking", async () => {
     const calls: string[] = [];
     let list = demoAiAssistants();
     render(
       <Area
-        start="demo-claude-ada"
+        start="demo-claude"
         fetcher={async (url, init) => {
+          if (String(url) === "/api/rights") return answer(createDemoRights().answer());
           calls.push(`${init?.method ?? "GET"} ${String(url)}`);
           if (init?.method === "DELETE") {
             list = { ...list, assistants: list.assistants.slice(1) };
@@ -72,16 +77,48 @@ describe("AI assistants in three columns (#324)", () => {
     expect(screen.getAllByText("Zuletzt benutzt").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Seine Berechtigungen bearbeiten" })).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "Anfragen von Claude zeigen" }).getAttribute("href"),
-    ).toBe("/workbench/log?via=demo-claude-ada");
+      screen.getByRole("link", { name: "Aufrufe von Claude zeigen" }).getAttribute("href"),
+    ).toBe("/workbench/calls?who=assistant%3Ademo-claude");
+    // Its rights in short: a line per package, with a number where only some tools are allowed.
+    const table = await screen.findByRole("table");
+    expect(
+      within(table)
+        .getAllByRole("row")
+        .map((r) => [...r.children].map((c) => c.textContent)),
+    ).toEqual([
+      ["Paket", "Ohne Rückfrage", "Nach Rückfrage"],
+      ["Docker", "Lesen", "Ausführen"],
+      ["Home Assistant", "Lesen, Ausführen (1 von 2)", "–"],
+      ["Omada-Netzwerk", "Lesen", "–"],
+    ]);
     // The last "Trennen" is the button of the section; the jump above it has the same name.
     fireEvent.click(screen.getAllByRole("button", { name: "Trennen" }).at(-1)!);
     const ask = screen.getByText(/Claude von Ada Demo trennen\?/u);
     await act(async () => {
       fireEvent.click(within(ask).getByRole("button", { name: "Trennen" }));
     });
-    expect(calls).toContain("DELETE /api/assistants/demo-claude-ada");
+    expect(calls).toContain("DELETE /api/assistants/demo-claude");
     // Back to the guide.
     expect(await screen.findByText("https://home.example/mcp")).toBeTruthy();
+  });
+
+  it("counts packages without access, and says when the rights cannot be loaded", async () => {
+    const page = (rights: () => Response) => (
+      <Area
+        start="demo-other"
+        fetcher={async (url) =>
+          String(url) === "/api/rights" ? rights() : answer(demoAiAssistants())
+        }
+      />
+    );
+    render(page(() => answer(createDemoRights().answer())));
+    expect(await screen.findByText("Kein Zugriff auf 1 weiteres Paket.")).toBeTruthy();
+    expect(screen.queryByRole("rowheader", { name: "Docker" })).toBeNull();
+    cleanup();
+    render(page(() => answer({}, 500)));
+    expect(
+      await screen.findByText("Die Berechtigungen konnten nicht geladen werden."),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Seine Berechtigungen bearbeiten" })).toBeTruthy();
   });
 });
