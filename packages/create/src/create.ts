@@ -37,6 +37,19 @@ export const idOf = (name: string) =>
 export const prefixOf = (name: string) =>
   idOf(name).toUpperCase().replaceAll("-", "_").replace(/^\d/u, "APP_$&");
 
+/**
+ * What the app is called in the label `de.basis-app.id` of its image (docs/guides/container-labels.md): a lower
+ * case letter, then lower case letters, digits and "_", 2 to 40 characters. "Demo pantry" becomes "demo_pantry".
+ */
+export const labelIdOf = (name: string) => {
+  const id = idOf(name)
+    .replaceAll("-", "_")
+    .replace(/^\d/u, "app_$&")
+    .slice(0, 40)
+    .replace(/_$/u, "");
+  return id.length < 2 ? `${id}_app` : id;
+};
+
 /** What is wrong with an answer, in words, or `null`. */
 export const problems = {
   name: (name: string) =>
@@ -132,6 +145,10 @@ export function appFiles(app: NewApp): ReadonlyMap<string, string | Buffer> {
   const colour = app.colour.toLowerCase();
   const values: Record<string, string> = {
     ...app,
+    id: labelIdOf(app.name),
+    image: idOf(app.name),
+    // Names of images are lower case.
+    owner: (app.repository.split("/")[0] ?? "").toLowerCase(),
     colour,
     colourInk: inkOn(colour),
     colourDark: onDark(colour),

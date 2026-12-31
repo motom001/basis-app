@@ -24,7 +24,7 @@ npm create @basis-app -- demo-pantry --name "Demo pantry" --prefix PANTRY --colo
 
 ## What it writes
 
-Everything the apps share comes from the packages; the files are only what belongs to the app: a server put together from `@basis-app/server` and `@basis-app/workbench`, the page, one small work area of its own next to the Workbench (notes, with made-up data, in two columns), My account as a window with passkeys, texts in English and German, tests, CI, a placeholder logo, personas, labels, issue forms and the first steps on GitHub.
+Everything the apps share comes from the packages; the files are only what belongs to the app: a server put together from `@basis-app/server` and `@basis-app/workbench`, the page, one small work area of its own next to the Workbench (notes, with made-up data, in two columns), My account as a window with passkeys, texts in English and German, tests, CI, a Dockerfile with [labels that name the app](../../docs/guides/container-labels.md), a compose file and the workflow for the image, a placeholder logo, personas, labels, issue forms and the first steps on GitHub.
 
 The files are in [`template/`](template), with `{{name}}`, `{{prefix}}` and the like as blanks (`src/create.ts` lists them). A file that npm would leave out (`.gitignore`) or that a tool would read here (`.oxlintrc.json`) starts with `_` instead of the dot. The versions a new app gets are the `devDependencies` of this package, so Dependabot and the releases keep them fresh.
 

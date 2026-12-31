@@ -33,6 +33,17 @@ Jede Einstellung ist freiwillig und kommt aus der Umgebung, mit `{{prefix}}_` da
 | `TRUST_PROXY` | `auto`                  | Wessen `X-Forwarded-For` zählt                              |
 | `DEMO`        | aus                     | `1` beginnt mit ausgedachten Notizen                        |
 
+## Auf deinem Server
+
+`docker-compose.yml` startet {{name}} aus dem Image: Kopiere die Datei dort in einen eigenen Ordner, dann
+
+```sh
+docker compose up -d
+docker compose logs     # das erste Konto mit Passwort, nur nach dem ersten Start zu sehen
+```
+
+Alles, was die App speichert, liegt im Ordner `data` neben der Datei. `docker compose pull && docker compose up -d` aktualisiert sie. Bevor du sie für andere öffnest: [Sicher betreiben](docs/run-safely.de.md).
+
 ## Was ist wo
 
 | Ordner    | Inhalt                                                                     |
@@ -57,7 +68,8 @@ Die Notizen sind ein Beispiel für den **Arbeitsbereich**, den Ort neben der Wer
    ```
 
 5. Lass die Versionen von selbst zählen (`.github/workflows/release.yml`, [Regeln](https://github.com/motom001/basis-app/blob/main/AGENTS.de.md#releases)). GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token: nur dieses Repository, Berechtigungen Contents und Pull requests **Read and write**. Speichere es unter Settings → Secrets and variables → Actions als `RELEASE_TOKEN` und schalte Settings → General → „Allow auto-merge“ ein. Ab dann erhöht jeden Montag ein Pull Request die Version aus den Commits seit dem letzten Release; Actions → Release → Run workflow macht es sofort.
-6. Fülle die [Personas](docs/personas.de.md) und [Sicher betreiben](docs/run-safely.de.md) aus und schreibe das erste Issue.
+6. Sieh dir das Image an: Jede Änderung auf `main` baut es als `ghcr.io/{{owner}}/{{image}}:next` (`.github/workflows/image.yml`). Prüfe nach dem ersten Lauf auf GitHub unter Packages, dass es öffentlich ist, sonst kann es niemand ohne Anmeldung laden. Seine [Etiketten](https://github.com/motom001/basis-app/blob/main/docs/guides/container-labels.de.md) stehen im `Dockerfile`; willst du eine andere Kennung als `{{id}}`, wähle sie jetzt, denn nach dem ersten Release ändert sie sich nie mehr.
+7. Fülle die [Personas](docs/personas.de.md) und [Sicher betreiben](docs/run-safely.de.md) aus und schreibe das erste Issue.
 
 ## Lizenz
 

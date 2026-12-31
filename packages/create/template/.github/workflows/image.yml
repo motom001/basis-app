@@ -1,0 +1,43 @@
+name: Image
+
+# The container image, built by the shared workflow of basis-app (docs/guides/ci.md there). Pull requests only
+# build, start and scan it, once they are ready; main pushes ghcr.io/{{owner}}/{{image}}:next for amd64 and arm64.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths: &paths
+      - "server/**"
+      - "shared/**"
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "package.json"
+      - "package-lock.json"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/image.yml"
+      - ".github/image-exceptions.json"
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    name: Image
+    uses: motom001/basis-app/.github/workflows/image.yml@b0434ea1cb411a6798bfffce806247071c838923 # workflows/v2.1.0
+    with:
+      image: "{{image}}"
+    permissions:
+      contents: read
+      packages: write
+      security-events: write

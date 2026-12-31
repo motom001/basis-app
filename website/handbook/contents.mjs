@@ -72,6 +72,7 @@ export const parts = [
         pages: [
           guide("new-repository", "Neues Repository", "New repository", "docs/new-repository"),
           guide("ci", "Prüfungen und Versionen", "Checks and releases"),
+          guide("container-labels", "Etiketten am Container", "Labels on the container"),
           guide("licenses", "Lizenzen", "Licences"),
         ],
       },

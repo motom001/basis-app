@@ -1,0 +1,4 @@
+# The starter's Dockerfile (packages/create/template) holds blanks such as {{prefix}}; shellcheck takes them for
+# braces of the shell. The app gets the file with the blanks filled in and checks it with every rule.
+ignored:
+  - SC1083

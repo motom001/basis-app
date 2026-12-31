@@ -69,6 +69,7 @@ The starter has written the workflows, labels, issue forms and the skeleton of t
 - [ ] Personas in the app's docs (`docs/personas.md` and its German twin), their labels, and the two issue forms (`.github/ISSUE_TEMPLATE/`) name the same people.
 - [ ] Labels created on GitHub: Actions → Labels → Run workflow.
 - [ ] First milestone created.
+- [ ] For an app: the image carries the [labels that say who it is](guides/container-labels.md), with an id no other app has; the first image is public under Packages.
 - [ ] For an app: secret `RELEASE_TOKEN` set and one run of Actions → Release, so the version rises by itself ([rule](../AGENTS.md#releases)).
 - [ ] Releases in the three channels `next`, `beta`, `latest` as soon as there is something to release (see [AGENTS.md](../AGENTS.md#releases)).
 - [ ] When publishing to npm: trusted publishing for the scope, no token in the secrets.

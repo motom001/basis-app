@@ -27,7 +27,7 @@ Alle Namen und Daten hier sind ausgedacht.
 npm create @basis-app
 ```
 
-Der Starter fragt nach dem Namen der App, dem Präfix ihrer Einstellungen (`PANTRY`) und einer Farbe und schreibt eine laufende App in einen neuen Ordner: Server mit Anmeldeseiten, die Werkbank mit ihren Standardbereichen, einen kleinen Arbeitsbereich mit ausgedachten Notizen, Mein Konto mit Passkeys, Texte auf Englisch und Deutsch, Tests, CI, ein [Platzhalter-Logo](logo.de.md), Personas, Labels und Issue-Formulare.
+Der Starter fragt nach dem Namen der App, dem Präfix ihrer Einstellungen (`PANTRY`) und einer Farbe und schreibt eine laufende App in einen neuen Ordner: Server mit Anmeldeseiten, die Werkbank mit ihren Standardbereichen, einen kleinen Arbeitsbereich mit ausgedachten Notizen, Mein Konto mit Passkeys, Texte auf Englisch und Deutsch, Tests, CI, ein Dockerfile mit Compose-Datei und dem Workflow für das Image, ein [Platzhalter-Logo](logo.de.md), Personas, Labels und Issue-Formulare.
 
 ```sh
 cd demo-pantry
@@ -338,6 +338,10 @@ Vorführung: [`App.tsx`](../../examples/showcase/src/app/App.tsx) und [`Home.tsx
 Der Starter beginnt bei `0.1.0` und bringt `.github/workflows/release.yml` mit: Jeden Montag sammelt release-please die Conventional Commits seit dem letzten Release in einem Pull Request, der die Version erhöht und `CHANGELOG.md` schreibt; er wird gemergt, sobald seine Prüfungen grün sind, dann bekommt das Release seinen Tag. Die Regel dahinter steht in [AGENTS.de.md](../../AGENTS.de.md#releases), was einmal einzurichten ist, in der README der neuen App. Eine App, die es schon gibt, übernimmt `release.yml`, `release-please-config.json` und `release-please-manifest.json` aus der [Vorlage](../../packages/create/template/.github) und trägt ihre jetzige Version in das Manifest ein.
 
 `server/version.ts` des Starters nennt einen Build zwischen zwei Releases `0.4.0+1a2b3c4`, für Seite und Server gleich; so klappt der Hinweis „Eine neue Version ist da“ bei jedem Build ([Status](status.de.md)).
+
+### Ein Image, das sagt, wer es ist
+
+Der Starter bringt ein `Dockerfile`, eine `docker-compose.yml` und `.github/workflows/image.yml` mit: Jede Änderung auf `main` wird zum Image `next`. Vier [Etiketten](container-labels.de.md) im Dockerfile nennen die App, sodass DomusVigil sie zeigt, ohne selbst geändert zu werden. `server/launch.ts` startet den Container und gibt root ab ([Server-Anleitung](server.de.md#11-container-start)).
 
 ## Regeln für jede App
 
