@@ -4,6 +4,7 @@ import type { Say } from "../example.js";
 
 export default function Bar({ say }: { readonly say: Say }) {
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState("devices");
   const texts = say(APP_BAR_TEXTS_DE, APP_BAR_TEXTS_EN);
   return (
     <AppBar
@@ -18,8 +19,18 @@ export default function Bar({ say }: { readonly say: Say }) {
       search={{
         value: query,
         onChange: setQuery,
-        label: say("Räume durchsuchen", "Search your rooms"),
-        placeholder: say("Suchen in deinen Räumen …", "Search in your rooms …"),
+        label: say("Suchen", "Search"),
+        placeholder: say("Suchen …", "Search …"),
+        scope: {
+          label: say("Suchen in", "Search in"),
+          value: scope,
+          onChange: setScope,
+          choices: [
+            { id: "all", label: say("Alles", "Everything") },
+            { id: "rooms", label: say("Räume", "Rooms") },
+            { id: "devices", label: say("Geräte", "Devices") },
+          ],
+        },
         shortcut: false,
       }}
       texts={texts}

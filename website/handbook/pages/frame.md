@@ -8,6 +8,7 @@ Every app has the same frame: a bar on top, below it the work area or the Workbe
 
 - The app names its work area ("Rooms", "Files" …). The Workbench is called Workbench everywhere, and only those who manage something see it.
 - "/" jumps into the search from anywhere (switched off in the example, because this handbook uses the key itself).
+- **`scope`** shows where it searches and lets people change it. The first choice is the widest; Backspace in the empty field goes back to it.
 - With `account` the name with a small round picture stands on the right and opens the menu.
 
 Load `@basis-app/ui/app-bar.css` for it. Options: [README](../../../packages/ui/README.md#appbar).

@@ -8,6 +8,7 @@ Jede App hat denselben Rahmen: oben eine Leiste, darunter der Arbeitsbereich ode
 
 - Die App benennt ihren Arbeitsbereich („Räume“, „Ablage“ …). Die Werkbank heißt überall Werkbank, und nur wer etwas verwaltet, sieht sie.
 - „/“ springt von überall in die Suche (im Beispiel abgeschaltet, weil dieses Handbuch die Taste selbst nutzt).
+- **`scope`** zeigt, worin gesucht wird, und lässt es ändern. Die erste Wahl ist die weiteste; die Rücktaste im leeren Feld führt dorthin zurück.
 - Mit `account` steht rechts der Name mit einem kleinen runden Bild und öffnet das Menü.
 
 Dazu gehört `@basis-app/ui/app-bar.css`. Einstellungen: [README](../../../packages/ui/README.md#appbar) (auf Englisch).
