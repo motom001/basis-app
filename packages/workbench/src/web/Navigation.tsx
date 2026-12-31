@@ -38,6 +38,18 @@ export type JobMark = "done" | "failed";
 /** Shown in the navigation: yes, no, or hidden but shown for a while (muted). */
 export type Shown = boolean | "muted";
 
+/** What stands below an area in the navigation, such as the packages below "Connections". */
+export type NavigationParts = NonNullable<SideNavItem["children"]>;
+
+const readFolded = (key: string): string[] | null => {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
+    return Array.isArray(kept) ? kept.filter((x) => typeof x === "string") : null;
+  } catch {
+    return null;
+  }
+};
+
 export interface NavigationProps {
   readonly areas: AreaList;
   readonly texts: Texts;
@@ -63,6 +75,10 @@ export interface NavigationProps {
   readonly group?: string | null | undefined;
   /** Jobs that are over, by the area they were started in. */
   readonly jobs?: Readonly<Record<string, JobMark>> | undefined;
+  /** Entries below an area, by its path; they fold away. */
+  readonly parts?: Readonly<Record<string, NavigationParts>> | undefined;
+  /** Where the browser keeps which parts are folded; without it they start as usual every time. */
+  readonly foldedKey?: string | undefined;
   /** The app's own search in place of the one over the names of the areas. */
   readonly search?: SideNavSearch | undefined;
   /** The app's own icon of an area (the overview too) in place of the family's icon set. */
@@ -111,6 +127,7 @@ export function navigationGroups({
   phone = false,
   phoneGroups = "list",
   jobs = {},
+  parts = {},
   areaIcon,
 }: NavigationProps): SideNavGroup[] {
   const item = (path: string): SideNavItem => {
@@ -118,6 +135,7 @@ export function navigationGroups({
     const count = counts[path];
     const job = jobs[path];
     const also = texts.has(areaKey(path, "also")) ? texts.t(areaKey(path, "also")).split("|") : [];
+    const below = parts[path] ?? [];
     const when = path === OVERVIEW ? "" : areas.when(path, texts);
     const icon = path === OVERVIEW ? OVERVIEW_ICON : areas.get(path)?.icon;
     return {
@@ -126,6 +144,7 @@ export function navigationGroups({
       label: path === OVERVIEW ? areas.name(path, texts) : areas.shortName(path, texts),
       href: areas.href(path),
       anchor: `workbench.area:${path}`,
+      ...(below.length > 0 ? { children: below } : {}),
       keywords: [areas.name(path, texts), when, ...also].filter(Boolean),
       ...(notice && notice.count > 0
         ? {
@@ -216,11 +235,23 @@ export function navigationGroups({
 }
 
 export function Navigation(props: NavigationProps) {
-  const { texts, loading, note, foot, phone, phoneGroups, group, head, search } = props;
+  const { areas, texts, loading, note, foot, phone, phoneGroups, group, head, search } = props;
+  // The phone has less room: there the parts start folded, and it keeps its own choice.
+  const key = props.foldedKey && `${props.foldedKey}${phone ? ":phone" : ""}`;
+  const folded = (key && readFolded(key)) || (phone ? areas.all().map((a) => a.path) : []);
   return (
     <div className="ba-wb-nav" aria-busy={loading || undefined}>
       {phone && <h1 className="ba-wb-nav__title">{texts.t("workbench.nav.label")}</h1>}
       <SideNav
+        key={phone ? "phone" : "wide"}
+        closed={folded}
+        onFold={(closed) => {
+          try {
+            if (key) localStorage.setItem(key, JSON.stringify(closed));
+          } catch {
+            // Without storage the choice lasts until the page is left.
+          }
+        }}
         groups={navigationGroups(props)}
         current={props.current}
         locale={texts.language}
@@ -231,6 +262,7 @@ export function Navigation(props: NavigationProps) {
             ? { searchLabel: texts.t("workbench.search.label") }
             : {}),
           nothing: texts.t("workbench.search.nothing"),
+          parts: texts.t("workbench.nav.parts"),
           clearSearch: texts.t("workbench.search.clear"),
         }}
         head={head}

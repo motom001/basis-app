@@ -367,3 +367,45 @@ describe("frame state", () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("entries below an area (#656)", () => {
+  const show = () => {
+    const areas = demoAreaList();
+    return render(
+      <Workbench
+        areas={areas}
+        texts={en}
+        location={parseLocation(areas, "/workbench?areas")}
+        frame={frame()}
+        content={content}
+        parts={{ rooms: [{ id: "a", label: "Attic", note: "2", href: "/workbench/rooms/a" }] }}
+        storagePrefix="test:"
+      />,
+    );
+  };
+  const fold = () => screen.getByRole("button", { name: "Entries below Rooms" });
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("fold away, and stay as the person left them", () => {
+    phone(false);
+    show();
+    expect(screen.getByRole("link", { name: /Attic/u })).toBeTruthy();
+    fireEvent.click(fold());
+    cleanup();
+    show();
+    expect(fold().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("link", { name: /Attic/u })).toBeNull();
+  });
+
+  it("start folded on the phone, which keeps its own choice", () => {
+    phone(true);
+    show();
+    expect(fold().getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(fold());
+    cleanup();
+    show();
+    expect(fold().getAttribute("aria-expanded")).toBe("true");
+  });
+});

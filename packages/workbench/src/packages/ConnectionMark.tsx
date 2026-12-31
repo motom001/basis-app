@@ -2,7 +2,7 @@
  * The mark behind a connection in the lists (ADR 0004 §6a): ✓ its last call worked, ✎ something is still to do,
  * ✕ its last call failed, ⏻ it switched itself off, ⏸ a person disabled it for a while. The reason stands in the tooltip and is read out with the mark.
  */
-import { Tag } from "@basis-app/ui";
+import { Icon, Tag } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
 import type { ConnectionState } from "./packages.js";
 
@@ -40,19 +40,32 @@ export function connectionReason(state: ConnectionState, texts: Texts): string {
 export function ConnectionMark({
   state,
   texts,
+  inList,
 }: {
   readonly state: ConnectionState | undefined;
   readonly texts: Texts;
+  /** In the list by state: what works has only a check mark, and a fault says its reason below itself. */
+  readonly inList?: boolean;
 }) {
   if (!state) return null;
   const reason = connectionReason(state, texts);
+  if (inList && state.kind === "ok")
+    return (
+      <span className="ba-pk-works" title={reason}>
+        <Icon name="check" />
+        <span className="ba-sr">
+          {texts.t("workbench.connections.state.ok")}: {reason}
+        </span>
+      </span>
+    );
+  const below = inList && state.kind !== "disabled";
   return (
-    <Tag tone={TONE[state.kind]} small title={reason}>
+    <Tag tone={TONE[state.kind]} small title={below ? undefined : reason}>
       <span aria-hidden="true">
         {{ ok: "✓", todo: "✎", failed: "✕", off: "⏻", disabled: "⏸" }[state.kind]}
       </span>{" "}
       {texts.t(`workbench.connections.state.${state.kind}`)}
-      <span className="ba-sr">: {reason}</span>
+      {!below && <span className="ba-sr">: {reason}</span>}
     </Tag>
   );
 }

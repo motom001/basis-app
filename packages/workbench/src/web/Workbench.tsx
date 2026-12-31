@@ -12,7 +12,13 @@ import type { NavigationOrder } from "../customise.js";
 import type { Texts } from "../texts/texts.js";
 import { WorkbenchContext, type FrameState } from "./frame.js";
 import { useNarrow } from "./narrow.js";
-import { Navigation, type JobMark, type Notice, type Shown } from "./Navigation.js";
+import {
+  Navigation,
+  type JobMark,
+  type NavigationParts,
+  type Notice,
+  type Shown,
+} from "./Navigation.js";
 import { PhoneHead } from "./PageHead.js";
 import { WorkbenchFoot } from "./Foot.js";
 import { manualHref } from "../help.js";
@@ -55,6 +61,8 @@ export interface WorkbenchProps {
   readonly order?: NavigationOrder | undefined;
   /** Jobs that are over, by the area they were started in; the app clears them on opening it. */
   readonly jobs?: Readonly<Record<string, JobMark>> | undefined;
+  /** Entries below an area in the navigation, by its path, e.g. `connectionParts`; they fold away. */
+  readonly parts?: Readonly<Record<string, NavigationParts>> | undefined;
   /** The app's own search in the navigation, e.g. over every setting (`SideNavSearch`). */
   readonly search?: SideNavSearch | undefined;
   /** On the phone the groups as tabs under "All areas"; default one below the other. */
@@ -82,6 +90,7 @@ export function Workbench({
   shown,
   order,
   jobs,
+  parts,
   search,
   phoneGroups,
   navHead,
@@ -180,6 +189,8 @@ export function Workbench({
               phoneGroups={phoneGroups}
               group={location.group}
               jobs={jobs}
+              parts={parts}
+              foldedKey={`${storagePrefix ?? "basis-app"}:nav-folded:${person ?? ""}`}
               search={search}
               head={navHead}
               note={navNote}

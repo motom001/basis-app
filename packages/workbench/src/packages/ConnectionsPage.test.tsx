@@ -7,12 +7,14 @@ import {
   ConnectionList,
   ConnectionPage,
   type ConnectionPreset,
+  connectionParts,
   connectionPresetOf,
   connectionPresetQuery,
   useConnections,
 } from "./ConnectionsPage.js";
 import { usePackages } from "./PackagesPage.js";
 import { suggestedConnectionName } from "./connections.js";
+import type { ConnectionState, InstancesAnswer } from "./packages.js";
 
 afterEach(cleanup);
 
@@ -305,9 +307,11 @@ describe("connections", () => {
     expect(carport.textContent).toMatch(
       /Fehler.*fehlgeschlagen.*carport\.home\.example did not answer/u,
     );
-    expect(carport.querySelector("[title]")?.getAttribute("title")).toMatch(
+    // The reason stands in sight below the name, so it is not said twice.
+    expect(carport.querySelector(".ba-pk-why")?.textContent).toMatch(
       /^Der letzte Aufruf ist fehlgeschlagen/u,
     );
+    expect(carport.querySelector("[title]")).toBeNull();
     expect(screen.getByRole("link", { name: /Wettervorhersage/u }).textContent).toMatch(
       /offen.*Noch nicht getestet/u,
     );
@@ -331,7 +335,7 @@ describe("connections", () => {
     expect(calls.filter((c) => c.endsWith("/packages/instances")).length).toBe(before + 1);
   });
 
-  it("finds connections by search and by the chip of a package", async () => {
+  it("finds connections by search", async () => {
     render(<Area texts={createTexts("de")} fetcher={demoPackagesFetcher()} />);
     expect(await screen.findByRole("link", { name: /Carport/u })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Wettervorhersage/u })).toBeTruthy();
@@ -344,12 +348,6 @@ describe("connections", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Verbindungen durchsuchen" }), {
       target: { value: "" },
     });
-    const chips = screen.getByRole("group", { name: "Verbindungen eines Pakets zeigen" });
-    fireEvent.click(within(chips).getByRole("button", { name: /Wettervorhersage/u }));
-    expect(screen.queryByRole("link", { name: /Carport/u })).toBeNull();
-    expect(screen.getByRole("link", { name: /Wettervorhersage/u })).toBeTruthy();
-    fireEvent.click(within(chips).getByRole("button", { name: "Alle" }));
-    expect(screen.getByRole("link", { name: /Carport/u })).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox", { name: "Verbindungen durchsuchen" }), {
       target: { value: "nichts davon" },
     });
@@ -388,5 +386,106 @@ describe("connections", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("the list by state (#656)", () => {
+  const ok = { kind: "ok", reason: "ok", at: "2026-05-12T09:00:00Z" } as const;
+  const one = (id: string, name: string, state: ConnectionState) => ({
+    id,
+    name,
+    created: "2026-05-01T09:00:00Z",
+    by: "demo-anna",
+    state,
+  });
+  const answer: InstancesAnswer = {
+    packages: [
+      { id: "weather", name: "Weather", many: false, instances: [one("default", "Weather", ok)] },
+      {
+        id: "wallbox",
+        name: "Demo wallbox",
+        de: { name: "Demo-Wallbox", description: "" },
+        instances: [
+          one("garage", "Garage", ok),
+          one("yard", "Yard", { kind: "disabled", reason: "disabled", at: ok.at, by: "Anna" }),
+          one("carport", "Carport", {
+            kind: "failed",
+            reason: "failed",
+            at: ok.at,
+            error: "no answer",
+          }),
+        ],
+      },
+    ],
+  };
+  const list = (only?: string) =>
+    render(
+      <ConnectionList
+        connections={{ answer, failed: false, reload: async () => {} }}
+        texts={createTexts("en")}
+        hrefOf={(x) => `/c${x ? `/${x}` : ""}`}
+        only={only}
+      />,
+    );
+  const names = () => [...document.querySelectorAll(".ba-entry__title")].map((e) => e.textContent);
+
+  it("puts faults first with their reason, what is disabled last", () => {
+    list();
+    expect(names()).toEqual(["Carport", "Garage", "Weather", "Yard"]);
+    expect(screen.getByText(/The last call failed .*no answer/u)).toBeTruthy();
+    expect(screen.queryByText(/@default/u)).toBeNull();
+    // The package stands below a name of its own only.
+    expect(document.querySelectorAll(".ba-entry__sub")).toHaveLength(3);
+  });
+
+  it("filters by state and finds a connection by its package or short name", () => {
+    list();
+    fireEvent.click(screen.getByRole("radio", { name: "Disabled 1" }));
+    expect(names()).toEqual(["Yard"]);
+    fireEvent.click(screen.getByRole("radio", { name: "All 4" }));
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "wallbox" } });
+    expect(names()).toEqual(["Carport", "Garage", "Yard"]);
+    fireEvent.change(search, { target: { value: "@default" } });
+    expect(names()).toEqual(["Weather"]);
+  });
+
+  it("shows one package and keeps it while a connection is opened", () => {
+    list("wallbox");
+    expect(names()).toEqual(["Carport", "Garage", "Yard"]);
+    expect(screen.getByRole("link", { name: /Garage/u }).getAttribute("href")).toBe(
+      "/c/wallbox:garage?package=wallbox",
+    );
+    expect(screen.getByRole("link", { name: "Show all" }).getAttribute("href")).toBe("/c");
+    cleanup();
+    list("gone");
+    expect(names()).toHaveLength(4);
+  });
+
+  it("leads from a package without a connection to a new one", () => {
+    const hrefOf = (x?: string) => `/c${x ? `/${x}` : ""}`;
+    const none = { packages: [{ id: "hue", name: "Philips Hue", instances: [] }] };
+    expect(connectionParts(none, createTexts("en"), hrefOf)).toEqual([
+      { id: "hue", label: "Philips Hue", note: "0", href: "/c/new?package=hue", current: false },
+    ]);
+    render(
+      <ConnectionList
+        connections={{ answer: none, failed: false, reload: async () => {} }}
+        texts={createTexts("en")}
+        hrefOf={hrefOf}
+        only="hue"
+      />,
+    );
+    expect(screen.getByText("There is no connection yet.")).toBeTruthy();
+  });
+
+  it("gives the navigation each package with its number", () => {
+    const parts = connectionParts(answer, createTexts("de"), (x) => `/c${x ? `/${x}` : ""}`, {
+      entry: "wallbox:yard",
+    });
+    expect(parts.map((p) => [p.label, p.note, p.href, p.current])).toEqual([
+      ["Demo-Wallbox", "3", "/c?package=wallbox", true],
+      ["Weather", "1", "/c/weather:default", false],
+    ]);
   });
 });

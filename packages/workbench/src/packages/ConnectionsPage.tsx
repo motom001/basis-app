@@ -1,8 +1,8 @@
 /**
  * Connections (ADR 0004): the instances of every package that connects to something, in the three columns of the
  * Workbench. A package that allows only one has its default instance here, the same settings as on its page, so
- * every connection is in one place. The middle column lists them by package with "+ Connection", a search and a
- * chip per package; the right column shows one: its name,
+ * every connection is in one place. The middle column lists them by state, faults first, with "+ Connection", a
+ * search and a filter; the packages stand below the area in the navigation (`connectionParts`). The right column shows one: its name,
  * its settings (the package's form, the values of this instance, secrets sealed per instance), remove, and its
  * last calls. Packages stay where they are: they say how to find and treat a kind of device, a connection says
  * how to reach one device.
@@ -22,22 +22,31 @@ import {
   ListEntry,
   ListHead,
   Markdown,
+  Marked,
   Notice,
   SearchField,
   Section,
   SectionJumps,
   SectionTitle,
+  Segments,
   Tag,
+  searchList,
   useSections,
 } from "@basis-app/ui";
 import type { AreaDefinition } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
 import { countsChangedOnChange } from "../web/changed.js";
+import type { NavigationParts } from "../web/Navigation.js";
 import { PageHead } from "../web/PageHead.js";
 import { ConnectionMark, connectionReason } from "./ConnectionMark.js";
 export { ConnectionMark } from "./ConnectionMark.js";
 import { type Draft, PackageSettingsTab, type PackagesView } from "./PackagesPage.js";
-import type { InstancesAnswer, PackageItemAnswer, SettingValue } from "./packages.js";
+import type {
+  ConnectionState,
+  InstancesAnswer,
+  PackageItemAnswer,
+  SettingValue,
+} from "./packages.js";
 import {
   NEW_CONNECTION,
   connectionOf,
@@ -125,44 +134,90 @@ export const allowsMany = (p: ConnectionsPackage) => p.many !== false;
 const pathOf = (p: ConnectionsPackage, instance: string) =>
   allowsMany(p) ? `${p.id}.@${instance}` : p.id;
 
+type ConnectionGroup = "todo" | "works" | "disabled";
+/** The order of the list: what needs a person first, what somebody disabled on purpose last. */
+const CONNECTION_GROUPS: readonly ConnectionGroup[] = ["todo", "works", "disabled"];
+
+const groupOf = (state: ConnectionState | undefined): ConnectionGroup =>
+  state?.kind === "disabled" ? "disabled" : !state || state.kind === "ok" ? "works" : "todo";
+
+/**
+ * The packages below "Connections" in the navigation, for `parts` of the `Workbench`: each with the number of
+ * its connections. A package with one opens it, one with several the list with only
+ * its own, one without any yet "New connection" with the package filled in.
+ */
+export function connectionParts(
+  answer: InstancesAnswer | null,
+  texts: Texts,
+  hrefOf: (entry?: string) => string,
+  /** Where the person is in the area; left out elsewhere. */
+  at: { readonly entry?: string | undefined; readonly only?: string | undefined } = {},
+): NavigationParts {
+  const here = connectionOf(at.entry)?.pkg ?? at.only;
+  return (answer?.packages ?? [])
+    .map((p) => {
+      const [first] = p.instances;
+      return {
+        id: p.id,
+        label: packageName(p, texts),
+        note: p.instances.length.toLocaleString(texts.language),
+        href: !first
+          ? hrefOf(NEW_CONNECTION) + connectionPresetQuery({ package: p.id })
+          : p.instances.length === 1
+            ? hrefOf(connectionEntry(p.id, first.id))
+            : hrefOf() + connectionPresetQuery({ package: p.id }),
+        current: p.id === here,
+      };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label, texts.language));
+}
+
 export function ConnectionList({
   connections,
   texts,
   current,
   hrefOf,
+  only,
 }: {
   readonly connections: ConnectionsView;
   readonly texts: Texts;
   readonly current?: string;
   readonly hrefOf: (entry?: string) => string;
+  /** Only the connections of this package, from the address (`connectionPresetOf(search)?.package`). */
+  readonly only?: string | undefined;
 }) {
   const t = texts.t;
   const { answer, failed } = connections;
   const [query, setQuery] = useState("");
-  const [only, setOnly] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | ConnectionGroup>("all");
   const packages = answer?.packages ?? [];
-  const words = query.trim().toLowerCase();
-  // The search finds connection names, short names and package names; a chip keeps one package.
-  const shown = useMemo(
+  // A package that is gone (an old link) or has no connection yet filters nothing.
+  const one = packages.find((p) => p.id === only && p.instances.length > 0);
+  const rows = useMemo(
     () =>
       (answer?.packages ?? [])
-        .filter((p) => !only || p.id === only)
-        .map((p) => {
-          const own = [p.id, p.name, p.de?.name ?? ""].some((x) => x.toLowerCase().includes(words));
-          return {
-            p,
-            instances: p.instances.filter(
-              (i) =>
-                !words ||
-                own ||
-                i.name.toLowerCase().includes(words) ||
-                i.id.toLowerCase().includes(words),
-            ),
-          };
-        })
-        .filter((x) => x.instances.length > 0),
-    [answer, only, words],
+        .filter((p) => !one || p.id === one.id)
+        .flatMap((p) => p.instances.map((i) => ({ p, i })))
+        .sort((a, b) => a.i.name.localeCompare(b.i.name, texts.language, { numeric: true })),
+    [answer, one, texts.language],
   );
+  const count = (group: ConnectionGroup) => rows.filter((r) => groupOf(r.i.state) === group).length;
+  const counts = { todo: count("todo"), works: count("works"), disabled: count("disabled") };
+  // Only what is there can be picked; a filter that ran empty shows everything again.
+  const picks = (["todo", "disabled"] as const).filter(
+    (g) => counts[g] > 0 && counts[g] < rows.length,
+  );
+  const chosen = picks.find((g) => g === filter) ?? "all";
+  // The search finds names and short names of connections and the names of their packages.
+  const found = searchList(
+    rows.filter((r) => chosen === "all" || groupOf(r.i.state) === chosen),
+    ({ p, i }) => [
+      { where: "", text: i.name, title: true },
+      { where: "", text: `@${i.id} ${p.id} ${p.name} ${p.de?.name ?? ""}` },
+    ],
+    query,
+  );
+  const keep = one ? connectionPresetQuery({ package: one.id }) : "";
   return (
     <div className="ba-pk-list">
       <ListHead
@@ -171,7 +226,7 @@ export function ConnectionList({
           packages.some(allowsMany) ? (
             <a
               className="ba-button ba-button--create ba-button--small"
-              href={hrefOf(NEW_CONNECTION)}
+              href={hrefOf(NEW_CONNECTION) + keep}
             >
               {t("workbench.connections.add")}
             </a>
@@ -183,7 +238,16 @@ export function ConnectionList({
       {answer?.packages.length === 0 && (
         <p className="ba-pk__quiet">{t("workbench.connections.none")}</p>
       )}
-      {packages.length > 0 && (
+      {packages.length > 0 && packages.every((p) => p.instances.length === 0) && (
+        <p className="ba-pk__quiet">{t("workbench.connections.none-yet")}</p>
+      )}
+      {one && (
+        <p className="ba-pk__quiet ba-pk-only">
+          {t("workbench.connections.only", { package: packageName(one, texts) })}{" "}
+          <a href={hrefOf()}>{t("workbench.connections.only.all")}</a>
+        </p>
+      )}
+      {rows.length > 0 && (
         <div className="ba-pk-find">
           <SearchField
             label={t("workbench.connections.search")}
@@ -191,59 +255,70 @@ export function ConnectionList({
             value={query}
             onChange={setQuery}
           />
-          {packages.length > 1 && (
-            <div
-              className="ba-pk-chips"
-              role="group"
-              aria-label={t("workbench.connections.filter")}
-            >
-              <button
-                type="button"
-                className="ba-pk-chip"
-                aria-pressed={only === null}
-                onClick={() => setOnly(null)}
-              >
-                {t("workbench.connections.filter.all")}
-              </button>
-              {packages.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className="ba-pk-chip"
-                  aria-pressed={only === p.id}
-                  onClick={() => setOnly(only === p.id ? null : p.id)}
-                >
-                  {packageName(p, texts)}{" "}
-                  <span className="ba-pk-tabs__count">{p.instances.length}</span>
-                </button>
-              ))}
-            </div>
+          {picks.length > 0 && (
+            <Segments
+              className="ba-pk-filter"
+              label={t("workbench.connections.filter")}
+              value={chosen}
+              onChange={setFilter}
+              choices={[
+                {
+                  value: "all",
+                  label: `${t("workbench.connections.filter.all")} ${String(rows.length)}`,
+                },
+                ...picks.map((g) => ({
+                  value: g,
+                  label: `${t(`workbench.connections.group.${g}`)} ${String(counts[g])}`,
+                })),
+              ]}
+            />
           )}
         </div>
       )}
-      {packages.length > 0 && shown.length === 0 && (
+      {rows.length > 0 && found.length === 0 && (
         <p className="ba-pk__quiet">{t("workbench.connections.none-found")}</p>
       )}
-      {shown.map(({ p, instances }) => (
-        <section key={p.id} aria-label={packageName(p, texts)}>
-          <SectionTitle>{packageName(p, texts)}</SectionTitle>
-          <EntryList label={packageName(p, texts)}>
-            {instances.map((i) => {
-              const entry = connectionEntry(p.id, i.id);
-              return (
-                <ListEntry
-                  key={entry}
-                  title={i.name}
-                  {...(allowsMany(p) ? { id: `@${i.id}` } : {})}
-                  tag={<ConnectionMark state={i.state} texts={texts} />}
-                  current={entry === current}
-                  href={hrefOf(entry)}
-                />
-              );
-            })}
-          </EntryList>
-        </section>
-      ))}
+      {CONNECTION_GROUPS.map((group) => {
+        const hits = found.filter((h) => groupOf(h.item.i.state) === group);
+        if (hits.length === 0) return null;
+        const name = t(`workbench.connections.group.${group}`);
+        return (
+          <section key={group} aria-label={name} className={`ba-pk-state ba-pk-state--${group}`}>
+            <SectionTitle>{`${name} · ${String(hits.length)}`}</SectionTitle>
+            <EntryList label={name}>
+              {hits.map(({ item: { p, i }, title }) => {
+                const entry = connectionEntry(p.id, i.id);
+                const own = one || i.name === packageName(p, texts) ? "" : packageName(p, texts);
+                const why = group === "todo" && i.state ? connectionReason(i.state, texts) : "";
+                return (
+                  <ListEntry
+                    key={entry}
+                    title={<Marked parts={title} text={i.name} />}
+                    tag={<ConnectionMark state={i.state} texts={texts} inList />}
+                    {...(own || why
+                      ? {
+                          sub: (
+                            <>
+                              {own}
+                              {own && why && " · "}
+                              {why && (
+                                <span className={`ba-pk-why ba-pk-why--${i.state?.kind ?? ""}`}>
+                                  {why}
+                                </span>
+                              )}
+                            </>
+                          ),
+                        }
+                      : {})}
+                    current={entry === current}
+                    href={hrefOf(entry) + keep}
+                  />
+                );
+              })}
+            </EntryList>
+          </section>
+        );
+      })}
     </div>
   );
 }
