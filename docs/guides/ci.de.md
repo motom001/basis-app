@@ -131,6 +131,11 @@ tragen, die zu Apache-2.0 passt. Siehe [Lizenzen, SBOM und Lizenzübersicht](lic
 Das Gate meldet sich immer. Hat sich nur Doku geändert, werden die Prüfungen übersprungen und das Gate ist
 bestanden. Schlägt eine Prüfung fehl oder wird sie abgebrochen, schlägt das Gate fehl.
 
+Ob ein Pull Request ein Entwurf ist, fragt der Lauf bei GitHub ab, statt seinem Ereignis zu glauben: Ein Push und
+„Ready for review“ innerhalb weniger Sekunden starten zwei Läufe, und übrig bleiben kann der für den Entwurf. Antwortet
+GitHub nicht, laufen die Prüfungen. Am Ende fragt das Gate noch einmal: Wurden Prüfungen wegen des Entwurfs übersprungen
+und ist der Pull Request inzwischen fertig, schlägt es fehl und bittet um „Re-run all jobs“.
+
 ## Gemeinsame Konfiguration
 
 Das Paket `@basis-app/tooling` enthält die Konfiguration der Familie. Eine App behält nur schlanke Dateien, die

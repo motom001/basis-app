@@ -27,7 +27,9 @@ name: Node CI
 #   Issues   reads the issues the pull request names with "Closes #n" (also Fixes, Resolves). If one still
 #            has the issue status Draft (docs/guides/issue-lifecycle.md), it puts the pull request back to
 #            draft, says why in a comment and fails. Every other job waits for it.
-#   Changes  finds out whether anything besides docs changed (input "ignore").
+#   Changes  finds out whether anything besides docs changed (input "ignore") and whether the pull request is still
+#            a draft: the event says what was true when the run was made, and a run made just before "Ready for
+#            review" can be the one that is left (#635). Without an answer the checks run.
 #   Check    runs the fast checks ("command") when code changed; with "checks-on-draft: false" only when ready,
 #            like Audit, Lint and Licenses.
 #   Slow     runs "slow-command" (browser engines, benchmarks, journeys, preview images) when code changed
@@ -49,7 +51,8 @@ name: Node CI
 #   Helpers  the family's oxlint.json (Lint), gitleaks.toml (Secrets) and the scripts of Lint, Secrets and Licenses come from basis-app at
 #            the commit this workflow was called with (job.workflow_sha), never from main: a pinned call stays
 #            the same until Dependabot moves the pin (docs/guides/ci.md, "Pinned workflows").
-#   Gate     always reports. A skipped job counts as passed, a failed or cancelled one fails the gate.
+#   Gate     always reports. A skipped job counts as passed, a failed or cancelled one fails the gate. It also fails
+#            when jobs were skipped because of the draft and the pull request is ready by now.
 #            This is the one check a ruleset requires, so docs-only pull requests never wait forever.
 
 on:
@@ -186,7 +189,23 @@ jobs:
     outputs:
       code: ${{ steps.diff.outputs.code }}
       workflows: ${{ steps.diff.outputs.workflows }}
+      draft: ${{ steps.draft.outputs.draft }}
     steps:
+      - name: Still a draft?
+        id: draft
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          draft=$(gh api "repos/$REPO/pulls/$PR" --jq .draft) || draft=""
+          case "$draft" in
+            true) echo "Still a draft." ;;
+            false) echo "Ready by now, although this run was made for a draft: the checks run." ;;
+            *) echo "::warning::GitHub did not say whether the pull request is a draft, so the checks run."; draft=false ;;
+          esac
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
       - id: diff
         env:
           GH_TOKEN: ${{ github.token }}
@@ -226,7 +245,7 @@ jobs:
   check:
     name: Check
     needs: [issues, changes]
-    if: needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    if: needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || needs.changes.outputs.draft != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -247,7 +266,7 @@ jobs:
     needs: [issues, changes]
     if: >-
       inputs.slow-command != '' && needs.changes.outputs.code == 'true' &&
-      (github.event_name != 'pull_request' || !github.event.pull_request.draft ||
+      (needs.changes.outputs.draft != 'true' ||
       contains(github.event.pull_request.labels.*.name, 'preview'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -267,7 +286,7 @@ jobs:
   audit:
     name: Audit
     needs: [issues, changes]
-    if: inputs.audit-level != '' && needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    if: inputs.audit-level != '' && needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || needs.changes.outputs.draft != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -334,7 +353,7 @@ jobs:
   lint:
     name: Lint
     needs: [issues, changes]
-    if: inputs.lint && needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    if: inputs.lint && needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || needs.changes.outputs.draft != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -520,7 +539,7 @@ jobs:
   licenses:
     name: Licenses
     needs: [issues, changes]
-    if: inputs.license-check && needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    if: inputs.license-check && needs.changes.outputs.code == 'true' && (inputs.checks-on-draft || needs.changes.outputs.draft != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -562,8 +581,11 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions:
+      pull-requests: read
     steps:
-      - env:
+      - name: Results
+        env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Results: $RESULTS"
@@ -573,3 +595,26 @@ jobs:
               *) echo "A job ended with: $result" >&2; exit 1 ;;
             esac
           done
+      # The last word before a merge: skipped jobs count only while the pull request is a draft (#635).
+      - name: Nothing skipped on a ready pull request
+        if: >-
+          needs.changes.outputs.draft == 'true' && needs.changes.outputs.code == 'true' &&
+          (!inputs.checks-on-draft || (inputs.slow-command != '' && needs.slow.result == 'skipped'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          for wait in 0 5 15; do
+            sleep "$wait"
+            draft=$(gh api "repos/$REPO/pulls/$PR" --jq .draft) || draft=""
+            case "$draft" in
+              true) echo "Still a draft: the checks wait for \"Ready for review\"."; exit 0 ;;
+              false)
+                echo "::error::The pull request is ready, but this run skipped checks because it was a draft. Start the run again with \"Re-run all jobs\"."
+                exit 1
+                ;;
+            esac
+          done
+          echo "::error::GitHub did not say whether the pull request is still a draft. Start the run again with \"Re-run all jobs\"."
+          exit 1
