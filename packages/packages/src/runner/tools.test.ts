@@ -398,6 +398,15 @@ describe("tools of a package with several instances", () => {
       text: "Not a valid question: targets not valid.\nName fewer addresses.",
       failed: true,
     });
+    // The history says so too (#657): without an input it is the connection, else only that it was not done.
+    await runner.tools()[0]!.run({ query: "secret words" });
+    const calls = runner.states()[0]!.history.filter((h) => h.kind === "call");
+    expect(calls.at(-2)).toMatchObject({
+      ok: false,
+      error: "Not a valid question: targets not valid.",
+    });
+    expect(calls.at(-1)).toMatchObject({ ok: true, refused: true });
+    expect(calls.at(-1)).not.toHaveProperty("error");
   });
 
   it("says when a package has no tool to test the connection with", async () => {
@@ -417,6 +426,14 @@ describe("tools of a package with several instances", () => {
       tool: null,
       error: "no tool to test with",
     });
+  });
+
+  it("offers no tools and calls nothing without a connection (#657)", async () => {
+    const { runner } = withInstances();
+    await runner.load([wallbox([])]);
+    expect(runner.tools()).toEqual([]);
+    expect(await runner.checkConnection("wallbox")).toMatchObject({ ok: false });
+    expect(runner.states()[0]!.history.filter((h) => h.kind === "call")).toEqual([]);
   });
 
   it("takes the only instance when there is one, without requiring the parameter", async () => {

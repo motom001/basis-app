@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PackageError } from "../errors.js";
 import { buildBundle } from "../registry/bundle-build.js";
 import { admin, archive, enc, OFFICIAL, setup } from "./test-fixtures.js";
-import { instancesKey, settingsKey } from "./manager.js";
+import { instancesKey, needsSettings, settingsKey } from "./manager.js";
 
 describe("installing from the catalogue", () => {
   it("plans a package with the dependency that comes along, then installs both", async () => {
@@ -759,10 +759,12 @@ describe("instances (ADR 0004)", () => {
     return s;
   }
 
-  it("starts with the default instance whose settings keep the key of before", async () => {
+  it("has no connection after the install; one with saved settings keeps the key of before (#657)", async () => {
     const s = await installed();
-    expect((await s.manager.instances("wallbox")).map((i) => i.id)).toEqual(["default"]);
+    expect(await s.manager.instances("wallbox")).toEqual([]);
+    expect(s.loads.at(-1)?.find((p) => p.id === "wallbox")?.instances).toEqual([]);
     await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
+    expect((await s.manager.instances("wallbox")).map((i) => i.id)).toEqual(["default"]);
     expect(await s.store.get(settingsKey("wallbox"))).toMatchObject({
       values: { address: "http://192.0.2.21" },
     });
@@ -773,9 +775,10 @@ describe("instances (ADR 0004)", () => {
     const fresh = await installed();
     await fresh.manager.addInstance("wallbox", "Garage", admin);
     expect((await fresh.manager.instances("wallbox")).map((i) => i.id)).toEqual(["garage"]);
+    // Nobody saw a first instance, so the history names none that went.
     expect((await fresh.manager.history("wallbox")).slice(0, 2)).toMatchObject([
       { action: "instance", instance: "garage", step: "added" },
-      { action: "instance", instance: "default", step: "removed" },
+      { action: "installed" },
     ]);
     const set = await installed();
     await set.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
@@ -820,7 +823,7 @@ describe("instances (ADR 0004)", () => {
     });
   });
 
-  it("removes an instance with its settings, but never the last one", async () => {
+  it("removes an instance with its settings, the last one too when the package needs settings (#657)", async () => {
     const s = await installed();
     await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
     await s.manager.addInstance("wallbox", "Garage", admin);
@@ -829,13 +832,57 @@ describe("instances (ADR 0004)", () => {
     expect(rest.map((i) => i.id)).toEqual(["default"]);
     expect(await s.store.get(settingsKey("wallbox", "garage"))).toBeUndefined();
     await expect(s.manager.settings("wallbox", "garage")).rejects.toMatchObject({ status: 404 });
-    await expect(s.manager.removeInstance("wallbox", "default", admin)).rejects.toMatchObject({
+    expect(await s.manager.removeInstance("wallbox", "default", admin)).toEqual([]);
+    expect(await s.manager.instances("wallbox")).toEqual([]);
+    expect(await s.store.get(settingsKey("wallbox"))).toBeUndefined();
+    expect(s.loads.at(-1)?.find((p) => p.id === "wallbox")?.instances).toEqual([]);
+  });
+
+  it("keeps a connection somebody added or named, also without settings (#657)", async () => {
+    const s = await installed();
+    await s.manager.addInstance("wallbox", "Garage", admin);
+    expect((await s.manager.instances("wallbox")).map((i) => i.id)).toEqual(["garage"]);
+    expect(await s.manager.removeInstance("wallbox", "garage", admin)).toEqual([]);
+    // Stored before: only a name, no settings.
+    await s.store.set(instancesKey("wallbox"), [
+      { id: "default", name: "Cellar", created: "2026-12-01T00:00:00.000Z", by: "admin" },
+    ]);
+    expect((await s.manager.instances("wallbox")).map((i) => i.name)).toEqual(["Cellar"]);
+  });
+
+  it("adds and removes the only connection of a package that allows one (#657)", async () => {
+    const s = await installed(false);
+    expect(await s.manager.instances("wallbox")).toEqual([]);
+    expect(s.loads.at(-1)?.find((p) => p.id === "wallbox")).toMatchObject({ disabled: true });
+    // What is not there can neither be disabled nor named, and does not come into being by it.
+    await expect(
+      s.manager.enableInstance("wallbox", "default", false, admin),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(await s.manager.instances("wallbox")).toEqual([]);
+    expect(await s.manager.addInstance("wallbox", "Garage", admin)).toMatchObject({
+      id: "default",
+      name: "Garage",
+    });
+    await expect(s.manager.addInstance("wallbox", "Carport", admin)).rejects.toMatchObject({
       status: 409,
     });
+    await s.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
+    expect(s.loads.at(-1)?.find((p) => p.id === "wallbox")).not.toHaveProperty("disabled");
+    expect(await s.manager.removeInstance("wallbox", "default", admin)).toEqual([]);
+  });
+
+  it("knows which packages need settings (#657)", () => {
+    const field = { key: "address", name: "Address", type: "address" as const };
+    const of = (f: object) => needsSettings({ settings: [{ ...field, ...f }] } as never);
+    expect(of({ required: true })).toBe(true);
+    expect(of({ required: true, default: "http://192.0.2.1" })).toBe(false);
+    expect(of({})).toBe(false);
+    expect(needsSettings({ code: null } as never)).toBe(false);
   });
 
   it("refuses a second instance of a package that allows one, and an empty name", async () => {
     const one = await installed(false);
+    await one.manager.saveSettings("wallbox", { address: "http://192.0.2.21" }, admin);
     await expect(one.manager.addInstance("wallbox", "Garage", admin)).rejects.toMatchObject({
       status: 409,
     });

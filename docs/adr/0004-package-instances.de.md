@@ -23,7 +23,7 @@ basis-app bleibt schlank: die Änderung ist generisch und klein. Sie hilft Ablag
 
 - Das Manifest bekommt `code.instances: "one" | "many"` (Standard `"one"`; Pakete ohne Code: `instances` auf oberster Ebene). Ein Docker-Socket bleibt `"one"`, eine Wallbox sagt `"many"`.
 - Eine **Instanz** ist `{ id, name, created, by }`. `name` ist freier Text („Garage“); `id` ist ein Kürzel aus dem ersten Namen (`garage`), eindeutig im Paket und **nie geändert**, damit Regeln und Protokoll auch nach einer Umbenennung darauf zeigen.
-- Jedes installierte Paket hat mindestens eine Instanz. Ein heute installiertes Paket wird zu einer Instanz `default` mit seinen bisherigen Einstellungen: kein Schritt für die Person, der Speicherschlüssel zieht einmal beim Start um. Wurde `default` nie gespeichert, ersetzt die erste Instanz, die ein Admin hinzufügt, sie (#296), damit keine leere Instanz neben der genutzten stehen bleibt.
+- Ein installiertes Paket, das ohne Einstellungen läuft, hat mindestens eine Instanz; eines, das Einstellungen braucht, hat keine, bis jemand sie anlegt (§6b). Ein heute installiertes Paket wird zu einer Instanz `default` mit seinen bisherigen Einstellungen: kein Schritt für die Person, der Speicherschlüssel zieht einmal beim Start um. Wurde `default` nie gespeichert, ersetzt die erste Instanz, die ein Admin hinzufügt, sie (#296), damit keine leere Instanz neben der genutzten stehen bleibt.
 - Höchstens 50 Instanzen je Paket (eine Grenze im Code, wie `SETTINGS_MAX`).
 
 ### 2. Einstellungen gehören zur Instanz
@@ -63,6 +63,16 @@ Nach dem ersten Bau ergänzt, auf Thomas' Wunsch:
 
 - Jede Verbindung in den Listen trägt ein **Zeichen**: ✓ _läuft_ (der letzte Aufruf hat geklappt), ✎ _offen_ (Pflichtangaben fehlen, noch nie aufgerufen oder seit dem letzten Aufruf geändert) und ✕ _Fehler_ (der letzte Aufruf ist fehlgeschlagen). Der Grund steht im Tooltip und wird mit vorgelesen. Der Server ermittelt es je Verbindung aus den Einstellungen und den Aufrufzeilen des Pakets (`connectionState`); Speichern oder Testen auf der Verbindungsseite lädt die Liste neu.
 - **Deaktivieren** auf der Seite einer Verbindung (#653) legt sie vorübergehend still, **Wieder aktivieren** holt sie zurück; beides braucht einen Klick und keine Rückfrage. Adresse, Zugang, Name, Regeln und Verlauf bleiben (`PackageInstance.disabled` sagt, seit wann und von wem). Solange bietet der Runner keine Werkzeuge von ihr an, kein Aufruf, Test oder Ereignis erreicht das Gerät, auch nach einem Neustart, und die anderen Verbindungen des Pakets laufen weiter. Ihr Zeichen ist ⏸ _deaktiviert_ in Grau: mit Absicht, anders als ⏻ _abgeschaltet_, was eine Verbindung selbst tut, nachdem ihr Gerät sie immer wieder abgelehnt hat (#325). Eine App, die sich mit den Einstellungen eines Pakets ohne Code selbst verbindet, erfährt von beidem über `onSettings` und lässt eine deaktivierte Verbindung in Ruhe.
+
+### 6b. Keine Verbindung, bis jemand eine anlegt
+
+Ergänzt mit #657, auf Thomas' Wunsch: Ein frisches Paket zeigte eine Verbindung, die niemand angelegt hatte, mit Zustand und Aufrufen „in Ordnung“, und die letzte Verbindung ließ sich nicht entfernen.
+
+- **Braucht Einstellungen** heißt: eine Pflichtangabe ohne Vorgabe (`needsSettings`). Ein solches Paket hat nach dem Installieren keine Instanz; `instances()` ist leer, und `GET …/instances` sagt `needsSettings: true`. Seine Seite sagt das und bietet **+ Verbindung** an, auch bei einem Paket, das nur eine erlaubt.
+- Eine Verbindung gibt es, sobald jemand sie angelegt, ihr einen Namen gegeben oder Einstellungen gespeichert hat. Alles bisher Eingerichtete bleibt also, auch halb Eingerichtetes; nur das unberührte `default` erscheint nicht mehr.
+- Die letzte Verbindung eines solchen Pakets lässt sich ganz entfernen; das Paket bleibt installiert. Ein Paket, das ohne Einstellungen läuft (ein eingebundener Docker-Socket, Netzwerkprüfungen), behält seine eine Instanz, die sich nur leeren lässt.
+- Ohne Verbindung bietet der Runner keine Werkzeuge des Pakets an und ruft nichts auf. Ein Test mit einer Beispieldatei läuft weiter.
+- Der Verlauf zählt eine Antwort mit `failed` (ABI) als fehlgeschlagenen Aufruf, wenn das Werkzeug keine Eingabe bekam: Dann liegt es an der Verbindung. Mit Eingabe kann es an ihr liegen (kein Gerät mit diesem Namen); der Aufruf gilt dann nur als nicht geklappt, und die Verbindung behält ihr Zeichen.
 
 ### 7. Erkennung und Protokoll
 

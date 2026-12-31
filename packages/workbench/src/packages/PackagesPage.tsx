@@ -1213,6 +1213,15 @@ function PackageDetail({
         {open === "overview" && (
           <>
             {buttons}
+            {listed && (
+              <FirstConnection
+                key={id}
+                view={view}
+                texts={texts}
+                id={id}
+                connectionHref={connectionHref}
+              />
+            )}
             <Facts rows={facts} />
             {more}
             {installed.code && <CodeRights texts={texts} code={installed.code} />}
@@ -1329,7 +1338,7 @@ function PackageConnections({
     <section className="ba-pk-card" aria-label={t("workbench.connections.list")}>
       <ListHead
         title={t("workbench.connections.list")}
-        {...(many
+        {...(many || list?.length === 0
           ? {
               action: (
                 <a
@@ -1344,6 +1353,8 @@ function PackageConnections({
       />
       {list === null ? (
         <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>
+      ) : list.length === 0 ? (
+        <p>{t("workbench.packages.connections.empty")}</p>
       ) : (
         <EntryList label={t("workbench.connections.list")}>
           {list.map((i) => (
@@ -1357,10 +1368,47 @@ function PackageConnections({
           ))}
         </EntryList>
       )}
-      <p className="ba-pk__quiet">
-        {t(many ? "workbench.packages.connections.many" : "workbench.packages.connections.one")}
-      </p>
+      {(many || !!list?.length) && (
+        <p className="ba-pk__quiet">
+          {t(many ? "workbench.packages.connections.many" : "workbench.packages.connections.one")}
+        </p>
+      )}
     </section>
+  );
+}
+
+/** The next step after an install (#657): a package that needs settings has no connection until one is added. */
+function FirstConnection({
+  view,
+  texts,
+  id,
+  connectionHref,
+}: {
+  view: PackagesView;
+  texts: Texts;
+  id: string;
+  connectionHref: NonNullable<PackagePageProps["connectionHref"]>;
+}) {
+  const t = texts.t;
+  const { call } = view;
+  const [none, setNone] = useState(false);
+  useEffect(() => {
+    call<PackageInstance[]>(`/item/${encodeURIComponent(id)}/instances`).then(
+      (list) => setNone(list.length === 0),
+      () => setNone(false),
+    );
+  }, [call, id]);
+  if (!none) return null;
+  return (
+    <Notice tone="info">
+      {t("workbench.packages.connections.empty")}{" "}
+      <a
+        className="ba-button ba-button--create ba-button--small"
+        href={connectionHref(NEW_CONNECTION, connectionPresetQuery({ package: id }))}
+      >
+        {t("workbench.connections.add")}
+      </a>
+    </Notice>
   );
 }
 
@@ -1619,7 +1667,11 @@ function PackageHistory({
                           {
                             label: t("workbench.packages.log.result"),
                             value: line.ok ? (
-                              t("workbench.packages.log.ok")
+                              t(
+                                line.refused
+                                  ? "workbench.connections.refused.why"
+                                  : "workbench.packages.log.ok",
+                              )
                             ) : (
                               <span className="ba-pk-bad">{line.error ?? line.text}</span>
                             ),

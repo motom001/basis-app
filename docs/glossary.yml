@@ -200,12 +200,12 @@ terms:
     area: packages
     en:
       term: Connection
-      meaning: One device or service a package talks to, with its own name, address and access, such as the wallbox "Garage". Every installed package has at least one; a package that allows several shows "+ Connection".
+      meaning: One device or service a package talks to, with its own name, address and access, such as the wallbox "Garage". A package that needs settings has none until somebody adds one; a package that allows several shows "+ Connection".
       avoid: [Instance (on screens), System, Account (for a device)]
       others: [instance, device, endpoint]
     de:
       term: Verbindung
-      meaning: Ein Gerät oder Dienst, mit dem ein Paket spricht, mit eigenem Namen, eigener Adresse und eigenem Zugang, etwa die Wallbox „Garage“. Jedes installierte Paket hat mindestens eine; ein Paket, das mehrere erlaubt, zeigt „+ Verbindung“.
+      meaning: Ein Gerät oder Dienst, mit dem ein Paket spricht, mit eigenem Namen, eigener Adresse und eigenem Zugang, etwa die Wallbox „Garage“. Ein Paket, das Einstellungen braucht, hat keine, bis jemand eine anlegt; ein Paket, das mehrere erlaubt, zeigt „+ Verbindung“.
       avoid: [Instanz (in der Oberfläche), System, Konto (für ein Gerät)]
       others: [Instanz, Gerät, Anbindung]
     plain: everyday

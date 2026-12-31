@@ -235,6 +235,13 @@ export const perUser = (p: Pick<InstalledPackage, "code">) => p.code?.instances 
 export const allowsInstances = (p: Pick<InstalledPackage, "code" | "instances">) =>
   p.code?.instances === "many" || p.instances === "many";
 
+/** Does the package need settings before it can do anything: a required one without a default? */
+export const needsSettings = (p: Pick<InstalledPackage, "code" | "settings">): boolean => {
+  const fields = p.code?.settings ?? p.settings ?? [];
+  const values = settingDefaults(fields);
+  return fields.some((f) => f.required && (values[f.key] === undefined || values[f.key] === ""));
+};
+
 /** Without `_` at the start and the end (a loop: a regular expression here could run slow on long input). */
 function trimUnderscores(s: string): string {
   let a = 0;
@@ -493,14 +500,31 @@ export class PackageManager {
       : [{ id: DEFAULT_INSTANCE, name: p.de?.name ?? p.name, created: p.installed, by: p.by }];
   }
 
+  /** Was the default instance never touched: no settings saved, no name given, no other instance added? */
+  private async untouched(p: InstalledPackage): Promise<boolean> {
+    return (
+      !(await this.o.store.get<PackageInstance[]>(instancesKey(p.id)))?.length &&
+      !(await this.o.store.get<StoredSettings>(settingsKey(p.id)))
+    );
+  }
+
   /**
-   * The instances of an installed package (ADR 0004); every package has at least one. Instances of users (#396) are
-   * not listed: see `connectedUsers`.
+   * The instances that count as connections (#657): a package that needs settings has none until a person adds one or
+   * saves settings. One that works without settings keeps its default instance.
+   */
+  private async connectionsOf(p: InstalledPackage): Promise<PackageInstance[]> {
+    if (!perUser(p) && needsSettings(p) && (await this.untouched(p))) return [];
+    return this.instancesOf(p);
+  }
+
+  /**
+   * The instances of an installed package (ADR 0004); none while a package that needs settings has no connection
+   * (#657). Instances of users (#396) are not listed: see `connectedUsers`.
    */
   async instances(id: string): Promise<PackageInstance[]> {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
-    return (await this.instancesOf(p)).filter((i) => !i.owner);
+    return (await this.connectionsOf(p)).filter((i) => !i.owner);
   }
 
   /** The name is what people tell connections apart by (#332): one per package, whatever the case. */
@@ -519,26 +543,27 @@ export class PackageManager {
   /**
    * Adds an instance to a package that allows several (ADR 0004). Its short name comes from the name and never
    * changes; a taken one gets a number. Its settings start empty (defaults). A line in the history. A first
-   * instance that was never saved is replaced, so no unset one stays next to the instance in use (#296).
+   * instance that was never saved is replaced, so no unset one stays next to the instance in use (#296). A package
+   * that allows one gets its only instance this way while it has none (#657).
    */
   async addInstance(id: string, name: string, by: Actor): Promise<PackageInstance> {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
-    if (!allowsInstances(p)) this.fail(409, "instances.one", { id });
+    const many = allowsInstances(p);
+    const shown = (await this.connectionsOf(p)).length > 0;
+    if (!many && (shown || perUser(p))) this.fail(409, "instances.one", { id });
     const n = this.instanceName(name);
-    const unset =
-      !(await this.o.store.get<PackageInstance[]>(instancesKey(id)))?.length &&
-      !(await this.o.store.get<StoredSettings>(settingsKey(id)));
+    const unset = await this.untouched(p);
     const list = unset ? [] : await this.instancesOf(p);
     this.uniqueName(list, n);
     if (list.length >= INSTANCES_MAX) this.fail(409, "instances.max", { max: INSTANCES_MAX });
-    const base = instanceIdOf(n) || "instance";
+    const base = many ? instanceIdOf(n) || "instance" : DEFAULT_INSTANCE;
     let instanceId = base;
     for (let k = 2; list.some((i) => i.id === instanceId); k++)
       instanceId = `${base.slice(0, 36)}_${k}`;
     const instance: PackageInstance = { id: instanceId, name: n, created: this.iso(), by: who(by) };
     await this.o.store.set<PackageInstance[]>(instancesKey(id), [...list, instance]);
-    if (unset) await this.noteInstance(p, DEFAULT_INSTANCE, "removed", by);
+    if (unset && shown) await this.noteInstance(p, DEFAULT_INSTANCE, "removed", by);
     await this.noteInstance(p, instanceId, "added", by);
     if (unset) {
       await this.loadRunner();
@@ -557,7 +582,7 @@ export class PackageManager {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
     const n = this.instanceName(name);
-    const list = await this.instancesOf(p);
+    const list = await this.connectionsOf(p);
     const at = list.findIndex((i) => i.id === instance && !i.owner);
     if (at < 0) this.fail(404, "instances.unknown", { instance });
     this.uniqueName(
@@ -574,18 +599,19 @@ export class PackageManager {
   }
 
   /**
-   * Removes an instance with its settings and sealed secrets (ADR 0004). The last one stays: a package without
-   * instances is removed as a package. A line in the history.
+   * Removes an instance with its settings and sealed secrets (ADR 0004), the last one too when the package needs
+   * settings (#657): it stays installed without a connection. The last one of a package that works without settings
+   * stays. A line in the history.
    */
   async removeInstance(id: string, instance: string, by: Actor): Promise<PackageInstance[]> {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
-    const list = await this.instancesOf(p);
+    const list = await this.connectionsOf(p);
     if (!list.some((i) => i.id === instance && !i.owner))
       this.fail(404, "instances.unknown", { instance });
-    if (list.length === 1) this.fail(409, "instances.last");
+    if (list.length === 1 && !needsSettings(p)) this.fail(409, "instances.last");
     const rest = list.filter((i) => i.id !== instance);
-    await this.o.store.set<PackageInstance[]>(instancesKey(id), rest);
+    await this.o.store.set(instancesKey(id), rest.length ? rest : undefined);
     await this.o.store.set(settingsKey(id, instance), undefined);
     await this.noteInstance(p, instance, "removed", by);
     await this.loadRunner();
@@ -605,7 +631,7 @@ export class PackageManager {
   ): Promise<PackageInstance> {
     const p = (await this.installedMap())[id];
     if (!p) this.fail(404, "settings.notInstalled", { id });
-    const list = await this.instancesOf(p);
+    const list = await this.connectionsOf(p);
     const before = list.find((i) => i.id === instance && !i.owner);
     if (!before) this.fail(404, "instances.unknown", { instance });
     if (enabled === !before.disabled) return before;
@@ -2151,7 +2177,7 @@ export class PackageManager {
       const home = perUser(p)
         ? new Set((await this.o.store.get<string[]>(homeHostsKey(p.id))) ?? [])
         : new Set<string>();
-      for (const i of await this.instancesOf(p)) {
+      for (const i of await this.connectionsOf(p)) {
         const values = p.code.addresses.length ? await this.settingValues(p.id, i.id) : {};
         const confirmed = p.code.addresses
           .map((a) => values[a])
@@ -2186,7 +2212,7 @@ export class PackageManager {
         ...(first?.confirmed ? { confirmed: first.confirmed } : {}),
         ...(first?.pinned ? { pinned: first.pinned } : {}),
         ...(trusted.length ? { trusted } : {}),
-        ...(p.code.instances ? { instances } : first?.disabled ? { disabled: true } : {}),
+        ...(p.code.instances ? { instances } : !first || first.disabled ? { disabled: true } : {}),
       });
     }
     await this.o.runner.load(list);

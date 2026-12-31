@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Catalogues } from "@basis-app/packages";
+import type { Catalogues, InstalledPackage } from "@basis-app/packages";
 import { createPackagesServer, type PackagesServerOptions } from "./server.js";
 import {
   DEMO_CATALOGUES,
@@ -451,6 +451,32 @@ describe("packages server", () => {
       "removeInstance wallbox garage",
     ]);
     expect((await server.handle(at("/item/wallbox/instances/Bad")))?.status).not.toBe(200);
+  });
+
+  it("lists a package that needs settings without a connection (#657)", async () => {
+    const field = { key: "address", name: "Address", type: "address" as const };
+    const of = (id: string, required: boolean) =>
+      ({
+        ...DEMO_INSTALLED[0]!,
+        id,
+        name: id,
+        code: null,
+        settings: [{ ...field, required }],
+      }) as InstalledPackage;
+    const { server } = setup({
+      manager: {
+        ...setup().options.manager,
+        installed: async () => [of("station", true), of("socket", false)],
+        instances: async () => [],
+      },
+    });
+    const { body } = await read(await server.handle(at("/instances")));
+    const { packages } = body as unknown as InstancesAnswer;
+    expect(packages).toMatchObject([
+      { id: "station", needsSettings: true, instances: [] },
+      { id: "socket", instances: [] },
+    ]);
+    expect(packages[1]).not.toHaveProperty("needsSettings");
   });
 
   it("marks a connection that switched itself off and switches it on again (#325)", async () => {
