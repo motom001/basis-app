@@ -1,5 +1,5 @@
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from "node:http";
-import type { AddressInfo } from "node:net";
+import { type AddressInfo, connect } from "node:net";
 import {
   Gateways,
   clientAddress,
@@ -143,5 +143,66 @@ describe("node adapter", () => {
     expect(boom.status).toBe(500);
     expect(await boom.text()).not.toContain("secret");
     expect(seen).toHaveLength(1);
+  });
+
+  it("reads a large body only as fast as the client takes it, and stops when the client leaves", async () => {
+    let made = 0;
+    let ended = false;
+    await start(
+      nodeListener(
+        async () =>
+          new Response(
+            new ReadableStream<Uint8Array>({
+              pull(controller) {
+                made++;
+                controller.enqueue(new Uint8Array(1024 * 1024));
+              },
+              cancel() {
+                ended = true;
+              },
+            }),
+          ),
+      ),
+    );
+    const { port } = server.address() as AddressInfo;
+    const client = connect(port, "127.0.0.1", () =>
+      client.write("GET / HTTP/1.1\r\nHost: x\r\n\r\n"),
+    );
+    client.on("error", () => undefined);
+    client.once("data", () => client.pause());
+    let before = -1;
+    await expect
+      .poll(
+        () => {
+          const quiet = made > 0 && made === before;
+          before = made;
+          return quiet;
+        },
+        { interval: 100 },
+      )
+      .toBe(true);
+    // What the sockets of the system take, not the endless body.
+    expect(made).toBeLessThan(50);
+    client.destroy();
+    await expect.poll(() => ended).toBe(true);
+  });
+
+  it("breaks off when a body fails halfway, so that it does not look whole", async () => {
+    let sent = false;
+    await start(
+      nodeListener(
+        async () =>
+          new Response(
+            new ReadableStream<Uint8Array>({
+              pull(controller) {
+                if (sent) return controller.error(new Error("gone"));
+                sent = true;
+                controller.enqueue(new Uint8Array([1]));
+              },
+            }),
+          ),
+      ),
+    );
+    await expect(fetch(base).then((r) => r.arrayBuffer())).rejects.toThrow();
   });
 });

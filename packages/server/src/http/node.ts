@@ -81,7 +81,21 @@ export async function toNode(response: Response, res: ServerResponse): Promise<v
     res.end();
     return;
   }
-  for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) res.write(chunk);
+  for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+    // Leaving the loop also ends the source, so nobody reads on for a client that is gone.
+    if (res.destroyed) return;
+    // A slow client: read on only when it took what was sent, or a large body would lie in memory as a whole.
+    if (!res.write(chunk))
+      await new Promise<void>((done) => {
+        const go = () => {
+          res.off("drain", go);
+          res.off("close", go);
+          done();
+        };
+        res.on("drain", go);
+        res.on("close", go);
+      });
+  }
   res.end();
 }
 
@@ -102,7 +116,9 @@ export function nodeListener(
         await toNode(answer, res);
       } catch (error) {
         options.onError?.(error);
-        if (!res.headersSent) res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        // Half of a body is out already: break off, so that the client does not take it for the whole.
+        if (res.headersSent) return void res.destroy();
+        res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
         res.end("Internal error");
       }
     })();
