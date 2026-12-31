@@ -48,6 +48,7 @@ export {
   type RequestLogOptions,
   type RequestLogSettings,
 } from "./log/requests.js";
+export { HIDDEN, hideSecrets, hideSecretsInText } from "./log/hide.js";
 export { sqliteRequestDetails } from "./store/requests-sqlite.js";
 export { Forbidden, NotFresh, Refused, type RefusalCode } from "./errors.js";
 export {

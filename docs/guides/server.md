@@ -259,6 +259,7 @@ const handler = chain(
 );
 ```
 
+- An app that passes on what other systems answer creates the list with `new McpTools(rights, tools, { hideSecrets: true })`: passwords, tokens and keys are then replaced by `(hidden)` in every answer and every preview, however deep, before the caller, the person who is asked or the log gets them (`hideSecrets`, also usable alone). It is a net: a tool still leaves out the secrets it knows. The request log follows the same rule, and `requests.start()` takes secrets out of details that an earlier version kept.
 - A tool at level `confirm` gets an optional input `confirmation`. The first call answers with the preview and the token, in the person's language, and asks the assistant to come back with it once the person agrees. A read tool whose reading is asked (`R` at `ask`, #592) answers the same way, and over REST with 202.
 - `tools.add(tool)` and `tools.remove(name)` work while the server runs (tools of installed packages); `Rights` follows.
 - Then connected AI assistants hear `notifications/tools/list_changed` (#283), one per burst of changes (`tools.onChange`): 2026 clients on their `subscriptions/listen` stream, 2025 clients in their session. A 2025 client that starts with `initialize` gets a session (`Mcp-Session-Id`) bound to its OAuth connection; it ends after 30 minutes without a request, and a request without a session is answered on its own as before.

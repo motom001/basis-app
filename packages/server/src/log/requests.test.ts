@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -323,6 +323,38 @@ describe.each<[string, () => { repo: RequestDetailsRepo; done: () => void }]>([
       expect(await repo.clear()).toBe(1);
     } finally {
       done();
+    }
+  });
+});
+
+describe("details of an earlier version", () => {
+  it("are written anew without network keys, once, and nothing of them stays in the file", async () => {
+    const radio = "0a".repeat(16);
+    const dir = mkdtempSync(join(tmpdir(), "requests-"));
+    const store = sqliteStore({ path: join(dir, "t.db") });
+    const files = () =>
+      readdirSync(dir)
+        .map((f) => readFileSync(join(dir, f), "latin1"))
+        .join("");
+    try {
+      const { requests, now } = await setup(store);
+      const body = { bytes: 90, text: JSON.stringify({ networkKeys: { S0: radio } }) };
+      const raw = [{ request: { method: "GET", url: "http://h.example/", headers: {} } }];
+      await store.requests!.put(1, now(), {
+        steps: [{ kind: "net", raw: [{ ...raw[0], answer: { status: 200, headers: {}, body } }] }],
+        answer: { text: `inclusion: no\nnetworkKeys: \n  S0: ${radio}\n` },
+      });
+      await store.requests!.put(2, now(), { answer: { text: "door: open" } });
+      expect(files()).toContain(radio);
+      expect(await requests.clean()).toBe(1);
+      expect(files()).not.toContain(radio);
+      const kept = await store.requests!.get([1, 2]);
+      expect(JSON.stringify(kept.get(1))).toContain("inclusion: no");
+      expect(kept.get(2)).toEqual({ answer: { text: "door: open" } });
+      expect(await requests.clean()).toBe(0);
+    } finally {
+      await store.close();
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

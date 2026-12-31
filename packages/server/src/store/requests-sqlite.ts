@@ -58,6 +58,33 @@ export function sqliteRequestDetails(db: DatabaseSync): RequestDetailsRepo {
     async clear() {
       return Number(db.prepare("DELETE FROM request_details").run().changes);
     },
+    async rewrite(change) {
+      // What a changed row held before is overwritten with zeros, and the write-ahead log is emptied.
+      const { secure_delete } = db.prepare("PRAGMA secure_delete").get() as {
+        secure_delete: number;
+      };
+      db.exec("PRAGMA secure_delete = ON");
+      let changed = 0;
+      try {
+        const put = db.prepare("UPDATE request_details SET size = ?, body = ? WHERE seq = ?");
+        const seqs = db.prepare("SELECT seq FROM request_details").all() as { seq: number }[];
+        const one = db.prepare("SELECT body FROM request_details WHERE seq = ?");
+        for (const [i, { seq }] of seqs.entries()) {
+          // Many details take a while; other calls get their turn in between.
+          if (i % 50 === 49) await new Promise((resolve) => setImmediate(resolve));
+          const row = one.get(seq) as { body: string } | undefined;
+          if (!row) continue;
+          const body = JSON.stringify(change(JSON.parse(row.body) as RequestDetails));
+          if (body === row.body) continue;
+          put.run(Buffer.byteLength(body), body, seq);
+          changed++;
+        }
+        if (changed) db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+      } finally {
+        db.exec(`PRAGMA secure_delete = ${Number(secure_delete)}`);
+      }
+      return changed;
+    },
     async usage() {
       const r = db
         .prepare("SELECT COUNT(*) AS count, COALESCE(SUM(size), 0) AS bytes FROM request_details")

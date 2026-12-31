@@ -1,4 +1,5 @@
 import type { Actor } from "../accounts/accounts.js";
+import { hideSecrets, hideSecretsInText } from "../log/hide.js";
 import type { ToolStep } from "../rights/confirm.js";
 import type { NeededRights } from "../rights/grants.js";
 import type { Decision, Level, Offer, Rights } from "../rights/rights.js";
@@ -126,6 +127,35 @@ const MCP_NAME = /^[a-zA-Z0-9_-]{1,64}$/u;
 export const mcpNameOf = (tool: Pick<McpTool, "name" | "mcpName">) =>
   tool.mcpName ?? tool.name.replace(/\./gu, "_");
 
+export interface McpToolsOptions {
+  /**
+   * Hides secrets in every answer and every preview of every tool ({@link hideSecrets}), before the caller, the person
+   * who is asked or the log gets them. For an app that passes on what other systems answer.
+   */
+  hideSecrets?: boolean;
+}
+
+/** The tool with secrets hidden in what it answers and previews. */
+function withoutSecrets(tool: McpTool): McpTool {
+  const { preview } = tool;
+  return {
+    ...tool,
+    run: async (input, context) => {
+      const answer = await tool.run(input, context);
+      if (typeof answer === "string") return hideSecretsInText(answer);
+      return {
+        ...answer,
+        text: hideSecretsInText(answer.text),
+        ...(answer.data ? { data: hideSecrets(answer.data) } : {}),
+      };
+    },
+    ...(preview && {
+      preview: async (input, context) =>
+        hideSecretsInText(await preview.call(tool, input, context)),
+    }),
+  };
+}
+
 export class McpTools {
   private readonly byName = new Map<string, McpTool>();
   private readonly byMcpName = new Map<string, McpTool>();
@@ -136,6 +166,7 @@ export class McpTools {
   constructor(
     private readonly rights: Rights,
     tools: readonly McpTool[] = [],
+    private readonly options: McpToolsOptions = {},
   ) {
     for (const tool of tools) this.add(tool);
   }
@@ -165,8 +196,10 @@ export class McpTools {
         ...(tool.rights ? { rights: tool.rights } : {}),
         ...(tool.assistant ? { assistant: tool.assistant } : {}),
       });
-    this.byName.set(tool.name, tool as unknown as McpTool);
-    this.byMcpName.set(mcpName, tool as unknown as McpTool);
+    const own = tool as unknown as McpTool;
+    const kept = this.options.hideSecrets ? withoutSecrets(own) : own;
+    this.byName.set(tool.name, kept);
+    this.byMcpName.set(mcpName, kept);
     this.syncInstanceGroups();
     this.changed();
   }

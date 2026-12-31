@@ -48,7 +48,7 @@ export const RAW_MASK = "•••";
 
 /** Names whose values never leave the runner; the same as the request log of `@basis-app/server` uses. */
 const SECRET_NAME =
-  /pass(word|phrase)?|secret|token|api[-_]?key|^key$|private|authori[sz]ation|cookie|credential|session|^pin$|otp|signature|^sig$/iu;
+  /pass(word|phrase)?|secret|token|api[-_]?key|^key$|private|authori[sz]ation|cookie|credential|session|^pin$|otp|signature|^sig$|psk|passwd|^pwd$|^dsk$|tlvs?$|network[-_ ]?key|(?<!public[-_ ]?)keys?$/iu;
 
 /** Masks secrets in texts: the given secret values (and their URL encoding), wherever they appear. */
 export function rawMasker(secrets: readonly string[]) {
@@ -192,7 +192,9 @@ function maskJson(s: string): string | null {
     return null;
   }
   const mask = (x: unknown, depth: number): unknown => {
-    if (depth > 40 || x === null || typeof x !== "object") return x;
+    if (x === null || typeof x !== "object") return x;
+    // Deeper than anything a device answers: better nothing than a secret.
+    if (depth > 60) return RAW_MASK;
     if (Array.isArray(x)) return x.map((y) => mask(y, depth + 1));
     return Object.fromEntries(
       Object.entries(x as Record<string, unknown>).map(([k, y]) => [
