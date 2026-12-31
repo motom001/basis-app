@@ -28,7 +28,7 @@ export function noticesOfModules(ids: Iterable<string>): Notice[] {
   const folders = new Set<string>();
   for (const id of ids) {
     // "\0" marks modules a plugin made up, "?" what a plugin was asked for.
-    const file = id.replace(/^\0/u, "").replace(/\?.*$/u, "");
+    const file = id.replace("\0", "").split("?", 1)[0]!;
     if (!existsSync(file)) continue;
     const folder = packageOf(file);
     if (folder) folders.add(folder);

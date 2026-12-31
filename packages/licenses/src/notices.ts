@@ -82,7 +82,7 @@ export function noticeOf(folder: string): Notice | null {
     .sort()
     .map((file) => readFileSync(join(folder, file), "utf8").trim());
   if (texts.length === 0 && licence === "MIT") {
-    const author = textOf(manifest.author, "name").replace(/\s*[<(].*$/u, "");
+    const author = textOf(manifest.author, "name").split(/[<(]/u, 1)[0]!.trim();
     texts.push(
       `The package brings no licence text; these are the terms of the licence it names.\n\n` +
         `Copyright (c) ${author || `the authors of ${manifest.name}`}\n\n${MIT}`,
