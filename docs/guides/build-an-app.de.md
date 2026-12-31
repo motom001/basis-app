@@ -4,7 +4,7 @@ Diese Anleitung führt von einer leeren App zu einer mit der dreispaltigen Ansic
 
 [English](build-an-app.md) · **Deutsch**
 
-Probier das Ergebnis zuerst aus: <https://motom001.github.io/basis-app/> (läuft in deinem Browser, ohne Server) oder `docker run --rm -p 8080:8080 ghcr.io/motom001/basis-app-showcase:next`.
+Probier das Ergebnis zuerst aus: <https://motom001.github.io/basis-app/showcase/> (läuft in deinem Browser, ohne Server) oder `docker run --rm -p 8080:8080 ghcr.io/motom001/basis-app-showcase:next`.
 
 Alle Namen und Daten hier sind ausgedacht.
 
