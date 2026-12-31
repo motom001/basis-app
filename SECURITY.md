@@ -4,7 +4,7 @@
 
 ## Report a vulnerability
 
-Please **do not open a public issue** for a security problem. Report it privately through GitHub: **Security → Report a vulnerability** in this repository ([private vulnerability reporting](https://github.com/motom001/basis-app/security/advisories/new)). Reports in English or German are welcome.
+Please **do not open a public issue** for a security problem. Report it privately through GitHub: **Security → Report a vulnerability** in this repository ([private vulnerability reporting](https://github.com/motom001/basis-app/security/advisories/new)). Without a GitHub account, write to <security@basis-app.de>. Reports in English or German are welcome.
 
 Helpful: the affected version, steps to reproduce, and what someone could achieve with it. We confirm a report within **3 days**, fix it in a patch release and name it in the release notes once the fix is out.
 

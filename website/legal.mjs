@@ -4,16 +4,13 @@
  * on purpose: German law asks for it, and the operator agreed.
  */
 
-/**
- * The mailboxes of ablago.app, which the same operator runs, until basis-app.de has its own (#599). DomusArca
- * does it the same way.
- */
+/** Mail to any address of basis-app.de reaches the operator. SECURITY.md names the one for security too. */
 const MAIL = {
-  contact: "kontakt@ablago.app",
-  contactEn: "contact@ablago.app",
-  security: "security@ablago.app",
-  privacy: "datenschutz@ablago.app",
-  privacyEn: "privacy@ablago.app",
+  contact: "kontakt@basis-app.de",
+  contactEn: "contact@basis-app.de",
+  security: "security@basis-app.de",
+  privacy: "datenschutz@basis-app.de",
+  privacyEn: "privacy@basis-app.de",
 };
 
 const address = (country) => `Thomas Meißner<br>Pirnaer Str. 52<br>01809 Heidenau<br>${country}`;

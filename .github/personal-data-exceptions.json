@@ -21,12 +21,17 @@
   },
   {
     "file": "website/legal.mjs",
-    "kind": "postal address",
-    "reason": "Legal notice (Impressum) of the website: German law asks for the operator's address, and he agreed to publish it here."
+    "kind": "e-mail address",
+    "reason": "The contact addresses of the legal notice: mailboxes of the project, made to be public."
   },
   {
-    "file": "website/legal.mjs",
+    "file": "SECURITY.md",
     "kind": "e-mail address",
-    "reason": "The contact addresses of the legal notice, already public on the website of Ablago."
+    "reason": "The project's own address for reports of vulnerabilities, made to be public."
+  },
+  {
+    "file": "SECURITY.de.md",
+    "kind": "e-mail address",
+    "reason": "The project's own address for reports of vulnerabilities, made to be public."
   }
 ]
