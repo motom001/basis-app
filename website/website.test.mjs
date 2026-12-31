@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -74,9 +75,27 @@ describe("the website of the family", () => {
         if (/^(?:https:|mailto:)/u.test(target) || target.endsWith("showcase/")) continue;
         if (target.startsWith("#")) expect(ids, file).toContain(target.slice(1));
         else
-          expect(existsSync(join(folder, dirname(file), target)), `${file}: ${target}`).toBe(true);
+          expect(
+            existsSync(join(folder, dirname(file), target.split("?")[0])),
+            `${file}: ${target}`,
+          ).toBe(true);
       }
       expect(html, file).not.toMatch(/undefined|\[object/u);
+    }
+  });
+});
+
+describe("styles, scripts and pictures", () => {
+  it("carry a stamp of their content, so no browser mixes old and new", () => {
+    const html = readFileSync(join(folder, "en/handbook/index.html"), "utf8");
+    const files = [
+      ...html.matchAll(/ (?:href|src|data-search)="([^":]+\.(?:css|js|svg|png)[^"]*)"/gu),
+    ];
+    expect(files.length).toBeGreaterThan(5);
+    for (const [, target] of files) {
+      const [file, version] = target.split("?v=");
+      const content = readFileSync(join(folder, "en/handbook", file));
+      expect(version, target).toBe(createHash("sha256").update(content).digest("hex").slice(0, 8));
     }
   });
 });

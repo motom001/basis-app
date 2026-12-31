@@ -7,8 +7,17 @@
  * Static HTML; only the handbook brings scripts and needs `npm ci` before. The look comes from tokens.css and web.css
  * of @basis-app/ui, the content from family.mjs and texts.mjs, the versions from the packages themselves.
  */
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { apps, checked, layers, links, relations, starter } from "./family.mjs";
 import { buildHandbook, PLACE } from "./handbook/build.mjs";
@@ -356,6 +365,33 @@ export function legalPage(id, lang) {
   });
 }
 
+/**
+ * Adds a stamp of their content to the addresses of styles, scripts and pictures (`style.css?v=1a2b3c4d`).
+ * Browsers keep every file for a while, each on its own: without it a new page meets the old styles.
+ */
+function stamp(folder) {
+  const stamps = new Map();
+  const stampOf = (file) => {
+    if (!stamps.has(file))
+      stamps.set(
+        file,
+        existsSync(file)
+          ? `?v=${createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 8)}`
+          : "",
+      );
+    return stamps.get(file);
+  };
+  for (const page of readdirSync(folder, { recursive: true })) {
+    if (!page.endsWith(".html")) continue;
+    const path = join(folder, page);
+    const html = readFileSync(path, "utf8").replace(
+      /( (?:href|src|data-search)=")([^":?#]+\.(?:css|js|svg|png))"/gu,
+      (_, start, file) => `${start}${file}${stampOf(join(dirname(path), file))}"`,
+    );
+    writeFileSync(path, html);
+  }
+}
+
 export async function build(folder) {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(join(folder, "en"), { recursive: true });
@@ -373,6 +409,7 @@ export async function build(folder) {
   copyFileSync(at(`${shots}overview-de.png`), join(folder, "showcase-de.png"));
   copyFileSync(at(`${shots}rooms-en.png`), join(folder, "showcase-en.png"));
   await buildHandbook(folder, shell);
+  stamp(folder);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

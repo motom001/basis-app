@@ -38,7 +38,7 @@ describe("the handbook", () => {
       expect(html).not.toMatch(/="undefined|<!-- (?:example|drawn|colours)/u);
       for (const [, target] of html.matchAll(/(?:href|src)="([^"]+)"/gu)) {
         if (/^(?:https?|mailto):/u.test(target) || target.includes("showcase/")) continue;
-        const [path, hash] = target.split("#");
+        const [path, hash] = target.replace(/\?v=\w+/u, "").split("#");
         const to = path ? join(place, dirname(file), path) : join(place, file);
         const full = existsSync(join(folder, to, "index.html")) ? join(to, "index.html") : to;
         if (!existsSync(join(folder, full))) dead.push(`${file}: ${target}`);
