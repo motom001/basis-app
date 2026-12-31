@@ -8,15 +8,17 @@ One page that shows what belongs to the basis-app family and how it hangs togeth
 
 ## Change something
 
-| What                                      | Where                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------ |
-| An app, or which packages it uses         | [`family.mjs`](family.mjs); set `checked` to the day you compared the apps with it   |
-| The words around them                     | [`texts.mjs`](texts.mjs), always in both languages                                   |
-| The house of an app                       | [`houses.mjs`](houses.mjs), its colour in [`style.css`](style.css) (`data-app`)      |
-| Version of a package                      | nothing: read from `packages/*/package.json` when the page is built                  |
-| Look of header, buttons, bands and footer | `web.css` of [`@basis-app/ui`](../packages/ui/README.md#web-pages), for all websites |
+| What                                      | Where                                                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| An app, or which packages it uses         | [`family.mjs`](family.mjs); set `checked` to the day you compared the apps with it                  |
+| The words around them                     | [`texts.mjs`](texts.mjs), always in both languages                                                  |
+| How the apps belong together              | `relations` in [`family.mjs`](family.mjs): `now` only for what the code of the apps really connects |
+| Legal notice and privacy policy           | [`legal.mjs`](legal.mjs), with the mail addresses                                                   |
+| The house of an app                       | [`houses.mjs`](houses.mjs), its colour in [`style.css`](style.css) (`data-app`)                     |
+| Version of a package                      | nothing: read from `packages/*/package.json` when the page is built                                 |
+| Look of header, buttons, bands and footer | `web.css` of [`@basis-app/ui`](../packages/ui/README.md#web-pages), for all websites                |
 
-**Only public repositories.** The page and its sources are public: name no private repository and nothing from one.
+**Only public repositories.** The page and its sources are public: name no private repository and nothing from one. The address in the legal notice is the only personal data in this repository: German law asks for it.
 
 ## Build
 

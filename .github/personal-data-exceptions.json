@@ -18,5 +18,15 @@
     "file": "packages/packages/src/registry/registry.test.ts",
     "kind": "e-mail address",
     "reason": "Made-up addresses that the check of a registry has to refuse."
+  },
+  {
+    "file": "website/legal.mjs",
+    "kind": "postal address",
+    "reason": "Legal notice (Impressum) of the website: German law asks for the operator's address, and he agreed to publish it here."
+  },
+  {
+    "file": "website/legal.mjs",
+    "kind": "e-mail address",
+    "reason": "The contact addresses of the legal notice, already public on the website of Ablago."
   }
 ]

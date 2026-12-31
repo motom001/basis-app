@@ -1,10 +1,11 @@
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { build, LANGUAGES, page, versionOf } from "./build.mjs";
-import { apps, gateway, layers, starter } from "./family.mjs";
+import { apps, layers, relations, starter } from "./family.mjs";
 import { houses } from "./houses.mjs";
+import { legal } from "./legal.mjs";
 import { notFound, wayOut } from "./pages.mjs";
 import { texts } from "./texts.mjs";
 
@@ -40,21 +41,40 @@ describe("the website of the family", () => {
       expect(houses[app.id]).toBeTruthy();
       for (const id of app.uses) expect(layers.map((layer) => layer.id)).toContain(id);
     }
-    for (const id of [gateway.app, ...gateway.reads, ...gateway.passes]) expect(ids).toContain(id);
+    for (const { from, to, map, text } of relations) {
+      expect(ids).toEqual(expect.arrayContaining([from, to]));
+      for (const lang of LANGUAGES) expect(map[lang].length && text[lang]).toBeTruthy();
+    }
   });
 
-  it.each(LANGUAGES)("has no dead ends and no doubled ids (%s)", (lang) => {
-    build(folder);
-    const dir = lang === "de" ? folder : join(folder, "en");
-    const html = readFileSync(join(dir, "index.html"), "utf8");
-    const ids = [...html.matchAll(/ id="([^"]+)"/gu)].map((match) => match[1]);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const [, target] of html.matchAll(/(?:href|src)="([^"]+)"/gu)) {
-      if (target.startsWith("https://") || target.endsWith("showcase/")) continue;
-      if (target.startsWith("#")) expect(ids).toContain(target.slice(1));
-      else expect(existsSync(join(dir, target)), target).toBe(true);
+  it("counts its apps right", () => {
+    const words = {
+      de: ["drei", "vier", "fünf", "sechs", "sieben"],
+      en: ["three", "four", "five", "six", "seven"],
+    };
+    for (const lang of LANGUAGES) {
+      const word = words[lang][apps.length - 3];
+      for (const field of ["title", "description", "heading"])
+        expect(texts[lang][field]).toContain(word);
     }
-    expect(html).not.toMatch(/undefined|\[object/u);
+  });
+
+  it("has no dead ends and no doubled ids", () => {
+    build(folder);
+    const files = readdirSync(folder, { recursive: true }).filter((file) => file.endsWith(".html"));
+    expect(files.length).toBe(LANGUAGES.length * (1 + Object.keys(legal).length));
+    for (const file of files) {
+      const html = readFileSync(join(folder, file), "utf8");
+      const ids = [...html.matchAll(/ id="([^"]+)"/gu)].map((match) => match[1]);
+      expect(new Set(ids).size, file).toBe(ids.length);
+      for (const [, target] of html.matchAll(/(?:href|src)="([^"]+)"/gu)) {
+        if (/^(?:https:|mailto:)/u.test(target) || target.endsWith("showcase/")) continue;
+        if (target.startsWith("#")) expect(ids, file).toContain(target.slice(1));
+        else
+          expect(existsSync(join(folder, dirname(file), target)), `${file}: ${target}`).toBe(true);
+      }
+      expect(html, file).not.toMatch(/undefined|\[object/u);
+    }
   });
 });
 
