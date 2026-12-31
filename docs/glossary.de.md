@@ -103,6 +103,7 @@ Stand: 2026-12-31
 
 | Wort | Bedeutung | Verständlich | Begegnet | Nicht | Code |
 | --- | --- | --- | --- | --- | --- |
+| <a id="wort-component"></a>**Bestandteil** (Component) | Ein Stück Software im Bau einer App, etwa ein npm-Paket, das die App nutzt, oder ein Programm des Betriebssystems im Container, mit Version und Lizenz. Auch bekannt als: Abhängigkeit, Bibliothek, Modul, Stückliste, SBOM. | erklären | Sam, Dana, Mo | Abhängigkeit (in der Oberfläche), Modul, SBOM (allein) | `Component`, `basis-components` |
 | <a id="wort-data-folder"></a>**Datenordner** (Data folder) | Der Ordner, in dem die App ihre Datenbank und Dateien ablegt, in den Container eingebunden. Die App muss ihn beschreiben dürfen; sonst sagt die Startseite, wie das zu beheben ist. Auch bekannt als: Volume, Datenverzeichnis. → [Einrichtungscode](#wort-setup-code) | erklären | Sam, Mo |  | `startContainer`, `startAsDataOwner`, `data-not-writable` |
 | <a id="wort-setup"></a>**Einrichtung** (Setup) | Der erste Start einer App: ein paar Fragen in Schritten, eine Zusammenfassung, und erst dann wird alles eingerichtet. Auch bekannt als: Einrichtungsassistent, Setup. → [Einrichtungscode](#wort-setup-code) | Alltag | Sam, Mo |  | `FirstSetup`, `SetupFlow`, `SetupFrame` |
 | <a id="wort-setup-code"></a>**Einrichtungscode** (Setup code) | Der Code aus dem Protokoll des Containers (und der Datei SETUP_CODE), der den ersten Start in einer App freischaltet, die danach fragt. Neue Apps der Familie haben keinen. | erklären | Sam, Mo |  |  |

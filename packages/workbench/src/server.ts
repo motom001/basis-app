@@ -151,6 +151,7 @@ export {
 } from "./versions/server.js";
 export {
   apkComponents,
+  apkFromDatabase,
   apkFromList,
   bundledComponents,
   componentsFromFile,
@@ -173,7 +174,12 @@ export {
   type RegistryVersionOptions,
 } from "./versions/registry.js";
 export {
+  APP_REF,
+  IMAGE_REF,
   checkLicences,
+  componentGraph,
+  componentRef,
+  partOf,
   componentsFromCsv,
   componentsToCsv,
   type BuildInfo,

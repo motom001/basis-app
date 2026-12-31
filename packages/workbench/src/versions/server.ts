@@ -4,6 +4,7 @@
  *
  * - `GET <api>/versions`: build, runtime, libraries, installed packages, components summary.
  * - `POST <api>/versions/check`: "Check for newer versions", only on button press.
+ * - `GET <api>/versions/components`: every component with what needs it, once somebody opens the list.
  * - `GET <api>/versions/components.csv`: the component list as CSV.
  *
  * The app passes `rules` to `createWorkbenchServer` and calls `handle` behind the guard.
@@ -175,6 +176,11 @@ export function createVersionsServer(options: VersionsServerOptions): VersionsSe
             .join(", "),
         });
         return json(result);
+      }
+      if (at === `${path}/components`) {
+        if (!reading) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
+        const list = await components();
+        return list ? json(list.current) : json({ error: "no-components" }, 404);
       }
       if (at === `${path}/components.csv`) {
         if (!reading) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });

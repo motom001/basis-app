@@ -1408,6 +1408,22 @@ terms:
     meets: [sam, mo]
     related: [log]
 
+  - id: component
+    area: operations
+    en:
+      term: Component
+      meaning: One piece of software inside the build of an app, such as an npm package the app uses or a program of the operating system in the container, with its version and licence.
+      avoid: [Dependency (on screens), Module, SBOM (alone)]
+      others: [dependency, library, module, SBOM]
+    de:
+      term: Bestandteil
+      meaning: Ein Stück Software im Bau einer App, etwa ein npm-Paket, das die App nutzt, oder ein Programm des Betriebssystems im Container, mit Version und Lizenz.
+      avoid: [Abhängigkeit (in der Oberfläche), Modul, SBOM (allein)]
+      others: [Abhängigkeit, Bibliothek, Modul, Stückliste, SBOM]
+    plain: explain
+    meets: [sam, dana, mo]
+    code: [Component, basis-components]
+
   - id: saved-version
     area: operations
     en:

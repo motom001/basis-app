@@ -408,6 +408,8 @@ In the browser `<AiAssistantsPage texts={texts} app="CustosHome" rightsHref="/wo
 
 Version, build date, commit and image digests with a copyable summary for support (versions only, never passwords or keys); "Check for newer versions" only on button press (the app's releases on GitHub, Node.js and the base image on endoflife.date, libraries on npm); the components of the build (SBOM) with the changes against the previous version, licence changes first, and the list as CSV; installed packages.
 
+The components are shown in two parts: the app with what it depends on, and the operating system and runtime in the container. A click on a licence, or "All components", opens the list. It sorts by name, version, licence and what a component comes with, has a search and filters, and is loaded only then (`GET <api>/versions/components`). An opened component shows why it is in there: the shortest way from the app or the image through each component that needs it, and what it brings along itself. Where the list does not say, the page says so.
+
 ```ts
 import {
   createVersionsServer,
@@ -431,15 +433,16 @@ RUN node node_modules/@basis-app/workbench/dist/versions/components-cli.js \
       --name "Demo House" --version "$APP_VERSION" --out /app/components.csv
 ```
 
-It lists the app (level 0), every npm package the app reaches from its `dependencies` (resolved like Node, level 1 for the ones the app names, 2 and more for the ones brought along), the code other packages carry inside them (`--bundled`, the `.github/license-bundled.json` of the licence check), Node.js, and with `--apk` the system packages of an Alpine image. Without the file (an own build without the step) the page says the build brings no list. `componentsFromFile(path, { version, path })` also reads the list of the previous version, for the changes.
+It lists the app (level 0), every npm package the app reaches from its `dependencies` (resolved like Node, level 1 for the ones the app names, 2 and more for the ones brought along), the code other packages carry inside them (`--bundled`, the `.github/license-bundled.json` of the licence check), Node.js, and with `--apk` the system packages of an Alpine image, read from apk's own database with the package and the aports commit they are built from. The column `required-by` names what needs a component directly, as `kind:name@version`, separated by `|`; `app` is the app, `image` what the image names itself (`/etc/apk/world`). A list without this column stays readable, only without the ways. Without the file (an own build without the step) the page says the build brings no list. `componentsFromFile(path, { version, path })` also reads the list of the previous version, for the changes.
 
 An app that ships as an image of the shared image workflow passes `latestVersion: registryLatestVersion({ image: "ghcr.io/owner/app", version })` to `createVersionsServer` and to `app` of `createWorkbenchServer`: it reads the version annotation of the image index of the running version's channel (`next`, `beta` or `latest`) with an anonymous token, keeps the answer for 6 hours, and downloads no layer. The overview card then says whether a newer version exists instead of "updates are not checked".
 
 `checkLicences(components, policy)` checks a build against the project's policy (allowed, standalone only, blocked, exceptions with a reason) and is meant for the app's CI. In the browser `<VersionsPage texts={texts} />` with `@basis-app/workbench/versions.css`.
 
-| Desktop                                                                      | Phone                                                                            |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| ![Versions and components](../../docs/screenshots/workbench/versions-de.png) | ![Versions on the phone](../../docs/screenshots/workbench/versions-phone-en.png) |
+| Desktop                                                                           | Phone                                                                                    |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| ![Versions and components](../../docs/screenshots/workbench/versions-de.png)      | ![Versions on the phone](../../docs/screenshots/workbench/versions-phone-en.png)         |
+| ![All components, one opened](../../docs/screenshots/workbench/components-de.png) | ![All components on the phone](../../docs/screenshots/workbench/components-phone-en.png) |
 
 ## Reported errors
 

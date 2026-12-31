@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  apkFromDatabase,
   apkFromList,
   bundledComponents,
   componentsFromFile,
@@ -77,6 +78,13 @@ describe("installedComponents", () => {
     ]);
     expect(list[0]!.source).toBe("https://github.com/demo/demo-house");
     expect(list[1]!.source).toBe("https://github.com/demo/router");
+    expect(list.map((c) => c.requiredBy)).toEqual([
+      undefined,
+      ["app"],
+      ["app"],
+      ["npm:demo-router@2.0.1"],
+      ["npm:demo-router@2.0.1"],
+    ]);
     // devDependencies are not part of the image
     expect(list.some((c) => c.name === "demo-test")).toBe(false);
   });
@@ -96,8 +104,105 @@ describe("installedComponents", () => {
         licence: "BSD-3-Clause",
         level: 2,
         source: "in demo-router@2.0.1",
+        requiredBy: ["npm:demo-router@2.0.1"],
       },
     ]);
+  });
+});
+
+describe("the same version in two folders", () => {
+  it("is listed once, with everything that needs it", () => {
+    const root = workspace();
+    pkg(join(root, "node_modules/demo-old/node_modules/demo-router"), {
+      name: "demo-router",
+      version: "2.0.1",
+      license: "MIT",
+    });
+    pkg(join(root, "node_modules/demo-old"), {
+      name: "demo-old",
+      version: "0.1.0",
+      license: "MIT",
+      dependencies: { "demo-router": "^2" },
+    });
+    const routers = installedComponents({ app: join(root, "app"), root }).filter(
+      (c) => c.name === "demo-router",
+    );
+    expect(routers).toHaveLength(1);
+    expect(routers[0]!.requiredBy).toEqual(["app", "npm:demo-old@0.1.0"]);
+  });
+});
+
+describe("apk's database", () => {
+  // The shape of /lib/apk/db/installed: checksum, package, version, …, then its files.
+  const database = `C:Q1demo=
+P:musl
+V:1.2.5-r9
+A:x86_64
+L:MIT
+o:musl
+U:https://musl.libc.org/
+c:1111111111111111111111111111111111111111
+p:so:libc.musl-x86_64.so.1=1
+F:lib
+R:libc.musl-x86_64.so.1
+a:0:0:777
+
+P:busybox
+V:1.37.0-r12
+L:GPL-2.0-only
+o:busybox
+c:2222222222222222222222222222222222222222
+D:so:libc.musl-x86_64.so.1
+p:cmd:busybox=1.37.0-r12
+
+P:busybox-binsh
+V:1.37.0-r12
+L:GPL-2.0-only
+o:busybox
+D:busybox=1.37.0-r12
+i:busybox=1.37.0-r12
+p:/bin/sh cmd:sh=1.37.0-r12
+
+P:alpine-baselayout
+V:3.6.8-r1
+L:GPL-2.0-only
+D:alpine-baselayout-data=3.6.8-r1 /bin/sh !old-layout
+
+P:alpine-baselayout-data
+V:3.6.8-r1
+L:GPL-2.0-only
+
+P:leftover
+V:1-r0
+L:MIT
+`;
+
+  it("names origin, commit and what needs each package, by name, by what it provides and on its own", () => {
+    const list = apkFromDatabase(database, "alpine-baselayout\nbusybox>1.36\n");
+    expect(Object.fromEntries(list.map((c) => [c.name, c.requiredBy]))).toEqual({
+      musl: ["apk:busybox@1.37.0-r12"],
+      busybox: ["image", "apk:busybox-binsh@1.37.0-r12"],
+      "busybox-binsh": ["apk:busybox@1.37.0-r12", "apk:alpine-baselayout@3.6.8-r1"],
+      "alpine-baselayout": ["image"],
+      "alpine-baselayout-data": ["apk:alpine-baselayout@3.6.8-r1"],
+      leftover: undefined,
+    });
+    expect(list[0]).toEqual({
+      kind: "apk",
+      name: "musl",
+      version: "1.2.5-r9",
+      licence: "MIT",
+      level: 2,
+      source: "https://musl.libc.org/",
+      origin: "musl",
+      commit: "1111111111111111111111111111111111111111",
+      requiredBy: ["apk:busybox@1.37.0-r12"],
+    });
+    expect(list.find((c) => c.name === "busybox")?.level).toBe(1);
+  });
+
+  it("finds nothing in something else", () => {
+    expect(apkFromDatabase("not a database")).toEqual([]);
   });
 });
 

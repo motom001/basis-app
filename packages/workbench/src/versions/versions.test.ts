@@ -13,6 +13,7 @@ import { createVersionsServer, readRuntime } from "./server.js";
 import {
   checkLicences,
   compareComponents,
+  componentGraph,
   compareVersions,
   componentsFromCsv,
   componentsToCsv,
@@ -57,7 +58,11 @@ describe("versions", () => {
       version: "0.41.0",
       components: DEMO_COMPONENTS_BEFORE,
     });
-    expect(summary.count).toBe(6);
+    expect(summary.count).toBe(13);
+    expect(summary.parts.map((p) => [p.part, p.count, p.licences[0]])).toEqual([
+      ["app", 8, { licence: "Apache-2.0", count: 2 }],
+      ["system", 5, { licence: "MIT", count: 3 }],
+    ]);
     expect(summary.previous).toBe("0.41.0");
     expect(summarise(DEMO_COMPONENTS).changes).toBeNull();
   });
@@ -68,14 +73,54 @@ describe("versions", () => {
       { kind: "npm", name: "=cmd", version: "1", licence: 'A, "B"' },
     ];
     const csv = componentsToCsv(list);
-    expect(csv.split("\n")[0]).toBe("kind,name,version,licence,level,source");
+    expect(csv.split("\n")[0]).toBe(
+      "kind,name,version,licence,level,source,origin,commit,required-by",
+    );
     expect(csv).toContain("'=cmd");
     expect(componentsFromCsv(csv)).toEqual(list);
   });
 
+  it("reads the list of an older build, without what needs what", () => {
+    const old = componentsFromCsv("kind,name,version,licence,level,source\nnpm,a,1,MIT,1,");
+    expect(old).toEqual([{ kind: "npm", name: "a", version: "1", licence: "MIT", level: 1 }]);
+    expect(componentGraph(old).waysTo("npm:a@1")).toEqual([]);
+  });
+
+  it("finds the shortest way through each component that needs one", () => {
+    const graph = componentGraph(DEMO_COMPONENTS);
+    expect(graph.waysTo("npm:demo-legacy@0.1.0")).toEqual([
+      ["app", "npm:demo-router@2.4.1", "npm:demo-legacy@0.1.0"],
+      ["app", "npm:demo-charts@0.8.0", "npm:demo-shapes@3.10.0", "npm:demo-legacy@0.1.0"],
+    ]);
+    expect(graph.waysTo("runtime:node@22.21.0")).toEqual([["image", "runtime:node@22.21.0"]]);
+    expect(graph.broughtBy("npm:demo-router@2.4.1")).toEqual([
+      "npm:demo-legacy@0.1.0",
+      "bundled:demo-uri@3.1.0",
+    ]);
+  });
+
+  it("does not run in circles, and names the parent when no way leads to it", () => {
+    const part = (name: string, requiredBy?: string[]) => ({
+      kind: "npm",
+      name,
+      version: "1",
+      licence: "MIT",
+      ...(requiredBy ? { requiredBy } : {}),
+    });
+    const graph = componentGraph([
+      part("a", ["app", "npm:b@1"]),
+      part("b", ["npm:a@1"]),
+      part("lost"),
+      part("child", ["npm:lost@1"]),
+    ]);
+    expect(graph.waysTo("npm:a@1")).toEqual([["app", "npm:a@1"]]);
+    expect(graph.waysTo("npm:b@1")).toEqual([["app", "npm:a@1", "npm:b@1"]]);
+    expect(graph.waysTo("npm:child@1")).toEqual([["npm:lost@1", "npm:child@1"]]);
+  });
+
   it("checks licences against the policy, with OR, AND, standalone kinds and exceptions", () => {
     const policy = {
-      allowed: ["MIT", "ISC", "Apache-2.0", "MIT-0"],
+      allowed: ["MIT", "ISC", "BSD-3-Clause", "Apache-2.0", "MIT-0"],
       standalone: ["GPL-2.0-only"],
       blocked: ["AGPL-3.0-or-later"],
       standaloneKinds: ["apk"],
@@ -232,6 +277,8 @@ describe("versions on the server", () => {
       await server.handle(request("POST", "/api/workbench/versions/check"))
     )?.json()) as Comparison[];
     expect(check[0]?.component).toBe("app");
+    const list = await server.handle(request("GET", "/api/workbench/versions/components"));
+    expect(await list?.json()).toEqual(DEMO_COMPONENTS);
     const csv = await server.handle(request("GET", "/api/workbench/versions/components.csv"));
     expect(csv?.headers.get("content-disposition")).toBe(
       'attachment; filename="demo-house-0.42.0-components.csv"',

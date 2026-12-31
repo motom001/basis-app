@@ -6,13 +6,15 @@
  * - npm: every package the app reaches from its `dependencies`, resolved like Node does, with its
  *   level (1 = named by the app, 2 and more = brought along).
  * - bundled: code another package carries inside its own files (`.github/license-bundled.json`).
- * - apk: the system packages of an Alpine image (`apk list --installed`).
+ * - apk: the system packages of an Alpine image, from apk's own database.
  * - runtime: the Node.js that runs the app.
+ *
+ * Each entry names what needs it (`requiredBy`), so the page can show why it is there.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { componentsFromCsv, type Component } from "./versions.js";
+import { APP_REF, componentRef, componentsFromCsv, IMAGE_REF, type Component } from "./versions.js";
 
 interface Manifest {
   name?: string;
@@ -84,7 +86,10 @@ export interface InstalledOptions {
   readonly root?: string;
 }
 
-/** The app itself (level 0) and every npm package it reaches from its dependencies. */
+/**
+ * The app itself (level 0) and every npm package it reaches from its dependencies. A version that
+ * lies in several folders is listed once, with everything that needs it.
+ */
 export function installedComponents(options: InstalledOptions): Component[] {
   const app = resolve(options.app);
   const root = resolve(options.root ?? options.app);
@@ -101,29 +106,43 @@ export function installedComponents(options: InstalledOptions): Component[] {
     },
   ];
   const seen = new Set<string>();
-  let queue: { from: string; deps: string[] }[] = [{ from: app, deps: depsOf(manifest) }];
+  const neededBy = new Map<string, Set<string>>();
+  let queue: { from: string; ref: string; deps: string[] }[] = [
+    { from: app, ref: APP_REF, deps: depsOf(manifest) },
+  ];
   for (let level = 1; queue.length; level += 1) {
     const next: typeof queue = [];
-    for (const { from, deps } of queue) {
+    for (const { from, ref: parent, deps } of queue) {
       for (const name of deps) {
         const dir = locate(name, from, root);
-        if (!dir || seen.has(dir)) continue;
-        seen.add(dir);
+        if (!dir) continue;
         const pkg = readManifest(dir) ?? {};
-        list.push({
+        const found: Component = {
           kind: "npm",
           name: pkg.name ?? name,
           version: pkg.version ?? "",
           licence: licenceOf(pkg),
           level,
           source: sourceOf(pkg.repository),
-        });
-        next.push({ from: dir, deps: depsOf(pkg) });
+        };
+        const ref = componentRef(found);
+        const parents = neededBy.get(ref);
+        if (parents) parents.add(parent);
+        else {
+          neededBy.set(ref, new Set([parent]));
+          list.push(found);
+        }
+        if (seen.has(dir)) continue;
+        seen.add(dir);
+        next.push({ from: dir, ref, deps: depsOf(pkg) });
       }
     }
     queue = next;
   }
-  return list;
+  return list.map((c) => {
+    const parents = neededBy.get(componentRef(c));
+    return parents ? { ...c, requiredBy: [...parents] } : c;
+  });
 }
 
 const depsOf = (m: Manifest) => [
@@ -160,6 +179,7 @@ export function bundledComponents(
       licence: b.license,
       level: (carrier.level ?? 1) + 1,
       source: `in ${b.in}`,
+      requiredBy: [componentRef(carrier)],
     });
   }
   return out;
@@ -176,8 +196,88 @@ export function apkFromList(text: string): Component[] {
   return out;
 }
 
+/** "so:libc.musl-x86_64.so.1=1", "busybox>1.36" or "tool@edge" without version and repository. */
+const apkName = (word: string) => word.replace(/(?<=.)[=<>~@].*$/u, "");
+
+/**
+ * Reads apk's database of installed packages: a block of `letter:value` lines per package. `world`
+ * is `/etc/apk/world`, the packages the image names itself. A package is there because another one
+ * depends on it (`D`), because it joins others on its own (`i`, install_if), or because of `world`.
+ */
+export function apkFromDatabase(text: string, world = ""): Component[] {
+  const words = (value: string | undefined) => (value ?? "").split(/\s+/u).filter(Boolean);
+  const blocks = text
+    .split(/\n\s*\n/u)
+    .map((block) => {
+      const fields = new Map<string, string>();
+      for (const line of block.split("\n"))
+        if (/^[A-Za-z]:/u.test(line) && !fields.has(line[0]!)) fields.set(line[0]!, line.slice(2));
+      return fields;
+    })
+    .filter((fields) => fields.get("P") && fields.get("V"));
+  const refOf = (fields: Map<string, string>) =>
+    componentRef({ kind: "apk", name: fields.get("P")!, version: fields.get("V")! });
+
+  const packages = new Map(blocks.map((fields) => [fields.get("P")!, refOf(fields)]));
+  const providers = new Map<string, string[]>();
+  for (const fields of blocks)
+    for (const word of words(fields.get("p"))) {
+      const name = apkName(word);
+      providers.set(name, [...(providers.get(name) ?? []), refOf(fields)]);
+    }
+  /** The installed packages a list of dependencies means; "!name" is a conflict. */
+  const meant = (list: readonly string[]) =>
+    list
+      .filter((word) => !word.startsWith("!"))
+      .flatMap((word) => {
+        const name = apkName(word);
+        const own = packages.get(name);
+        return own ? [own] : (providers.get(name) ?? []);
+      });
+
+  const neededBy = new Map<string, Set<string>>();
+  const need = (ref: string, parent: string) => {
+    if (ref !== parent) neededBy.set(ref, (neededBy.get(ref) ?? new Set()).add(parent));
+  };
+  const named = new Set(meant(words(world)));
+  for (const ref of named) need(ref, IMAGE_REF);
+  for (const fields of blocks) {
+    const ref = refOf(fields);
+    for (const child of meant(words(fields.get("D")))) need(child, ref);
+    for (const parent of meant(words(fields.get("i")))) need(ref, parent);
+  }
+  return blocks.map((fields) => {
+    const ref = refOf(fields);
+    const [source, origin, commit] = ["U", "o", "c"].map((letter) => fields.get(letter)?.trim());
+    const parents = neededBy.get(ref);
+    return {
+      kind: "apk",
+      name: fields.get("P")!,
+      version: fields.get("V")!,
+      licence: (fields.get("L") ?? "").trim(),
+      level: named.has(ref) ? 1 : 2,
+      ...(source ? { source } : {}),
+      ...(origin ? { origin } : {}),
+      ...(commit ? { commit } : {}),
+      ...(parents ? { requiredBy: [...parents] } : {}),
+    };
+  });
+}
+
+/** Where apk keeps its database; newer Alpine versions keep it under /usr. */
+const APK_DATABASES = ["/lib/apk/db/installed", "/usr/lib/apk/db/installed"];
+
 /** The system packages of the running Alpine; empty where there is no apk. */
 export function apkComponents(): Component[] {
+  const database = APK_DATABASES.find((path) => existsSync(path));
+  if (database) {
+    const world = "/etc/apk/world";
+    const found = apkFromDatabase(
+      readFileSync(database, "utf8"),
+      existsSync(world) ? readFileSync(world, "utf8") : "",
+    );
+    if (found.length) return found;
+  }
   try {
     return apkFromList(
       execFileSync("apk", ["list", "--installed"], {
@@ -198,6 +298,7 @@ export const runtimeComponent = (version = process.version): Component => ({
   licence: "MIT",
   level: 1,
   source: "https://github.com/nodejs/node",
+  requiredBy: [IMAGE_REF],
 });
 
 /**
