@@ -33,7 +33,11 @@ describe("the website of the family", () => {
     const shown = [...layers, starter].map((entry) => entry.id).sort();
     const packages = readdirSync(new URL("../packages", import.meta.url)).sort();
     expect(shown).toEqual(packages);
-    for (const id of shown) expect(page("en")).toContain(versionOf(id));
+    for (const id of shown) {
+      expect(page("en")).toContain(versionOf(id));
+      expect(page("en")).toContain(`href="handbook/package-${id}.html"`);
+      expect(page("de")).toContain(`href="handbuch/package-${id}.html"`);
+    }
   });
 
   it("knows every app and package it names", () => {
@@ -74,11 +78,13 @@ describe("the website of the family", () => {
       for (const [, target] of html.matchAll(/(?:href|src)="([^"]+)"/gu)) {
         if (/^(?:https:|mailto:)/u.test(target) || target.endsWith("showcase/")) continue;
         if (target.startsWith("#")) expect(ids, file).toContain(target.slice(1));
-        else
-          expect(
-            existsSync(join(folder, dirname(file), target.split("?")[0])),
-            `${file}: ${target}`,
-          ).toBe(true);
+        else {
+          const [path, hash] = target.split("#");
+          const to = join(folder, dirname(file), path.split("?")[0]);
+          expect(existsSync(to), `${file}: ${target}`).toBe(true);
+          if (hash)
+            expect(readFileSync(to, "utf8"), `${file}: ${target}`).toContain(` id="${hash}"`);
+        }
       }
       expect(html, file).not.toMatch(/undefined|\[object/u);
     }
