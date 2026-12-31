@@ -130,6 +130,8 @@ export function render(source, { repository, file, lang, root, words, pageAt, im
           `<tr>${row.map((cell) => `<${tag}${tag === "th" ? ' scope="col"' : ""}>${this.parser.parseInline(cell.tokens)}</${tag}>`).join("")}</tr>`;
         return `<div class="table" tabindex="0" role="region" aria-label="${escape(words.table)}"><table><thead>${cells(header, "th")}</thead><tbody>${rows.map((row) => cells(row, "td")).join("")}</tbody></table></div>\n`;
       },
+      // A checklist to read, not to tick.
+      checkbox: ({ checked }) => `<span class="box">${checked ? "☑" : "☐"}</span> `,
       // Only comments (places for examples) and anchors. Anything else is shown as it was written.
       html({ text }) {
         return /^\s*(?:<!--|<a id="[\w-]+">|<\/a>)/u.test(text) ? text : escape(text);

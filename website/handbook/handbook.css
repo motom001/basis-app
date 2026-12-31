@@ -26,6 +26,7 @@
   display: flex;
   flex-direction: column;
   overflow: visible;
+  z-index: var(--ba-layer-bar);
 }
 
 .side .contents {
@@ -285,6 +286,11 @@ article :is(ul, ol) {
 
 article li {
   margin: 6px 0;
+}
+
+article li:has(> .box, > p > .box) {
+  list-style: none;
+  margin-inline-start: -20px;
 }
 
 .ba-site article li > p {
