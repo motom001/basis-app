@@ -1,0 +1,19 @@
+name: Alpine component list on a real image
+on:
+  push:
+    branches: [681-apk-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          for image in node:26-alpine ghcr.io/motom001/custoshome:next; do
+            docker run --rm --user 0 -v "$PWD:/w:ro" --entrypoint sh "$image" -c 'mkdir -p /tmp/s && cp /w/packages/workbench/src/versions/*.ts /tmp/s && cd /tmp/s && sed -i "s#\./versions\.js#./versions.ts#" inventory.ts && echo "{\"type\":\"module\"}" > package.json && node /w/apk-check.mjs' > out.txt 2>&1 || true
+            echo "::notice title=$image::$(sed 's/%/%25/g' out.txt | tr '\n' '~' | sed 's/~/%0A/g')"
+          done
