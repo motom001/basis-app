@@ -412,3 +412,20 @@ export {
   type PersonProps,
   type PersonTexts,
 } from "./signs/Person.js";
+// The start page people arrange (#624).
+export {
+  START_PAGE_TEXTS_DE,
+  START_PAGE_TEXTS_EN,
+  StartPage,
+  type StartPageProps,
+  type StartPageTexts,
+  type StartTile,
+} from "./start/StartPage.js";
+export {
+  MAX_START_TILES,
+  readLayout,
+  startLayout,
+  type OfferedTile,
+  type PlacedTile,
+  type TileSize,
+} from "./start/layout.js";
