@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createTexts } from "../texts/texts.js";
+import { WorkbenchContext, type WorkbenchContextValue } from "../web/frame.js";
 import { AiAssistantList, AiAssistantPage } from "./AiAssistantsArea.js";
 import { useAiAssistants } from "./AiAssistantsPage.js";
 import { demoAiAssistants } from "./demo.js";
@@ -10,6 +11,11 @@ afterEach(cleanup);
 
 const answer = (body: unknown, status = 200) =>
   new Response(body === null ? null : JSON.stringify(body), { status });
+
+const workbench = {
+  area: "ai-assistants",
+  helpHref: (area: string) => `https://manual.demo.invalid/de/${area}/`,
+} as unknown as WorkbenchContextValue;
 
 /** List and page as an app puts them in the middle and on the right, sharing one view. */
 function Area({ start, fetcher }: { start?: string; fetcher: typeof fetch }) {
@@ -41,14 +47,41 @@ function Area({ start, fetcher }: { start?: string; fetcher: typeof fetch }) {
 }
 
 describe("AI assistants in three columns (#324)", () => {
-  it("lists the help first, then the connected ones, and shows the guide without a choice", async () => {
-    render(<Area fetcher={async () => answer(demoAiAssistants())} />);
-    const help = await screen.findByRole("link", { name: /Hilfe: anbinden und zulassen/u });
-    expect(help.getAttribute("href")).toBe("/workbench/ai-assistants/help");
-    expect(screen.getByRole("link", { name: /Claude Code/u })).toBeTruthy();
+  it("lists only the connected ones, and leads to the guide without opening pairing", async () => {
+    const calls: string[] = [];
+    render(
+      <WorkbenchContext value={workbench}>
+        <Area
+          start="demo-claude-ada"
+          fetcher={async (url, init) => {
+            calls.push(`${init?.method ?? "GET"} ${String(url)}`);
+            return answer(demoAiAssistants());
+          }}
+        />
+      </WorkbenchContext>,
+    );
+    expect(await screen.findByRole("link", { name: /Claude Code/u })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /anbinden und zulassen/u })).toBeNull();
+    // The "?" beside the title of the list opens the manual at this area.
+    expect(
+      screen.getAllByRole("link", { name: "Hilfe zu KI-Assistenten" })[0]!.getAttribute("href"),
+    ).toBe("https://manual.demo.invalid/de/ai-assistants/");
+    const add = screen.getByRole("link", { name: "+ KI-Assistent" });
+    expect(add.getAttribute("href")).toBe("/workbench/ai-assistants/new");
+    expect(add.getAttribute("aria-current")).toBeNull();
+    expect(calls.every((c) => c.startsWith("GET "))).toBe(true);
+  });
+
+  it.each([undefined, "new", "help"])("shows the guide at the entry %s", async (start) => {
+    render(<Area {...(start ? { start } : {})} fetcher={async () => answer(demoAiAssistants())} />);
     // The guide on the right, without the list of approved ones (it stands in the middle).
     expect(await screen.findByText("https://home.example/mcp")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "+ KI-Assistent" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
     expect(screen.queryByRole("button", { name: /trennen/u })).toBeNull();
+    // Outside the Workbench there is no manual to lead to.
+    expect(screen.queryByRole("link", { name: "Hilfe zu KI-Assistenten" })).toBeNull();
   });
 
   it("shows one like a person: basics, rights, log, and disconnects it after asking", async () => {

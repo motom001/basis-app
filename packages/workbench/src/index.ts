@@ -240,7 +240,7 @@ export {
 export {
   AiAssistantList,
   AiAssistantPage,
-  AI_ASSISTANTS_HELP,
+  NEW_AI_ASSISTANT,
   type AiAssistantListProps,
   type AiAssistantPageProps,
 } from "./ai-assistants/AiAssistantsArea.js";

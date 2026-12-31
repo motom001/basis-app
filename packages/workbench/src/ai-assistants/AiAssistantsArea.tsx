@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import {
   Button,
   ButtonRow,
@@ -12,7 +12,8 @@ import {
   Tag,
   useSections,
 } from "@basis-app/ui";
-import { PageHead } from "../web/PageHead.js";
+import { WorkbenchContext } from "../web/frame.js";
+import { HelpLink, PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import {
   AiAssistantsPage,
@@ -26,25 +27,31 @@ import {
 
 /**
  * Workbench → AI assistants in three columns (#324), tidy like Users: in the middle the connected AI assistants,
- * on top an entry "How to connect" whose page on the right is the whole guide (address, pairing, the steps per AI
- * system), above the list the button to allow a new one. An AI assistant on the right looks like a person: its
+ * above them a "?" to the manual and the button "+ AI assistant". The button opens the guide on the right (address,
+ * pairing, the steps per AI system) and starts nothing by itself; pairing is opened there. An AI assistant on the right looks like a person: its
  * basics with when it was set up and last used, its rights, its requests in the log, and "Disconnect".
  *
- * Both parts share `useAiAssistants`. Entries: `AI_ASSISTANTS_HELP` or the id of an approved AI assistant.
+ * Both parts share `useAiAssistants`. Entries: `NEW_AI_ASSISTANT` or the id of an approved AI assistant.
  */
-export const AI_ASSISTANTS_HELP = "help";
+export const NEW_AI_ASSISTANT = "new";
+
+/** Nothing chosen, the button, or the address the guide had before: the guide. */
+const guide = (entry: string | undefined) =>
+  !entry || entry === NEW_AI_ASSISTANT || entry === "help";
 
 export interface AiAssistantListProps {
   readonly view: AiAssistantsView;
   readonly texts: Texts;
-  /** The chosen entry; none: the help. */
+  /** The chosen entry; none: the guide. */
   readonly current?: string;
   readonly hrefOf: (entry?: string) => string;
 }
 
 export function AiAssistantList({ view, texts, current, hrefOf }: AiAssistantListProps) {
   const t = texts.t;
-  const { state, failed, until, left, busy } = view;
+  const { state, failed, until, left } = view;
+  const workbench = useContext(WorkbenchContext);
+  const help = workbench?.area === undefined ? undefined : workbench.helpHref(workbench.area);
   const open = until !== null && left > 0;
   const list = state?.assistants ?? [];
   const person = (a: ApprovedAiAssistant) =>
@@ -52,44 +59,36 @@ export function AiAssistantList({ view, texts, current, hrefOf }: AiAssistantLis
   return (
     <div className="ba-ai-list">
       <ListHead
-        title={t("workbench.ai-assistants.title")}
+        title={
+          <>
+            {t("workbench.ai-assistants.title")}
+            {help && (
+              <>
+                {" "}
+                <HelpLink href={help} title={t("workbench.ai-assistants.title")} texts={texts} />
+              </>
+            )}
+          </>
+        }
         action={
-          state?.pairing?.mode === "window" ? (
-            open ? (
+          <span className="ba-ai-list__action">
+            {open && (
               <Tag tone="warn">
                 {t("workbench.ai-assistants.pairing.open-tag")} {countdown(left)}
               </Tag>
-            ) : (
-              <Button
-                small
-                kind="create"
-                busy={busy === "pairing"}
-                onClick={() => void view.pair(true)}
-              >
-                {t("workbench.ai-assistants.allow-new")}
-              </Button>
-            )
-          ) : undefined
+            )}
+            <a
+              className="ba-button ba-button--create ba-button--small"
+              href={hrefOf(NEW_AI_ASSISTANT)}
+              aria-current={guide(current) ? "page" : undefined}
+            >
+              <span className="ba-button__label">{t("workbench.ai-assistants.new")}</span>
+            </a>
+          </span>
         }
       />
       {failed && <Notice tone="bad">{t("workbench.ai-assistants.failed")}</Notice>}
-      {view.pairingSaid === "fresh" && (
-        <Notice tone="warn">{t("workbench.ai-assistants.pairing.fresh")}</Notice>
-      )}
       <EntryList label={t("workbench.ai-assistants.title")}>
-        <ListEntry
-          title={
-            <>
-              <span className="ba-ai-list__help" aria-hidden="true">
-                ?
-              </span>{" "}
-              {t("workbench.ai-assistants.help-entry")}
-            </>
-          }
-          sub={t("workbench.ai-assistants.help-entry.sub")}
-          href={hrefOf(AI_ASSISTANTS_HELP)}
-          current={!current || current === AI_ASSISTANTS_HELP}
-        />
         {list.map((a) => (
           <ListEntry
             key={a.id}
@@ -118,7 +117,7 @@ export function AiAssistantList({ view, texts, current, hrefOf }: AiAssistantLis
 
 export interface AiAssistantPageProps extends Omit<AiAssistantsPageProps, "view" | "approved"> {
   readonly view: AiAssistantsView;
-  /** The chosen entry; none or `AI_ASSISTANTS_HELP`: the guide. */
+  /** The chosen entry; none or `NEW_AI_ASSISTANT`: the guide. */
   readonly entry?: string;
   readonly hrefOf: (entry?: string) => string;
   readonly go: (href: string) => void;
@@ -128,12 +127,8 @@ export interface AiAssistantPageProps extends Omit<AiAssistantsPageProps, "view"
 
 export function AiAssistantPage(props: AiAssistantPageProps) {
   const { view, entry, texts } = props;
-  const chosen =
-    entry && entry !== AI_ASSISTANTS_HELP
-      ? (view.state?.assistants.find((a) => a.id === entry) ?? null)
-      : null;
-  if (!entry || entry === AI_ASSISTANTS_HELP || !view.state)
-    return <AiAssistantsPage {...props} approved={false} />;
+  const chosen = view.state?.assistants.find((a) => a.id === entry) ?? null;
+  if (guide(entry) || !view.state) return <AiAssistantsPage {...props} approved={false} />;
   if (!chosen)
     return (
       <div className="ba-wb-page ba-ai">

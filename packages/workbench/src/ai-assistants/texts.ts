@@ -77,10 +77,7 @@ export const aiAssistantsEn = {
   "workbench.ai-assistants.disconnect-named": "Disconnect {name} of {person}",
   "workbench.ai-assistants.disconnected": "{name} is disconnected.",
   "workbench.ai-assistants.disconnect-failed": "{name} could not be disconnected.",
-  "workbench.ai-assistants.allow-new": "Allow a new one",
-  "workbench.ai-assistants.help-entry": "Help: connect and allow",
-  "workbench.ai-assistants.help-entry.sub":
-    "Address, allowing a new one, steps for Claude and others",
+  "workbench.ai-assistants.new": "+ AI assistant",
   "workbench.ai-assistants.gone": "This AI assistant is no longer connected.",
   "workbench.ai-assistants.basics": "Basics",
   "workbench.ai-assistants.fact.app": "AI assistant",
@@ -186,10 +183,7 @@ export const aiAssistantsDe: Record<keyof typeof aiAssistantsEn, string> = {
   "workbench.ai-assistants.disconnect-named": "{name} von {person} trennen",
   "workbench.ai-assistants.disconnected": "{name} ist getrennt.",
   "workbench.ai-assistants.disconnect-failed": "{name} ließ sich nicht trennen.",
-  "workbench.ai-assistants.allow-new": "Neuen zulassen",
-  "workbench.ai-assistants.help-entry": "Hilfe: anbinden und zulassen",
-  "workbench.ai-assistants.help-entry.sub":
-    "Adresse, neuen zulassen, Schritte für Claude und andere",
+  "workbench.ai-assistants.new": "+ KI-Assistent",
   "workbench.ai-assistants.gone": "Dieser KI-Assistent ist nicht mehr verbunden.",
   "workbench.ai-assistants.basics": "Grunddaten",
   "workbench.ai-assistants.fact.app": "KI-Assistent",
