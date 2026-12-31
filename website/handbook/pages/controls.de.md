@@ -31,7 +31,8 @@ Alles, was Menschen anklicken, lesen und ausfüllen, kommt aus einem Paket: `@ba
 | Zeilen auswählen lassen                               | `useSelection`, `RowCheck`    | [Tabellen, Suche und Kacheln](tables.de.md#zeilen-auswählen)                |
 | eine Liste durchsuchen und zeigen, wo etwas steht     | `ListSearch`, `useListSearch` | [Tabellen, Suche und Kacheln](tables.de.md#suche-über-einer-liste)          |
 | mit einer Zahl irgendwohin führen                     | `Tile`, `Tiles`               | [Tabellen, Suche und Kacheln](tables.de.md#kacheln-mit-einer-zahl)          |
-| nur das Suchfeld einer Liste                          | `SearchField`                 | [Eingeben und speichern](forms.de.md#suchen)                                |
+| beim Tippen Vorschläge anbieten                       | `Picker`                      | [Eingeben und speichern](forms.de.md#etwas-zum-auswählen-vorschlagen)       |
+| nur das Suchfeld einer Liste                          | `SearchField`                 | [Eingeben und speichern](forms.de.md#eine-liste-kürzer-machen)              |
 | eine Liste und einen Eintrag daraus zeigen            | `EntryList`, `ListEntry`      | [Listen und Reiter](navigation.de.md#eine-liste-zum-auswählen)              |
 | eine Sache in mehrere Ansichten teilen                | `Tabs`                        | [Listen und Reiter](navigation.de.md#reiter)                                |
 | Angaben zeigen und mehr erst auf Wunsch               | `Facts`, `Disclosure`         | [Listen und Reiter](navigation.de.md#angaben-und-was-man-selten-braucht)    |

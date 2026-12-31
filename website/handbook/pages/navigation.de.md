@@ -15,7 +15,7 @@ Ein Bereich einer App hat meist drei Teile: links die Ansichten, in der Mitte ei
 <!-- example: heads -->
 
 - **`ListHead`** steht über einer Liste, mit der einen Schaltfläche, die etwas hinzufügt. **`ColumnHead`** ist der Kopf des gewählten Eintrags, **`SectionTitle`** eine kleine Überschrift zwischen Gruppen.
-- **`Avatar`** zeigt das Bild, das jemand gewählt hat, sonst die Anfangsbuchstaben auf einer Farbe, die immer gleich bleibt. Der Name steht immer daneben.
+- **`Avatar`** zeigt das Bild, das jemand gewählt hat, sonst die Anfangsbuchstaben auf einer Farbe, die immer gleich bleibt. Der Name steht immer daneben. In einer Liste bleib bei der üblichen Größe von 24 Pixeln und lass 12 zwischen den Zeilen, damit sich die Bilder nicht berühren.
 
 ## Eine Liste zum Auswählen
 

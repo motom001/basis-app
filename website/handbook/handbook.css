@@ -426,6 +426,14 @@ article > footer small {
   gap: 10px;
 }
 
+.example .people {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
 .example .fields {
   display: grid;
   gap: 18px;
