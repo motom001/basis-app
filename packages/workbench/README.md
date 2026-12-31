@@ -610,6 +610,12 @@ The whole page before a person is chosen, with the password switch below it:
 | --------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | ![Approvals](../../docs/screenshots/workbench/approvals-de.png) | ![Approvals in English](../../docs/screenshots/workbench/approvals-en.png) | ![On the phone](../../docs/screenshots/workbench/approvals-phone-de.png) |
 
+## Call log
+
+`CALL_LOG_AREA` and `<CallsSettingsPage view={useCalls({ visible })} texts={texts} here={href("call-log")} />` with `@basis-app/workbench/calls.css`: what is kept of each call beside its line, where, how long and for whom, and the debug mode that keeps everything for a while. It needs `createCallsServer({ requests })`, whose rules bind the settings to the area `call-log`; the right for Calls alone does not open them. Pass `logHref` to `CallPage`, so that a call whose answer was not kept leads here.
+
+![Call log](../../docs/screenshots/workbench/calls-settings-de.png)
+
 ## Maintenance mode
 
 `MAINTENANCE_AREA`, `<MaintenancePage texts={texts} />` and `@basis-app/workbench/maintenance.css`: announce maintenance with a text, start and expected end, lock right now, sign everyone out, end it, and see who is signed in. It talks to `maintenanceRoutes` of `@basis-app/server` (`api`, default `/api/maintenance`). `<MaintenanceBar>` of `@basis-app/ui` shows the countdown to everyone. How it is wired: [`docs/manual/maintenance.md`](../../docs/manual/maintenance.md#for-developers).

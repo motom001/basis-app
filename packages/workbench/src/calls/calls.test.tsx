@@ -16,6 +16,8 @@ import {
 import { useCalls } from "./useCalls.js";
 import { DEMO_CALL_LINES, DEMO_CALLER_NAMES, demoCallsRequestLog } from "./demo.js";
 import { createCallsServer, type CallsRequestLog } from "./server.js";
+import { CallsSettingsPage } from "./CallsSettings.js";
+import { areasOfRoute } from "../server/routes.js";
 
 afterEach(cleanup);
 
@@ -209,7 +211,7 @@ describe("calls (#322)", () => {
   });
 });
 
-describe("settings of the request log (#338)", () => {
+describe("Settings → Call log", () => {
   const fresh = Object.assign(new Error("A fresh sign-in is needed"), { code: "not-fresh" });
   const withSettings = (requests: CallsRequestLog) =>
     createCallsServer({ read: async () => [], requests });
@@ -253,6 +255,11 @@ describe("settings of the request log (#338)", () => {
       status: 403,
       body: { code: "not-fresh" },
     });
+    // The right for Calls alone does not open what the call log keeps.
+    const areasAt = (path: string) => areasOfRoute(s.rules, "GET", `/api/workbench/calls${path}`);
+    expect(areasAt("/settings")).toEqual(["call-log"]);
+    expect(areasAt("/details")).toEqual(["call-log"]);
+    expect(areasAt("?limit=5")).toEqual(["calls"]);
     const none = createCallsServer({ read: async () => [] });
     expect((await call(none, "GET", "settings")).status).toBe(404);
   });
@@ -262,28 +269,36 @@ describe("settings of the request log (#338)", () => {
     const fetcher = (async (url: string, init?: RequestInit) =>
       (await s.handle(new Request(`http://x${url}`, init)))!) as typeof fetch;
     const { calls } = await answer();
-    render(
-      <CallPage
-        view={viewOf(calls)}
-        texts={createTexts("de")}
-        entry="settings"
-        fetcher={fetcher}
-        hrefOf={(e) => `/calls/${e ?? ""}`}
-      />,
-    );
+    render(<CallsSettingsPage view={viewOf(calls)} texts={createTexts("de")} fetcher={fetcher} />);
     await screen.findByRole("heading", { name: "Abfrageprotokoll", level: 1 });
-    fireEvent.click(screen.getByRole("button", { name: "Alles für 30 Minuten" }));
-    await screen.findByText("Debug-Modus an");
-    fireEvent.click(screen.getByRole("switch", { name: /Rohe Antwort/u }));
+    // What was changed and not saved yet outlives the start of the debug mode, and is not saved by it.
+    fireEvent.click(screen.getByRole("checkbox", { name: "Rohe Antwort" }));
+    fireEvent.click(screen.getByRole("button", { name: "30 Minuten" }));
+    await screen.findByText("an");
+    expect((await call(s, "GET", "settings")).body).toMatchObject({ settings: { answer: false } });
+    expect(
+      (screen.getByRole("checkbox", { name: "Rohe Antwort" }) as HTMLInputElement).checked,
+    ).toBe(true);
     // The raw requests ride on the steps (#411): without them the box cannot be ticked.
-    const requests = screen.getByRole("switch", {
-      name: /Rohe Anfragen an das Gerät/u,
+    const requests = screen.getByRole("checkbox", {
+      name: "Rohe Anfragen an das Gerät",
     }) as HTMLInputElement;
-    fireEvent.click(screen.getByRole("switch", { name: /^Schritte/u }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Schritte" }));
     expect(requests.disabled).toBe(true);
-    fireEvent.click(screen.getByRole("switch", { name: /^Schritte/u }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Schritte" }));
     fireEvent.click(requests);
-    fireEvent.click(screen.getByRole("radio", { name: /Auf der Platte/u }));
+    // Folded, a section says what is set.
+    const where = screen.getByRole("button", { name: "Wo und wie lange" });
+    expect(screen.getByText("Nur im Arbeitsspeicher · 1 Tag · höchstens 50 MB")).toBeTruthy();
+    fireEvent.click(where);
+    fireEvent.click(screen.getByRole("radio", { name: "Auf der Platte" }));
+    const most = screen.getByRole("spinbutton", { name: "Insgesamt höchstens (MB)" });
+    fireEvent.change(most, { target: { value: "0" } });
+    screen.getByText("Eine ganze Zahl von 1 bis 1024.");
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    expect((await call(s, "GET", "settings")).body).toMatchObject({ settings: { answer: false } });
+    fireEvent.change(most, { target: { value: "80" } });
+    fireEvent.click(screen.getByRole("button", { name: "Nur für bestimmte Aufrufer und Pakete" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "wallbox" }));
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     await screen.findByText("Gespeichert.");
@@ -292,6 +307,7 @@ describe("settings of the request log (#338)", () => {
       answer: true,
       requests: true,
       storage: "disk",
+      maxMB: 80,
       packages: ["wallbox"],
     });
     expect(saved.debugUntil).toBeGreaterThan(Date.now() + 29 * 60_000);
@@ -311,18 +327,17 @@ describe("settings of the request log (#338)", () => {
     const fetcher = (async (url: string, init?: RequestInit) =>
       (await s.handle(new Request(`http://x${url}`, init)))!) as typeof fetch;
     render(
-      <CallPage
+      <CallsSettingsPage
         view={viewOf([])}
         texts={createTexts("en")}
-        entry="settings"
         fetcher={fetcher}
-        hrefOf={(e) => `/calls/${e ?? ""}`}
+        here="/workbench/call-log"
       />,
     );
-    fireEvent.click(await screen.findByRole("switch", { name: /Raw input/u }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Raw input" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const link = await screen.findByRole("link", { name: "Confirm it is you" });
-    expect(link.getAttribute("href")).toBe("/signin/fresh?next=%2Fcalls%2Fsettings");
+    expect(link.getAttribute("href")).toBe("/signin/fresh?next=%2Fworkbench%2Fcall-log");
   });
 });
 

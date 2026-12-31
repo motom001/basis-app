@@ -88,7 +88,12 @@ export const STANDARD_SETTINGS: Readonly<Record<string, readonly string[]>> = {
   "maintenance-mode": ["maintenance.announce", "maintenance.sessions"],
   approvals: ["approvals.push"],
   "ai-assistants": ["ai-assistants.pairing"],
-  calls: ["calls.settings.keep", "calls.settings.debug"],
+  "call-log": [
+    "calls.settings.keep",
+    "calls.settings.debug",
+    "calls.settings.where",
+    "calls.settings.only",
+  ],
 };
 
 /** At most this many results are shown. */

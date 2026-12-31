@@ -67,6 +67,7 @@ import {
   ApiKeyPage,
   useApiKeys,
   CallPage,
+  CallsSettingsPage,
   useCalls,
   ToolPage,
   useTools,
@@ -230,7 +231,7 @@ export function App({
   const languages = useLanguages(languagesApi("/api/workbench", language));
   const log = useLog({ visible: area === "log" });
   const callsOf = new URLSearchParams(where.search).get("who");
-  const calls = useCalls({ visible: area === "calls" });
+  const calls = useCalls({ visible: area === "calls" || area === "call-log" });
   const apiKeys = useApiKeys({ visible: area === "api-keys" });
   const packages = usePackages({ visible: area === "packages" || area === "connections" });
   // The navigation lists the packages below "Connections" on every page, so they always load.
@@ -435,7 +436,6 @@ export function App({
               texts={texts}
               {...cur}
               hrefOf={(e) => href("calls", e)}
-              settings
               {...(callsOf ? { who: callsOf } : {})}
             />
           ),
@@ -446,9 +446,16 @@ export function App({
               {...(entry === undefined ? {} : { entry })}
               narrow={narrow}
               rightsHref={href("rights")}
+              logHref={href("call-log")}
               hrefOf={(e) => href("calls", e)}
               rightsApi="/api/rights"
             />
+          ),
+        };
+      case "call-log":
+        return {
+          page: (
+            <CallsSettingsPage view={calls} texts={texts} narrow={narrow} here={href("call-log")} />
           ),
         };
       case "log":
