@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Button, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
+import { Button, Disclosure, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import {
@@ -10,6 +10,7 @@ import {
   type VersionsAnswer,
 } from "./versions.js";
 import { browserFetch } from "../web/fetch.js";
+import { ComponentList, type ComponentFilter } from "./ComponentList.js";
 
 /**
  * Workbench → Maintenance and troubleshooting → Versions and components (#67). From Ablago
@@ -222,7 +223,13 @@ export function VersionsPage({
             </SectionTitle>
             <p className="ba-versions__quiet">{t("workbench.versions.components-lead")}</p>
             {state.components ? (
-              <Components summary={state.components} texts={texts} />
+              <Components
+                summary={state.components}
+                appName={state.build.name}
+                texts={texts}
+                api={api}
+                fetcher={fetcher}
+              />
             ) : (
               <p>{t("workbench.versions.components-none")}</p>
             )}
@@ -309,13 +316,31 @@ function CheckTable({
   );
 }
 
+const LIST_ID = "versions-component-list";
+
 function Components({
   summary,
+  appName,
   texts,
+  api,
+  fetcher,
 }: {
   readonly summary: NonNullable<VersionsAnswer["components"]>;
+  readonly appName: string;
   readonly texts: Texts;
+  readonly api: string;
+  readonly fetcher: typeof fetch;
 }) {
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState<ComponentFilter>({ part: null, licence: null });
+  const show = (next: ComponentFilter) => {
+    setFilter(next);
+    setOpen(true);
+    // After the list is there; the buttons above it stay where they are.
+    requestAnimationFrame(() => {
+      document.getElementById(LIST_ID)?.scrollIntoView?.({ block: "nearest" });
+    });
+  };
   const t = texts.t;
   const licence = (l: string) => l || t("workbench.versions.licence-none");
   const changes = summary.changes;
@@ -337,16 +362,51 @@ function Components({
           })}
         </strong>
       </p>
-      <ul className="ba-versions__licences">
-        {summary.licences.map((l) => (
-          <li key={l.licence}>
-            <Tag tone={l.licence ? "muted" : "warn"} small>
-              {licence(l.licence)}
-            </Tag>{" "}
-            {l.count}
-          </li>
-        ))}
-      </ul>
+      {summary.parts.map((p) => (
+        <div key={p.part} className="ba-versions__part">
+          <h3>
+            {t(`workbench.versions.part.${p.part}`)}{" "}
+            <span className="ba-versions__quiet">({p.count.toLocaleString(texts.language)})</span>
+          </h3>
+          <p className="ba-versions__quiet">{t(`workbench.versions.part.${p.part}.lead`)}</p>
+          <ul className="ba-versions__licences">
+            {p.licences.map((l) => (
+              <li key={l.licence}>
+                <Button
+                  small
+                  aria-label={t("workbench.versions.licence-show", {
+                    licence: licence(l.licence),
+                    count: l.count,
+                  })}
+                  onClick={() => show({ part: p.part, licence: l.licence })}
+                >
+                  {licence(l.licence)} <strong>{l.count}</strong>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <Disclosure
+        open={open}
+        onToggle={() => setOpen(!open)}
+        controls={LIST_ID}
+        className="ba-versions__all"
+      >
+        {t("workbench.versions.list")}
+      </Disclosure>
+      <div id={LIST_ID} hidden={!open}>
+        {open && (
+          <ComponentList
+            appName={appName}
+            texts={texts}
+            api={api}
+            fetcher={fetcher}
+            filter={filter}
+            onFilter={setFilter}
+          />
+        )}
+      </div>
       {changes && summary.previous && (
         <div className="ba-versions__changes">
           <h3>{t("workbench.versions.changes", { version: summary.previous })}</h3>

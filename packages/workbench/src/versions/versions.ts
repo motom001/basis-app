@@ -48,6 +48,37 @@ export interface Component {
   /** 0 = the app, 1 = included directly, 2 and more = brought along. */
   readonly level?: number;
   readonly source?: string;
+  /** Alpine: the package it is built from, e.g. "busybox" for "ssl_client". */
+  readonly origin?: string;
+  /** Alpine: the commit in aports it is built from. */
+  readonly commit?: string;
+  /**
+   * What needs it directly: `componentRef` of each, `APP_REF` for the app, `IMAGE_REF` for what the
+   * image names itself. Missing: the list does not say.
+   */
+  readonly requiredBy?: readonly string[];
+}
+
+/** The app in `requiredBy`. */
+export const APP_REF = "app";
+/** The container image in `requiredBy`: installed because the image asks for it. */
+export const IMAGE_REF = "image";
+
+/** How other components name this one in `requiredBy`. */
+export const componentRef = (c: Pick<Component, "kind" | "name" | "version">): string =>
+  c.kind === "app" ? APP_REF : `${c.kind}:${c.name}@${c.version}`;
+
+/** "app": the app and what it depends on; "system": operating system and runtime of the container. */
+export type ComponentPart = "app" | "system";
+
+const SYSTEM_KINDS: readonly string[] = ["apk", "runtime"];
+
+export const partOf = (c: Pick<Component, "kind">): ComponentPart =>
+  SYSTEM_KINDS.includes(c.kind) ? "system" : "app";
+
+export interface LicenceCount {
+  readonly licence: string;
+  readonly count: number;
 }
 
 export interface ComponentChanges {
@@ -61,7 +92,13 @@ export interface ComponentChanges {
 export interface ComponentsSummary {
   readonly count: number;
   /** Count per licence, most used first. */
-  readonly licences: readonly { licence: string; count: number }[];
+  readonly licences: readonly LicenceCount[];
+  /** The same for each part that has components. */
+  readonly parts: readonly {
+    readonly part: ComponentPart;
+    readonly count: number;
+    readonly licences: readonly LicenceCount[];
+  }[];
   readonly changes: ComponentChanges | null;
   /** Version of the build compared with. */
   readonly previous: string | null;
@@ -155,25 +192,101 @@ export function compareComponents(
   };
 }
 
+function countLicences(list: readonly Component[]): LicenceCount[] {
+  const counts = new Map<string, number>();
+  for (const c of list) counts.set(c.licence, (counts.get(c.licence) ?? 0) + 1);
+  return [...counts]
+    .map(([licence, count]) => ({ licence, count }))
+    .sort((a, b) => b.count - a.count || a.licence.localeCompare(b.licence));
+}
+
 export function summarise(
   list: readonly Component[],
   previous?: { readonly version: string; readonly components: readonly Component[] },
 ): ComponentsSummary {
-  const counts = new Map<string, number>();
-  for (const c of list) counts.set(c.licence, (counts.get(c.licence) ?? 0) + 1);
   return {
     count: list.length,
-    licences: [...counts]
-      .map(([licence, count]) => ({ licence, count }))
-      .sort((a, b) => b.count - a.count || a.licence.localeCompare(b.licence)),
+    licences: countLicences(list),
+    parts: (["app", "system"] as const).flatMap((part) => {
+      const own = list.filter((c) => partOf(c) === part);
+      return own.length ? [{ part, count: own.length, licences: countLicences(own) }] : [];
+    }),
     changes: previous ? compareComponents(previous.components, list) : null,
     previous: previous?.version ?? null,
   };
 }
 
+/* ---------- Why a component is there ---------- */
+
+export interface ComponentGraph {
+  /**
+   * The ways from the app or the image to a component, as refs with the component at the end: the
+   * shortest one through each component that needs it, short ones first. A way that reaches neither
+   * starts with the component that needs it. Empty: not known.
+   */
+  waysTo(ref: string): readonly (readonly string[])[];
+  /** Refs of what a component needs directly. */
+  broughtBy(ref: string): readonly string[];
+}
+
+export function componentGraph(list: readonly Component[]): ComponentGraph {
+  const parents = new Map<string, readonly string[]>();
+  const children = new Map<string, string[]>();
+  for (const c of list) {
+    const ref = componentRef(c);
+    const by = c.requiredBy ?? [];
+    parents.set(ref, by);
+    for (const parent of by) {
+      const known = children.get(parent);
+      if (!known) children.set(parent, [ref]);
+      else if (!known.includes(ref)) known.push(ref);
+    }
+  }
+  // Breadth first from both starts: the first way that reaches a component is its shortest.
+  const via = new Map<string, string | null>([
+    [APP_REF, null],
+    [IMAGE_REF, null],
+  ]);
+  const queue = [APP_REF, IMAGE_REF];
+  for (const ref of queue)
+    for (const child of children.get(ref) ?? [])
+      if (!via.has(child)) {
+        via.set(child, ref);
+        queue.push(child);
+      }
+  const shortest = (ref: string): string[] => {
+    const way: string[] = [];
+    for (let at: string | null | undefined = ref; at; at = via.get(at)) way.unshift(at);
+    return way;
+  };
+  return {
+    waysTo: (ref) =>
+      (parents.get(ref) ?? [])
+        // Without a way from the start at least the component that needs it is known.
+        .map((parent) => [...(via.has(parent) ? shortest(parent) : [parent]), ref])
+        // A component that is itself on the way to its parent (a circle) explains nothing.
+        .filter((way) => way.indexOf(ref) === way.length - 1)
+        .sort((a, b) => a.length - b.length || a.join().localeCompare(b.join())),
+    broughtBy: (ref) => children.get(ref) ?? [],
+  };
+}
+
 /* ---------- CSV ---------- */
 
-export const CSV_COLUMNS = ["kind", "name", "version", "licence", "level", "source"] as const;
+/** New columns go to the end; a list without them stays readable. */
+export const CSV_COLUMNS = [
+  "kind",
+  "name",
+  "version",
+  "licence",
+  "level",
+  "source",
+  "origin",
+  "commit",
+  "required-by",
+] as const;
+
+const REF_SEPARATOR = " | ";
 
 const cell = (value: string | number | undefined) => {
   const text = value === undefined ? "" : String(value);
@@ -186,7 +299,19 @@ export function componentsToCsv(list: readonly Component[]): string {
   return [
     CSV_COLUMNS.join(","),
     ...list.map((c) =>
-      [c.kind, c.name, c.version, c.licence, c.level, c.source].map(cell).join(","),
+      [
+        c.kind,
+        c.name,
+        c.version,
+        c.licence,
+        c.level,
+        c.source,
+        c.origin,
+        c.commit,
+        c.requiredBy?.join(REF_SEPARATOR),
+      ]
+        .map(cell)
+        .join(","),
     ),
   ].join("\n");
 }
@@ -231,6 +356,9 @@ export function componentsFromCsv(text: string): Component[] {
       const get = (name: string) => unquote(r[at(name)] ?? "");
       const level = get("level");
       const source = get("source");
+      const origin = get("origin");
+      const commit = get("commit");
+      const requiredBy = get("required-by");
       return {
         kind: get("kind"),
         name: get("name"),
@@ -238,6 +366,9 @@ export function componentsFromCsv(text: string): Component[] {
         licence: get("licence"),
         ...(level === "" ? {} : { level: Number(level) }),
         ...(source === "" ? {} : { source }),
+        ...(origin === "" ? {} : { origin }),
+        ...(commit === "" ? {} : { commit }),
+        ...(requiredBy === "" ? {} : { requiredBy: requiredBy.split(REF_SEPARATOR) }),
       };
     });
 }

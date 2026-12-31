@@ -1,21 +1,75 @@
 /** Made-up versions of the demo app, for tests, screenshots and the README: no real data. */
-import type { Component, Comparison, VersionsAnswer } from "./versions.js";
+import { summarise, type Component, type Comparison, type VersionsAnswer } from "./versions.js";
 
-export const DEMO_COMPONENTS_BEFORE: readonly Component[] = [
-  { kind: "npm", name: "demo-router", version: "2.3.0", licence: "MIT", level: 1 },
-  { kind: "npm", name: "demo-mail", version: "6.9.1", licence: "MIT", level: 1 },
-  { kind: "npm", name: "demo-yaml", version: "2.4.0", licence: "ISC", level: 1 },
-  { kind: "npm", name: "demo-colours", version: "1.0.0", licence: "MIT", level: 2 },
-  { kind: "apk", name: "demo-tools", version: "1.36.1", licence: "GPL-2.0-only", level: 1 },
-];
+const npm = (
+  name: string,
+  version: string,
+  licence: string,
+  level: number,
+  requiredBy: readonly string[],
+): Component => ({ kind: "npm", name, version, licence, level, requiredBy });
+
+const apk = (
+  name: string,
+  version: string,
+  licence: string,
+  level: number,
+  origin: string,
+  requiredBy: readonly string[],
+): Component => ({
+  kind: "apk",
+  name,
+  version,
+  licence,
+  level,
+  origin,
+  commit: "3333333333333333333333333333333333333333",
+  requiredBy,
+});
 
 export const DEMO_COMPONENTS: readonly Component[] = [
-  { kind: "npm", name: "demo-router", version: "2.4.1", licence: "MIT", level: 1 },
-  { kind: "npm", name: "demo-mail", version: "6.9.1", licence: "MIT-0", level: 1 },
-  { kind: "npm", name: "demo-yaml", version: "2.4.0", licence: "ISC", level: 1 },
-  { kind: "npm", name: "demo-charts", version: "0.8.0", licence: "Apache-2.0", level: 1 },
-  { kind: "npm", name: "demo-legacy", version: "0.1.0", licence: "", level: 2 },
-  { kind: "apk", name: "demo-tools", version: "1.36.1", licence: "GPL-2.0-only", level: 1 },
+  { kind: "app", name: "demo-house", version: "0.42.0", licence: "Apache-2.0", level: 0 },
+  npm("demo-router", "2.4.1", "MIT", 1, ["app"]),
+  npm("demo-mail", "6.9.1", "MIT-0", 1, ["app"]),
+  npm("demo-yaml", "2.4.0", "ISC", 1, ["app"]),
+  npm("demo-charts", "0.8.0", "Apache-2.0", 1, ["app"]),
+  npm("demo-shapes", "3.10.0", "MIT", 2, ["npm:demo-charts@0.8.0"]),
+  npm("demo-legacy", "0.1.0", "", 3, ["npm:demo-shapes@3.10.0", "npm:demo-router@2.4.1"]),
+  {
+    kind: "bundled",
+    name: "demo-uri",
+    version: "3.1.0",
+    licence: "BSD-3-Clause",
+    level: 2,
+    source: "in demo-router@2.4.1",
+    requiredBy: ["npm:demo-router@2.4.1"],
+  },
+  {
+    kind: "runtime",
+    name: "node",
+    version: "22.21.0",
+    licence: "MIT",
+    level: 1,
+    requiredBy: ["image"],
+  },
+  apk("demo-base", "3.22.0-r0", "MIT", 1, "demo-base", ["image"]),
+  apk("demo-tools", "1.36.1-r2", "GPL-2.0-only", 2, "demo-tools", ["apk:demo-base@3.22.0-r0"]),
+  apk("demo-tools-net", "1.36.1-r2", "GPL-2.0-only", 2, "demo-tools", ["apk:demo-tools@1.36.1-r2"]),
+  apk("demo-libc", "1.2.5-r9", "MIT", 2, "demo-libc", [
+    "apk:demo-tools@1.36.1-r2",
+    "apk:demo-tools-net@1.36.1-r2",
+  ]),
+];
+
+export const DEMO_COMPONENTS_BEFORE: readonly Component[] = [
+  ...DEMO_COMPONENTS.filter((c) => !["demo-charts", "demo-legacy"].includes(c.name)).map((c) =>
+    c.name === "demo-router"
+      ? { ...c, version: "2.3.0" }
+      : c.name === "demo-mail"
+        ? { ...c, licence: "MIT" }
+        : c,
+  ),
+  npm("demo-colours", "1.0.0", "MIT", 2, ["npm:demo-yaml@2.4.0"]),
 ];
 
 export const DEMO_VERSIONS: VersionsAnswer = {
@@ -44,27 +98,10 @@ export const DEMO_VERSIONS: VersionsAnswer = {
     { id: "demo.weather", name: "Weather forecast", version: "1.3.0" },
     { id: "demo.rooms-de", name: "Rooms in German", version: "0.9.2" },
   ],
-  components: {
-    count: 6,
-    licences: [
-      { licence: "Apache-2.0", count: 1 },
-      { licence: "GPL-2.0-only", count: 1 },
-      { licence: "ISC", count: 1 },
-      { licence: "MIT", count: 1 },
-      { licence: "MIT-0", count: 1 },
-      { licence: "", count: 1 },
-    ],
-    changes: {
-      licence: [{ name: "demo-mail", kind: "npm", before: "MIT", after: "MIT-0" }],
-      added: [
-        { kind: "npm", name: "demo-charts", version: "0.8.0", licence: "Apache-2.0", level: 1 },
-        { kind: "npm", name: "demo-legacy", version: "0.1.0", licence: "", level: 2 },
-      ],
-      removed: [{ kind: "npm", name: "demo-colours", version: "1.0.0", licence: "MIT", level: 2 }],
-      updated: [{ name: "demo-router", kind: "npm", before: "2.3.0", after: "2.4.1" }],
-    },
-    previous: "0.41.0",
-  },
+  components: summarise(DEMO_COMPONENTS, {
+    version: "0.41.0",
+    components: DEMO_COMPONENTS_BEFORE,
+  }),
 };
 
 export const DEMO_CHECK: readonly Comparison[] = [

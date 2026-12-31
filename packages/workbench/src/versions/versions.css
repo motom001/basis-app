@@ -79,7 +79,7 @@
 .ba-versions__licences {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 6px;
   margin: 8px 0;
   padding: 0;
   list-style: none;
@@ -92,4 +92,150 @@
 
 .ba-versions__table a {
   color: var(--ba-accent);
+}
+
+.ba-versions__part {
+  margin-top: 16px;
+}
+
+.ba-versions .ba-versions__part > p {
+  margin: 4px 0 8px;
+}
+
+.ba-versions__all {
+  margin-top: 16px;
+}
+
+/* All components: a table that keeps name, version and licence where there is little room. */
+.ba-components {
+  margin-top: 8px;
+  container-type: inline-size;
+}
+
+.ba-components .ba-list-search {
+  margin-bottom: 8px;
+}
+
+.ba-components__filter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  max-width: 100%;
+  font-size: 0.9rem;
+}
+
+.ba-components__filter select {
+  width: auto;
+  max-width: 100%;
+}
+
+.ba-components__table {
+  width: 100%;
+}
+
+.ba-components__table thead .ba-components__name {
+  width: 34%;
+}
+
+.ba-components__table :is(th, td) {
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+
+.ba-components__table tbody .ba-disclosure {
+  flex-wrap: nowrap;
+  padding-inline: 0;
+}
+
+.ba-components__table tbody th {
+  font-weight: 400;
+}
+
+.ba-components__sort {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ba-components__sort:hover,
+[aria-sort] > .ba-components__sort {
+  color: var(--ba-ink);
+}
+
+.ba-components__sort:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
+}
+
+.ba-components__arrow {
+  width: 1em;
+}
+
+.ba-components__detail > td {
+  padding-block: 4px 16px;
+  padding-inline: 28px 8px;
+  background: var(--ba-sunken);
+}
+
+.ba-components__detail h4 {
+  margin: 12px 0 4px;
+  font-size: 0.9rem;
+}
+
+.ba-components__detail .ba-facts {
+  margin-top: 12px;
+}
+
+.ba-components__ways,
+.ba-components__brings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-components__ways > li {
+  padding: 2px 0;
+}
+
+.ba-components__brings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.ba-components__to {
+  margin: 0 6px;
+  color: var(--ba-muted);
+}
+
+@container (max-width: 559px) {
+  .ba-components__table thead .ba-components__name {
+    width: 44%;
+  }
+
+  .ba-components__by {
+    display: none;
+  }
+
+  .ba-components__table :is(th, td) {
+    padding-inline: 4px;
+  }
+
+  .ba-components__detail > td {
+    padding-inline: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .ba-components__sort {
+    min-height: 44px;
+  }
 }

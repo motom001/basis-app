@@ -11,22 +11,35 @@ const version = (name: string) =>
   JSON.parse(readFileSync(at(`../../node_modules/${name}/package.json`), "utf8")) as {
     version: string;
     license?: string;
+    dependencies?: Record<string, string>;
   };
 
 // The components of this build, for "Versions" (the same list an app keeps as CSV in its image).
+const direct = [
+  "@basis-app/ui",
+  "@basis-app/rules",
+  "@basis-app/workbench",
+  "@basis-app/packages",
+  "react",
+  "react-dom",
+];
+const inside = [...direct, "yaml", "scheduler"].map((name) => ({ name, ...version(name) }));
 const components = [
-  ["@basis-app/ui", 1],
-  ["@basis-app/rules", 1],
-  ["@basis-app/workbench", 1],
-  ["@basis-app/packages", 1],
-  ["react", 1],
-  ["react-dom", 1],
-  ["yaml", 2],
-  ["scheduler", 2],
-].map(([name, level]) => {
-  const found = version(String(name));
-  return { kind: "npm", name, version: found.version, licence: found.license ?? "", level };
-});
+  { kind: "app", name: "@basis-app/showcase", version: "0.0.0", licence: "Apache-2.0", level: 0 },
+  ...inside.map(({ name, version: installed, license }) => ({
+    kind: "npm",
+    name,
+    version: installed,
+    licence: license ?? "",
+    level: direct.includes(name) ? 1 : 2,
+    requiredBy: [
+      ...(direct.includes(name) ? ["app"] : []),
+      ...inside
+        .filter((other) => other.dependencies?.[name])
+        .map((other) => `npm:${other.name}@${other.version}`),
+    ],
+  })),
+];
 
 export default defineConfig({
   base: process.env.BASE ?? "/",

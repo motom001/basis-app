@@ -406,6 +406,8 @@ Im Browser `<AiAssistantsPage texts={texts} app="CustosHome" rightsHref="/workbe
 
 Version, Baudatum, Commit und Prüfsummen des Images mit einer Zusammenfassung zum Kopieren für den Support (nur Versionen, nie Passwörter oder Schlüssel); „Nach neueren Versionen suchen“ nur auf Knopfdruck (die Releases der App auf GitHub, Node.js und das Basis-Image auf endoflife.date, Bibliotheken auf npm); die Bestandteile des Baus (SBOM) mit den Änderungen gegenüber der vorigen Version, geänderte Lizenzen zuerst, und die Liste als CSV; installierte Pakete.
 
+Die Bestandteile stehen in zwei Teilen: die App und wovon sie abhängt, und Betriebssystem und Laufzeit im Container. Ein Klick auf eine Lizenz oder auf „Alle Bestandteile“ öffnet die Liste. Sie lässt sich nach Name, Version, Lizenz und danach sortieren, wodurch ein Bestandteil dazukam, hat eine Suche und Filter und wird erst dann geladen (`GET <api>/versions/components`). Ein aufgeklappter Bestandteil zeigt, warum er dabei ist: den kürzesten Weg von der App oder dem Image durch jeden Bestandteil, der ihn braucht, und was er selbst mitbringt. Wo die Liste es nicht sagt, sagt die Seite das.
+
 ```ts
 import {
   createVersionsServer,
@@ -429,15 +431,16 @@ RUN node node_modules/@basis-app/workbench/dist/versions/components-cli.js \
       --name "Demo House" --version "$APP_VERSION" --out /app/components.csv
 ```
 
-Er listet die App (Ebene 0), jedes npm-Paket, das die App über ihre `dependencies` erreicht (aufgelöst wie in Node, Ebene 1 für die von der App genannten, 2 und mehr für die mitgebrachten), Code, den andere Pakete in sich tragen (`--bundled`, die `.github/license-bundled.json` der Lizenzprüfung), Node.js und mit `--apk` die Systempakete eines Alpine-Images. Ohne die Datei (ein eigener Bau ohne diesen Schritt) sagt die Seite, dass der Bau keine Liste mitbringt. `componentsFromFile(path, { version, path })` liest auch die Liste der vorigen Version, für die Änderungen.
+Er listet die App (Ebene 0), jedes npm-Paket, das die App über ihre `dependencies` erreicht (aufgelöst wie in Node, Ebene 1 für die von der App genannten, 2 und mehr für die mitgebrachten), Code, den andere Pakete in sich tragen (`--bundled`, die `.github/license-bundled.json` der Lizenzprüfung), Node.js und mit `--apk` die Systempakete eines Alpine-Images, gelesen aus der Datenbank von apk, mit dem Paket und dem Commit in aports, aus denen sie gebaut sind. Die Spalte `required-by` nennt, was einen Bestandteil direkt braucht, als `kind:name@version`, getrennt durch `|`; `app` ist die App, `image` das, was das Image selbst nennt (`/etc/apk/world`). Eine Liste ohne diese Spalte bleibt lesbar, nur ohne die Wege. Ohne die Datei (ein eigener Bau ohne diesen Schritt) sagt die Seite, dass der Bau keine Liste mitbringt. `componentsFromFile(path, { version, path })` liest auch die Liste der vorigen Version, für die Änderungen.
 
 Eine App, die als Image des gemeinsamen Image-Workflows ausgeliefert wird, übergibt `latestVersion: registryLatestVersion({ image: "ghcr.io/owner/app", version })` an `createVersionsServer` und an `app` von `createWorkbenchServer`: Das liest mit einem anonymen Token die Versionsangabe am Image-Index des Kanals der laufenden Version (`next`, `beta` oder `latest`), merkt sich die Antwort 6 Stunden lang und lädt keine Schicht herunter. Die Karte der Übersicht sagt dann, ob es eine neuere Version gibt, statt „Updates werden nicht geprüft“.
 
 `checkLicences(components, policy)` prüft einen Bau gegen die Regeln des Projekts (erlaubt, nur eigenständig, gesperrt, Ausnahmen mit Grund) und ist für die CI der App gedacht. Im Browser `<VersionsPage texts={texts} />` mit `@basis-app/workbench/versions.css`.
 
-| Computer                                                                        | Handy                                                                              |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| ![Versionen und Bestandteile](../../docs/screenshots/workbench/versions-de.png) | ![Versionen auf dem Handy](../../docs/screenshots/workbench/versions-phone-en.png) |
+| Computer                                                                                    | Handy                                                                                        |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| ![Versionen und Bestandteile](../../docs/screenshots/workbench/versions-de.png)             | ![Versionen auf dem Handy](../../docs/screenshots/workbench/versions-phone-en.png)           |
+| ![Alle Bestandteile, einer aufgeklappt](../../docs/screenshots/workbench/components-de.png) | ![Alle Bestandteile auf dem Handy](../../docs/screenshots/workbench/components-phone-en.png) |
 
 ## Gemeldete Fehler
 
