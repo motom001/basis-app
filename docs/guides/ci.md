@@ -128,6 +128,11 @@ licence that fits Apache-2.0. See [Licences, SBOM and licence overview](licenses
 The gate always reports. When only docs changed, the checks are skipped and the gate passes. When a check
 fails or is cancelled, the gate fails.
 
+Whether a pull request is a draft, the run asks GitHub instead of trusting its event: a push and "Ready for review"
+within a few seconds start two runs, and the one that is left may be the one made for the draft. If GitHub does not
+answer, the checks run. At the end the gate asks once more: when checks were skipped because of the draft and the pull
+request is ready by now, it fails and asks for "Re-run all jobs".
+
 ## Shared configuration
 
 The package `@basis-app/tooling` holds the family's configuration. An app keeps only thin files that extend
