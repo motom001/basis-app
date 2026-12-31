@@ -8,14 +8,18 @@ Everything people click, read and fill in comes from one package, `@basis-app/ui
 | ---------------------------------------- | --------------------------- | --------------------------------------------------------------- |
 | let people start something               | `Button`                    | [Buttons](buttons.md#kinds)                                     |
 | start something that takes time or fails | `ActionButton`              | [Buttons](buttons.md#a-button-that-says-how-it-went)            |
+| offer several actions behind one button  | `Menu`                      | [Buttons](buttons.md#several-actions-behind-one-button)         |
 | say how something stands                 | `Notice`                    | [Notices and tags](messages.md#notices)                         |
 | mark an entry or show a number           | `Tag`, `Count`              | [Notices and tags](messages.md#tags-and-numbers)                |
+| let people fill something in             | `Field`, `CheckField`       | [Fields and switches](fields.md#the-frame-of-a-field)           |
+| switch something on or off               | `Switch`                    | [Fields and switches](fields.md#on-and-off)                     |
 | let people change something and save it  | `SaveBar` with `useDraft`   | [Entering and saving](forms.md#save)                            |
 | let people pick from many things         | `Picker`                    | [Entering and saving](forms.md#pick-from-a-long-list)           |
 | filter a list                            | `SearchField`               | [Entering and saving](forms.md#search)                          |
 | show a list and one entry of it          | `EntryList`, `ListEntry`    | [Lists and tabs](navigation.md#a-list-to-choose-from)           |
 | split one thing into several views       | `Tabs`                      | [Lists and tabs](navigation.md#tabs)                            |
 | show details, and more only when asked   | `Facts`, `Disclosure`       | [Lists and tabs](navigation.md#facts-and-what-is-rarely-needed) |
+| ask before something happens             | `ask()` with `Questions`    | [Windows](dialogs.md#ask-before-something-happens)              |
 | lead through several steps to a decision | `Dialog` with `DialogSteps` | [Windows](dialogs.md)                                           |
 | show the views of an area                | `SideNav`                   | [Lists and tabs](navigation.md#the-views-on-the-left)           |
 | have people put things in order          | `useSort`, `DragHandle`     | [Lists and tabs](navigation.md#put-in-order)                    |

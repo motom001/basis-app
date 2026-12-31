@@ -13,7 +13,7 @@ Change the name and watch the bar.
 - **`item`** names the thing on the button: "Save room" instead of "Save".
 - **`remove`** gives deleting its fixed place on the left, away from saving.
 
-Fields themselves are plain HTML: a `<label>` with an `<input>`. Their border colour is `--ba-input-border`.
+The fields come from `Field`: [Fields and switches](fields.md).
 
 ## Pick from a long list
 

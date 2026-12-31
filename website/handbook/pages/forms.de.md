@@ -13,7 +13,7 @@ Man soll immer sehen, ob etwas gespeichert ist. Darum endet jedes Formular mit d
 - **`item`** nennt die Sache auf der Schaltfläche: „Raum speichern“ statt „Speichern“.
 - **`remove`** gibt dem Löschen seinen festen Platz links, weit weg vom Speichern.
 
-Die Felder selbst sind einfaches HTML: ein `<label>` mit einem `<input>`. Ihre Rahmenfarbe ist `--ba-input-border`.
+Die Felder kommen von `Field`: [Felder und Schalter](fields.de.md).
 
 ## Aus einer langen Liste wählen
 

@@ -426,25 +426,17 @@ article > footer small {
   gap: 10px;
 }
 
-.example .field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 360px;
-  margin-bottom: 20px;
-  font-size: 0.875rem;
-  font-weight: 600;
+.example .fields {
+  display: grid;
+  gap: 18px;
 }
 
-.example .field input {
-  min-height: 40px;
-  padding: 0 10px;
-  color: var(--ba-ink);
-  font: inherit;
-  font-weight: 400;
-  background: var(--ba-surface);
-  border: 1px solid var(--ba-input-border);
-  border-radius: 6px;
+.example > :is(.fields, form) > .ba-field {
+  max-width: 360px;
+}
+
+.example > form > .ba-field {
+  margin-bottom: 20px;
 }
 
 .example .ba-notice + .ba-notice {
