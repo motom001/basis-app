@@ -3413,3 +3413,140 @@ a.ba-sidenav__part[aria-current] {
     display: none;
   }
 }
+
+/* The small signs (after Ablago's, #623): help, package, person, favourite. */
+.ba-help {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  color: var(--ba-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: middle;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 50%;
+}
+
+.ba-help:hover {
+  color: var(--ba-accent);
+  border-color: currentColor;
+}
+
+.ba-help-link,
+.ba-person[href] {
+  color: var(--ba-accent);
+}
+
+.ba-package-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  color: var(--ba-muted);
+  font-size: calc(0.75rem * var(--ba-scale, 1));
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  vertical-align: middle;
+  background: var(--ba-sunken);
+  border-radius: 4px;
+}
+
+.ba-package-chip[href]:hover {
+  color: var(--ba-accent);
+  text-decoration: underline;
+}
+
+.ba-person:has(> .ba-avatar) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.ba-person[href] {
+  text-decoration: none;
+}
+
+.ba-person[href]:hover {
+  text-decoration: underline;
+}
+
+.ba-person--deactivated .ba-person__name {
+  font-style: italic;
+  text-decoration: line-through;
+}
+
+.ba-person--deactivated .ba-avatar {
+  filter: grayscale(1);
+}
+
+.ba-person--deleted,
+.ba-person--quiet {
+  color: var(--ba-muted);
+}
+
+.ba-person--quiet {
+  font-style: italic;
+}
+
+.ba-star.ba-star {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--ba-muted);
+  font-size: 1.125rem;
+  vertical-align: middle;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ba-star.ba-star:hover {
+  color: var(--ba-accent);
+  background: var(--ba-sunken);
+}
+
+.ba-star.ba-star[aria-pressed="true"] {
+  color: var(--ba-accent);
+}
+
+.ba-star[aria-pressed="true"] .ba-icon {
+  fill: currentColor;
+}
+
+:is(.ba-help, .ba-package-chip, .ba-person, .ba-star.ba-star):focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  /* The sign stays small in the line, only the area to tap grows. */
+  .ba-help {
+    position: relative;
+  }
+
+  .ba-help::after {
+    position: absolute;
+    inset: -11px;
+    content: "";
+  }
+
+  .ba-star.ba-star {
+    width: 44px;
+    height: 44px;
+  }
+}

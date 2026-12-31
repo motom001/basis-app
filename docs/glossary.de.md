@@ -8,7 +8,7 @@ Diese Seite entsteht aus [`glossary.yml`](glossary.yml) mit `node scripts/glossa
 
 **Verständlich** sagt, wie gut Sam und Lea ([Personas](personas.de.md)) das Wort ohne Hilfe verstehen: _Alltag_ sofort, _erklären_ mit einer Zeile in der Oberfläche, _Fachwort_ nur mit Erklärung oder nur für Entwickler.
 
-Stand: 2026-12-30
+Stand: 2026-12-31
 
 ## Grundbegriffe
 
@@ -21,6 +21,7 @@ Stand: 2026-12-30
 | <a id="wort-display"></a>**Darstellung** (Display) | Der Bereich unter Mein Konto, in dem jeder einstellt, wie die App für ihn aussieht: Design, Schriftgröße und Breite der Spalten (je Gerät). → [Design](#wort-design) | Alltag | Sam, Lea | Theme, Ansicht (für das Aussehen) |  |
 | <a id="wort-design"></a>**Design** (Design) | Wie die Oberfläche aussieht: Logo, Farben (hell, dunkel, hoher Kontrast oder nach Gerät) und eigenes CSS. Admins legen Designs an; jeder wählt seines unter Darstellung. → [Darstellung](#wort-display) | Alltag | Sam, Lea | Theme |  |
 | <a id="wort-settings"></a>**Einstellungen** (Settings) | Die Werte eines Formulars, die bestimmen, wie sich etwas verhält, etwa Adresse und Passwort einer Verbindung oder die Region der App. Einstellungen gehören immer zu etwas; sag, wozu („Einstellungen der Verbindung Garage“). → [Verbindung](#wort-connection), [Geheimnis](#wort-secret) | Alltag | Sam, Lea, Dana | Konfiguration, Config (in der Oberfläche) | `code.settings`, `settings` |
+| <a id="wort-favourite"></a>**Favorit** (Favourite) | Etwas, das sich eine Person mit dem Stern gemerkt hat, um es schnell wiederzufinden. Er gehört nur dieser Person und ändert für andere nichts. | Alltag | Sam, Lea | Lesezeichen | `FavouriteStar` |
 | <a id="wort-automation-card"></a>**Karte** (Card) | Ein Schritt einer Automatisierung, geschrieben als Satz, dessen hervorgehobene Werte man anklickt und auswählt. Karten stehen untereinander unter Wenn, Und, Dann und Sonst. Auch bekannt als: Flow-Karte, Aktion, Auslöser, Bedingung. → [Auswahlfeld](#wort-picker) | Alltag | Sam, Dana | Knoten, Block, Baustein (auf Bildschirmen) | `CardFlow`, `FlowCard`, `CardCatalog` |
 | <a id="wort-identifier"></a>**Kennung** (Identifier) | Der feste, technische Name einer Sache, etwa die Id eines Pakets oder das Kürzel einer Verbindung (garage). Er ändert sich nach dem Speichern nie, damit Regeln und Links weiter passen. → [Schlüssel](#wort-key) | Fachwort | Sam, Dana | Schlüssel (dafür), Key |  |
 | <a id="wort-link"></a>**Link** (Link) | Eine Adresse auf eine Seite, etwa über „Link kopieren“. „Link“ steht nur für Adressen. | Alltag | Sam, Lea | Direktlink, sprechender Link |  |

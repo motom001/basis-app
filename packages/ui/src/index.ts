@@ -383,3 +383,32 @@ export {
   type TableTexts,
 } from "./lists/Table.js";
 export { Tile, Tiles, type TileProps } from "./lists/Tiles.js";
+// The small signs: help, package, person, favourite (#623).
+export {
+  FAVOURITE_STAR_TEXTS_DE,
+  FAVOURITE_STAR_TEXTS_EN,
+  FavouriteStar,
+  type FavouriteStarProps,
+  type FavouriteStarTexts,
+} from "./signs/FavouriteStar.js";
+export {
+  HELP_SIGN_TEXTS_DE,
+  HELP_SIGN_TEXTS_EN,
+  HelpSign,
+  type HelpSignProps,
+  type HelpSignTexts,
+} from "./signs/HelpSign.js";
+export {
+  PACKAGE_CHIP_TEXTS_DE,
+  PACKAGE_CHIP_TEXTS_EN,
+  PackageChip,
+  type PackageChipProps,
+  type PackageChipTexts,
+} from "./signs/PackageChip.js";
+export {
+  PERSON_TEXTS_DE,
+  PERSON_TEXTS_EN,
+  Person,
+  type PersonProps,
+  type PersonTexts,
+} from "./signs/Person.js";

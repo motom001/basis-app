@@ -21,6 +21,10 @@ Alles, was Menschen anklicken, lesen und ausfüllen, kommt aus einem Paket: `@ba
 | mehrere wählen lassen                                 | `Checks`, `MultiPicker`       | [Auswählen](choosing.de.md#mehrere-auf-einmal)                              |
 | nach einem Land fragen                                | `CountryPicker`               | [Auswählen](choosing.de.md#ein-land)                                        |
 | aus vielen Dingen eines wählen lassen                 | `Picker`                      | [Auswählen](choosing.de.md#aus-einer-langen-liste-wählen)                   |
+| sagen, woher ein Eintrag stammt                       | `PackageChip`                 | [Kleine Zeichen](signs.de.md#herkunft-favorit-und-hilfe)                    |
+| einen Favoriten merken                                | `FavouriteStar`               | [Kleine Zeichen](signs.de.md#herkunft-favorit-und-hilfe)                    |
+| zum Handbuch führen                                   | `HelpSign`                    | [Kleine Zeichen](signs.de.md#herkunft-favorit-und-hilfe)                    |
+| eine Person nennen                                    | `Person`                      | [Kleine Zeichen](signs.de.md#eine-person)                                   |
 | viele Dinge in Spalten zeigen                         | `Table`                       | [Tabellen, Suche und Kacheln](tables.de.md#eine-tabelle)                    |
 | Zeilen auswählen lassen                               | `useSelection`, `RowCheck`    | [Tabellen, Suche und Kacheln](tables.de.md#zeilen-auswählen)                |
 | eine Liste durchsuchen und zeigen, wo etwas steht     | `ListSearch`, `useListSearch` | [Tabellen, Suche und Kacheln](tables.de.md#suche-über-einer-liste)          |

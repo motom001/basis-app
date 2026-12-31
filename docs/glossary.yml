@@ -25,7 +25,7 @@
 # says something different for the same thing, the app wins for that app, and its glossary says so.
 # A new word comes here with the pull request that brings it to a screen.
 
-updated: "2026-12-30"
+updated: "2026-12-31"
 
 terms:
   # ---------- Basics ----------
@@ -163,6 +163,20 @@ terms:
     meets: [sam, dana]
     code: [CardFlow, FlowCard, CardCatalog]
     related: [picker]
+
+  - id: favourite
+    area: basics
+    en:
+      term: Favourite
+      meaning: Something a person marked with the star to find it again quickly. It belongs to this person alone and changes nothing for others.
+      avoid: [Bookmark]
+    de:
+      term: Favorit
+      meaning: Etwas, das sich eine Person mit dem Stern gemerkt hat, um es schnell wiederzufinden. Er gehört nur dieser Person und ändert für andere nichts.
+      avoid: [Lesezeichen]
+    plain: everyday
+    meets: [sam, lea]
+    code: [FavouriteStar]
 
   # ---------- Packages ----------
   - id: package
