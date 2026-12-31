@@ -27,6 +27,8 @@
  * - `POST /packages/item/<id>/action` `{ action, data? }`, `DELETE /packages/item/<id>/data` (#58).
  * - `POST /packages/item/<id>/switch-on`, `POST /packages/item/<id>/instances/<i>/switch-on`: switches a connection
  *   on again that switched itself off after its device refused it again and again (#325).
+ * - `POST /packages/item/<id>/disable|enable`, `POST /packages/item/<id>/instances/<i>/disable|enable`: a person
+ *   disables a connection for a while and enables it again (#653); its settings and rights stay.
  * - `POST /packages/item/<id>/check`, `POST /packages/item/<id>/instances/<i>/check`: tests the connection with
  *   the saved settings (its first read tool without input), answers `ConnectionCheck`.
  * - `GET|PUT /packages/item/<id>/users`: who is connected to a package of users' own connections (#396), and the
@@ -43,6 +45,7 @@
 import type {
   Actor,
   Catalogues,
+  ConnectionCheck,
   PackageManager,
   PackageRunner,
   PackageUpdates,
@@ -93,6 +96,7 @@ export interface PackagesServerOptions {
         | "addInstance"
         | "renameInstance"
         | "removeInstance"
+        | "enableInstance"
         | "newerIn"
         | "connectedUsers"
         | "homeHosts"
@@ -265,6 +269,14 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
     const off = runner?.switchedOff?.(id) ?? [];
     const out: InstancesAnswer["packages"][number]["instances"][number][] = [];
     for (const i of await (manager.instances?.(id) ?? [])) {
+      // Disabled by a person (#653): on purpose, so nothing else about it matters now.
+      if (i.disabled) {
+        out.push({
+          ...i,
+          state: { kind: "disabled", reason: "disabled", at: i.disabled.at, by: i.disabled.by },
+        });
+        continue;
+      }
       // Switched off after refusals (#325): that says more than the last call.
       const o = off.find((x) => (x.instance ?? "") === (many ? i.id : ""));
       if (o) {
@@ -404,7 +416,6 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
 
   async function route(request: Request, at: string, method: string): Promise<Response | null> {
     const by = () => options.actor(request);
-    // "Test connection": the first read tool of the package, with the saved settings; logged.
     // Switches a connection on again after it was switched off for refusals (#325).
     const switchOn = async (id: string, instance?: string): Promise<Response> => {
       if (method !== "POST") return notAllowed("POST");
@@ -412,9 +423,28 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       await runner.switchOn(id, instance);
       return json({ ok: true });
     };
+    // Disables a connection for a while, or enables it again (#653).
+    const enable = async (id: string, enabled: boolean, instance = "default") => {
+      if (method !== "POST") return notAllowed("POST");
+      if (!manager.enableInstance) return problem("no-instances", 404);
+      return json(await manager.enableInstance(id, instance, enabled, await by()));
+    };
+    // "Test connection": the first read tool of the package, with the saved settings; logged.
     const check = async (id: string, instance?: string) => {
       if (method !== "POST") return notAllowed("POST");
       if (!runner?.checkConnection) return problem("no-runner", 404);
+      // Disabled by a person (#653): a test reaches the device no more than any call, also where the app tests
+      // a package without code itself.
+      const own = (await manager.instances?.(id).catch(() => []))?.find(
+        (i) => i.id === (instance ?? "default"),
+      );
+      if (own?.disabled)
+        return json({
+          ok: false,
+          ms: 0,
+          tool: "",
+          error: "the connection is disabled; enable it to test it",
+        } satisfies ConnectionCheck);
       const actor = await by();
       const result = await runner.checkConnection(id, instance);
       logger.info("Package connection tested", {
@@ -530,7 +560,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       return json({ packages: await connections(true) } satisfies InstancesAnswer);
     }
     const inst =
-      /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/check|\/switch-on|\/settings\/pairing|\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(
+      /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/check|\/switch-on|\/disable|\/enable|\/settings\/pairing|\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(
         rest,
       );
     if (inst) {
@@ -562,6 +592,8 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       }
       if (tail === "/check") return check(id, instance);
       if (tail === "/switch-on") return switchOn(id, instance);
+      if (tail === "/disable" || tail === "/enable")
+        return enable(id, tail === "/enable", instance);
       if (tail === "/settings/pairing") return pairing(id, instance);
       if (!m.settings || !m.saveSettings || !m.certificate || !m.pinCertificate)
         return problem("no-settings", 404);
@@ -614,7 +646,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       return json(await manager.pinCertificate(id, key, b.fingerprint, await by()));
     }
     const found =
-      /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/check|\/switch-on|\/settings|\/settings\/pairing)?$/u.exec(
+      /^\/item\/([^/]+)(\/action|\/data|\/usage|\/test|\/check|\/switch-on|\/disable|\/enable|\/settings|\/settings\/pairing)?$/u.exec(
         rest,
       );
     if (found) {
@@ -627,6 +659,7 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       }
       if (tail === "/check") return check(id);
       if (tail === "/switch-on") return switchOn(id);
+      if (tail === "/disable" || tail === "/enable") return enable(id, tail === "/enable");
       if (tail === "/settings/pairing") return pairing(id);
       if (tail === "/usage") {
         if (method !== "GET") return notAllowed("GET");

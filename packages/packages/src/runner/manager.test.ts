@@ -102,6 +102,16 @@ describe("package runner", () => {
     expect(await s.runner.event("made.up")).toEqual([]);
   });
 
+  it("sends no event to a disabled connection and answers a call with the reason (#653)", async () => {
+    const s = setup();
+    await s.runner.load([{ ...pkg("garden", echo()), disabled: true }]);
+    expect(await s.runner.event("door.opened")).toEqual([]);
+    const r = await s.runner.call("garden", { kind: "event", json: '{"event":"door.opened"}' });
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("is disabled") });
+    await s.runner.load([pkg("garden", echo())]);
+    expect(await s.runner.event("door.opened")).toHaveLength(1);
+  });
+
   it("keeps going when one package fails", async () => {
     const s = setup();
     await s.runner.load([pkg("slow", loop()), pkg("garden", echo())]);

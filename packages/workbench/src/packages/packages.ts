@@ -129,14 +129,17 @@ export interface PackageUsersAnswer {
 /**
  * How a connection stands, for the mark behind it in the lists: `ok` its last call worked, `todo` something is
  * still to do (required settings missing, never tried, or changed since the last call), `failed` its last call
- * failed, `off` it switched itself off after its device refused it again and again (#325). `missing` lists the
- * required settings without a value, `error` why the last call failed, `refused` who refused how often.
+ * failed, `off` it switched itself off after its device refused it again and again (#325), `disabled` a person
+ * disabled it for a while (#653, `by` says who): on purpose, no fault. `missing` lists the required settings without a
+ * value, `error` why the last call failed, `refused` who refused how often.
  */
 export interface ConnectionState {
-  readonly kind: "ok" | "todo" | "failed" | "off";
-  readonly reason: "ok" | "missing" | "untested" | "changed" | "failed" | "off";
+  readonly kind: "ok" | "todo" | "failed" | "off" | "disabled";
+  readonly reason: "ok" | "missing" | "untested" | "changed" | "failed" | "off" | "disabled";
   readonly refused?: { readonly host: string; readonly status: number; readonly count: number };
-  /** The last call, if there is one. */
+  /** Who disabled it (#653). */
+  readonly by?: string;
+  /** The last call, if there is one; for `off` and `disabled` since when. */
   readonly at?: string;
   readonly missing?: ReadonlyArray<{
     readonly key: string;

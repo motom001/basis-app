@@ -205,6 +205,10 @@ if (isBundle(upload)) {
 
 All or nothing: foreign files are refused; every archive is checked for size and SHA-256 against the index, against the signed catalogue inside and against the official catalogue if it was fetched. Nothing is installed here; the install step takes each package with the same checks as a single upload. Ablago's `sammeldatei.json` is read too.
 
+## Disabling a connection for a while
+
+`manager.enableInstance(id, instance, false, actor)` disables a connection (#653), `true` enables it again; a package with one connection has the instance `default`. Settings, sealed secrets and name stay, `instances(id)` marks it with `disabled: { at, by }`. The runner offers no tools of it and calls nothing. An app that connects by itself with the settings of a package without code (`onSettings`) reads `disabled` and closes its own connection.
+
 ## Instances of users
 
 A package with `code.instances: "user"` (#396, ADR 0004 section 9) has one instance per person who connected it, e.g. their own calendar. Its settings with `scope: "public"` (addresses only) take public https addresses; one in the home network only when the admin allows its host (`setHomeHosts`). Each person reads and saves only their own (`userSettings`, `saveUserSettings`, `disconnectUser`); the admin sees who connected it (`connectedUsers`), never their details. The runner sends events to each person's instance and bundles calls: `runner.request(id, instance, event, reason)` calls at the earliest 2 minutes after the last request, at most every 10 minutes. Tools of such packages are not offered to AI assistants.

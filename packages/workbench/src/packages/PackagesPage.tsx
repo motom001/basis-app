@@ -429,6 +429,12 @@ export interface PackageListProps {
   readonly connections?: InstancesAnswer | null;
 }
 
+/** The text of a change in the history; a step of a connection says which (#653). */
+const historyKey = (h: { readonly action: string; readonly step?: string }) =>
+  h.action === "instance"
+    ? `workbench.packages.history.connection-${h.step ?? "renamed"}`
+    : `workbench.packages.history.${h.action}`;
+
 /** How many connections of each package are set up: their required settings are there. */
 export function usesOf(answer: InstancesAnswer | null | undefined): ReadonlyMap<string, number> {
   const uses = new Map<string, number>();
@@ -1447,7 +1453,7 @@ function PackageHistory({
   );
   const titleOf = (e: TimelineEntry) =>
     e.kind === "change"
-      ? t(`workbench.packages.history.${e.change.action}`, {
+      ? t(historyKey(e.change), {
           name: e.change.name,
           from: e.change.from ?? "",
           to: e.change.to ?? "",
@@ -2262,6 +2268,7 @@ export function PackageSettingsTab({
   setDraft,
   quiet = false,
   bare = false,
+  disabled = false,
   onChange,
 }: {
   view: PackagesView;
@@ -2275,6 +2282,8 @@ export function PackageSettingsTab({
   quiet?: boolean;
   /** Inside a section that already carries the title (the connection page): no card, no title. */
   bare?: boolean;
+  /** The connection is disabled (#653): its settings can be changed, but nothing tests it. */
+  disabled?: boolean;
   /** After a save or a connection test, e.g. to update the marks in the connections list. */
   onChange?: () => void;
 }) {
@@ -2345,7 +2354,7 @@ export function PackageSettingsTab({
     }
   };
   // "Test connection" (with the saved settings): the package calls its first read tool, logged like any call.
-  const canCheck = view.answer?.canRun === true && data.saved !== null;
+  const canCheck = view.answer?.canRun === true && data.saved !== null && !disabled;
   const check = async () => {
     setChecking(true);
     setChecked(null);
@@ -4060,7 +4069,7 @@ function HistoryList({ texts, entries }: { texts: Texts; entries: readonly Histo
       {entries.map((h, i) => (
         <li key={`${h.at}-${h.id}-${i}`}>
           <time dateTime={h.at}>{dateTime(h.at, texts.language)}</time> ·{" "}
-          {t(`workbench.packages.history.${h.action}`, {
+          {t(historyKey(h), {
             name: h.name,
             from: h.from ?? "",
             to: h.to ?? "",

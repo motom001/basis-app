@@ -488,6 +488,56 @@ describe("packages server", () => {
     expect(switched).toEqual(["weather"]);
   });
 
+  it("disables a connection for a while and enables it again (#653)", async () => {
+    let disabled: { at: string; by: string } | undefined;
+    const asked: string[] = [];
+    const base = setup();
+    const { server, calls } = setup({
+      manager: {
+        ...base.options.manager,
+        instances: async () => [
+          {
+            id: "default",
+            name: "Weather",
+            created: "2026-12-12T09:00:00Z",
+            by: "demo-anna",
+            ...(disabled ? { disabled } : {}),
+          },
+        ],
+        addInstance: async () => Promise.reject(new Error("not asked")),
+        renameInstance: async () => Promise.reject(new Error("not asked")),
+        removeInstance: async () => [],
+        enableInstance: async (id, instance, enabled, by) => {
+          asked.push(`${id} ${instance} ${enabled}`);
+          disabled = enabled ? undefined : { at: "2026-12-14T10:00:00Z", by: by.id };
+          return { id: instance, name: "Weather", created: "2026-12-12T09:00:00Z", by: by.id };
+        },
+      },
+    });
+    const post = { method: "POST" };
+    expect((await server.handle(at("/item/weather/disable")))?.status).toBe(405);
+    expect((await server.handle(at("/item/weather/disable", post)))?.status).toBe(200);
+    const list = (await read(await server.handle(at("/instances"))))
+      .body as unknown as InstancesAnswer;
+    expect(list.packages.find((p) => p.id === "weather")?.instances[0]?.state).toEqual({
+      kind: "disabled",
+      reason: "disabled",
+      at: "2026-12-14T10:00:00Z",
+      by: "demo-anna",
+    });
+    // A test does not reach the device either.
+    const test = await read(await server.handle(at("/item/weather/check", post)));
+    expect(test.body).toMatchObject({ ok: false, error: expect.stringContaining("disabled") });
+    expect(calls.some((c) => c.startsWith("checkConnection"))).toBe(false);
+    await server.handle(at("/item/weather/enable", post));
+    await server.handle(at("/item/wallbox/instances/garage/disable", post));
+    expect(asked).toEqual([
+      "weather default false",
+      "weather default true",
+      "wallbox garage false",
+    ]);
+  });
+
   it("shows and pins the certificate of a service address (#193)", async () => {
     const { server, calls } = setup();
     const path = "/item/weather/settings/certificate/station";

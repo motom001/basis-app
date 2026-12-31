@@ -535,6 +535,13 @@ function Connection({
     remove: t("workbench.connections.remove"),
   };
   const last = calls[0];
+  const disabled = instance.state?.kind === "disabled";
+  const enable = (enabled: boolean) =>
+    step(enabled ? "enable" : "disable", async () => {
+      const at = many ? base : `/item/${encodeURIComponent(pkg.id)}`;
+      await call(`${at}/${enabled ? "enable" : "disable"}`, { method: "POST" });
+      await connections.reload();
+    });
   return (
     <div className="ba-pk-page ba-users-page">
       <PageHead
@@ -554,6 +561,15 @@ function Connection({
             <dt>{t("workbench.connections.state")}</dt>
             <dd>
               <ConnectionMark state={instance.state} texts={texts} />
+              {instance.state && !disabled && (
+                // Right beside its state (#653): back with one click, so no question first.
+                <>
+                  {" "}
+                  <Button small busy={busy === "disable"} onClick={() => void enable(false)}>
+                    {t("workbench.connections.disable")}
+                  </Button>
+                </>
+              )}
             </dd>
           </div>
           <div>
@@ -590,6 +606,16 @@ function Connection({
             }
           >
             {t("workbench.connections.switch-on")}
+          </Button>
+        </Notice>
+      )}
+
+      {disabled && instance.state && (
+        // Disabled by a person for a while (#653): on purpose, so no fault, and the way back stands here.
+        <Notice tone="info">
+          {connectionReason(instance.state, texts)}{" "}
+          <Button small busy={busy === "enable"} onClick={() => void enable(true)}>
+            {t("workbench.connections.enable")}
           </Button>
         </Notice>
       )}
@@ -670,6 +696,7 @@ function Connection({
           draft={draft}
           setDraft={setDraft}
           bare
+          disabled={disabled}
         />
       </Section>
 
@@ -721,6 +748,7 @@ function Connection({
       >
         {/* The only connection of a package, or the last of several, is emptied instead of removed (#315). */}
         {keep && <p className="ba-pk__quiet">{t("workbench.connections.remove.keep")}</p>}
+        {!disabled && <p className="ba-pk__quiet">{t("workbench.connections.remove.disable")}</p>}
         {asking ? (
           <Notice tone="warn">
             {t(keep ? "workbench.connections.remove.clear" : "workbench.connections.remove.ask", {

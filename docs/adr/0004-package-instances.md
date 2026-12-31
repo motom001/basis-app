@@ -62,6 +62,7 @@ Added after the first build, at Thomas's wish:
 - **Test connection** under the saved settings, of a package and of every connection: the package calls its first read tool that needs no input, with the saved settings (`PackageRunner.checkConnection`, `POST …/check`). Read tools change nothing; the call is logged like any other. A package without such a tool says so.
 
 - Every connection in the lists carries a **mark**: ✓ _works_ (its last call worked), ✎ _to do_ (required settings missing, never called, or changed since the last call) and ✕ _failed_ (its last call failed). The reason is in the tooltip and read out with the mark. The server works it out per connection from the settings and the call lines of the package (`connectionState`); a save or a test on the connection page loads the list again.
+- **Disable** on the page of a connection (#653) puts it aside for a while, **Enable again** brings it back; both take one click and ask nothing. Address, access, name, rules and history stay (`PackageInstance.disabled` says since when and by whom). Meanwhile the runner offers no tools of it, no call, test or event reaches the device, also after a restart, and the other connections of the package go on. Its mark is ⏸ _disabled_ in grey: on purpose, unlike ⏻ _switched off_, which a connection does by itself after its device refused it again and again (#325). An app that connects with the settings of a package without code itself hears of both steps through `onSettings` and leaves a disabled connection alone.
 
 ### 7. Discovery and log
 

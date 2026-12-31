@@ -1104,6 +1104,24 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
         matches: wildcardTrusted && covers,
       });
     }
+    // Disabling a wallbox for a while and enabling it again (#653).
+    const able = /^\/item\/wallbox\/instances\/([a-z][a-z0-9_]*)\/(disable|enable)$/u.exec(rest);
+    if (able && method === "POST") {
+      const disabled = { at: at(12, 12), by: "demo-anna" };
+      connections = {
+        packages: connections.packages.map((p) => ({
+          ...p,
+          instances: p.instances.map((i) => {
+            if (p.id !== "wallbox" || i.id !== able[1]) return i;
+            const { disabled: _disabled, ...rest } = i;
+            return able[2] === "disable"
+              ? { ...rest, disabled, state: { kind: "disabled", reason: "disabled", ...disabled } }
+              : { ...rest, state: { kind: "ok", reason: "ok", at: at(12, 9) } };
+          }),
+        })),
+      };
+      return answer(connections.packages[0]!.instances.find((i) => i.id === able[1]));
+    }
     const wb = /^\/item\/wallbox\/instances(?:\/([a-z][a-z0-9_]*)(\/settings)?)?$/u.exec(rest);
     if (wb) {
       const [box] = connections.packages;

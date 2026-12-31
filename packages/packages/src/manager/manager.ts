@@ -201,6 +201,12 @@ export interface PackageInstance {
   by: string;
   /** An instance of a user (#396, `code.instances: user`): only this user sees and edits it. */
   owner?: string;
+  /**
+   * Disabled by a person for a while (#653), since when and by whom: it keeps its settings, but offers no tools
+   * and nothing reaches its device. An app that connects by itself with the settings of a package without code
+   * leaves such an instance alone too; `onSettings` tells it of the change.
+   */
+  disabled?: { at: string; by: string };
 }
 
 /** Short name of a user's instance (#396): from the user id, so no user name lands in rights paths or logs. */
@@ -587,10 +593,40 @@ export class PackageManager {
     return rest;
   }
 
+  /**
+   * Disables an instance for a while, or enables it again (#653). Its settings, sealed secrets, name and the rules that
+   * name it stay. While it is disabled, the runner offers no tools of it and calls nothing. A line in the history.
+   */
+  async enableInstance(
+    id: string,
+    instance: string,
+    enabled: boolean,
+    by: Actor,
+  ): Promise<PackageInstance> {
+    const p = (await this.installedMap())[id];
+    if (!p) this.fail(404, "settings.notInstalled", { id });
+    const list = await this.instancesOf(p);
+    const before = list.find((i) => i.id === instance && !i.owner);
+    if (!before) this.fail(404, "instances.unknown", { instance });
+    if (enabled === !before.disabled) return before;
+    const { disabled: _disabled, ...rest } = before;
+    const next: PackageInstance = enabled
+      ? rest
+      : { ...rest, disabled: { at: this.iso(), by: who(by) } };
+    await this.o.store.set<PackageInstance[]>(
+      instancesKey(id),
+      list.map((i) => (i.id === instance ? next : i)),
+    );
+    await this.noteInstance(p, instance, enabled ? "enabled" : "disabled", by);
+    await this.loadRunner();
+    for (const listener of this.settingsListeners) listener(id);
+    return next;
+  }
+
   private async noteInstance(
     p: InstalledPackage,
     instance: string,
-    step: "added" | "renamed" | "removed",
+    step: NonNullable<HistoryEntry["step"]>,
     by: Actor,
   ) {
     await this.note({
@@ -615,7 +651,8 @@ export class PackageManager {
   private readonly settingsListeners = new Set<(id: string) => void>();
 
   /**
-   * Called after the settings of a package were saved (#223), e.g. for an app that reads the settings of a package
+   * Called after the settings of a package were saved (#223) or one of its instances was removed, disabled or
+   * enabled (#653), e.g. for an app that reads the settings of a package
    * without code and connects with them. Returns how to stop listening.
    */
   onSettings(listener: (id: string) => void): () => void {
@@ -2136,6 +2173,7 @@ export class PackageManager {
           ...(confirmed.length ? { confirmed } : {}),
           ...(Object.keys(pinned).length ? { pinned } : {}),
           ...(i.owner ? { user: await this.userAddresses(p, i.id, home) } : {}),
+          ...(i.disabled ? { disabled: true } : {}),
         });
       }
       const first = instances[0];
@@ -2148,7 +2186,7 @@ export class PackageManager {
         ...(first?.confirmed ? { confirmed: first.confirmed } : {}),
         ...(first?.pinned ? { pinned: first.pinned } : {}),
         ...(trusted.length ? { trusted } : {}),
-        ...(p.code.instances ? { instances } : {}),
+        ...(p.code.instances ? { instances } : first?.disabled ? { disabled: true } : {}),
       });
     }
     await this.o.runner.load(list);
