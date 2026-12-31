@@ -13,9 +13,10 @@ import type { ShortEntry, Store } from "../store/types.js";
 import { approvalText } from "./texts.js";
 
 /**
- * The app itself asks the person before an AI assistant changes something (#561), or reads where that is asked. A call at "ask" is held: the
+ * The app itself asks the person before an AI assistant (#561) or a program with an API key changes something, or reads
+ * where that is asked. A call at "ask" is held: the
  * person gets a push notification, sees what would happen on the page of the app, and allows or denies it. The
- * assistant gets no code it could send back itself; it only learns the outcome.
+ * caller gets no code it could send back itself; it only learns the outcome.
  *
  * - A request is bound to person, connection, tool and a hash of the input. The same call finds its request again,
  *   so an assistant that was told "still waiting" goes on waiting by calling again.

@@ -2,7 +2,7 @@
 const en = {
   push: (app: string | null) => `${app ?? "An AI assistant"} asks: allow this?`,
   test: "Notifications work",
-  testBody: "This is how you are asked before an AI assistant does something.",
+  testBody: "This is how you are asked before an AI assistant or a program does something.",
   signIn: "Please sign in.",
   forbidden: "Only you yourself can answer this.",
   gone: "This no longer waits for an answer.",
@@ -13,7 +13,7 @@ const en = {
 const de: typeof en = {
   push: (app) => `${app ?? "Ein KI-Assistent"} fragt: zulassen?`,
   test: "Mitteilungen funktionieren",
-  testBody: "So wirst du gefragt, bevor ein KI-Assistent etwas tut.",
+  testBody: "So wirst du gefragt, bevor ein KI-Assistent oder ein Programm etwas tut.",
   signIn: "Bitte melde dich an.",
   forbidden: "Das kannst nur du selbst beantworten.",
   gone: "Darauf wartet keine Antwort mehr.",

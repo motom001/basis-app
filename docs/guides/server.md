@@ -364,7 +364,7 @@ The token works once, for five minutes, only for the same person, connection, to
 
 ## 7a. The app asks the person itself (#561)
 
-The token of section 7 shows that the caller asked twice, not that a person agreed: an AI assistant can send it back by itself. With `approvals`, a call of an AI assistant (a connection) gets no token. The app holds the call, tells the person, and runs it only after their yes:
+The token of section 7 shows that the caller asked twice, not that a person agreed: an AI assistant can send it back by itself. A script with an API key does the same. With `approvals`, a call of an AI assistant (a connection) or of an API key gets no token. The app holds the call, tells the person, and runs it only after their yes:
 
 ```ts
 const push = new WebPush({ settings: store.settings, key, subject: publicUrl, clock });
@@ -382,12 +382,12 @@ webAppRoutes({
 });
 ```
 
-- **The call waits.** At most 40 seconds (`holdMs`, below the 60 seconds many proxies allow), then the assistant learns that the app still waits, and calls again with the same arguments. The person has 10 minutes; a yes counts for one call within 5 minutes, a no refuses the same call for a minute without asking again.
+- **The call waits.** At most 40 seconds (`holdMs`, below the 60 seconds many proxies allow), then the caller learns that the app still waits (over REST: 202 with `status: "waiting"`), and calls again with the same arguments. The person has 10 minutes; a yes counts for one call within 5 minutes, a no refuses the same call for a minute without asking again.
 - **Only the person answers,** signed in in the browser: no AI assistant, no API key, no admin signed in as them. They see the preview and the input as it was sent (secrets masked).
-- **A release** lets one connection change one system without asking for 15 or 60 minutes. A call that can delete is asked every time; that includes every tool that does not name its `rights` (section 6). So is reading that the rights ask for (`reads` in the request): a release is about changes.
+- **A release** lets one connection or API key change one system without asking for 15 or 60 minutes. A call that can delete is asked every time; that includes every tool that does not name its `rights` (section 6). So is reading that the rights ask for (`reads` in the request): a release is about changes.
 - **Notifications** go through the push service of the browser maker (Web Push), encrypted for the device. It learns the address of the app (`subject`), not the text. The server reaches only the known push services, so it needs a way to the internet. On an iPhone or iPad the page has to be on the Home Screen (iOS 16.4 or newer); link the manifest and the icon in the page: `<link rel="manifest" href="/app.webmanifest">`, `<link rel="apple-touch-icon" href="/app-icon-192.png">`. Put `webAppRoutes` where no session is needed.
 - **The key** that signs notifications is sealed with the server key; register `pushKeyKind(store.settings)` with `Encryption`, so that a key change reaches it.
-- Calls of a person in the browser and of API keys keep the token.
+- Calls of a person in the browser keep the token. A key that should change something without asking needs "Write" in its column of the rights.
 
 In the Workbench: `APPROVALS_AREA` and `<ApprovalsPage>` of `@basis-app/workbench`.
 

@@ -44,7 +44,8 @@ import {
  * - `GET  {prefix}/<tool path>` a read tool, its input as query parameters. Where reading is asked (#592), it answers
  *   202 with a confirmation first, as a write tool does.
  * - `POST {prefix}/<tool path>` a write tool, its input as JSON. At the level `confirm` the first call answers 202
- *   with a preview and a confirmation, the same call with the header `Confirmation` carries it out.
+ *   with a preview and a confirmation, the same call with the header `Confirmation` carries it out. With `Approvals`
+ *   (#561) an API key or a connection gets no confirmation: the app asks the person, the call waits for the answer.
  *
  * A tool the caller may not use answers 404, as one that does not exist: it is not in their description either.
  * Who calls is up to the app (`authenticate`): an API key, an OAuth access token, or the session of the browser.
@@ -207,6 +208,7 @@ export function restRoutes(options: RestRoutesOptions): Handler {
         info: options.info,
         serverUrl: `${base}${prefix}`,
         groups: rights.groups(),
+        asks: confirmations.approvals !== undefined && seen.viewer.through !== null,
       }),
     );
   };

@@ -112,6 +112,12 @@ const SAY = {
     reads: "Only reads, changes nothing.",
     confirmReadNote:
       "Reads only after confirmation: the first call answers 202 with a confirmation; the same call with the header `Confirmation` reads. The confirmation works once, for 5 minutes.",
+    waiting:
+      "Nothing has happened yet: the app asks the person, who has not answered. `preview` is what they see, `url` where they answer. Send the same request again to go on waiting, until `expiresAt`.",
+    askNote:
+      "Changes something only after the person agreed: the app asks them itself and holds the call for up to 40 seconds. 200 once they agreed, 403 when they said no, 202 while they have not answered; then send the same request again.",
+    askReadNote:
+      "Reads only after the person agreed: the app asks them itself and holds the call for up to 40 seconds. 200 once they agreed, 403 when they said no, 202 while they have not answered; then send the same request again.",
     confirmHeader: "The confirmation from the preview (202), once the person agreed to it.",
     input: "The input does not fit the schema.",
     signIn: "Not signed in, or the key is not valid.",
@@ -138,6 +144,12 @@ const SAY = {
     reads: "Liest nur, ändert nichts.",
     confirmReadNote:
       "Liest erst nach Bestätigung: Der erste Aufruf antwortet 202 mit einer Bestätigung; derselbe Aufruf mit dem Header `Confirmation` liest. Die Bestätigung gilt einmal, 5 Minuten lang.",
+    waiting:
+      "Noch ist nichts geschehen: Die App fragt die Person, und sie hat noch nicht geantwortet. `preview` ist, was sie sieht, `url`, wo sie antwortet. Schick dieselbe Anfrage noch einmal, um weiter zu warten, bis `expiresAt`.",
+    askNote:
+      "Ändert erst, wenn die Person zugestimmt hat: Die App fragt sie selbst und hält den Aufruf bis zu 40 Sekunden an. 200, sobald sie zugestimmt hat, 403 nach einem Nein, 202, solange sie nicht geantwortet hat; dann dieselbe Anfrage noch einmal schicken.",
+    askReadNote:
+      "Liest erst, wenn die Person zugestimmt hat: Die App fragt sie selbst und hält den Aufruf bis zu 40 Sekunden an. 200, sobald sie zugestimmt hat, 403 nach einem Nein, 202, solange sie nicht geantwortet hat; dann dieselbe Anfrage noch einmal schicken.",
     confirmHeader: "Die Bestätigung aus der Vorschau (202), wenn die Person ihr zugestimmt hat.",
     input: "Die Eingabe passt nicht zum Schema.",
     signIn: "Nicht angemeldet, oder der Schlüssel gilt nicht.",
@@ -202,17 +214,22 @@ export function openApiDocument(input: {
   /** The absolute address of the prefix: `https://home.example.org/rest/v1`. */
   serverUrl: string;
   groups?: readonly GroupInfo[];
+  /** The app asks the person itself (`Approvals`): the caller gets no confirmation to send back. */
+  asks?: boolean;
 }): Record<string, unknown> {
   const { operations, lang } = input;
   const say = SAY[lang];
   const paths: Record<string, Record<string, unknown>> = {};
   for (const op of operations) {
     const schema = withOpenValues(inputOf(op.tool), [op]);
-    const confirm = op.decision === "confirm";
+    const asked = op.decision === "confirm" && input.asks === true;
+    const confirm = op.decision === "confirm" && !asked;
+    const reads = op.tool.kind === "read";
     const description = [
       op.tool.description,
       ...(op.instance ? [say.instance(op.instance.name)] : []),
-      ...(confirm ? [op.tool.kind === "read" ? say.confirmReadNote : say.confirmNote] : []),
+      ...(confirm ? [reads ? say.confirmReadNote : say.confirmNote] : []),
+      ...(asked ? [reads ? say.askReadNote : say.askNote] : []),
     ].join("\n\n");
     const responses: Record<string, unknown> = {
       "200": {
@@ -228,9 +245,21 @@ export function openApiDocument(input: {
             "409": { $ref: "#/components/responses/Confirmation" },
           }
         : {}),
+      ...(asked
+        ? {
+            "202": {
+              description: say.waiting,
+              content: { "application/json": { schema: { $ref: "#/components/schemas/Waiting" } } },
+            },
+          }
+        : {}),
       "400": { $ref: "#/components/responses/Input" },
       "401": { $ref: "#/components/responses/SignIn" },
-      ...(op.only ? { "403": { $ref: "#/components/responses/NotAllowed" } } : {}),
+      ...(asked
+        ? { "403": { $ref: "#/components/responses/Person" } }
+        : op.only
+          ? { "403": { $ref: "#/components/responses/NotAllowed" } }
+          : {}),
       "404": { $ref: "#/components/responses/NotFound" },
       "500": { $ref: "#/components/responses/Failed" },
     };
@@ -304,6 +333,16 @@ export function openApiDocument(input: {
           },
           required: ["status", "preview", "confirmation", "expiresAt"],
         },
+        Waiting: {
+          type: "object",
+          properties: {
+            status: { const: "waiting" },
+            preview: { type: "string" },
+            url: { type: "string" },
+            expiresAt: { type: "integer", description: "Milliseconds since 1970." },
+          },
+          required: ["status", "preview", "url", "expiresAt"],
+        },
         Error: {
           type: "object",
           properties: { error: { type: "string" }, code: { type: "string" } },
@@ -314,6 +353,7 @@ export function openApiDocument(input: {
         Input: error(say.input),
         SignIn: error(say.signIn),
         NotAllowed: error(say.notAllowed),
+        Person: error(say.person),
         NotFound: error(say.notFound),
         Confirmation: error(say.token),
         Failed: error(say.failed),
