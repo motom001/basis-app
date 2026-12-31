@@ -540,9 +540,27 @@ The same explanation works during the app's own start: `startup.fail(error)` rec
 
 In the compose file: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Started without root (`docker run --user`, outside a container) only the write test runs.
 
-## 12. Setup code of the first start
+## 12. The first start
 
-As long as the app has no admin, its setup page asks for a setup code. The admin opens the app's usual address, behind the reverse proxy too, and types the code; nobody copies a link from the log.
+As long as nobody has set up the app, every page leads to its setup assistant. Whoever goes through it becomes the admin and is signed in; no password and no code stand in the log.
+
+```ts
+import { FirstSetup, firstSetupRoutes } from "@basis-app/server";
+
+const setup = new FirstSetup({ store, accounts, passwords });
+const firstSetup = firstSetupRoutes({ setup, sessions, page: "/setup", home: "/" });
+
+return chain(firstSetup, passkeyPages, pages, api, start); // first of all, before sign-in
+```
+
+- `GET /api/setup` answers `{ open, minLength }`. `POST /api/setup` with `{ name, email, password, locale }` makes the admin and sets the session cookie; what does not fit comes back as `{ error }`, and the assistant has a sentence for each.
+- While the setup is open, every GET that wants HTML leads to `page`, which your app serves with [`FirstSetup` of `@basis-app/ui`](setup.md). Afterwards `page` leads to `home`.
+- **One account of any kind closes the setup for good.** An app in use never falls back into it, also after an update to this version. Of two people at the same time only the first gets in (within one process).
+- **Whoever opens the fresh app first becomes its admin.** That is on purpose: a code in the log was a hurdle for everybody. Tell your admins to set the app up right after the start, before they open it to the internet; the assistant says it too.
+
+### With a setup code
+
+The usual first start has no code. For an app that wants to ask for one all the same, there is `SetupCode`: as long as the app has no admin, its setup page asks for it. The admin opens the app's usual address, behind the reverse proxy too, and types the code; nobody copies a link from the log.
 
 ```ts
 import { SetupCode } from "@basis-app/server";

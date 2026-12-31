@@ -1231,7 +1231,7 @@ terms:
       }
     plain: everyday
     meets: [sam, mo]
-    code: [SetupFlow, SetupFrame]
+    code: [FirstSetup, SetupFlow, SetupFrame]
     related: [setup-code]
 
   - id: setup-code
@@ -1239,12 +1239,12 @@ terms:
     en:
       {
         term: Setup code,
-        meaning: "The code from the container log (and the file SETUP_CODE) that unlocks the first start.",
+        meaning: "The code from the container log (and the file SETUP_CODE) that unlocks the first start in an app that asks for one. New apps of the family have none.",
       }
     de:
       {
         term: Einrichtungscode,
-        meaning: "Der Code aus dem Protokoll des Containers (und der Datei SETUP_CODE), der den ersten Start freischaltet.",
+        meaning: "Der Code aus dem Protokoll des Containers (und der Datei SETUP_CODE), der den ersten Start in einer App freischaltet, die danach fragt. Neue Apps der Familie haben keinen.",
       }
     plain: explain
     meets: [sam, mo]

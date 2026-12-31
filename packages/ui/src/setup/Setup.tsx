@@ -384,6 +384,7 @@ export function SetupRun<Stage extends string>({
     (s) => run.stages[s].state !== "skipped",
   );
   const failed = stages.some((s) => run.stages[s].state === "failed");
+  const waiting = stages.some((s) => run.stages[s].state === "waiting");
   return (
     <>
       <ol className="ba-setup__run" aria-live="polite">
@@ -448,7 +449,7 @@ export function SetupRun<Stage extends string>({
           );
         })}
       </ol>
-      {failed && <p className="ba-setup__hint">{texts.restWaits}</p>}
+      {failed && waiting && <p className="ba-setup__hint">{texts.restWaits}</p>}
     </>
   );
 }

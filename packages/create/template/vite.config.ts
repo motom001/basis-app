@@ -13,8 +13,8 @@ const appServer = (): Plugin => ({
   name: "app-server",
   apply: "serve",
   async configureServer(vite) {
-    const { app, signIn } = await startApp({ demo: true });
-    console.log(`\n  ${APP.name}, sign in: ${signIn}`);
+    const { app, hint } = await startApp({ demo: true });
+    console.log(`\n  ${APP.name}: ${hint}`);
     vite.middlewares.use((req, res, next) => {
       const answer = async () => {
         const { request, info } = fromNode(req);

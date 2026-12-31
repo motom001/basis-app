@@ -20,6 +20,7 @@ _What happens to the data, and who gets it: services on the internet, AI assista
 
 ## What you can take care of
 
+- **First start.** Until somebody has set up {{name}}, whoever opens it first becomes its admin. Set it up right after the start, before you open it to the internet. Should somebody have been faster, stop it, delete the data folder and start again: nothing is in it yet.
 - **Access from outside.** {{name}} cannot tell for sure whether somebody comes from your own network, so treat every way in as public. A reverse proxy with HTTPS or a VPN protects the way to the app; forwarding its port directly in the router sends passwords unencrypted.
 - **Sign-in.** A second factor or a passkey protects an account even when its password is known to others.
 - **Backup.** Back up the whole data folder, and keep one copy in a separate place. Try once whether you can restore it. The copy holds the server key too, so store it as carefully as the app itself.
