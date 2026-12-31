@@ -96,7 +96,7 @@ export const packagesEn = {
   "workbench.connections.state.failed-at": "The last call failed ({time}): {error}",
   "workbench.packages.title": "Packages",
   "workbench.packages.lead":
-    "Ready-made parts for this app: install, update and remove them, each with a preview first. Nothing is fetched from a catalogue unless you press a button.",
+    "Ready-made parts for this app: install, update and remove them, each with a preview first. Nothing is installed or updated unless you press a button.",
   "workbench.packages.loading": "Loading …",
   "workbench.packages.failed": "The packages could not be loaded.",
   "workbench.packages.failed.offline":
@@ -109,6 +109,7 @@ export const packagesEn = {
   "workbench.packages.unknown": "This package is neither installed nor in a fetched catalogue.",
   "workbench.packages.fetch": "Fetch catalogue",
   "workbench.packages.fetching": "Fetching …",
+  "workbench.packages.fetching-quietly": "The catalogue is being fetched …",
   "workbench.packages.fetched-at": "Catalogue fetched {time}.",
   "workbench.packages.not-fetched": "Catalogue not fetched yet.",
   "workbench.packages.fetch-first": "Fetch the catalogue to see the available packages.",
@@ -116,6 +117,8 @@ export const packagesEn = {
   "workbench.packages.search-updates": "Search for new versions",
   "workbench.packages.searching": "Searching …",
   "workbench.packages.all-current": "All packages are up to date.",
+  "workbench.packages.newer-found_one": "{count} package has a new version.",
+  "workbench.packages.newer-found_other": "{count} packages have a new version.",
   "workbench.packages.update-all_one": "Update {count} package",
   "workbench.packages.update-all_other": "Update all ({count})",
   "workbench.packages.show": "Show",
@@ -602,7 +605,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.state.failed-at": "Der letzte Aufruf ist fehlgeschlagen ({time}): {error}",
   "workbench.packages.title": "Pakete",
   "workbench.packages.lead":
-    "Fertige Bausteine für diese App: installieren, aktualisieren und entfernen, jeweils erst mit einer Vorschau. Aus einem Katalog wird nur geladen, wenn du einen Knopf drückst.",
+    "Fertige Bausteine für diese App: installieren, aktualisieren und entfernen, jeweils erst mit einer Vorschau. Installiert und aktualisiert wird nur, wenn du einen Knopf drückst.",
   "workbench.packages.loading": "Lade …",
   "workbench.packages.failed": "Die Pakete ließen sich nicht laden.",
   "workbench.packages.failed.offline":
@@ -617,6 +620,7 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
     "Dieses Paket ist weder installiert noch in einem abgerufenen Katalog.",
   "workbench.packages.fetch": "Katalog abrufen",
   "workbench.packages.fetching": "Rufe ab …",
+  "workbench.packages.fetching-quietly": "Der Katalog wird gerade abgerufen …",
   "workbench.packages.fetched-at": "Katalog abgerufen {time}.",
   "workbench.packages.not-fetched": "Katalog noch nicht abgerufen.",
   "workbench.packages.fetch-first": "Rufe den Katalog ab, um die verfügbaren Pakete zu sehen.",
@@ -624,6 +628,8 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.search-updates": "Nach neuen Versionen suchen",
   "workbench.packages.searching": "Suche …",
   "workbench.packages.all-current": "Alle Pakete sind aktuell.",
+  "workbench.packages.newer-found_one": "Für {count} Paket gibt es eine neue Version.",
+  "workbench.packages.newer-found_other": "Für {count} Pakete gibt es eine neue Version.",
   "workbench.packages.update-all_one": "{count} Paket aktualisieren",
   "workbench.packages.update-all_other": "Alle aktualisieren ({count})",
   "workbench.packages.show": "Zeigen",

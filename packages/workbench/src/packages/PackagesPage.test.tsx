@@ -207,10 +207,12 @@ describe("package pages", () => {
 
     await click("Fetch catalogue");
     expect(calls.at(-1)).toBe("POST /api/workbench/packages/catalogues");
-    // Newer versions of installed packages come first, in their own tab (#416).
+    // The chosen tab stays; the numbers and a line say what was found.
     expect(
-      screen.getByRole("tab", { name: /^New versions\s*2$/u }).getAttribute("aria-selected"),
+      screen.getByRole("tab", { name: /^Installed\s*\d+$/u }).getAttribute("aria-selected"),
     ).toBe("true");
+    expect(screen.getByRole("tab", { name: /^New versions\s*2$/u })).toBeTruthy();
+    expect(screen.getByText("2 packages have a new version.")).toBeTruthy();
     expect(screen.getByText("1.3.0 available")).toBeTruthy();
     expect(screen.queryByText("Heating schedule")).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: /^Available\s*\d+$/u }));
@@ -240,12 +242,41 @@ describe("package pages", () => {
     expect(screen.getByRole("tab", { name: /^Neue Versionen\s*0$/u })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Alle aktualisieren/u })).toBeNull();
     await click("Katalog abrufen");
-    expect(
-      screen.getByRole("tab", { name: /^Neue Versionen\s*2$/u }).getAttribute("aria-selected"),
-    ).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: /^Neue Versionen\s*2$/u }));
     expect(screen.getByText("1.3.0 verfügbar")).toBeTruthy();
     await click("Alle aktualisieren (2)");
     expect(calls.at(-1)).toBe("POST /api/workbench/packages/plan");
+  });
+
+  it("keeps the button still while the app fetches by itself, and a click meanwhile wins", async () => {
+    const demo = demoPackagesFetcher();
+    const waiting: (() => void)[] = [];
+    const fetcher: typeof fetch = async (input, init) => {
+      if (String(input).endsWith("/catalogues")) {
+        await new Promise<void>((done) => waiting.push(done));
+        if (JSON.parse(String(init?.body)).all === false)
+          return Response.json({ catalogues: [], fetched: "2026-01-01T00:00:00Z", updates: [] });
+      }
+      return demo(input, init);
+    };
+    let view!: ReturnType<typeof usePackages>;
+    function Quiet() {
+      view = usePackages({ fetcher });
+      return <PackageList view={view} texts={createTexts("en")} hrefOf={(x) => x} />;
+    }
+    render(<Quiet />);
+    await screen.findByText("Weather forecast");
+    act(() => void view.fetchCatalogues(false, { quiet: true }));
+    const button = screen.getByRole("button", { name: "Fetch catalogue" });
+    expect(button.getAttribute("aria-busy")).toBeNull();
+    expect(screen.getByText("The catalogue is being fetched …")).toBeTruthy();
+
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    await act(async () => waiting[1]!());
+    expect(await screen.findByText("2 packages have a new version.")).toBeTruthy();
+    await act(async () => waiting[0]!());
+    expect(screen.getByText("2 packages have a new version.")).toBeTruthy();
   });
 
   it("searches new versions and opens one preview for all, the button confirms what it lists", async () => {
@@ -254,6 +285,10 @@ describe("package pages", () => {
     const { rerender } = render(<Area texts={createTexts("en")} fetcher={fetcher} />);
     await screen.findByText("Weather forecast");
     await click("Search for new versions");
+    expect(
+      screen.getByRole("tab", { name: /^Installed\s*\d+$/u }).getAttribute("aria-selected"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: /^New versions\s*2$/u }));
     expect(screen.getByText("1.3.0 available")).toBeTruthy();
     await click("Update all (2)");
     expect(calls.at(-1)).toBe("POST /api/workbench/packages/plan");
@@ -302,6 +337,7 @@ describe("package pages", () => {
     render(<Area texts={createTexts("de")} fetcher={demoPackagesFetcher()} />);
     await screen.findByText("Wettervorhersage");
     await click("Nach neuen Versionen suchen");
+    fireEvent.click(screen.getByRole("tab", { name: /^Neue Versionen\s*2$/u }));
     await click("Alle aktualisieren (2)");
     expect(
       screen.getByText("KI-Assistenten können damit nachsehen: Raumtemperaturen, Heizplan"),
@@ -341,6 +377,7 @@ describe("package pages", () => {
     render(<Area texts={texts} fetcher={fetcher} />);
     await screen.findByText("Wettervorhersage");
     await click("Nach neuen Versionen suchen");
+    fireEvent.click(screen.getByRole("tab", { name: /^Neue Versionen\s*2$/u }));
     await click("Alle aktualisieren (2)");
     const dialog = screen.getByRole("dialog", { name: "Vorschau: installieren" });
     expect(dialog.textContent).toContain("Woran die App es erkennt");

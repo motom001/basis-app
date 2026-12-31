@@ -77,7 +77,8 @@ import { ConnectionMark } from "./ConnectionMark.js";
  *
  * In the middle the packages, installed and (after "Fetch catalogue") available, with search and
  * categories; on the right the chosen package, or the preview of a step, the catalogues, the
- * history or the upload. Nothing is fetched from a catalogue without a click.
+ * history or the upload. The page itself fetches nothing from a catalogue; an app may do so when the area opens
+ * (`fetchCatalogues(false, { quiet: true })`).
  *
  * `usePackages` holds the state; the app calls it once and gives it to `PackageList` and
  * `PackagePage`.
@@ -166,6 +167,9 @@ export function usePackages({
     /** Newer versions of installed packages in these catalogues. */
     readonly updates: readonly NewVersion[];
   } | null>(null);
+  /** The app fetches the catalogue by itself; nobody pressed the button. */
+  const [fetchingQuietly, setFetchingQuietly] = useState(false);
+  const fetches = useRef(0);
   const [search, setSearch] = useState<UpdateSearch | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
@@ -241,9 +245,14 @@ export function usePackages({
     }
   }, []);
 
+  /**
+   * Fetches the official catalogue, with `all` the switched-on further ones too. `quiet` is for an app that fetches
+   * by itself, e.g. when the area opens: the button does not spin, a line in the list says it instead.
+   */
   const fetchCatalogues = useCallback(
-    (all = true) =>
-      step("fetch", async () => {
+    async (all = true, { quiet = false }: { readonly quiet?: boolean } = {}) => {
+      const mine = ++fetches.current;
+      const load = async () => {
         const got = await call<{
           catalogues: FetchedCatalogue[];
           fetched: string;
@@ -253,9 +262,22 @@ export function usePackages({
           body: JSON.stringify({ all }),
         });
         const updates = got.updates ?? [];
-        setCatalogues({ list: got.catalogues, fetched: got.fetched, updates });
+        // A later fetch wins: a slow quiet one must not replace what the person fetched meanwhile.
+        if (mine === fetches.current)
+          setCatalogues({ list: got.catalogues, fetched: got.fetched, updates });
         return { ...got, updates };
-      }),
+      };
+      if (!quiet) return step("fetch", load);
+      setFetchingQuietly(true);
+      try {
+        return await load();
+      } catch (e) {
+        if (mine === fetches.current) setError((e as Error).message);
+        return null;
+      } finally {
+        setFetchingQuietly(false);
+      }
+    },
     [call, step],
   );
 
@@ -363,6 +385,7 @@ export function usePackages({
     reload,
     catalogues,
     fetchCatalogues,
+    fetchingQuietly,
     search,
     searchUpdates,
     setDaily,
@@ -478,46 +501,52 @@ export function PackageList({ view, texts, current, hrefOf, connections }: Packa
 
   return (
     <div className="ba-pk-list">
-      <ListHead title={t("workbench.packages.title")} />
-      <ButtonRow>
-        <Button
-          small
-          busy={view.busy === "fetch"}
-          busyText={t("workbench.packages.fetching")}
-          onClick={() => {
-            // With newer versions of installed packages they come first; else what can be installed.
-            void view.fetchCatalogues(true).then((got) => {
-              if (got) setShown(got.updates.length > 0 ? "updates" : "available");
-            });
-          }}
-        >
-          {t("workbench.packages.fetch")}
-        </Button>
-        {canUpdate && (
+      {/* Neither button changes the tab: the numbers in the tabs and the line below say what was found. */}
+      <ListHead
+        title={t("workbench.packages.title")}
+        action={
+          <Button
+            small
+            busy={view.busy === "fetch"}
+            busyText={t("workbench.packages.fetching")}
+            onClick={() => {
+              void view.fetchCatalogues(true);
+            }}
+          >
+            {t("workbench.packages.fetch")}
+          </Button>
+        }
+      />
+      {canUpdate && (
+        <ButtonRow>
           <Button
             small
             busy={view.busy === "search"}
             busyText={t("workbench.packages.searching")}
             onClick={() => {
-              void view.searchUpdates().then((found) => {
-                if (found && found.updates.length > 0) setShown("updates");
-              });
+              void view.searchUpdates();
             }}
           >
             {t("workbench.packages.search-updates")}
           </Button>
-        )}
-      </ButtonRow>
+        </ButtonRow>
+      )}
       <p className="ba-pk__quiet">
         {view.catalogues
           ? t("workbench.packages.fetched-at", {
               time: dateTime(view.catalogues.fetched, texts.language),
             })
-          : t("workbench.packages.not-fetched")}
+          : t(
+              view.fetchingQuietly
+                ? "workbench.packages.fetching-quietly"
+                : "workbench.packages.not-fetched",
+            )}
       </p>
-      {(view.search || view.catalogues) && newer.length === 0 && (
+      {(view.search || view.catalogues) && (
         <p className="ba-pk__quiet" role="status">
-          {t("workbench.packages.all-current")}
+          {newer.length === 0
+            ? t("workbench.packages.all-current")
+            : t("workbench.packages.newer-found", { count: newer.length })}
         </p>
       )}
       {(view.search?.errors ?? []).map((e) => (
@@ -614,7 +643,9 @@ export function PackageList({ view, texts, current, hrefOf, connections }: Packa
                     ? "workbench.packages.none-installed"
                     : view.catalogues
                       ? "workbench.packages.none-available"
-                      : "workbench.packages.fetch-first",
+                      : view.fetchingQuietly
+                        ? "workbench.packages.fetching-quietly"
+                        : "workbench.packages.fetch-first",
             )}
           </p>
         )}
