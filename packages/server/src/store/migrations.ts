@@ -180,4 +180,19 @@ export const MIGRATIONS: readonly string[] = [
    ) STRICT;`,
   // 13: extra rights of an API key that the app defines (#349), a JSON list of ids
   `ALTER TABLE api_keys ADD COLUMN extras TEXT NOT NULL DEFAULT '[]';`,
+  // 14: versions of the app's entries (#625); states as JSON, never secrets
+  `CREATE TABLE versions (
+     kind TEXT NOT NULL,
+     item TEXT NOT NULL,
+     number INTEGER NOT NULL,
+     name TEXT NOT NULL,
+     data TEXT NOT NULL,
+     author TEXT NOT NULL,
+     operation TEXT,
+     restored_from INTEGER,
+     started_at INTEGER NOT NULL,
+     ended_at INTEGER NOT NULL,
+     deleted TEXT,
+     PRIMARY KEY (kind, item, number)
+   ) STRICT;`,
 ];

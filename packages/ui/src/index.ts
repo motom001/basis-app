@@ -429,3 +429,24 @@ export {
   type PlacedTile,
   type TileSize,
 } from "./start/layout.js";
+// Versions of an entry (#625).
+export {
+  DELETED_ENTRIES_TEXTS_DE,
+  DELETED_ENTRIES_TEXTS_EN,
+  DeletedEntries,
+  type DeletedEntriesTexts,
+  type DeletedEntry,
+} from "./versions/DeletedEntries.js";
+export {
+  VERSIONS_TEXTS_DE,
+  VERSIONS_TEXTS_EN,
+  Versions,
+  type VersionsProps,
+  type VersionsTexts,
+} from "./versions/Versions.js";
+export {
+  httpVersions,
+  type VersionEntry,
+  type VersionsAnswer,
+  type VersionsSource,
+} from "./versions/source.js";

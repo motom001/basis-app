@@ -14,6 +14,10 @@ const store = sqliteStore({ path: "/data/accounts.db" });
 
 `sqliteStore` keeps everything in one SQLite file through `node:sqlite` (Node ≥ 22.13, no native build) and applies missing migrations on open. `memoryStore()` is for tests. Another database fits behind the `Store` interface.
 
+## Saved versions of the app's entries
+
+`Versions` keeps who changed what and when, compares two versions and restores one, for every kind of entry the app registers; `versionsRoutes` answers under `/api/versions`. How to use it: [handbook, "Saved versions of an entry"](../../website/handbook/pages/versions.md).
+
 ## Connectors (OAuth 2.1 for MCP)
 
 `OAuthServer` lets an app such as Claude add the installation as a custom connector by its address alone

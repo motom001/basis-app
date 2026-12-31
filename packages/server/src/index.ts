@@ -918,3 +918,21 @@ export {
   webAppRoutes,
   type WebAppOptions,
 } from "./push/web-app.js";
+// versions (#625)
+export { DEFAULT_MAX_VERSIONS, Versions, type VersionsOptions } from "./versions/versions.js";
+export { memoryVersionsRepo, type VersionsRepo } from "./versions/repo.js";
+export { VERSIONS_MIGRATION, sqliteVersionsRepo } from "./versions/sqlite.js";
+export { versionsRoutes, type VersionsRoutesOptions } from "./versions/routes.js";
+export { describeFields, type DescribedField } from "./versions/rules.js";
+export {
+  RestoreRefused,
+  VersionsError,
+  type DeletedItem,
+  type StoredVersion,
+  type VersionAuthor,
+  type VersionItem,
+  type VersionKind,
+  type VersionPreview,
+  type VersionsActor,
+  type VersionsList,
+} from "./versions/types.js";

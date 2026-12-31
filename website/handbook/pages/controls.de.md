@@ -21,6 +21,7 @@ Alles, was Menschen anklicken, lesen und ausfüllen, kommt aus einem Paket: `@ba
 | mehrere wählen lassen                                 | `Checks`, `MultiPicker`       | [Auswählen](choosing.de.md#mehrere-auf-einmal)                              |
 | nach einem Land fragen                                | `CountryPicker`               | [Auswählen](choosing.de.md#ein-land)                                        |
 | aus vielen Dingen eines wählen lassen                 | `Picker`                      | [Auswählen](choosing.de.md#aus-einer-langen-liste-wählen)                   |
+| zeigen, wer was geändert hat, und zurückgehen         | `Versions`, `DeletedEntries`  | [Fassungen eines Eintrags](versions.de.md)                                  |
 | die Startseite anpassen lassen                        | `StartPage`                   | [Eine Startseite zum Anpassen](start-page.de.md)                            |
 | sagen, woher ein Eintrag stammt                       | `PackageChip`                 | [Kleine Zeichen](signs.de.md#herkunft-favorit-und-hilfe)                    |
 | einen Favoriten merken                                | `FavouriteStar`               | [Kleine Zeichen](signs.de.md#herkunft-favorit-und-hilfe)                    |

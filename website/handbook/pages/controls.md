@@ -21,6 +21,7 @@ Everything people click, read and fill in comes from one package, `@basis-app/ui
 | let people pick several                   | `Checks`, `MultiPicker`       | [Choosing](choosing.md#several-at-once)                         |
 | ask for a country                         | `CountryPicker`               | [Choosing](choosing.md#a-country)                               |
 | let people pick from many things          | `Picker`                      | [Choosing](choosing.md#pick-from-a-long-list)                   |
+| show who changed what, and go back        | `Versions`, `DeletedEntries`  | [Saved versions of an entry](versions.md)                       |
 | let people arrange their start page       | `StartPage`                   | [A start page to arrange](start-page.md)                        |
 | say where an entry comes from             | `PackageChip`                 | [Small signs](signs.md#origin-favourite-and-help)               |
 | mark a favourite                          | `FavouriteStar`               | [Small signs](signs.md#origin-favourite-and-help)               |
