@@ -13,6 +13,16 @@ const folder = mkdtempSync(join(tmpdir(), "handbook-test-"));
 beforeAll(() => build(folder), 60_000);
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
+/** The lines of a Markdown file without code and addresses, and its headings. */
+function proseOf(path) {
+  let code = false;
+  const prose = [];
+  for (const line of readFileSync(new URL(`../../${path}`, import.meta.url), "utf8").split("\n")) {
+    if (/^\s*```/u.test(line)) code = !code;
+    else if (!code) prose.push(line.replace(/`[^`]*`|\]\([^)]*\)/gu, ""));
+  }
+  return { prose, headings: prose.filter((line) => /^#{1,6} /u.test(line)) };
+}
 const read = (path) => readFileSync(join(folder, path), "utf8");
 const idsOf = (html) => [...html.matchAll(/ id="([^"]+)"/gu)].map((match) => match[1]);
 const indexOf = (lang) =>
@@ -23,8 +33,34 @@ describe("the handbook", () => {
     expect(Object.keys(words.de)).toEqual(Object.keys(words.en));
     for (const page of pages) {
       expect(page.short.de && page.short.en).toBeTruthy();
-      // The READMEs of the packages are the only pages in English only.
-      expect(sourceOf(page, "de").lang).toBe(page.id.startsWith("package-") ? "en" : "de");
+      expect(sourceOf(page, "de").lang).toBe("de");
+    }
+  });
+
+  it.each(["de", "en"])("tells how it is today, without numbers of issues (%s)", (lang) => {
+    const found = [];
+    // The decisions still tell how they came about.
+    for (const page of pages.filter((one) => !one.id.startsWith("adr-"))) {
+      const { prose } = proseOf(sourceOf(page, lang).file);
+      for (const line of prose)
+        if (/(?<![\w/&])#\d{1,4}\b/u.test(line)) found.push(`${page.id}: ${line.slice(0, 120)}`);
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("begins every package with what, what for and when, alike in both languages", () => {
+    const start = {
+      de: ["Was steckt drin?", "Wofür ist es?", "Wann brauchst du es?"],
+      en: ["What is in it", "What it is for", "When you need it"],
+    };
+    for (const page of pages.filter((one) => one.id.startsWith("package-"))) {
+      const levels = {};
+      for (const lang of ["de", "en"]) {
+        const { headings } = proseOf(sourceOf(page, lang).file);
+        expect(headings.slice(1, 4), page.id).toEqual(start[lang].map((text) => `## ${text}`));
+        levels[lang] = headings.map((heading) => heading.split(" ")[0]);
+      }
+      expect(levels.de, page.id).toEqual(levels.en);
     }
   });
 

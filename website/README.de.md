@@ -17,7 +17,7 @@ Eine Seite, die zeigt, was zur Familie der basis-app gehört und wie alles zusam
 | Das Haus einer App                    | [`houses.mjs`](houses.mjs), seine Farbe in [`style.css`](style.css) (`data-app`)                           |
 | Version eines Pakets                  | nichts: wird beim Bauen aus `packages/*/package.json` gelesen                                              |
 | Das Handbuch für Entwickler           | [`handbook/`](handbook): Seiten in `contents.mjs`, Texte in `pages/` und `docs/`, Beispiele in `controls/` |
-| Kopf, Knöpfe, Abschnitte und Fuß      | `web.css` aus [`@basis-app/ui`](../packages/ui/README.md#web-pages), für alle Webseiten                    |
+| Kopf, Knöpfe, Abschnitte und Fuß      | `web.css` aus [`@basis-app/ui`](../packages/ui/README.de.md#webseiten), für alle Webseiten                 |
 
 **Nur öffentliche Repositories.** Die Seite und ihre Quellen sind öffentlich: kein privates Repository nennen und nichts daraus. Die Anschrift im Impressum ist die einzige persönliche Angabe in diesem Repository: Das Gesetz verlangt sie.
 

@@ -2,7 +2,7 @@
 
 [English](container-labels.md) · **Deutsch**
 
-Jede App der Familie sagt in ihrem Image, wer sie ist. DomusVigil zum Beispiel zeigt eine neue App dann mit ihrem richtigen Namen und bei den eigenen Apps, ohne dass sie erst jemand in eine Liste einträgt (#652). Docker nennt diese Etiketten „Labels“.
+Jede App der Familie sagt in ihrem Image, wer sie ist. DomusVigil zum Beispiel zeigt eine neue App dann mit ihrem richtigen Namen und bei den eigenen Apps, ohne dass sie erst jemand in eine Liste einträgt. Docker nennt diese Etiketten „Labels“.
 
 ## Das Schema
 

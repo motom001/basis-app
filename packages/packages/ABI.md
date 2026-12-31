@@ -173,9 +173,9 @@ code:
 
 Types: `text`, `multiline`, `number`, `yesno`, `date`, `choice`, `multichoice`, `secret`, `address`, `ranges` (private address ranges of the home network, like `192.168.1.0/24, fd00::/8`: each must lie wholly in a private block, so `192.168.0.0/8` is refused with the hint `192.168.0.0/16`; the form shows one row per range with its hosts from–to and how many, and offers the networks the app knows to pick with one tap (option `networks` of the package manager); the package gets the ranges as one text, joined by `, `). Rules: `required`, `default` (not for secrets), `options`, `min`/`max`/`step`, `minLength`/`maxLength`, `pattern` with `message`, `example`, `link` (where to get the value: a web address, or one that starts with an address setting such as `{address}/account/interfaces`; shown under the help), and `de.name`, `de.help`, `de.message`. At most 40 fields. A setting named in `code.addresses` must be of type `address`; its value counts as confirmed by the admin, so `net` may reach it, also in the home network. A secret is never shown again and never written to a log or the history.
 
-A package **without code** may bring settings too, as a top-level `settings` list with the same fields (#223): its contents are read by the app (for example CustosHome's pass-through to another MCP server, which needs an address and a token), and the app gets the values, secrets opened, through `PackageManager.settingValues(id)`; `onSettings(listener)` tells it when they were saved. A package with code keeps its settings under `code.settings`; both at once is refused.
+A package **without code** may bring settings too, as a top-level `settings` list with the same fields: its contents are read by the app (for example CustosHome's pass-through to another MCP server, which needs an address and a token), and the app gets the values, secrets opened, through `PackageManager.settingValues(id)`; `onSettings(listener)` tells it when they were saved. A package with code keeps its settings under `code.settings`; both at once is refused.
 
-### Pairing by a button on the device (#563)
+### Pairing by a button on the device
 
 Some devices hand out a key only shortly after somebody pressed a button on them (Philips Hue Bridge, Nanoleaf …). `code.pairing` describes how, and the settings page leads through it: type the address, press the button, "I pressed it". The app sends the request itself, seals the key and never shows it; the module is not called.
 
@@ -201,10 +201,10 @@ code:
 ```
 
 - **The address** may be typed bare (`192.0.2.10`): `https` with `authorities`, else `http`. Only scheme, host and port are kept.
-- **The certificate** is never skipped. One that an authority of the package signed counts without a question (the host name does not matter: a device at home carries its number), without `authorities` one of a public authority. Any other one needs a clear yes of the admin, with the number in the certificate (common name), `device` and the fingerprint to compare. The certificate is then pinned like any confirmed one (#193), and the request goes out only over a connection with exactly it.
+- **The certificate** is never skipped. One that an authority of the package signed counts without a question (the host name does not matter: a device at home carries its number), without `authorities` one of a public authority. Any other one needs a clear yes of the admin, with the number in the certificate (common name), `device` and the fingerprint to compare. The certificate is then pinned like any confirmed one, and the request goes out only over a connection with exactly it.
 - The other required settings must be filled in first; address and key by hand stay possible, folded below.
 
-`PackageManager`: `pairingDevice(id, address, instance)` looks at the device and sends nothing, `pair(id, { address, fingerprint, confirmed, values }, by, instance)` fetches the key and saves, or answers `waiting`. Not for instances of users (#396). An app older than this ignores `code.pairing` and shows the plain fields.
+`PackageManager`: `pairingDevice(id, address, instance)` looks at the device and sends nothing, `pair(id, { address, fingerprint, confirmed, values }, by, instance)` fetches the key and saves, or answers `waiting`. Not for instances of users. An app older than this ignores `code.pairing` and shows the plain fields.
 
 ## Several instances (ADR 0004)
 
@@ -217,7 +217,7 @@ A package for a kind of device (wallbox, printer, TV) says `instances: many` und
 
 `PackageManager`: `instances(id)`, `addInstance(id, name, by)`, `renameInstance(id, instance, name, by)`, `removeInstance(id, instance, by)`; `settings`, `saveSettings`, `certificate`, `pinCertificate` and `settingValues` take the instance as their last argument (default `default`).
 
-## MCP tools (#192)
+## MCP tools
 
 A package lists tools for AI assistants under `code.tools` of its manifest:
 
@@ -264,8 +264,8 @@ The app calls a tool as the action `tool`, so the module needs the export `actio
 - An answer that says why the tool could not do its job (a refusal, a device that is not reachable, an input the service does not take) carries `"failed": true`: `{ "text": "…", "failed": true }`. The assistant still reads the text, now marked as an error (`isError`), and "Test connection" shows it red instead of green. The log and Workbench → Calls count the call as failed. The history of the package does too when the tool got no input, with the first line of the text as the reason, since then it lies with the connection; with an input it only notes that it was not done, without the text. Apps that do not know the field ignore it.
 - The input is checked against `input` before the call; a write tool must not name an input `confirmation` (the app adds it). Settings, secrets included, come only in `settings`, never in the input or the answer.
 - `level` (optional): the default level when no person or role sets one, `none`, `read`, `confirm` or `write`; without it `read` for read tools and `confirm` for write tools.
-- `assistant` (optional, #344): the default level when an AI assistant calls the tool, `none`, `read` or `confirm`. For tools that reach far (a network scan, a TLS or DNS check of many addresses): they start locked for AI assistants, while people still use them in the browser. It caps what an AI assistant inherits from a package or group row, the column of new AI assistants or the app's default; an admin lifts it by choosing a level on the tool's own row in the column of one AI assistant (or of new ones) under Rights. API keys and system accounts are not AI assistants. Without it, the default of people holds. The install preview, the package page and the catalogue say "locked for AI assistants until you allow it".
-- `rights` (optional, #481): what a call needs, of C create, R read, U update, D delete and X execute (switch, start, restart), so that each can be allowed on its own.
+- `assistant` (optional): the default level when an AI assistant calls the tool, `none`, `read` or `confirm`. For tools that reach far (a network scan, a TLS or DNS check of many addresses): they start locked for AI assistants, while people still use them in the browser. It caps what an AI assistant inherits from a package or group row, the column of new AI assistants or the app's default; an admin lifts it by choosing a level on the tool's own row in the column of one AI assistant (or of new ones) under Rights. API keys and system accounts are not AI assistants. Without it, the default of people holds. The install preview, the package page and the catalogue say "locked for AI assistants until you allow it".
+- `rights` (optional): what a call needs, of C create, R read, U update, D delete and X execute (switch, start, restart), so that each can be allowed on its own.
   - A list holds for every call, which needs all of it: `rights: [X]`.
   - A tool with several actions says it by a required input with an `enum` of texts, one list for each value: `rights: { by: action, values: { rename: [U], save: [C, U], remove: [D] } }`.
   - Without it a read tool needs R, a write tool all of C, U, D and X. The same holds for a write tool that says it unclearly, for a value without a list, and in an app that does not know what is written there: the package still loads, only stricter. The check of the registry reports what is unclear.

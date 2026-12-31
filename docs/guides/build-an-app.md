@@ -220,22 +220,22 @@ Showcase: [`Rooms.tsx`](../../examples/showcase/src/app/Rooms.tsx), every block 
 
 Each is a server part plus a page; add what your app needs. The README section explains the options.
 
-| Area                | Server                                        | Browser                                            | README section                                                       |
-| ------------------- | --------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
-| Overview, customise | `createWorkbenchServer` (`overview`, `setUp`) | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.md#overview)              |
-| Designs             | built in (`DESIGNS_AREA`)                     | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.md#designs)                |
-| Region              | built in (`REGION_AREA`)                      | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.md#region)                  |
-| Languages           | built in (`LANGUAGES_AREA`)                   | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.md#languages)            |
-| Log                 | `createLog`, `createLogServer`                | `useLog`, `LogList`, `LogDetail`                   | [Workbench README](../../packages/workbench/README.md)               |
-| Versions            | `createVersionsServer`                        | `VersionsPage`                                     | [Workbench README](../../packages/workbench/README.md)               |
-| Errors              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [Workbench README](../../packages/workbench/README.md)               |
-| Tours and tips      | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Tours and tips](../manual/tours-and-tips.md)                        |
-| System health       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health-65) |
-| Packages            | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [Packages README](../../packages/packages/README.md)                 |
+| Area                | Server                                        | Browser                                            | README section                                                    |
+| ------------------- | --------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
+| Overview, customise | `createWorkbenchServer` (`overview`, `setUp`) | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.md#overview)           |
+| Designs             | built in (`DESIGNS_AREA`)                     | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.md#designs)             |
+| Region              | built in (`REGION_AREA`)                      | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.md#region)               |
+| Languages           | built in (`LANGUAGES_AREA`)                   | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.md#languages)         |
+| Log                 | `createLog`, `createLogServer`                | `useLog`, `LogList`, `LogDetail`                   | [Workbench README](../../packages/workbench/README.md)            |
+| Versions            | `createVersionsServer`                        | `VersionsPage`                                     | [Workbench README](../../packages/workbench/README.md)            |
+| Errors              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [Workbench README](../../packages/workbench/README.md)            |
+| Tours and tips      | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Tours and tips](../manual/tours-and-tips.md)                     |
+| System health       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health) |
+| Packages            | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [Packages README](../../packages/packages/README.md)              |
 
 ### The assistant at the bottom right
 
-A round button at the bottom right of every page opens a small panel with the tabs **Ask**, **Tips** and **Manual** (#180). It never opens by itself and never covers content: scrollable columns get room to scroll past it, and the save bar leaves room for it. Your app chooses the tabs; a tab without content is left out.
+A round button at the bottom right of every page opens a small panel with the tabs **Ask**, **Tips** and **Manual**. It never opens by itself and never covers content: scrollable columns get room to scroll past it, and the save bar leaves room for it. Your app chooses the tabs; a tab without content is left out.
 
 ```tsx
 import { Assistant, mkdocsManual } from "@basis-app/workbench";

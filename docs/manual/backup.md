@@ -88,7 +88,7 @@ The result is shown per backup and as a traffic light: **green** = last test suc
 
 ### With another key than the one in place
 
-A backup records the fingerprint of the key it was made with, and (from #202 on) the **check word** sealed with it. When that fingerprint differs from this installation's key – after a key change, on another machine, or on a new machine without a key file – the restore asks for the key from the **emergency sheet** of that backup.
+A backup records the fingerprint of the key it was made with, and the **check word** sealed with it. When that fingerprint differs from this installation's key – after a key change, on another machine, or on a new machine without a key file – the restore asks for the key from the **emergency sheet** of that backup.
 
 1. Enter the key as printed on the sheet (43 characters in groups of four; spaces don't count). **Check key** compares it with the backup's fingerprint and reads the check word with it – before anything is touched. A key of the wrong form, with another fingerprint, or one that can't read the check word is refused, and nothing changes.
 2. Choose what happens with the key afterwards:

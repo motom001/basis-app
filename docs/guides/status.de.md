@@ -2,7 +2,7 @@
 
 [English](status.md) · **Deutsch**
 
-Drei Dinge, die jede App der Familie zeigt, damit man immer weiß, woran man ist und was als Nächstes passiert (übernommen aus Ablago). Sie teilen sich einen Pfad: `GET /api/status`.
+Drei Dinge, die jede App der Familie zeigt, damit man immer weiß, woran man ist und was als Nächstes passiert. Sie teilen sich einen Pfad: `GET /api/status`.
 
 | Moment                                     | `/api/status` antwortet                                                | Was man sieht                                                                                                                 |
 | ------------------------------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -19,7 +19,7 @@ Drei Dinge, die jede App der Familie zeigt, damit man immer weiß, woran man ist
 
 ![Hinweis auf eine neue Version](../screenshots/status/bar-new-de.png)
 
-## Server: zuerst den Port öffnen (#155)
+## Server: zuerst den Port öffnen
 
 ```ts
 import { Startup, listenEarly, nodeListener, Maintenance } from "@basis-app/server";
@@ -46,7 +46,7 @@ early.serve(nodeListener(appHandler)); // derselbe Port, ohne Lücke
 - Apps mit eigenem Server (Fastify): direkt vor dem eigenen `listen` `await early.close()` aufrufen.
 - `Maintenance` dieselbe `version` geben: Die laufende App meldet sie dann in `/api/status`.
 
-## Browser: der Balken (#153, #154)
+## Browser: der Balken
 
 ```tsx
 import {

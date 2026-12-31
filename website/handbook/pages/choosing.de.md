@@ -22,7 +22,7 @@ Für fünf Einträge reicht ein `<select>`. Ab etwa zehn oder mit Gruppen nimm d
 
 <!-- example: picker -->
 
-Dazu gehört `@basis-app/ui/picker.css`. Mit `inline` ist die Liste immer offen, mit `onCreate` bietet sie „+ … anlegen“ an, wenn nichts passt. Mehr im [README](../../../packages/ui/README.md#picker) (auf Englisch).
+Dazu gehört `@basis-app/ui/picker.css`. Mit `inline` ist die Liste immer offen, mit `onCreate` bietet sie „+ … anlegen“ an, wenn nichts passt. Mehr im [README](../../../packages/ui/README.de.md#picker).
 
 ## Mehrere auf einmal
 

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](status.de.md)
 
-Three things every app of the family shows, so that people always know where they are and what happens next (taken over from Ablago). They share one path: `GET /api/status`.
+Three things every app of the family shows, so that people always know where they are and what happens next. They share one path: `GET /api/status`.
 
 | Moment                               | `/api/status` answers                                                  | What people see                                                                                         |
 | ------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -19,7 +19,7 @@ Three things every app of the family shows, so that people always know where the
 
 ![Hint at a new version](../screenshots/status/bar-new-de.png)
 
-## Server: open the port first (#155)
+## Server: open the port first
 
 ```ts
 import { Startup, listenEarly, nodeListener, Maintenance } from "@basis-app/server";
@@ -46,7 +46,7 @@ early.serve(nodeListener(appHandler)); // same port, no gap
 - Apps with their own server (Fastify): call `await early.close()` right before your own `listen`.
 - Give `Maintenance` the same `version`: the running app then reports it in `/api/status`.
 
-## Browser: the bar (#153, #154)
+## Browser: the bar
 
 ```tsx
 import {

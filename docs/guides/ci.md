@@ -308,7 +308,7 @@ it finds no names, photos or floor plans, so look yourself as well.
 ## Image
 
 `image.yml` builds the app's container image from the repository root. It passes three build arguments that a
-Dockerfile may declare (#245): `APP_VERSION`, the next patch of the version in `version-file` (default
+Dockerfile may declare: `APP_VERSION`, the next patch of the version in `version-file` (default
 `package.json`) plus `-next.<date and time>`, like the npm `next` channel; `APP_COMMIT`, the commit; and
 `APP_BUILT`, the time of the build. The app copies them into its own variables, for example
 `ARG APP_VERSION` and `ENV CUSTOSHOME_VERSION=$APP_VERSION`, so its Workbench names the build.
@@ -318,7 +318,7 @@ release-please made the release: the image then carries exactly the version in `
 pushed with that version as a tag, next to `next` and `sha-<commit>`. DomusPagina does it this way.
 
 Before anything is pushed, the amd64 image is scanned with [Trivy](https://trivy.dev) for known vulnerabilities in its
-OS and npm packages (#366). A vulnerability of `scan-severity` (default `critical`) or worse that has a fix fails the
+OS and npm packages. A vulnerability of `scan-severity` (default `critical`) or worse that has a fix fails the
 run, so the image is not published. One that does not apply goes into `scan-exceptions` (default
 `.github/image-exceptions.json`) with a reason and an end date, like the audit exceptions; when `until` has passed,
 the run fails until someone looks again:

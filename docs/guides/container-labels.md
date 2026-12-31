@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](container-labels.de.md)
 
-Every app of the family says in its image who it is. DomusVigil, for example, then shows a new app with its proper name and among the own apps, without anybody adding it to a list first (#652).
+Every app of the family says in its image who it is. DomusVigil, for example, then shows a new app with its proper name and among the own apps, without anybody adding it to a list first.
 
 ## The scheme
 

@@ -317,7 +317,7 @@ Muster: Namen, Fotos und Grundrisse findet sie nicht, also auch selbst hinsehen.
 ## Image
 
 `image.yml` baut das Container-Image der App aus der Wurzel des Repositorys. Es übergibt drei Build-Argumente, die ein
-Dockerfile deklarieren kann (#245): `APP_VERSION`, den nächsten Patch der Version in `version-file` (Standard
+Dockerfile deklarieren kann: `APP_VERSION`, den nächsten Patch der Version in `version-file` (Standard
 `package.json`) plus `-next.<Datum und Uhrzeit>`, wie der npm-Kanal `next`; `APP_COMMIT`, den Commit; und `APP_BUILT`,
 die Zeit des Builds. Die App übernimmt sie in ihre eigenen Variablen, zum Beispiel `ARG APP_VERSION` und
 `ENV CUSTOSHOME_VERSION=$APP_VERSION`, damit ihre Workbench den Build nennt.
@@ -327,7 +327,7 @@ auf, nachdem release-please das Release gemacht hat: Das Image trägt dann genau
 `-next…`, und bekommt sie neben `next` und `sha-<commit>` auch als Tag. DomusPagina macht es so.
 
 Bevor etwas gepusht wird, prüft [Trivy](https://trivy.dev) das amd64-Image auf bekannte Schwachstellen in seinen
-Betriebssystem- und npm-Paketen (#366). Eine Schwachstelle der Stufe `scan-severity` (Standard `critical`) oder
+Betriebssystem- und npm-Paketen. Eine Schwachstelle der Stufe `scan-severity` (Standard `critical`) oder
 schlimmer, für die es einen Fix gibt, lässt den Lauf fehlschlagen, das Image wird also nicht veröffentlicht. Eine, die
 nicht zutrifft, kommt mit Grund und Enddatum in `scan-exceptions` (Standard `.github/image-exceptions.json`), wie die
 Audit-Ausnahmen; ist `until` vorbei, schlägt der Lauf fehl, bis jemand erneut hinschaut:

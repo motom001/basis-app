@@ -8,7 +8,7 @@ Es gibt zwei Wege (ADR 0001, Entscheidung 10). Je Zuhause wählt man einen.
 
 ## Weg 1: Alle Apps vertrauen demselben Anmeldeanbieter
 
-Gibt es im Zuhause schon einen OpenID-Connect-Anbieter (Authentik, Keycloak, Microsoft Entra ID …), richtet man ihn in jeder App als ihren Anmeldeanbieter ein (#39): derselbe Anbieter, je App ein eigener Client. Personen werden über ihre bestätigte E-Mail-Adresse zugeordnet; eine Admin-Gruppe beim Anbieter kann die Admin-Rolle geben. Das ist der günstigere Weg, wenn es einen solchen Anbieter schon gibt. In den Apps braucht es sonst nichts.
+Gibt es im Zuhause schon einen OpenID-Connect-Anbieter (Authentik, Keycloak, Microsoft Entra ID …), richtet man ihn in jeder App als ihren Anmeldeanbieter ein: derselbe Anbieter, je App ein eigener Client. Personen werden über ihre bestätigte E-Mail-Adresse zugeordnet; eine Admin-Gruppe beim Anbieter kann die Admin-Rolle geben. Das ist der günstigere Weg, wenn es einen solchen Anbieter schon gibt. In den Apps braucht es sonst nichts.
 
 ## Weg 2: Eine App ist Anbieter für die anderen
 

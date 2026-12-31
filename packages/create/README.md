@@ -1,6 +1,27 @@
 # @basis-app/create
 
-Starts a new app of the family with one command ([guide](../../docs/guides/build-an-app.md#0-start-with-one-command)):
+**English** · [Deutsch](README.de.md)
+
+Starts a new app of the family with one command.
+
+## What is in it
+
+- **The command `npm create @basis-app`:** writes a new app that runs at once.
+- **The command `basis-logo`:** makes a placeholder logo from a name and a colour.
+
+## What it is for
+
+A new app of the family needs the same start every time: sign-in, Workbench, work area, tests, CI, Dockerfile. The starter puts it together from the packages, so you begin with what makes your app special.
+
+## When you need it
+
+- **Once, at the very beginning of a new app.** After that your app does not depend on it.
+- **Again only for the logo,** when name or colour change.
+- **Not** for an app that exists already: there you add the packages one by one ([guide](../../docs/guides/build-an-app.md)).
+
+## Start an app
+
+One command writes a new app of the family ([guide](../../docs/guides/build-an-app.md#0-start-with-one-command)):
 
 ```sh
 npm create @basis-app

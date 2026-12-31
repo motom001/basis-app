@@ -30,7 +30,7 @@ Eine Schaltfläche sagt mit ihrer Farbe, was passiert. Darum hat jede Art genau 
 - **Mit Grund gesperrt:** Die Schaltfläche bleibt erreichbar und erklärt sich. Ist sie nur blass, müssen alle raten.
 - **Erst fragen:** `confirm` stellt deine Rückfrage, bevor etwas läuft.
 
-Alle Einstellungen stehen im [README](../../../packages/ui/README.md#actionbutton) (auf Englisch).
+Alle Einstellungen stehen im [README](../../../packages/ui/README.de.md#actionbutton).
 
 ## Mehrere Handlungen hinter einer Schaltfläche
 

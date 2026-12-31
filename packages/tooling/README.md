@@ -1,5 +1,25 @@
 # @basis-app/tooling
 
+**English** · [Deutsch](README.de.md)
+
+The shared settings of the tools that check the code of the family.
+
+## What is in it
+
+Settings for the tools that check the code of an app: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser and gitleaks. And the command `basis-baseline`, which keeps a list of old findings.
+
+## What it is for
+
+The code of all apps follows the same rules, and nobody copies settings from one repository to the next. A stricter rule reaches every app with a new version of this package.
+
+## When you need it
+
+- **In every repository of the family,** as a development dependency. An app made by the starter has it already.
+- **`basis-baseline` only** when an older repository cannot meet a new rule at once.
+- **Never while the app runs:** it is not part of the finished app.
+
+## Install and use
+
 The shared configuration of the family (Ablago, DomusVox, laserlog, CustosHome and basis-app itself). An app
 keeps only thin files that extend these, so a stricter rule reaches every app through a new version of this
 package. How to use it and how an app overrides one rule: [CI for an app of the family](../../docs/guides/ci.md),

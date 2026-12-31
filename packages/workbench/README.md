@@ -1,8 +1,29 @@
 # @basis-app/workbench
 
-The Workbench of Ablago, DomusVox, laserlog and CustosHome: one admin area that looks and behaves the same in every app. Moved from Ablago's Workbench (ADR 0002).
+**English** · [Deutsch](README.de.md)
+
+The Workbench of Ablago, DomusVox, laserlog and CustosHome: one admin area that looks and behaves the same in every app.
 
 ![Workbench with three columns](../../docs/screenshots/workbench/desktop-de.png)
+
+## What is in it
+
+- **The frame of the Workbench:** navigation with groups, counts and search, the overview with its notices, "Customise Workbench".
+- **Finished areas:** designs, region, languages, packages, rights, AI assistants, approvals, backup, maintenance mode, system health, external services, versions, reported errors, log, tours and tips.
+- **For everybody, not only admins:** "My account" as a window and the frame for the work area (`WorkArea`).
+- **The matching server parts** (`@basis-app/workbench/server`) and made-up data for tests and screenshots (`@basis-app/workbench/demo`).
+
+## What it is for
+
+The Workbench is where an app is run: by the person who looks after it, not by those who use it every day. It looks and works the same in every app. You add your own areas; the finished ones you only switch on and connect with your server.
+
+## When you need it
+
+- **Always, when somebody has to look after your app:** set something, manage people, find out what went wrong.
+- **Take the areas you need.** Each one stands by itself. For the packages area your server needs the manager from [`@basis-app/packages`](../packages/README.md); accounts, rights, approvals and backup get their answers from [`@basis-app/server`](../server/README.md).
+- **Not** for the everyday pages of your app. Those stand in the work area, built from [`@basis-app/ui`](../ui/README.md).
+
+Start with [Areas](#areas), [In the browser](#in-the-browser) and [On the server](#on-the-server). The other sections are for looking up, one for each area.
 
 ## Areas
 
@@ -63,7 +84,7 @@ createWorkbenchServer({
 - A person sees only notices and cards of areas they may manage; the version card everyone. A source that fails becomes a yellow notice instead of breaking the overview.
 - "Acknowledge" (with an optional reason) keeps a yellow notice or a note below under "Knowingly accepted", stored with who and when, and can be undone ("Undo", "Show again"). Red notices cannot be accepted. An accepted notice comes back when it gets worse, or when it was fixed and appears again.
 - A notice with `done` is a question ("No, thanks") and goes away for good.
-- **Suggestions** (#311): below the notices, at most three things that may fit, each with its reason, "Have a look" and "Not now" (puts it away for good, like `done`). A source gives them with `suggestions()`. The packages bring one: pass `packages.overview` from `createPackagesServer` among the sources, and it suggests packages of the official catalogue last fetched (never fetching one) that go well with the installed ones (`goes_with` in the manifest). With `hints: async (request) => [{ package: "heating", reason: { key: "app.found.thermostat" } }]` the app names packages it has reasons for itself, e.g. what it found in the network; they come first.
+- **Suggestions**: below the notices, at most three things that may fit, each with its reason, "Have a look" and "Not now" (puts it away for good, like `done`). A source gives them with `suggestions()`. The packages bring one: pass `packages.overview` from `createPackagesServer` among the sources, and it suggests packages of the official catalogue last fetched (never fetching one) that go well with the installed ones (`goes_with` in the manifest). With `hints: async (request) => [{ package: "heating", reason: { key: "app.found.thermostat" } }]` the app names packages it has reasons for itself, e.g. what it found in the network; they come first.
 
 ![Suggestions below the notices](../../docs/screenshots/workbench/overview-suggestions-de.png)
 
@@ -71,7 +92,7 @@ createWorkbenchServer({
 
 In the browser: `const overview = useOverview(overviewApi())`, then `<Overview state={overview} texts={texts} />` as the overview's content, and `notices={overview.notices}` on `<Workbench>` for the yellow counts in the navigation.
 
-An app with a page of its own puts the parts where it needs them (#505): `<OverviewNotices state={overview} texts={texts} />` and `<AcceptedNotices …/>`. Both, and `<Overview>`, take:
+An app with a page of its own puts the parts where it needs them: `<OverviewNotices state={overview} texts={texts} />` and `<AcceptedNotices …/>`. Both, and `<Overview>`, take:
 
 | Prop                       | What it does                                                                                                                                             |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -87,7 +108,7 @@ An app with a page of its own puts the parts where it needs them (#505): `<Overv
 
 ## Navigation
 
-What `<Workbench>` can show beside the areas on top of counts and notices (#497), each only when the app gives it:
+What `<Workbench>` can show beside the areas on top of counts and notices, each only when the app gives it:
 
 | Prop          | What it does                                                                                                                                                      |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -102,7 +123,7 @@ What `<Workbench>` can show beside the areas on top of counts and notices (#497)
 
 An area that moved keeps its old links: `createAreaList({ moved: { languages: "region#languages" } })` sends `/workbench/languages?a=1` to `/workbench/region?a=1#languages`. For tours the navigation carries the anchors `workbench.navigation`, `workbench.middle`, `workbench.customise` and `workbench.area:<path>`.
 
-## Search (#577)
+## Search
 
 `useWorkbenchSearch({ areas, texts, managed, entries })` gives the `search` of the `AppBar` while the Workbench is open: it finds areas by name, "when" and former names, and the settings on the pages of the standard areas, in the person's language, without accents, and only what the person may open. The app adds its own with `entries`:
 
@@ -135,15 +156,15 @@ const view = useView(viewApi(), areas);
   content={(area) => area === "customise" ? { page: <CustomisePage view={view} areas={areas} texts={texts} managed={frame.managed} /> } : …} />
 ```
 
-With `sortable` on `CustomisePage` and `order={view.order}` on `<Workbench>` full admins also put the groups, and the areas within their group, in order for everyone (#495): by dragging the handle or with the arrow keys on it. Only what differs from the app's own order is kept, so a new area appears at the end of its group. `levelAs="select"` shows the level as one choice list. `useView(viewApi(), areas, { ownView: false })` gives everyone the same navigation, without "My navigation" and with one switch per area.
+With `sortable` on `CustomisePage` and `order={view.order}` on `<Workbench>` full admins also put the groups, and the areas within their group, in order for everyone: by dragging the handle or with the arrow keys on it. Only what differs from the app's own order is kept, so a new area appears at the end of its group. `levelAs="select"` shows the level as one choice list. `useView(viewApi(), areas, { ownView: false })` gives everyone the same navigation, without "My navigation" and with one switch per area.
 
 ![One switch per area](../../docs/screenshots/workbench/customise-one-switch-de.png)
 
-An app with its own page head uses `<CustomiseForm>` (#505), the same form without the head; its `children` stand on top. `recommended="household"` marks the level that fits best, `levelHelp` stands beside the title of the level, `saveBar={({ draft, busy, savable, message }) => …}` puts the app's own save bar in place (which then guards unsaved changes itself), `ask` asks before Esc discards changes, and `errorText` says what failed saving shows.
+An app with its own page head uses `<CustomiseForm>`, the same form without the head; its `children` stand on top. `recommended="household"` marks the level that fits best, `levelHelp` stands beside the title of the level, `saveBar={({ draft, busy, savable, message }) => …}` puts the app's own save bar in place (which then guards unsaved changes itself), `ask` asks before Esc discards changes, and `errorText` says what failed saving shows.
 
 ![Order of groups and areas](../../docs/screenshots/workbench/customise-order-de.png)
 
-At the foot of the navigation a button "Show 27 hidden areas" (3 of them set up) shows them for the moment, muted and in italics, without changing a setting; "Hide hidden areas" puts them away again. "Customise Workbench" stands below it as a link. An app that keeps its own view state uses `<HiddenAreas count setUp open onToggle texts>` with its own link inside (#538).
+At the foot of the navigation a button "Show 27 hidden areas" (3 of them set up) shows them for the moment, muted and in italics, without changing a setting; "Hide hidden areas" puts them away again. "Customise Workbench" stands below it as a link. An app that keeps its own view state uses `<HiddenAreas count setUp open onToggle texts>` with its own link inside.
 
 ![Show hidden areas](../../docs/screenshots/workbench/hidden-areas-de.png)
 
@@ -300,7 +321,7 @@ Every Workbench route is bound to an area; a route without one is open only to f
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | ![Areas on the phone](../../docs/screenshots/workbench/phone-areas-de.png) | ![Entry on the phone](../../docs/screenshots/workbench/phone-page-de.png) |
 
-## System health (#65)
+## System health
 
 Load (CPU, memory, network from cgroup v2 / v1 and `/proc`, one sample a minute, the last hour in memory), storage per folder with a warning threshold and a limit, the queues running in the background and, when the store can measure it, slow queries. What cannot be measured says so; nothing is guessed.
 
@@ -330,7 +351,7 @@ In the browser `<HealthPage texts={texts} />` with `@basis-app/workbench/health.
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | ![System health](../../docs/screenshots/workbench/health-de.png) | ![System health on the phone](../../docs/screenshots/workbench/health-phone-en.png) |
 
-## External services (#66)
+## External services
 
 Every outgoing call of the app and of packages is measured: service, package, purpose, account, time, duration until the first answer and in total, bytes out and in, result. Never contents, URLs or secrets. Single calls are kept 35 days, then monthly sums for 24 months, in memory or in SQLite (`sqliteCallStore(new DatabaseSync(path))`, own tables); Ablago passes its PostgreSQL store behind the same `CallStore`.
 
@@ -362,7 +383,7 @@ In the browser `<ServicesPage texts={texts} />` (with `package` for a package's 
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | ![External services](../../docs/screenshots/workbench/services-de.png) | ![External services on the phone](../../docs/screenshots/workbench/services-phone-en.png) |
 
-## AI assistants (#280)
+## AI assistants
 
 An area to connect an AI assistant without a manual and to see which ones may act now. On top the one address an AI assistant needs (the MCP endpoint), to copy, with a warning when it only works inside the home network; below a guide per AI system (Claude in the browser and the apps, Claude Code, other AI assistants that speak MCP with OAuth); then every approved AI assistant of every person, with the person, when it was approved and last used, and "Disconnect". What each one may do stays in the rights matrix.
 
@@ -372,7 +393,7 @@ import { assistantsRoutes } from "@basis-app/server";
 const assistants = assistantsRoutes({ oauth, store, authenticate }); // GET /api/assistants, DELETE /api/assistants/:id, PUT /api/assistants/pairing, admins only
 ```
 
-**Pairing (#299).** New AI assistants are accepted only while pairing is open, like pairing a Zigbee device. The section "New AI assistants" opens it for two minutes with a countdown (fresh sign-in) and closes it early; it closes by itself after the first new approval. AI assistants already approved keep connecting. With `pairing: "open"` on the `OAuthServer` the section is hidden.
+**Pairing.** New AI assistants are accepted only while pairing is open, like pairing a Zigbee device. The section "New AI assistants" opens it for two minutes with a countdown (fresh sign-in) and closes it early; it closes by itself after the first new approval. AI assistants already approved keep connecting. With `pairing: "open"` on the `OAuthServer` the section is hidden.
 
 In the browser `<AiAssistantsPage texts={texts} app="CustosHome" rightsHref="/workbench/rights" />` and `@basis-app/workbench/ai-assistants.css`; `demoAiAssistants()` in `@basis-app/workbench/demo` answers with made-up data.
 
@@ -381,7 +402,7 @@ In the browser `<AiAssistantsPage texts={texts} app="CustosHome" rightsHref="/wo
 | ![AI assistants](../../docs/screenshots/workbench/ai-assistants-de.png)                        | ![AI assistants on the phone](../../docs/screenshots/workbench/ai-assistants-phone-en.png)        |
 | ![Pairing open, with countdown](../../docs/screenshots/workbench/ai-assistants-pairing-de.png) | ![Pairing open on the phone](../../docs/screenshots/workbench/ai-assistants-pairing-phone-en.png) |
 
-## Versions, updates and components (#67)
+## Versions, updates and components
 
 Version, build date, commit and image digests with a copyable summary for support (versions only, never passwords or keys); "Check for newer versions" only on button press (the app's releases on GitHub, Node.js and the base image on endoflife.date, libraries on npm); the components of the build (SBOM) with the changes against the previous version, licence changes first, and the list as CSV; installed packages.
 
@@ -418,7 +439,7 @@ An app that ships as an image of the shared image workflow passes `latestVersion
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | ![Versions and components](../../docs/screenshots/workbench/versions-de.png) | ![Versions on the phone](../../docs/screenshots/workbench/versions-phone-en.png) |
 
-## Reported errors (#69)
+## Reported errors
 
 Errors of the browser and of the server, grouped by cause (source, name, the shape of the message and the first frame), with count, first and last time, versions and areas. E-mail addresses, tokens, keys, ids, query strings and IP addresses are removed before anything is kept. The list sits in the middle with "Show done ones"; the chosen error offers "Mark as done" and "Report on GitHub", a prefilled issue of the app's repository that is sent only when the person submits it there.
 
@@ -439,7 +460,7 @@ installErrorReporter({ version, area: () => currentArea() });
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | ![Reported errors](../../docs/screenshots/workbench/errors-de.png) | ![Reported errors on the phone](../../docs/screenshots/workbench/errors-phone-en.png) |
 
-## Report a problem (#77)
+## Report a problem
 
 Every signed-in person can report a problem from an account page of the app: a short text, up to two screenshots (also pasted with Ctrl+V) and the technical details, filled in and visible before sending: app and package versions, browser, device, screen, language, time zone, the last pages (without ids or query strings) and the last browser errors. "Copy to clipboard" gives the same as text for an e-mail. "My reports" shows what the person sent, open or done. The admins find the reports in the area of reported errors, mark them done or remove them (the person then keeps only date and "done"), and open a prefilled GitHub issue of the app: description, version and details, never the images or the account, and only sent when they submit it there.
 
@@ -461,9 +482,9 @@ const trail = createPageTrail(); // trail.visit(location.pathname) on every navi
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | ![Reports from people](../../docs/screenshots/workbench/report-de.png) | ![Report a problem on the phone](../../docs/screenshots/workbench/report-phone-en.png) |
 
-## Log (#68)
+## Log
 
-What the app did, step by step: a logger with levels (trace … fatal) and modules, who asked from the request context (people and service accounts of packages), secrets removed. Each entry goes to stdout as a readable line for the container logs and into a ring buffer of the last 24 hours (at most 10,000 entries) for the Workbench view: live, filtered by level, module, account and text, one request followed through all modules, copy for support. The debug mode is switched on in the Workbench for all processes or by `LOG_LEVEL=debug` at start, and ends by itself after 24 hours. The audit log of who did what (#27) stays separate; the view can open it.
+What the app did, step by step: a logger with levels (trace … fatal) and modules, who asked from the request context (people and service accounts of packages), secrets removed. Each entry goes to stdout as a readable line for the container logs and into a ring buffer of the last 24 hours (at most 10,000 entries) for the Workbench view: live, filtered by level, module, account and text, one request followed through all modules, copy for support. The debug mode is switched on in the Workbench for all processes or by `LOG_LEVEL=debug` at start, and ends by itself after 24 hours. The audit log of who did what stays separate; the view can open it.
 
 ```ts
 // server
@@ -490,7 +511,7 @@ const view = useLog({ visible: area === "log" });
 | --------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | ![Log](../../docs/screenshots/workbench/log-de.png) | ![An entry of the log on the phone](../../docs/screenshots/workbench/log-phone-en.png) |
 
-## Tours and tips (#60, #61)
+## Tours and tips
 
 Short tours that show step by step where things are in the real app, and a tip of the day in one sentence. Both are data, not code, in the format of the package content kinds `tours` and `tips` (`@basis-app/packages`, `schema/contents/`), and come from three sources: the app itself (may start a tour on the first visit of a page), installed packages (a tour that starts after installing is offered as a tip for 30 days; keys get the package id in front) and admins, who write their own in the Workbench (`own:` in front). The checks are those of the package registry, so what passes the registry passes here; a tour or tip whose anchor or target has gone is marked red and does not run.
 
@@ -529,11 +550,11 @@ useFirstVisit(discover, location.pathname);
 | ![The tour player](../../docs/screenshots/workbench/tour-player-de.png) | ![Tip of the day on the phone](../../docs/screenshots/workbench/tip-of-the-day-phone-en.png) |
 | ![Discover](../../docs/screenshots/workbench/discover-de.png)           |                                                                                              |
 
-## Packages (#54 to #58)
+## Packages
 
-The pages of the package manager of `@basis-app/packages`: in the middle three tabs with a count each, **Installed**, **New versions** (with "Update all (n)" on top) and **Available** (what the catalogues offer after "Fetch catalogue", with categories and "for the start"), the same in every app and sharing the width of a narrow column (#416), with search; on the right one package (version, publisher checked or not, origin, contents, what its code may do, older versions, description and changes), its code at work (state, service account, calls, last lines, actions to start) and its stored data. Every step opens a preview first, in the large dialog of `@basis-app/ui` over the page (#416, load `@basis-app/ui/dialog.css`): contents per kind, rights of the code with the new ones marked, dependencies that come along, size; the buttons stay at the foot of the dialog while the list scrolls, and what came of the run shows in the same dialog, one step per package. Pressing "Install" confirms what the preview lists; only a doubtful origin or a newly named publisher asks for a tick of its own (#261), as a numbered step in the dialog; everything else the app already allows runs without asking. What the code may do is phrased for the person reading: tools for AI assistants that only read in one line, one that changes something marked, an address by the name of its setting. A preview that cannot run offers only "Close", with the reasons above it. "Search for new versions" and "Update all (n)" make one shared preview; one failure does not stop the others. Beside the list: upload a package or bundle file (for an app without internet), further catalogues with their keys, and the history. Nothing is fetched from a catalogue without a click; the daily search is off by default.
+The pages of the package manager of `@basis-app/packages`: in the middle three tabs with a count each, **Installed**, **New versions** (with "Update all (n)" on top) and **Available** (what the catalogues offer after "Fetch catalogue", with categories and "for the start"), the same in every app and sharing the width of a narrow column, with search; on the right one package (version, publisher checked or not, origin, contents, what its code may do, older versions, description and changes), its code at work (state, service account, calls, last lines, actions to start) and its stored data. Every step opens a preview first, in the large dialog of `@basis-app/ui` over the page (load `@basis-app/ui/dialog.css`): contents per kind, rights of the code with the new ones marked, dependencies that come along, size; the buttons stay at the foot of the dialog while the list scrolls, and what came of the run shows in the same dialog, one step per package. Pressing "Install" confirms what the preview lists; only a doubtful origin or a newly named publisher asks for a tick of its own, as a numbered step in the dialog; everything else the app already allows runs without asking. What the code may do is phrased for the person reading: tools for AI assistants that only read in one line, one that changes something marked, an address by the name of its setting. A preview that cannot run offers only "Close", with the reasons above it. "Search for new versions" and "Update all (n)" make one shared preview; one failure does not stop the others. Beside the list: upload a package or bundle file (for an app without internet), further catalogues with their keys, and the history. Nothing is fetched from a catalogue without a click; the daily search is off by default.
 
-An installed package always has the same tabs (#175, after Ablago): **Overview** (facts, links, what its code may do, the code at work with its actions, what comes with it), **Settings** (#176: a form from `code.settings` of its manifest with a check per field, secrets only as "stored", the draft also used by the Test tab; or a line that it has none; and its stored data; routes `GET|PUT /item/<id>/settings` on `PackageManager.settings` and `saveSettings`; under a saved HTTPS service address "Check certificate" shows fingerprint, issuer and validity and "Trust this certificate" pins exactly that one for devices at home with a self-signed certificate, #193, routes `GET|PUT|DELETE /item/<id>/settings/certificate/<key>`) and **History** (#177: a usage card for today, 7 or 30 days with calls, failures, duration, highest memory, limits reached and the limits of the runner, then one list of calls, log lines, installs, updates and removals with search and "Only show errors"; a call opens to its kind, the item it concerned and its result). The runner keeps duration, memory and limit per call and writes the history to the store (`packages.history.<id>`), kept 30 days (`keepDays`). A package that names `code.test` gets a fourth tab **Test** (#178, Ablago's "Ausprobieren"): choose a sample file, the runner calls the package read-only (`PackageRunner.tryOut`, route `POST /item/<id>/test`), the page shows ok or error, time and memory, notes per page, log lines and the files it made to view or download; nothing is kept. The demo package "Clean scans" shows it. The open tab is in the address as `?tab=settings`, `?tab=test` or `?tab=history`. The tabs come from `Tabs` and `TabPanel` of `@basis-app/ui`.
+An installed package always has the same tabs: **Overview** (facts, links, what its code may do, the code at work with its actions, what comes with it), **Settings** (a form from `code.settings` of its manifest with a check per field, secrets only as "stored", the draft also used by the Test tab; or a line that it has none; and its stored data; routes `GET|PUT /item/<id>/settings` on `PackageManager.settings` and `saveSettings`; under a saved HTTPS service address "Check certificate" shows fingerprint, issuer and validity and "Trust this certificate" pins exactly that one for devices at home with a self-signed certificate, routes `GET|PUT|DELETE /item/<id>/settings/certificate/<key>`) and **History** (a usage card for today, 7 or 30 days with calls, failures, duration, highest memory, limits reached and the limits of the runner, then one list of calls, log lines, installs, updates and removals with search and "Only show errors"; a call opens to its kind, the item it concerned and its result). The runner keeps duration, memory and limit per call and writes the history to the store (`packages.history.<id>`), kept 30 days (`keepDays`). A package that names `code.test` gets a fourth tab **Test** (Ablago's "Ausprobieren"): choose a sample file, the runner calls the package read-only (`PackageRunner.tryOut`, route `POST /item/<id>/test`), the page shows ok or error, time and memory, notes per page, log lines and the files it made to view or download; nothing is kept. The demo package "Clean scans" shows it. The open tab is in the address as `?tab=settings`, `?tab=test` or `?tab=history`. The tabs come from `Tabs` and `TabPanel` of `@basis-app/ui`.
 
 ```ts
 // server: every check stays in the package manager, this only routes
@@ -557,17 +578,17 @@ const view = usePackages({ visible: area === "packages" });
 // page: <PackagePage view={view} texts={texts} id={id} hrefOf={(x) => areas.href("packages", x)} />
 ```
 
-A package each person connects in their own account (`code.instances: "user"`, #396) shows no connections in its Settings tab: the admin sees who has connected it and since when, and names the **allowed hosts in the home network** (route `GET|PUT /item/<id>/users`; `personName(id)` names the people). People enter their own details under My account → Interfaces.
+A package each person connects in their own account (`code.instances: "user"`) shows no connections in its Settings tab: the admin sees who has connected it and since when, and names the **allowed hosts in the home network** (route `GET|PUT /item/<id>/users`; `personName(id)` names the people). People enter their own details under My account → Interfaces.
 
 ![Settings of the users of a package](../../docs/screenshots/workbench/packages-users-de.png)
 
-`@basis-app/packages` is a dependency: the checks of tours, tips and version ranges come from it, also in an app without a package manager. Give the `PackageManager` the allowed languages (`languages: () => allowed`, #62) and the preview warns when tours and tips of a package do not bring one of them.
+`@basis-app/packages` is a dependency: the checks of tours, tips and version ranges come from it, also in an app without a package manager. Give the `PackageManager` the allowed languages (`languages: () => allowed`) and the preview warns when tours and tips of a package do not bring one of them.
 
 | One package                                                   | Preview of "Update all"                                              | Phone                                                                                      |
 | ------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | ![Packages](../../docs/screenshots/workbench/packages-de.png) | ![Preview](../../docs/screenshots/workbench/packages-preview-de.png) | ![Available packages on the phone](../../docs/screenshots/workbench/packages-phone-en.png) |
 
-## Sign-in protection (#300)
+## Sign-in protection
 
 `<SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />` lets admins require a second factor (authenticator app or passkey) for admins and for everyone else, and, with `passkeysApi`, a passkey. Every switch needs a fresh sign-in and applies to sign-ins from then on. It is off by default. Put it below `UsersLead` as its child. The routes are in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`).
 
@@ -579,39 +600,39 @@ The whole page before a person is chosen, with the password switch below it:
 
 ![Users with sign-in protection and password](../../docs/screenshots/workbench/users-lead-de.png)
 
-## Approvals (#561)
+## Approvals
 
-`APPROVALS_AREA`, `<ApprovalsPage texts={texts} />` and `@basis-app/workbench/approvals.css`: what an AI assistant wants to change waits here until the person allows or denies it, with releases for a short time and the notifications of this device. It talks to `approvalRoutes` of `@basis-app/server` (`api`, default `/api/approvals`; `pushApi`, default `/api/push`). Everyone answers only for themselves, so an app also shows it on a page of its own for people without the Workbench; a notification opens it with `#<id>` of the request. The counter `approvals` gets the request of the person who asks: `approvals: async (request) => ({ todo: … })`. How it is wired: [`docs/guides/server.md`](../../docs/guides/server.md#7a-the-app-asks-the-person-itself-561).
+`APPROVALS_AREA`, `<ApprovalsPage texts={texts} />` and `@basis-app/workbench/approvals.css`: what an AI assistant wants to change waits here until the person allows or denies it, with releases for a short time and the notifications of this device. It talks to `approvalRoutes` of `@basis-app/server` (`api`, default `/api/approvals`; `pushApi`, default `/api/push`). Everyone answers only for themselves, so an app also shows it on a page of its own for people without the Workbench; a notification opens it with `#<id>` of the request. The counter `approvals` gets the request of the person who asks: `approvals: async (request) => ({ todo: … })`. How it is wired: [`docs/guides/server.md`](../../docs/guides/server.md#7a-the-app-asks-the-person-itself).
 
 | German                                                          | English                                                                    | Phone, after a release                                                   |
 | --------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | ![Approvals](../../docs/screenshots/workbench/approvals-de.png) | ![Approvals in English](../../docs/screenshots/workbench/approvals-en.png) | ![On the phone](../../docs/screenshots/workbench/approvals-phone-de.png) |
 
-## Maintenance mode (#557)
+## Maintenance mode
 
-`MAINTENANCE_AREA`, `<MaintenancePage texts={texts} />` and `@basis-app/workbench/maintenance.css`, as in Ablago: announce maintenance with a text, start and expected end, lock right now, sign everyone out, end it, and see who is signed in. It talks to `maintenanceRoutes` of `@basis-app/server` (`api`, default `/api/maintenance`). `<MaintenanceBar>` of `@basis-app/ui` shows the countdown to everyone. How it is wired: [`docs/manual/maintenance.md`](../../docs/manual/maintenance.md#for-developers).
+`MAINTENANCE_AREA`, `<MaintenancePage texts={texts} />` and `@basis-app/workbench/maintenance.css`: announce maintenance with a text, start and expected end, lock right now, sign everyone out, end it, and see who is signed in. It talks to `maintenanceRoutes` of `@basis-app/server` (`api`, default `/api/maintenance`). `<MaintenanceBar>` of `@basis-app/ui` shows the countdown to everyone. How it is wired: [`docs/manual/maintenance.md`](../../docs/manual/maintenance.md#for-developers).
 
 | Off                                                                      | Announced                                                                                 | Phone                                                                      |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | ![Maintenance mode](../../docs/screenshots/workbench/maintenance-de.png) | ![Announced, with the bar](../../docs/screenshots/workbench/maintenance-announced-de.png) | ![On the phone](../../docs/screenshots/workbench/maintenance-phone-en.png) |
 
-## Work area (#575)
+## Work area
 
-`WorkArea` is the place next to the Workbench where people work every day, after Ablago's Ablage: `views` on the left, `list` in the middle, `page` on the right. Without `views` the list stands on the left (two columns); one column alone is not possible. The app names it (`name`), the widths are kept per person and device, and on a phone it goes one step at a time with the way back on top (`open`, `home`).
+`WorkArea` is the place next to the Workbench where people work every day: `views` on the left, `list` in the middle, `page` on the right. Without `views` the list stands on the left (two columns); one column alone is not possible. The app names it (`name`), the widths are kept per person and device, and on a phone it goes one step at a time with the way back on top (`open`, `home`).
 
 ![The work area of the showcase: floors, rooms, one room](../../docs/screenshots/workbench/work-area.png)
 
-## My account (#75)
+## My account
 
-**In an app, show it as a window** (#574): `MyAccountDialog` takes the same options without `back`, plus `onClose`. `usePageBelow(router, isWindow, start)` keeps the page the person was on below it, also after a reload and when the address was opened directly ([guide](../../docs/guides/build-an-app.md#what-every-app-has)). `MyAccount` is what stands in it. `onAccount(answer)` tells the app of the account as loaded and after each change, for name and picture in the app bar.
+**In an app, show it as a window**: `MyAccountDialog` takes the same options without `back`, plus `onClose`. `usePageBelow(router, isWindow, start)` keeps the page the person was on below it, also after a reload and when the address was opened directly ([guide](../../docs/guides/build-an-app.md#what-every-app-has)). `MyAccount` is what stands in it. `onAccount(answer)` tells the app of the account as loaded and after each change, for name and picture in the app bar.
 
-**Picture** (#578): chosen, cut in a circle and made small in the browser (256 pixels, without place and camera data); the server takes only PNG, JPEG and WebP and removes such data again. It shows where the server answers `picture` in `GET /api/account`.
+**Picture**: chosen, cut in a circle and made small in the browser (256 pixels, without place and camera data); the server takes only PNG, JPEG and WebP and removes such data again. It shows where the server answers `picture` in `GET /api/account`.
 
 ![The initials beside the name, choosing a picture, the picture beside the name](../../docs/screenshots/workbench/account-picture.png)
 
-One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes), in the three columns of the Workbench like Ablago's "Mein Konto" (#256): groups on the left, their items in the middle, the chosen item on the right. **Account** (name, picture, language, e-mail address with the current password, my rights), **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys with the API documentation), **Display** (font size per device, the app's design, tips, reset columns), the app's own groups (a page, or `items` with a middle), and **About** (a page). Under Security's list: "1 active API key and 1 connected app may act in your name" with a link to Interfaces. On a phone one column at a time, with the way back on top. `hrefOf` makes groups and items links (they open without loading the page), `onSection(group, item)` keeps the choice in the address, `back` puts a way back above "My account", `hide` leaves out items the app does not serve (e.g. `["passkeys", "keys"]`). A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.
+One page that looks the same in every app, on the JSON routes of `@basis-app/server` (`accountRoutes`, the API key and passkey routes), in the three columns of the Workbench: groups on the left, their items in the middle, the chosen item on the right. **Account** (name, picture, language, e-mail address with the current password, my rights), **Security** (how I sign in myself: password, passkeys, second factor with QR code and recovery codes, my signed-in devices with "this device" and sign-out), right below it **Interfaces** (what programs may do in my name: connected apps, own API keys with the API documentation), **Display** (font size per device, the app's design, tips, reset columns), the app's own groups (a page, or `items` with a middle), and **About** (a page). Under Security's list: "1 active API key and 1 connected app may act in your name" with a link to Interfaces. On a phone one column at a time, with the way back on top. `hrefOf` makes groups and items links (they open without loading the page), `onSection(group, item)` keeps the choice in the address, `back` puts a way back above "My account", `hide` leaves out items the app does not serve (e.g. `["passkeys", "keys"]`). A step that needs a fresh sign-in (`code: "not-fresh"`) leads to `/signin/fresh?next=…` and back.
 
-Packages each person connects for themselves (`code.instances: "user"`, #396, e.g. their own calendar) appear under Interfaces, one item each, with the form of the package, "Connect", "Save" and "Disconnect"; only that person sees the details. Serve the routes with `accountPackagesRoutes` (`hide: ["packages"]` leaves them out):
+Packages each person connects for themselves (`code.instances: "user"`, e.g. their own calendar) appear under Interfaces, one item each, with the form of the package, "Connect", "Save" and "Disconnect"; only that person sees the details. Serve the routes with `accountPackagesRoutes` (`hide: ["packages"]` leaves them out):
 
 ```ts
 import { accountPackagesRoutes } from "@basis-app/workbench/server";
@@ -670,9 +691,9 @@ applyFontSize(readFontSize()); // once at start, on every page
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | ![Security](../../docs/screenshots/workbench/account-security-de.png) | ![Interfaces](../../docs/screenshots/workbench/account-interfaces-de.png) | ![My account on the phone](../../docs/screenshots/workbench/account-phone-en.png) |
 
-## Rights (#481)
+## Rights
 
-`RightsPage` is one table of who may do what (ADR 0006, `rightsRoutes` of `@basis-app/server` under `/api/rights`). Columns are the AI assistants, the API keys, the start of new ones and, on request, the people; rows are the packages with their connections, groups and tools, all folded at first, with sticky heads on both axes. Each cell has five marks: C create, R read, U update, D delete, X execute.
+`RightsPage` is one table of who may do what ([why one table](../../docs/adr/0006-one-table-of-rights.md), `rightsRoutes` of `@basis-app/server` under `/api/rights`). Columns are the AI assistants, the API keys, the start of new ones and, on request, the people; rows are the packages with their connections, groups and tools, all folded at first, with sticky heads on both axes. Each cell has five marks: C create, R read, U update, D delete, X execute.
 
 - `C` is allowed (an assistant asks first, except for reading), `C!` allowed without asking, a dashed `C 1/2` partly, `−C` not allowed.
 - A click is in effect at once and for everything below the row. Taking away and reading need no question; allowing a change asks once, names the tools, and offers "asks before each call" or "without asking". There is no save button.
@@ -681,7 +702,7 @@ applyFontSize(readFontSize()); // once at start, on every page
 - When an update of a package changes what a tool needs, its row shows old and new for each action, with "Accept".
 - Allowing more needs a fresh sign-in; the page then links there.
 
-`RIGHTS_AREA` places it under "settings", `createDemoRights()` (from `@basis-app/workbench/demo`) is a made-up home with a memory, and the styles are in `rights.css`. The page Read rules is gone; the server moves its rules into the table (`moveToTable`). `BlockCall` changes the same table.
+`RIGHTS_AREA` places it under "settings", `createDemoRights()` (from `@basis-app/workbench/demo`) is a made-up home with a memory, and the styles are in `rights.css`. `moveToTable` on the server brings earlier read rules and levels into the table. `BlockCall` changes the same table.
 
 ```tsx
 import { RIGHTS_AREA, RightsPage } from "@basis-app/workbench";
@@ -692,9 +713,9 @@ import "@basis-app/workbench/rights.css";
 
 ![The table of rights](../../docs/screenshots/workbench/rights-en.png)
 
-## Developer mode: timing (#76)
+## Developer mode: timing
 
-A switch for the own account (My account → Display, #75) shows a panel at the bottom right: for every page and every request where the time went, from waiting in the browser, the line and the server phases (waiting, rights, store queries with their count, processing, JSON) to transfer, parsing and paint, summed per page and copied for support. The server sends `Server-Timing` only when the mode is on for the asking account; off, it costs one cached lookup per request. Store timing works with any store through `timedStore`.
+A switch for the own account (My account → Display) shows a panel at the bottom right: for every page and every request where the time went, from waiting in the browser, the line and the server phases (waiting, rights, store queries with their count, processing, JSON) to transfer, parsing and paint, summed per page and copied for support. The server sends `Server-Timing` only when the mode is on for the asking account; off, it costs one cached lookup per request. Store timing works with any store through `timedStore`.
 
 ```ts
 // server
@@ -715,7 +736,7 @@ const measurement = createMeasurement(); // use measurement.fetch for API calls,
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | ![Timing panel](../../docs/screenshots/workbench/timing-de.png) | ![Timing panel on the phone](../../docs/screenshots/workbench/timing-phone-en.png) |
 
-## Backup (#200)
+## Backup
 
 The page "Keep data safe → Backup" on the routes of `@basis-app/server`'s backup part (`backupRoutes`, default `/api/backup`): back up now with progress and "What for?", the list with download, check and delete (several at once with one question), the notices, the test restore with its traffic light, schedule and retention (switching on only once the emergency sheet was downloaded), storage space and location, a slot for the off-site copy, and the restore on the running system with comparison and confirmation.
 
@@ -731,7 +752,7 @@ const backup = createBackupServer({
 
 In the browser `<BackupPage texts={texts} emergencySheetHref="/workbench/encryption" />` with `@basis-app/workbench/backup.css`; `offsite={…}` fills the off-site slot. Demo answers: `demoBackupFetcher()` from `@basis-app/workbench/demo`.
 
-## Demo data (#166)
+## Demo data
 
 `@basis-app/workbench/demo` holds the made-up answers of the demo house the Workbench's own tests and screenshots use: `DEMO_AREAS`, `DEMO_LOG`, `DEMO_VERSIONS`, `DEMO_HEALTH`, `DEMO_SERVICES`, `DEMO_ERRORS`, the tours and tips, and fetchers that answer the routes of a part (`demoPackagesFetcher()`, `demoAccountFetcher()`). For an app's tests, screenshots and previews; no real data.
 

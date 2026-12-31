@@ -14,12 +14,12 @@ Alle Namen und Daten hier sind ausgedacht.
 2. **Ports statt Framework.** Jeder Serverteil nimmt einen Web-`Request` und gibt eine `Response` zurück; was er von deiner App braucht (wo gespeichert wird, wer was darf, das Protokoll), bekommt er über kleine Schnittstellen, die Ports ([ADR 0002](../adr/0002-workbench-from-ablago.de.md), Abschnitt 3). Einfaches `node:http`, Fastify oder ein Browser-Tab, alles geht.
 3. **Überall dieselben Seiten.** Die Browserteile sind React-Komponenten (Preact über `preact/compat`); die Leute treffen in jeder App der Familie dieselbe Werkbank, Speicherleiste und Verbindungsleiste.
 
-| Paket                  | Wofür                                                                                                             | Einzelheiten                                                         |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `@basis-app/ui`        | Gestaltungswerte, Bausteine, die dreispaltige Ansicht, die Verbindungsleiste                                      | [README](../../packages/ui/README.md)                                |
-| `@basis-app/workbench` | Der Verwaltungsbereich: Bereiche, Übersicht, Anpassen, Designs, Region, Sprachen, Protokoll, Versionen, Rundgänge | [README](../../packages/workbench/README.md)                         |
-| `@basis-app/server`    | Konten, Anmeldung, OAuth für KI-Konnektoren, Berechtigungen, Prüfprotokoll, Sicherung, Wartung                    | [Anleitung](server.de.md), [README](../../packages/server/README.md) |
-| `@basis-app/packages`  | Pakete aus signierten Katalogen, der WebAssembly-Läufer, Werkzeuge für Kataloge                                   | [README](../../packages/packages/README.md)                          |
+| Paket                  | Wofür                                                                                                             | Einzelheiten                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `@basis-app/ui`        | Gestaltungswerte, Bausteine, die dreispaltige Ansicht, die Verbindungsleiste                                      | [README](../../packages/ui/README.de.md)                                |
+| `@basis-app/workbench` | Der Verwaltungsbereich: Bereiche, Übersicht, Anpassen, Designs, Region, Sprachen, Protokoll, Versionen, Rundgänge | [README](../../packages/workbench/README.de.md)                         |
+| `@basis-app/server`    | Konten, Anmeldung, OAuth für KI-Konnektoren, Berechtigungen, Prüfprotokoll, Sicherung, Wartung                    | [Anleitung](server.de.md), [README](../../packages/server/README.de.md) |
+| `@basis-app/packages`  | Pakete aus signierten Katalogen, der WebAssembly-Läufer, Werkzeuge für Kataloge                                   | [README](../../packages/packages/README.de.md)                          |
 
 ## 0. Mit einem Befehl anfangen
 
@@ -37,7 +37,7 @@ npm run check    # Format, Lint, Typen, Tests und Build, wie in der CI
 
 ![Die App, die der Starter schreibt: ihr Arbeitsbereich mit den Notizen und Mein Konto als Fenster](images/starter.png)
 
-Ihre README sagt, was wo steht. Ersetze die Notizen (`shared/notes.ts`, `server/notes.ts`, `src/Notes.tsx`) durch das, worum es in deiner App geht, und geh auf GitHub die [Checkliste für ein neues Repository](../new-repository.de.md) durch. Was die Apps teilen, bleibt in den Paketen; in der neuen App steht also keine Kopie, die man zweimal korrigieren müsste. Optionen: [`@basis-app/create`](../../packages/create/README.md).
+Ihre README sagt, was wo steht. Ersetze die Notizen (`shared/notes.ts`, `server/notes.ts`, `src/Notes.tsx`) durch das, worum es in deiner App geht, und geh auf GitHub die [Checkliste für ein neues Repository](../new-repository.de.md) durch. Was die Apps teilen, bleibt in den Paketen; in der neuen App steht also keine Kopie, die man zweimal korrigieren müsste. Optionen: [`@basis-app/create`](../../packages/create/README.de.md).
 
 **Die Schritte darunter erklären, was der Starter zusammengesetzt hat,** und was es sonst noch gibt. In einer App, die es schon gibt, geh sie einzeln durch.
 
@@ -90,7 +90,7 @@ export const areas = createAreaList({
 });
 ```
 
-`middle: true` gibt dem Bereich eine Liste in der Mitte (drei Spalten); ohne nimmt die Seite die ganze rechte Seite ein. Die Felder erklärt die [README der Werkbank](../../packages/workbench/README.md#areas).
+`middle: true` gibt dem Bereich eine Liste in der Mitte (drei Spalten); ohne nimmt die Seite die ganze rechte Seite ein. Die Felder erklärt die [README der Werkbank](../../packages/workbench/README.de.md#bereiche).
 
 Texte gibt es auf Deutsch und Englisch, immer beides. Die Werkbank bringt ihre eigenen Wörter mit; du ergänzt die Namen deiner Bereiche und Gruppen und die Texte deiner Seiten:
 
@@ -222,20 +222,20 @@ Jeder ist ein Serverteil plus eine Seite; nimm, was deine App braucht. Der Absch
 
 | Bereich             | Server                                        | Browser                                            | Abschnitt der README                                                 |
 | ------------------- | --------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
-| Übersicht, Anpassen | `createWorkbenchServer` (`overview`, `setUp`) | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.md#overview)              |
-| Designs             | eingebaut (`DESIGNS_AREA`)                    | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.md#designs)                |
-| Region              | eingebaut (`REGION_AREA`)                     | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.md#region)                  |
-| Sprachen            | eingebaut (`LANGUAGES_AREA`)                  | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.md#languages)            |
-| Protokoll           | `createLog`, `createLogServer`                | `useLog`, `LogList`, `LogDetail`                   | [README der Werkbank](../../packages/workbench/README.md)            |
-| Versionen           | `createVersionsServer`                        | `VersionsPage`                                     | [README der Werkbank](../../packages/workbench/README.md)            |
-| Fehler              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [README der Werkbank](../../packages/workbench/README.md)            |
+| Übersicht, Anpassen | `createWorkbenchServer` (`overview`, `setUp`) | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.de.md#übersicht)          |
+| Designs             | eingebaut (`DESIGNS_AREA`)                    | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.de.md#designs)             |
+| Region              | eingebaut (`REGION_AREA`)                     | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.de.md#region)               |
+| Sprachen            | eingebaut (`LANGUAGES_AREA`)                  | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.de.md#sprachen)          |
+| Protokoll           | `createLog`, `createLogServer`                | `useLog`, `LogList`, `LogDetail`                   | [README der Werkbank](../../packages/workbench/README.de.md)         |
+| Versionen           | `createVersionsServer`                        | `VersionsPage`                                     | [README der Werkbank](../../packages/workbench/README.de.md)         |
+| Fehler              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [README der Werkbank](../../packages/workbench/README.de.md)         |
 | Rundgänge und Tipps | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Rundgänge und Tipps](../manual/tours-and-tips.de.md)                |
-| Systemzustand       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health-65) |
-| Pakete              | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [README der Pakete](../../packages/packages/README.md)               |
+| Systemzustand       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.de.md#systemzustand) |
+| Pakete              | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [README der Pakete](../../packages/packages/README.de.md)            |
 
 ### Der Assistent unten rechts
 
-Ein runder Knopf unten rechts auf jeder Seite öffnet ein kleines Fenster mit den Reitern **Fragen**, **Tipps** und **Handbuch** (#180). Er öffnet sich nie von selbst und verdeckt nichts: Rollbare Spalten bekommen Platz, um über ihn hinaus zu rollen, und die Speicherleiste lässt ihm Platz. Deine App wählt die Reiter; ein Reiter ohne Inhalt fällt weg.
+Ein runder Knopf unten rechts auf jeder Seite öffnet ein kleines Fenster mit den Reitern **Fragen**, **Tipps** und **Handbuch**. Er öffnet sich nie von selbst und verdeckt nichts: Rollbare Spalten bekommen Platz, um über ihn hinaus zu rollen, und die Speicherleiste lässt ihm Platz. Deine App wählt die Reiter; ein Reiter ohne Inhalt fällt weg.
 
 ```tsx
 import { Assistant, mkdocsManual } from "@basis-app/workbench";
