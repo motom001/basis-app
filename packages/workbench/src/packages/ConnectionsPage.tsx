@@ -223,7 +223,7 @@ export function ConnectionList({
       <ListHead
         title={t("workbench.connections.title")}
         action={
-          packages.some(allowsMany) ? (
+          packages.some((p) => allowsMany(p) || p.instances.length === 0) ? (
             <a
               className="ba-button ba-button--create ba-button--small"
               href={hrefOf(NEW_CONNECTION) + keep}
