@@ -31,3 +31,15 @@ Eine Schaltfläche sagt mit ihrer Farbe, was passiert. Darum hat jede Art genau 
 - **Erst fragen:** `confirm` stellt deine Rückfrage, bevor etwas läuft.
 
 Alle Einstellungen stehen im [README](../../../packages/ui/README.md#actionbutton) (auf Englisch).
+
+## Mehrere Handlungen hinter einer Schaltfläche
+
+Bietet eine Zeile oder Seite mehr als zwei oder drei Handlungen, dann gehören die selteneren in ein Menü.
+
+<!-- example: menu -->
+
+- **Ein gesperrter Eintrag sagt, warum,** direkt darunter. Fehlte er ganz, würden alle danach suchen.
+- **Was etwas löscht, steht am Ende und fragt immer erst:** `danger` ist die Rückfrage. Dafür braucht deine App einmal `<Questions />` ([Fenster](dialogs.de.md#fragen-bevor-etwas-passiert)).
+- **Gruppen** mit Überschrift (`group`) helfen ab etwa sechs Einträgen.
+- **`control`** öffnet dasselbe Menü von außen, zum Beispiel mit einem Rechtsklick auf die Zeile.
+- Auf dem Handy ist das Menü ein Blatt am unteren Rand.

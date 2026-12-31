@@ -194,6 +194,10 @@ The building blocks size their text in `rem`, so they follow the font size of `<
 | `Notice`                                                      | one calm line with a soft fill: info, good, warn, bad                                                                                                                                                                                      |
 | `EntryList`, `ListEntry`                                      | the list in the middle: "Name · id", tag, quiet line, chosen with an accent bar                                                                                                                                                            |
 | `SideNav`                                                     | views of an area: search (case and accents ignored, `searchOnly` entries), groups with titles, icons, counts, steps, hints, foldable parts, a note, a foot, a head, an own search (`search`), groups as tabs (`tabs`), small marks (`tag`) |
+| `Field`, `CheckField`, `FieldGroup`, `ReadOnlyField`          | the frame around an input: label, error, hint, help, "(optional)"; a check mark, several inputs under one label, a value that cannot be changed and why; `ba-input` for an input elsewhere                                                 |
+| `Switch`                                                      | something is on or off and changes at once: state as a word, waits for a promise, error below                                                                                                                                              |
+| `Menu`                                                        | a button that opens actions: groups, icons, locked entries with their reason, `danger` last and with a question; a sheet on a phone (see below)                                                                                            |
+| `Questions`, `ask()`, `askReason()`, `tell()`                 | the window for questions, instead of the browser's own (see below)                                                                                                                                                                         |
 | `SearchField`                                                 | search with a magnifier: "×" and Esc clear, own placeholder, Enter and Tab for ways of its own                                                                                                                                             |
 | `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card`             | heads with over-line, small-capital section titles with an action, button rows, quiet cards                                                                                                                                                |
 | `SaveBar`, `useDraft`                                         | the bar at the foot of every form: "… delete" (`remove`, as data with question and lock), "Unsaved changes", discard, main button naming the item, Esc                                                                                     |
@@ -230,6 +234,41 @@ The building blocks size their text in `rem`, so they follow the font size of `<
 - **Links** take their look from `buttonLook({ kind })`: `<a href="/new" {...buttonLook({ kind: "create" })}>+ New</a>`; `kind: "link"` reads like a link in the text, `kind: "decision"` is the red button inside a question, never on a page.
 - **Own forms** (`kind="own"`: a star, a head of a column) have no frame; the app draws them with `className`.
 - An app may set `--ba-button-hover` (a filter), `--ba-button-line` (line height) and `--ba-bad-ink`.
+
+### Questions
+
+`<Questions texts={QUESTION_TEXTS_DE} />` once in the app, near its root. Then `ask()` works everywhere, also outside of components, and resolves to true or false:
+
+```tsx
+if (!(await ask({ title: "Delete room?", yes: "Delete room", danger: true }))) return;
+```
+
+- `danger`: the button is red, the focus starts on the safe one. `no`, `instead` (a milder way) and `typeToConfirm` (a word to type) are optional.
+- `askReason({ …, reasons })` resolves to `{ id, note }`, or null for no. `tell({ title, text })` has a single button.
+- Several questions come one after the other. Where no `<Questions />` stands in the page, the browser asks.
+- `useDraft` asks through it, `ActionButton` with `confirm={() => ask({ … })}`, and `Menu` for each entry with `danger`.
+
+### Menu
+
+```tsx
+<Menu
+  label="Room"
+  texts={MENU_TEXTS_DE}
+  items={[
+    { id: "rename", label: "Rename", icon: "pencil", run: rename },
+    { id: "share", label: "Share", locked: "Only the owner may share." },
+    {
+      id: "remove",
+      label: "Delete",
+      danger: { title: "Delete room?", yes: "Delete room" },
+      run: remove,
+    },
+  ]}
+/>
+```
+
+- `iconOnly` shows "…" and keeps the label as its name. `align` picks the edge, `href` makes an entry a link, `group` gives it a title above.
+- An error of `run` is shown in a window. `control` opens the menu from outside, with `open({ x, y })` where the pointer is.
 
 ## Dialog
 

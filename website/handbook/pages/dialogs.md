@@ -12,3 +12,18 @@ A window over the page is for something that ends: a flow with a few steps and o
 - On a phone the window fills the screen.
 
 Load `@basis-app/ui/dialog.css` for it. When a window fits and when it does not, with every option: [the dialog guide](../../../docs/guides/dialog.md).
+
+## Ask before something happens
+
+`ask()` waits for the answer, wherever you are in your code. Put `<Questions />` into your app once, near its root.
+
+<!-- example: question -->
+
+- **The title is the question, the button is the verb:** "Delete room?" and "Delete room", never "Are you sure?" and "OK".
+- **`danger`** makes the button red and starts on the safe one, so Enter destroys nothing.
+- **`askReason()`** also wants to know why and gives you the reason, for example for the log.
+- **`typeToConfirm`** wants a word typed first. Keep it for what cannot be brought back at all.
+- **`instead`** offers a milder way, such as "Switch off" instead of "Delete".
+- **`tell()`** only says something, with a single button.
+
+Do not ask about what can be undone: then a way back is better than a question. `useDraft` and the menu ask through the same window. Without `<Questions />` in the page the browser asks.

@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { ask as askInWindow } from "../question/ask.js";
 import { ActionButton, type ActionButtonProps, type ActionButtonTexts } from "./ActionButton.js";
 
 /**
@@ -138,11 +139,6 @@ export function discardStep(
   return { step: "reset", ask: trigger === "esc" };
 }
 
-const askInBrowser: Ask = (q) =>
-  typeof window === "undefined" || typeof window.confirm !== "function"
-    ? true
-    : window.confirm(`${q.title}\n\n${q.text}`);
-
 export function useDraft<T>(
   saved: T,
   current: T,
@@ -152,7 +148,7 @@ export function useDraft<T>(
     readonly reset: () => void;
     /** Leave a new draft, e.g. go back to the list; without it a new draft is reset. */
     readonly close?: () => void;
-    /** Asks before something is lost; default the browser's own question. */
+    /** Asks before something is lost; default the window of `ask()`. */
     readonly ask?: Ask;
     readonly texts?: SaveBarTexts;
     /** Off: the form counts as unchanged (e.g. read only). */
@@ -169,7 +165,7 @@ export function useDraft<T>(
     const { step, ask } = discardStep({ isNew, changed }, trigger);
     if (step === "nothing") return;
     if (ask) {
-      const agreed = await (options.ask ?? askInBrowser)({
+      const agreed = await (options.ask ?? askInWindow)({
         title: isNew ? texts.askDiscardDraft : texts.askDiscardChanges,
         text: isNew ? texts.askDraftText : texts.askChangesText,
         yes: texts.askYes,

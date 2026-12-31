@@ -31,3 +31,15 @@ A button says with its colour what happens. So each kind has one meaning, and it
 - **Ask first:** `confirm` opens your question before anything runs.
 
 All options are in the [README](../../../packages/ui/README.md#actionbutton).
+
+## Several actions behind one button
+
+When a row or a page offers more than two or three things to do, put the rarer ones into a menu.
+
+<!-- example: menu -->
+
+- **A locked entry says why,** right below it. Leaving it out would make people search for it.
+- **What is lost stands at the end and always asks first:** `danger` is the question. It needs `<Questions />` in your app ([Windows](dialogs.md#ask-before-something-happens)).
+- **Groups** with a title (`group`) help from about six entries on.
+- **`control`** opens the same menu from outside, for example with a right click on the row.
+- On a phone the menu is a sheet at the bottom edge.

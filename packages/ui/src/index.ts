@@ -262,3 +262,47 @@ export {
   type AccountAnswers,
 } from "./setup/steps.js";
 export { SETUP_TEXTS_DE, SETUP_TEXTS_EN, type SetupTexts } from "./setup/texts.js";
+// field frame, switch, menu and the window for questions (#619)
+export {
+  CheckField,
+  FIELD_TEXTS_DE,
+  FIELD_TEXTS_EN,
+  Field,
+  FieldGroup,
+  ReadOnlyField,
+  type FieldInput,
+  type FieldLink,
+  type FieldProps,
+  type FieldTexts,
+} from "./fields/Field.js";
+export {
+  SWITCH_TEXTS_DE,
+  SWITCH_TEXTS_EN,
+  Switch,
+  type SwitchProps,
+  type SwitchTexts,
+} from "./fields/Switch.js";
+export {
+  MENU_TEXTS_DE,
+  MENU_TEXTS_EN,
+  Menu,
+  type MenuControl,
+  type MenuItem,
+  type MenuProps,
+  type MenuTexts,
+} from "./menu/Menu.js";
+export {
+  ask,
+  askReason,
+  tell,
+  type Notification as QuestionNotification,
+  type Question,
+  type Reason,
+  type ReasonQuestion,
+} from "./question/ask.js";
+export {
+  QUESTION_TEXTS_DE,
+  QUESTION_TEXTS_EN,
+  Questions,
+  type QuestionTexts,
+} from "./question/Questions.js";
