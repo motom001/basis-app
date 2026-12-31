@@ -9,8 +9,9 @@
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { apps, checked, gateway, layers, links, starter } from "./family.mjs";
+import { apps, checked, layers, links, relations, starter } from "./family.mjs";
 import { houses } from "./houses.mjs";
+import { legal } from "./legal.mjs";
 import { texts } from "./texts.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -39,13 +40,13 @@ function cell(app, index, t) {
   const deepest = Math.max(...app.uses.map((id) => layers.findIndex((layer) => layer.id === id)));
   const used = app.uses.includes(layers[index].id);
   const pile = index < deepest ? "through" : index === deepest ? "end" : "";
-  const kind = [app.uses.length === 0 && "earth", pile, used && "used"].filter(Boolean).join(" ");
+  const kind = [pile, used && "used"].filter(Boolean).join(" ");
   const said = `<span class="unseen">${used ? t.yes : t.no}</span>`;
   return `<td role="cell" data-app="${app.id}" class="${kind}">${said}</td>`;
 }
 
 function street(lang, t) {
-  return `<table class="street" role="table">
+  return `<table class="street" role="table" style="--apps: ${apps.length}">
   <caption class="unseen">${escape(t.street)}</caption>
   <thead role="rowgroup"><tr role="row">
     <th role="columnheader" scope="col" class="street__corner"><span class="unseen">${escape(t.layer)}</span></th>
@@ -68,9 +69,7 @@ function street(lang, t) {
 }
 
 function appEntry(app, lang, t) {
-  const uses = app.uses.length
-    ? app.uses.map((id) => `<a href="#package-${id}">${id}</a>`).join(", ")
-    : escape(t.standsOnNothing);
+  const uses = app.uses.map((id) => `<a href="#package-${id}">${id}</a>`).join(", ");
   const name = escape(app.name);
   return `<article class="resident" id="${app.id}" data-app="${app.id}">
   ${house(app.id)}
@@ -80,29 +79,89 @@ function appEntry(app, lang, t) {
     <p>${escape(app.text[lang])}</p>
     <p class="resident__state">${escape(app.state[lang])}</p>
     <p class="resident__uses">${escape(t.standsOn)}: ${uses}</p>
-    <p class="resident__links">${
-      app.home
-        ? `<a href="${app.home[lang]}">${escape(t.open)}<span class="unseen">: ${name}</span></a>`
-        : ""
-    }<a href="${app.repository}">${escape(t.code)}<span class="unseen">: ${name}</span></a></p>
+    <p class="resident__links"><a href="${app.home[lang]}">${escape(t.open)}<span class="unseen">: ${name}</span></a><a href="${app.repository}">${escape(t.code)}<span class="unseen">: ${name}</span></a></p>
   </div>
 </article>`;
 }
 
-function together(t) {
-  const row = (id) =>
-    `<li data-app="${id}">${house(id)}<strong>${escape(byId(id).name)}</strong></li>`;
-  const branch = (label, ids) =>
-    `<div class="branch"><p>${escape(label)}</p><ul>${each(ids, row)}</ul></div>`;
-  return `<div class="gate">
-  <div class="gate__assistant"><strong>${escape(t.assistant)}</strong><span>${escape(t.assistantText)}</span></div>
-  <div class="gate__house" data-app="${gateway.app}">${house(gateway.app)}<strong>${escape(byId(gateway.app).name)}</strong><span>${escape(t.gateText)}</span></div>
-  <div class="gate__behind">
-    ${branch(t.reads, gateway.reads)}
-    ${branch(t.passes, gateway.passes)}
-    <div class="branch"><p>${escape(t.others)}</p><p class="branch__more">${escape(t.othersText)}</p></div>
-  </div>
-</div>`;
+/** The map: CustosHome above, the other apps in a row below it. Where their middles are, in its own units. */
+const MAP = { domuspagina: 110, domusvox: 415, ablago: 720, domusarca: 1025 };
+
+const lines = (list, x, y, anchor) =>
+  `<text x="${x}" y="${y}" text-anchor="${anchor}">${list
+    .map((line, index) => `<tspan x="${x}" dy="${index ? 19 : 0}">${escape(line)}</tspan>`)
+    .join("")}</text>`;
+
+/** A picture of `relations` for wide screens; the list below it says the same in words. */
+function map(lang, t) {
+  const gate = 568;
+  const home = (id, x, y) =>
+    `<svg data-app="${id}" x="${x - 60}" y="${y}" width="120" height="150" viewBox="0 0 120 150">${houses[id]}</svg>`;
+  const line = (relation, d, ends, words) =>
+    `<g class="map__line${relation.now ? "" : " map__line--later"}"><path d="${d}"/>${ends.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6"/>`).join("")}${words}</g>`;
+  const drawn = relations.map((relation) => {
+    const words = relation.map[lang];
+    const to = MAP[relation.to];
+    if (relation.from === "custoshome") {
+      // Each line leaves the gate at its own place, so none hides another.
+      const order = Object.keys(MAP).indexOf(relation.to);
+      const start = gate - 45 + order * 30;
+      const turn = order === 0 || order === 3 ? 215 : 250;
+      return line(
+        relation,
+        `M${start} 176V${turn}H${to}V345`,
+        [
+          [start, 176],
+          [to, 345],
+        ],
+        // The last one has no room to its right.
+        order === 3 ? lines(words, to - 14, 290, "end") : lines(words, to + 14, 290, "start"),
+      );
+    }
+    const from = MAP[relation.from];
+    return line(
+      relation,
+      `M${from + 74} 470H${to - 74}`,
+      [
+        [from + 74, 470],
+        [to - 74, 470],
+      ],
+      lines(words, (from + to) / 2, 432, "middle"),
+    );
+  });
+  const row = Object.entries(MAP).map(
+    ([id, x]) =>
+      `${home(id, x, 365)}<text class="map__name" x="${x}" y="543" text-anchor="middle">${escape(byId(id).name)}</text><text x="${x}" y="565" text-anchor="middle">${escape(byId(id).what[lang])}</text>`,
+  );
+  return `<svg class="map" viewBox="0 0 1136 575" aria-hidden="true" focusable="false">
+  <g class="map__line"><path d="M250 85H494"/><circle cx="250" cy="85" r="6"/><circle cx="494" cy="85" r="6"/></g>
+  <rect class="map__assistant" x="50" y="50" width="190" height="70" rx="18"/>
+  <text class="map__name" x="145" y="91" text-anchor="middle">${escape(t.assistant)}</text>
+  ${home("custoshome", gate, 12)}
+  <text class="map__name" x="650" y="62">${escape(byId("custoshome").name)}</text>
+  ${lines(t.gate, 650, 85, "start")}
+  ${drawn.join("\n  ")}
+  ${row.join("\n  ")}
+</svg>`;
+}
+
+function together(lang, t) {
+  const pair = ({ from, to, text }) => `<li>
+    <span class="pair" aria-hidden="true"><span data-app="${from}">${house(from)}</span><span class="pair__line"></span><span data-app="${to}">${house(to)}</span></span>
+    <h4>${escape(byId(from).name)} ${lang === "de" ? "und" : "and"} ${escape(byId(to).name)}</h4>
+    <p>${escape(text[lang])}</p>
+  </li>`;
+  const group = (now) => `<div class="pairs${now ? "" : " pairs--later"}">
+    <h3 class="ba-site-h3">${escape(now ? t.now : t.later)}</h3>
+    <ul>${each(
+      relations.filter((relation) => relation.now === now),
+      pair,
+    )}</ul>
+  </div>`;
+  return `${map(lang, t)}
+  ${group(true)}
+  ${group(false)}
+  <p class="quiet">${escape(t.others)}</p>`;
 }
 
 const packageRow = (entry, lang) => `<div class="package" id="package-${entry.id}">
@@ -111,40 +170,96 @@ const packageRow = (entry, lang) => `<div class="package" id="package-${entry.id
   <dd class="package__version">${versionOf(entry.id)}</dd>
 </div>`;
 
-/** One page. `root` is the way back to the folder with the styles and pictures. */
-export function page(lang) {
+/** The way from a page back to the folder with the styles, pictures and the showcase. */
+const rootOf = (lang) => (lang === "de" ? "" : "../");
+
+/** DE | EN at the end of the header; `twin` is the same page in the other language. */
+function language(lang, twin, t) {
+  const names = { de: ["DE", "Deutsch"], en: ["EN", "English"] };
+  const one = (code) =>
+    code === lang
+      ? `<span aria-current="true">${names[code][0]}</span>`
+      : `<a href="${twin}" hreflang="${code}" lang="${code}" title="${names[code][1]}">${names[code][0]}</a>`;
+  return `<div class="ba-site-language" role="group" aria-label="${escape(t.language)}">${LANGUAGES.map(one).join("")}</div>`;
+}
+
+/**
+ * Header and footer around the content of a page.
+ *   title, description   for the browser and for links to the page
+ *   twin                 address of the same page in the other language, seen from this one
+ *   main                 the content, as HTML
+ *   sections             shows the sections of the start page below "Website"
+ *   root                 the way back to the top folder, for pages that lie deeper (such as "../../")
+ *   styles               further style sheets, addresses seen from the page
+ */
+export function shell(
+  lang,
+  { title, description, twin, main, sections = false, root = rootOf(lang), styles = [] },
+) {
   const t = texts[lang];
-  const root = lang === "de" ? "" : "../";
-  const other = lang === "de" ? "en" : "de";
-  const otherHref = lang === "de" ? "en/" : "../";
+  const home = `${root}${lang === "de" ? "" : "en/"}` || "./";
+  const own = (file) => `${home === "./" ? "" : home}${file}`;
   const date = new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", {
     dateStyle: "long",
     timeZone: "UTC",
   }).format(new Date(`${checked}T00:00:00Z`));
+  const below = sections
+    ? `<ul class="sections" aria-label="${escape(t.navLabel)}">${Object.entries(t.nav)
+        .map(([id, label]) => `<li><a href="#${id}">${escape(label)}</a></li>`)
+        .join("")}</ul>`
+    : "";
   return `<!doctype html>
 <html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${escape(t.title)}</title>
-<meta name="description" content="${escape(t.description)}">
+<title>${escape(title)}</title>
+<meta name="description" content="${escape(description)}">
 <link rel="icon" href="${root}logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${root}tokens.css">
 <link rel="stylesheet" href="${root}web.css">
-<link rel="stylesheet" href="${root}style.css">
+<link rel="stylesheet" href="${root}style.css">${styles.map((href) => `\n<link rel="stylesheet" href="${href}">`).join("")}
 </head>
 <body class="ba-site">
 <a class="ba-site-skip" href="#content">${escape(t.skip)}</a>
-<header class="ba-site-header"><div class="ba-site-wrap ba-site-header__bar">
-  <a class="ba-site-brand" href="./"><img src="${root}logo.svg" alt="" width="32" height="32">basis-app <span class="ba-site-brand__part">${escape(t.draft)}</span></a>
-  <nav class="ba-site-nav" aria-label="${escape(t.navLabel)}">
-    ${each(Object.entries(t.nav), ([id, label]) => `<a href="#${id}">${escape(label)}</a>`)}
-  </nav>
-  <div class="ba-site-header__end"><a href="${otherHref}" lang="${other}" hreflang="${other}">${escape(t.otherLanguage)}</a><a href="${links.repository}">${escape(t.source)}</a></div>
-</div></header>
+<header class="ba-site-header"><nav class="ba-site-wrap head${sections ? " head--sections" : ""}" aria-label="${escape(t.site.label)}">
+  <a class="ba-site-brand" href="${home}"><img src="${root}logo.svg" alt="" width="34" height="34">basis-app <span class="draft">${escape(t.draft)}</span></a>
+  <ul class="head__links">
+    <li class="head__home"><a href="${home}"${sections ? ' aria-current="page"' : ""}>${escape(t.site.home)}</a>${below}</li>
+    <li><a href="${root}${links.showcase}">${escape(t.site.showcase)}</a></li>
+    <li><a href="${links.repository}">${escape(t.site.source)}</a></li>
+  </ul>
+  ${language(lang, twin, t)}
+</nav></header>
 <main id="content">
-<section class="hero">
+${main}
+</main>
+<footer class="ba-site-footer"><div class="ba-site-wrap">
+  <div><p class="ba-site-brand">basis-app</p><p class="footer__note">${escape(t.checked(date))}</p></div>
+  <div><h2>${escape(t.footFamily)}</h2><ul>${each(apps, (app) => `<li><a href="${app.repository}">${escape(app.name)}</a></li>`)}</ul></div>
+  <div><h2>${escape(t.footMore)}</h2><ul>
+    <li><a href="${links.docs[lang]}">${escape(t.docs)}</a></li>
+    <li><a href="${root}${links.showcase}">${escape(t.showcase)}</a></li>
+    <li><a href="${links.licence}">${escape(t.licence)}</a></li>
+    ${each(Object.entries(legal), ([id, entry]) => `<li><a href="${own(entry.file[lang])}">${escape(t.legal[id])}</a></li>`)}
+  </ul></div>
+</div></footer>
+</body>
+</html>
+`;
+}
+
+/** The start page. */
+export function page(lang) {
+  const t = texts[lang];
+  const root = rootOf(lang);
+  return shell(lang, {
+    title: t.title,
+    description: t.description,
+    twin: lang === "de" ? "en/" : "../",
+    sections: true,
+    main: `<section class="hero">
   <div class="ba-site-wrap hero__words">
     <h1 class="ba-site-title">${escape(t.heading)}</h1>
     <p class="ba-site-lead">${escape(t.lead)}</p>
@@ -164,7 +279,7 @@ export function page(lang) {
 <section class="ba-site-band ba-site-band--surface" id="together"><div class="ba-site-wrap ba-site-stack">
   <h2 class="ba-site-h2">${escape(t.togetherHeading)}</h2>
   <p class="ba-site-lead">${escape(t.togetherLead)}</p>
-  ${together(t)}
+  ${together(lang, t)}
 </div></section>
 
 <section class="ba-site-band" id="packages"><div class="ba-site-wrap foundation">
@@ -203,20 +318,20 @@ export function page(lang) {
   <p class="ba-site-lead">${escape(t.startLead)}</p>
   <pre class="command" tabindex="0" role="region" aria-label="${escape(t.startLabel)}"><code>npm create @basis-app@beta</code></pre>
   <p><a href="${links.guide[lang]}">${escape(t.guide)}</a></p>
-</div></section>
-</main>
-<footer class="ba-site-footer"><div class="ba-site-wrap">
-  <div><p class="ba-site-brand">basis-app</p><p class="footer__note">${escape(t.checked(date))}</p></div>
-  <div><h2>${escape(t.footFamily)}</h2><ul>${each(apps, (app) => `<li><a href="${app.repository}">${escape(app.name)}</a></li>`)}</ul></div>
-  <div><h2>${escape(t.footMore)}</h2><ul>
-    <li><a href="${links.docs[lang]}">${escape(t.docs)}</a></li>
-    <li><a href="${root}${links.showcase}">${escape(t.showcase)}</a></li>
-    <li><a href="${links.licence}">${escape(t.licence)}</a></li>
-  </ul></div>
-</div></footer>
-</body>
-</html>
-`;
+</div></section>`,
+  });
+}
+
+/** Legal notice or privacy policy. */
+export function legalPage(id, lang) {
+  const { file, body } = legal[id];
+  const heading = texts[lang].legal[id];
+  return shell(lang, {
+    title: `${heading}: basis-app`,
+    description: `${heading}: basis-app`,
+    twin: lang === "de" ? `en/${file.en}` : `../${file.de}`,
+    main: `<article class="ba-site-wrap legal"><h1 class="ba-site-title">${escape(heading)}</h1>${body[lang]}</article>`,
+  });
 }
 
 export function build(folder) {
@@ -224,6 +339,10 @@ export function build(folder) {
   mkdirSync(join(folder, "en"), { recursive: true });
   writeFileSync(join(folder, "index.html"), page("de"));
   writeFileSync(join(folder, "en/index.html"), page("en"));
+  for (const [id, { file }] of Object.entries(legal)) {
+    writeFileSync(join(folder, file.de), legalPage(id, "de"));
+    writeFileSync(join(folder, "en", file.en), legalPage(id, "en"));
+  }
   copyFileSync(at("../packages/ui/src/tokens.css"), join(folder, "tokens.css"));
   copyFileSync(at("../packages/ui/src/web/web.css"), join(folder, "web.css"));
   copyFileSync(at("style.css"), join(folder, "style.css"));

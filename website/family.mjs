@@ -184,43 +184,73 @@ export const apps = [
     },
     uses: ["ui", "workbench", "server"],
   },
-  {
-    id: "netcup-ccp",
-    name: "netcup-ccp",
-    repository: `${github}netcup-ccp`,
-    home: null,
-    what: { de: "Verwaltung für netcup", en: "Panel for netcup" },
-    text: {
-      de: "DNS-Einträge, Server und mehrere Kundenkonten bei netcup in einer Oberfläche. Ein eigenes Projekt, nicht von netcup.",
-      en: "DNS records, servers and several customer accounts at netcup in one panel. An independent project, not by netcup.",
-    },
-    state: {
-      de: "Nutzt Oberfläche und Werkbank, noch in älteren Versionen.",
-      en: "Uses the interface and the Workbench, still in older versions.",
-    },
-    uses: ["ui", "workbench"],
-  },
-  {
-    id: "laserlog",
-    name: "laserlog",
-    repository: `${github}laserlog`,
-    home: { de: "https://app.laserlog.de/", en: "https://app.laserlog.de/" },
-    what: { de: "Laser-Entfernungsmesser", en: "Laser distance meters" },
-    text: {
-      de: "Sammelt Messwerte von Laser-Entfernungsmessern im Browser, nach Raum sortiert, ohne Konto und ohne Installation.",
-      en: "Collects readings from laser distance meters in the browser, sorted by room, without an account or installation.",
-    },
-    state: {
-      de: "Gehört zur Familie, nutzt aber noch kein Paket aus basis-app.",
-      en: "Belongs to the family but uses no package of basis-app yet.",
-    },
-    uses: [],
-  },
 ];
 
-/** What CustosHome reaches of the family while the apps run (packages of custoshome-registry). */
-export const gateway = {
-  app: "custoshome",
-  reads: ["ablago", "netcup-ccp"],
-  passes: ["domusvox", "domuspagina"],
-};
+/**
+ * How the apps belong together, checked in their code on the day above. `now`: they talk to each other today.
+ * Without it they belong together by what they do, but nothing connects them yet.
+ *   map    a few words for the line on the map, one entry per line of text
+ *   text   the sentence in the list
+ */
+export const relations = [
+  {
+    from: "ablago",
+    to: "domusarca",
+    now: false,
+    map: { de: ["warum zahlen,", "wann bezahlt"], en: ["why to pay,", "when paid"] },
+    text: {
+      de: "Ablago verwaltet Rechnungen und Verträge und weiß damit, warum etwas zu bezahlen ist. DomusArca führt die Buchungen und weiß, wann es bezahlt wurde.",
+      en: "Ablago looks after invoices and contracts, so it knows why something is to be paid. DomusArca keeps the bookings and knows when it was paid.",
+    },
+  },
+  {
+    from: "domusvox",
+    to: "ablago",
+    now: true,
+    map: { de: ["Unterlagen", "und Fristen"], en: ["documents", "and deadlines"] },
+    text: {
+      de: "Handbuch, Rechnung und Fristen aus Ablago stehen direkt am Gerät im Haus. Die Dokumente selbst bleiben in Ablago.",
+      en: "Manual, invoice and deadlines from Ablago show right at the device in the home. The documents themselves stay in Ablago.",
+    },
+  },
+  {
+    from: "custoshome",
+    to: "ablago",
+    now: true,
+    map: { de: ["Post, Aufgaben", "und Mappen lesen"], en: ["read post, tasks", "and folders"] },
+    text: {
+      de: "Der KI-Assistent beantwortet Fragen zu Post, Aufgaben und Mappen. Er liest nur.",
+      en: "The AI assistant answers questions about post, tasks and folders. It only reads.",
+    },
+  },
+  {
+    from: "custoshome",
+    to: "domusvox",
+    now: true,
+    map: { de: ["Räume und", "Geräte"], en: ["rooms and", "devices"] },
+    text: {
+      de: "Der Assistent kennt Räume und Geräte und macht Vorschläge. Übernommen werden sie erst von einem Menschen.",
+      en: "The assistant knows rooms and devices and makes suggestions. Only a person accepts them.",
+    },
+  },
+  {
+    from: "custoshome",
+    to: "domuspagina",
+    now: true,
+    map: { de: ["Seiten", "veröffentlichen"], en: ["publish", "pages"] },
+    text: {
+      de: "Der Assistent baut und veröffentlicht kleine Webseiten. CustosHome fragt vor jeder Änderung nach.",
+      en: "The assistant builds and publishes small web pages. CustosHome asks before every change.",
+    },
+  },
+  {
+    from: "custoshome",
+    to: "domusarca",
+    now: false,
+    map: { de: ["Fragen zum", "Haushaltsbuch"], en: ["questions on", "the budget"] },
+    text: {
+      de: "Auch Fragen zum Haushaltsbuch passen zum Assistenten. DomusArca hat die Schnittstelle dafür, CustosHome noch kein Paket.",
+      en: "Questions about the budget suit the assistant too. DomusArca has the interface for it, CustosHome has no package yet.",
+    },
+  },
+];

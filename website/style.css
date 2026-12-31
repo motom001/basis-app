@@ -8,7 +8,6 @@
   --gold: #e8a33d;
   --window: #cfe2f1;
   --house-dark: #17202b;
-  --earth: #d9d0c1;
   --layer-1: #2d6396;
   --layer-2: #295b8a;
   --layer-3: #25537e;
@@ -26,7 +25,6 @@
     --paper: #d5dbe3;
     --gold: #e3a94f;
     --window: #ffd98a;
-    --earth: #2a2722;
     --layer-1: #234c73;
     --layer-2: #204569;
     --layer-3: #1d3f5f;
@@ -59,14 +57,6 @@
   --wall: #3b35a8;
   --shade: #1e1b4b;
 }
-[data-app="netcup-ccp"] {
-  --wall: #55646f;
-  --shade: #3a4650;
-}
-[data-app="laserlog"] {
-  --wall: #8a3f4a;
-  --shade: #652c35;
-}
 
 @media (prefers-color-scheme: dark) {
   [data-app="ablago"] {
@@ -89,19 +79,11 @@
     --wall: #524bc4;
     --shade: #332e85;
   }
-  [data-app="netcup-ccp"] {
-    --wall: #62727e;
-    --shade: #414e58;
-  }
-  [data-app="laserlog"] {
-    --wall: #9a4d58;
-    --shade: #6d343d;
-  }
 }
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 88px;
+  scroll-padding-top: 124px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -144,6 +126,119 @@ html {
   font-size: 0.9375rem;
 }
 
+/* The header, after ablago.app: the pages at the end, the sections in a box below "Website". */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  padding-block: 12px;
+}
+
+.head--sections {
+  position: relative;
+  padding-block-end: 60px;
+}
+
+.head .ba-site-brand img {
+  width: 34px;
+  height: 34px;
+}
+
+.draft {
+  color: var(--ba-muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.head ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.head .head__links {
+  gap: 4px 20px;
+  margin-inline-start: auto;
+}
+
+.ba-site .head ul a {
+  display: inline-block;
+  padding-block: 2px;
+  color: var(--ba-muted);
+  text-decoration: none;
+}
+
+.ba-site .head ul a:hover {
+  color: var(--ba-accent);
+}
+
+.ba-site .head ul a[aria-current] {
+  color: var(--ba-ink);
+  font-weight: 700;
+  box-shadow: 0 2px 0 var(--gold);
+}
+
+.head__home {
+  position: relative;
+}
+
+.head .sections {
+  position: absolute;
+  inset-block-start: calc(100% + 13px);
+  inset-inline-start: 50%;
+  gap: 4px 20px;
+  padding: 4px 16px 6px;
+  white-space: nowrap;
+  border: 1px solid var(--ba-line);
+  border-radius: 8px;
+  transform: translateX(-50%);
+}
+
+/* The tip of the box, below the page it belongs to. */
+.head__home > a[aria-current] {
+  position: relative;
+}
+
+.head__home > a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: calc(50% - 6px);
+  z-index: var(--ba-layer-inner);
+  width: 11px;
+  height: 11px;
+  background: var(--ba-surface);
+  border: solid var(--ba-line);
+  border-width: 1px 0 0 1px;
+  transform: rotate(45deg);
+}
+
+/* Legal notice and privacy policy */
+.legal {
+  padding-block: clamp(36px, 6vw, 72px);
+}
+
+.legal > * {
+  max-width: 680px;
+}
+
+.legal h2 {
+  margin: 32px 0 8px;
+  font-size: 1.25rem;
+}
+
+.legal p + p,
+.legal .ba-site-title + p {
+  margin-top: 12px;
+}
+
+.legal address {
+  margin-top: 12px;
+  font-style: normal;
+}
+
 /* Houses */
 .house {
   display: block;
@@ -172,8 +267,7 @@ html {
 
 .h-line,
 .h-line-dark,
-.h-line-wall,
-.h-beam {
+.h-line-wall {
   fill: none;
   stroke: var(--paper);
   stroke-width: 3;
@@ -185,18 +279,16 @@ html {
   stroke: var(--house-dark);
   stroke-width: 2.5;
 }
+
 .h-line-wall {
   stroke: var(--wall);
   stroke-width: 4;
 }
+
 /* Keeps the shield visible on a white page. */
 .h-shield {
   stroke: var(--shade);
   stroke-width: 3;
-}
-
-.h-beam {
-  stroke: var(--gold);
 }
 
 /* The street: houses above the ground, the packages as layers below it. */
@@ -253,7 +345,7 @@ html {
 /* The last house keeps the page's margin, the ground below it runs on to the edge. */
 .street thead th:last-child {
   box-sizing: border-box;
-  width: calc((100vw - 2 * var(--gutter) - 220px) / 7 + var(--gutter));
+  width: calc((100vw - 2 * var(--gutter) - 220px) / var(--apps) + var(--gutter));
   padding-inline-end: var(--gutter);
 }
 
@@ -337,19 +429,19 @@ html {
 }
 
 .street td {
+  --middle: 50%;
   position: relative;
 }
 
-/* Bare earth: the foundation does not reach this house yet. */
-.street td.earth {
-  background: var(--earth);
+.street td:last-child {
+  --middle: calc((100% - var(--gutter)) / 2);
 }
 
 .street td:is(.through, .end)::before {
   content: "";
   position: absolute;
   inset-block: 0;
-  inset-inline-start: calc(50% - 3px);
+  inset-inline-start: calc(var(--middle) - 3px);
   width: 6px;
   background: var(--pile);
 }
@@ -362,7 +454,7 @@ html {
   content: "";
   position: absolute;
   inset-block-start: calc(50% - 10px);
-  inset-inline-start: calc(50% - 10px);
+  inset-inline-start: calc(var(--middle) - 10px);
   box-sizing: border-box;
   width: 20px;
   height: 20px;
@@ -415,99 +507,97 @@ html {
   padding-block: 6px;
 }
 
-/* The gate */
-.gate {
+/* How the apps belong together: a map on wide screens, and the same in words below it. */
+.map {
+  display: none;
+  width: 100%;
+  height: auto;
+  margin-block: 12px 24px;
+}
+
+.map text {
+  fill: var(--ba-muted);
+  font-size: 15px;
+}
+
+.map .map__name {
+  fill: var(--ba-ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.map__assistant {
+  fill: var(--ba-accent-soft);
+}
+
+.map__line path {
+  fill: none;
+  stroke: var(--ba-accent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.map__line circle {
+  fill: var(--gold);
+  stroke: var(--ba-accent);
+  stroke-width: 3;
+}
+
+.map__line--later path {
+  stroke-dasharray: 3 9;
+  stroke-linecap: round;
+}
+
+.map__line--later circle {
+  fill: var(--ba-surface);
+}
+
+@media (min-width: 1000px) {
+  .map {
+    display: block;
+  }
+}
+
+.pairs ul {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr) 56px minmax(0, 1.7fr);
-  align-items: center;
-  margin-top: 20px;
-}
-
-.gate__assistant,
-.gate__house {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.gate__assistant {
-  grid-column: 1;
-  padding: 20px;
-  background: var(--ba-accent-soft);
-  border-radius: 20px 20px 4px;
-}
-
-.gate__house {
-  position: relative;
-  grid-column: 3;
-  align-items: center;
-  text-align: center;
-}
-
-.gate__house .house {
-  width: min(100%, 170px);
-}
-
-.gate strong {
-  font-size: 1.125rem;
-}
-
-.gate span,
-.branch > p {
-  color: var(--ba-muted);
-}
-
-/* The ways into and out of the gate. */
-.gate__house::before,
-.gate__house::after {
-  content: "";
-  position: absolute;
-  inset-block-start: 50%;
-  width: 44px;
-  height: 3px;
-  background: var(--ba-accent);
-}
-
-.gate__house::before {
-  inset-inline-end: calc(100% + 6px);
-}
-
-.gate__house::after {
-  inset-inline-start: calc(100% + 6px);
-}
-
-.gate__behind {
-  display: flex;
-  grid-column: 5;
-  flex-direction: column;
-  gap: 28px;
-  padding-inline-start: 28px;
-  border-inline-start: 3px solid var(--ba-accent);
-}
-
-.branch ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 32px;
-  margin: 10px 0 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 28px 56px;
+  margin: 18px 0 12px;
   padding: 0;
   list-style: none;
 }
 
-.branch li {
+.pairs li {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  gap: 2px 20px;
+  align-content: start;
+}
+
+.pairs h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.pair {
   display: flex;
-  gap: 12px;
+  grid-row: span 2;
   align-items: flex-end;
+  align-self: start;
 }
 
-.branch .house {
-  width: 56px;
+.pair [data-app] {
+  flex: 0 0 50px;
 }
 
-.ba-site .branch__more {
-  margin-top: 4px;
-  color: var(--ba-ink);
-  font-weight: 600;
+.pair__line {
+  flex: 1;
+  margin-block-end: 22px;
+  border-block-start: 3px solid var(--ba-accent);
+}
+
+.pairs--later .pair__line {
+  border-block-start-style: dotted;
 }
 
 /* The packages */
@@ -624,6 +714,44 @@ html {
 }
 
 @media (max-width: 860px) {
+  /* It scrolls away: two rows are too much of a small screen. */
+  .ba-site-header {
+    position: static;
+  }
+
+  html {
+    scroll-padding-top: 16px;
+  }
+
+  /* The box takes a row of its own across the page. */
+  .head__links {
+    order: 3;
+    width: 100%;
+  }
+
+  .head .ba-site-language {
+    margin-inline-start: auto;
+  }
+
+  .head__home {
+    position: static;
+  }
+
+  .head--sections {
+    padding-block-end: 58px;
+  }
+
+  .head .sections {
+    inset-block: auto 12px;
+    inset-inline: clamp(16px, 4vw, 32px);
+    justify-content: space-between;
+    gap: 4px 8px;
+    padding: 4px 10px 6px;
+    overflow-x: auto;
+    font-size: clamp(0.75rem, 3.5vw, 0.9375rem);
+    transform: none;
+  }
+
   /* The name of a layer stands above its dots, so all houses fit next to each other. The piles run on behind it. */
   .street,
   .street thead,
@@ -633,7 +761,7 @@ html {
 
   .street tr {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--apps), minmax(0, 1fr));
   }
 
   .street .street__corner {
@@ -688,12 +816,8 @@ html {
     grid-column: 5;
   }
 
-  .street td:nth-child(7) {
-    grid-column: 6;
-  }
-
-  .street td:nth-child(8) {
-    grid-column: 7;
+  .street td:last-child {
+    --middle: 50%;
   }
 
   .street td.used::after {
@@ -711,39 +835,6 @@ html {
 
   .foundation {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .gate {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 60px;
-  }
-
-  .gate__assistant,
-  .gate__house,
-  .gate__behind {
-    grid-column: 1;
-  }
-
-  .gate__house::before,
-  .gate__house::after {
-    inset-block: auto;
-    inset-inline: calc(50% - 1.5px) auto;
-    width: 3px;
-    height: 44px;
-  }
-
-  .gate__house::before {
-    inset-block-end: calc(100% + 8px);
-  }
-
-  .gate__house::after {
-    inset-block-start: calc(100% + 8px);
-  }
-
-  .gate__behind {
-    padding: 24px 0 0;
-    border-block-start: 3px solid var(--ba-accent);
-    border-inline-start: 0;
   }
 
   .way {
@@ -768,6 +859,16 @@ html {
 }
 
 @media (max-width: 620px) {
+  .pairs li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pair {
+    grid-row: auto;
+    width: 180px;
+    margin-block-end: 8px;
+  }
+
   .street__name {
     font-size: 0.8125rem;
     writing-mode: vertical-rl;

@@ -8,15 +8,17 @@ Eine Seite, die zeigt, was zur Familie der basis-app gehört und wie alles zusam
 
 ## Etwas ändern
 
-| Was                                   | Wo                                                                                           |
-| ------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Eine App oder welche Pakete sie nutzt | [`family.mjs`](family.mjs); `checked` auf den Tag setzen, an dem die Apps abgeglichen wurden |
-| Die Worte drumherum                   | [`texts.mjs`](texts.mjs), immer in beiden Sprachen                                           |
-| Das Haus einer App                    | [`houses.mjs`](houses.mjs), seine Farbe in [`style.css`](style.css) (`data-app`)             |
-| Version eines Pakets                  | nichts: wird beim Bauen aus `packages/*/package.json` gelesen                                |
-| Kopf, Knöpfe, Abschnitte und Fuß      | `web.css` aus [`@basis-app/ui`](../packages/ui/README.md#web-pages), für alle Webseiten      |
+| Was                                   | Wo                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Eine App oder welche Pakete sie nutzt | [`family.mjs`](family.mjs); `checked` auf den Tag setzen, an dem die Apps abgeglichen wurden           |
+| Die Worte drumherum                   | [`texts.mjs`](texts.mjs), immer in beiden Sprachen                                                     |
+| Wie die Apps zusammengehören          | `relations` in [`family.mjs`](family.mjs): `now` nur für das, was der Code der Apps wirklich verbindet |
+| Impressum und Datenschutz             | [`legal.mjs`](legal.mjs), mit den E-Mail-Adressen                                                      |
+| Das Haus einer App                    | [`houses.mjs`](houses.mjs), seine Farbe in [`style.css`](style.css) (`data-app`)                       |
+| Version eines Pakets                  | nichts: wird beim Bauen aus `packages/*/package.json` gelesen                                          |
+| Kopf, Knöpfe, Abschnitte und Fuß      | `web.css` aus [`@basis-app/ui`](../packages/ui/README.md#web-pages), für alle Webseiten                |
 
-**Nur öffentliche Repositories.** Die Seite und ihre Quellen sind öffentlich: kein privates Repository nennen und nichts daraus.
+**Nur öffentliche Repositories.** Die Seite und ihre Quellen sind öffentlich: kein privates Repository nennen und nichts daraus. Die Anschrift im Impressum ist die einzige persönliche Angabe in diesem Repository: Das Gesetz verlangt sie.
 
 ## Bauen
 
