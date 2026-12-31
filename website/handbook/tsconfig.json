@@ -4,7 +4,10 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "types": [],
-    "paths": { "@basis-app/ui": ["../../packages/ui/src/index.ts"] }
+    "paths": {
+      "@basis-app/rules": ["../../packages/rules/src/index.ts"],
+      "@basis-app/ui": ["../../packages/ui/src/index.ts"]
+    }
   },
   "include": ["example.ts", "controls"]
 }

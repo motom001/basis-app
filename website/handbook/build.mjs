@@ -176,7 +176,8 @@ ${part.groups.map((group) => `${group.title ? `<h3>${escape(group.title[lang])}<
 
 /** The entries of the search: one for each page and one for each heading down to the third level. */
 export function entriesOf(html, place) {
-  const [intro, ...sections] = html.split(/(?=<h[23] id=)/u);
+  // Titles inside an example carry a class: they are no places of the page.
+  const [intro, ...sections] = html.split(/(?=<h[23] id="[^"]*">)/u);
   const entries = [[place, "", "", plain(intro)]];
   for (const section of sections) {
     const [, id, heading, text] = /^<h[23] id="([^"]*)">(.*?)<\/h[23]>(.*)$/su.exec(section);
@@ -209,7 +210,7 @@ export async function buildHandbook(folder, shell) {
         current: "handbook",
         title,
         description,
-        styles: ["parts", "dialog", "picker", "app-bar", "handbook"].map(
+        styles: ["parts", "dialog", "picker", "app-bar", "cards", "handbook"].map(
           (name) => `${root}handbook/${name}.css`,
         ),
         main: `${content}\n${["search", ...scripts].map((name) => `<script src="${root}handbook/${name}.js" defer></script>`).join("\n")}`,
@@ -267,6 +268,7 @@ ${article(page, full, lang, t)}
     "dialog/dialog.css",
     "picker/picker.css",
     "app-bar/app-bar.css",
+    "cards/cards.css",
   ])
     copyFileSync(ui(path), join(files, basename(path)));
   await writeSearch(join(files, "search.js"));
