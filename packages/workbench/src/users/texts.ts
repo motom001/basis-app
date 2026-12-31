@@ -174,7 +174,7 @@ export const usersEn = {
   "workbench.protection.fresh-link": "Sign in again",
   "workbench.password-off.title": "Password",
   "workbench.password-off.lead":
-    'For an app with one person at home: the password can be switched off, so the sign-in page lets you in with one click. Sign-in protection, the questions before big steps and "Only in the local network" still hold.',
+    "For an app with one person: the password can be switched off, so the sign-in page lets you in with one click. Sign-in protection and the questions before big steps still hold.",
   "workbench.password-off.notice":
     "The password is switched off. Anyone who reaches this app is signed in as you, with all your rights.",
   "workbench.password-off.only-one":
@@ -375,7 +375,7 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.protection.fresh-link": "Neu anmelden",
   "workbench.password-off.title": "Passwort",
   "workbench.password-off.lead":
-    "Für eine App mit einer Person zu Hause: Das Passwort lässt sich abschalten, dann lässt dich die Anmeldeseite mit einem Klick hinein. Die Anmeldesperre, die Rückfragen vor großen Schritten und „Nur im lokalen Netz“ gelten weiter.",
+    "Für eine App mit einer Person: Das Passwort lässt sich abschalten, dann lässt dich die Anmeldeseite mit einem Klick hinein. Die Anmeldesperre und die Rückfragen vor großen Schritten gelten weiter.",
   "workbench.password-off.notice":
     "Das Passwort ist abgeschaltet. Wer diese App erreicht, ist als du angemeldet, mit allen deinen Rechten.",
   "workbench.password-off.only-one":

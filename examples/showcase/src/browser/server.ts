@@ -125,7 +125,6 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   });
   // Made-up people and system accounts on the routes of @basis-app/server (#174).
   const users = demoUsersHandler({ me: "demo-lea" });
-  let webAccess: "everywhere" | "local" = "everywhere";
   const protection = {
     factor: { admin: false, person: false },
     passkey: { admin: false, person: false },
@@ -310,7 +309,6 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/maintenance*", "maintenance-mode"),
       rule("*", "/api/approvals*", "approvals"),
       rule("*", "/api/push*", "approvals"),
-      rule("*", "/api/web-access", "users"),
       rule("*", "/api/account/password-off", "users"),
       ...backup.rules,
     ],
@@ -360,14 +358,6 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     if (approved) return approved;
     const maintained = await maintenance.handle(request);
     if (maintained) return maintained;
-    // Made-up web access (#301): the showcase runs in the browser, so it counts as the local network.
-    if (path === "/api/web-access") {
-      if (request.method === "PUT") {
-        const body = (await request.json().catch(() => ({}))) as { mode?: string };
-        webAccess = body.mode === "local" ? "local" : "everywhere";
-      }
-      return json({ mode: webAccess, local: true });
-    }
     // Made-up password switch (#348): the showcase has several people, so it cannot be switched off.
     if (path === "/api/account/password-off") {
       const listed = (await (

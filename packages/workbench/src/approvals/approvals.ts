@@ -43,8 +43,6 @@ export interface ApprovalsAnswer {
   readonly releases: readonly ActiveRelease[];
   /** How long a release may last, in minutes. */
   readonly releaseMinutes: readonly number[];
-  /** The web interface opens from the local network only: away from home nobody can answer. */
-  readonly localOnly: boolean;
 }
 
 export interface PushDeviceView {

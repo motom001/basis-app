@@ -71,8 +71,8 @@ export interface PasswordOffOptions {
 /**
  * The password switched off on purpose (#348), and each person's password hint. For an installation with one
  * person, at home: while it is off, the sign-in page signs in the one account without a password, and anyone
- * who reaches the app is that person. Sign-in protection, the confirmation before big steps and "web interface
- * from the local network only" (#301) still hold; API keys and AI connections are not touched.
+ * who reaches the app is that person. Sign-in protection and the confirmation before big steps
+ * still hold; API keys and AI connections are not touched.
  *
  * - Off only while exactly one active account exists, switched by that account (an admin with full
  *   administration, fresh sign-in). A second account (new or unlocked) is refused while it is off
