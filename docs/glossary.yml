@@ -1401,17 +1401,18 @@ terms:
     en:
       {
         term: Saved version,
-        meaning: "A saved state of a Workbench entry, such as the settings of a connection, with time and who saved it; an earlier one can be brought back.",
+        meaning: "A saved state of an entry, such as the settings of a connection, with time and who saved it; an earlier one can be brought back.",
         avoid: [Revision],
       }
     de:
       {
         term: Fassung,
-        meaning: "Ein gespeicherter Stand eines Eintrags der Werkbank, etwa der Einstellungen einer Verbindung, mit Zeitpunkt und wer gespeichert hat; eine frühere lässt sich zurückholen.",
+        meaning: "Ein gespeicherter Stand eines Eintrags, etwa der Einstellungen einer Verbindung, mit Zeitpunkt und wer gespeichert hat; eine frühere lässt sich zurückholen.",
         avoid: [Version (für Einstellungen), Revision, Änderungsverlauf],
       }
     plain: explain
     meets: [sam]
+    code: [Versions, StoredVersion]
     related: [history, settings]
 
 # Decisions on words. A word that was in question stays here with the answer, so it is not asked again.

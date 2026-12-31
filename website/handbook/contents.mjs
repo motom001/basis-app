@@ -33,6 +33,7 @@ export const parts = [
           own("navigation", "Listen und Reiter", "Lists and tabs"),
           own("tables", "Tabellen, Suche, Kacheln", "Tables, search, tiles"),
           own("start-page", "Startseite zum Anpassen", "A start page to arrange"),
+          own("versions", "Fassungen", "Saved versions"),
           own("signs", "Kleine Zeichen", "Small signs"),
           own("long-pages", "Lange Seiten und Schritte", "Long pages and steps"),
           own("dialogs", "Fenster", "Windows"),

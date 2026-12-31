@@ -3589,10 +3589,6 @@ a.ba-sidenav__part[aria-current] {
   flex: 1 1 260px;
 }
 
-.ba-start .ba-entries {
-  align-content: start;
-}
-
 .ba-start__empty {
   color: var(--ba-muted);
 }
@@ -3760,4 +3756,114 @@ a.ba-sidenav__part[aria-current] {
   .ba-start__name {
     flex-basis: calc(100% - 60px);
   }
+}
+
+/* Versions of an entry and what was deleted (after Ablago's Fassungen, #625). */
+.ba-versions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ba-ink);
+  font-size: calc(0.875rem * var(--ba-scale, 1));
+  container-type: inline-size;
+}
+
+.ba-versions :is(p, ul, ol),
+.ba-deleted ul {
+  margin: 0;
+}
+
+.ba-versions__quiet {
+  color: var(--ba-muted);
+}
+
+.ba-versions__list {
+  padding: 0;
+  list-style: none;
+}
+
+.ba-versions__list > li {
+  margin: 0;
+  border-block-end: 1px solid var(--ba-line);
+}
+
+.ba-versions__list .ba-disclosure.ba-disclosure {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+}
+
+.ba-versions__list .ba-disclosure .ba-disclosure__arrow {
+  align-self: baseline;
+}
+
+.ba-versions__list .ba-disclosure__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.ba-versions__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+.ba-versions__time {
+  color: var(--ba-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ba-versions__short {
+  flex: 1 1 14em;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ba-versions__changes {
+  padding-inline-start: 20px;
+  overflow-wrap: anywhere;
+}
+
+.ba-versions__more:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 2px 12px;
+  padding-inline: 28px 4px;
+}
+
+.ba-versions__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ba-versions__compared {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--ba-sunken);
+  border-radius: 8px;
+}
+
+.ba-deleted {
+  color: var(--ba-ink);
+  font-size: calc(0.875rem * var(--ba-scale, 1));
+}
+
+.ba-deleted ul {
+  padding-block: 4px;
+  padding-inline: 28px 4px;
+  list-style: none;
+}
+
+.ba-deleted li > span {
+  color: var(--ba-muted);
 }
