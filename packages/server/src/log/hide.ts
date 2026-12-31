@@ -54,7 +54,8 @@ export function looksLikeKey(value: string): boolean {
 /** Says only whether there is one, is hidden already, or points to the secret instead of holding it. */
 const harmless = (value: string) => {
   // YAML may say something behind the value.
-  const v = value.replace(/\s+#.*$/u, "").trim();
+  const comment = value.indexOf(" #");
+  const v = (comment < 0 ? value : value.slice(0, comment)).trim();
   return (
     // The package hid it itself and says something beside it: `{"text":{}}, now "(hidden)"`.
     v.includes(HIDDEN) ||
@@ -126,6 +127,7 @@ function hideJsonPairs(text: string): string {
   const name = /"((?:[^"\\\n]|\\.){1,100})"\s*:\s*/gu;
   let out = "";
   let from = 0;
+  let containers = 0;
   for (let m = name.exec(text); m; m = name.exec(text)) {
     const kind = secretName(m[1]!);
     if (!kind) continue;
@@ -135,7 +137,8 @@ function hideJsonPairs(text: string): string {
     let hidden: string;
     if (/^[[{]/u.test(raw)) {
       // A container: hidden whole below a sure name; below another one its names are read on their own.
-      if (kind !== "always" || /^[[{]\s*[\]}]?$/u.test(raw)) {
+      // Reading every container within another anew takes long; nothing legitimate has hundreds of them.
+      if (++containers <= 300 && (kind !== "always" || /^[[{]\s*[\]}]?$/u.test(raw))) {
         const strings = raw.replace(/"((?:[^"\\]|\\.)*)"(?!\s*:)/gu, (all, v: string) =>
           kind === "maybe" && hides(kind, v) ? `"${HIDDEN}"` : all,
         );
@@ -171,10 +174,31 @@ function jsonEnd(text: string, at: number): number {
   return text.length;
 }
 
-const LINE =
-  /^(\s*(?:[-*+•]\s+)?)(["']?)([\p{L}\w][\p{L}\w .\-/]{0,79}?)\2(\s*:)(?:(\s+)(.*)|\s*)$/u;
+/** The parts of a line; `name` is missing when it is no `name: value`. By hand, so that no line is slow to read. */
+function partsOf(line: string) {
+  const indent = line.length - line.trimStart().length;
+  let start = indent;
+  const item = "-*+•".includes(line[start] ?? "x") && /^\s$/u.test(line[start + 1] ?? "");
+  if (item) {
+    const after = line.slice(start + 1);
+    start = line.length - after.trimStart().length;
+  }
+  const found = { indent, item, start };
+  const quote = /^["']$/u.test(line[start] ?? "") ? line[start]! : "";
+  const colon = line.slice(start, start + 90).indexOf(":") + start;
+  if (colon <= start || !/^\s?$/u.test(line[colon + 1] ?? "")) return found;
+  const said = line.slice(start, colon).trimEnd();
+  if (quote && (said.length < 3 || !said.endsWith(quote))) return found;
+  const name = quote ? said.slice(1, -1) : said;
+  if (!/^[\p{L}\w][\p{L}\w .\-/]*$/u.test(name)) return found;
+  const rest = line.slice(colon + 1);
+  const before = line.slice(0, line.length - rest.trimStart().length);
+  return { ...found, name, value: rest.trim(), before };
+}
+
 /** Source code, not a value: `password: form.password.value,`. */
-const CODE = /^[\w$.]+(?:\(.*|(?:\.[\w$]+)+)?[,;]$/u;
+const isCode = (value: string) =>
+  /[,;]$/u.test(value) && /^(?:[A-Za-z_$][\w$]*\.[\w$.]+|[\w$.]+\(.*)$/u.test(value.slice(0, -1));
 
 /** `name: value` lines, as packages and YAML write them; below a name without a value everything indented is its own. */
 function hideLines(text: string): string {
@@ -185,8 +209,8 @@ function hideLines(text: string): string {
     .split("\n")
     .map((line) => {
       if (!line.trim()) return line;
-      const indent = /^\s*/u.exec(line)![0].length;
-      const item = /^\s*[-*+•]\s/u.test(line);
+      const parts = partsOf(line);
+      const { indent, item, start } = parts;
       // The items of a list may stand as far left as the name of the list.
       while (
         open.length &&
@@ -194,27 +218,21 @@ function hideLines(text: string): string {
       )
         open.pop();
       const above = open.at(-1)?.kind ?? null;
-      const m = LINE.exec(line);
-      if (!m) {
-        if (!above) return line;
-        const [, lead, value] = /^(\s*(?:[-*+•]\s+)?)(.*)$/u.exec(line)!;
-        return hides(above, value!) ? `${lead}${HIDDEN}` : line;
-      }
-      const [, lead, quote, name, colon, space, rest] = m as unknown as string[];
+      if (!("name" in parts))
+        return above && hides(above, line.slice(start)) ? line.slice(0, start) + HIDDEN : line;
+      const { name, value, before } = parts;
       // A sentence that happens to hold a colon is no name.
-      const own = name!.trim().split(/\s+/u).length <= 4 ? secretName(name!) : null;
+      const own = name.split(/\s+/u).length <= 4 ? secretName(name) : null;
       const kind = both(own, above);
-      const value = (rest ?? "").trim();
       if (!value || /^[|>][+-]?$/u.test(value)) {
         // The names inside a list item stand further right than its dash.
-        open.push({ indent: lead!.length, kind });
+        open.push({ indent: start, kind });
         return line;
       }
-      if (!kind || CODE.test(value)) return line;
-      const before = `${lead}${quote}${name}${quote}${colon}${space}`;
-      if (hides(kind, value.replace(/^(["'])(.*)\1$/u, "$2"))) return `${before}${HIDDEN}`;
+      if (!kind || isCode(value)) return line;
+      if (hides(kind, value.replace(/^(["'])(.*)\1$/u, "$2"))) return before + HIDDEN;
       if (kind !== "maybe") return line;
-      return before + rest!.replace(/[^\s,;"']+/gu, (w) => (looksLikeKey(w) ? HIDDEN : w));
+      return before + value.replace(/[^\s,;"']+/gu, (w) => (looksLikeKey(w) ? HIDDEN : w));
     })
     .join("\n");
 }

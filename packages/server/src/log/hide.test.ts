@@ -152,7 +152,18 @@ describe("hideSecretsInText", () => {
   it("is safe to run twice, and quick on a long answer", () => {
     const once = hideSecretsInText(`networkKeys:\n  S0: ${key(1)}\n{"psk":"x"}`);
     expect(hideSecretsInText(once)).toBe(once);
+    const long = 50_000;
     const started = Date.now();
+    for (const slow of [
+      `password: ${"\t".repeat(long)}x`,
+      `password: x${"\t#".repeat(long)}`,
+      `- ${"\t".repeat(long)}x`,
+      `networkKeys:\n  -${"\t".repeat(long)}x`,
+      `password: $${".$".repeat(long)}`,
+      `${"a=".repeat(long)}${"://".repeat(long)}${"Bearer ".repeat(long)}`,
+      `x ${'"keys":['.repeat(2000)}`,
+    ])
+      hideSecretsInText(slow);
     hideSecretsInText(`${"a ".repeat(100_000)}\n${"k: v, ".repeat(20_000)}\n${"(".repeat(50_000)}`);
     expect(Date.now() - started).toBeLessThan(2000);
   });
