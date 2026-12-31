@@ -46,9 +46,11 @@ The value stays the text people type, so nothing jumps while typing. `readPercen
 
 ## Placeholders in a text
 
-For templates in which something changes each time. Put the cursor somewhere in the text and click a placeholder.
+For templates in which something changes each time. Drag a placeholder to its place in the text, or put the cursor there and click.
 
 <!-- example: placeholders -->
 
+- **`dropAt`** switches dragging on, for mouse and pen. The cursor shows where it lands, never inside another placeholder. On a phone and with the keyboard people click.
+- **`key`** stands in the text people read. So use a word they understand, in their language, and keep it once templates use it.
 - **`usePlaceholders`** remembers which field was used last and where the cursor stood. Give `field()` to every input that takes placeholders.
 - **People see a name, the text gets the key:** "Temperature" writes `{temperature}`. Filling it in is up to your app.

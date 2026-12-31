@@ -3019,6 +3019,29 @@ a.ba-sidenav__part[aria-current] {
   font-weight: 400;
 }
 
+@media (pointer: fine) {
+  .ba-placeholders[data-drag] .ba-button {
+    cursor: grab;
+  }
+}
+
+/* What is dragged, beside the pointer. */
+.ba-placeholders__ghost:not([hidden]) {
+  position: fixed;
+  z-index: var(--ba-layer-menu);
+  inset: auto;
+  margin: 0;
+  padding: 4px 10px;
+  color: var(--ba-ink);
+  font-size: calc(0.8125rem * var(--ba-scale, 1));
+  font-weight: 600;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-accent);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 25%);
+  pointer-events: none;
+}
+
 @media (pointer: coarse) {
   .ba-date > input {
     padding-inline-end: 48px;
