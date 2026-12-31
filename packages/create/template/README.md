@@ -6,6 +6,8 @@ _One or two sentences: what {{name}} does and for whom._
 
 **Status:** just started.
 
+**Reached from:** home only.
+
 ## Try it
 
 ```sh

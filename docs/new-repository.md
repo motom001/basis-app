@@ -76,5 +76,6 @@ The starter has written the workflows, labels, issue forms and the skeleton of t
 ## 8. Check
 
 - [ ] For an app: it has everything from "[What every app has](../AGENTS.md#what-every-app-has)".
+- [ ] For an app: `AGENTS.md` and README say who reaches it, home only or also from outside ([rule](../AGENTS.md#operations-and-security)).
 - [ ] A test pull request: CI runs, only "Squash and merge" is offered, the branch is gone after the merge.
 - [ ] A direct push to `main` is refused.

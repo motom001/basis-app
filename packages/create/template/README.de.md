@@ -6,6 +6,8 @@ _Ein oder zwei Sätze: Was macht {{name}}, und für wen?_
 
 **Stand:** gerade begonnen.
 
+**Erreichbar:** nur zu Hause.
+
 ## Ausprobieren
 
 ```sh
