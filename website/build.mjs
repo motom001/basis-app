@@ -1,15 +1,18 @@
 /**
- * Builds the website of the family (#598) into website/dist: German at /, English at /en/.
+ * Builds the website of the family (#598) into website/dist: German at /, English at /en/, with the handbook
+ * for developers (handbook/, #604).
  *
  *   node website/build.mjs [folder]
  *
- * Static HTML without scripts and without packages to install. The look comes from tokens.css and web.css
+ * Static HTML; only the handbook brings scripts and needs `npm ci` before. The look comes from tokens.css and web.css
  * of @basis-app/ui, the content from family.mjs and texts.mjs, the versions from the packages themselves.
  */
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { apps, checked, layers, links, relations, starter } from "./family.mjs";
+import { buildHandbook, PLACE } from "./handbook/build.mjs";
+import { words } from "./handbook/contents.mjs";
 import { houses } from "./houses.mjs";
 import { legal } from "./legal.mjs";
 import { texts } from "./texts.mjs";
@@ -194,7 +197,7 @@ function language(lang, twin, t) {
  */
 export function shell(
   lang,
-  { title, description, twin, main, sections = false, root = rootOf(lang), styles = [] },
+  { title, description, twin, main, sections = false, current, root = rootOf(lang), styles = [] },
 ) {
   const t = texts[lang];
   const home = `${root}${lang === "de" ? "" : "en/"}` || "./";
@@ -227,6 +230,7 @@ export function shell(
   <a class="ba-site-brand" href="${home}"><img src="${root}logo.svg" alt="" width="34" height="34">basis-app <span class="draft">${escape(t.draft)}</span></a>
   <ul class="head__links">
     <li class="head__home"><a href="${home}"${sections ? ' aria-current="page"' : ""}>${escape(t.site.home)}</a>${below}</li>
+    <li><a href="${root}${PLACE[lang].folder}/"${current === "handbook" ? ' aria-current="page"' : ""}>${escape(words[lang].name)}</a></li>
     <li><a href="${root}${links.showcase}">${escape(t.site.showcase)}</a></li>
     <li><a href="${links.repository}">${escape(t.site.source)}</a></li>
   </ul>
@@ -239,6 +243,7 @@ ${main}
   <div><p class="ba-site-brand">basis-app</p><p class="footer__note">${escape(t.checked(date))}</p></div>
   <div><h2>${escape(t.footFamily)}</h2><ul>${each(apps, (app) => `<li><a href="${app.repository}">${escape(app.name)}</a></li>`)}</ul></div>
   <div><h2>${escape(t.footMore)}</h2><ul>
+    <li><a href="${root}${PLACE[lang].folder}/">${escape(words[lang].title)}</a></li>
     <li><a href="${links.docs[lang]}">${escape(t.docs)}</a></li>
     <li><a href="${root}${links.showcase}">${escape(t.showcase)}</a></li>
     <li><a href="${links.licence}">${escape(t.licence)}</a></li>
@@ -334,7 +339,7 @@ export function legalPage(id, lang) {
   });
 }
 
-export function build(folder) {
+export async function build(folder) {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(join(folder, "en"), { recursive: true });
   writeFileSync(join(folder, "index.html"), page("de"));
@@ -350,10 +355,11 @@ export function build(folder) {
   const shots = "../docs/screenshots/showcase/";
   copyFileSync(at(`${shots}overview-de.png`), join(folder, "showcase-de.png"));
   copyFileSync(at(`${shots}rooms-en.png`), join(folder, "showcase-en.png"));
+  await buildHandbook(folder, shell);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const folder = resolve(process.argv[2] ?? at("dist"));
-  build(folder);
+  await build(folder);
   console.log(`Website written to ${folder}`);
 }

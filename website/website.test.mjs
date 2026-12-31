@@ -59,9 +59,12 @@ describe("the website of the family", () => {
     }
   });
 
-  it("has no dead ends and no doubled ids", () => {
-    build(folder);
-    const files = readdirSync(folder, { recursive: true }).filter((file) => file.endsWith(".html"));
+  it("has no dead ends and no doubled ids", async () => {
+    await build(folder);
+    const files = readdirSync(folder, { recursive: true }).filter(
+      // The pages of the handbook have a test of their own.
+      (file) => file.endsWith(".html") && !/^(?:handbuch|en.handbook)/u.test(file),
+    );
     expect(files.length).toBe(LANGUAGES.length * (1 + Object.keys(legal).length));
     for (const file of files) {
       const html = readFileSync(join(folder, file), "utf8");

@@ -1,0 +1,106 @@
+name: Website
+
+# The website of the family (website/, #598) with the handbook for developers (website/handbook/, #604), made
+# from the Markdown files of this repository, and the showcase (examples/showcase, #166) under showcase/.
+# Pull requests: builds all of it once they are ready or carry the label "preview"; publishes nothing. That
+# also finds links in a guide that lead nowhere, because changes of docs only skip the tests of CI.
+# main and by hand: publishes to GitHub Pages (https://motom001.github.io/basis-app/).
+# Free: public repository, GITHUB_TOKEN, no extra secrets.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths:
+      - "examples/showcase/**"
+      - "website/**"
+      - "packages/**"
+      - "docs/**"
+      - "SECURITY*.md"
+      - "package-lock.json"
+      - ".github/workflows/website.yml"
+  push:
+    branches: [main]
+    paths:
+      - "examples/showcase/**"
+      - "website/**"
+      - "packages/**"
+      - "docs/**"
+      - "SECURITY*.md"
+      - "package-lock.json"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  site:
+    name: Build the site
+    permissions:
+      contents: read
+      pages: read
+    if: >-
+      github.event_name != 'pull_request' ||
+      !github.event.pull_request.draft ||
+      contains(github.event.pull_request.labels.*.name, 'preview')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # Where Pages serves the site: /basis-app/ on motom001.github.io, / once a domain of its own is set
+      # (Settings → Pages). After such a change, run this workflow once by hand.
+      - name: Address
+        id: address
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          NAME: ${{ github.event.repository.name }}
+        run: |
+          url="https://pages.invalid/$NAME/"
+          if [ "$EVENT" != "pull_request" ]; then
+            url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
+          fi
+          base=$(node -p 'new URL(process.argv[1]).pathname.replace(/\/*$/, "/")' "$url")
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      - name: Build the showcase
+        run: npm run build -w examples/showcase
+        env:
+          BASE: ${{ steps.address.outputs.base }}showcase/
+      - name: Put the website with the handbook in front
+        run: node website/pages.mjs site "$BASE"
+        env:
+          BASE: ${{ steps.address.outputs.base }}
+      - name: Keep the site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+  pages:
+    name: Publish to GitHub Pages
+    needs: site
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: showcase-pages
+      cancel-in-progress: false
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

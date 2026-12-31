@@ -15,10 +15,8 @@ export const links = {
   repository: `${github}basis-app`,
   // From the top of the website: both are published together (pages.mjs).
   showcase: "showcase/",
-  guide: {
-    de: `${github}basis-app/blob/main/docs/guides/build-an-app.de.md`,
-    en: `${github}basis-app/blob/main/docs/guides/build-an-app.md`,
-  },
+  // From the start page of the language.
+  guide: { de: "handbuch/build-an-app.html", en: "handbook/build-an-app.html" },
   docs: {
     de: `${github}basis-app/blob/main/docs/README.de.md`,
     en: `${github}basis-app/blob/main/docs/README.md`,

@@ -62,4 +62,4 @@ docker build -f examples/showcase/Dockerfile -t basis-app-showcase .
 npm run serve -w examples/showcase              # der Server des Images auf dist/, Port 8080 (vorher ui und server bauen)
 ```
 
-Der Workflow [`showcase.yml`](../../.github/workflows/showcase.yml) baut beides bei fertigen Pull Requests und veröffentlicht es von `main` aus: die Seite auf GitHub Pages hinter der [Webseite der Familie](../../website/README.de.md), das Image als `ghcr.io/motom001/basis-app-showcase:next`.
+Zwei Workflows bauen sie bei fertigen Pull Requests und veröffentlichen sie von `main` aus: [`website.yml`](../../.github/workflows/website.yml) die Seite auf GitHub Pages hinter der [Webseite der Familie](../../website/README.de.md), [`showcase.yml`](../../.github/workflows/showcase.yml) das Image als `ghcr.io/motom001/basis-app-showcase:next`.

@@ -48,7 +48,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.error(`The showcase is not built for ${base}showcase/ (BASE).`);
     process.exit(1);
   }
-  build(folder);
+  await build(folder);
   cpSync(showcase, join(folder, "showcase"), { recursive: true });
   writeFileSync(join(folder, "404.html"), notFound(start, base));
   console.log(`Website and showcase written to ${resolve(folder)}, for ${base}`);
