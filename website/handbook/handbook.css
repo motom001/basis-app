@@ -449,7 +449,7 @@ article > footer small {
 
 /* web.css colours every link of a page; the bar has its own colours. */
 .ba-site .example .ba-appbar {
-  position: static;
+  position: relative;
 }
 
 .ba-site .example :is(.ba-appbar__brand, .ba-appbar__area) {

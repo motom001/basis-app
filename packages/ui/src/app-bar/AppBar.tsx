@@ -42,8 +42,21 @@ export interface AppBarSearch {
   readonly placeholder: string;
   /** Results in a list below the field while something is typed (#577); without it the page filters itself. */
   readonly results?: AppBarResults;
+  /**
+   * Where it searches, shown in the field and to change there (#622), such as "Everywhere", "Rooms". The
+   * first one is the widest: Backspace in the empty field goes back to it.
+   */
+  readonly scope?: AppBarScope;
   /** "/" jumps into the field from anywhere (default on). */
   readonly shortcut?: boolean;
+}
+
+export interface AppBarScope {
+  /** Name of the choice, such as "Search in". */
+  readonly label: string;
+  readonly value: string;
+  onChange(value: string): void;
+  readonly choices: readonly { readonly id: string; readonly label: string }[];
 }
 
 /** One line of the list below the search field: a link. */
@@ -281,7 +294,9 @@ function typing(target: EventTarget | null): boolean {
  * phone (up to 600 px) only the magnifier stands in the bar and opens the field over the whole bar.
  */
 function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTexts }) {
-  const { value, onChange, onEnter, label, placeholder, shortcut = true, results } = search;
+  const { value, onChange, onEnter, label, placeholder, shortcut = true, results, scope } = search;
+  const widest = scope?.choices[0]?.id;
+  const narrowed = scope !== undefined && scope.value !== widest;
   const listId = useId();
   const items = results?.items ?? [];
   // The first result is chosen until the arrow keys say otherwise; typing starts from the top again.
@@ -361,6 +376,11 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
       }
     }
     if (e.key === "Tab") setAway(true);
+    if (e.key === "Backspace" && value === "" && narrowed && widest !== undefined) {
+      e.preventDefault();
+      scope.onChange(widest);
+      return;
+    }
     if (e.key === "Escape") {
       if (value) {
         e.preventDefault();
@@ -396,6 +416,27 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
       </button>
       <div className="ba-appbar__field" ref={frame}>
         <Glyph name="search" />
+        {scope && (
+          <select
+            className="ba-appbar__scope"
+            aria-label={scope.label}
+            title={scope.label}
+            data-narrowed={narrowed ? "" : undefined}
+            value={scope.value}
+            onChange={(e) => {
+              scope.onChange(e.target.value);
+              setChosen(0);
+              setAway(false);
+              field.current?.focus();
+            }}
+          >
+            {scope.choices.map((choice) => (
+              <option key={choice.id} value={choice.id}>
+                {choice.label}
+              </option>
+            ))}
+          </select>
+        )}
         <label htmlFor={id} className="ba-sr">
           {label}
         </label>

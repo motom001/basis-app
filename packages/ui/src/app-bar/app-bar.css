@@ -91,8 +91,49 @@
   outline-offset: 1px;
 }
 
+/* Where it searches (#622): quiet for everything, filled once it is narrower. */
+.ba-appbar__scope.ba-appbar__scope {
+  flex: 0 1 auto;
+  min-width: 5ch;
+  max-width: 14ch;
+  min-height: 28px;
+  margin: 0;
+  padding: 2px 4px;
+  color: var(--ba-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ba-appbar__scope.ba-appbar__scope option {
+  color: var(--ba-ink);
+  background: var(--ba-surface);
+}
+
+.ba-appbar__scope.ba-appbar__scope[data-narrowed] {
+  color: var(--ba-ink);
+  font-weight: 600;
+  background: var(--ba-accent-soft);
+}
+
+.ba-appbar__scope.ba-appbar__scope:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: -1px;
+}
+
+@media (pointer: coarse) {
+  .ba-appbar__scope.ba-appbar__scope {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+}
+
 .ba-appbar__field input {
-  flex: 1 1 auto;
+  flex: 1 1 6ch;
   min-width: 6ch;
   height: 34px;
   margin: 0;

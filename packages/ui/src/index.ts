@@ -172,6 +172,7 @@ export {
   type AppBarProps,
   type AppBarResult,
   type AppBarResults,
+  type AppBarScope,
   type AppBarSearch,
   type AppBarTexts,
 } from "./app-bar/AppBar.js";
@@ -350,3 +351,35 @@ export {
   type Placeholder,
   type PlaceholderGroup,
 } from "./fields/Placeholders.js";
+// lists: search above, table, selecting rows, tiles (#622)
+export {
+  FilterCheck,
+  FoundIn,
+  LIST_SEARCH_TEXTS_DE,
+  LIST_SEARCH_TEXTS_EN,
+  ListSearch,
+  Marked,
+  NoHits,
+  useListSearch,
+  type ListSearchProps,
+  type ListSearchTexts,
+} from "./lists/ListSearch.js";
+export {
+  markWords,
+  searchList,
+  type FoundPlace,
+  type SearchHit,
+  type SearchSource,
+  type TextPart,
+} from "./lists/search.js";
+export { RowCheck, useSelection, type Selection } from "./lists/selection.js";
+export {
+  TABLE_TEXTS_DE,
+  TABLE_TEXTS_EN,
+  Table,
+  type TableColumn,
+  type TableProps,
+  type TableRow,
+  type TableTexts,
+} from "./lists/Table.js";
+export { Tile, Tiles, type TileProps } from "./lists/Tiles.js";

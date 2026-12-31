@@ -21,7 +21,11 @@ Alles, was Menschen anklicken, lesen und ausfüllen, kommt aus einem Paket: `@ba
 | mehrere wählen lassen                                 | `Checks`, `MultiPicker`       | [Auswählen](choosing.de.md#mehrere-auf-einmal)                              |
 | nach einem Land fragen                                | `CountryPicker`               | [Auswählen](choosing.de.md#ein-land)                                        |
 | aus vielen Dingen eines wählen lassen                 | `Picker`                      | [Auswählen](choosing.de.md#aus-einer-langen-liste-wählen)                   |
-| eine Liste filtern                                    | `SearchField`                 | [Eingeben und speichern](forms.de.md#suchen)                                |
+| viele Dinge in Spalten zeigen                         | `Table`                       | [Tabellen, Suche und Kacheln](tables.de.md#eine-tabelle)                    |
+| Zeilen auswählen lassen                               | `useSelection`, `RowCheck`    | [Tabellen, Suche und Kacheln](tables.de.md#zeilen-auswählen)                |
+| eine Liste durchsuchen und zeigen, wo etwas steht     | `ListSearch`, `useListSearch` | [Tabellen, Suche und Kacheln](tables.de.md#suche-über-einer-liste)          |
+| mit einer Zahl irgendwohin führen                     | `Tile`, `Tiles`               | [Tabellen, Suche und Kacheln](tables.de.md#kacheln-mit-einer-zahl)          |
+| nur das Suchfeld einer Liste                          | `SearchField`                 | [Eingeben und speichern](forms.de.md#suchen)                                |
 | eine Liste und einen Eintrag daraus zeigen            | `EntryList`, `ListEntry`      | [Listen und Reiter](navigation.de.md#eine-liste-zum-auswählen)              |
 | eine Sache in mehrere Ansichten teilen                | `Tabs`                        | [Listen und Reiter](navigation.de.md#reiter)                                |
 | Angaben zeigen und mehr erst auf Wunsch               | `Facts`, `Disclosure`         | [Listen und Reiter](navigation.de.md#angaben-und-was-man-selten-braucht)    |
