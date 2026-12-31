@@ -50,6 +50,33 @@ export interface SetupTexts {
   readonly passwordShort: (min: number) => string;
   readonly passwordDiffers: string;
   readonly fits: string;
+  // the standard assistant of the first start
+  readonly first: string;
+  readonly firstLead: string;
+  readonly firstStage: string;
+  readonly firstInterrupted: string;
+  readonly firstPasswordAgain: string;
+  readonly firstDone: string;
+  readonly firstDoneLead: string;
+  readonly firstOpen: string;
+  readonly firstClosed: string;
+  readonly firstClosedLead: string;
+  readonly firstSignIn: string;
+  readonly firstLocked: string;
+  readonly firstProblem: Readonly<
+    Record<
+      | "name"
+      | "email"
+      | "too-short"
+      | "too-long"
+      | "common"
+      | "is-email"
+      | "busy"
+      | "foreign"
+      | "other",
+      string
+    >
+  >;
   // summary
   readonly summary: string;
   readonly summaryLead: string;
@@ -115,6 +142,32 @@ export const SETUP_TEXTS_EN: SetupTexts = {
   passwordShort: (min) => `The password needs at least ${min} characters.`,
   passwordDiffers: "The two passwords differ.",
   fits: "fits",
+  first:
+    "Whoever opens this page first sets up the app and becomes its admin. So do it now, right after the start.",
+  firstLead: "Which language do you want to use? You can change it later.",
+  firstStage: "Create your account",
+  firstInterrupted: "Cut off because the page was reloaded. Please try again.",
+  firstPasswordAgain: "The page was reloaded. Please enter the password again.",
+  firstDone: "All set up",
+  firstDoneLead: "You are signed in.",
+  firstOpen: "Open the app",
+  firstClosed: "Already set up",
+  firstClosedLead:
+    "This app has an account already. If that was not you, stop the app, delete its data folder and start again.",
+  firstSignIn: "Go to sign-in",
+  firstLocked: "First finish the step before.",
+  firstProblem: {
+    name: "Please enter a name (up to 200 characters).",
+    email: "This is not a valid e-mail address.",
+    "too-short": "The password is too short.",
+    "too-long": "The password is too long.",
+    common: "This password is one of the most common ones. Please choose another.",
+    "is-email": "The password must not be the e-mail address.",
+    busy: "The app is busy. Please try again in a moment.",
+    foreign:
+      "The app did not recognise its own address. Behind a reverse proxy, check that it passes on host and protocol.",
+    other: "That did not work. Please try again.",
+  },
   summary: "Summary",
   summaryLead:
     "This will be set up. Nothing has been created yet: change what does not fit, then set it up with one click.",
@@ -186,6 +239,32 @@ export const SETUP_TEXTS_DE: SetupTexts = {
   passwordShort: (min) => `Das Passwort braucht mindestens ${min} Zeichen.`,
   passwordDiffers: "Die beiden Passwörter sind verschieden.",
   fits: "passt",
+  first:
+    "Wer diese Seite zuerst öffnet, richtet die App ein und wird ihr Admin. Mach es also gleich jetzt, direkt nach dem Start.",
+  firstLead: "Welche Sprache möchtest du nutzen? Du kannst sie später ändern.",
+  firstStage: "Dein Konto anlegen",
+  firstInterrupted: "Unterbrochen, weil die Seite neu geladen wurde. Bitte versuch es noch einmal.",
+  firstPasswordAgain: "Die Seite wurde neu geladen. Bitte gib das Passwort noch einmal ein.",
+  firstDone: "Alles eingerichtet",
+  firstDoneLead: "Du bist angemeldet.",
+  firstOpen: "App öffnen",
+  firstClosed: "Schon eingerichtet",
+  firstClosedLead:
+    "Diese App hat bereits ein Konto. Warst du das nicht, halte die App an, lösche ihren Datenordner und starte sie neu.",
+  firstSignIn: "Zur Anmeldung",
+  firstLocked: "Schließe zuerst den Schritt davor ab.",
+  firstProblem: {
+    name: "Bitte gib einen Namen ein (bis 200 Zeichen).",
+    email: "Das ist keine gültige E-Mail-Adresse.",
+    "too-short": "Das Passwort ist zu kurz.",
+    "too-long": "Das Passwort ist zu lang.",
+    common: "Dieses Passwort gehört zu den häufigsten. Bitte wähle ein anderes.",
+    "is-email": "Das Passwort darf nicht die E-Mail-Adresse sein.",
+    busy: "Die App ist gerade ausgelastet. Bitte versuch es gleich noch einmal.",
+    foreign:
+      "Die App hat ihre eigene Adresse nicht erkannt. Prüfe hinter einem Reverse Proxy, ob er Host und Protokoll weitergibt.",
+    other: "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+  },
   summary: "Zusammenfassung",
   summaryLead:
     "Das wird eingerichtet. Noch ist nichts angelegt: Ändere, was nicht passt, und richte es dann mit einem Klick ein.",

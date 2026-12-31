@@ -102,6 +102,7 @@ Wer eine App kennt, findet sich in der nächsten zurecht. Diese Teile sind über
 - **Mein Konto ist ein Fenster** über der Seite, auf der man gerade war, mit allen Gruppen (`MyAccountDialog`), geöffnet über den Namen oben rechts. Keine eigene Seite der App dafür.
 - **Ein kleines rundes Bild beim Namen** oben rechts: das, was man in Mein Konto gewählt hat, sonst die Initialen.
 - **Die Werkbank hat ihre Suche** in der Kopfleiste: Bereiche und die Einstellungen auf ihren Seiten, dazu, was die App ergänzt (`useWorkbenchSearch`).
+- **Der erste Start ist ein Einrichtungsassistent im Browser:** Solange eine App kein Konto hat, führt jede Seite dorthin; er fragt nach der Sprache und dem eigenen Konto, dazu, was die App braucht, und meldet am Ende an (`FirstSetup`). Kein vorab angelegtes Konto, kein Passwort im Protokoll, kein Einrichtungscode: Wer die frische App zuerst öffnet, richtet sie ein. Das sagen der Assistent und das Handbuch. Gibt es ein Konto, ist der Assistent für immer geschlossen. Die README und wer eine neue App übergibt, sagen „Adresse öffnen und einrichten“, nie „schau ins Protokoll“.
 - **Passkeys** sind überall dabei, wo sich Leute anmelden, neben Passwort und zweitem Faktor.
 - **Die Kachel „Version“** in der Übersicht führt zum Bereich Versionen, wo die App nach neueren sucht.
 

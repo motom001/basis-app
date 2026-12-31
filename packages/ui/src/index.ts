@@ -262,6 +262,7 @@ export {
   StartStep,
   type AccountAnswers,
 } from "./setup/steps.js";
+export { FirstSetup, type FirstSetupProps } from "./setup/FirstSetup.js";
 export { SETUP_TEXTS_DE, SETUP_TEXTS_EN, type SetupTexts } from "./setup/texts.js";
 // field frame, switch, menu and the window for questions (#619)
 export {

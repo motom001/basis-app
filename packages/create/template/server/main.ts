@@ -25,10 +25,10 @@ const startup = new Startup({
 const early = await listenEarly(startup, { port, trust });
 try {
   startup.step("database");
-  const { app, signIn } = await startApp({ demo, version: versionOfPage() });
+  const { app, hint } = await startApp({ demo, version: versionOfPage() });
   const page = siteFiles({ folder: fileURLToPath(new URL("../dist", import.meta.url)) });
   early.serve(nodeListener(chain(app.handler, page), { trust, onError: (e) => console.error(e) }));
-  console.log(`${APP.name} is ready: ${publicUrl}\nSign in: ${signIn}`);
+  console.log(`${APP.name} is ready: ${publicUrl}\n${hint}`);
 } catch (e) {
   startup.fail(e);
   // The start page tells why for a while, then whatever runs the app may start it again.

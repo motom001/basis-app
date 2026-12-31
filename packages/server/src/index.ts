@@ -774,7 +774,16 @@ export {
   type StartProblemFacts,
   type StartProblemText,
 } from "./startup/problems.js";
-// the setup code of the first start, from Ablago
+// the first start: whoever opens the fresh app sets it up (#665)
+export {
+  FirstSetup,
+  firstSetupRoutes,
+  type FirstAdmin,
+  type FirstSetupOptions,
+  type FirstSetupProblem,
+  type FirstSetupRoutesOptions,
+} from "./setup/first-setup.js";
+// the setup code, for an app that wants to ask for one, from Ablago
 export {
   SETUP_CODE_FILE,
   SetupCode,

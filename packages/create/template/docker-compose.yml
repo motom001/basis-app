@@ -1,6 +1,6 @@
 # {{name}} on your own server or NAS. Put this file into a folder of its own, then:
 #   docker compose up -d      start
-#   docker compose logs       shows the first account and its password, only after the first start
+# then open http://<your server>:3000 at once: whoever opens the app first sets it up and becomes its admin.
 
 services:
   "{{image}}":

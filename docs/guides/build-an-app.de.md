@@ -27,11 +27,11 @@ Alle Namen und Daten hier sind ausgedacht.
 npm create @basis-app
 ```
 
-Der Starter fragt nach dem Namen der App, dem Präfix ihrer Einstellungen (`PANTRY`) und einer Farbe und schreibt eine laufende App in einen neuen Ordner: Server mit Anmeldeseiten, die Werkbank mit ihren Standardbereichen, einen kleinen Arbeitsbereich mit ausgedachten Notizen, Mein Konto mit Passkeys, Texte auf Englisch und Deutsch, Tests, CI, ein Dockerfile mit Compose-Datei und dem Workflow für das Image, ein [Platzhalter-Logo](logo.de.md), Personas, Labels und Issue-Formulare.
+Der Starter fragt nach dem Namen der App, dem Präfix ihrer Einstellungen (`PANTRY`) und einer Farbe und schreibt eine laufende App in einen neuen Ordner: Server mit Anmeldeseiten, den Einrichtungsassistenten für den [ersten Start](setup.de.md), die Werkbank mit ihren Standardbereichen, einen kleinen Arbeitsbereich mit ausgedachten Notizen, Mein Konto mit Passkeys, Texte auf Englisch und Deutsch, Tests, CI, ein Dockerfile mit Compose-Datei und dem Workflow für das Image, ein [Platzhalter-Logo](logo.de.md), Personas, Labels und Issue-Formulare.
 
 ```sh
 cd demo-pantry
-npm run dev      # http://localhost:3000, das Terminal zeigt das erste Konto
+npm run dev      # http://localhost:3000, öffne die Adresse und richte die App ein
 npm run check    # Format, Lint, Typen, Tests und Build, wie in der CI
 ```
 
@@ -299,6 +299,7 @@ Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, 
 | Mein Konto als Fenster                  | `usePageBelow` und `MyAccountDialog`; `accountHref` der Kopfleiste führt zu seiner Adresse                                                                                              |
 | Bild beim Namen                         | `picture` und `id` im `account` der Kopfleiste, aus `GET /api/account`; `onAccount` von `MyAccountDialog` bringt ein neues                                                              |
 | Suche über die Werkbank                 | `useWorkbenchSearch({ areas, texts, managed, entries })`, solange die Werkbank offen ist als `search` an die Kopfleiste; `entries` ergänzt Einstellungen deiner eigenen Bereiche        |
+| Einrichtungsassistent beim ersten Start | `firstSetupRoutes` als Erstes in der `chain` des Servers, `FirstSetup` unter `/setup` im Browser ([Der erste Start](setup.de.md))                                                       |
 | Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden |
 | Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                              |
 
