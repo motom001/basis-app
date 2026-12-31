@@ -202,7 +202,7 @@ const adminMode = new AdminMode({ short: store.short, accounts: store.accounts, 
 ```
 
 - **Aus nur mit einer Person.** Ein Admin mit gesamter Verwaltung schaltet es nach einer frischen Anmeldung ab, nachdem er die Warnung gelesen hat, und nur, solange sein Konto das einzige aktive ist (`Refused("conflict", "one-account")`). Solange es aus ist, wird das Anlegen oder Entsperren eines zweiten Kontos abgelehnt (`password-off`); entsteht trotzdem eins (Notfallzugang, Anmeldedienst), gilt das Passwort sofort wieder.
-- **Solange es aus ist,** zeigt die Anmeldeseite einen Knopf („Weiter als <Name>“) und meldet dieses Konto an. Der Anmeldeschutz mit seinen Wartezeiten, ein eingerichteter zweiter Faktor oder Passkey, die Bestätigung vor großen Schritten (Abschnitt 7) und „Weboberfläche nur im lokalen Netz“ (#301) gelten weiter; API-Schlüssel und KI-Verbindungen bleiben unberührt. „Bestätige, dass du es bist“ (`/signin/fresh`) ist ein Klick, und der Verwaltungsmodus beginnt ohne frische Anmeldung (`how: "password-off"`), wie in Ablago.
+- **Solange es aus ist,** zeigt die Anmeldeseite einen Knopf („Weiter als <Name>“) und meldet dieses Konto an. Der Anmeldeschutz mit seinen Wartezeiten, ein eingerichteter zweiter Faktor oder Passkey und die Bestätigung vor großen Schritten (Abschnitt 7) gelten weiter; API-Schlüssel und KI-Verbindungen bleiben unberührt. „Bestätige, dass du es bist“ (`/signin/fresh`) ist ein Klick, und der Verwaltungsmodus beginnt ohne frische Anmeldung (`how: "password-off"`), wie in Ablago.
 - **Zum Wiedereinschalten** braucht es ein neues Passwort (ein Hinweis kann mit); alle anderen Sitzungen des Kontos enden.
 - **Der Hinweis** ist ein kurzer Satz (höchstens `PASSWORD_HINT_MAX`, 120 Zeichen), gesetzt mit dem aktuellen Passwort und abgelehnt, wenn er das Passwort enthält. Die Anmeldeseite zeigt ihn nach einem falschen Passwort nur in der Variante `none`, wo das Konto bekannt ist, ohne dass jemand es eintippt.
 - Das Protokoll hat `signin.password-off`, `signin.password-on` (mit `reason: "accounts"`, wenn es von selbst wieder anging), `signin.password` und `signin.fresh` mit `how: "password-off"` sowie `password.hint`.
@@ -511,26 +511,6 @@ docker exec pantry cat /data/RESCUE
 **Neue KI-Assistenten anlernen (#299).** Wie beim Anlernen eines Zigbee-Geräts wird ein neuer KI-Assistent nur angenommen, solange ein Admin das Anlernen geöffnet hat: Werkbank → KI-Assistenten → „Neuen KI-Assistenten 2 Minuten lang zulassen“ (`PUT /api/assistants/pairing` mit `{ "open": true }`, frische Anmeldung). Ein Countdown zeigt die verbleibende Zeit; das Anlernen schließt nach der ersten neuen Zulassung oder wenn die Zeit um ist, und das Protokoll hält Öffnen, Schließen und die angelernte App fest. Solange es geschlossen ist, sagt die Zustimmungsseite das und bietet kein „Erlauben“. Wie bisher bleibt: Ein KI-Assistent, den die Person schon zugelassen hat (dieselbe App, dieselbe Rücksprungadresse, auch wenn Claude sich neu anmeldet), und einer, den ein Admin eingerichtet hat, verbinden sich jederzeit wieder. Eine App ohne den Werkbank-Bereich gibt dem `OAuthServer` `pairing: "open"` mit und nimmt jeden KI-Assistenten an, wie die Demo; `oauth.openPairing(actor, seconds)` und `oauth.closePairing(actor)` dienen einem eigenen Schalter der App.
 
 Schritt für Schritt mit der Demo (`npm run demo`, dann der Tunnel; danach zeigt `/api/log?action=tool.call` die Vorschau und die bestätigte Ausführung): [`examples/demo/README.de.md`](../../examples/demo/README.de.md).
-
-**Weboberfläche nur im lokalen Netz (#301).** Ein Admin kann die Weboberfläche zu Hause lassen, während KI-Assistenten die App von außen erreichen. Der Wächter kommt zuerst, die Route der Einstellung irgendwohin:
-
-```ts
-import { WebAccess, chain, webAccessGuard, webAccessRoutes } from "@basis-app/server";
-
-const webAccess = new WebAccess(store.settings, log);
-const handler = chain(
-  webAccessGuard(webAccess), // zuerst: bei „Nur im lokalen Netz“ antwortet er allen von außen mit 403
-  webAccessRoutes({ access: webAccess, authenticate }), // GET/PUT /api/web-access
-  oauthRoutes(oauth),
-  // …
-);
-```
-
-In der Werkbank schaltet `<WebAccessSetting texts={texts} />` (`@basis-app/workbench/web-access.css`) zwischen „Von überall“ (Vorgabe) und „Nur im lokalen Netz“. Das Umschalten braucht einen Admin mit frischer Anmeldung und steht im Protokoll als `http.web-access`. „Nur im lokalen Netz“ lässt sich nur aus dem lokalen Netz wählen, damit sich niemand aussperrt; zurück geht es von überall.
-
-- **Was von außen offen bleibt** (`OUTSIDE_PATHS`): `/mcp`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration`, `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/oauth/jwks`, `/oauth/userinfo`. Alles andere (Werkbank, Anmeldung, Zustimmung, Kontoseiten, übriges JSON) antwortet mit 403 und einer kurzen Seite auf Deutsch oder Englisch.
-- **Einen neuen KI-Assistenten zulassen braucht das lokale Netz.** Anmeldung und Zustimmungsseite öffnen sich im Browser der Person, bei „Nur im lokalen Netz“ also nur von zu Hause oder über ein VPN dorthin. Schon zugelassene KI-Assistenten arbeiten von überall weiter, weil sie nur die Pfade oben nutzen.
-- **„Lokal“** ist die Client-Adresse, der der Server glaubt (`RequestInfo.address`): Loopback, Link-Local, Heimnetze (10/8, 172.16/12, 192.168/16) und IPv6-ULA, **nie ein Gateway der eigenen Netze des Servers**. In manchen Docker-Aufbauten kommen Anfragen aus dem Internet mit der Adresse des Gateways an; ein Reverse Proxy auf dem Host selbst gehört deshalb in `TRUST_PROXY` (etwa `172.17.0.1`), damit die echte Adresse durchkommt. `X-Forwarded-For` zählt nur von vertrauten Proxys; mit `TRUST_PROXY=true` könnte sich jeder als lokal ausgeben, das also nicht mit dieser Einstellung kombinieren.
 
 ## 11. Container-Start
 

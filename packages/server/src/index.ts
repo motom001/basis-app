@@ -332,6 +332,7 @@ export {
   parseTrust,
   requestOrigin,
   type ProxyTrust,
+  isLocalClient,
 } from "./http/address.js";
 export {
   chain,
@@ -885,16 +886,6 @@ export { texts as offsiteTexts, text as offsiteText } from "./backup/offsite/tex
 // restore-key (#202)
 export type { RestoreKeyChoice, RestoreKeyOutcome, RestoreKeys } from "./backup/ports.js";
 export type { RestoredKey } from "./encryption/encryption.js";
-export {
-  OUTSIDE_PATHS,
-  WebAccess,
-  isLocalClient,
-  reachableFromOutside,
-  webAccessGuard,
-  webAccessRoutes,
-  type WebAccessAnswer,
-  type WebAccessMode,
-} from "./http/web-access.js";
 // The app itself asks the person before an AI assistant changes something, with push notifications (#561)
 export {
   ALLOWED_MS,

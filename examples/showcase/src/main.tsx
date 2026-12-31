@@ -27,7 +27,6 @@ import "@basis-app/workbench/errors.css";
 import "@basis-app/workbench/users.css";
 import "@basis-app/workbench/approvals.css";
 import "@basis-app/workbench/maintenance.css";
-import "@basis-app/workbench/web-access.css";
 import "@basis-app/workbench/trusted-people.css";
 import "@basis-app/workbench/discover.css";
 import "@basis-app/workbench/packages.css";

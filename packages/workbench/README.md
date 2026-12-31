@@ -574,13 +574,9 @@ A package each person connects in their own account (`code.instances: "user"`, #
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | ![Sign-in protection](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Sign-in protection in English](../../docs/screenshots/workbench/sign-in-protection-en.png) |
 
-## Web interface from the local network only (#301)
+The whole page before a person is chosen, with the password switch below it:
 
-`<WebAccessSetting texts={texts} />` and `@basis-app/workbench/web-access.css`: "From everywhere" or "Only in the local network", while the address for AI assistants stays reachable from outside. It needs a fresh sign-in, and "Only in the local network" can only be chosen from inside it. Server side: `WebAccess`, `webAccessGuard` and `webAccessRoutes` in `@basis-app/server` (`docs/guides/server.md`, section 10).
-
-| German                                                               | English                                                                         |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| ![Web interface](../../docs/screenshots/workbench/web-access-de.png) | ![Web interface in English](../../docs/screenshots/workbench/web-access-en.png) |
+![Users with sign-in protection and password](../../docs/screenshots/workbench/users-lead-de.png)
 
 ## Approvals (#561)
 

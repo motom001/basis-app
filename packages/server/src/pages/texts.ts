@@ -104,8 +104,6 @@ const en = {
   "api.signed-in-as":
     "Not while you are signed in as another person. Go back to your own account first.",
   "api.not-fresh": "Please confirm it is you first.",
-  "api.web-access-self":
-    'Switch to "local network only" from inside the local network, so you do not lock yourself out.',
   "api.current": "The current password is not right.",
   "api.required": "The second factor is required for your account and cannot be removed.",
   "api.code": "This code is not right.",
@@ -250,8 +248,6 @@ const de: Record<TextKey, string> = {
   "api.signed-in-as":
     "Nicht, solange du als eine andere Person angemeldet bist. Geh zuerst zurück zum eigenen Konto.",
   "api.not-fresh": "Bitte bestätige zuerst, dass du es bist.",
-  "api.web-access-self":
-    "Schalte „nur im lokalen Netz“ aus dem lokalen Netz heraus ein, damit du dich nicht selbst aussperrst.",
   "api.current": "Das aktuelle Passwort stimmt nicht.",
   "api.required": "Für dein Konto ist der zweite Faktor Pflicht und kann nicht entfernt werden.",
   "api.code": "Dieser Code stimmt nicht.",

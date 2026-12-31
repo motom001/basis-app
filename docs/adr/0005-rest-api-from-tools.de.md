@@ -36,7 +36,6 @@ Werkzeuge, Berechtigungen, Bestätigung und Protokoll gibt es schon (`McpTools`,
 ### 4. Wer aufruft
 
 - `restCallers` versucht einen API-Schlüssel (`Bearer bas_key_…`, nie Admin-Rechte, auf seine Stufe begrenzt), dann das Zugangstoken eines zugelassenen KI-Assistenten, dann die Sitzung des Browsers. Eine Änderung aus dem Browser muss von der eigenen Seite des Servers kommen (`Origin`).
-- Ob `/rest` bei „Weboberfläche nur aus dem lokalen Netz“ von außen erreichbar ist, entscheidet die App (`open` von `webAccessGuard`).
 
 ### 5. Ansehen als
 

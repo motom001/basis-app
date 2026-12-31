@@ -1150,26 +1150,6 @@ terms:
     code: [pairing, openPairing, closePairing, "oauth.pairing"]
     related: [ai-assistant, connected-app]
 
-  - id: web-interface-local
-    area: accounts
-    en:
-      {
-        term: Only in the local network,
-        meaning: "The web interface opens from home or through a VPN into it only. From the internet only the address for AI assistants answers, so approved AI assistants keep working.",
-        avoid: [Intranet mode, LAN only (on screens)],
-      }
-    de:
-      {
-        term: Nur im lokalen Netz,
-        meaning: "Die Weboberfläche öffnet sich nur von zu Hause oder über ein VPN dorthin. Aus dem Internet antwortet nur die Adresse für KI-Assistenten, zugelassene KI-Assistenten arbeiten also weiter.",
-        avoid: [Heimnetz-Modus, nur LAN (in der Oberfläche)],
-        others: [Heimnetz, LAN],
-      }
-    plain: everyday
-    meets: [sam]
-    code: [WebAccess, webAccessGuard, "http.web-access"]
-    related: [ai-assistant, sign-in-protection]
-
   - id: sign-in-provider
     area: accounts
     en:

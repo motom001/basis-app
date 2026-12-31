@@ -7,7 +7,6 @@ import { callsEn } from "../calls/texts.js";
 import { apiKeysEn } from "../api-keys/texts.js";
 import { approvalsEn } from "../approvals/texts.js";
 import { maintenanceEn } from "../maintenance/texts.js";
-import { webAccessEn } from "../web-access/texts.js";
 import { trustedPeopleEn } from "../trusted-people/texts.js";
 import { versionsEn } from "../versions/texts.js";
 import { packagesEn } from "../packages/texts.js";
@@ -368,7 +367,6 @@ export const en = {
   ...apiKeysEn,
   ...maintenanceEn,
   ...approvalsEn,
-  ...webAccessEn,
   ...trustedPeopleEn,
   ...versionsEn,
   ...packagesEn,

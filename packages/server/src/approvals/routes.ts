@@ -2,7 +2,7 @@
  * JSON routes of the approvals and the notifications (#561) on the Web Fetch types (ADR 0001, decision 1), for every
  * person signed in, each for themselves. `undefined` = not mine.
  *
- * - `GET    {prefix}`                `{ waiting, releases, releaseMinutes, localOnly }`
+ * - `GET    {prefix}`                `{ waiting, releases, releaseMinutes }`
  * - `POST   {prefix}/:id`            `{ allow, releaseMinutes? }`
  * - `DELETE {prefix}/releases/:id`   end a release now
  * - `GET    {pushPrefix}`            `{ publicKey, devices }`
@@ -28,8 +28,6 @@ export interface ApprovalRoutesOptions {
   push?: WebPush;
   /** Who is asking; null when not signed in. */
   authenticate(request: Request): Promise<Actor | null>;
-  /** Does the web interface open from the local network only (#301)? Then the page says so. */
-  localOnly?(): Promise<boolean>;
   /** Default `/api/approvals`. */
   prefix?: string;
   /** Default `/api/push`. */
@@ -70,7 +68,6 @@ export function approvalRoutes(
         waiting: await approvals.waiting(actor),
         releases: await approvals.releases(actor),
         releaseMinutes: RELEASE_MINUTES,
-        localOnly: (await options.localOnly?.()) ?? false,
       });
     if (rest.startsWith("releases/") && method === "DELETE") {
       await approvals.endRelease(actor, rest.slice("releases/".length));

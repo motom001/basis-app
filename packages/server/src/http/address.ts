@@ -194,6 +194,16 @@ export function clientAddress(
   return address;
 }
 
+/**
+ * Does the address the server believes look like one of the home network: private, and not a gateway of the
+ * server's own networks? A hint only, never a protection: no app can tell for sure where a request comes from
+ * (AGENTS.md, "No network counts as safe").
+ */
+export function isLocalClient(address: string, gateways: Gateways = ownGateways): boolean {
+  const a = normalizeAddress(address);
+  return isPrivate(a) && !gateways.has(a);
+}
+
 const first = (value: string | null | undefined) => value?.split(",")[0]?.trim() || undefined;
 const HOST = /^[a-z0-9.-]+(:\d{1,5})?$|^\[[0-9a-f:.]+\](:\d{1,5})?$/iu;
 
