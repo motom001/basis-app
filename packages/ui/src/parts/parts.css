@@ -2673,3 +2673,160 @@ a.ba-sidenav__part[aria-current] {
     transition: none;
   }
 }
+
+/* Segments (after Ablago's Umschalter, #620): equally wide, the chosen one filled, bold and framed. */
+.ba-segments {
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 2px;
+  align-self: flex-start;
+  justify-self: start;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 2px;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-input-border);
+  border-radius: 20px;
+}
+
+.ba-segments__one.ba-segments__one {
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 12px;
+  overflow: hidden;
+  color: var(--ba-muted);
+  font: inherit;
+  font-size: calc(0.8125rem * var(--ba-scale, 1));
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-radius: 18px;
+  cursor: pointer;
+}
+
+.ba-segments__one.ba-segments__one:hover:not(:disabled, [aria-checked="true"]) {
+  color: var(--ba-ink);
+  background: var(--ba-sunken);
+}
+
+.ba-segments__one.ba-segments__one[aria-checked="true"] {
+  color: var(--ba-ink);
+  font-weight: 600;
+  background: var(--ba-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ba-accent);
+  cursor: default;
+}
+
+.ba-segments__one.ba-segments__one:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 1px;
+}
+
+.ba-segments__one.ba-segments__one:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ba-segments__text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Keeps the room of the bold text, so nothing jumps with a choice. */
+.ba-segments__text[data-text]::after {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  font-weight: 600;
+  visibility: hidden;
+  content: attr(data-text) / "";
+}
+
+.ba-segments--large {
+  border-radius: 12px;
+}
+
+.ba-segments--large .ba-segments__one.ba-segments__one {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 2px 8px;
+  min-width: auto;
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: calc(0.875rem * var(--ba-scale, 1));
+  white-space: normal;
+  border-radius: 10px;
+}
+
+.ba-segments--large .ba-segments__text {
+  min-width: auto;
+  overflow: visible;
+}
+
+/* A check mark with its label, in a group. */
+.ba-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ba-ink);
+  font-size: calc(0.875rem * var(--ba-scale, 1));
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.ba-check input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--ba-accent);
+}
+
+.ba-checks__many {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+@media (pointer: coarse) {
+  .ba-segments__one.ba-segments__one {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .ba-segments {
+    border-radius: 24px;
+  }
+
+  .ba-segments__one {
+    border-radius: 22px;
+  }
+
+  .ba-check {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  .ba-segments--stack {
+    display: grid;
+    grid-auto-flow: row;
+    align-self: stretch;
+    width: 100%;
+    border-radius: 12px;
+  }
+
+  .ba-segments--stack .ba-segments__one.ba-segments__one {
+    text-align: start;
+    white-space: normal;
+    border-radius: 10px;
+  }
+}

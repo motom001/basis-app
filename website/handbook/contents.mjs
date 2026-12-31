@@ -28,6 +28,7 @@ export const parts = [
           own("buttons", "Schaltflächen", "Buttons"),
           own("messages", "Hinweise und Marken", "Notices and tags"),
           own("fields", "Felder und Schalter", "Fields and switches"),
+          own("choosing", "Auswählen", "Choosing"),
           own("forms", "Eingeben und speichern", "Entering and saving"),
           own("navigation", "Listen und Reiter", "Lists and tabs"),
           own("long-pages", "Lange Seiten und Schritte", "Long pages and steps"),

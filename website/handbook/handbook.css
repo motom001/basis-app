@@ -431,7 +431,7 @@ article > footer small {
   gap: 18px;
 }
 
-.example > :is(.fields, form) > .ba-field {
+.example > :is(.fields, form) > .ba-field:not(:has(> .ba-segments)) {
   max-width: 360px;
 }
 

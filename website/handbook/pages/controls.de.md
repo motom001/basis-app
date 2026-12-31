@@ -14,7 +14,10 @@ Alles, was Menschen anklicken, lesen und ausfüllen, kommt aus einem Paket: `@ba
 | etwas ausfüllen lassen                                | `Field`, `CheckField`      | [Felder und Schalter](fields.de.md#der-rahmen-um-ein-feld)                  |
 | etwas an- oder ausschalten lassen                     | `Switch`                   | [Felder und Schalter](fields.de.md#an-und-aus)                              |
 | etwas ändern und speichern lassen                     | `SaveBar` mit `useDraft`   | [Eingeben und speichern](forms.de.md#speichern)                             |
-| aus vielen Dingen eines wählen lassen                 | `Picker`                   | [Eingeben und speichern](forms.de.md#aus-einer-langen-liste-wählen)         |
+| zwei bis vier gleichrangige Wahlen anbieten           | `Segments`                 | [Auswählen](choosing.de.md#wenige-gleichrangige-wahlen)                     |
+| mehrere wählen lassen                                 | `Checks`, `MultiPicker`    | [Auswählen](choosing.de.md#mehrere-auf-einmal)                              |
+| nach einem Land fragen                                | `CountryPicker`            | [Auswählen](choosing.de.md#ein-land)                                        |
+| aus vielen Dingen eines wählen lassen                 | `Picker`                   | [Auswählen](choosing.de.md#aus-einer-langen-liste-wählen)                   |
 | eine Liste filtern                                    | `SearchField`              | [Eingeben und speichern](forms.de.md#suchen)                                |
 | eine Liste und einen Eintrag daraus zeigen            | `EntryList`, `ListEntry`   | [Listen und Reiter](navigation.de.md#eine-liste-zum-auswählen)              |
 | eine Sache in mehrere Ansichten teilen                | `Tabs`                     | [Listen und Reiter](navigation.de.md#reiter)                                |

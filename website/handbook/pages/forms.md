@@ -15,14 +15,6 @@ Change the name and watch the bar.
 
 The fields come from `Field`: [Fields and switches](fields.md).
 
-## Pick from a long list
-
-For five entries a `<select>` will do. From about ten on, or with groups, take the `Picker`: people type instead of scrolling.
-
-<!-- example: picker -->
-
-Load `@basis-app/ui/picker.css` for it. With `inline` the list is always open, with `onCreate` it offers "+ Create …" when nothing fits. More in the [README](../../../packages/ui/README.md#picker).
-
 ## Search
 
 <!-- example: search-field -->
