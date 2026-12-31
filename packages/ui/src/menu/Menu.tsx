@@ -2,7 +2,6 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
-  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -12,7 +11,8 @@ import {
 import { buttonLook, type ActionKind } from "../parts/ActionButton.js";
 import { Icon } from "../parts/Icon.js";
 import { ask, tell, type Question } from "../question/ask.js";
-import { nextByLetters, placeOf } from "./place.js";
+import { nextByLetters } from "./place.js";
+import { useFloating, useOutsidePress } from "./useFloating.js";
 
 /**
  * Menu (after Ablago's Menü, #619): a button that opens a list of actions, such as "…" at a row.
@@ -198,62 +198,20 @@ function MenuList({
     ...(layer.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
   ];
 
-  // Over everything, whatever box it stands in: the browser's top layer, where it has one.
-  useLayoutEffect(() => {
-    const own = layer.current;
-    if (!own) return;
-    if (typeof own.showPopover === "function") {
-      own.setAttribute("popover", "manual");
-      own.showPopover();
-    }
-    const list = own.firstElementChild as HTMLElement;
-    const place = () => {
-      const anchor = latest.current.button();
-      // On a phone the stylesheet makes it a sheet at the bottom edge.
-      if (!anchor || window.matchMedia?.("(max-width: 600px)").matches) {
-        list.removeAttribute("style");
-        return;
-      }
-      const scrolled = list.scrollTop;
-      Object.assign(list.style, { top: "0", left: "0", maxHeight: "none" });
-      const free = list.getBoundingClientRect();
-      const spot = placeOf(
-        at ? { top: at.y, bottom: at.y, left: at.x, right: at.x } : anchor.getBoundingClientRect(),
-        free,
-        { width: document.documentElement.clientWidth, height: window.innerHeight },
-        at ? "start" : align,
-      );
-      list.style.top = `${String(spot.top - free.top)}px`;
-      list.style.left = `${String(spot.left - free.left)}px`;
-      list.style.maxHeight = `${String(spot.maxHeight)}px`;
-      list.scrollTop = scrolled;
-    };
-    place();
-    const scroll = (event: Event) => {
-      if (!(event.target instanceof Node && own.contains(event.target))) place();
-    };
-    window.addEventListener("resize", place);
-    document.addEventListener("scroll", scroll, true);
-    return () => {
-      window.removeEventListener("resize", place);
-      document.removeEventListener("scroll", scroll, true);
-      if (own.isConnected && own.hasAttribute("popover")) own.hidePopover();
-    };
-  }, [align, at]);
+  useFloating(layer, () => latest.current.button(), align, at);
 
   useEffect(() => {
     const all = [...(layer.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
     const first = all.find((one) => one.getAttribute("aria-disabled") !== "true") ?? all[0];
     first?.focus({ preventScroll: true });
-    const outside = (event: PointerEvent) => {
-      const target = event.target as Node;
-      // The button closes by itself.
-      if (latest.current.button()?.contains(target)) return;
-      if (!layer.current?.firstElementChild?.contains(target)) latest.current.onClose(false);
-    };
-    document.addEventListener("pointerdown", outside, true);
-    return () => document.removeEventListener("pointerdown", outside, true);
   }, []);
+
+  // The button closes by itself.
+  useOutsidePress(
+    layer,
+    () => latest.current.button(),
+    () => latest.current.onClose(false),
+  );
 
   const byLetter = (event: KeyboardEvent, now: number) => {
     if ([...event.key].length !== 1 || event.key === " " || event.ctrlKey || event.metaKey)
@@ -288,13 +246,13 @@ function MenuList({
   };
 
   return (
-    <div ref={layer} className="ba-menu__layer">
+    <div ref={layer} className="ba-floating">
       <div
         id={id}
         role="menu"
         tabIndex={-1}
         aria-label={label}
-        className="ba-menu__list"
+        className="ba-floating__box ba-menu__list"
         onKeyDown={keys}
       >
         {groupsOf(items).map((group, index) => (

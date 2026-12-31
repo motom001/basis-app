@@ -324,3 +324,29 @@ export {
   type CountryPickerProps,
 } from "./picker/CountryPicker.js";
 export { countries, countryName, isCountry } from "./picker/countries.js";
+// date with calendar, numbers with their unit, placeholders (#621)
+export {
+  DATE_TEXTS_DE,
+  DATE_TEXTS_EN,
+  DateInput,
+  type DateInputProps,
+  type DateTexts,
+} from "./fields/DateInput.js";
+export { weekNumber, type DatePrecision } from "./fields/calendar.js";
+export {
+  PERIOD_TEXTS_DE,
+  PERIOD_TEXTS_EN,
+  PercentInput,
+  PeriodInput,
+  readCount,
+  readPercent,
+  type Period,
+  type PeriodTexts,
+  type PeriodUnit,
+} from "./fields/Units.js";
+export {
+  Placeholders,
+  usePlaceholders,
+  type Placeholder,
+  type PlaceholderGroup,
+} from "./fields/Placeholders.js";
