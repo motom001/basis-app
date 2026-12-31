@@ -19,7 +19,7 @@ Everything people click, read and fill in comes from one package, `@basis-app/ui
 | lead through several steps to a decision | `Dialog` with `DialogSteps` | [Windows](dialogs.md)                                           |
 | build the bar and the columns around it  | `AppBar`, `ThreeColumns`    | [The frame of an app](frame.md)                                 |
 
-There are more, such as sections that fold, log lines and automations as cards. The [README of the package](../../../packages/ui/README.md) lists all of them with their options, and the [showcase](https://motom001.github.io/basis-app/showcase/workbench/blocks) shows them inside a running app.
+There are more, such as sections that fold, log lines and automations as cards. The [README of the package](../../../packages/ui/README.md) lists all of them with their options, and the [showcase](https://basis-app.de/showcase/workbench/blocks) shows them inside a running app.
 
 ## What holds for all of them
 

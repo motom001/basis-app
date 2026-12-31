@@ -1,6 +1,6 @@
 # The website of the family
 
-A page that shows what belongs to the basis-app family and how it hangs together: the apps and the packages they stand on, how they work together, and how a change reaches them. German at `/`, English at `/en/`. A draft for now, published on GitHub Pages: <https://motom001.github.io/basis-app/>. The move to its own domain is [#599](https://github.com/motom001/basis-app/issues/599).
+A page that shows what belongs to the basis-app family and how it hangs together: the apps and the packages they stand on, how they work together, and how a change reaches them. German at `/`, English at `/en/`. A draft for now, published on GitHub Pages: <https://basis-app.de/>. What is left before it stops being a draft: [#599](https://github.com/motom001/basis-app/issues/599).
 
 **English** · [Deutsch](README.de.md)
 

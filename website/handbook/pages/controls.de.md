@@ -19,7 +19,7 @@ Alles, was Menschen anklicken, lesen und ausfüllen, kommt aus einem Paket: `@ba
 | in Schritten zu einer Entscheidung führen       | `Dialog` mit `DialogSteps` | [Fenster](dialogs.de.md)                                                 |
 | die Leiste und die Spalten drumherum bauen      | `AppBar`, `ThreeColumns`   | [Der Rahmen einer App](frame.de.md)                                      |
 
-Es gibt noch mehr, zum Beispiel aufklappbare Abschnitte, Protokollzeilen und Automatisierungen als Karten. Das [README des Pakets](../../../packages/ui/README.md) nennt alle mit ihren Einstellungen (auf Englisch), und die [Vorführung](https://motom001.github.io/basis-app/showcase/workbench/blocks) zeigt sie in einer laufenden App.
+Es gibt noch mehr, zum Beispiel aufklappbare Abschnitte, Protokollzeilen und Automatisierungen als Karten. Das [README des Pakets](../../../packages/ui/README.md) nennt alle mit ihren Einstellungen (auf Englisch), und die [Vorführung](https://basis-app.de/showcase/workbench/blocks) zeigt sie in einer laufenden App.
 
 ## Was für alle gilt
 

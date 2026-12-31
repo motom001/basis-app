@@ -12,7 +12,7 @@ An app built on basis-app, to look at and try: the three-column frame, the Workb
 
 ## Open it
 
-- **In the browser, nothing to install:** <https://motom001.github.io/basis-app/showcase/>
+- **In the browser, nothing to install:** <https://basis-app.de/showcase/>
 - **With Docker, with real users:** `docker run --rm -p 8080:8080 -v showcase-data:/data ghcr.io/motom001/basis-app-showcase:next`, then open <http://localhost:8080> and sign in as `demo@example.org` with the password the first start prints (`docker logs`).
 - **From the sources:** `npm install`, then `npm run dev -w examples/showcase`.
 
