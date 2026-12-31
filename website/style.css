@@ -49,6 +49,10 @@
   --wall: #0f5e5c;
   --shade: #0a4443;
 }
+[data-app="domusvigil"] {
+  --wall: #8a2252;
+  --shade: #5f1638;
+}
 [data-app="custoshome"] {
   --wall: #3c6c94;
   --shade: #2a5072;
@@ -70,6 +74,10 @@
   [data-app="domusarca"] {
     --wall: #1d7572;
     --shade: #0f4f4d;
+  }
+  [data-app="domusvigil"] {
+    --wall: #a33a6b;
+    --shade: #6f2147;
   }
   [data-app="custoshome"] {
     --wall: #45769f;
@@ -724,9 +732,10 @@ html {
   }
 
   /* The box takes a row of its own across the page. */
-  .head__links {
+  .head .head__links {
     order: 3;
     width: 100%;
+    column-gap: clamp(10px, 4vw, 20px);
   }
 
   .head .ba-site-language {
@@ -794,26 +803,7 @@ html {
 
   .street tbody td {
     grid-row: 1 / -1;
-  }
-
-  .street td:nth-child(2) {
-    grid-column: 1;
-  }
-
-  .street td:nth-child(3) {
-    grid-column: 2;
-  }
-
-  .street td:nth-child(4) {
-    grid-column: 3;
-  }
-
-  .street td:nth-child(5) {
-    grid-column: 4;
-  }
-
-  .street td:nth-child(6) {
-    grid-column: 5;
+    grid-column: var(--column);
   }
 
   .street td:last-child {

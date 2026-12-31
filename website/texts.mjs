@@ -1,9 +1,9 @@
 /** The words of the page around the apps and packages (family.mjs), in German and English. */
 export const texts = {
   de: {
-    title: "basis-app: ein Fundament, fünf Apps",
+    title: "basis-app: ein Fundament, sechs Apps",
     description:
-      "Was zur Familie der basis-app gehört und wie alles zusammenhängt: fünf Apps, die gemeinsamen Pakete und der Weg einer Änderung.",
+      "Was zur Familie der basis-app gehört und wie alles zusammenhängt: sechs Apps, die gemeinsamen Pakete und der Weg einer Änderung.",
     skip: "Zum Inhalt",
     draft: "Entwurf",
     nav: {
@@ -22,7 +22,7 @@ export const texts = {
     language: "Sprache",
     legal: { notice: "Impressum", privacy: "Datenschutz" },
     navLabel: "Abschnitte",
-    heading: "Ein Fundament, fünf Apps",
+    heading: "Ein Fundament, sechs Apps",
     lead: "Anmeldung, Sicherung, Werkbank und Oberfläche werden in basis-app einmal gebaut. Die Apps der Familie stehen darauf, manche schon ganz, manche ziehen gerade um.",
     street: "Welche App auf welchen Paketen steht",
     layer: "Paket",
@@ -40,7 +40,7 @@ export const texts = {
     now: "Heute verbunden",
     later: "Gehört zusammen, noch nicht verbunden",
     assistant: "KI-Assistent",
-    gate: ["Das Tor für den Assistenten:", "prüft Rechte, fragt nach,", "führt Protokoll"],
+    gate: ["Das Tor ins Haus:", "prüft Rechte, fragt nach,", "führt Protokoll"],
     others:
       "Über CustosHome erreicht der Assistent auch andere Systeme im Haus, zum Beispiel Home Assistant, Docker oder das Heimnetz.",
     packagesHeading: "Was im Fundament steckt",
@@ -87,9 +87,9 @@ export const texts = {
     checked: (date) => `Entwurf. Apps zuletzt mit ihrem Quellcode abgeglichen am ${date}.`,
   },
   en: {
-    title: "basis-app: one foundation, five apps",
+    title: "basis-app: one foundation, six apps",
     description:
-      "What belongs to the basis-app family and how it all hangs together: five apps, the shared packages and the way of a change.",
+      "What belongs to the basis-app family and how it all hangs together: six apps, the shared packages and the way of a change.",
     skip: "Skip to content",
     draft: "Draft",
     nav: {
@@ -103,7 +103,7 @@ export const texts = {
     language: "Language",
     legal: { notice: "Legal notice", privacy: "Privacy policy" },
     navLabel: "Sections",
-    heading: "One foundation, five apps",
+    heading: "One foundation, six apps",
     lead: "Sign-in, backup, Workbench and interface are built once, in basis-app. The apps of the family stand on it, some completely, some are just moving in.",
     street: "Which app stands on which packages",
     layer: "Package",
@@ -121,7 +121,7 @@ export const texts = {
     now: "Connected today",
     later: "Belongs together, not connected yet",
     assistant: "AI assistant",
-    gate: ["The gate for the assistant:", "checks rights, asks,", "keeps a log"],
+    gate: ["The gate to the home:", "checks rights, asks,", "keeps a log"],
     others:
       "Through CustosHome the assistant also reaches other systems of the home, for example Home Assistant, Docker or the home network.",
     packagesHeading: "What the foundation is made of",

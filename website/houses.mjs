@@ -38,6 +38,17 @@ export const houses = {
     <rect class="h-gold" x="50" y="82" width="20" height="24" rx="3"/>
     <circle class="h-dark" cx="60" cy="92" r="3"/><path class="h-line-dark" d="M60 93v6"/>
     <path class="h-shade" d="M50 150V120H70V150Z"/>`,
+  // An owl that stays awake: two big eyes under the roof, lit rooms below.
+  domusvigil: `
+    <path class="h-wall" d="M60 22 112 64V150H8V64Z"/>
+    <path class="h-shade" d="M60 22 112 64V74L60 32 8 74V64Z"/>
+    <circle class="h-paper" cx="38" cy="78" r="19"/><circle class="h-paper" cx="82" cy="78" r="19"/>
+    <circle class="h-gold" cx="38" cy="78" r="11"/><circle class="h-gold" cx="82" cy="78" r="11"/>
+    <circle class="h-dark" cx="38" cy="78" r="5"/><circle class="h-dark" cx="82" cy="78" r="5"/>
+    <path class="h-gold" d="M53 92H67L60 104Z"/>
+    <rect class="h-window" x="20" y="116" width="18" height="18" rx="1"/>
+    <rect class="h-window" x="82" y="116" width="18" height="18" rx="1"/>
+    <path class="h-shade" d="M49 150V126a11 11 0 0 1 22 0V150Z"/>`,
   // A gatehouse: two towers, an arch, a shield above it.
   custoshome: `
     <path class="h-wall" d="M6 150V34H12V42H18V34H24V42H30V34H36V150ZM84 150V34H90V42H96V34H102V42H108V34H114V150Z"/>

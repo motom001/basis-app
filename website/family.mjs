@@ -151,6 +151,22 @@ export const apps = [
     uses: ["ui", "workbench", "server", "packages", "tooling"],
   },
   {
+    id: "domusvigil",
+    name: "DomusVigil",
+    repository: `${github}domusvigil`,
+    home: { de: `${pages}domusvigil/`, en: `${pages}domusvigil/en/` },
+    what: { de: "Wächter über die Technik", en: "Watches over the technology" },
+    text: {
+      de: "Sieht nach, ob Geräte und Dienste zu Hause laufen und aktuell sind. Bei einer Störung nennt es die Ursache und den nächsten Schritt.",
+      en: "Checks whether the devices and services of a home are running and up to date. When something fails, it names the cause and the next step.",
+    },
+    state: {
+      de: "Steht ganz auf basis-app. Es ist die erste Version: Meldungen aufs Handy und Updates auf Knopfdruck fehlen noch.",
+      en: "Stands on basis-app completely. This is the first version: messages on your phone and updates at the press of a button are still missing.",
+    },
+    uses: ["ui", "workbench", "server", "tooling"],
+  },
+  {
     id: "custoshome",
     name: "CustosHome",
     repository: `${github}custoshome`,
@@ -239,6 +255,16 @@ export const relations = [
     text: {
       de: "Der Assistent baut und veröffentlicht kleine Webseiten. CustosHome fragt vor jeder Änderung nach.",
       en: "The assistant builds and publishes small web pages. CustosHome asks before every change.",
+    },
+  },
+  {
+    from: "custoshome",
+    to: "domusvigil",
+    now: true,
+    map: { de: ["Läuft alles?", "Ist es aktuell?"], en: ["Is it running?", "Is it up to date?"] },
+    text: {
+      de: "DomusVigil fragt über CustosHome, wie es Geräten und Diensten geht, und ändert nichts. Auch Ablago, DomusVox und DomusPagina erkennt es dabei. Erprobt ist die Verbindung bisher nur mit ausgedachten Daten.",
+      en: "DomusVigil asks through CustosHome how devices and services are doing, and changes nothing. It recognises Ablago, DomusVox and DomusPagina too. So far the connection has only been tried with made-up data.",
     },
   },
   {
