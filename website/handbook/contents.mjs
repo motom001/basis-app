@@ -90,11 +90,12 @@ export const parts = [
         ].map(readme),
       },
       {
-        // 0002 and 0003 are about the move out of Ablago; the overview links them on GitHub.
         title: { de: "Entscheidungen", en: "Decisions" },
         pages: [
           guide("decisions", "Überblick", "Overview", "docs/adr/README"),
           guide("adr-0001", "0001 Server", "0001 Server", "docs/adr/0001-server-technology"),
+          guide("adr-0002", "0002 Pakete", "0002 Packages", "docs/adr/0002-workbench-from-ablago"),
+          guide("adr-0003", "0003 Regeln", "0003 Rules", "docs/adr/0003-rights-from-rules"),
           guide(
             "adr-0004",
             "0004 Verbindungen",
@@ -166,6 +167,7 @@ export const words = {
     after: "Weiter",
     code: "Code",
     table: "Tabelle, seitlich verschiebbar",
+    drawing: "Grafik, seitlich verschiebbar",
     english: "Diese Seite gibt es nur auf Englisch.",
     light: "Hell",
     dark: "Dunkel",
@@ -190,6 +192,7 @@ export const words = {
     after: "Next",
     code: "Code",
     table: "Table, scrolls sideways",
+    drawing: "Drawing, scrolls sideways",
     english: "This page is in English only.",
     light: "Light",
     dark: "Dark",

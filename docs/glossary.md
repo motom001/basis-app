@@ -120,12 +120,13 @@ Updated: 2026-12-31
 | <a id="word-trial-restore"></a>**Trial restore** (Probe-Wiederherstellung) | Checks a backup without touching the real data. → [Backup](#word-backup), [Restore](#word-restore) | explain | Sam |  |  |
 | <a id="word-trusted-person"></a>**Trusted person** (Vertrauensperson) | Someone the admin trusts, such as family. Knows the app exists and stands on the emergency sheet under “Whom to ask?”, without an account, a right or a link. → [Emergency sheet](#word-emergency-sheet) | everyday | Sam | Emergency contact, Delegate | `TrustedPeople`, `TrustedPerson`, `trustedPeople` |
 
-## Decisions
+## Why these words
 
-A word that was in question stays here with the answer, so it is not asked again.
+Words one could have chosen differently, and why they are the way they are.
 
-- **2026-12-13:** Package, system, instance, connection and settings name the same few things in different places. "Package" (Paket) is what you install; "System" is no longer a word for it (CustosHome's area "Systeme" becomes "Pakete", the table of rights says "Paket"). "Connection" (Verbindung) is one device or service of a package; "Instance" stays in code (`instance`) and ADR 0004, not on screens. The package tab "Settings" (Einstellungen) is the settings of its connection and is named after it. "System" only in compounds that mean the computer or the app itself (System health, System accounts).
-- **2026-12-13:** "Rechte" can be read as the right-hand side, and "Dienstkonto" and "Systemkonten" named the same thing twice. German screens say "Berechtigungen" (one: "Berechtigung") instead of "Rechte", and "Systemkonto" instead of "Dienstkonto". English stays "Rights" and "Service account".
-- **2026-12-13:** "Verbundene App" left open what an app is and where it comes from. German screens say "zugelassener Assistent" for a program like Claude that a person connected over MCP. "App" stays the word for the app itself (Ablago, CustosHome). English stays "Connected app".
-- **2026-12-13:** "Verbindung" (to a device) and "verbundener Assistent" sounded like the same thing; "Konto" did not pair with "Systemkonto". An assistant a person lets in is a "zugelassener Assistent" (letting it in is "zulassen", taking it back "trennen"); "Verbindung" stays for devices. Headings, columns and buttons say "Benutzerkonto"; "Mein Konto" and "dein Konto" in sentences stay short. English is unchanged.
-- **2026-12-13:** Compared with Ablago's glossary, "Assistent" and "Stufe" had two meanings each, and the package tab said "Testen" where Ablago says "Ausprobieren". "Assistent" stays the help button; Claude and the like are "KI-Assistenten" ("zugelassener KI-Assistent"). "Stufe" stays the level of the Workbench navigation; how far a right goes is the "Berechtigungsstufe". The package tab is "Ausprobieren", the catalogue "Paketkatalog". Shared words of the base (backup, passkey, tour …) are written as in Ablago. Ablago keeps "Benutzer", "Verwaltungsrecht" and, until it follows, "Dienstkonto".
+- **Package, connection, settings:** a package is what you install, a connection is one device or service of it, and settings belong to the connection. In code a connection is an `instance`, never on screens. "System" stands only in compounds that mean the computer or the app itself (System health).
+- **"Berechtigungen" instead of "Rechte" on German screens,** because "Rechte" can also be read as the right-hand side. English says "Rights".
+- **"Benutzerkonto" and "Systemkonto"** are a pair: one for a person, one for a package. "Mein Konto" and "dein Konto" stay short. English says "Account" and "Service account".
+- **"Zugelassener KI-Assistent"** is a program like Claude that a person let in over MCP. It is not called connected, because a connection leads to a device, and not an app, because the app is Ablago or CustosHome itself. "Assistent" alone is the help button.
+- **"Stufe"** is the level of the Workbench navigation; how far a right goes is the "Berechtigungsstufe".
+- **"Ausprobieren"** is the tab of a package where one tries it with a sample file, because "Testen" sounds like a check of the package itself.

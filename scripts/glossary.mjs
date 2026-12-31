@@ -45,9 +45,8 @@ const WORDS = {
     plain: { everyday: "everyday", explain: "explain", technical: "technical" },
     others: "Also known as",
     only: "Only in",
-    decisions: "Decisions",
-    decisionsLead:
-      "A word that was in question stays here with the answer, so it is not asked again.",
+    decisions: "Why these words",
+    decisionsLead: "Words one could have chosen differently, and why they are the way they are.",
     updated: "Updated",
   },
   de: {
@@ -70,9 +69,8 @@ const WORDS = {
     plain: { everyday: "Alltag", explain: "erklären", technical: "Fachwort" },
     others: "Auch bekannt als",
     only: "Nur in",
-    decisions: "Entscheidungen",
-    decisionsLead:
-      "Ein Wort, das in Frage stand, bleibt hier mit der Antwort, damit die Frage nicht wieder kommt.",
+    decisions: "Warum diese Wörter",
+    decisionsLead: "Wörter, die man auch anders hätte wählen können, und warum sie so sind.",
     updated: "Stand",
   },
 };
@@ -132,8 +130,7 @@ export function check(glossary) {
     for (const r of t.related ?? [])
       if (!ids.has(r)) problems.push(`terms (${t.id}): related "${r}" is not an id`);
   for (const [i, d] of (glossary.decisions ?? []).entries())
-    if (!d?.date || !d?.question || !d?.answer)
-      problems.push(`decisions[${i}]: date, question and answer are needed`);
+    if (!d?.en || !d?.de) problems.push(`decisions[${i}]: en and de are needed`);
   return problems;
 }
 
@@ -194,8 +191,7 @@ export function render(glossary, lang) {
   }
   if (glossary.decisions?.length) {
     out.push(`## ${w.decisions}`, "", w.decisionsLead, "");
-    for (const d of glossary.decisions)
-      out.push(`- **${d.date}:** ${cell(d.question)} ${cell(d.answer)}`);
+    for (const d of glossary.decisions) out.push(`- ${cell(d[lang])}`);
     out.push("");
   }
   return out.join("\n");

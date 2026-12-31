@@ -6,7 +6,7 @@ Für Ablagos Koordinator (#31). basis-app liest Ablago nur ([`motom001/dms`](htt
 
 ## Was `@basis-app/server` abdeckt
 
-Der größte Teil von Ablagos Kontencode kam Modul für Modul ins Paket (ADR 0001, Entscheidung 0), mit seinen Regeln und Grenzen.
+Der größte Teil von Ablagos Kontencode kam Modul für Modul ins Paket, mit seinen Regeln und Grenzen.
 
 | Ablago                                                                                                                         | `@basis-app/server`                                                                                                                                                    | Anleitung                                                                          |
 | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |

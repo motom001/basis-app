@@ -57,8 +57,12 @@ function sameHeading(from, to, hash) {
   return here.length === there.length ? there[here.indexOf(hash)] : undefined;
 }
 
-/** Width and height of a PNG, so the page does not jump while its pictures load. */
+/** Width and height of a PNG or SVG, so the page does not jump while its pictures load. */
 function sizeOf(file) {
+  if (file.endsWith(".svg")) {
+    const [, width, height] = /width="(\d+)" height="(\d+)"/u.exec(readFileSync(file, "utf8"));
+    return { width, height };
+  }
   const head = readFileSync(file).subarray(16, 24);
   return { width: head.readUInt32BE(0), height: head.readUInt32BE(4) };
 }

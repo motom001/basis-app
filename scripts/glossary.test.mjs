@@ -29,7 +29,7 @@ describe("glossary", () => {
           de: {},
         },
       ],
-      decisions: [{ date: "2026-12-13" }],
+      decisions: [{ en: "Why" }],
     };
     const problems = check(bad).join("\n");
     for (const part of [

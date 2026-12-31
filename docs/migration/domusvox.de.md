@@ -8,7 +8,7 @@ Für DomusVox' Koordinator (#31).
 
 ## Was bekannt ist
 
-- DomusVox liefert alles über einfaches `node:http` aus und hält seine Daten in versiegelten JSON-Dateien (ADR 0001, „Kontext“).
+- DomusVox liefert alles über einfaches `node:http` aus und hält seine Daten in versiegelten JSON-Dateien.
 - Es hat ein eigenes OAuth für KI-Apps in `packages/hub/src/oauth.ts`. Der OAuth-Server des Pakets wurde daraus übernommen (#79): Metadaten (RFC 9728, RFC 8414), Selbstregistrierung (RFC 7591), Apps mit fester Client-ID und Secret, Client-ID-Metadatendokumente, erlaubte Rückkehradressen, Autorisierungscode mit PKCE, `resource` und `iss`, wechselnde Refresh-Tokens mit Erkennung der Wiederverwendung, Widerruf (RFC 7009), verbundene Apps.
 - Menschen melden sich mit einem Passkey an, oder mit Passwort und zweitem Faktor (#31).
 - Eine KI-App bekommt die Rechte „lesen“ oder „vorschlagen“ (#31).

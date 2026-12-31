@@ -39,8 +39,7 @@ describe("the handbook", () => {
 
   it.each(["de", "en"])("tells how it is today, without numbers of issues (%s)", (lang) => {
     const found = [];
-    // The decisions still tell how they came about.
-    for (const page of pages.filter((one) => !one.id.startsWith("adr-"))) {
+    for (const page of pages) {
       const { prose } = proseOf(sourceOf(page, lang).file);
       for (const line of prose)
         if (/(?<![\w/&])#\d{1,4}\b/u.test(line)) found.push(`${page.id}: ${line.slice(0, 120)}`);

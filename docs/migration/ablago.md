@@ -6,7 +6,7 @@ For Ablago's coordinator (#31). basis-app only reads Ablago ([`motom001/dms`](ht
 
 ## What `@basis-app/server` covers
 
-Most of Ablago's account code was taken into the package module by module (ADR 0001, decision 0), with its rules and limits.
+Most of Ablago's account code was taken into the package module by module, with its rules and limits.
 
 | Ablago                                                                                                                 | `@basis-app/server`                                                                                                                                               | Guide                                                                  |
 | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
