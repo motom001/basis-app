@@ -144,6 +144,38 @@
   color: var(--ba-deep-muted);
 }
 
+/* DE | EN: the language of the page stands out, the others are links. */
+.ba-site-language {
+  display: flex;
+  overflow: hidden;
+  font-size: 0.875rem;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 999px;
+}
+
+.ba-site-language > *,
+.ba-site .ba-site-language a {
+  padding: 4px 11px;
+  color: var(--ba-muted);
+  text-decoration: none;
+}
+
+.ba-site .ba-site-language a:hover {
+  color: var(--ba-accent);
+}
+
+.ba-site .ba-site-language a:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: -2px;
+  border-radius: 999px;
+}
+
+.ba-site-language > [aria-current] {
+  color: var(--ba-accent-ink);
+  font-weight: 700;
+  background: var(--ba-accent);
+}
+
 /* Buttons: large, for pages. */
 .ba-site-button,
 .ba-site a.ba-site-button {

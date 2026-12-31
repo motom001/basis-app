@@ -4,6 +4,8 @@
 
 Die Arbeitsregeln der Familie stehen in [AGENTS.de.md](AGENTS.de.md). Kurz für Issues und Pull Requests:
 
+Neu hier? Beginne mit der Anleitung [Zu basis-app beitragen](docs/guides/contribute.de.md).
+
 ## Wo ein Issue steht
 
 Jedes Issue trägt den **Status** von GitHub (Feld oben am Issue), kein Label:

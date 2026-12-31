@@ -62,4 +62,4 @@ docker build -f examples/showcase/Dockerfile -t basis-app-showcase .
 npm run serve -w examples/showcase              # the image's server on dist/, port 8080 (build ui and server first)
 ```
 
-The workflow [`showcase.yml`](../../.github/workflows/showcase.yml) builds both on ready pull requests and publishes them from `main`: the site to GitHub Pages behind the [website of the family](../../website/README.md), the image to `ghcr.io/motom001/basis-app-showcase:next`.
+Two workflows build it on ready pull requests and publish it from `main`: [`website.yml`](../../.github/workflows/website.yml) the site to GitHub Pages behind the [website of the family](../../website/README.md), [`showcase.yml`](../../.github/workflows/showcase.yml) the image to `ghcr.io/motom001/basis-app-showcase:next`.

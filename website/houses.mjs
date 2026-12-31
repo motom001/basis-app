@@ -61,23 +61,4 @@ export const houses = {
     <rect class="h-window" x="57" y="66" width="9" height="72" rx="4.500"/>
     <rect class="h-window" x="72" y="82" width="9" height="40" rx="4.500"/>
     <rect class="h-window" x="87" y="94" width="9" height="16" rx="4.500"/>`,
-  // A tower of servers.
-  "netcup-ccp": `
-    <path class="h-line-wall" d="M60 40V18"/><circle class="h-gold" cx="60" cy="15" r="4"/>
-    <rect class="h-wall" x="26" y="38" width="68" height="112" rx="3"/>
-    <path class="h-shade" d="M33 47H87V63H33ZM33 69H87V85H33ZM33 91H87V107H33ZM33 113H87V129H33Z"/>
-    <path class="h-line" d="M58 55H81M58 77H81M58 99H81M58 121H81"/>
-    <circle class="h-window" cx="41" cy="55" r="3"/><circle class="h-window" cx="50" cy="55" r="3"/>
-    <circle class="h-window" cx="41" cy="77" r="3"/><circle class="h-gold" cx="50" cy="77" r="3"/>
-    <circle class="h-window" cx="41" cy="99" r="3"/><circle class="h-window" cx="50" cy="99" r="3"/>
-    <circle class="h-gold" cx="41" cy="121" r="3"/><circle class="h-window" cx="50" cy="121" r="3"/>
-    <path class="h-shade" d="M50 150V136H70V150Z"/>`,
-  // A workshop that measures the distance to a wall.
-  laserlog: `
-    <path class="h-wall" d="M4 150V92L24 76V92L44 76V92L64 76V150Z"/>
-    <rect class="h-window" x="13" y="104" width="16" height="13" rx="1"/>
-    <path class="h-shade" d="M14 150V126H30V150Z"/>
-    <rect class="h-paper" x="42" y="103" width="22" height="14" rx="2"/>
-    <path class="h-beam" d="M64 110H101"/><circle class="h-gold" cx="102" cy="110" r="4.500"/>
-    <rect class="h-wall" x="105" y="70" width="9" height="80"/>`,
 };
