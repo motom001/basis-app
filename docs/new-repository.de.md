@@ -76,6 +76,6 @@ Der Starter hat Workflows, Labels, Issue-Formulare und das Gerüst der Personas 
 ## 8. Prüfen
 
 - [ ] Bei einer App: Sie hat alles aus „[Was jede App hat](../AGENTS.de.md#was-jede-app-hat)“.
-- [ ] Bei einer App: `AGENTS.de.md` und README sagen, wer sie erreicht, nur zu Hause oder auch von außen ([Regel](../AGENTS.de.md#betrieb-und-sicherheit)).
+- [ ] Bei einer App: Die Seite `docs/run-safely.de.md` sagt dem Admin, was die App darf, wo die Daten liegen und wohin sie gehen und wie man sie absichert ([Regel](../AGENTS.de.md#betrieb-und-sicherheit)).
 - [ ] Ein Test-Pull-Request: CI läuft, nur „Squash and merge“ wird angeboten, der Branch ist nach dem Merge weg.
 - [ ] Ein direkter Push auf `main` wird abgelehnt.

@@ -6,8 +6,6 @@ _One or two sentences: what {{name}} does and for whom._
 
 **Status:** just started.
 
-**Reached from:** home only.
-
 ## Try it
 
 ```sh
@@ -43,7 +41,7 @@ Every setting is optional and comes from the environment, with `{{prefix}}_` in 
 | `server/` | Accounts, Workbench and the notes, put together in `app.ts`            |
 | `src/`    | The page in the browser                                                |
 | `public/` | The logo; replace `logo.svg` with your own, and later the pictures too |
-| `docs/`   | [Personas](docs/personas.md)                                           |
+| `docs/`   | [Personas](docs/personas.md), [Running it safely](docs/run-safely.md)  |
 
 The notes are an example of the **work area**, the place next to the Workbench where people work every day. Name it as it fits (`shared/work.ts`, `"app.work"` in `shared/texts.ts`) and replace `shared/notes.ts`, `server/notes.ts` and `src/Notes.tsx` with what your app is about; the [guide of basis-app](https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.md) goes on from there.
 
@@ -59,7 +57,7 @@ The notes are an example of the **work area**, the place next to the Workbench w
    ```
 
 5. Let the versions count by themselves (`.github/workflows/release.yml`, [rules](https://github.com/motom001/basis-app/blob/main/AGENTS.md#releases)). GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token: only this repository, permissions Contents and Pull requests **Read and write**. Save it under Settings → Secrets and variables → Actions as `RELEASE_TOKEN`, and turn on Settings → General → "Allow auto-merge". From then on, every Monday a pull request raises the version from the commits since the last release; Actions → Release → Run workflow does it at once.
-6. Fill in the [personas](docs/personas.md) and write the first issue.
+6. Fill in the [personas](docs/personas.md) and [Running it safely](docs/run-safely.md), and write the first issue.
 
 ## Licence
 
