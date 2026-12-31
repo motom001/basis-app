@@ -468,6 +468,44 @@ article > footer small {
   color: var(--ba-accent);
 }
 
+.ba-site .example .ba-sidenav a {
+  color: var(--ba-ink);
+}
+
+.ba-site .example .ba-sidenav a[aria-current] {
+  color: var(--ba-accent);
+}
+
+.example .ba-sidenav {
+  max-width: 280px;
+}
+
+.example .sorted {
+  max-width: 360px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.example .sorted li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--ba-line);
+}
+
+.example .ba-section-title,
+.example * + .ba-head {
+  margin-top: 20px;
+}
+
+/* They stick below the head of a page of their own; here they stay in the example. */
+.example :is(.ba-jumps, .ba-step-actions) {
+  position: static;
+}
+
 .icons {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));

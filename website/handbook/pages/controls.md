@@ -17,9 +17,15 @@ Everything people click, read and fill in comes from one package, `@basis-app/ui
 | split one thing into several views       | `Tabs`                      | [Lists and tabs](navigation.md#tabs)                            |
 | show details, and more only when asked   | `Facts`, `Disclosure`       | [Lists and tabs](navigation.md#facts-and-what-is-rarely-needed) |
 | lead through several steps to a decision | `Dialog` with `DialogSteps` | [Windows](dialogs.md)                                           |
+| show the views of an area                | `SideNav`                   | [Lists and tabs](navigation.md#the-views-on-the-left)           |
+| have people put things in order          | `useSort`, `DragHandle`     | [Lists and tabs](navigation.md#put-in-order)                    |
+| fold a long page                         | `Section`, `SectionJumps`   | [Long pages and steps](long-pages.md#sections-that-fold)        |
+| lead from start to end on a page         | `StepBar`, `StepActions`    | [Long pages and steps](long-pages.md#steps-from-start-to-end)   |
+| have people build an automation          | `CardFlow`, `CardCatalog`   | [Automations](automations.md)                                   |
+| show a log                               | `LogLines`, `LogFilter`     | [Logs](logs.md)                                                 |
 | build the bar and the columns around it  | `AppBar`, `ThreeColumns`    | [The frame of an app](frame.md)                                 |
 
-There are more, such as sections that fold, log lines and automations as cards. The [README of the package](../../../packages/ui/README.md) lists all of them with their options, and the [showcase](https://basis-app.de/showcase/workbench/blocks) shows them inside a running app.
+The [README of the package](../../../packages/ui/README.md) lists all of them with their options, and the [showcase](https://basis-app.de/showcase/workbench/blocks) shows them inside a running app.
 
 ## What holds for all of them
 

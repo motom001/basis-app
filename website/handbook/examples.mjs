@@ -44,7 +44,12 @@ async function bundle(source, options, output) {
     onwarn: (warning) => {
       throw new Error(warning.message);
     },
-    resolve: { alias: { "@basis-app/ui": at("../../packages/ui/src/index.ts") } },
+    resolve: {
+      alias: {
+        "@basis-app/rules": at("../../packages/rules/src/index.ts"),
+        "@basis-app/ui": at("../../packages/ui/src/index.ts"),
+      },
+    },
     plugins: [
       {
         name: "handbook",
