@@ -1,0 +1,32 @@
+# Our controls
+
+Everything people click, read and fill in comes from one package, `@basis-app/ui`. Who knows one app of the family finds their way in the next, and a better control reaches every app with a new version. The examples on these pages are the real components: try them, then copy the code below them.
+
+## Which one for what
+
+| You want to …                            | Take                        | Page                                                            |
+| ---------------------------------------- | --------------------------- | --------------------------------------------------------------- |
+| let people start something               | `Button`                    | [Buttons](buttons.md#kinds)                                     |
+| start something that takes time or fails | `ActionButton`              | [Buttons](buttons.md#a-button-that-says-how-it-went)            |
+| say how something stands                 | `Notice`                    | [Notices and tags](messages.md#notices)                         |
+| mark an entry or show a number           | `Tag`, `Count`              | [Notices and tags](messages.md#tags-and-numbers)                |
+| let people change something and save it  | `SaveBar` with `useDraft`   | [Entering and saving](forms.md#save)                            |
+| let people pick from many things         | `Picker`                    | [Entering and saving](forms.md#pick-from-a-long-list)           |
+| filter a list                            | `SearchField`               | [Entering and saving](forms.md#search)                          |
+| show a list and one entry of it          | `EntryList`, `ListEntry`    | [Lists and tabs](navigation.md#a-list-to-choose-from)           |
+| split one thing into several views       | `Tabs`                      | [Lists and tabs](navigation.md#tabs)                            |
+| show details, and more only when asked   | `Facts`, `Disclosure`       | [Lists and tabs](navigation.md#facts-and-what-is-rarely-needed) |
+| lead through several steps to a decision | `Dialog` with `DialogSteps` | [Windows](dialogs.md)                                           |
+| build the bar and the columns around it  | `AppBar`, `ThreeColumns`    | [The frame of an app](frame.md)                                 |
+
+There are more, such as sections that fold, log lines and automations as cards. The [README of the package](../../../packages/ui/README.md) lists all of them with their options, and the [showcase](https://motom001.github.io/basis-app/showcase/workbench/blocks) shows them inside a running app.
+
+## What holds for all of them
+
+- **Load the styles once:** `tokens.css` first, then `parts.css`; the larger controls have a file of their own, named on their page.
+- **Colours only through variables.** A control never brings a colour of its own, so light, dark and the design of an app work everywhere ([Colours and type](colours.md)).
+- **Words come from the app.** Where a control speaks itself, it has ready texts in German and English, such as `SAVE_BAR_TEXTS_DE` and `SAVE_BAR_TEXTS_EN`.
+- **Mouse, keyboard, finger and screen reader** all work. You do not have to add anything for it, only give names (`label`) where the control asks for them.
+- **React or Preact.** Preact apps use them through `preact/compat`.
+
+Is something missing? Before you build it in your app, look at [how to contribute](../../../docs/guides/contribute.md): what a second app needs too belongs here.

@@ -2,6 +2,8 @@
 
 **English** · [Deutsch](CONTRIBUTING.de.md)
 
+New here? Start with the guide [Contribute to basis-app](docs/guides/contribute.md).
+
 The working rules of the family are in [AGENTS.md](AGENTS.md). In short, for issues and pull requests:
 
 ## Where an issue stands

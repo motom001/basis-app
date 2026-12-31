@@ -20,7 +20,16 @@ export default {
   },
   workspaces: {
     // The scripts are started by workflows and by hand.
-    ".": { entry: ["scripts/*.mjs"], project: ["scripts/**/*.mjs"] },
+    ".": {
+      entry: [
+        "scripts/*.mjs",
+        "website/**/*.test.mjs",
+        // Read by website/handbook/examples.mjs, which writes the entries that load them.
+        "website/handbook/controls/*.tsx",
+        "website/handbook/browser/start.mjs",
+      ],
+      project: ["scripts/**/*.mjs", "website/**/*.{mjs,ts,tsx}"],
+    },
     "packages/create": {
       entry: ["src/cli.ts", "src/logo/{index,cli}.ts", tests],
       project: ["src/**"],
