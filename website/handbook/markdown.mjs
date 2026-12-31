@@ -7,7 +7,7 @@ import { dirname, join, posix } from "node:path";
 import { Marked } from "marked";
 
 const GITHUB = "https://github.com/motom001/basis-app";
-const SHOWCASE = /^https:\/\/motom001\.github\.io\/basis-app\/showcase\//u;
+const SHOWCASE = /^https:\/\/basis-app\.de\/showcase\//u;
 
 export const escape = (text) =>
   String(text)

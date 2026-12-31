@@ -4,7 +4,7 @@
 
 ## Eine Sicherheitslücke melden
 
-Bitte **kein öffentliches Issue** für Sicherheitslücken. Melde sie vertraulich über GitHub: **Security → Report a vulnerability** in diesem Repository ([Private Vulnerability Reporting](https://github.com/motom001/basis-app/security/advisories/new)). Meldungen auf Deutsch oder Englisch sind willkommen.
+Bitte **kein öffentliches Issue** für Sicherheitslücken. Melde sie vertraulich über GitHub: **Security → Report a vulnerability** in diesem Repository ([Private Vulnerability Reporting](https://github.com/motom001/basis-app/security/advisories/new)). Ohne Konto bei GitHub schreib an <security@basis-app.de>. Meldungen auf Deutsch oder Englisch sind willkommen.
 
 Hilfreich sind: betroffene Version, Schritte zum Nachstellen und was jemand damit erreichen kann. Wir bestätigen eine Meldung innerhalb von **3 Tagen**, beheben sie in einem Patch-Release und nennen sie in den Release-Notes, sobald die Korrektur draußen ist.
 

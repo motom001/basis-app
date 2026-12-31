@@ -37,7 +37,7 @@ describe("the handbook", () => {
       expect(new Set(ids).size, `doubled ids in ${file}`).toBe(ids.length);
       expect(html).not.toMatch(/="undefined|<!-- (?:example|drawn|colours)/u);
       for (const [, target] of html.matchAll(/(?:href|src)="([^"]+)"/gu)) {
-        if (/^https?:/u.test(target) || target.includes("showcase/")) continue;
+        if (/^(?:https?|mailto):/u.test(target) || target.includes("showcase/")) continue;
         const [path, hash] = target.split("#");
         const to = path ? join(place, dirname(file), path) : join(place, file);
         const full = existsSync(join(folder, to, "index.html")) ? join(to, "index.html") : to;
