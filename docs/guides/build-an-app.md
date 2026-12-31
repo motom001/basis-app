@@ -27,11 +27,11 @@ All names and data below are made up.
 npm create @basis-app
 ```
 
-The starter asks for the app's name, the prefix of its settings (`PANTRY`) and one colour, and writes a running app into a new folder: server with sign-in pages, the Workbench with its standard areas, a small work area of its own with made-up notes, My account with passkeys, English and German texts, tests, CI, a Dockerfile with its compose file and the workflow for the image, a [placeholder logo](logo.md), personas, labels and issue forms.
+The starter asks for the app's name, the prefix of its settings (`PANTRY`) and one colour, and writes a running app into a new folder: server with sign-in pages, the setup assistant of the [first start](setup.md), the Workbench with its standard areas, a small work area of its own with made-up notes, My account with passkeys, English and German texts, tests, CI, a Dockerfile with its compose file and the workflow for the image, a [placeholder logo](logo.md), personas, labels and issue forms.
 
 ```sh
 cd demo-pantry
-npm run dev      # http://localhost:3000, the terminal shows the first account
+npm run dev      # http://localhost:3000, open it and set the app up
 npm run check    # format, lint, types, tests and build, as in CI
 ```
 
@@ -299,6 +299,7 @@ The [rules of the family](../../AGENTS.md#what-every-app-has) name the parts peo
 | My account as a window             | `usePageBelow` and `MyAccountDialog`; `accountHref` of the app bar leads to its address                                                                                    |
 | Picture beside the name            | `picture` and `id` of the app bar's `account`, from `GET /api/account`; `onAccount` of `MyAccountDialog` brings a new one                                                  |
 | Search over the Workbench          | `useWorkbenchSearch({ areas, texts, managed, entries })`, passed to the app bar as `search` while the Workbench is open; `entries` adds settings of your own areas         |
+| Setup assistant on the first start | `firstSetupRoutes` first in the server's `chain`, `FirstSetup` at `/setup` in the browser ([The first start](setup.md))                                                    |
 | Passkeys                           | on the server `new Passkeys(…).attach(flow)`, `passkeyRoutes` and `passkeys: true` for the sign-in pages ([server guide](server.md)); do not hide `passkeys` in My account |
 | Version card leads to the versions | the area `versions` in your list; the card links to it by itself                                                                                                           |
 

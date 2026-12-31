@@ -93,10 +93,20 @@ export const aiAssistantsEn = {
     "It only reads, and never more than {person} may read. What it sees is set by the rights.",
   "workbench.ai-assistants.its-rights.writes":
     "It may change things after confirmation, never more than {person} may. What it sees and does is set by the rights.",
+  "workbench.ai-assistants.rights.where": "Package",
+  "workbench.ai-assistants.rights.free": "Without asking",
+  "workbench.ai-assistants.rights.asked": "After asking",
+  "workbench.ai-assistants.rights.part": "{right} ({on} of {of})",
+  "workbench.ai-assistants.rights.nothing": "Nothing is allowed yet.",
+  "workbench.ai-assistants.rights.without_one": "No access to {count} more package.",
+  "workbench.ai-assistants.rights.without_other": "No access to {count} more packages.",
+  "workbench.ai-assistants.rights.loading": "Loading its rights …",
+  "workbench.ai-assistants.rights.failed": "The rights could not be loaded.",
   "workbench.ai-assistants.rights-edit": "Edit its rights",
-  "workbench.ai-assistants.its-log": "Log",
-  "workbench.ai-assistants.its-log.lead": "Every request of this AI assistant stands in the log.",
-  "workbench.ai-assistants.its-log.link": "Show the requests of {name}",
+  "workbench.ai-assistants.its-calls": "Calls",
+  "workbench.ai-assistants.its-calls.lead":
+    "Every call of this AI assistant is listed under Calls.",
+  "workbench.ai-assistants.its-calls.link": "Show the calls of {name}",
   "workbench.ai-assistants.disconnect-ask":
     "Disconnect {name} of {person}? It can no longer reach anything until someone approves it again.",
   "workbench.ai-assistants.cancel": "Cancel",
@@ -105,7 +115,7 @@ export const aiAssistantsEn = {
   "workbench.ai-assistants.sections": "Sections",
   "workbench.ai-assistants.collapse-all": "Collapse all",
   "workbench.ai-assistants.expand-all": "Expand all",
-  "workbench.ai-assistants.its-log.summary": "Last request: {time}",
+  "workbench.ai-assistants.its-calls.summary": "Last call: {time}",
   "workbench.ai-assistants.disconnect.summary": "Ends its access at once",
 };
 
@@ -202,10 +212,20 @@ export const aiAssistantsDe: Record<keyof typeof aiAssistantsEn, string> = {
     "Er liest nur, und nie mehr, als {person} lesen darf. Was er sieht, legen die Berechtigungen fest.",
   "workbench.ai-assistants.its-rights.writes":
     "Er darf nach Bestätigung etwas ändern, nie mehr, als {person} darf. Was er sieht und tut, legen die Berechtigungen fest.",
+  "workbench.ai-assistants.rights.where": "Paket",
+  "workbench.ai-assistants.rights.free": "Ohne Rückfrage",
+  "workbench.ai-assistants.rights.asked": "Nach Rückfrage",
+  "workbench.ai-assistants.rights.part": "{right} ({on} von {of})",
+  "workbench.ai-assistants.rights.nothing": "Noch ist nichts erlaubt.",
+  "workbench.ai-assistants.rights.without_one": "Kein Zugriff auf {count} weiteres Paket.",
+  "workbench.ai-assistants.rights.without_other": "Kein Zugriff auf {count} weitere Pakete.",
+  "workbench.ai-assistants.rights.loading": "Lädt seine Berechtigungen …",
+  "workbench.ai-assistants.rights.failed": "Die Berechtigungen konnten nicht geladen werden.",
   "workbench.ai-assistants.rights-edit": "Seine Berechtigungen bearbeiten",
-  "workbench.ai-assistants.its-log": "Protokoll",
-  "workbench.ai-assistants.its-log.lead": "Jede Anfrage dieses KI-Assistenten steht im Protokoll.",
-  "workbench.ai-assistants.its-log.link": "Anfragen von {name} zeigen",
+  "workbench.ai-assistants.its-calls": "Aufrufe",
+  "workbench.ai-assistants.its-calls.lead":
+    "Jeder Aufruf dieses KI-Assistenten steht unter „Aufrufe“.",
+  "workbench.ai-assistants.its-calls.link": "Aufrufe von {name} zeigen",
   "workbench.ai-assistants.disconnect-ask":
     "{name} von {person} trennen? Er erreicht dann nichts mehr, bis ihn jemand wieder zulässt.",
   "workbench.ai-assistants.cancel": "Abbrechen",
@@ -214,6 +234,6 @@ export const aiAssistantsDe: Record<keyof typeof aiAssistantsEn, string> = {
   "workbench.ai-assistants.sections": "Abschnitte",
   "workbench.ai-assistants.collapse-all": "Alle zuklappen",
   "workbench.ai-assistants.expand-all": "Alle aufklappen",
-  "workbench.ai-assistants.its-log.summary": "Letzte Anfrage: {time}",
+  "workbench.ai-assistants.its-calls.summary": "Letzter Aufruf: {time}",
   "workbench.ai-assistants.disconnect.summary": "Beendet seinen Zugang sofort",
 };

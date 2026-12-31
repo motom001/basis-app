@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Im Terminal stehen die Adresse und das erste Konto (`admin@example.org` mit einem Passwort, das nur einmal gezeigt wird). Die Notizen sind ausgedacht. Um neu anzufangen, lösche den Ordner `.data`.
+Im Terminal steht die Adresse. Öffne sie: Der Einrichtungsassistent fragt nach deiner Sprache und deinem Konto, danach bist du angemeldet. Die Notizen sind ausgedacht. Um neu anzufangen, lösche den Ordner `.data`.
 
 ## Für den Betrieb
 
@@ -29,7 +29,6 @@ Jede Einstellung ist freiwillig und kommt aus der Umgebung, mit `{{prefix}}_` da
 | `PORT`        | `3000`                  | Der Port                                                    |
 | `DATA_DIR`    | `.data`                 | Datenbank und Server-Schlüssel; beide zusammen sichern      |
 | `PUBLIC_URL`  | `http://localhost:PORT` | Die Adresse für die Menschen, etwa die deines Reverse Proxy |
-| `ADMIN_EMAIL` | `admin@example.org`     | Das erste Konto, beim ersten Start angelegt                 |
 | `TRUST_PROXY` | `auto`                  | Wessen `X-Forwarded-For` zählt                              |
 | `DEMO`        | aus                     | `1` beginnt mit ausgedachten Notizen                        |
 
@@ -39,8 +38,9 @@ Jede Einstellung ist freiwillig und kommt aus der Umgebung, mit `{{prefix}}_` da
 
 ```sh
 docker compose up -d
-docker compose logs     # das erste Konto mit Passwort, nur nach dem ersten Start zu sehen
 ```
+
+Öffne dann **gleich** `http://<dein Server>:3000`: Wer die App zuerst öffnet, richtet sie ein und wird ihr Admin. Ein Passwort oder einen Code musst du nirgends suchen. Nach der Einrichtung ist diese Seite für immer geschlossen.
 
 Alles, was die App speichert, liegt im Ordner `data` neben der Datei. `docker compose pull && docker compose up -d` aktualisiert sie. Bevor du sie für andere öffnest: [Sicher betreiben](docs/run-safely.de.md).
 

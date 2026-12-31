@@ -48,7 +48,35 @@ describe("the server", () => {
       demo: true,
       out: () => {},
     });
-    await app.firstAccount("admin@example.org", PASSWORD);
+    const made = await send("/api/setup", "POST", {
+      name: "Ada",
+      email: "admin@example.org",
+      password: PASSWORD,
+    });
+    expect(made?.status).toBe(201);
+    cookie = "";
+  });
+
+  it("leads to the setup until somebody has set up the app, and never again", async () => {
+    const fresh = createApp({
+      store: memoryStore(),
+      key: randomBytes(32),
+      publicUrl: ORIGIN,
+      out: () => {},
+    });
+    const open = (from: typeof app, path: string) =>
+      from.handler(new Request(`${ORIGIN}${path}`, { headers: { accept: "text/html" } }), {
+        address: "127.0.0.1",
+        origin: ORIGIN,
+        https: false,
+      });
+    expect(await fresh.waiting()).toBe(true);
+    for (const path of ["/", "/signin", "/workbench"])
+      expect((await open(fresh, path))?.headers.get("location"), path).toBe("/setup");
+    expect(await open(fresh, "/setup")).toBeNull();
+    expect(await app.waiting()).toBe(false);
+    expect((await open(app, "/setup"))?.headers.get("location")).toBe(WORK);
+    expect((await send("/api/setup", "POST", { name: "Eve" }))?.status).toBe(409);
   });
 
   it("shows nothing before sign-in", async () => {

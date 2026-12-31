@@ -7,6 +7,7 @@ import {
   AdminAreas,
   Accounts,
   AuditLog,
+  FirstSetup,
   Passkeys,
   PasswordLinks,
   PasswordSignIn,
@@ -16,6 +17,7 @@ import {
   SignInGuard,
   accountRoutes,
   chain,
+  firstSetupRoutes,
   pageRoutes,
   passkeyRoutes,
   sessionOf,
@@ -37,6 +39,7 @@ import {
 } from "@basis-app/workbench/server";
 import { isAccountPage } from "../shared/account.ts";
 import { APP } from "../shared/app.ts";
+import { SETUP } from "../shared/setup.ts";
 import { areas } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
@@ -96,6 +99,9 @@ export function createApp({
   // No mail yet: an admin passes invitation and password links on by hand.
   const links = new PasswordLinks({ store, log: audit, clock, passwords, publicUrl });
   const adminAreas = new AdminAreas(store, audit, clock);
+  // Until somebody has set up the app, every page leads to its setup assistant (`src/Setup.tsx`).
+  const setup = new FirstSetup({ store, accounts, passwords });
+  const firstSetup = firstSetupRoutes({ setup, sessions, page: SETUP, home: WORK });
   accounts.onAccessEnded((id) => sessions.endAccount(id));
   accounts.onAccessEnded((id) => links.end(id));
 
@@ -249,21 +255,14 @@ export function createApp({
     // "My account" is a page in the browser; `pages` would answer with its plain one.
     if (request.method === "GET" && isAccountPage(new URL(request.url).pathname))
       return start(request, info);
-    return chain(passkeyPages, pages, api, start)(request, info);
+    return chain(firstSetup, passkeyPages, pages, api, start)(request, info);
   };
 
   return {
     handler,
     rules: workbench.rules,
     log,
-
-    /** The first account, once: an admin whose password is shown only now. */
-    async firstAccount(email: string, password: string): Promise<boolean> {
-      if ((await store.accounts.list()).length > 0) return false;
-      const system = { account: null, via: "system", viaId: null } as const;
-      const admin = await accounts.create(system, { email, name: "Admin", role: "admin" });
-      await passwords.setPassword(system, admin.id, password);
-      return true;
-    },
+    /** Is the app still waiting for somebody to set it up? */
+    waiting: () => setup.open(),
   };
 }

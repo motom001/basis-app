@@ -115,14 +115,14 @@ describe("AI assistants as accounts (#318)", () => {
     expect(screen.getByText("1 may also change")).toBeTruthy();
     fireEvent.click(group);
     expect(screen.getByRole("link", { name: /Claude Code/u }).getAttribute("href")).toBe(
-      `#${assistantEntry("demo-claude-code-lea")}`,
+      `#${assistantEntry("demo-other")}`,
     );
     expect(screen.getAllByText("AI assistant")).toHaveLength(2);
     expect(screen.getByText(/for Ada Demo/u)).toBeTruthy();
   });
 
   it("shows one like a person, with its person, its rights and Disconnect", async () => {
-    const entry = assistantEntry("demo-claude-ada");
+    const entry = assistantEntry("demo-claude");
     expect(isSystemEntry(entry)).toBe(true);
     render(<AssistantView entry={entry} />);
     expect(await screen.findByRole("heading", { name: "Claude" })).toBeTruthy();

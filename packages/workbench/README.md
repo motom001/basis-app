@@ -385,7 +385,9 @@ In the browser `<ServicesPage texts={texts} />` (with `package` for a package's 
 
 ## AI assistants
 
-An area to connect an AI assistant without a manual and to see which ones may act now. On top the one address an AI assistant needs (the MCP endpoint), to copy, with a warning when it only works inside the home network; below a guide per AI system (Claude in the browser and the apps, Claude Code, other AI assistants that speak MCP with OAuth); then every approved AI assistant of every person, with the person, when it was approved and last used, and "Disconnect". What each one may do stays in the rights matrix.
+An area to connect an AI assistant without a manual and to see which ones may act now. On top the one address an AI assistant needs (the MCP endpoint), to copy, with a warning when it only works inside the home network; below a guide per AI system (Claude in the browser and the apps, Claude Code, other AI assistants that speak MCP with OAuth); then every approved AI assistant of every person, with the person, when it was approved and last used, and "Disconnect". What each one may do is set in the rights matrix.
+
+In three columns (`AiAssistantList`, `AiAssistantPage`) the page of one AI assistant shows its rights in short: a line per package in which something is allowed, split into what it does without asking and after asking. With `rightsApi="/api/rights"` the page reads them from the table of rights. `callsHref={(a) => callsOfHref("/workbench/calls", "assistant", a.id)}` leads to its calls; give `CallList` the `?who=` of the address as `who`, and its filter is set to this AI assistant. The server looks for them among every kept call, not only the loaded ones.
 
 ```ts
 import { assistantsRoutes } from "@basis-app/server";

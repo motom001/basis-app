@@ -1,6 +1,6 @@
 /**
  * The setup of an app (#524), to click through: the general steps of `@basis-app/ui` and one of the app's own ("How do you
- * use it?"). Nothing is set up; the code is on the page, and the mail server fails once to show what happens then.
+ * use it?"). Nothing is set up; the mail server fails once to show what happens then.
  */
 import { useState } from "react";
 import {
@@ -10,7 +10,6 @@ import {
   SETUP_TEXTS_DE,
   SETUP_TEXTS_EN,
   SetupChoice,
-  SetupCodeStep,
   SetupField,
   SetupFileButton,
   SetupFileErrors,
@@ -39,7 +38,6 @@ const STEPS: readonly Step[] = ["home", "account", "use", "mail"];
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 /** Steps the stage "use" reports. */
 const USE_PARTS = 5;
-const DEMO_CODE = "K7QM-3XRA-PZ9F";
 
 /** What the app does behind the page; here only a short wait. */
 function demoFlow(t: Texts["t"]) {
@@ -99,7 +97,7 @@ export function SetupDemo({
   const words = texts.language.startsWith("de") ? SETUP_TEXTS_DE : SETUP_TEXTS_EN;
   const [flow] = useState(() => demoFlow(t));
   const { answers, view, visited, problems, run, changing } = useSetup(flow);
-  const [before, setBefore] = useState<"language" | "code" | "start" | null>(
+  const [before, setBefore] = useState<"language" | "start" | null>(
     run || visited.length ? null : "language",
   );
   const [language, setLanguage] = useState(texts.language);
@@ -122,19 +120,11 @@ export function SetupDemo({
       locked: lockedRun,
     },
     {
-      id: "code",
-      label: t("showcase.setup.step.code"),
-      done: before === "start" || !before,
-      locked: t(
-        before === "language" ? "showcase.setup.locked.language" : "showcase.setup.locked.code",
-      ),
-    },
-    {
       id: "start",
       label: t("showcase.setup.step.start"),
       done: !before,
       onOpen: run || before ? undefined : () => setBefore("start"),
-      locked: lockedRun ?? t("showcase.setup.locked.code-first"),
+      locked: lockedRun ?? t("showcase.setup.locked.language"),
     },
     ...[...STEPS, SETUP_SUMMARY as typeof SETUP_SUMMARY].map((s) => ({
       id: s,
@@ -159,25 +149,6 @@ export function SetupDemo({
           hint={t("showcase.setup.language.hint")}
           onNext={(l) => {
             setLanguage(l);
-            setBefore("code");
-          }}
-        />
-      </SetupFrame>
-    );
-  if (before === "code")
-    return (
-      <SetupFrame {...frame} title={words.code} lead={words.codeLead}>
-        <SetupCodeStep
-          texts={words}
-          where={
-            <p>
-              {t("showcase.setup.code.where")} <code>{DEMO_CODE}</code>
-            </p>
-          }
-          onBack={() => setBefore("language")}
-          check={async (code) => {
-            await wait(300);
-            if (code.toUpperCase() !== DEMO_CODE) throw new Error(t("showcase.setup.code.wrong"));
             setBefore("start");
           }}
         />

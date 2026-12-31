@@ -331,6 +331,7 @@ The first start of an app: collect the answers, show them in a summary, and only
 
 | Block                                                       | What for                                                                                                                                     |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FirstSetup`                                                | the ready assistant every app starts with: language, account, summary, signed in; talks to `firstSetupRoutes` of `@basis-app/server`         |
 | `SetupFlow`, `useSetup`                                     | the course without React: answers, which step shows, what is open, the run with its stages, keeping it over a reload; secrets stay in memory |
 | `SetupFrame`                                                | the page: brand, steps, title, help; moves the focus to the title of a new step                                                              |
 | `StepBar`                                                   | the numbered steps, also for other flows: a done step opens again, a locked one says why; on a phone only the current one has its name       |

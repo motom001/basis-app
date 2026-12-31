@@ -259,10 +259,13 @@ export {
   type AllApiKeysAnswer,
   type ApiKeysView,
 } from "./api-keys/apiKeys.js";
+export { RightsSummary } from "./ai-assistants/RightsSummary.js";
 export { useCalls } from "./calls/useCalls.js";
 export {
   callOf,
+  callerKey,
   callerKindOf,
+  callsOfHref,
   filterCalls,
   toolParts,
   type CallEntry,

@@ -2,7 +2,43 @@
 
 [English](setup.md) · **Deutsch**
 
-Wer eine App zum ersten Mal startet, beantwortet ein paar Fragen, sieht alles noch einmal in einer Zusammenfassung und drückt erst dann „Jetzt einrichten“. Bis dahin gibt es noch nichts, also muss auch niemand einen Fehler rückgängig machen. `@basis-app/ui` bringt den Ablauf, die Seite und die Schritte mit, die jede App braucht; deine eigenen kommen dazu.
+Wer eine App zum ersten Mal startet, beantwortet ein paar Fragen, sieht alles noch einmal in einer Zusammenfassung und drückt erst dann „Jetzt einrichten“. Bis dahin gibt es noch nichts, also muss auch niemand einen Fehler rückgängig machen. **So startet jede App der Familie** ([Regeln](../../AGENTS.de.md#was-jede-app-hat)): kein vorab angelegtes Konto, kein Passwort im Protokoll, kein Einrichtungscode. Wer die frische App zuerst öffnet, richtet sie ein.
+
+## Der fertige Assistent
+
+Eine App aus `npm create @basis-app` hat ihn schon: Sprache, dein Konto, Zusammenfassung, und man ist angemeldet. Dafür braucht es zwei Teile:
+
+```tsx
+// Server: als Erstes in der Kette, noch vor der Anmeldung
+const setup = new FirstSetup({ store, accounts, passwords });
+chain(firstSetupRoutes({ setup, sessions, page: "/setup", home: "/" }), …);
+
+// Browser, unter /setup: braucht weder Router noch Konto
+import { FirstSetup } from "@basis-app/ui";
+import "@basis-app/ui/setup.css";
+
+<FirstSetup
+  brand="Meine App"
+  storageKey="my-app:setup"
+  onDone={(language) => languageApi().choose(language)}
+/>;
+```
+
+Was der Server dahinter tut: [Server-Anleitung, Abschnitt 12](server.de.md#12-der-erste-start).
+
+![Der fertige Assistent](images/first-setup-de.png)
+
+**Eine App, die es schon gibt** und noch ein Passwort ins Protokoll schreibt, stellst du so um:
+
+1. Stell `firstSetupRoutes` an den Anfang der `chain` des Servers und nimm heraus, was das erste Konto angelegt hat (`firstAccount`, `ADMIN_EMAIL`, die Zeile im Protokoll).
+2. Zeige `FirstSetup`, wenn die Adresse `/setup` ist, und zwar bevor die Seite fragt, wer angemeldet ist ([Vorlage](../../packages/create/template/src/main.tsx)).
+3. Berichtige README, Compose-Datei und Handbuch: „Adresse öffnen und einrichten“ statt „schau ins Protokoll“.
+
+Installationen, die schon laufen, merken nichts davon: Sie haben ein Konto, also bleibt der Assistent geschlossen.
+
+## Eigene Fragen
+
+Muss die App mehr wissen, setz einen eigenen Assistenten zusammen. `@basis-app/ui` bringt den Ablauf, die Seite und die Schritte mit, die jede App braucht; deine eigenen kommen dazu.
 
 ![Die Zusammenfassung in der Vorführung](images/setup-summary-de.png)
 
@@ -10,14 +46,15 @@ Zum Durchklicken: [Vorführung](../../examples/showcase/README.md), Bausteine, �
 
 ## Die Schritte
 
-| Schritt          | Baustein        | Hinweise                                                                                                                        |
-| ---------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Sprache          | `LanguageStep`  | jede Sprache in ihrem eigenen Namen; stell die Seite um, wenn `onNext` kommt                                                    |
-| Einrichtungscode | `SetupCodeStep` | weglassen, wenn der Server keinen braucht ([Server-Anleitung](server.de.md)); `where` sagt, wo deine App den Code zeigt         |
-| Start            | `StartStep`     | neu einrichten oder eine Sicherung in die leere App zurückholen; weglassen, wenn deine App keine Sicherung hat                  |
-| Dein Konto       | `AccountStep`   | prüft Länge und Wiederholung schon beim Tippen und markiert nur das Feld, das nicht passt; `children` für eigene weitere Felder |
-| Eigene           | `SetupForm`     | mit `SetupField` für Text und `SetupChoice` für eins von wenigen                                                                |
-| Zusammenfassung  | `SetupForm`     | ein `SetupSummaryPart` je Schritt; „Ändern“ öffnet den Schritt, „Weiter“ führt direkt zurück                                    |
+| Schritt         | Baustein       | Hinweise                                                                                                                        |
+| --------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Sprache         | `LanguageStep` | jede Sprache in ihrem eigenen Namen; stell die Seite um, wenn `onNext` kommt                                                    |
+| Start           | `StartStep`    | neu einrichten oder eine Sicherung in die leere App zurückholen; weglassen, wenn deine App keine Sicherung hat                  |
+| Dein Konto      | `AccountStep`  | prüft Länge und Wiederholung schon beim Tippen und markiert nur das Feld, das nicht passt; `children` für eigene weitere Felder |
+| Eigene          | `SetupForm`    | mit `SetupField` für Text und `SetupChoice` für eins von wenigen                                                                |
+| Zusammenfassung | `SetupForm`    | ein `SetupSummaryPart` je Schritt; „Ändern“ öffnet den Schritt, „Weiter“ führt direkt zurück                                    |
+
+Das Konto geht an `POST /api/setup`, wie beim fertigen Assistenten. Möchte eine App trotzdem nach einem Einrichtungscode fragen, gibt es `SetupCodeStep` und `SetupCodeAsk` ([Server-Anleitung](server.de.md#mit-einrichtungscode)); die Familie kommt ohne aus.
 
 ## Wie es sich verhält
 

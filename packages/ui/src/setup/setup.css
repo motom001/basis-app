@@ -41,6 +41,8 @@ html:has(.ba-setup) {
 
 .ba-setup__brand {
   display: flex;
+  gap: 10px;
+  align-items: center;
   justify-content: center;
   margin-bottom: 16px;
   font-size: calc(1.5rem * var(--ba-scale, 1));

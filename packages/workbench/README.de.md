@@ -387,6 +387,8 @@ Im Browser `<ServicesPage texts={texts} />` (mit `package` für die Seite eines 
 
 Ein Bereich, um einen KI-Assistenten ohne Handbuch zu verbinden und zu sehen, welche jetzt handeln dürfen. Oben die eine Adresse, die ein KI-Assistent braucht (der MCP-Endpunkt), zum Kopieren, mit einer Warnung, wenn sie nur im Heimnetz funktioniert; darunter eine Anleitung je KI-System (Claude im Browser und in den Apps, Claude Code, andere KI-Assistenten, die MCP mit OAuth sprechen); dann jeder zugelassene KI-Assistent jeder Person, mit der Person, wann er zugelassen und zuletzt benutzt wurde, und „Trennen“. Was jeder darf, steht weiterhin in der Tabelle der Berechtigungen.
 
+In drei Spalten (`AiAssistantList`, `AiAssistantPage`) zeigt die Seite eines KI-Assistenten seine Berechtigungen in Kurzfassung: eine Zeile je Paket, in dem etwas erlaubt ist, getrennt nach dem, was er ohne und was er nach Rückfrage tut. Mit `rightsApi="/api/rights"` liest die Seite sie aus der Tabelle der Berechtigungen. `callsHref={(a) => callsOfHref("/workbench/calls", "assistant", a.id)}` führt zu seinen Aufrufen; bekommt `CallList` das `?who=` der Adresse als `who`, ist der Filter auf diesen KI-Assistenten gesetzt. Der Server sucht sie in allen aufgehobenen Aufrufen, nicht nur in den geladenen.
+
 ```ts
 import { assistantsRoutes } from "@basis-app/server";
 

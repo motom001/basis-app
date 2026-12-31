@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-The terminal shows the address and the first account (`admin@example.org` with a password that is shown only once). The notes are made up. To start over, delete the folder `.data`.
+The terminal shows the address. Open it: the setup assistant asks for your language and your account, then you are signed in. The notes are made up. To start over, delete the folder `.data`.
 
 ## For people
 
@@ -29,7 +29,6 @@ Every setting is optional and comes from the environment, with `{{prefix}}_` in 
 | `PORT`        | `3000`                  | The port                                           |
 | `DATA_DIR`    | `.data`                 | Database and server key; back up both together     |
 | `PUBLIC_URL`  | `http://localhost:PORT` | The address people use, such as your reverse proxy |
-| `ADMIN_EMAIL` | `admin@example.org`     | The first account, made on the first start         |
 | `TRUST_PROXY` | `auto`                  | Whose `X-Forwarded-For` counts                     |
 | `DEMO`        | off                     | `1` starts with made-up notes                      |
 
@@ -39,8 +38,9 @@ Every setting is optional and comes from the environment, with `{{prefix}}_` in 
 
 ```sh
 docker compose up -d
-docker compose logs     # the first account and its password, shown only after the first start
 ```
+
+Then open `http://<your server>:3000` **at once**: whoever opens the app first sets it up and becomes its admin. There is no password and no code to look for. After the setup this page is closed for good.
 
 Everything it keeps lies in the folder `data` beside the file. `docker compose pull && docker compose up -d` updates it. Before you open it to others: [Running it safely](docs/run-safely.md).
 

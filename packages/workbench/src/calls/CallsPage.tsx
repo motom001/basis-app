@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Button,
   Facts,
@@ -18,9 +18,11 @@ import { BlockCall } from "./BlockCall.js";
 import type { Texts } from "../texts/texts.js";
 import {
   bytes,
+  callerKey,
   failedWhy,
   filterCalls,
   type CallEntry,
+  type CallerKind,
   type CallRawBody,
   type CallRawRequest,
   type CallResult,
@@ -43,6 +45,7 @@ const TONE = {
 } as const;
 /** Refused and failed calls get a bar on the left, like warnings and errors in the log (#406). */
 const EDGE = { refused: "warn", failed: "bad" } as const;
+const KINDS: ReadonlySet<string> = new Set(["person", "assistant", "key", "service", "other"]);
 const RESULTS: readonly CallResult[] = ["ok", "previewed", "refused", "failed"];
 
 /** A raw part as text: a string as it is, anything else as indented JSON. */
@@ -67,11 +70,14 @@ export function CallList({
   texts,
   current,
   hrefOf,
+  who: asked,
 }: {
   readonly view: CallsView;
   readonly texts: Texts;
   readonly current?: string;
   readonly hrefOf: (entry?: string) => string;
+  /** `?who=` of the page's address (`callsOfHref`): sets the filter to this caller. Without it, the choice stays. */
+  readonly who?: string;
 }) {
   const t = texts.t;
   const [ownSearch, setOwnSearch] = useState("");
@@ -79,14 +85,33 @@ export function CallList({
   const setSearch = view.setSearch ?? setOwnSearch;
   const found = view.found ?? null;
   const [result, setResult] = useState<CallResult | null>(null);
-  const [who, setWho] = useState("");
+  const [ownWho, setOwnWho] = useState("");
+  const who = view.setWho ? (view.who ?? "") : ownWho;
+  const setWho = view.setWho ?? setOwnWho;
+  useEffect(() => {
+    if (asked) setWho(asked);
+  }, [asked, setWho]);
   const [pkg, setPkg] = useState("");
   const all = view.calls;
   const callers = useMemo(() => {
-    const out = new Map<string, CallEntry["who"]>();
-    for (const c of [...(all ?? []), ...(found?.calls ?? [])]) out.set(whoKey(c), c.who);
-    return [...out.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name));
-  }, [all, found]);
+    const out = new Map<string, string>();
+    const label = (w: CallEntry["who"]) => `${w.name} (${t(`workbench.calls.kind.${w.kind}`)})`;
+    // A caller chosen by id (a link) stands in the list once, instead of the choice by name.
+    let one: string | null = null;
+    for (const c of [...(all ?? []), ...(found?.calls ?? [])]) {
+      out.set(whoKey(c), label(c.who));
+      if (c.who.id !== null && callerKey(c.who.kind, c.who.id) === who) one = whoKey(c);
+    }
+    if (one !== null && one !== who) {
+      out.set(who, out.get(one)!);
+      out.delete(one);
+    } else if (who && !out.has(who)) {
+      // No call of it is loaded (yet), so its name is not known.
+      const kind = who.split(":")[0]!;
+      out.set(who, KINDS.has(kind) ? t(`workbench.calls.kind.${kind as CallerKind}`) : who);
+    }
+    return [...out.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [all, found, who, t]);
   const packages = useMemo(
     () => [...new Set([...(all ?? []), ...(found?.calls ?? [])].map((c) => c.package))].sort(),
     [all, found],
@@ -102,7 +127,7 @@ export function CallList({
       }),
     [all, found, search, result, who, pkg],
   );
-  const searching = !!view.setSearch && search.trim() !== "";
+  const searching = (!!view.setSearch && search.trim() !== "") || (!!view.setWho && who !== "");
   return (
     <div className="ba-calls-list">
       <ListHead
@@ -144,9 +169,9 @@ export function CallList({
           <LogFilter>
             <LogSelect label={t("workbench.calls.who")} value={who} onChange={setWho}>
               <option value="">{t("workbench.calls.everyone")}</option>
-              {callers.map(([key, w]) => (
+              {callers.map(([key, label]) => (
                 <option key={key} value={key}>
-                  {`${w.name} (${t(`workbench.calls.kind.${w.kind}`)})`}
+                  {label}
                 </option>
               ))}
             </LogSelect>

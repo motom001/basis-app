@@ -1,7 +1,7 @@
 /**
  * Workbench → Calls on the server (#322): `GET <api>/calls?limit=&before=` answers the newest calls of tools, read
- * from the log of who did what for the asking admin. With `search=` it looks through the kept calls (#488), a bounded
- * number per request, and says how far it got. The app passes how to read the log and how to name a caller;
+ * from the log of who did what for the asking admin. With `search=` or `who=` (a caller, `kind:id` or `kind:name`) it
+ * looks through the kept calls (#488), a bounded number per request, and says how far it got. The app passes how to read the log and how to name a caller;
  * see `calls.ts`.
  */
 import { rule, type RouteRule } from "../server/routes.js";
@@ -14,6 +14,7 @@ import {
   type CallerKind,
   type CallLogLine,
   type CallsAnswer,
+  isCaller,
   matchesCall,
 } from "./calls.js";
 
@@ -153,7 +154,8 @@ export function createCallsServer(options: CallsServerOptions): CallsServer {
         options.read(request, { limit: n, ...(below ? { before: below } : {}) });
       const entryOf = namer(options);
       const search = (url.searchParams.get("search") ?? "").trim().slice(0, SEARCH_LENGTH);
-      if (!search) {
+      const who = (url.searchParams.get("who") ?? "").slice(0, SEARCH_LENGTH);
+      if (!search && !who) {
         // One more than asked, to know whether older ones are there.
         const lines = await read(limit + 1, before);
         const calls: CallEntry[] = [];
@@ -172,7 +174,7 @@ export function createCallsServer(options: CallsServerOptions): CallsServer {
         for (const [i, line] of batch.entries()) {
           last = await entryOf(line);
           count++;
-          if (matchesCall(last, search)) calls.push(last);
+          if ((!who || isCaller(last, who)) && matchesCall(last, search)) calls.push(last);
           if (calls.length >= limit) {
             more ||= i < batch.length - 1;
             break;
