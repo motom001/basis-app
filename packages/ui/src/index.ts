@@ -306,3 +306,21 @@ export {
   Questions,
   type QuestionTexts,
 } from "./question/Questions.js";
+// segments, several of many, check marks and countries (#620)
+export { Segments, type Segment, type SegmentsProps } from "./fields/Segments.js";
+export {
+  Checks,
+  MULTI_PICKER_TEXTS_DE,
+  MULTI_PICKER_TEXTS_EN,
+  MultiPicker,
+  type ChecksProps,
+  type MultiPickerProps,
+  type MultiPickerTexts,
+} from "./picker/MultiPicker.js";
+export {
+  COUNTRY_PICKER_TEXTS_DE,
+  COUNTRY_PICKER_TEXTS_EN,
+  CountryPicker,
+  type CountryPickerProps,
+} from "./picker/CountryPicker.js";
+export { countries, countryName, isCountry } from "./picker/countries.js";

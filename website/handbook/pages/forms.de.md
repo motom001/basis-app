@@ -15,14 +15,6 @@ Man soll immer sehen, ob etwas gespeichert ist. Darum endet jedes Formular mit d
 
 Die Felder kommen von `Field`: [Felder und Schalter](fields.de.md).
 
-## Aus einer langen Liste wählen
-
-Für fünf Einträge reicht ein `<select>`. Ab etwa zehn oder mit Gruppen nimm den `Picker`: Dann wird getippt statt gescrollt.
-
-<!-- example: picker -->
-
-Dazu gehört `@basis-app/ui/picker.css`. Mit `inline` ist die Liste immer offen, mit `onCreate` bietet sie „+ … anlegen“ an, wenn nichts passt. Mehr im [README](../../../packages/ui/README.md#picker) (auf Englisch).
-
 ## Suchen
 
 <!-- example: search-field -->

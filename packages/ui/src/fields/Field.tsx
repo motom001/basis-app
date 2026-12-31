@@ -21,12 +21,15 @@ export const FIELD_TEXTS_DE: FieldTexts = { optional: "(optional)" };
 /** What the input gets from the frame. */
 export interface FieldLink {
   readonly id: string;
+  /** The label, for a control that is no plain input and names itself, such as `Picker`. */
+  readonly "aria-labelledby": string;
   readonly "aria-describedby"?: string | undefined;
   readonly "aria-invalid"?: true | undefined;
 }
 
 type InputElement = ReactElement<{
   readonly id?: string | undefined;
+  readonly "aria-labelledby"?: string | undefined;
   readonly "aria-describedby"?: string | undefined;
   readonly "aria-invalid"?: unknown;
 }>;
@@ -66,10 +69,11 @@ const there = (node: ReactNode) =>
 function useLink({ hint, error }: Pick<Shared, "hint" | "error">, own?: string, about?: string) {
   const base = useId();
   const id = own ?? `${base}i`;
-  const ids = { hint: `${id}-hint`, error: `${id}-error` };
+  const ids = { label: `${id}-label`, hint: `${id}-hint`, error: `${id}-error` };
   const describedBy = classes(about, there(error) && ids.error, there(hint) && ids.hint);
   const link: FieldLink = {
     id,
+    "aria-labelledby": ids.label,
     ...(describedBy && { "aria-describedby": describedBy }),
     ...(there(error) && { "aria-invalid": true as const }),
   };
@@ -80,11 +84,14 @@ function useLink({ hint, error }: Pick<Shared, "hint" | "error">, own?: string, 
 function useInput(input: FieldInput, id: string | undefined, shared: Shared) {
   const own = typeof input !== "function" && isValidElement(input) ? input.props : undefined;
   const { link, ids } = useLink(shared, id ?? own?.id, own?.["aria-describedby"]);
+  const { "aria-labelledby": labelledBy, ...plain } = link;
   const drawn =
     typeof input === "function"
       ? input(link)
       : cloneElement(input, {
-          ...link,
+          ...plain,
+          // A plain input has its <label>.
+          ...(typeof input.type !== "string" && { "aria-labelledby": labelledBy }),
           "aria-invalid": link["aria-invalid"] ?? own?.["aria-invalid"],
         });
   return { link, ids, drawn };
@@ -99,7 +106,7 @@ function Head({
   texts = FIELD_TEXTS_EN,
   htmlFor,
   textId,
-}: Shared & { readonly htmlFor?: string; readonly textId?: string }) {
+}: Shared & { readonly htmlFor?: string; readonly textId: string }) {
   const name = (
     <>
       {label}
@@ -108,7 +115,7 @@ function Head({
   );
   const look = hideLabel ? "ba-sr" : "ba-field__label";
   const text = htmlFor ? (
-    <label htmlFor={htmlFor} className={look}>
+    <label id={textId} htmlFor={htmlFor} className={look}>
       {name}
     </label>
   ) : (
@@ -157,7 +164,7 @@ export function Field({ id, children, ...shared }: FieldProps) {
   const { link, ids, drawn } = useInput(children, id, shared);
   return (
     <div className={classes("ba-field", shared.className)} data-invalid={link["aria-invalid"]}>
-      <Head {...shared} htmlFor={link.id} />
+      <Head {...shared} htmlFor={link.id} textId={ids.label} />
       {drawn}
       <Below hint={shared.hint} error={shared.error} ids={ids} />
     </div>
@@ -174,7 +181,7 @@ export function CheckField({ id, children, ...shared }: FieldProps) {
     >
       <div className="ba-field__line">
         {drawn}
-        <Head {...shared} htmlFor={link.id} />
+        <Head {...shared} htmlFor={link.id} textId={ids.label} />
       </div>
       <Below hint={shared.hint} error={shared.error} ids={ids} />
     </div>
@@ -187,12 +194,12 @@ export function FieldGroup({ children, ...shared }: Shared & { readonly children
   return (
     <div
       role="group"
-      aria-labelledby={`${link.id}-label`}
+      aria-labelledby={ids.label}
       aria-describedby={link["aria-describedby"]}
       className={classes("ba-field", shared.className)}
       data-invalid={link["aria-invalid"]}
     >
-      <Head {...shared} textId={`${link.id}-label`} />
+      <Head {...shared} textId={ids.label} />
       <div className="ba-field__group">{children}</div>
       <Below hint={shared.hint} error={shared.error} ids={ids} />
     </div>

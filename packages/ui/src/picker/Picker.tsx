@@ -111,13 +111,19 @@ export interface PickerProps {
   readonly foot?: ReactNode;
   readonly autoFocus?: boolean;
   /** Id of the search field, for a `<label htmlFor>`. */
-  readonly id?: string;
+  readonly id?: string | undefined;
   /**
    * Id of a visible label that names the field and the list, e.g. a form field's `<label>`.
    * Without it, `texts.label` names them.
    */
   readonly labelledBy?: string | undefined;
-  readonly className?: string;
+  /** The list stays open after a choice, to pick several (`MultiPicker`). */
+  readonly keepOpen?: boolean | undefined;
+  /** What `Field` hands on: label, hint and error of the field around it. */
+  readonly "aria-labelledby"?: string | undefined;
+  readonly "aria-describedby"?: string | undefined;
+  readonly "aria-invalid"?: boolean | undefined;
+  readonly className?: string | undefined;
 }
 
 interface Section {
@@ -268,7 +274,11 @@ export function Picker({
   foot,
   autoFocus,
   id: givenId,
-  labelledBy,
+  "aria-labelledby": ariaLabelledBy,
+  labelledBy = ariaLabelledBy,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
+  keepOpen = false,
   className,
 }: PickerProps) {
   const baseId = useId();
@@ -352,7 +362,7 @@ export function Picker({
     else if (row.kind === "create") onCreate?.(row.text.trim());
     setQuery("");
     setTyping(false);
-    if (!inline) setOpen(false);
+    if (!inline && !keepOpen) setOpen(false);
   };
 
   const keys = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -511,6 +521,8 @@ export function Picker({
           autoFocus={autoFocus}
           aria-label={labelledBy ? undefined : texts.label}
           aria-labelledby={labelledBy}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
           aria-autocomplete="list"
           aria-expanded={shown}
           aria-controls={listId}
@@ -551,7 +563,7 @@ export function Picker({
           aria-busy={busy || undefined}
           className="ba-picker__list"
         >
-          {sections(rows).map((section) =>
+          {(shown ? sections(rows) : []).map((section) =>
             section.title ? (
               <div
                 key={section.key}

@@ -43,6 +43,10 @@
   outline-offset: 1px;
 }
 
+.ba-picker__search input[aria-invalid="true"] {
+  border-color: var(--ba-bad, #b42318);
+}
+
 .ba-picker__panel {
   display: flex;
   flex-direction: column;
@@ -228,4 +232,14 @@
     min-height: 44px;
     font-size: 16px;
   }
+}
+
+/* Several entries (#620): the search on top, what is chosen below. */
+.ba-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
 }

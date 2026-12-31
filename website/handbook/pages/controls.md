@@ -14,7 +14,10 @@ Everything people click, read and fill in comes from one package, `@basis-app/ui
 | let people fill something in             | `Field`, `CheckField`       | [Fields and switches](fields.md#the-frame-of-a-field)           |
 | switch something on or off               | `Switch`                    | [Fields and switches](fields.md#on-and-off)                     |
 | let people change something and save it  | `SaveBar` with `useDraft`   | [Entering and saving](forms.md#save)                            |
-| let people pick from many things         | `Picker`                    | [Entering and saving](forms.md#pick-from-a-long-list)           |
+| offer two to four equal choices          | `Segments`                  | [Choosing](choosing.md#a-few-equal-choices)                     |
+| let people pick several                  | `Checks`, `MultiPicker`     | [Choosing](choosing.md#several-at-once)                         |
+| ask for a country                        | `CountryPicker`             | [Choosing](choosing.md#a-country)                               |
+| let people pick from many things         | `Picker`                    | [Choosing](choosing.md#pick-from-a-long-list)                   |
 | filter a list                            | `SearchField`               | [Entering and saving](forms.md#search)                          |
 | show a list and one entry of it          | `EntryList`, `ListEntry`    | [Lists and tabs](navigation.md#a-list-to-choose-from)           |
 | split one thing into several views       | `Tabs`                      | [Lists and tabs](navigation.md#tabs)                            |
