@@ -1,6 +1,6 @@
 /**
  * The showcase as a static site (#166): built from the sources of the packages, so no package needs
- * a build first. `BASE` is the path the site is served under, e.g. "/basis-app/" on GitHub Pages.
+ * a build first. `BASE` is the path the site is served under, e.g. "/basis-app/showcase/" on GitHub Pages.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

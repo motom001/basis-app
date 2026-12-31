@@ -12,7 +12,7 @@ Eine App auf basis-app zum Anschauen und Ausprobieren: die dreispaltige Ansicht,
 
 ## Öffnen
 
-- **Im Browser, ohne Installation:** <https://motom001.github.io/basis-app/>
+- **Im Browser, ohne Installation:** <https://motom001.github.io/basis-app/showcase/>
 - **Mit Docker, mit echten Benutzern:** `docker run --rm -p 8080:8080 -v showcase-data:/data ghcr.io/motom001/basis-app-showcase:next`, dann <http://localhost:8080> öffnen und als `demo@example.org` mit dem Passwort anmelden, das der erste Start ausgibt (`docker logs`).
 - **Aus den Quellen:** `npm install`, dann `npm run dev -w examples/showcase`.
 
@@ -57,9 +57,9 @@ Wie du deine eigene App so baust: [Eine App auf basis-app bauen](../../docs/guid
 
 ```sh
 npm run build -w examples/showcase             # dist/ für die Wurzel eines Hosts
-BASE=/basis-app/ npm run build -w examples/showcase   # für GitHub Pages unter /basis-app/
+BASE=/basis-app/showcase/ npm run build -w examples/showcase   # für GitHub Pages
 docker build -f examples/showcase/Dockerfile -t basis-app-showcase .
 npm run serve -w examples/showcase              # der Server des Images auf dist/, Port 8080 (vorher ui und server bauen)
 ```
 
-Der Workflow [`showcase.yml`](../../.github/workflows/showcase.yml) baut beides bei fertigen Pull Requests und veröffentlicht es von `main` aus: die Seite auf GitHub Pages, das Image als `ghcr.io/motom001/basis-app-showcase:next`.
+Der Workflow [`showcase.yml`](../../.github/workflows/showcase.yml) baut beides bei fertigen Pull Requests und veröffentlicht es von `main` aus: die Seite auf GitHub Pages hinter der [Webseite der Familie](../../website/README.de.md), das Image als `ghcr.io/motom001/basis-app-showcase:next`.

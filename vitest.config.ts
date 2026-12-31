@@ -45,6 +45,7 @@ export default defineConfig({
         test: { include: ["examples/demo/src/**/*.test.ts"] },
       }),
       project("scripts", { test: { include: ["scripts/**/*.test.mjs"] } }),
+      project("website", { test: { include: ["website/**/*.test.mjs"] } }),
       project("tooling", { test: { include: ["packages/tooling/test/**/*.test.mjs"] } }),
       // The showcase brings its own config: sources of the packages, stand-ins for node:*.
       "examples/showcase/vite.config.ts",
