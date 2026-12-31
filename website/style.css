@@ -648,6 +648,12 @@ html {
   margin: 0;
 }
 
+.package__more a {
+  display: inline-block;
+  padding-block: 4px;
+  font-weight: 600;
+}
+
 .package .package__version {
   grid-area: 1 / 2;
   font-variant-numeric: tabular-nums;
@@ -708,6 +714,12 @@ html {
   font-size: 1.0625rem;
   border: 1px solid var(--ba-deep-muted);
   border-radius: 10px;
+}
+
+.further {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
 }
 
 .footer__note {

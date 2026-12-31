@@ -193,9 +193,10 @@ function together(lang, t) {
   <p class="quiet">${escape(t.others)}</p>`;
 }
 
-const packageRow = (entry, lang) => `<div class="package" id="package-${entry.id}">
+const packageRow = (entry, lang, t) => `<div class="package" id="package-${entry.id}">
   <dt>${escape(entry.short[lang])} <code>@basis-app/${entry.id}</code></dt>
   <dd>${escape(entry.text[lang])}</dd>
+  <dd class="package__more"><a href="${links.handbook[lang]}package-${entry.id}.html">${escape(t.inHandbook)}<span class="unseen">: ${entry.id}</span></a></dd>
   <dd class="package__version">${versionOf(entry.id)}</dd>
 </div>`;
 
@@ -317,10 +318,11 @@ export function page(lang) {
   <div class="ba-site-stack">
     <h2 class="ba-site-h2">${escape(t.packagesHeading)}</h2>
     <p class="ba-site-lead">${escape(t.packagesLead)}</p>
+    <p>${escape(t.packagesNote)}</p>
     <p><a href="${links.rules[lang]}">${escape(t.rules)}</a></p>
   </div>
   <dl>
-  ${each([...layers, starter], (entry) => packageRow(entry, lang))}
+  ${each([...layers, starter], (entry) => packageRow(entry, lang, t))}
   </dl>
 </div></section>
 
@@ -329,8 +331,9 @@ export function page(lang) {
     <h2 class="ba-site-h2">${escape(t.sameHeading)}</h2>
     <p class="ba-site-lead">${escape(t.sameLead)}</p>
     <ul class="ba-site-checks">${each(t.same, (line) => `<li>${escape(line)}</li>`)}</ul>
-    <div class="ba-site-buttons"><a class="ba-site-button ba-site-button--primary" href="${root}${links.showcase}">${escape(t.showcase)}</a></div>
+    <div class="ba-site-buttons"><a class="ba-site-button ba-site-button--primary" href="${root}${links.showcase}">${escape(t.showcase)}</a><a class="ba-site-button" href="${links.controls[lang]}">${escape(t.controls)}</a></div>
     <p class="quiet">${escape(t.showcaseText)}</p>
+    <p><a href="${links.everyApp[lang]}">${escape(t.everyApp)}</a></p>
   </div>
   <img class="ba-site-shot" src="${root}showcase-${lang}.png" alt="${escape(t.picture)}" width="2560" height="1440" loading="lazy">
 </div></section>
@@ -342,13 +345,14 @@ export function page(lang) {
   ${each(t.changes, ([when, name, text]) => `<li><span class="way__when">${escape(when)}</span><strong>${escape(name)}</strong><span>${escape(text)}</span></li>`)}
   </ol>
   <p class="way__end">${escape(t.changesEnd)}</p>
+  <p><a href="${links.releases[lang]}">${escape(t.releases)}</a></p>
 </div></section>
 
 <section class="ba-site-band ba-site-band--deep" id="start"><div class="ba-site-wrap ba-site-stack">
   <h2 class="ba-site-h2">${escape(t.startHeading)}</h2>
   <p class="ba-site-lead">${escape(t.startLead)}</p>
   <pre class="command" tabindex="0" role="region" aria-label="${escape(t.startLabel)}"><code>npm create @basis-app@beta</code></pre>
-  <p><a href="${links.guide[lang]}">${escape(t.guide)}</a></p>
+  <p class="further"><a href="${links.guide[lang]}">${escape(t.guide)}</a><a href="${links.contribute[lang]}">${escape(t.contribute)}</a></p>
 </div></section>`,
   });
 }

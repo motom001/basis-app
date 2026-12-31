@@ -46,6 +46,9 @@ export const texts = {
     packagesHeading: "Was im Fundament steckt",
     packagesLead:
       "Acht Pakete, jedes mit eigener Version. Eine App nimmt, was sie braucht. Dazu kommen gemeinsame Prüfungen auf GitHub und die Arbeitsregeln der Familie.",
+    inHandbook: "Im Handbuch nachlesen",
+    packagesNote:
+      "Was ein Paket genau enthält und wie du es einbaust, steht im Handbuch. Diese Seiten gibt es bisher nur auf Englisch.",
     rules: "Arbeitsregeln lesen",
     sameHeading: "Wer eine App kennt, kennt die nächste",
     sameLead:
@@ -56,6 +59,8 @@ export const texts = {
       "Anmeldung mit Passkey, Passwort und zweitem Faktor",
       "Deutsch und Englisch, beides vollständig",
     ],
+    everyApp: "Alle gemeinsamen Teile im Handbuch",
+    controls: "Bedienelemente ansehen",
     showcase: "Vorführung öffnen",
     showcaseText: "Läuft ganz im Browser, mit ausgedachten Daten.",
     picture:
@@ -75,11 +80,13 @@ export const texts = {
     ],
     changesEnd:
       "Danach übernimmt jede App die neue Version mit einer eigenen Änderung, wenn es für sie passt.",
+    releases: "Mehr über Versionen und Veröffentlichung",
     startHeading: "Ein Haus dazubauen",
     startLead:
       "Ein Befehl legt eine neue App an. Anmeldung, Werkbank, Beispieldaten und Tests sind dann schon da.",
     startLabel: "Befehl für das Terminal",
     guide: "Zur Anleitung",
+    contribute: "Zu basis-app beitragen",
     footFamily: "Die Familie",
     footMore: "Zum Nachlesen",
     docs: "Dokumentation",
@@ -127,6 +134,8 @@ export const texts = {
     packagesHeading: "What the foundation is made of",
     packagesLead:
       "Eight packages, each with its own version. An app takes what it needs. Shared checks on GitHub and the working rules of the family come with them.",
+    inHandbook: "Read it in the handbook",
+    packagesNote: "What a package contains and how you build it in is in the handbook.",
     rules: "Read the working rules",
     sameHeading: "Know one app, know the next",
     sameLead:
@@ -137,6 +146,8 @@ export const texts = {
       "Sign-in with passkey, password and second factor",
       "German and English, both complete",
     ],
+    everyApp: "All shared parts, in the handbook",
+    controls: "See the controls",
     showcase: "Open the showcase",
     showcaseText: "Runs entirely in your browser, with made-up data.",
     picture:
@@ -155,11 +166,13 @@ export const texts = {
     ],
     changesEnd:
       "After that each app takes the new version with a change of its own, when the time is right for it.",
+    releases: "More about versions and releases",
     startHeading: "Add a house to the street",
     startLead:
       "One command starts a new app. Sign-in, Workbench, made-up data and tests are already there.",
     startLabel: "Command for the terminal",
     guide: "Read the guide",
+    contribute: "Contribute to basis-app",
     footFamily: "The family",
     footMore: "Read more",
     docs: "Documentation",
