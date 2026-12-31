@@ -101,12 +101,11 @@ export function readShort(
   if (precision === "year") {
     if (/^\d{4}$/u.test(plain)) day = `${plain}-01-01`;
   } else {
-    const found =
-      /^(?<m>\d{1,2})\s*[/.\-\s]\s*(?<y>\d{4})$/u.exec(plain) ??
-      /^(?<y>\d{4})\s*[/.\-\s]\s*(?<m>\d{1,2})$/u.exec(plain) ??
-      /^(?<m>\d{2})(?<y>\d{4})$/u.exec(plain);
-    if (found?.groups)
-      day = `${found.groups.y ?? ""}-${(found.groups.m ?? "").padStart(2, "0")}-01`;
+    const run = /^\d{6}$/u.test(plain);
+    const parts = run ? [plain.slice(0, 2), plain.slice(2)] : plain.split(/[\s/.-]+/u);
+    const year = parts.find((part) => /^\d{4}$/u.test(part));
+    const month = parts.find((part) => /^\d{1,2}$/u.test(part));
+    if (parts.length === 2 && year && month) day = `${year}-${month.padStart(2, "0")}-01`;
   }
   return day && isDay(day) ? dayFor(day, precision, stands) : null;
 }
