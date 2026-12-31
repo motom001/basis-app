@@ -43,6 +43,7 @@
  * them apart.
  */
 import type {
+  InstalledPackage,
   Actor,
   Catalogues,
   ConnectionCheck,
@@ -68,6 +69,11 @@ import { connectionState } from "./packages.js";
 
 /** Store key of a package's key-value data (same as `dataKey` of `@basis-app/packages`). */
 const dataKey = (id: string) => `packages.data.${id}`;
+/** Same as `needsSettings` of `@basis-app/packages` (#657): a required setting without a default. */
+const needsSettings = (p: InstalledPackage) =>
+  (p.code?.settings ?? p.settings ?? []).some(
+    (f) => f.required && (f.default === undefined || f.default === ""),
+  );
 const PACKAGE_ID = /^[a-z][a-z0-9_]{1,39}(?:\.[a-z][a-z0-9_]{0,19})?$/u;
 /** Largest upload: a bundle file holds up to two archives' worth (256 MB). */
 export const UPLOAD_MAX = 256 * 1024 * 1024;
@@ -313,7 +319,14 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       // One connection too: the package's settings say how to reach something.
       if (!many && !(p.code?.settings ?? p.settings ?? []).length) continue;
       const instances = withState ? await marked(p.id, many) : await manager.instances(p.id);
-      out.push({ id: p.id, name: p.name, ...(p.de ? { de: p.de } : {}), many, instances });
+      out.push({
+        id: p.id,
+        name: p.name,
+        ...(p.de ? { de: p.de } : {}),
+        many,
+        ...(needsSettings(p) ? { needsSettings: true } : {}),
+        instances,
+      });
     }
     return out;
   }

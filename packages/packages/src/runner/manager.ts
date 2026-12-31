@@ -50,10 +50,11 @@ export interface RunnablePackage {
   /**
    * The instances of a package with `code.instances: many` (ADR 0004), in order. A call names one; it gets the
    * settings of that instance, may reach only its addresses, and its JSON carries `instance: { id, name }`. For
-   * `code.instances: user` (#396) the instances of the users who connected; none is called without one.
+   * `code.instances: user` (#396) the instances of the users who connected; none is called without one. Empty: the
+   * package has no connection yet (#657), so it offers no tools and gets no events.
    */
   instances?: RunnableInstance[];
-  /** The only connection of a package without `instances` is disabled by a person (#653). */
+  /** The only connection of a package without `instances` is disabled by a person (#653), or there is none (#657). */
   disabled?: boolean;
 }
 
@@ -73,6 +74,11 @@ export interface HistoryLine {
   limit?: "time" | "memory";
   /** A failed call: why. */
   error?: string;
+  /**
+   * The package ran, but its answer says it could not do what was asked with this input ("failed" of the ABI, #657),
+   * e.g. no device of that name. That says nothing about the connection, so `ok` stays true.
+   */
+  refused?: true;
   /** What the call was about, from `item` of the event's or action's data (an id, never content). */
   item?: string;
   /** The instance of a package with several (ADR 0004). */
@@ -404,7 +410,7 @@ export class PackageRunner {
   private instanceIds(id: string): Array<string | undefined> {
     const pkg = this.packages.get(id)?.pkg;
     const list = pkg?.instances;
-    if (pkg?.code.instances === "user" || list?.length)
+    if (pkg?.code.instances === "user" || list)
       return (list ?? []).filter((i) => !i.disabled).map((i) => i.id);
     return pkg?.disabled ? [] : [undefined];
   }
@@ -452,6 +458,7 @@ export class PackageRunner {
       const before = this.packages.get(pkg.id);
       if (before && before.pkg.version === pkg.version && before.check) {
         before.pkg = pkg;
+        await this.forgetRemoved(before);
         continue;
       }
       const code = `${pkg.id}@${pkg.version}#${++this.loads}`;
@@ -493,11 +500,23 @@ export class PackageRunner {
         refused: before?.refused ?? new Map(),
       };
       this.trim(loaded);
+      await this.forgetRemoved(loaded);
       this.packages.set(pkg.id, loaded);
       if (before) this.retire(before);
     }
     this.toolsChanged();
     return this.states();
+  }
+
+  /** A removed connection takes its switch-off (#325) with it: one added later under the same short name starts anew. */
+  private async forgetRemoved(l: Loaded): Promise<void> {
+    if (!l.pkg.instances) return;
+    const there = new Set(l.pkg.instances.map((i) => i.id));
+    for (const id of l.refused.keys()) if (id && !there.has(id)) l.refused.delete(id);
+    const off = l.off.filter((o) => !o.instance || there.has(o.instance));
+    if (off.length === l.off.length) return;
+    l.off = off;
+    await this.o.store.set(switchedOffKey(l.pkg.id), off.length ? off : undefined);
   }
 
   private forgetCode(id: string): void {
@@ -954,7 +973,10 @@ export class PackageRunner {
           : l.pkg.code.instances === "user"
             ? undefined
             : list[0]) ?? null;
-      if (!instance) return this.failed(`package ${id} has no instance ${input.instance ?? ""}`);
+      // A test on a sample file brings its own settings and may run before there is a connection (#657).
+      const free = input.test && !input.instance && l.pkg.code.instances !== "user";
+      if (!instance && !free)
+        return this.failed(`package ${id} has no instance ${input.instance ?? ""}`);
     }
     if (!input.test && this.isOff(l, instance?.id))
       return this.failed(
@@ -1014,9 +1036,13 @@ export class PackageRunner {
         });
         return r;
       }
+      const said = r.ok ? toolFailure(input.json, r.result) : null;
+      // What the history and the marks go by: an answer "could not do it" is no success (#657).
+      const ok = r.ok && said?.error === undefined;
+      const error = r.ok ? said?.error : (r.error ?? `rc ${r.rc}`);
       l.calls++;
       l.lastCall = this.now();
-      if (!r.ok) l.failures++;
+      if (!ok) l.failures++;
       const net = host.netLog();
       await this.refusals(l, instance?.id, net);
       if (input.trace) {
@@ -1039,16 +1065,17 @@ export class PackageRunner {
             : undefined;
       this.note(l, {
         kind: "call",
-        ok: r.ok,
+        ok,
         call: input.kind,
         ...(about.name ? { name: about.name } : {}),
         ms: r.ms,
         memoryMB: r.memoryMB,
         ...(limit ? { limit } : {}),
-        ...(r.ok ? {} : { error: r.error ?? `rc ${r.rc}` }),
+        ...(error === undefined ? {} : { error }),
+        ...(said?.refused ? { refused: true as const } : {}),
         ...(about.item ? { item: about.item } : {}),
         ...(instance ? { instance: instance.id } : {}),
-        text: `${input.kind} ${r.ok ? "ok" : `failed: ${r.error ?? `rc ${r.rc}`}`} in ${r.ms} ms`,
+        text: `${input.kind} ${ok ? (said ? "refused" : "ok") : `failed: ${error}`} in ${r.ms} ms`,
       });
       this.o.logger[r.ok ? "debug" : "warn"]("Package call", {
         package: id,
@@ -1065,6 +1092,31 @@ export class PackageRunner {
       free();
     }
   }
+}
+
+/**
+ * Whether a tool's answer says it could not do its job (`failed`, #657). Without an input the reason lies with the
+ * connection (address missing, device not reachable): its first line is the error of the call. With an input it may
+ * be the input, whose words can come back in the answer: then only the fact is kept.
+ */
+function toolFailure(json: string, result: string): { error?: string; refused?: true } | null {
+  const answer = toolAnswer(result);
+  if (!answer.failed) return null;
+  try {
+    const x = JSON.parse(json) as { action?: unknown; input?: unknown };
+    if (x.action !== "tool") return null;
+    if (x.input && typeof x.input === "object" && Object.keys(x.input).length)
+      return { refused: true };
+  } catch {
+    return null;
+  }
+  const line = answer.text.trim().split("\n")[0] ?? "";
+  return {
+    error:
+      line.length > CHECK_ERROR_MAX
+        ? `${line.slice(0, CHECK_ERROR_MAX)} …`
+        : line || "the package could not do it",
+  };
 }
 
 /** Name and item of a call from its JSON; only short ids, never content. */

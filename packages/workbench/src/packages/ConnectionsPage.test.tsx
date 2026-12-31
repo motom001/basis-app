@@ -114,6 +114,52 @@ describe("connections", () => {
     expect(screen.queryByText("deaktiviert")).toBeNull();
   });
 
+  it("removes the last connection of a package that needs settings for good (#657)", async () => {
+    const calls: string[] = [];
+    const fetcher = demoPackagesFetcher(calls);
+    await fetcher("/api/workbench/packages/item/wallbox/instances/carport", { method: "DELETE" });
+    render(<Area texts={createTexts("de")} entry="wallbox:garage" fetcher={fetcher} />);
+    expect(
+      await screen.findByText(
+        "Das Paket bleibt installiert, ohne Verbindung. Das Paket selbst entfernst du unter Pakete.",
+      ),
+    ).toBeTruthy();
+    const remove = screen.getAllByRole("button", { name: "Verbindung entfernen" });
+    fireEvent.click(remove.at(-1)!);
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: "Verbindung entfernen" }).at(-1)!);
+    });
+    expect(calls).toContain("DELETE /api/workbench/packages/item/wallbox/instances/garage");
+    await waitFor(() => expect(screen.queryByText("Garage")).toBeNull());
+    expect(screen.queryByRole("heading", { name: "Garage" })).toBeNull();
+  });
+
+  it("adds the one connection of a package that has none yet (#657)", async () => {
+    const calls: string[] = [];
+    const demo = demoPackagesFetcher(calls);
+    const fetcher: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/packages/instances"))
+        return Response.json({
+          packages: [
+            { id: "station", name: "Station", many: false, needsSettings: true, instances: [] },
+          ],
+        });
+      if (url.endsWith("/item/station/instances") && init?.method === "POST") {
+        calls.push(`POST ${JSON.parse(String(init.body)).name}`);
+        return Response.json({ id: "default", name: "Station" }, { status: 201 });
+      }
+      return demo(input, init);
+    };
+    render(<Area texts={createTexts("de")} entry="new" fetcher={fetcher} />);
+    await screen.findByRole("option", { name: "Station" });
+    expect(screen.queryByRole("button", { name: "Verbindung öffnen" })).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Verbindung anlegen" }));
+    });
+    expect(calls).toContain("POST Station");
+  });
+
   it("adds a connection with a package and a name", async () => {
     const calls: string[] = [];
     render(<Area texts={createTexts("de")} entry="new" fetcher={demoPackagesFetcher(calls)} />);

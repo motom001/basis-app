@@ -797,6 +797,7 @@ export const DEMO_CONNECTIONS: InstancesAnswer = {
       name: "Demo wallbox",
       de: { name: "Demo-Wallbox", description: "Zustand und Ladevorgänge der Wallboxen." },
       many: true,
+      needsSettings: true,
       instances: [
         {
           id: "garage",
@@ -987,7 +988,7 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
       return answer(trustedList());
     }
     if (rest === "/plan") {
-      const body = JSON.parse(String(init?.body ?? "{}")) as { kind?: string };
+      const body = JSON.parse(String(init?.body || "{}")) as { kind?: string };
       return answer(body.kind === "remove" ? DEMO_REMOVE_PLAN : DEMO_PLAN);
     }
     if (rest === "/plan/upload") return answer({ error: "This file is not a package." }, 422);
@@ -1018,7 +1019,7 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
       }
       const fingerprint =
         method === "PUT"
-          ? (JSON.parse(String(init?.body ?? "{}")) as { fingerprint?: string }).fingerprint
+          ? (JSON.parse(String(init?.body || "{}")) as { fingerprint?: string }).fingerprint
           : undefined;
       demoSettings = { ...demoSettings, pins: fingerprint ? { station: fingerprint } : {} };
       return answer(demoSettings);
@@ -1036,7 +1037,7 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
         };
       if (method === "PUT") {
         const values =
-          (JSON.parse(String(init?.body ?? "{}")) as { values?: Record<string, unknown> }).values ??
+          (JSON.parse(String(init?.body || "{}")) as { values?: Record<string, unknown> }).values ??
           {};
         if (typeof values.place !== "string" || !values.place.trim())
           return answer(
@@ -1132,7 +1133,7 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
         };
       };
       const id = wb[1];
-      const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      const body = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>;
       if (!id && method === "GET") return answer(list);
       if (!id && method === "POST") {
         const name = String(body.name ?? "").trim();
@@ -1151,7 +1152,11 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
           name,
           created: at(12, 12),
           by: "demo-anna",
-          state: { kind: "todo" as const, reason: "untested" as const },
+          state: {
+            kind: "todo" as const,
+            reason: "missing" as const,
+            missing: [{ key: "address", name: "Address", nameDe: "Adresse" }],
+          },
         };
         set([...list, instance]);
         return answer(instance, 201);

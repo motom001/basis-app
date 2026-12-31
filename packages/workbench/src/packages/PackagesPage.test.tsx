@@ -152,6 +152,30 @@ describe("package pages", () => {
     history.replaceState(null, "", "/");
   });
 
+  it("offers the first connection of a fresh package, also one that allows only one (#657)", async () => {
+    const demo = demoPackagesFetcher();
+    const fetcher: typeof fetch = async (input, init) =>
+      String(input).endsWith("/item/weather/instances") ? Response.json([]) : demo(input, init);
+    render(
+      <Area
+        texts={createTexts("de")}
+        id="weather"
+        fetcher={fetcher}
+        connectionHref={(e, q) => `/workbench/connections/${e}${q ?? ""}`}
+      />,
+    );
+    // On the overview, right after the install, and in the tab.
+    const href = "/workbench/connections/new?package=weather";
+    expect((await screen.findByRole("link", { name: "+ Verbindung" })).getAttribute("href")).toBe(
+      href,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Verbindungen" }));
+    expect(await screen.findByText(/^Noch keine Verbindung\./u)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "+ Verbindung" }).getAttribute("href")).toBe(href);
+    expect(screen.queryByText(/genau eine Verbindung/u)).toBeNull();
+    history.replaceState(null, "", "/");
+  });
+
   it("lists the one connection of a package like several, without + Connection (#408)", async () => {
     render(
       <Area

@@ -101,8 +101,8 @@ export interface PackageItemAnswer {
 
 /**
  * `GET <api>/packages/instances` (ADR 0004): the installed packages that connect to something (they have settings or
- * allow several instances), with their instances. A package that allows one has exactly its default instance, the
- * same settings as on its page.
+ * allow several instances), with their instances. A package that allows one has at most its default instance, the
+ * same settings as on its page. A package that needs settings has none until a person adds one (#657).
  */
 export interface InstancesAnswer {
   readonly packages: ReadonlyArray<{
@@ -111,6 +111,11 @@ export interface InstancesAnswer {
     readonly de?: { name: string; description: string };
     /** false: only one connection, its settings are the package's. Absent (older servers): several. */
     readonly many?: boolean;
+    /**
+     * It needs settings before it can do anything (#657): it starts without a connection, and the last one can be
+     * removed. Absent (also from older servers): it always has at least one.
+     */
+    readonly needsSettings?: boolean;
     readonly instances: ReadonlyArray<PackageInstance & { readonly state?: ConnectionState }>;
   }>;
 }

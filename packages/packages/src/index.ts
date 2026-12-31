@@ -144,6 +144,7 @@ export {
   INSTANCES_MAX,
   INSTANCE_ID,
   allowsInstances,
+  needsSettings,
   instanceIdOf,
   perUser,
   userInstanceId,

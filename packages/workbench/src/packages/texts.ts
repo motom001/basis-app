@@ -54,10 +54,14 @@ export const packagesEn = {
   "workbench.connections.calls.none": "No call yet.",
   "workbench.connections.ok": "fine",
   "workbench.connections.failed-call": "failed",
+  "workbench.connections.refused": "not done",
+  "workbench.connections.refused.why": "The package could not do what was asked.",
   "workbench.connections.rights": "Which connected app may read it: the group {path} under Rights.",
   "workbench.connections.remove": "Remove connection",
   "workbench.connections.remove.keep":
     "The package stays installed and keeps an empty connection that you can set up again later. To remove the package itself, open it under Packages.",
+  "workbench.connections.remove.last":
+    "The package stays installed, without a connection. To remove the package itself, open it under Packages.",
   "workbench.connections.remove.clear":
     "Remove “{name}”? Its address, settings and sealed secrets are deleted. Rules that name it stay.",
   "workbench.connections.remove.ask":
@@ -195,6 +199,8 @@ export const packagesEn = {
     "This package can have several connections, each with its own name, address and settings. All of them are under Connections in the navigation too.",
   "workbench.packages.connections.one":
     "This package has exactly one connection. Open it to set it up; it is under Connections in the navigation too.",
+  "workbench.packages.connections.empty":
+    "No connection yet. Add one, so that the package reaches your device or service.",
   "workbench.packages.tab.history": "History",
   "workbench.packages.tab.test": "Try out",
   "workbench.packages.settings.saved-by": "Last saved {time} by {by}.",
@@ -547,11 +553,15 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.calls.none": "Noch kein Aufruf.",
   "workbench.connections.ok": "in Ordnung",
   "workbench.connections.failed-call": "fehlgeschlagen",
+  "workbench.connections.refused": "nicht geklappt",
+  "workbench.connections.refused.why": "Das Paket konnte nicht, was verlangt war.",
   "workbench.connections.rights":
     "Welcher zugelassene KI-Assistent sie lesen darf: die Gruppe {path} unter Berechtigungen.",
   "workbench.connections.remove": "Verbindung entfernen",
   "workbench.connections.remove.keep":
     "Das Paket bleibt installiert und behält eine leere Verbindung, die du später wieder einrichten kannst. Das Paket selbst entfernst du unter Pakete.",
+  "workbench.connections.remove.last":
+    "Das Paket bleibt installiert, ohne Verbindung. Das Paket selbst entfernst du unter Pakete.",
   "workbench.connections.remove.clear":
     "„{name}“ entfernen? Adresse, Einstellungen und versiegelte Geheimnisse werden gelöscht. Regeln, die sie nennen, bleiben.",
   "workbench.connections.remove.ask":
@@ -694,6 +704,8 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
     "Dieses Paket kann mehrere Verbindungen haben, jede mit eigenem Namen, eigener Adresse und eigenen Einstellungen. Alle stehen auch links unter Verbindungen.",
   "workbench.packages.connections.one":
     "Dieses Paket hat genau eine Verbindung. Öffne sie, um sie einzurichten; sie steht auch links unter Verbindungen.",
+  "workbench.packages.connections.empty":
+    "Noch keine Verbindung. Leg eine an, damit das Paket dein Gerät oder deinen Dienst erreicht.",
   "workbench.packages.tab.history": "Verlauf",
   "workbench.packages.tab.test": "Ausprobieren",
   "workbench.packages.settings.saved-by": "Zuletzt gespeichert {time} von {by}.",

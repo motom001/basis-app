@@ -341,8 +341,8 @@ function NewConnection({
   // A preset may name a package that is not installed.
   const missing =
     !!preset && !!connections.answer && !packages.some((p) => p.id === preset.package);
-  // A package with one connection has it already: open that one instead (with the preset's values).
-  const one = packages.find((p) => p.id === pkg && !allowsMany(p));
+  // A package with one connection that is there already: open that one instead (with the preset's values).
+  const one = packages.find((p) => p.id === pkg && !allowsMany(p) && p.instances.length > 0);
   const openOne = () => {
     if (!one?.instances[0]) return;
     const entry = connectionEntry(one.id, one.instances[0].id);
@@ -520,10 +520,17 @@ function Connection({
     }
   };
   const many = allowsMany(pkg);
-  const keep = !many || pkg.instances.length === 1;
-  // The calls of this connection; a package with one connection writes none with an instance.
+  // The last connection goes for good when the package needs settings (#657); else it is only emptied (#315).
+  const keep = !pkg.needsSettings && (!many || pkg.instances.length === 1);
+  // The calls of this connection; a package with one connection writes none with an instance. One removed before may
+  // have had the same short name: its calls are not of this one.
   const calls = (item?.state?.history ?? [])
-    .filter((h) => h.kind === "call" && (many ? h.instance === instance.id : !h.instance))
+    .filter(
+      (h) =>
+        h.kind === "call" &&
+        h.at >= instance.created &&
+        (many ? h.instance === instance.id : !h.instance),
+    )
     .slice(-20)
     .reverse();
   const guide = setUpGuide(item?.readme ?? null, texts.language);
@@ -721,10 +728,19 @@ function Connection({
               <ListEntry
                 key={c.at}
                 title={new Date(c.at).toLocaleString(texts.language)}
-                sub={c.error ?? `${c.ms ?? 0} ms`}
+                sub={
+                  c.error ??
+                  (c.refused ? t("workbench.connections.refused.why") : `${c.ms ?? 0} ms`)
+                }
                 tag={
-                  <Tag tone={c.ok ? "good" : "bad"} small>
-                    {c.ok ? t("workbench.connections.ok") : t("workbench.connections.failed-call")}
+                  <Tag tone={!c.ok ? "bad" : c.refused ? "warn" : "good"} small>
+                    {t(
+                      !c.ok
+                        ? "workbench.connections.failed-call"
+                        : c.refused
+                          ? "workbench.connections.refused"
+                          : "workbench.connections.ok",
+                    )}
                   </Tag>
                 }
               />
@@ -746,8 +762,11 @@ function Connection({
             : "workbench.connections.remove.summary",
         )}
       >
-        {/* The only connection of a package, or the last of several, is emptied instead of removed (#315). */}
+        {/* The last connection of a package that works without settings is emptied instead of removed (#315). */}
         {keep && <p className="ba-pk__quiet">{t("workbench.connections.remove.keep")}</p>}
+        {!keep && pkg.instances.length === 1 && (
+          <p className="ba-pk__quiet">{t("workbench.connections.remove.last")}</p>
+        )}
         {!disabled && <p className="ba-pk__quiet">{t("workbench.connections.remove.disable")}</p>}
         {asking ? (
           <Notice tone="warn">
