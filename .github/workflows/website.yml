@@ -4,7 +4,7 @@ name: Website
 # from the Markdown files of this repository, and the showcase (examples/showcase, #166) under showcase/.
 # Pull requests: builds all of it once they are ready or carry the label "preview"; publishes nothing. That
 # also finds links in a guide that lead nowhere, because changes of docs only skip the tests of CI.
-# main and by hand: publishes to GitHub Pages (https://motom001.github.io/basis-app/).
+# main and by hand: publishes to GitHub Pages (https://basis-app.de/).
 # Free: public repository, GITHUB_TOKEN, no extra secrets.
 on:
   pull_request:
@@ -57,7 +57,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      # Where Pages serves the site: /basis-app/ on motom001.github.io, / once a domain of its own is set
+      # Where Pages serves the site: / on basis-app.de, /basis-app/ on motom001.github.io without a domain
       # (Settings → Pages). After such a change, run this workflow once by hand.
       - name: Address
         id: address

@@ -44,8 +44,6 @@ export const approvalsEn = {
   "workbench.approvals.push.insecure":
     "Notifications need the https address of the app. Open this page there.",
   "workbench.approvals.push.no": "This browser has no notifications.",
-  "workbench.approvals.push.local-only":
-    "The web interface opens from the local network only. Away from home the notification arrives, but you can answer only through a VPN.",
   "workbench.approvals.push.others": "Other devices",
   "workbench.approvals.push.device": "{browser} on {system}, since {date}",
   "workbench.approvals.push.unknown": "unknown",
@@ -98,8 +96,6 @@ export const approvalsDe: Record<keyof typeof approvalsEn, string> = {
   "workbench.approvals.push.insecure":
     "Mitteilungen brauchen die https-Adresse der App. Öffne diese Seite dort.",
   "workbench.approvals.push.no": "Dieser Browser kann keine Mitteilungen zeigen.",
-  "workbench.approvals.push.local-only":
-    "Die Weboberfläche öffnet sich nur im lokalen Netz. Unterwegs kommt die Mitteilung an, antworten kannst du dann aber nur über ein VPN.",
   "workbench.approvals.push.others": "Andere Geräte",
   "workbench.approvals.push.device": "{browser} auf {system}, seit {date}",
   "workbench.approvals.push.unknown": "unbekannt",

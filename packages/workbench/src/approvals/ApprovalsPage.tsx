@@ -214,13 +214,7 @@ export function ApprovalsPage({
         </section>
       )}
 
-      <Notifications
-        texts={texts}
-        api={pushApi}
-        send={send}
-        localOnly={answer?.localOnly ?? false}
-        {...(push ? { push } : {})}
-      />
+      <Notifications texts={texts} api={pushApi} send={send} {...(push ? { push } : {})} />
     </div>
   );
 }
@@ -312,13 +306,11 @@ function Notifications({
   texts,
   api,
   send,
-  localOnly,
   push: given,
 }: {
   readonly texts: Texts;
   readonly api: string;
   readonly send: (url: string, method?: string, body?: unknown) => Promise<Response>;
-  readonly localOnly: boolean;
   readonly push?: PushBrowser;
 }) {
   const t = texts.t;
@@ -377,7 +369,6 @@ function Notifications({
     <section aria-labelledby={`${id}-push`}>
       <SectionTitle id={`${id}-push`}>{t("workbench.approvals.push")}</SectionTitle>
       <p className="ba-approvals__quiet">{t("workbench.approvals.push.lead")}</p>
-      {localOnly && <Notice tone="warn">{t("workbench.approvals.push.local-only")}</Notice>}
       {support !== "yes" ? (
         <Notice tone="info">{t(`workbench.approvals.push.${support}`)}</Notice>
       ) : push.permission() === "denied" ? (

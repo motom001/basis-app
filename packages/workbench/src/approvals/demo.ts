@@ -77,7 +77,6 @@ export function demoApprovals(clock: () => number = Date.now) {
           waiting,
           releases,
           releaseMinutes: [15, 60],
-          localOnly: false,
         } satisfies ApprovalsAnswer);
       if (request.method === "DELETE") {
         releases = releases.filter((r) => `releases/${r.id}` !== rest);

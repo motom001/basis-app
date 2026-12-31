@@ -14,4 +14,4 @@ Click "in the hallway", drag a card by its symbol or open "…".
 - **`own: false`** fixes a card, such as the one that starts everything.
 - A card can also show a `problem`, the `result` of a test run and the values it passes on (`outputs`).
 
-Your app keeps the cards. `@basis-app/rules` has the functions that move, copy and remove them. Load `@basis-app/ui/cards.css`, for the catalogue also `dialog.css` and `picker.css`. A larger example with conditions is in the [showcase](https://motom001.github.io/basis-app/showcase/workbench/blocks), all options are in the [README](../../../packages/ui/README.md).
+Your app keeps the cards. `@basis-app/rules` has the functions that move, copy and remove them. Load `@basis-app/ui/cards.css`, for the catalogue also `dialog.css` and `picker.css`. A larger example with conditions is in the [showcase](https://basis-app.de/showcase/workbench/blocks), all options are in the [README](../../../packages/ui/README.md).

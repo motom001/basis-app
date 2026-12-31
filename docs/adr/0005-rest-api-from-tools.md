@@ -36,7 +36,6 @@ The tools, their rights, the confirmation and the log exist already (`McpTools`,
 ### 4. Who calls
 
 - `restCallers` tries an API key (`Bearer bas_key_…`, never admin rights, cut to its level), then the access token of an approved AI assistant, then the session of the browser. A change from the browser must come from the server's own page (`Origin`).
-- The app decides whether `/rest` is reachable from outside with "web interface from the local network only" (`webAccessGuard`'s `open`).
 
 ### 5. View as
 

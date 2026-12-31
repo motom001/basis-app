@@ -25,7 +25,7 @@ Everything people click, read and fill in comes from one package, `@basis-app/ui
 | show a log                               | `LogLines`, `LogFilter`     | [Logs](logs.md)                                                 |
 | build the bar and the columns around it  | `AppBar`, `ThreeColumns`    | [The frame of an app](frame.md)                                 |
 
-The [README of the package](../../../packages/ui/README.md) lists all of them with their options, and the [showcase](https://motom001.github.io/basis-app/showcase/workbench/blocks) shows them inside a running app.
+The [README of the package](../../../packages/ui/README.md) lists all of them with their options, and the [showcase](https://basis-app.de/showcase/workbench/blocks) shows them inside a running app.
 
 ## What holds for all of them
 

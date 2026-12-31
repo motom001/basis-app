@@ -18,6 +18,6 @@ Guides for developers who build or maintain an app of the family (persona Dana) 
 | [Styles: start and end](styles.md)                           | New styles say `margin-inline-start` instead of `margin-left`, so that an app can be mirrored one day: the counterparts, the check, exceptions with a reason.                                                                                                                                                                                                                                                                                      |
 | [Contribute to basis-app](contribute.md)                     | Report a bug, change a sentence, add a control: set up the repository, where things are, the way from an issue to a merged change.                                                                                                                                                                                                                                                                                                                 |
 
-The guides, the controls to try out and a search over all of it are on the website: [handbook for developers](https://motom001.github.io/basis-app/en/handbook/).
+The guides, the controls to try out and a search over all of it are on the website: [handbook for developers](https://basis-app.de/en/handbook/).
 
 Related: the [checklist for a new repository](../new-repository.md) and the rules in [`AGENTS.md`](../../AGENTS.md).

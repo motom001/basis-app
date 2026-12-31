@@ -25,7 +25,7 @@ Alles, was Menschen anklicken, lesen und ausfüllen, kommt aus einem Paket: `@ba
 | ein Protokoll zeigen                            | `LogLines`, `LogFilter`    | [Protokolle](logs.de.md)                                                   |
 | die Leiste und die Spalten drumherum bauen      | `AppBar`, `ThreeColumns`   | [Der Rahmen einer App](frame.de.md)                                        |
 
-Das [README des Pakets](../../../packages/ui/README.md) nennt alle mit ihren Einstellungen (auf Englisch), und die [Vorführung](https://motom001.github.io/basis-app/showcase/workbench/blocks) zeigt sie in einer laufenden App.
+Das [README des Pakets](../../../packages/ui/README.md) nennt alle mit ihren Einstellungen (auf Englisch), und die [Vorführung](https://basis-app.de/showcase/workbench/blocks) zeigt sie in einer laufenden App.
 
 ## Was für alle gilt
 

@@ -202,7 +202,7 @@ const adminMode = new AdminMode({ short: store.short, accounts: store.accounts, 
 ```
 
 - **Off only with one person.** An admin with full administration switches it off after a fresh sign-in, after reading the warning, and only while their account is the only active one (`Refused("conflict", "one-account")`). While it is off, creating or unlocking a second account is refused (`password-off`); should one come into being anyway (the emergency access, a sign-in provider), the password counts as on again at once.
-- **While it is off** the sign-in page shows one button ("Continue as <name>") and signs in that account. Sign-in protection with its waiting times, a second factor or passkey that is set up, the confirmation before big steps (section 7) and "web interface from the local network only" (#301) still hold; API keys and AI connections are not touched. "Confirm it is you" (`/signin/fresh`) is one click, and the admin mode starts without a fresh sign-in (`how: "password-off"`), as in Ablago.
+- **While it is off** the sign-in page shows one button ("Continue as <name>") and signs in that account. Sign-in protection with its waiting times, a second factor or passkey that is set up and the confirmation before big steps (section 7) still hold; API keys and AI connections are not touched. "Confirm it is you" (`/signin/fresh`) is one click, and the admin mode starts without a fresh sign-in (`how: "password-off"`), as in Ablago.
 - **Switching it on again** needs a new password (and takes a hint); every other session of the account ends.
 - **The hint** is one short sentence (at most `PASSWORD_HINT_MAX`, 120 characters), set with the current password and refused when it contains the password. The sign-in page shows it after a wrong password in the variant `none` only, where the account is known without anyone typing it.
 - The log has `signin.password-off`, `signin.password-on` (with `reason: "accounts"` when it went on by itself), `signin.password` and `signin.fresh` with `how: "password-off"`, and `password.hint`.
@@ -512,26 +512,6 @@ docker exec pantry cat /data/RESCUE
 **Pairing new AI assistants (#299).** Like pairing a Zigbee device, a new AI assistant is accepted only while an admin has opened pairing: Workbench → AI assistants → "Allow a new AI assistant for 2 minutes" (`PUT /api/assistants/pairing` with `{ "open": true }`, fresh sign-in). A countdown shows the time left; pairing closes after the first new approval or when the time is up, and the log records opening, closing and the app that paired. While it is closed, the consent page says so and offers no "Allow". What stays as before: an AI assistant the person has already approved (same app, same return address, even when Claude registers itself anew) and one an admin set up reconnect at any time. An app without the Workbench area passes `pairing: "open"` to the `OAuthServer` to accept every AI assistant, as the demo does; `oauth.openPairing(actor, seconds)` and `oauth.closePairing(actor)` serve an app's own switch.
 
 Step by step with the demo (`npm run demo`, then the tunnel; afterwards `/api/log?action=tool.call` shows the preview and the confirmed run): [`examples/demo/README.md`](../../examples/demo/README.md).
-
-**Web interface from the local network only (#301).** An admin can keep the web interface at home while AI assistants reach the app from outside. Put the guard first and the setting's route anywhere:
-
-```ts
-import { WebAccess, chain, webAccessGuard, webAccessRoutes } from "@basis-app/server";
-
-const webAccess = new WebAccess(store.settings, log);
-const handler = chain(
-  webAccessGuard(webAccess), // first: with "local network only" it answers 403 to everyone outside
-  webAccessRoutes({ access: webAccess, authenticate }), // GET/PUT /api/web-access
-  oauthRoutes(oauth),
-  // …
-);
-```
-
-In the Workbench, `<WebAccessSetting texts={texts} />` (`@basis-app/workbench/web-access.css`) switches between "From everywhere" (default) and "Only in the local network". The switch needs an admin with a fresh sign-in and is logged as `http.web-access`. "Only in the local network" can only be chosen from inside it, so nobody locks themselves out; going back works from anywhere.
-
-- **What stays open from outside** (`OUTSIDE_PATHS`): `/mcp`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration`, `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/oauth/jwks`, `/oauth/userinfo`. Everything else (Workbench, sign-in, consent, account pages, other JSON) answers 403 with a short page in English or German.
-- **Approving a new AI assistant needs the local network.** The sign-in and the consent page open in the person's own browser, so with "local network only" a new AI assistant is approved from home or through a VPN into it. AI assistants already approved keep working from anywhere, because they use only the paths above.
-- **"Local"** means the client address the server believes (`RequestInfo.address`): loopback, link-local, home networks (10/8, 172.16/12, 192.168/16) and IPv6 ULA, **never a gateway of the server's own networks**. In some Docker setups requests from the internet arrive with the gateway's address, so a reverse proxy on the host itself must be named in `TRUST_PROXY` (for example `172.17.0.1`) for the real address to come through. `X-Forwarded-For` counts only from trusted proxies; with `TRUST_PROXY=true` anyone could pretend to be local, so do not combine that with this setting.
 
 ## 11. Container start
 

@@ -1,6 +1,6 @@
 # Die Webseite der Familie
 
-Eine Seite, die zeigt, was zur Familie der basis-app gehört und wie alles zusammenhängt: die Apps und die Pakete, auf denen sie stehen, wie sie zusammenarbeiten und wie eine Änderung bei ihnen ankommt. Deutsch unter `/`, Englisch unter `/en/`. Vorerst ein Entwurf, veröffentlicht auf GitHub Pages: <https://motom001.github.io/basis-app/>. Der Umzug auf die eigene Domain ist [#599](https://github.com/motom001/basis-app/issues/599).
+Eine Seite, die zeigt, was zur Familie der basis-app gehört und wie alles zusammenhängt: die Apps und die Pakete, auf denen sie stehen, wie sie zusammenarbeiten und wie eine Änderung bei ihnen ankommt. Deutsch unter `/`, Englisch unter `/en/`. Vorerst ein Entwurf, veröffentlicht auf GitHub Pages: <https://basis-app.de/>. Was noch fehlt, bis sie kein Entwurf mehr ist: [#599](https://github.com/motom001/basis-app/issues/599).
 
 [English](README.md) · **Deutsch**
 
