@@ -1,61 +1,76 @@
-# ADR 0006: One table of rights: create, read, update, delete, execute
+# ADR 0006: One table of rights
 
 **English** · [Deutsch](0006-one-table-of-rights.de.md)
 
-- **Status:** accepted
-- **Date:** 2026-12-26
-- **Issue:** #481
-- **Replaces:** [ADR 0003](0003-rights-from-rules.md) for connected apps. Its rules are still read, once, to move them.
+One table answers "what may Claude do here?", for every AI assistant and every API key. A click counts at once and can be taken back.
 
-## Context
+![The package docker allows R and asks for X, the group sets nothing, so the tool restart asks first](pictures/0006.en.svg)
 
-Two pages decided together what a connected app may do: the read rules of ADR 0003 (does it see a tool) and the levels of #197 (may it change something). Thomas, using CustosHome, could not tell the two apart: the overview counted writing tools as read rights, and `+R` stood on tools the level refused. What he wants is one table, a click that counts at once, and no rules to keep by hand.
+![The table of rights in the Workbench](../screenshots/workbench/rights-en.png)
 
-## Decision
+## Aim
 
-### 1. Five rights per row
+- **One place.** Whoever wants to know what an AI assistant may do looks in one table and nowhere else.
+- **One click.** No draft, no saving, no rules to keep.
+- **No surprise.** Nothing opens by itself, neither through an update nor through a new tool.
 
-**C** create, **R** read, **U** update, **D** delete, **X** execute (switch, start, restart). Each is `no`, `ask` (allowed, each call is confirmed first) or `yes`. Reading that is asked (#592) shows as `R?`; a tool that reads has no preview, so the question only says that nothing changes.
+## Decisions
 
-A tool says which rights a call needs (`rights`), and a call needs all of them. A read tool needs R. A writing tool that says nothing needs C, U, D and X, because nobody can tell which it will use. That is the safe side, and tools of today keep working.
+### 1. Five rights: C, R, U, D and X
+
+Create, read, update, delete and execute (switch, start, restart). Each is **no**, **ask** (a person confirms every call) or **yes**. A tool says which it needs, and a call needs all of them. A tool that changes something but does not say what needs C, U, D and X.
+
+**Why:** "may write" is too coarse. Adding an appointment is harmless, deleting the calendar is not. And who says nothing is treated strictly, because the app cannot know what will happen.
 
 ### 2. The nearest row decides, right by right
 
-A row of a column sets some of the five; what it leaves out comes from the group above. Setting a right on a group holds for everything below it: rows below lose what they set for that right. The levels of #197 stay as a short form for all five, for people, roles and the defaults of tools.
+Rows are packages, their connections, groups and tools. What a row does not set comes from the row above. A click on a group holds for everything in it. A tool its package locks for AI assistants opens only on its own row.
 
-A tool locked for AI assistants (#344) opens only in its own row. A click on its group does not open it, but closes it.
+**Why:** a home has hundreds of tools, and nobody sets them one by one. The lock keeps a click on a large group from opening the one dangerous tool in it.
 
-### 3. In effect at once, and taken back exactly
+### 3. In effect at once, taken back exactly
 
-There is no save. `setGrant` changes one row and keeps the rows it touched, before and after, for the last 50 changes. `undo` puts exactly those rows back. Once a later change touched one of them, taking back is refused instead of guessing.
+There is no button for saving. The last 50 changes are listed and can be taken back; what stood there before comes back exactly. If a later change touched the same place, the app refuses instead of guessing. Allowing more needs a fresh sign-in, taking away never does.
 
-Allowing more needs a fresh sign-in, also when it is a change taken back. Taking away does not.
+**Why:** a draft would mean the table shows something that does not hold. Taking away has to be quick when something goes wrong; giving may take a moment.
 
-### 4. New apps start with a copy
+### 4. A new assistant starts with a copy
 
-An app starts with a copy of the column of new ones, made at its first use, and stands on its own from then on. Before, it followed that column, so a click for new apps silently reached old ones. New API keys have such a column too.
+There is a column for new ones. An assistant gets a copy of it at its first use and stands on its own from then on. API keys do the same.
 
-### 5. The move
+**Why:** if it followed the column, a click for new ones would silently change the old ones as well.
 
-`moveToTable` runs at start, or with the first click. For every app, every key and new ones it works out what holds for each row from rules, levels and locks, and writes the fewest rows that say the same. It compares old and new for every tool before it writes; a difference stops it. A tool whose package is not loaded cannot be compared: a row of its own keeps its rights, and what only a rule had opened is closed and named on the page (`table.closed`) until its row is set. The rules then go, and what was there stays readable (`GET /api/rights/before`).
+### 5. Earlier rights move in without changing
 
-### 6. The page shows what holds
+`moveToTable` brings an app's earlier levels and read rules into the table and compares old and new for every tool. A difference stops it. What cannot be compared because its package is not loaded stays closed and is named on the page.
 
-`GET /api/rights` answers for every tool and column what holds in the end, with the person behind the app, what was agreed to at sign-in and the lock applied. The page computes nothing itself, so it cannot disagree with the server.
+**Why:** an update must not give anybody more or less than before without a word.
 
-### 7. A package says what each action needs
+### 6. The page computes nothing
 
-One tool often creates, changes and deletes. Its `rights` can go by a required input with an `enum`: `{ by: action, values: { rename: [U], remove: [D] } }`. The right is checked in the app for each call, after the input fits its schema and before a preview, the same over MCP and REST. Lists of tools name only the values that are open.
+The server says for every cell what holds in the end, with the person behind the assistant and every lock. The page only draws it.
 
-In doubt it is strict. A writing tool that says nothing, says it unclearly, or gets a value it does not name needs C, U, D and X. An app never refuses a package for it; the check of the registry reports it. A read tool can only say R.
+**Why:** two calculations would sooner or later differ, and the page would show something wrong.
+
+### 7. A tool can need different rights for each action
+
+A tool that can rename and remove says for each action what it needs. An assistant that may only rename finds only that among the choices.
+
+**Why:** otherwise a package would have to split into many small tools only for the rights, and an assistant works better with few.
 
 ### 8. An update never allows more by itself
 
-The server keeps what each tool was taken to need. When an update says something else, a call needs both, the old and the new, until an admin accepts it on the row of the tool (fresh sign-in). The row shows old and new for each action, and what was shown is sent with the yes: when the package says something else by then, the server refuses (409) and the page shows the new state. So a package cannot turn "delete" into "update" and thereby delete. Where nobody could do more by the new saying, it is taken over without asking, before the next change of rights. A tool nothing was taken from yet counts as one that said nothing.
+The app remembers what a tool was taken to need. If a new version says something else, both hold until an admin accepts it on the row.
 
-## Consequences
+**Why:** otherwise a package could turn "delete" into "update" with an update and would be allowed to delete.
 
-- One place answers "what may Claude do here", and a click there is all it takes.
-- What a table cannot say is gone: "everyone but Claude" as one living rule, names and order of rules, and the test run that explained them. The result is kept; a later change needs one click per column.
-- Conditions such as time of day or presence, which ADR 0003 kept for later, have no place in the table. If they come, they come beside it.
-- A tool that comes with an update of a package inherits from its group. If its group has only some of C, U, D and X, it stays off until an admin accepts what it needs; with all four at `yes` it may act without asking. The update itself asks for a new confirmation when it brings a new writing tool.
+## What was turned down
+
+- **Rules from top to bottom** ([ADR 0003](0003-rights-from-rules.md)): they are good at conditions, but beside a table they mean looking in two places. "Everyone but Claude" as one living sentence is missing here; it takes one click per column.
+- **Levels** (none, read, confirm, write): one word for everything cannot tell adding from deleting. They remain as a short form for people, roles and the defaults of tools.
+- **Conditions such as time of day:** they have no place in a table. If they are needed, they come beside it.
+
+## What follows
+
+- A new tool takes over what its group allows. If that is not enough, it stays closed until an admin looks at it.
+- If a group allows everything, a new tool in it may act at once. The update that brings it therefore asks for confirmation.

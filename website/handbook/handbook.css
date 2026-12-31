@@ -324,7 +324,7 @@ article :not(pre) > code {
   color: var(--ba-good);
 }
 
-:is(.code, .table):focus-visible {
+:is(.code, .table, .drawing):focus-visible {
   outline: 2px solid var(--ba-accent);
   outline-offset: 2px;
 }
@@ -335,6 +335,16 @@ article img {
   height: auto;
   border: 1px solid var(--ba-line);
   border-radius: 10px;
+}
+
+.drawing {
+  display: block;
+  overflow-x: auto;
+}
+
+.drawing img {
+  min-width: 720px;
+  border: 0;
 }
 
 .table {

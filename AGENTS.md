@@ -12,7 +12,7 @@ These rules hold in every repository of the family. Each app links here from its
 
 - **Describe how it is today,** and why: what is it, what is it for, when does one need it. Not how it came to be: no issue or pull request numbers in headings or text, no "moved from", "new since" or "used to be". History belongs in the changelog, the commits and the issues.
 - **A decision record shows the aim and its reasons.** Alternatives that were turned down stay where they explain the why. A decision that no longer holds is worked into the one that does; its number and address keep working.
-- **A picture** helps where parts work together or something has a sequence.
+- **A picture** helps where parts work together or something has a sequence. Those of the decision records are drawn by `scripts/adr-pictures.mjs`.
 - **The README of a package** begins with "What is in it", "What it is for" and "When you need it", in English and German with the same headings. In basis-app a test checks this and the issue numbers (`website/handbook/handbook.test.mjs`).
 
 ## Commits and pull requests

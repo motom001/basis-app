@@ -1,33 +1,57 @@
-# ADR 0007: PostgreSQL in einem eigenen Paket
+# ADR 0007: PostgreSQL nur für die, die es brauchen
 
 [English](0007-postgres-package.md) · **Deutsch**
 
-- **Status:** angenommen
-- **Datum:** 2026-12-26
-- **Issue:** #510 (Teil von #275, A8)
-- **Ergänzt:** [ADR 0002](0002-workbench-from-ablago.de.md), Abschnitt 6
+SQLite kommt mit `@basis-app/server` und reicht den meisten Apps. Eine App, die einen Datenbankserver braucht, nimmt `@basis-app/postgres` dazu.
 
-## Ausgangslage
+![Die meisten Apps: Serverpaket und eine Datei. Eine App wie Ablago nimmt das Paket postgres und einen PostgreSQL-Server dazu](pictures/0007.de.svg)
 
-ADR 0002 hat festgelegt: SQLite ist die Vorgabe, und PostgreSQL bleibt, wo es sich schon lohnt, nämlich in Ablago mit Volltextsuche, mehreren Prozessen und mehreren Servern an einer Datenbank. Offen blieb, wo der Code rund um PostgreSQL liegt. In Ablago ist er über Monate gewachsen, und das meiste davon hat mit Dokumenten nichts zu tun: die Verbindung und ihre Einstellungsdatei, Sperren zwischen Prozessen, eine Gesundheitsprüfung, Migrationen. Jetzt zieht auch Ablagos Sicherung nach basis-app und braucht dort Teile davon.
+## Zielbild
 
-## Entscheidung
+- **Eine kleine App bleibt klein.** Wer eine App für einen Haushalt betreibt, startet einen Container und sichert einen Ordner.
+- **Eine große App findet Erfahrung vor.** Was mit einem Datenbankserver schiefgeht, ist einmal gelöst.
 
-1. **Ein eigenes Paket, `@basis-app/postgres`.** `@basis-app/server` hängt nicht davon ab, und Apps mit SQLite installieren nichts. Der Treiber `postgres` ist eine Peer-Abhängigkeit: Eine App hat genau eine Fassung davon und bestimmt ihre Version.
-2. **Der Code zieht um, wie ADR 0002 es sagt:** dieselbe Logik mit ihren Tests, englische Namen.
-3. **Kein Protokoll und keine Texte.** Das Paket meldet sich über Rückrufe und kurze Wörter wie `no-database` oder `hanging`. Die App schreibt ihr Protokoll und spricht mit Menschen in ihren eigenen Sprachen.
-4. **Eine App behält, was sie hat.** Name und Spalten der Migrationstabelle, die Nummer der Migrationssperre und die Namen der Felder in der Einstellungsdatei sind einstellbar. So übernimmt Ablago das Paket, ohne eine einzige Installation anzufassen.
-5. **Tests brauchen ein echtes PostgreSQL.** Auf den Runnern starten sie selbst eines. Fehlt es in der CI, ist das ein Fehler, nie ein übersprungener Test.
+## Wann was
 
-In Ablago bleiben: seine Tabellen und Migrationen, Mandanten, die Erweiterungen der Suche, die Umgebungsvariablen und die Messung der eigenen Datenbankzugriffe.
+| SQLite reicht                         | PostgreSQL lohnt sich                                      |
+| ------------------------------------- | ---------------------------------------------------------- |
+| ein Rechner, eine App                 | mehrere Prozesse oder Rechner auf denselben Daten          |
+| ein Haushalt, ein kleines Büro        | Volltextsuche über viele Dokumente, besondere Indizes      |
+| niemand will eine Datenbank betreiben | ein PostgreSQL ist schon da, und jemand kümmert sich darum |
 
-## Folgen
+## Entscheidungen
 
-- Eine App, der SQLite zu klein wird, findet Ablagos Erfahrungen fertig vor: ein Pool, der sich nicht selbst blockieren kann, „hängt“ getrennt von „abgewiesen“, kein Start auf der Datenbank einer neueren Version.
-- Zwei Speichertechniken in der Familie heißen zweimal Tests. Deshalb bleibt das Paket klein: kein Baukasten für Abfragen, keine gemeinsame Schicht über beiden.
-- Ein neues Paket braucht für seine erste Veröffentlichung ein Token (`docs/guides/ci.de.md`, „Releases“).
+### 1. Ein eigenes Paket
 
-## Noch nicht
+`@basis-app/server` kennt es nicht, und eine App mit SQLite installiert nichts davon. Die Version des Treibers `postgres` wählt die App selbst.
 
-- Ein `Store` von `@basis-app/server` auf PostgreSQL. Er kommt, wenn Ablagos Konten umziehen.
-- Der Umzug einer App von SQLite nach PostgreSQL oder zurück.
+**Warum:** Was nicht installiert ist, braucht keine Aktualisierung und hat keine Sicherheitslücke. Und eine App hat nie zwei Fassungen des Treibers.
+
+### 2. Keine Schicht über beiden Datenbanken
+
+Das Paket bringt keine eigene Abfragesprache mit und versteckt nicht, welche Datenbank dahintersteckt.
+
+**Warum:** So eine Schicht ließe nur zu, was beide können, und eine App nimmt PostgreSQL gerade wegen des Rests. So bleibt das Paket überschaubar.
+
+### 3. Das Paket meldet, die App spricht
+
+Es sagt kurze Wörter wie `no-database` oder `hanging`, schreibt kein Protokoll und hat keine Texte für Menschen.
+
+**Warum:** Jede App hat ihre eigenen Sprachen und ihr eigenes Protokoll. Das Wort genügt, um etwas Hilfreiches zu sagen.
+
+### 4. Eine App behält ihre Tabellen und Dateien
+
+Name der Migrationstabelle, Sperre und Felder der Einstellungsdatei lassen sich angeben.
+
+**Warum:** Ablago läuft an vielen Orten. Keine Installation soll von Hand umgestellt werden müssen.
+
+### 5. Tests gegen ein echtes PostgreSQL
+
+Die Tests starten eines. Fehlt es in der CI, ist das ein Fehler und kein übersprungener Test.
+
+**Warum:** Sperren, abgerissene Verbindungen und volle Pools lassen sich nicht nachstellen. Ein still übersprungener Test sähe aus wie ein bestandener.
+
+## Was daraus folgt
+
+- Konten und Berechtigungen von `@basis-app/server` bleiben auch in einer App mit PostgreSQL in ihrer SQLite-Datei oder in den eigenen Tabellen der App.
+- Ein Werkzeug, das eine App von der einen auf die andere umzieht, gibt es nicht. Wähle also früh, nach der Tabelle oben.

@@ -229,9 +229,9 @@ if (isBundle(upload)) {
 
 Ganz oder gar nicht: Fremde Dateien werden abgelehnt; jedes Archiv wird mit Größe und SHA-256 gegen das Verzeichnis geprüft, gegen den signierten Katalog darin und gegen den offiziellen Katalog, wenn er abgerufen wurde. Installiert wird hier nichts; das Installieren nimmt jedes Paket mit denselben Prüfungen wie beim einzelnen Hochladen. Auch Ablagos `sammeldatei.json` wird gelesen.
 
-## Eine Verbindung eine Weile abschalten
+## Eine Verbindung eine Weile deaktivieren
 
-`manager.enableInstance(id, instance, false, actor)` schaltet eine Verbindung ab, `true` schaltet sie wieder ein; bei einem Paket mit nur einer Verbindung heißt sie `default`. Einstellungen, versiegelte Geheimnisse und Name bleiben, `instances(id)` kennzeichnet sie mit `disabled: { at, by }`. Der Paket-Läufer bietet ihre Werkzeuge nicht an und ruft nichts auf. Eine App, die sich mit den Einstellungen eines Pakets ohne Code selbst verbindet (`onSettings`), liest `disabled` und schließt ihre eigene Verbindung.
+`manager.enableInstance(id, instance, false, actor)` deaktiviert eine Verbindung, `true` aktiviert sie wieder; bei einem Paket mit nur einer Verbindung heißt sie `default`. Einstellungen, versiegelte Geheimnisse und Name bleiben, `instances(id)` kennzeichnet sie mit `disabled: { at, by }`. Der Paket-Läufer bietet ihre Werkzeuge nicht an und ruft nichts auf. Eine App, die sich mit den Einstellungen eines Pakets ohne Code selbst verbindet (`onSettings`), liest `disabled` und schließt ihre eigene Verbindung.
 
 ## Verbindungen einzelner Benutzer
 

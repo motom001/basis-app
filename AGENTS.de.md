@@ -12,7 +12,7 @@ Diese Regeln gelten in jedem Repository der Familie. Jede App verweist aus ihrer
 
 - **Beschreibe, wie es heute ist,** und warum: Was ist es, wofür ist es, wann braucht man es. Nicht, wie es dazu kam: keine Nummern von Issues oder Pull Requests in Überschriften oder Text, kein „übernommen aus“, „neu seit“ oder „früher“. Die Geschichte gehört in Änderungsliste, Commits und Issues.
 - **Eine Architekturentscheidung zeigt das Zielbild und seine Gründe.** Verworfene Alternativen bleiben, wo sie das Warum erklären. Was nicht mehr gilt, wird in die heute gültige Entscheidung eingearbeitet; Nummer und Adresse funktionieren weiter.
-- **Eine Grafik** hilft, wo Teile zusammenspielen oder etwas eine Reihenfolge hat.
+- **Eine Grafik** hilft, wo Teile zusammenspielen oder etwas eine Reihenfolge hat. Die der Architekturentscheidungen zeichnet `scripts/adr-pictures.mjs`.
 - **Das README eines Pakets** beginnt mit „Was steckt drin?“, „Wofür ist es?“ und „Wann brauchst du es?“, auf Englisch und Deutsch mit denselben Überschriften. In basis-app prüft ein Test das und die Issue-Nummern (`website/handbook/handbook.test.mjs`).
 
 ## Commits und Pull Requests

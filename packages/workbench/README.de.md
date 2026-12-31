@@ -730,7 +730,7 @@ import "@basis-app/workbench/rights.css";
 <RightsPage texts={texts} narrow={narrow} help="rights/" />;
 ```
 
-![Die Tabelle der Berechtigungen](../../docs/screenshots/workbench/rights-en.png)
+![Die Tabelle der Berechtigungen](../../docs/screenshots/workbench/rights-de.png)
 
 ## Entwicklermodus: Zeitmessung
 

@@ -120,12 +120,13 @@ Stand: 2026-12-31
 | <a id="wort-maintenance-mode"></a>**Wartungsmodus** (Maintenance mode) | Eine angekündigte, vorübergehende Sperre für Benutzer, etwa während einer Wiederherstellung. → [Wiederherstellen](#wort-restore) | erklären | Sam, Lea |  | `Maintenance`, `MaintenancePage`, `MaintenanceBar`, `maintenance.state` |
 | <a id="wort-restore"></a>**Wiederherstellen** (Restore) | Eine Sicherung in die App zurückspielen. → [Sicherung](#wort-backup), [Probe-Wiederherstellung](#wort-trial-restore) | Alltag | Sam |  |  |
 
-## Entscheidungen
+## Warum diese Wörter
 
-Ein Wort, das in Frage stand, bleibt hier mit der Antwort, damit die Frage nicht wieder kommt.
+Wörter, die man auch anders hätte wählen können, und warum sie so sind.
 
-- **2026-12-13:** Package, system, instance, connection and settings name the same few things in different places. "Package" (Paket) is what you install; "System" is no longer a word for it (CustosHome's area "Systeme" becomes "Pakete", the table of rights says "Paket"). "Connection" (Verbindung) is one device or service of a package; "Instance" stays in code (`instance`) and ADR 0004, not on screens. The package tab "Settings" (Einstellungen) is the settings of its connection and is named after it. "System" only in compounds that mean the computer or the app itself (System health, System accounts).
-- **2026-12-13:** "Rechte" can be read as the right-hand side, and "Dienstkonto" and "Systemkonten" named the same thing twice. German screens say "Berechtigungen" (one: "Berechtigung") instead of "Rechte", and "Systemkonto" instead of "Dienstkonto". English stays "Rights" and "Service account".
-- **2026-12-13:** "Verbundene App" left open what an app is and where it comes from. German screens say "zugelassener Assistent" for a program like Claude that a person connected over MCP. "App" stays the word for the app itself (Ablago, CustosHome). English stays "Connected app".
-- **2026-12-13:** "Verbindung" (to a device) and "verbundener Assistent" sounded like the same thing; "Konto" did not pair with "Systemkonto". An assistant a person lets in is a "zugelassener Assistent" (letting it in is "zulassen", taking it back "trennen"); "Verbindung" stays for devices. Headings, columns and buttons say "Benutzerkonto"; "Mein Konto" and "dein Konto" in sentences stay short. English is unchanged.
-- **2026-12-13:** Compared with Ablago's glossary, "Assistent" and "Stufe" had two meanings each, and the package tab said "Testen" where Ablago says "Ausprobieren". "Assistent" stays the help button; Claude and the like are "KI-Assistenten" ("zugelassener KI-Assistent"). "Stufe" stays the level of the Workbench navigation; how far a right goes is the "Berechtigungsstufe". The package tab is "Ausprobieren", the catalogue "Paketkatalog". Shared words of the base (backup, passkey, tour …) are written as in Ablago. Ablago keeps "Benutzer", "Verwaltungsrecht" and, until it follows, "Dienstkonto".
+- **Paket, Verbindung, Einstellungen:** Ein Paket ist, was man installiert, eine Verbindung ein Gerät oder Dienst davon, und Einstellungen gehören zur Verbindung. Im Code heißt eine Verbindung `instance`, in der Oberfläche nie. „System“ steht nur in Zusammensetzungen, die den Rechner oder die App meinen (Systemzustand).
+- **„Berechtigungen“ statt „Rechte“ in der Oberfläche,** weil man „Rechte“ auch als rechte Seite lesen kann. Englisch heißt es „Rights“.
+- **„Benutzerkonto“ und „Systemkonto“** sind ein Paar: eines für einen Menschen, eines für ein Paket. „Mein Konto“ und „dein Konto“ bleiben kurz. Englisch heißt es „Account“ und „Service account“.
+- **„Zugelassener KI-Assistent“** ist ein Programm wie Claude, das ein Mensch über MCP hereingelassen hat. Es heißt nicht verbunden, denn eine Verbindung führt zu einem Gerät, und nicht App, denn die App ist Ablago oder CustosHome selbst. „Assistent“ allein ist der Hilfeknopf.
+- **„Stufe“** ist die Stufe der Navigation in der Werkbank; wie weit ein Recht geht, sagt die „Berechtigungsstufe“.
+- **„Ausprobieren“** heißt der Reiter eines Pakets, in dem man es mit einer Beispieldatei ausführt, weil „Testen“ nach einer Prüfung des Pakets selbst klingt.

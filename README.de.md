@@ -20,16 +20,16 @@ Das ist kein Template-Repository. Nichts wird kopiert; jede App hängt von den P
 
 ## Pakete
 
-| Paket                  | Was es ist                                                                                         | Stand     |
-| ---------------------- | -------------------------------------------------------------------------------------------------- | --------- |
-| `@basis-app/ui`        | Gestaltungswerte, Designs, Bausteine, die dreispaltige Ansicht                                     | in Arbeit |
-| `@basis-app/workbench` | Übersicht, Bereiche ein- und ausblenden, Paketverwaltung, Rundgänge, Tipps, Region, Sprache        | geplant   |
-| `@basis-app/packages`  | Paketverwaltung, signierte Kataloge, Paket-Läufer für WebAssembly, Werkzeuge für Kataloge          | geplant   |
-| `@basis-app/server`    | Konten, Anmeldeschutz, Notfallzugang, Sicherung, Papierkorb, E-Mail, Protokoll, Wartungsmodus      | geplant   |
-| `@basis-app/rules`     | Berechtigungen aus Regeln: Standard, Regeln von oben nach unten und Testlauf (ADR 0003)            | in Arbeit |
-| `@basis-app/postgres`  | Für Apps, die einen Datenbankserver brauchen: Verbindung, Sperren, Migrationen (ADR 0007)          | in Arbeit |
-| `@basis-app/create`    | Startet eine neue App mit einem Befehl: Server, Anmeldung, Werkbank, Tests, CI, Logo               | in Arbeit |
-| `@basis-app/tooling`   | Gemeinsame Konfiguration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser, gitleaks | in Arbeit |
+| Paket                  | Was es ist                                                                                                                        | Stand     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `@basis-app/ui`        | Gestaltungswerte, Designs, Bausteine, die dreispaltige Ansicht                                                                    | in Arbeit |
+| `@basis-app/workbench` | Übersicht, Bereiche ein- und ausblenden, Paketverwaltung, Rundgänge, Tipps, Region, Sprache                                       | geplant   |
+| `@basis-app/packages`  | Paketverwaltung, signierte Kataloge, Paket-Läufer für WebAssembly, Werkzeuge für Kataloge                                         | geplant   |
+| `@basis-app/server`    | Konten, Anmeldeschutz, Notfallzugang, Sicherung, Papierkorb, E-Mail, Protokoll, Wartungsmodus                                     | geplant   |
+| `@basis-app/rules`     | Berechtigungen aus Regeln: Standard, Regeln von oben nach unten und Testlauf ([ADR 0003](docs/adr/0003-rights-from-rules.de.md))  | in Arbeit |
+| `@basis-app/postgres`  | Für Apps, die einen Datenbankserver brauchen: Verbindung, Sperren, Migrationen ([ADR 0007](docs/adr/0007-postgres-package.de.md)) | in Arbeit |
+| `@basis-app/create`    | Startet eine neue App mit einem Befehl: Server, Anmeldung, Werkbank, Tests, CI, Logo                                              | in Arbeit |
+| `@basis-app/tooling`   | Gemeinsame Konfiguration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser, gitleaks                                | in Arbeit |
 
 Die Bausteine sind gegen die React-Schnittstelle geschrieben. Preact-Apps (DomusVox) nutzen sie über `preact/compat`.
 

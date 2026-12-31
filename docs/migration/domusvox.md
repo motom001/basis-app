@@ -8,7 +8,7 @@ For DomusVox's coordinator (#31).
 
 ## What is known
 
-- DomusVox serves everything from plain `node:http` and keeps its data in sealed JSON files (ADR 0001, "Context").
+- DomusVox serves everything from plain `node:http` and keeps its data in sealed JSON files.
 - It has its own OAuth for AI apps in `packages/hub/src/oauth.ts`. The package's OAuth server was taken over from it (#79): metadata (RFC 9728, RFC 8414), self registration (RFC 7591), apps with a fixed client ID and secret, client ID metadata documents, allowed return addresses, authorization code with PKCE, `resource` and `iss`, rotating refresh tokens with reuse detection, revocation (RFC 7009), connected apps.
 - People sign in with a passkey, or with a password and a second factor (#31).
 - An AI app gets the rights "read" or "suggest" (#31).

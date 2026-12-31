@@ -1,33 +1,57 @@
-# ADR 0007: PostgreSQL in a package of its own
+# ADR 0007: PostgreSQL only for those who need it
 
 **English** · [Deutsch](0007-postgres-package.de.md)
 
-- **Status:** accepted
-- **Date:** 2026-12-26
-- **Issue:** #510 (part of #275, A8)
-- **Extends:** [ADR 0002](0002-workbench-from-ablago.md), section 6
+SQLite comes with `@basis-app/server` and is enough for most apps. An app that needs a database server adds `@basis-app/postgres`.
 
-## Context
+![Most apps: server package and one file. An app such as Ablago adds the postgres package and a PostgreSQL server](pictures/0007.en.svg)
 
-ADR 0002 settled that SQLite is the default and PostgreSQL stays where it already pays off: in Ablago, with full-text search, several processes and several servers on one database. It left open where the code around PostgreSQL lives. In Ablago it grew over months, and most of it says nothing about documents: the connection and its settings file, locks between processes, a health check, migrations. Ablago's backup now moves to basis-app as well and needs parts of it there.
+## Aim
 
-## Decision
+- **A small app stays small.** Whoever runs an app for a household starts one container and backs up one folder.
+- **A large app finds experience.** What goes wrong with a database server is solved once.
 
-1. **A package of its own, `@basis-app/postgres`.** `@basis-app/server` does not depend on it and SQLite apps install nothing. The driver `postgres` is a peer dependency, so an app has exactly one copy of it and chooses its version.
-2. **The code moves, as ADR 0002 says:** the same logic with its tests, English names.
-3. **No log and no texts.** The package reports through callbacks and short words such as `no-database` or `hanging`. The app writes its log and speaks to people in its own languages.
-4. **An app keeps what it has.** Name and columns of the migration table, the number of the migration lock and the names of the fields in the settings file can be set, so that Ablago takes the package over without touching a single installation.
-5. **Tests need a real PostgreSQL.** They start one themselves on the runners. In CI a missing one is an error, never a skipped test.
+## When which
 
-What stays in Ablago: its tables and migrations, tenants, the search extensions, the environment variables and the measurement of its own data access.
+| SQLite is enough               | PostgreSQL pays off                                       |
+| ------------------------------ | --------------------------------------------------------- |
+| one machine, one app           | several processes or machines on the same data            |
+| a household, a small office    | full-text search over many documents, special indexes     |
+| nobody wants to run a database | a PostgreSQL is there already and somebody looks after it |
 
-## Consequences
+## Decisions
 
-- An app that outgrows SQLite finds the lessons of Ablago ready: a pool that cannot block itself, "hanging" told apart from "refused", no start on the database of a newer version.
-- Two storage technologies in the family mean two sets of tests. The package stays small for that reason: no query builder, no abstraction over both.
-- A new package needs its first release with a token (`docs/guides/ci.md`, "Releases").
+### 1. A package of its own
 
-## Not now
+`@basis-app/server` does not know it, and an app with SQLite installs nothing of it. The app itself chooses the version of the driver `postgres`.
 
-- A `Store` of `@basis-app/server` on PostgreSQL. It comes when Ablago's accounts move.
-- Moving an app from SQLite to PostgreSQL or back.
+**Why:** what is not installed needs no update and has no security hole. And an app never has two copies of the driver.
+
+### 2. No layer over both databases
+
+The package brings no query language of its own and does not hide which database is used.
+
+**Why:** such a layer would allow only what both can do, and an app takes PostgreSQL precisely for the rest. So it stays small enough to look over.
+
+### 3. The package reports, the app speaks
+
+It says short words such as `no-database` or `hanging`, writes no log and has no texts for people.
+
+**Why:** every app has its own languages and its own log. The word is enough to say something helpful.
+
+### 4. An app keeps its tables and files
+
+Name of the migration table, lock and fields of the settings file can be set.
+
+**Why:** Ablago runs in many places. No installation should have to be converted by hand.
+
+### 5. Tests against a real PostgreSQL
+
+The tests start one. If it is missing in CI, that is an error, not a skipped test.
+
+**Why:** locks, broken connections and full pools cannot be imitated. A silently skipped test would look like a passed one.
+
+## What follows
+
+- The accounts and rights of `@basis-app/server` stay in their SQLite file even in an app with PostgreSQL, or in the app's own tables.
+- There is no tool that moves an app from one to the other. So choose early, by the table above.

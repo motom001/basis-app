@@ -134,7 +134,7 @@ export interface RightsOptions {
   connectionDefault?: Level;
   /**
    * Read rules alone hide tools from connected apps: a connection column (and the default of new ones) refuses
-   * the level `none`, so the rules page shows everything an app cannot see (ADR 0003, section 6). Call
+   * the level `none`, so the rules page shows everything an app cannot see (ADR 0006, decision 5). Call
    * `moveNoneToReadRules` at start to carry over what was set before. Default false.
    */
   hideByRules?: boolean;

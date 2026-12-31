@@ -1,61 +1,76 @@
-# ADR 0006: Eine Tabelle für alle Rechte: Anlegen, Lesen, Ändern, Löschen, Ausführen
+# ADR 0006: Eine Tabelle für alle Berechtigungen
 
 [English](0006-one-table-of-rights.md) · **Deutsch**
 
-- **Status:** angenommen
-- **Datum:** 2026-12-26
-- **Issue:** #481
-- **Ersetzt:** [ADR 0003](0003-rights-from-rules.de.md) für verbundene Apps. Deren Regeln werden noch einmal gelesen, um sie zu übernehmen.
+Eine Tabelle beantwortet „Was darf Claude hier?“, für jeden KI-Assistenten und jeden API-Schlüssel. Ein Klick gilt sofort und lässt sich zurücknehmen.
 
-## Ausgangslage
+![Das Paket docker erlaubt R und fragt bei X nach, die Gruppe setzt nichts, also fragt das Werkzeug restart erst nach](pictures/0006.de.svg)
 
-Zwei Seiten entschieden gemeinsam, was eine verbundene App darf: die Leseregeln aus ADR 0003 (sieht sie ein Werkzeug) und die Stufen aus #197 (darf sie etwas ändern). Thomas konnte beides in CustosHome nicht auseinanderhalten: Die Übersicht zählte schreibende Werkzeuge als Leserechte, und `+R` stand an Werkzeugen, die die Stufe ablehnte. Er möchte eine Tabelle, einen Klick, der sofort gilt, und keine Regeln, die man von Hand pflegt.
+![Die Tabelle der Berechtigungen in der Werkbank](../screenshots/workbench/rights-de.png)
 
-## Entscheidung
+## Zielbild
 
-### 1. Fünf Rechte je Zeile
+- **Ein Ort.** Wer wissen will, was ein KI-Assistent darf, sieht in einer Tabelle nach und nirgends sonst.
+- **Ein Klick.** Kein Entwurf, kein Speichern, keine Regeln zu pflegen.
+- **Keine Überraschung.** Nichts öffnet sich von selbst, weder durch eine neue Version noch durch ein neues Werkzeug.
 
-**C** Anlegen, **R** Lesen, **U** Ändern, **D** Löschen, **X** Ausführen (schalten, starten, neu starten). Jedes ist `no`, `ask` (erlaubt, jeder Aufruf wird vorher bestätigt) oder `yes`. Lesen mit Rückfrage (#592) steht als `R?` in der Tabelle; ein lesendes Werkzeug hat keine Vorschau, deshalb sagt die Rückfrage nur, dass sich nichts ändert.
+## Entscheidungen
 
-Ein Werkzeug sagt, welche Rechte ein Aufruf braucht (`rights`), und ein Aufruf braucht alle davon. Ein lesendes Werkzeug braucht R. Ein schreibendes, das nichts sagt, braucht C, U, D und X, weil niemand wissen kann, was es davon nutzt. Das ist die sichere Seite, und die Werkzeuge von heute laufen weiter.
+### 1. Fünf Rechte: C, R, U, D und X
+
+Anlegen, Lesen, Ändern, Löschen und Ausführen (schalten, starten, neu starten). Jedes steht auf **nein**, **mit Rückfrage** (ein Mensch bestätigt jeden Aufruf) oder **ja**. Ein Werkzeug sagt, welche es braucht, und ein Aufruf braucht alle davon. Ein Werkzeug, das etwas ändert und nicht sagt, was, braucht C, U, D und X.
+
+**Warum:** „Darf schreiben“ ist zu grob. Einen Termin eintragen ist harmlos, den Kalender löschen nicht. Und wer nichts sagt, wird streng behandelt, weil die App nicht wissen kann, was geschieht.
 
 ### 2. Die nächste Zeile entscheidet, Recht für Recht
 
-Eine Zeile einer Spalte setzt einige der fünf; was sie auslässt, kommt von der Gruppe darüber. Ein Recht an einer Gruppe gilt für alles darunter: Zeilen darunter verlieren, was sie für dieses Recht gesetzt hatten. Die Stufen aus #197 bleiben als Kurzform für alle fünf, für Personen, Rollen und die Vorgaben von Werkzeugen.
+Zeilen sind Pakete, ihre Verbindungen, Gruppen und Werkzeuge. Was eine Zeile nicht setzt, kommt aus der Zeile darüber. Ein Klick auf eine Gruppe gilt für alles darin. Ein Werkzeug, das sein Paket für KI-Assistenten sperrt, öffnet sich nur in seiner eigenen Zeile.
 
-Ein für KI-Assistenten gesperrtes Werkzeug (#344) öffnet sich nur in seiner eigenen Zeile. Ein Klick auf seine Gruppe öffnet es nicht, schließt es aber.
+**Warum:** Ein Zuhause hat Hunderte Werkzeuge, und niemand stellt sie einzeln ein. Die Sperre verhindert, dass ein Klick auf eine große Gruppe das eine gefährliche Werkzeug darin mit öffnet.
 
-### 3. Gilt sofort und lässt sich genau zurücknehmen
+### 3. Sofort wirksam, genau zurückgenommen
 
-Gespeichert wird nicht extra. `setGrant` ändert eine Zeile und merkt sich die berührten Zeilen vorher und nachher, für die letzten 50 Änderungen. `undo` stellt genau diese Zeilen wieder her. Hat eine spätere Änderung eine davon berührt, wird das Zurücknehmen abgelehnt, statt zu raten.
+Eine Schaltfläche zum Speichern gibt es nicht. Die letzten 50 Änderungen stehen in einer Liste und lassen sich zurücknehmen; dann steht genau das wieder da, was vorher dastand. Hat eine spätere Änderung dieselbe Stelle berührt, lehnt die App ab, statt zu raten. Mehr zu erlauben braucht eine frische Anmeldung, Wegnehmen nie.
 
-Mehr zu erlauben braucht eine frische Anmeldung, auch beim Zurücknehmen. Entziehen braucht keine.
+**Warum:** Ein Entwurf hieße, dass die Tabelle etwas zeigt, das nicht gilt. Wegnehmen muss schnell gehen, wenn etwas schiefläuft; Geben darf einen Moment dauern.
 
-### 4. Neue Apps beginnen mit einer Kopie
+### 4. Ein neuer Assistent beginnt mit einer Kopie
 
-Eine App beginnt mit einer Kopie der Spalte für neue, angelegt bei ihrer ersten Nutzung, und steht ab dann für sich. Vorher folgte sie dieser Spalte, sodass ein Klick für neue Apps still auch alte traf. Neue API-Schlüssel haben ebenfalls so eine Spalte.
+Es gibt eine Spalte für neue. Ein Assistent bekommt bei der ersten Benutzung eine Kopie davon und steht ab dann für sich. API-Schlüssel machen es genauso.
 
-### 5. Die Übernahme
+**Warum:** Folgte er der Spalte, würde ein Klick für neue still auch die alten ändern.
 
-`moveToTable` läuft beim Start oder mit dem ersten Klick. Für jede App, jeden Schlüssel und die neuen ermittelt es aus Regeln, Stufen und Sperren, was je Zeile gilt, und schreibt die wenigsten Zeilen, die dasselbe sagen. Vor dem Schreiben vergleicht es alt und neu für jedes Werkzeug; ein Unterschied bricht ab. Ein Werkzeug, dessen Paket nicht geladen ist, lässt sich nicht vergleichen: Eine eigene Zeile behält ihre Rechte, und was nur eine Regel geöffnet hatte, ist zu und steht auf der Seite (`table.closed`), bis seine Zeile gesetzt wird. Danach sind die Regeln weg, und der alte Stand bleibt lesbar (`GET /api/rights/before`).
+### 5. Frühere Rechte ziehen unverändert ein
 
-### 6. Die Seite zeigt, was gilt
+`moveToTable` übernimmt frühere Stufen und Leseregeln einer App in die Tabelle und vergleicht für jedes Werkzeug Alt und Neu. Ein Unterschied hält den Umzug an. Was sich nicht vergleichen lässt, weil das Paket nicht geladen ist, bleibt zu und wird auf der Seite genannt.
 
-`GET /api/rights` antwortet für jedes Werkzeug und jede Spalte mit dem, was am Ende gilt. Eingerechnet sind die Person hinter der App, die Zustimmung bei der Anmeldung und die Sperre. Die Seite rechnet nichts selbst und kann dem Server deshalb nicht widersprechen.
+**Warum:** Eine neue Version darf niemandem wortlos mehr oder weniger geben als vorher.
 
-### 7. Ein Paket sagt, was jede Aktion braucht
+### 6. Die Seite rechnet nichts aus
 
-Ein Werkzeug legt oft an, ändert und löscht. Seine `rights` können sich nach einer Pflichteingabe mit `enum` richten: `{ by: action, values: { rename: [U], remove: [D] } }`. Die App prüft das Recht bei jedem Aufruf, nach der Prüfung der Eingabe und vor einer Vorschau, über MCP und REST gleich. Listen von Werkzeugen nennen nur die Werte, die offen sind.
+Der Server sagt für jede Zelle, was am Ende gilt, mit dem Menschen hinter dem Assistenten und jeder Sperre. Die Seite zeichnet es nur.
 
-Im Zweifel ist es streng. Ein schreibendes Werkzeug, das nichts sagt, es unklar sagt oder einen Wert bekommt, den es nicht nennt, braucht C, U, D und X. Eine App lehnt ein Paket deshalb nie ab; die Prüfung der Registry meldet es. Ein lesendes Werkzeug kann nur R angeben.
+**Warum:** Zwei Rechnungen würden früher oder später voneinander abweichen, und die Seite zeigte etwas Falsches.
 
-### 8. Ein Update erlaubt nie von selbst mehr
+### 7. Ein Werkzeug kann je Aktion andere Rechte brauchen
 
-Der Server merkt sich, was jedes Werkzeug zuletzt brauchte. Sagt ein Update etwas anderes, braucht ein Aufruf beides, das Alte und das Neue, bis ein Admin es in der Zeile des Werkzeugs übernimmt (frische Anmeldung). Die Zeile zeigt je Aktion Alt und Neu, und die gezeigte Angabe geht mit dem Ja mit: Sagt das Paket inzwischen etwas anderes, lehnt der Server ab (409), und die Seite zeigt den neuen Stand. Ein Paket kann also nicht aus „löschen“ ein „ändern“ machen und dadurch löschen. Wo durch die neue Angabe niemand mehr dürfte, wird sie ohne Nachfrage übernommen, vor der nächsten Änderung der Berechtigungen. Ein Werkzeug, von dem noch nichts gemerkt ist, zählt wie eines ohne Angabe.
+Ein Werkzeug, das umbenennen und entfernen kann, sagt zu jeder Aktion, was sie braucht. Ein Assistent, der nur umbenennen darf, findet nur das in der Auswahl.
 
-## Folgen
+**Warum:** Sonst müsste ein Paket sich allein wegen der Rechte in viele kleine Werkzeuge aufteilen, und ein Assistent arbeitet mit wenigen besser.
 
-- Eine Stelle beantwortet „was darf Claude hier“, und ein Klick dort genügt.
-- Was eine Tabelle nicht sagen kann, fällt weg: „alle außer Claude“ als eine lebende Regel, Namen und Reihenfolge von Regeln und der Testlauf, der sie erklärte. Das Ergebnis bleibt; eine spätere Änderung braucht einen Klick je Spalte.
-- Bedingungen wie Uhrzeit oder Anwesenheit, die ADR 0003 für später vorsah, haben in der Tabelle keinen Platz. Kommen sie, dann daneben.
-- Ein Werkzeug, das mit einer neuen Version eines Pakets kommt, erbt von seiner Gruppe. Hat die Gruppe nur einen Teil von C, U, D und X, bleibt es aus, bis ein Admin übernimmt, was es braucht; stehen alle vier auf `yes`, darf es ohne Rückfrage handeln. Bringt ein Update ein neues schreibendes Werkzeug, fragt schon das Update nach einer Bestätigung.
+### 8. Eine neue Version erlaubt nie von selbst mehr
+
+Die App merkt sich, was ein Werkzeug nach ihrem Stand braucht. Sagt eine neue Version etwas anderes, gilt beides, bis ein Admin es an der Zeile übernimmt.
+
+**Warum:** Sonst könnte ein Paket mit einer neuen Version aus „Löschen“ ein „Ändern“ machen und dürfte damit löschen.
+
+## Was verworfen wurde
+
+- **Regeln von oben nach unten** ([ADR 0003](0003-rights-from-rules.de.md)): Sie sind gut bei Bedingungen, aber neben einer Tabelle heißen sie, an zwei Stellen nachzusehen. „Alle außer Claude“ als ein lebendiger Satz fehlt hier; es braucht einen Klick je Spalte.
+- **Stufen** (nichts, lesen, bestätigen, schreiben): Ein Wort für alles kann Eintragen nicht von Löschen unterscheiden. Als Kurzform bleiben sie für Personen, Rollen und die Vorgaben von Werkzeugen.
+- **Bedingungen wie die Uhrzeit:** Sie haben in einer Tabelle keinen Platz. Werden sie gebraucht, kommen sie daneben.
+
+## Was daraus folgt
+
+- Ein neues Werkzeug übernimmt, was seine Gruppe erlaubt. Reicht das nicht, bleibt es zu, bis ein Admin es ansieht.
+- Erlaubt eine Gruppe alles, darf ein neues Werkzeug darin sofort handeln. Die Aktualisierung, die es bringt, verlangt deshalb eine Bestätigung.

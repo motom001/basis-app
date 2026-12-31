@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330" role="img">
+<title>Regeln werden von oben nach unten gelesen, und jeder Schritt wird festgehalten</title><style>
+.back{fill:#f4f6f9}.plain,.good,.bad{stroke-width:1.5}.plain{fill:#fff;stroke:#b6c0cc}
+.main{fill:#dfe9f3;stroke:#1d4f7a;stroke-width:2}.good{fill:#e2f1e6;stroke:#3d7d54}
+.bad{fill:#f9e5e3;stroke:#a8443c}text{font:15px system-ui,sans-serif;fill:#3f4b5a}
+.name{font-weight:650;font-size:16px;fill:#17202b}.line{stroke:#5a6778;stroke-width:2;fill:none}
+.tip{fill:#5a6778}
+@media (prefers-color-scheme:dark){.back{fill:#10151c}.plain{fill:#1a2029;stroke:#46525f}
+.main{fill:#17324a;stroke:#7fb2dd}.good{fill:#173425;stroke:#6fb388}.bad{fill:#3d1f1d;stroke:#d98a83}
+text{fill:#b9c4d0}.name{fill:#eef2f6}.line{stroke:#93a1b0}.tip{fill:#93a1b0}}</style>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tip" d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="back" width="960" height="330" rx="12"/>
+<rect class="plain" x="20" y="40" width="190" height="90" rx="8"/>
+<text class="name" x="115" y="81.5" text-anchor="middle">Standard</text>
+<text x="115" y="101.5" text-anchor="middle">lesen: nein</text>
+<rect class="plain" x="260" y="40" width="190" height="90" rx="8"/>
+<text class="name" x="355" y="72" text-anchor="middle">Regel 1</text>
+<text x="355" y="92" text-anchor="middle">App ist Claude</text>
+<text x="355" y="111" text-anchor="middle">→ lesen: ja</text>
+<rect class="plain" x="500" y="40" width="190" height="90" rx="8"/>
+<text class="name" x="595" y="72" text-anchor="middle">Regel 2</text>
+<text x="595" y="92" text-anchor="middle">Werkzeug ist Kamera</text>
+<text x="595" y="111" text-anchor="middle">→ lesen: nein, Stopp</text>
+<rect class="plain" x="740" y="40" width="200" height="90" rx="8"/>
+<text class="name" x="840" y="81.5" text-anchor="middle">Regel 3</text>
+<text x="840" y="101.5" text-anchor="middle">nicht geprüft</text>
+<rect class="main" x="260" y="210" width="430" height="90" rx="8"/>
+<text class="name" x="475" y="251.5" text-anchor="middle">evaluate: Ergebnis und jeder Schritt</text>
+<text x="475" y="271.5" text-anchor="middle">eine Funktion für beide</text>
+<rect class="plain" x="20" y="210" width="190" height="90" rx="8"/>
+<text class="name" x="115" y="251.5" text-anchor="middle">Server</text>
+<text x="115" y="271.5" text-anchor="middle">entscheidet</text>
+<rect class="plain" x="740" y="210" width="200" height="90" rx="8"/>
+<text class="name" x="840" y="251.5" text-anchor="middle">Seite</text>
+<text x="840" y="271.5" text-anchor="middle">zeigt den Probelauf</text>
+<path class="line" marker-end="url(#tip)" d="M210 85 260 85"/>
+<path class="line" marker-end="url(#tip)" d="M450 85 500 85"/>
+<path class="line" marker-end="url(#tip)" d="M690 85 740 85"/>
+<path class="line" marker-end="url(#tip)" d="M595 130 595 210"/>
+<path class="line" marker-end="url(#tip)" d="M260 255 210 255"/>
+<path class="line" marker-end="url(#tip)" d="M690 255 740 255"/>
+</svg>

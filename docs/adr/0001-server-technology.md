@@ -2,99 +2,88 @@
 
 **English** · [Deutsch](0001-server-technology.de.md)
 
-- **Status:** proposed
-- **Date:** 2026-12-12
-- **Issue:** #12, milestone "server: accounts and OAuth for MCP"
+Sign-in, rights, the connection for AI assistants and the log are built once and fit into every app, whatever server it runs on.
 
-## Context
+![Browser, AI assistant and script reach your app, your app hands the request to the package, the package keeps its data in one SQLite file](pictures/0001.en.svg)
 
-`@basis-app/server` brings accounts, sign-in with a second factor, sign-in protection, emergency access, sessions, an OAuth 2.1 authorization server for MCP connectors, rights per person and tool with confirmation, and a log to every app of the family. The apps differ:
+## Aim
 
-- **DomusVox** serves everything from plain `node:http` and keeps its data in sealed JSON files. It already has its own OAuth for AI apps (`packages/hub/src/oauth.ts`).
-- **Ablago** runs on Fastify with PostgreSQL and has the most complete accounts (scrypt hashes, TOTP, sign-in protection, emergency sheet and RESCUE file, API keys).
-- **laserlog** and **CustosHome** are smaller and start fresh.
-
-So the package must not decide the app's framework or database (persona Dana), must be safe by default (Sam, Lea), and must follow the MCP authorization spec so that Claude and other clients connect by address alone (the AI assistant). Costs stay at zero (Mo).
+- **An app keeps its own server.** Ablago runs on Fastify, DomusVox on plain `node:http`; the package decides neither framework nor front end.
+- **Safe without being an expert.** What is hard to get right (passwords, tokens, second factor) is settled here, with safe defaults.
+- **An AI assistant connects by address alone,** after the open specification of MCP.
+- **Nothing extra to run and nothing to pay.** No database server, no service on the internet.
 
 ## Decisions
 
-### 0. Source: Ablago's code, taken over and adapted
+### 1. HTTP binding: Web `Request` → `Response`
 
-Thomas decided on 2026-12-12: Ablago's account and sign-in code is the base, because it is further along and tested in use. Module by module it is taken into `@basis-app/server` with its rules, limits and tests, translated to English and freed from Fastify and PostgreSQL by the decisions below. Stored data stays compatible where it matters (Ablago's scrypt password hashes still verify and are rehashed). Ablago itself is only read here; its own coordinator moves it onto the package. DomusVox's OAuth code is the source for the OAuth part where Ablago has none.
+Every route is a function on the Web types Node brings along; `undefined` means "not mine", so the app goes on with its own routes. `nodeListener` turns it into a listener for `node:http`, Fastify and the like.
 
-### 1. HTTP binding: Web `Request` → `Response`, with a `node:http` adapter
+**Why:** it is a standard, needs no dependency, works in every framework and in tests without a server. A Fastify plugin would have forced a new server on the others, a router such as Hono a framework on everyone.
 
-The package's routes are one function `handle(request: Request): Promise<Response | undefined>` on the Web Fetch types that Node ≥ 22 has built in; `undefined` means "not mine", so the app goes on with its own routes. A small adapter `toNodeHandler()` turns it into `(req, res, next)` for `node:http`, Express-like stacks and Fastify (`reply.hijack()` in a catch-all route).
+### 2. Storage: one `Store` interface, SQLite first
 
-| Option                                | For                                                                                  | Against                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| **Web `Request`/`Response`** (chosen) | standard, no dependency, works in every Node framework and in tests without a server | needs an adapter for `node:http` (about 60 lines) |
-| Fastify plugin                        | Ablago uses Fastify                                                                  | DomusVox would have to rebuild its server         |
-| Hono / another router                 | neat routing                                                                         | a framework decision for every app                |
+Everything the package keeps goes through `Store`. Two implementations come along: in memory for tests, and one SQLite file through `node:sqlite`, built into Node. Both pass the same tests.
 
-Protected routes of the app use `authenticate(request)` and `authorize(...)` directly, without any router.
+**Why a database at all:** some things plain files do badly: a unique e-mail address, "use this code only once" when two requests arrive together, counters shared by all processes, a log that only grows. **Why SQLite:** it does all of that in one file, with nothing to run, and carries a household or a small office easily.
 
-### 2. Storage: one `Store` interface; SQLite through `node:sqlite` first
+| Storage                   | For                                         | Against                                                                         |
+| ------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------- |
+| **SQLite file** (default) | nothing to run, atomic, one file to back up | one machine only                                                                |
+| PostgreSQL                | several machines, full-text search          | a second container to run and back up; see [ADR 0007](0007-postgres-package.md) |
+| JSON files                | no dependency                               | no atomic "only once", every app would build its own locking                    |
 
-Everything the package keeps goes through a `Store` interface (accounts, credentials, sessions, sign-in counters, OAuth clients, codes and tokens, rights, confirmations, log). Two implementations come with the package: in memory (tests) and SQLite using the built-in `node:sqlite` (Node ≥ 22.13: no native build, one file in the data folder). Migrations are numbered SQL files. Every store runs the same test suite. A PostgreSQL store for Ablago can follow behind the same interface.
-
-`better-sqlite3` was weighed and left out: native build per platform (NAS, ARM), while `node:sqlite` comes with Node.
-
-**Does every app need a database?** Not a database server. The package needs a few things that plain files do badly: a unique e-mail address, "use this code only once" when two requests arrive together, counters of failed sign-ins shared by all processes, and a log that only grows. SQLite gives all of that in one file next to the app's other data, with nothing extra to run, and a backup is a copy of that file (with the server key). It carries the load of a household or a small office easily. PostgreSQL is worth it only where an app already runs it (Ablago) or runs several servers on one database; then the app uses a PostgreSQL store behind the same interface. Apps that keep their own data in files (DomusVox) stay with files and add one SQLite file for accounts.
-
-| Storage                     | For                                                    | Against                                                                          |
-| --------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| **SQLite file** (default)   | nothing to run, atomic, one file to back up            | one machine only                                                                 |
-| PostgreSQL (optional store) | several processes and machines, what Ablago runs today | a second container to run and back up                                            |
-| JSON files                  | no dependency                                          | no atomic "only once", no shared counters, every app would build its own locking |
+`better-sqlite3` is left out: it needs a native build for every platform.
 
 ### 3. Passwords: Argon2id
 
-Argon2id with OWASP parameters (m = 19 MiB, t = 2, p = 1), PHC string format (`$argon2id$v=19$m=…,t=…,p=…$salt$hash`), so that parameters can rise later; weaker hashes are rehashed after the next successful sign-in. Implementation: `crypto.argon2` built into Node (from 24.7) when present, otherwise `@node-rs/argon2` (prebuilt binaries, runs off the main thread) as an optional dependency. A pure-WASM build was left out because it blocks the event loop for every check. Like Ablago, at most a few hash runs at a time per process; a full queue answers `503` with `Retry-After`.
+With the parameters OWASP recommends (19 MiB, two passes, one lane). Each hash carries its parameters, so they can rise later; a weaker one is made anew at the next sign-in. Node's own `crypto.argon2` runs when it is there (from 24.7), otherwise `@node-rs/argon2`. Only two run at a time per process, and a full queue answers 503.
 
-### 4. Second factor: TOTP in the package
+**Why:** Argon2id makes guessing expensive even with graphics cards. The limit keeps many sign-ins at once from using up the memory. A build in pure WebAssembly is left out because it would block the whole server for every check. Ablago's scrypt hashes are accepted, so nobody needs a new password.
 
-RFC 6238 is about 40 lines on `node:crypto` (HMAC-SHA1, 6 digits, 30 s, ±1 step, each step used once), tested against the RFC vectors. No dependency. The secret is encrypted with AES-256-GCM using the server key; recovery codes are kept only as hashes. The QR code is rendered on the server as SVG by a small dependency-free encoder or, if that grows too large, by one small, maintained package; the decision is made in that pull request. Passkeys (WebAuthn) are a later issue.
+### 4. Second factor in the package
 
-### 5. Tokens: opaque, stored as hashes, no JWT
+Codes from an authenticator app (RFC 6238) are computed with `node:crypto`, each one works once; the secret is encrypted, recovery codes are kept only as hashes. Passkeys stand next to them.
 
-Session cookies, authorization codes, access and refresh tokens, confirmation tokens and one-time links are random (≥ 256 bit) strings with a readable prefix (`bas_at_`, `bas_rt_` …). Only their SHA-256 hash is stored. The MCP endpoint lives in the same app as the authorization server, so it can look tokens up directly; revocation takes effect at once. JWTs were left out: they would need key rotation and still a lookup for instant revocation.
+**Why:** the calculation is about 40 lines and tested against the official examples. A dependency would be more risk than help.
 
-### 6. OAuth 2.1 following the MCP authorization spec
+### 5. Tokens: random, stored as hashes, no JWT
 
-Following MCP authorization 2025-11-25 and 2026-07-28 and Claude's connector requirements:
+Sessions, codes, access and refresh tokens are random strings with a readable start (`bas_at_` …). Only their SHA-256 hash is stored.
 
-- Metadata: RFC 9728 (`/.well-known/oauth-protected-resource[/<path>]`) and RFC 8414 (`/.well-known/oauth-authorization-server`); `401` with `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`, `403 insufficient_scope` for missing rights.
-- Authorization code with PKCE `S256` only, `resource` (RFC 8707) bound into the token's audience, `iss` in the response (RFC 9207).
-- Client registration: Client ID Metadata Documents (preferred by the 2026 spec), Dynamic Client Registration (RFC 7591, still used by Claude as a fallback) and fixed client ID/secret created by an admin. Redirect URIs must be allowed; presets are `https://claude.ai/api/mcp/auth_callback` and loopback on any port.
-- Refresh tokens rotate on every use, reuse ends the connection, revocation per RFC 7009. Token endpoint takes form-encoded bodies.
+**Why:** the MCP endpoint lives in the same app and can look a token up. Taking a right away works at once. A JWT stays valid until it runs out, or needs the same lookup after all. And whoever reads the database holds no token.
 
-The package does not implement MCP itself. The demo app uses the official MCP TypeScript SDK and puts `authenticate` and `authorize` in front of it.
+### 6. OAuth 2.1 following the MCP specification
 
-### 7. Rights, confirmation and log are general
+Discovery (RFC 9728, RFC 8414), code flow with PKCE, tokens bound to their resource (RFC 8707), refresh tokens that change with every use. A client registers itself, brings a metadata document, or is set up by an admin with a fixed ID.
 
-Rights are levels per tool or action (`none`, `read`, `confirm`, `write`) per role with overrides per person, cut down to what the connection was granted. One function answers allow, confirm or deny, for MCP tools as well as for web routes. A `confirm` answer comes with a preview step and a one-time token bound to account, connection, tool and a hash of the arguments. The log is append-only through the API, chained by hash, and has no delete for ordinary accounts.
+**Why:** Claude and others then find everything from the address. A refresh token used twice ends the connection, because then somebody has a copy.
 
-### 8. Pages: server-rendered HTML with `@basis-app/ui` styles
+### 7. One check for rights, confirmation and log
 
-Sign-in, second factor, consent, sessions, connected apps and account management are HTML rendered on the server from small template functions, styled with `@basis-app/ui` (`tokens.css`, `parts.css`, `web.css`) and working without script. They must work in a plain browser window that an AI client opens, independent of the app's own front end and of React or Preact. Texts are dictionaries in English and German; the language follows the account, then `Accept-Language`. Later, the Workbench can show the same data with React building blocks through the JSON API.
+One function answers allow, confirm or deny, for AI assistants, scripts and people alike. A change is confirmed with a preview, bound to exactly this call. The log only grows, and each entry carries the hash of the one before.
+
+**Why:** what is checked in one place cannot be forgotten in another. The chain shows when somebody changed an entry afterwards. How rights are set is in [ADR 0006](0006-one-table-of-rights.md).
+
+### 8. Pages without script
+
+Sign-in, second factor and consent are HTML from the server, in the look of `@basis-app/ui`. Only passkeys need script.
+
+**Why:** an AI assistant opens these pages in a bare browser window. They have to work there, independent of the app's front end.
 
 ### 9. Emergency access is local
 
-A command in the container (`basis-server rescue`) or a `RESCUE` file in the data folder makes a one-time link valid for 15 minutes; no password is written to disk, nothing is reachable from the network without that link. Whoever can write into the container already has the data, so no new door opens (as in Ablago).
+Whoever can write into the data folder puts a file `RESCUE` there and gets a one-time link for 15 minutes.
 
-### 10. Single sign-on later, not blocked
+**Why:** whoever can write there already has the data, so no new door opens. Over the network there is nothing to find, and no password lies on the disk.
 
-Accounts have stable random IDs, each installation has an issuer URL, and the authorization server is a separate module. Two paths stay open, neither in the first stage:
+### 10. Sign in once for several apps
 
-- **Sign in through an OpenID Connect provider** (#39), as Ablago does today: every app of a home trusts the same provider (Authentik, Keycloak, Entra ID …), accounts are matched by e-mail, an admin group comes from a claim, and password sign-in can be kept for admins as emergency access. This is the cheaper way to one sign-in for several apps, because the provider already exists in many homes.
-- **One app as provider for the others**: the authorization server issues ID tokens (OpenID Connect) to the other apps.
+Two ways, one per home: every app trusts the same provider (Authentik, Keycloak …), or one app is the provider for the others. The manual explains both ([Sign in once](../manual/sso.md)).
 
-The sign-in step is therefore one module with several methods (password + second factor now, provider later), and the account store does not assume that every account has a password.
+**Why:** many homes have a provider already; the others should not have to run one. Each app still decides itself what a person may do.
 
-## Consequences
+## What follows
 
-- Apps add the package without changing their framework; DomusVox and Ablago move over step by step (#31).
-- Node ≥ 22.13 is required (`node:sqlite`); Node 24 is recommended (built-in Argon2).
-- One optional native dependency (`@node-rs/argon2`) on Node 22; none on Node 24.
-- The package carries security-critical code itself (TOTP, OAuth). It is kept small, tested against RFC vectors and reviewed per pull request from the security perspective.
+- An app needs Node 22.13 or newer; from Node 24.7 on without any native package.
+- The package holds code that matters for security. It stays small, is tested against the official examples and every change is reviewed for security.

@@ -120,7 +120,11 @@ export function render(source, { repository, file, lang, root, words, pageAt, im
       image({ href, text }) {
         if (/^[a-z]+:/u.test(href)) return `<a href="${escape(href)}">${escape(text)}</a>`;
         const { src, width, height } = image(posix.join(dirname(file), href));
-        return `<img src="${escape(src)}" alt="${escape(text)}" width="${width}" height="${height}" loading="lazy">`;
+        const picture = `<img src="${escape(src)}" alt="${escape(text)}" width="${width}" height="${height}" loading="lazy">`;
+        // The words in a drawing have to stay readable on a phone, so it scrolls instead of shrinking.
+        return href.endsWith(".svg")
+          ? `<span class="drawing" tabindex="0" role="group" aria-label="${escape(words.drawing)}">${picture}</span>`
+          : picture;
       },
       code({ text, lang: language }) {
         return codeBlock(text, language, words.code);
