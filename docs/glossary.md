@@ -8,7 +8,7 @@ This page is written from [`glossary.yml`](glossary.yml) by `node scripts/glossa
 
 **Plain** rates how well Sam and Lea ([personas](personas.md)) understand the word without help: _everyday_ at once, _explain_ with one line on the screen, _technical_ only with an explanation or only for developers.
 
-Updated: 2026-12-30
+Updated: 2026-12-31
 
 ## Basics
 
@@ -19,6 +19,7 @@ Updated: 2026-12-30
 | <a id="word-customise-workbench"></a>**Customise Workbench** (Werkbank anpassen) | Sets which areas stand in the Workbench navigation, by a level and with exceptions; for everyone who administers. → [Level (of the Workbench)](#word-workbench-level), [Workbench](#word-workbench) | explain | Sam |  |  |
 | <a id="word-design"></a>**Design** (Design) | How the screens look: logo, colours (light, dark, high contrast or by device) and own CSS. Admins create designs; everyone picks theirs under Display. → [Display](#word-display) | everyday | Sam, Lea | Theme |  |
 | <a id="word-display"></a>**Display** (Darstellung) | The part of My account where everyone sets how the app looks for them: design, font size and the width of the columns (per device). → [Design](#word-design) | everyday | Sam, Lea | Theme, View (for the look) |  |
+| <a id="word-favourite"></a>**Favourite** (Favorit) | Something a person marked with the star to find it again quickly. It belongs to this person alone and changes nothing for others. | everyday | Sam, Lea | Bookmark | `FavouriteStar` |
 | <a id="word-hidden"></a>**Hidden** (Ausgeblendet) | An area left out of the navigation, by the level or by one's own choice. The search still finds it; while it is open or has a notice it shows in italics with the tooltip "Hidden". → [Area](#word-area) | everyday | Sam, Dana | Invisible | `workbench.nav.hidden`, `muted` |
 | <a id="word-history"></a>**History** (Verlauf) | What happened with one thing, newest first, such as the calls and changes of a package. The Workbench-wide record is the log. → [Log](#word-log) | everyday | Sam, Dana |  | `history` |
 | <a id="word-identifier"></a>**Identifier** (Kennung) | The fixed technical name of something, such as a package id or the short name of a connection (garage). It never changes after saving, so rules and links keep pointing at it. → [Key](#word-key) | technical | Sam, Dana | Key (for this) |  |

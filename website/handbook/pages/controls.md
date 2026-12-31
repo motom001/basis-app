@@ -21,6 +21,10 @@ Everything people click, read and fill in comes from one package, `@basis-app/ui
 | let people pick several                   | `Checks`, `MultiPicker`       | [Choosing](choosing.md#several-at-once)                         |
 | ask for a country                         | `CountryPicker`               | [Choosing](choosing.md#a-country)                               |
 | let people pick from many things          | `Picker`                      | [Choosing](choosing.md#pick-from-a-long-list)                   |
+| say where an entry comes from             | `PackageChip`                 | [Small signs](signs.md#origin-favourite-and-help)               |
+| mark a favourite                          | `FavouriteStar`               | [Small signs](signs.md#origin-favourite-and-help)               |
+| lead to the manual                        | `HelpSign`                    | [Small signs](signs.md#origin-favourite-and-help)               |
+| name a person                             | `Person`                      | [Small signs](signs.md#a-person)                                |
 | show many things in columns               | `Table`                       | [Tables, search and tiles](tables.md#a-table)                   |
 | let people select rows                    | `useSelection`, `RowCheck`    | [Tables, search and tiles](tables.md#selecting-rows)            |
 | search a list and show where it was found | `ListSearch`, `useListSearch` | [Tables, search and tiles](tables.md#search-above-a-list)       |
