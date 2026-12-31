@@ -1,4 +1,5 @@
 import { Accounts, type Actor } from "../accounts/accounts.js";
+import { Approvals } from "../approvals/approvals.js";
 import type { RequestInfo } from "../http/node.js";
 import { AuditLog } from "../log/audit.js";
 import { McpTools } from "../mcp/tools.js";
@@ -299,6 +300,69 @@ describe("restRoutes", () => {
     );
     const confirmed = lines.find((l) => l.result === "confirmed")!;
     expect(confirmed.details).toMatchObject({ item: "Rice", app: "API key Test", api: "rest" });
+  });
+
+  it("asks the person itself when a key changes something, where the app has approvals", async () => {
+    const approvals = new Approvals({
+      store,
+      log,
+      clock: Date.now,
+      url: "https://home.example.org/approvals",
+      holdMs: 20,
+      pollMs: 2,
+    });
+    handler = restRoutes({
+      tools,
+      rights,
+      confirmations: new Confirmations(store, log, Date.now, rights, undefined, approvals),
+      log,
+      authenticate: async () => caller,
+      account: (id) => store.accounts.get(id),
+      info: { title: "Shelf", version: "1.0.0" },
+      writes: true,
+    });
+    asKey(lea, "write");
+    const add = (item: string, headers = {}) =>
+      send("/rest/v1/shelf/add", { method: "POST", body: JSON.stringify({ item }), headers });
+    const described = (await spec()).paths["/shelf/add"]!.post!;
+    expect(described.parameters).toBeUndefined();
+    expect(Object.keys(described.responses as object)).toEqual(
+      expect.arrayContaining(["200", "202", "403"]),
+    );
+    expect(described.responses).not.toHaveProperty("409");
+
+    const first = await add("Rice", { confirmation: "bas_cf_made-up" });
+    expect(first.status).toBe(202);
+    const waits = (await first.json()) as Record<string, unknown>;
+    expect(waits).toMatchObject({
+      status: "waiting",
+      preview: "Would put Rice on the shelf.",
+      url: "https://home.example.org/approvals",
+    });
+    expect(waits).not.toHaveProperty("confirmation");
+    expect(shelf).toEqual([]);
+
+    const person = { account: lea, via: "session", viaId: "s1" } as const;
+    const answer = async (allow: boolean) => {
+      const [asked] = await approvals.waiting(person);
+      expect(asked!.app).toBe("API key Test");
+      await approvals.answer(person, asked!.id, { allow });
+    };
+    await answer(true);
+    expect((await add("Rice")).status).toBe(200);
+    expect(shelf).toEqual(["Rice"]);
+    // One yes, one call.
+    expect((await add("Rice")).status).toBe(202);
+    await answer(false);
+    const no = await add("Rice");
+    expect([no.status, ((await no.json()) as { code: string }).code]).toEqual([403, "person"]);
+    expect(shelf).toEqual(["Rice"]);
+
+    // The person at the browser confirms as before.
+    asBrowser(lea);
+    const own = await add("Salt", { origin: "https://home.example.org" });
+    expect(await own.json()).toMatchObject({ status: "preview" });
+    expect((await spec()).paths["/shelf/add"]!.post!.parameters).toHaveLength(1);
   });
 
   it("refuses a change from another site in the browser", async () => {

@@ -31,6 +31,7 @@ Werkzeuge, Berechtigungen, Bestätigung und Protokoll gibt es schon (`McpTools`,
 
 - Von Haus aus **liest** die REST-API nur: Schreibende Werkzeuge werden weder beschrieben noch angenommen. Thomas hat entschieden, mit Lesen zu beginnen und Schreiben später anzusehen. Eine App schaltet Schreiben mit `writes: true` ein; dann gilt:
 - Bei der Stufe „Schreiben nach Bestätigung“ antwortet der erste `POST` mit **202**, der Vorschau und einer einmaligen Bestätigung; derselbe `POST` mit dem Header `Confirmation` führt ihn aus (5 Minuten, einmal, gebunden an Person, Verbindung, Werkzeug und Argumente). Andere Argumente oder eine benutzte Bestätigung antworten 409.
+- In einer App mit `Approvals` (#561) bekommt ein API-Schlüssel oder KI-Assistent keine Bestätigung, die er selbst zurückschicken könnte: Die App fragt die Person, hält den Aufruf bis zu 40 Sekunden an und antwortet mit 200 nach einem Ja, 403 nach einem Nein und 202 mit `status: "waiting"`, solange niemand geantwortet hat; derselbe Aufruf wartet weiter. Nur die Person im Browser bestätigt mit dem Header.
 - Ein Skript, das ohne Rückfrage ändern soll, braucht für seine Person oder seinen Schlüssel die Stufe „Schreiben“. Alles steht wie bei MCP im Protokoll, mit `api: "rest"` und der App oder dem Schlüssel.
 
 ### 4. Wer aufruft

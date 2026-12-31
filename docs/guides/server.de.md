@@ -363,7 +363,7 @@ Das Token gilt einmal, fünf Minuten lang, nur für dieselbe Person, Verbindung,
 
 ## 7a. Die App fragt die Person selbst (#561)
 
-Das Token aus Abschnitt 7 zeigt, dass der Aufrufer zweimal gefragt hat, nicht dass eine Person zugestimmt hat: Ein KI-Assistent kann es von sich aus zurückschicken. Mit `approvals` bekommt der Aufruf eines KI-Assistenten (einer Verbindung) kein Token. Die App hält den Aufruf an, sagt der Person Bescheid und führt ihn erst nach ihrem Ja aus:
+Das Token aus Abschnitt 7 zeigt, dass der Aufrufer zweimal gefragt hat, nicht dass eine Person zugestimmt hat: Ein KI-Assistent kann es von sich aus zurückschicken, ein Skript mit API-Schlüssel genauso. Mit `approvals` bekommt der Aufruf eines KI-Assistenten (einer Verbindung) oder eines API-Schlüssels kein Token. Die App hält den Aufruf an, sagt der Person Bescheid und führt ihn erst nach ihrem Ja aus:
 
 ```ts
 const push = new WebPush({ settings: store.settings, key, subject: publicUrl, clock });
@@ -381,12 +381,12 @@ webAppRoutes({
 });
 ```
 
-- **Der Aufruf wartet.** Höchstens 40 Sekunden (`holdMs`, unter den 60 Sekunden, die viele Proxys erlauben), dann erfährt der Assistent, dass die App noch wartet, und ruft mit denselben Argumenten noch einmal auf. Die Person hat 10 Minuten; ein Ja gilt für einen Aufruf innerhalb von 5 Minuten, ein Nein lehnt denselben Aufruf eine Minute lang ab, ohne noch einmal zu fragen.
+- **Der Aufruf wartet.** Höchstens 40 Sekunden (`holdMs`, unter den 60 Sekunden, die viele Proxys erlauben), dann erfährt der Aufrufer, dass die App noch wartet (über REST: 202 mit `status: "waiting"`), und ruft mit denselben Argumenten noch einmal auf. Die Person hat 10 Minuten; ein Ja gilt für einen Aufruf innerhalb von 5 Minuten, ein Nein lehnt denselben Aufruf eine Minute lang ab, ohne noch einmal zu fragen.
 - **Nur die Person antwortet,** angemeldet im Browser: kein KI-Assistent, kein API-Schlüssel, kein Admin, der als sie angemeldet ist. Sie sieht die Vorschau und die Eingabe, wie sie geschickt wurde (Geheimnisse verdeckt).
-- **Eine Freigabe** lässt eine Verbindung ein System 15 oder 60 Minuten lang ohne Rückfrage ändern. Vor einem Aufruf, der löschen kann, wird jedes Mal gefragt; dazu zählt jedes Werkzeug, das seine `rights` nicht nennt (Abschnitt 6). Ebenso vor jedem Lesen, für das die Berechtigungen eine Rückfrage verlangen (`reads` in der Anfrage): Eine Freigabe gilt für Änderungen.
+- **Eine Freigabe** lässt eine Verbindung oder einen API-Schlüssel ein System 15 oder 60 Minuten lang ohne Rückfrage ändern. Vor einem Aufruf, der löschen kann, wird jedes Mal gefragt; dazu zählt jedes Werkzeug, das seine `rights` nicht nennt (Abschnitt 6). Ebenso vor jedem Lesen, für das die Berechtigungen eine Rückfrage verlangen (`reads` in der Anfrage): Eine Freigabe gilt für Änderungen.
 - **Mitteilungen** gehen über den Push-Dienst des Browserherstellers (Web Push), verschlüsselt für das Gerät. Er erfährt die Adresse der App (`subject`), nicht den Text. Der Server erreicht nur die bekannten Push-Dienste und braucht dafür einen Weg ins Internet. Auf iPhone und iPad muss die Seite auf dem Home-Bildschirm liegen (iOS 16.4 oder neuer); verlinke Manifest und Symbol in der Seite: `<link rel="manifest" href="/app.webmanifest">`, `<link rel="apple-touch-icon" href="/app-icon-192.png">`. `webAppRoutes` gehört dorthin, wo keine Sitzung nötig ist.
 - **Der Schlüssel,** der Mitteilungen unterschreibt, ist mit dem Serverschlüssel versiegelt; melde `pushKeyKind(store.settings)` bei `Encryption` an, damit ein Schlüsselwechsel ihn erreicht.
-- Aufrufe einer Person im Browser und von API-Schlüsseln behalten das Token.
+- Aufrufe einer Person im Browser behalten das Token. Ein Schlüssel, der ohne Rückfrage ändern soll, braucht in seiner Spalte der Berechtigungen „Schreiben“.
 
 In der Werkbank: `APPROVALS_AREA` und `<ApprovalsPage>` aus `@basis-app/workbench`.
 

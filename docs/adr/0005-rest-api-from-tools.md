@@ -31,6 +31,7 @@ The tools, their rights, the confirmation and the log exist already (`McpTools`,
 
 - By default the REST API **only reads**: write tools are neither described nor callable. Thomas decided to start with reading and to look at writing later. An app switches writing on with `writes: true`; then:
 - At the level "Write after confirmation" the first `POST` answers **202** with the preview and a one-time confirmation; the same `POST` with the header `Confirmation` carries it out (5 minutes, once, bound to person, connection, tool and arguments). Other arguments or a used confirmation answer 409.
+- In an app with `Approvals` (#561) an API key or an AI assistant gets no confirmation it could send back by itself: the app asks the person, holds the call for up to 40 seconds and answers 200 after a yes, 403 after a no, and 202 with `status: "waiting"` while nobody answered; the same call again goes on waiting. Only the person in the browser confirms with the header.
 - A script that should change something without asking needs the level "Write" for its person or key. Everything is logged as over MCP, with `api: "rest"` and the app or key.
 
 ### 4. Who calls

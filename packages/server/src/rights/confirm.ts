@@ -16,7 +16,8 @@ import type { Rights, Through } from "./rights.js";
  * (`previewed`, `confirmed`); with `logged`, the log keeps the preview and the result of a change as text (#293).
  *
  * The token shows only that the caller asked twice, not that a person agreed: an AI assistant can send it back by
- * itself. With `approvals` (#561) a call of an AI assistant gets no token; the app asks the person directly.
+ * itself. With `approvals` (#561) a call of an AI assistant or an API key gets no token; the app asks the person
+ * directly.
  *
  * Reading that is asked (#592) goes the same way; its preview only says that nothing changes.
  */
@@ -118,7 +119,10 @@ export class Confirmations {
     private readonly rights: Rights,
     /** What is kept besides the line (#338); without it, the steps go into the line as before. */
     private readonly requests?: RequestLog,
-    /** Asks the person itself when an AI assistant calls (#561); without it, the assistant gets the token. */
+    /**
+     * Asks the person itself when an AI assistant (#561) or a program with an API key calls; without it, the caller
+     * gets the token.
+     */
     readonly approvals?: Approvals,
   ) {}
 
@@ -257,7 +261,9 @@ export class Confirmations {
     if (decision === "allow") {
       return { status: "done", result: await timed("ok", {}) };
     }
-    if (this.approvals && actor.via === "connection") return this.askPerson(input, timed);
+    // Whoever calls without the person at the browser: an AI assistant, or a program with an API key.
+    if (this.approvals && (actor.via === "connection" || actor.via === "api"))
+      return this.askPerson(input, timed);
     const hash = argsHash(input.args);
     if (!input.token) {
       const preview = await input.preview();
@@ -304,7 +310,7 @@ export class Confirmations {
     return { status: "done", result };
   }
 
-  /** A call of an AI assistant that is asked (#561): released for a short time, or held until the person answered. */
+  /** A call of an AI assistant (#561) or an API key that is asked: released for a short time, or held until the person answered. */
   private async askPerson<P, R>(
     input: {
       actor: Actor;
