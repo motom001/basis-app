@@ -2230,7 +2230,7 @@ a.ba-sidenav__part[aria-current] {
 .ba-field__extra {
   flex: none;
   max-width: 60%;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .ba-field__hint,
@@ -2347,7 +2347,7 @@ a.ba-sidenav__part[aria-current] {
 }
 
 .ba-field--check > :is(.ba-field__hint, .ba-field__error) {
-  padding-left: 25px;
+  padding-inline-start: 25px;
 }
 
 .ba-field__group {
@@ -2376,7 +2376,7 @@ a.ba-sidenav__part[aria-current] {
   color: var(--ba-ink);
   font: inherit;
   font-size: calc(0.875rem * var(--ba-scale, 1));
-  text-align: left;
+  text-align: start;
   background: none;
   border: 0;
   border-radius: 6px;
@@ -2410,13 +2410,13 @@ a.ba-sidenav__part[aria-current] {
 .ba-switch__track::after {
   position: absolute;
   top: 3px;
-  left: 3px;
+  inset-inline-start: 3px;
   width: 16px;
   height: 16px;
   background: var(--ba-surface);
   border-radius: 50%;
   content: "";
-  transition: transform 0.15s;
+  transition: inset-inline-start 0.15s;
 }
 
 [aria-checked="true"] > .ba-switch__track {
@@ -2424,7 +2424,7 @@ a.ba-sidenav__part[aria-current] {
 }
 
 [aria-checked="true"] > .ba-switch__track::after {
-  transform: translateX(16px);
+  inset-inline-start: 19px;
 }
 
 .ba-switch__button:hover:not(:disabled) > .ba-switch__track {
@@ -2446,7 +2446,7 @@ a.ba-sidenav__part[aria-current] {
 
 .ba-switch__hint,
 .ba-switch__error {
-  padding-left: 48px;
+  padding-inline-start: 48px;
 }
 
 .ba-switch__error {
@@ -2522,7 +2522,7 @@ a.ba-sidenav__part[aria-current] {
   color: inherit;
   font: inherit;
   font-weight: 400;
-  text-align: left;
+  text-align: start;
   text-decoration: none;
   background: none;
   border: 0;
