@@ -14,7 +14,7 @@ export interface ColumnsState {
 
 export const LIMITS = {
   /** Up to this window width (px) the columns stand one below the other, without grips. */
-  narrowUpTo: 820,
+  narrowUpTo: 767,
   minLeft: 140,
   maxLeft: 420,
   minMiddle: 240,

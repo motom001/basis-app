@@ -701,7 +701,7 @@ a.ba-site-card:focus-visible {
 }
 
 /* Phones: the header stays one brand row and one row of links that scrolls sideways. */
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .ba-site-header__bar {
     gap: 0 12px;
     min-height: 56px;
@@ -740,5 +740,21 @@ a.ba-site-card:focus-visible {
 
   .ba-site-facts strong {
     font-size: 1.375rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .ba-site-brand {
+    min-height: 44px;
+  }
+
+  .ba-site-language > *,
+  .ba-site .ba-site-language a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
   }
 }

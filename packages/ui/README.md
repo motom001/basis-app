@@ -46,9 +46,9 @@ Views on the left, a list in the middle, the chosen item on the right. Two grips
 - **Tap**, **Enter** or **Space** folds the column away; a labelled tab at the edge opens it again.
 - **Home** or a **double click** returns to the usual width.
 - The whole line between two columns can be dragged, not only the grip. On the keyboard: arrow keys (with Shift in larger steps), Home for the usual width, End for the largest.
-- `usual={(windowWidth) => ({ … })}` changes the usual widths of a place or starts it with a column folded away, until the person changes something: `{ leftFolded: windowWidth <= 820 }`.
+- `usual={(windowWidth) => ({ … })}` changes the usual widths of a place or starts it with a column folded away, until the person changes something: `{ leftFolded: windowWidth <= 1023 }`.
 - Widths are kept per place, person and device (`localStorage`). `resetThreeColumns()` forgets them.
-- Up to 820 px (`narrowUpTo`) the columns stand one below the other, without grips.
+- Up to 767 px (`narrowUpTo`) the columns stand one below the other, without grips.
 - `middle={false}` or `right={false}` leaves two columns.
 
 The component uses the React API. Preact apps alias `react` to `preact/compat`.

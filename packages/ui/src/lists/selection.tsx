@@ -21,7 +21,7 @@ export function RowCheck({
   readonly disabled?: boolean | undefined;
 }) {
   return (
-    <span className="ba-row-check">
+    <label className="ba-row-check">
       <input
         type="checkbox"
         ref={(input) => {
@@ -34,7 +34,7 @@ export function RowCheck({
         onClick={(event) => onChange(event.currentTarget.checked, event.shiftKey)}
         onChange={() => {}}
       />
-    </span>
+    </label>
   );
 }
 

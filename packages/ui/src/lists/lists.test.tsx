@@ -140,6 +140,15 @@ describe("Table", () => {
     expect(seen.mock.calls[0]?.[0]).toHaveProperty("ctrlKey", true);
   });
 
+  it("selects with a tap beside the check mark, without opening the row", () => {
+    render(<Devices />);
+    const seen = vi.fn((event: Event) => event.preventDefault());
+    screen.getByRole("link", { name: "Stehlampe" }).addEventListener("click", seen);
+    fireEvent.click(check("Select Stehlampe").parentElement as HTMLElement);
+    expect(chosen()).toBe("lamp");
+    expect(seen).not.toHaveBeenCalled();
+  });
+
   it("selects one, a range with Shift, and all", () => {
     render(<Devices />);
     fireEvent.click(check("Select Stehlampe"));

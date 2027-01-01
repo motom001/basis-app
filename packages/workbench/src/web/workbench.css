@@ -701,3 +701,44 @@
     display: none;
   }
 }
+
+/*
+ * For a finger: plain fields, and check marks together with their label. Fields have 16 px of text, otherwise
+ * an iPhone zooms into the page. Also in windows, which lie outside the frame.
+ */
+@media (pointer: coarse) {
+  :is(.ba-wb, .ba-work, .ba-dialog)
+    :is(
+      select,
+      textarea,
+      input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])
+    ) {
+    box-sizing: border-box;
+    min-height: 44px;
+    font-size: max(16px, 1em);
+  }
+
+  :is(.ba-wb, .ba-work, .ba-dialog) label:has(> :is(input[type="checkbox"], input[type="radio"])) {
+    align-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .ba-wb-help {
+    position: relative;
+  }
+
+  /* The sign stays small beside the title, only the area to tap grows. */
+  .ba-wb-help::after {
+    position: absolute;
+    inset: calc((100% - 46px) / 2);
+    content: "";
+  }
+
+  .ba-wb-foot a {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+  }
+}

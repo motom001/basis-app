@@ -21,7 +21,7 @@ Two questions decide, and they are not the same:
 
 44 pixels and 320 pixels are also what the guidelines for accessible websites name ([area to tap](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html), [smallest width](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)).
 
-**A control may look smaller than it is.** What counts is the area that takes the tap: an arrow of 28 pixels is fine with an invisible edge around it. A check box counts together with its label. Only a link in the middle of a sentence may be as low as its line.
+**A control may look smaller than it is.** What counts is the area that takes the tap: an arrow of 28 pixels is fine with an invisible edge around it. A check box counts together with its label. Only a link in the middle of a sentence may be as low as its line, and a day in a calendar as narrow as seven or eight columns make it.
 
 ## How buttons behave
 
@@ -46,7 +46,7 @@ Two questions decide, and they are not the same:
 | 767 pixels | the page: one column at a time                                                  |
 | 600 pixels | the single control: windows fill the screen, menus become a sheet at the bottom |
 
-Use only these two in your own styles. A part that stands in a column asks for the width of its column instead (`@container`), because a column can be narrow on a large screen too.
+For phones, use only these two in your own styles. A part that stands in a column asks for the width of its column instead (`@container`), because a column can be narrow on a large screen too.
 
 ## What is left to you
 
