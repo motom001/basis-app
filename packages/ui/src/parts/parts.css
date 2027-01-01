@@ -474,6 +474,33 @@
     inset: -9px;
   }
 
+  /* Buttons side by side are equally high. */
+  .ba-button-row > .ba-button.ba-action.ba-action.ba-action,
+  .ba-reload.ba-button.ba-action.ba-action.ba-action {
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+  }
+
+  .ba-button-row > .ba-button.ba-action.ba-action.ba-action::before,
+  .ba-reload.ba-button.ba-action.ba-action.ba-action::before {
+    content: none;
+  }
+
+  /* Only the bare arrow, alone beside a heading or in a tile, is lower; it takes touches around it. */
+  .ba-info-tile > .ba-reload.ba-button.ba-action.ba-action.ba-action,
+  :is(h1, h2, h3)
+    + .ba-reload--short.ba-button.ba-action.ba-action.ba-action:not(:has(~ .ba-button)) {
+    min-width: 28px;
+    min-height: 28px;
+  }
+
+  .ba-info-tile > .ba-reload.ba-button.ba-action.ba-action.ba-action::before,
+  :is(h1, h2, h3)
+    + .ba-reload--short.ba-button.ba-action.ba-action.ba-action:not(:has(~ .ba-button))::before {
+    content: "";
+  }
+
   .ba-lock .ba-lock__why {
     min-width: 44px;
     min-height: 44px;
@@ -4444,6 +4471,20 @@ a.ba-sidenav__part[aria-current] {
     justify-content: center;
     min-width: calc(0.78rem * 1.45 * var(--ba-scale, 1) + 10px);
     padding-inline: 6px;
+  }
+
+  @media (pointer: coarse) {
+    :is(h1, h2, h3)
+      + .ba-reload--auto.ba-button.ba-action.ba-action.ba-action:not(:has(~ .ba-button)) {
+      min-width: 28px;
+      min-height: 28px;
+    }
+
+    :is(h1, h2, h3)
+      + .ba-reload--auto.ba-button.ba-action.ba-action.ba-action:not(:has(~ .ba-button))::before {
+      inset: -9px;
+      content: "";
+    }
   }
 
   /* Only the arrow; the word stays for screen readers. */

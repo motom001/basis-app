@@ -15,6 +15,7 @@ A button says with its colour what happens. So each kind has one meaning, and it
 | `link`      | a quiet way further inside a text                                              |
 
 - **Name the thing:** "Delete room" instead of "Delete" or "OK". People read buttons before they read the text around them.
+- **Buttons side by side are equally high.** Take `small` for all of them or for none.
 - **`ButtonRow`** puts buttons next to each other and lets them wrap on a phone.
 - **`busy`** shows that something runs and takes no second click.
 - A link that looks like a button takes its look from `buttonLook()`, and stays a link.
@@ -52,5 +53,6 @@ When a row or a page offers more than two or three things to do, put the rarer o
 
 - **The same arrow everywhere.** Do not draw one of your own: it always stands the same way, turns while it loads, and ends its round.
 - **Where there is little room only the arrow is left.** In the head of a list (`ListHead`) this happens by itself. Elsewhere give the row the class `ba-reload-room`, or decide with `short`.
+- **Beside other buttons it is as high as they are.** On a phone only the bare arrow is lower, and only alone beside a heading or in a tile. It still takes touches as easily as the others.
 - **`hint`** says what exactly is fetched again. The short form is then called that for screen readers.
 - **Put it beside what it reloads,** at the top right. One tile alone has [its own](tables.md#a-tile-with-information-and-its-time).

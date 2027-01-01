@@ -15,6 +15,7 @@ Eine Schaltfläche sagt mit ihrer Farbe, was passiert. Darum hat jede Art genau 
 | `link`      | ein leiser Weg weiter, mitten im Text                                                        |
 
 - **Nenn die Sache beim Namen:** „Raum löschen“ statt „Löschen“ oder „OK“. Schaltflächen werden gelesen, bevor jemand den Text drumherum liest.
+- **Schaltflächen nebeneinander sind gleich hoch.** Nimm `small` für alle oder für keine.
 - **`ButtonRow`** stellt Schaltflächen nebeneinander und bricht sie auf dem Handy um.
 - **`busy`** zeigt, dass etwas läuft, und nimmt keinen zweiten Klick an.
 - Ein Link, der wie eine Schaltfläche aussieht, bekommt sein Aussehen von `buttonLook()` und bleibt ein Link.
@@ -52,5 +53,6 @@ Bietet eine Zeile oder Seite mehr als zwei oder drei Handlungen, dann gehören d
 
 - **Überall derselbe Pfeil.** Zeichne keinen eigenen: Er steht immer gleich, dreht sich beim Laden und beendet seine Runde.
 - **Wird der Platz eng, bleibt nur der Pfeil.** Im Kopf einer Liste (`ListHead`) geschieht das von selbst. Anderswo gib der Zeile die Klasse `ba-reload-room`, oder entscheide mit `short`.
+- **Neben anderen Schaltflächen ist er so hoch wie sie.** Nur der bloße Pfeil ist auf dem Handy niedriger, und nur allein neben einer Überschrift oder in einer Kachel. Er lässt sich trotzdem so leicht antippen wie die anderen.
 - **`hint`** sagt, was genau neu geholt wird. Für Bildschirmleser heißt die Kurzform dann so.
 - **Setz ihn neben das, was er neu lädt,** oben rechts. Eine einzelne Kachel hat [ihren eigenen](tables.de.md#eine-kachel-mit-einer-information-und-ihrem-stand).
