@@ -37,6 +37,7 @@ updates:
     directories:
       - /examples/demo
       - /examples/showcase
+      - /packages/create/template
     schedule:
       interval: daily
     # The released image was checked before it was published, so its fixes need not wait.
