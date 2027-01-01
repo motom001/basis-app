@@ -384,6 +384,17 @@ export {
   type TableTexts,
 } from "./lists/Table.js";
 export { Tile, Tiles, type TileProps } from "./lists/Tiles.js";
+// measures: a value with the time before, and how full something is (#723)
+export {
+  TREND_TEXTS_DE,
+  TREND_TEXTS_EN,
+  Trend,
+  Trends,
+  type TrendPoint,
+  type TrendProps,
+  type TrendTexts,
+} from "./measures/Trend.js";
+export { FillLevel, type FillLevelProps, type FillMark } from "./measures/FillLevel.js";
 // The small signs: help, package, person, favourite (#623).
 export {
   FAVOURITE_STAR_TEXTS_DE,
