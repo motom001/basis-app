@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/motom001/basis-app/compare/tooling-v1.1.0...tooling-v1.1.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* every package brings its licence text and the notices of others ([#687](https://github.com/motom001/basis-app/issues/687)) ([9f9f32e](https://github.com/motom001/basis-app/commit/9f9f32e5ac343f097693bff57db683a8e501d1f4))
+
 ## [1.1.0](https://github.com/motom001/basis-app/compare/tooling-v1.0.0...tooling-v1.1.0) (2026-12-26)
 
 

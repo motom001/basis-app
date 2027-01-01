@@ -1,6 +1,6 @@
 {
   "name": "@basis-app/postgres",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "PostgreSQL for apps that need a database server: connection, locks between processes, health check and migrations, from Ablago",
   "license": "Apache-2.0",
   "type": "module",

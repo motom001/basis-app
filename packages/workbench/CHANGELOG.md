@@ -1,5 +1,64 @@
 # Changelog
 
+## [0.13.0](https://github.com/motom001/basis-app/compare/workbench-v0.12.0...workbench-v0.13.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **workbench:** `CallList` has no `settings`, `CallPage` no `api` and no entry "settings", and `CALLS_SETTINGS` is gone. Add `CALL_LOG_AREA` to the areas and show `CallsSettingsPage` there. The routes of the settings need the right for the area `call-log`.
+* WebAccess, webAccessGuard, webAccessRoutes, OUTSIDE_PATHS, WebAccessSetting, web-access.css and localOnly of approvalRoutes are gone. Where the setting was on, the web interface answers every address after the update; tell the admins first, so that they can close the way from outside in the reverse proxy or use a VPN.
+
+### Features
+
+* a picture beside the name and a search over the Workbench in every app ([#582](https://github.com/motom001/basis-app/issues/582)) ([e9a0bbf](https://github.com/motom001/basis-app/commit/e9a0bbf8e5770516376d690aa3f3c1997de9786b))
+* a reload button and a tile that reloads itself ([#762](https://github.com/motom001/basis-app/issues/762)) ([1f64525](https://github.com/motom001/basis-app/commit/1f64525eb36899a28a5abc9ab42a138873fccc28)), refs [#757](https://github.com/motom001/basis-app/issues/757)
+* allowing a package for an AI assistant can open its locked tools too ([#718](https://github.com/motom001/basis-app/issues/718)) ([1f4c0ea](https://github.com/motom001/basis-app/commit/1f4c0eaf037d037c6b8c44f1747227d403c6cfc5)), refs [#717](https://github.com/motom001/basis-app/issues/717)
+* ask before reading, where the rights say so ([#593](https://github.com/motom001/basis-app/issues/593)) ([bfc9e93](https://github.com/motom001/basis-app/commit/bfc9e93960b8e3425d95f0639254caa92fd38538))
+* **create:** new apps bring the notices about the work of others ([#754](https://github.com/motom001/basis-app/issues/754)) ([0d29e53](https://github.com/motom001/basis-app/commit/0d29e531b154c5fc39dfc100f708a1b1f454791d)), refs [#753](https://github.com/motom001/basis-app/issues/753)
+* disable a connection for a while ([#655](https://github.com/motom001/basis-app/issues/655)) ([6e46243](https://github.com/motom001/basis-app/commit/6e462434bfb3d55e5b5c555131db0257a637dea1)), refs [#653](https://github.com/motom001/basis-app/issues/653)
+* every app with users brings the whole sign-in protection ([#731](https://github.com/motom001/basis-app/issues/731)) ([4fa1e84](https://github.com/motom001/basis-app/commit/4fa1e8455687e261472f48a36018c24912ffac47)), refs [#719](https://github.com/motom001/basis-app/issues/719) [#740](https://github.com/motom001/basis-app/issues/740)
+* every Workbench brings the standard areas and maintenance mode ([#737](https://github.com/motom001/basis-app/issues/737)) ([cc95307](https://github.com/motom001/basis-app/commit/cc9530772991fbc7b742bb90915d06c27c051c74)), refs [#727](https://github.com/motom001/basis-app/issues/727) [#728](https://github.com/motom001/basis-app/issues/728)
+* lines of the log in the language of whoever reads them ([#747](https://github.com/motom001/basis-app/issues/747)) ([7c67cba](https://github.com/motom001/basis-app/commit/7c67cba4ad03543cc0bb2c81942dd6fb23841536)), refs [#739](https://github.com/motom001/basis-app/issues/739)
+* list connections by state, their packages in the navigation ([#658](https://github.com/motom001/basis-app/issues/658)) ([0d3dbbb](https://github.com/motom001/basis-app/commit/0d3dbbbc70b8eeea2f3f08e57c9242c237ca8ee9)), refs [#656](https://github.com/motom001/basis-app/issues/656)
+* maintenance mode with Workbench page and notice bar ([#558](https://github.com/motom001/basis-app/issues/558)) ([4f3fb65](https://github.com/motom001/basis-app/commit/4f3fb659c96510b145915bc743a458acba43def2)), refs [#557](https://github.com/motom001/basis-app/issues/557)
+* My account as a window, a work area next to the Workbench, passkeys in every app ([#581](https://github.com/motom001/basis-app/issues/581)) ([b19a236](https://github.com/motom001/basis-app/commit/b19a23699d3e5c12c0c67d4e4df484c67b2d1854))
+* no connection until somebody adds one ([#660](https://github.com/motom001/basis-app/issues/660)) ([e2bc22b](https://github.com/motom001/basis-app/commit/e2bc22bc77f65ed9a679f697c8dc8a06de27f8a2)), refs [#657](https://github.com/motom001/basis-app/issues/657)
+* **packages:** connect a device by pressing its button ([#564](https://github.com/motom001/basis-app/issues/564)) ([175d48a](https://github.com/motom001/basis-app/commit/175d48a09ed1263fbfddd9ab304deaeabb63b6f1)), refs [#563](https://github.com/motom001/basis-app/issues/563)
+* remove the setting for the local network ([#615](https://github.com/motom001/basis-app/issues/615)) ([24fb3e2](https://github.com/motom001/basis-app/commit/24fb3e21c1c0fcdd26da5b7a6b15f96f138f2454))
+* report an error and About in the account menu of every app ([#738](https://github.com/motom001/basis-app/issues/738)) ([c5c0441](https://github.com/motom001/basis-app/commit/c5c0441d80ade5bae61195ce3fb1eb0df9ef22c0)), refs [#732](https://github.com/motom001/basis-app/issues/732)
+* the app itself asks the person before an AI assistant changes something ([#562](https://github.com/motom001/basis-app/issues/562)) ([9157948](https://github.com/motom001/basis-app/commit/9157948709a3bc6ad743fe9b06a43045a5fca844)), refs [#561](https://github.com/motom001/basis-app/issues/561)
+* the log tells the normal course, and admins choose how it is kept ([#735](https://github.com/motom001/basis-app/issues/735)) ([afba3a2](https://github.com/motom001/basis-app/commit/afba3a2b400ca3e2d1aacfff2819bef82f5a8a6e)), refs [#720](https://github.com/motom001/basis-app/issues/720) [#721](https://github.com/motom001/basis-app/issues/721)
+* the search of the Workbench finds the manual and shows results with a preview ([#744](https://github.com/motom001/basis-app/issues/744)) ([4d90385](https://github.com/motom001/basis-app/commit/4d903856714241e64fc15668feb0c52e0af1c624)), refs [#733](https://github.com/motom001/basis-app/issues/733)
+* tidy the AI assistants area and say who is responsible ([#675](https://github.com/motom001/basis-app/issues/675)) ([5317322](https://github.com/motom001/basis-app/commit/53173227dd16ab15fc51c2c340774a3bd4a3cf37))
+* **workbench:** call log as an area of its own under Settings ([#679](https://github.com/motom001/basis-app/issues/679)) ([3045c19](https://github.com/motom001/basis-app/commit/3045c19c812503f26bb0b0b59cd004b3d763aa7e))
+* **workbench:** open, sort and trace the components of a build ([#683](https://github.com/motom001/basis-app/issues/683)) ([0bbe45e](https://github.com/motom001/basis-app/commit/0bbe45ecc7bc1f57dcf5dad588645bf0658fd10b)), refs [#681](https://github.com/motom001/basis-app/issues/681)
+* **workbench:** questions and switches in the look of the app ([#703](https://github.com/motom001/basis-app/issues/703)) ([abb99e6](https://github.com/motom001/basis-app/commit/abb99e6d8fd3b1eb2576080ae2f2592540479279)), refs [#642](https://github.com/motom001/basis-app/issues/642)
+* **workbench:** show the rights and calls of an AI assistant on its page ([#674](https://github.com/motom001/basis-app/issues/674)) ([ae8d413](https://github.com/motom001/basis-app/commit/ae8d413c328c5fee417ee9dbebf46ac34bca36d4))
+* **workbench:** support the project at the bottom left of every app ([#734](https://github.com/motom001/basis-app/issues/734)) ([dd26751](https://github.com/motom001/basis-app/commit/dd26751d6a0f168999c3673cc1f7bceca3c4e7cb)), refs [#729](https://github.com/motom001/basis-app/issues/729) [#730](https://github.com/motom001/basis-app/issues/730)
+* **workbench:** support the project in the window About ([#746](https://github.com/motom001/basis-app/issues/746)) ([715e1f1](https://github.com/motom001/basis-app/commit/715e1f10335ea57df040b203527d47bca6de35eb)), refs [#742](https://github.com/motom001/basis-app/issues/742)
+* **workbench:** system health in every app, with processes, server and folders ([#736](https://github.com/motom001/basis-app/issues/736)) ([0c205d1](https://github.com/motom001/basis-app/commit/0c205d1c2cfbe064dc9533595aafb725c725f86f)), refs [#724](https://github.com/motom001/basis-app/issues/724)
+* **workbench:** the overview names broken connections and failed calls ([#695](https://github.com/motom001/basis-app/issues/695)) ([0a096b0](https://github.com/motom001/basis-app/commit/0a096b0b948165974df119d3e36225e8fdafc72c)), refs [#694](https://github.com/motom001/basis-app/issues/694)
+
+
+### Bug Fixes
+
+* a failed call says why it failed and what to do ([#697](https://github.com/motom001/basis-app/issues/697)) ([3f6d1f6](https://github.com/motom001/basis-app/commit/3f6d1f62b905d6f53d18c50b461e29f4069e698d)), refs [#696](https://github.com/motom001/basis-app/issues/696)
+* allow a right beside one that the person allows less of ([#560](https://github.com/motom001/basis-app/issues/560)) ([c616b86](https://github.com/motom001/basis-app/commit/c616b863d6057f7af80cf7c349d650b77f87a194)), refs [#559](https://github.com/motom001/basis-app/issues/559)
+* every package brings its licence text and the notices of others ([#687](https://github.com/motom001/basis-app/issues/687)) ([9f9f32e](https://github.com/motom001/basis-app/commit/9f9f32e5ac343f097693bff57db683a8e501d1f4))
+* fetching the catalogue keeps the tab, its button spins only when pressed ([#678](https://github.com/motom001/basis-app/issues/678)) ([3ebe883](https://github.com/motom001/basis-app/commit/3ebe883c70e7958fd906836ad1aa25350014ec6c))
+* offer the first connection of a package that allows only one ([#662](https://github.com/motom001/basis-app/issues/662)) ([16358b6](https://github.com/motom001/basis-app/commit/16358b6ad189d255d8b2df7774eefd83d815bc01))
+* **server:** count a call as failed when the tool says so ([#554](https://github.com/motom001/basis-app/issues/554)) ([7d39c45](https://github.com/motom001/basis-app/commit/7d39c45d8ecbd2749a09be5c62712f1288a3b059)), refs [#553](https://github.com/motom001/basis-app/issues/553)
+* **ui:** notice a new version or a lost server without a click ([#573](https://github.com/motom001/basis-app/issues/573)) ([6f2fadc](https://github.com/motom001/basis-app/commit/6f2fadc2ef2144675fff66136bec103d53ea7639)), refs [#572](https://github.com/motom001/basis-app/issues/572)
+* **workbench:** connections of packages without code show what the app hands in ([#700](https://github.com/motom001/basis-app/issues/700)) ([516bbcd](https://github.com/motom001/basis-app/commit/516bbcdf0c356bd2f2b4f63e94477774ba6af5c7)), refs [#597](https://github.com/motom001/basis-app/issues/597)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/packages bumped from ^0.15.0 to ^0.16.0
+    * @basis-app/ui bumped from ^0.11.0 to ^0.12.0
+
 ## [0.12.0](https://github.com/motom001/basis-app/compare/workbench-v0.11.0...workbench-v0.12.0) (2026-12-28)
 
 

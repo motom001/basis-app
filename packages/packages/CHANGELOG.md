@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.16.0](https://github.com/motom001/basis-app/compare/packages-v0.15.0...packages-v0.16.0) (2027-01-01)
+
+
+### Features
+
+* disable a connection for a while ([#655](https://github.com/motom001/basis-app/issues/655)) ([6e46243](https://github.com/motom001/basis-app/commit/6e462434bfb3d55e5b5c555131db0257a637dea1)), refs [#653](https://github.com/motom001/basis-app/issues/653)
+* lines of the log in the language of whoever reads them ([#747](https://github.com/motom001/basis-app/issues/747)) ([7c67cba](https://github.com/motom001/basis-app/commit/7c67cba4ad03543cc0bb2c81942dd6fb23841536)), refs [#739](https://github.com/motom001/basis-app/issues/739)
+* no connection until somebody adds one ([#660](https://github.com/motom001/basis-app/issues/660)) ([e2bc22b](https://github.com/motom001/basis-app/commit/e2bc22bc77f65ed9a679f697c8dc8a06de27f8a2)), refs [#657](https://github.com/motom001/basis-app/issues/657)
+* **packages:** code kit reads keys in one step, marks failed answers and ends cut texts ([#556](https://github.com/motom001/basis-app/issues/556)) ([09fdfe7](https://github.com/motom001/basis-app/commit/09fdfe76620df4f4479fde49ebf59a7596da490a)), refs [#555](https://github.com/motom001/basis-app/issues/555)
+* **packages:** connect a device by pressing its button ([#564](https://github.com/motom001/basis-app/issues/564)) ([175d48a](https://github.com/motom001/basis-app/commit/175d48a09ed1263fbfddd9ab304deaeabb63b6f1)), refs [#563](https://github.com/motom001/basis-app/issues/563)
+* **packages:** let an app give its catalogue its own head and foot ([#587](https://github.com/motom001/basis-app/issues/587)) ([642780e](https://github.com/motom001/basis-app/commit/642780ebf1f07397c752fc39eda74ffab3e3b9d1))
+* **server:** hide secrets in every answer of every tool ([#594](https://github.com/motom001/basis-app/issues/594)) ([f157ebc](https://github.com/motom001/basis-app/commit/f157ebc1f6a0983737848e3c99d989b9e2d5f9aa))
+
+
+### Bug Fixes
+
+* end a call when its preview refuses the change, before anybody is asked ([#743](https://github.com/motom001/basis-app/issues/743)) ([2b7bc68](https://github.com/motom001/basis-app/commit/2b7bc68122732612daa78ac6c77a5127e4827953))
+* every package brings its licence text and the notices of others ([#687](https://github.com/motom001/basis-app/issues/687)) ([9f9f32e](https://github.com/motom001/basis-app/commit/9f9f32e5ac343f097693bff57db683a8e501d1f4))
+* **packages:** allow encoded slashes where a whole service is confirmed ([#568](https://github.com/motom001/basis-app/issues/568)) ([c65bd73](https://github.com/motom001/basis-app/commit/c65bd739994b4f6789c8cc9be2b70ed913dc69cd))
+* **server:** count a call as failed when the tool says so ([#554](https://github.com/motom001/basis-app/issues/554)) ([7d39c45](https://github.com/motom001/basis-app/commit/7d39c45d8ecbd2749a09be5c62712f1288a3b059)), refs [#553](https://github.com/motom001/basis-app/issues/553)
+
 ## [0.15.0](https://github.com/motom001/basis-app/compare/packages-v0.14.0...packages-v0.15.0) (2026-12-28)
 
 

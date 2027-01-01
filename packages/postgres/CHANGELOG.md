@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/motom001/basis-app/compare/postgres-v1.0.0...postgres-v1.1.0) (2027-01-01)
+
+
+### Features
+
+* **server:** restore a backup without a second copy on disk ([#566](https://github.com/motom001/basis-app/issues/566)) ([cb5c581](https://github.com/motom001/basis-app/commit/cb5c5810a0b083834e4461e9430c1b06cd378b1a)), refs [#565](https://github.com/motom001/basis-app/issues/565)
+
+
+### Bug Fixes
+
+* every package brings its licence text and the notices of others ([#687](https://github.com/motom001/basis-app/issues/687)) ([9f9f32e](https://github.com/motom001/basis-app/commit/9f9f32e5ac343f097693bff57db683a8e501d1f4))
+
 ## 1.0.0 (2026-12-28)
 
 
