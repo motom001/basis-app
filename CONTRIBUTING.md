@@ -10,6 +10,10 @@ The working rules of the family are in [AGENTS.md](AGENTS.md). In short, for iss
 
 Your contribution is published under the [Apache License 2.0](LICENSE). With your **first pull request** you agree once to the [contributor terms](docs/contributor-terms.md) (Apache License 2.0 and Developer Certificate of Origin): a comment asks for it, and you answer with one sentence. It holds for every repository of the family.
 
+## An idea that nobody builds yet
+
+Ideas and concepts go into the [discussions](https://github.com/motom001/basis-app/discussions/categories/ideas), not into an issue. Once one is to be built, it becomes an issue ([rule](AGENTS.md#discussions)).
+
 ## Where an issue stands
 
 Every issue carries GitHub's **issue status** (the field at the top of the issue), not a label:

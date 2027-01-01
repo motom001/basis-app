@@ -3,3 +3,9 @@ contact_links:
   - name: Report a vulnerability
     url: https://github.com/{{repository}}/security/advisories/new
     about: Please report security problems privately, not as an issue.
+  - name: Ideas and concepts · Ideen und Konzepte
+    url: https://github.com/{{repository}}/discussions/new?category=ideas
+    about: Something bigger that nobody builds yet · Etwas Größeres, an dem noch niemand baut
+  - name: I use {{name}} · Ich nutze {{name}}
+    url: https://github.com/{{repository}}/discussions/new?category=show-and-tell
+    about: Tell others how you use it · Erzähl anderen, wie du es nutzt

@@ -40,6 +40,14 @@ Diese Regeln gelten in jedem Repository der Familie. Jede App verweist aus ihrer
 - **Immer taggen:** Persona, Art, Umfang (bei Fehlern auch Schwere), Meilenstein und den GitHub-Issue-Typ (`Feature`, `Bug`, `Task`). Die Familie teilt einen Label-Satz (`.github/labels.yml` der basis-app); die eigene Datei jeder App ergänzt ihre Personas und Pakete. `type`, `size`, `severity` und `status` behalten je ein Label, und ein wöchentliches Sammel-Issue listet, was fehlt (`docs/guides/ci.de.md`, „Labels“).
 - **Lebenslauf:** der Issue-Status von GitHub, keine Labels: Draft (neu, Refinement, keine Pull Requests) → Backlog (freigegeben; Collaborators, oder ein Thread, wenn Thomas dort „freigegeben“ sagt) → Todo (ein Thread hat es übernommen) → In progress (Entwurfs-Pull-Request mit `Closes #n`) → In review (bereit zur Prüfung) → Done (Merge) oder Not planned. Den Status setzt immer der Thread selbst ([Lebenslauf eines Issues](docs/guides/issue-lifecycle.de.md), [CONTRIBUTING.de.md](CONTRIBUTING.de.md)).
 
+## Diskussionen
+
+In jedem Repository sind die Diskussionen von GitHub an. Dort steht, was noch keine Arbeit ist, damit die Issues nur zeigen, was gebaut werden soll:
+
+- **Ideen und Konzepte,** an denen noch niemand baut, kommen in die Kategorie **Ideas**, von außen genauso wie von uns. Soll eine Idee gebaut werden, wird daraus ein Issue, das die Diskussion verlinkt, und ein Kommentar in der Diskussion nennt das Issue ([von der Idee zum Issue](docs/guides/issue-lifecycle.de.md#vor-dem-issue-ideen-und-konzepte)).
+- **Wer eine App nutzt,** erzählt es unter **Show and tell**: seit wann, mit welcher Version, worauf sie läuft und wie sie installiert wurde. Alles dort ist freiwillig; eine App sendet solche Angaben nie von selbst.
+- **Überall dieselben Formulare,** deutsch und englisch. Die Vorgaben für alle Repositories liegen in [motom001/.github](https://github.com/motom001/.github). Eine App bringt ihre eigenen beiden Formulare mit (`.github/DISCUSSION_TEMPLATE/ideas.yml` und `show-and-tell.yml`, der Starter schreibt sie), mit ihrem Namen, ihren Personas und ihren Veröffentlichungswegen, und darf mehr fragen.
+
 ## Personas
 
 Jede Funktion und jedes Issue beginnt bei einer Persona der App: wer es braucht, in welcher Lage. Jede App führt ihre Personas in ihrer eigenen Doku (Ablago: `motom001/dms-grundlagen/personas`, DomusVox: `docs/concept/02-personas-use-cases.md`).
