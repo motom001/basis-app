@@ -46,6 +46,8 @@ const when = (iso: string, language: string) =>
   new Date(iso).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
 
 export interface ErrorListProps extends Shared {
+  /** Heading of the list; default "Reported errors". */
+  readonly title?: string;
   /** The chosen error. */
   readonly current?: string;
   /** Where an error's page is, usually `areas.href("errors", id)`. */
@@ -56,6 +58,7 @@ export function ErrorList({
   texts,
   api = "/api/workbench",
   fetcher = browserFetch,
+  title = texts.t("workbench.errors.title"),
   current,
   hrefOf,
 }: ErrorListProps) {
@@ -83,7 +86,7 @@ export function ErrorList({
   }, [load]);
   return (
     <div className="ba-errors-list">
-      <ListHead title={t("workbench.errors.title")} />
+      <ListHead title={title} />
       <label className="ba-errors-list__done">
         <input
           type="checkbox"
@@ -102,7 +105,7 @@ export function ErrorList({
         </p>
       )}
       {list && list.length > 0 && (
-        <EntryList label={t("workbench.errors.title")}>
+        <EntryList label={title}>
           {list.map((g) => (
             <ListEntry
               key={g.id}
@@ -261,10 +264,13 @@ export function ErrorsLead({
   texts,
   help,
   narrow = false,
+  reports = false,
 }: {
   readonly texts: Texts;
   readonly help?: string;
   readonly narrow?: boolean;
+  /** People can report errors too (`ReportDialog`): says where. */
+  readonly reports?: boolean;
 }) {
   return (
     <div className="ba-wb-page ba-errors">
@@ -275,6 +281,7 @@ export function ErrorsLead({
         texts={texts}
       >
         <p>{texts.t("workbench.errors.lead")}</p>
+        {reports && <p>{texts.t("workbench.errors.lead-reports")}</p>}
       </PageHead>
       <p className="ba-errors__quiet">{texts.t("workbench.errors.privacy")}</p>
     </div>

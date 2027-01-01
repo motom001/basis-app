@@ -141,3 +141,8 @@
 .ba-report .ba-facts {
   margin: 12px 0;
 }
+
+/* In the area "Reported errors" the errors the app caught stand below the reports. */
+.ba-report-list + .ba-errors-list {
+  margin-top: 28px;
+}

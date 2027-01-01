@@ -4,11 +4,14 @@
  */
 export const errorsEn = {
   "workbench.area.errors.name": "Errors",
-  "workbench.area.errors.when": "errors in the browser and on the server",
+  "workbench.area.errors.when": "errors in the browser and on the server, and what people report",
   "workbench.area.errors.also": "Reported errors|Crash",
   "workbench.errors.title": "Reported errors",
   "workbench.errors.lead":
     "Errors in the browser and on the server, grouped by cause, with how often and since when. So you see problems nobody told you about.",
+  "workbench.errors.lead-reports":
+    "Everybody can report one, too: in the menu under their own name, with “Report an error”.",
+  "workbench.errors.caught": "Caught by the app",
   "workbench.errors.privacy":
     "E-mail addresses, tokens, keys, long numbers and addresses are removed before anything is kept.",
   "workbench.errors.loading": "Loading …",
@@ -44,11 +47,14 @@ export const errorsEn = {
 
 export const errorsDe: Record<keyof typeof errorsEn, string> = {
   "workbench.area.errors.name": "Fehler",
-  "workbench.area.errors.when": "Fehler im Browser und auf dem Server",
+  "workbench.area.errors.when": "Fehler im Browser und auf dem Server und was Leute melden",
   "workbench.area.errors.also": "Fehlermeldungen|Absturz",
   "workbench.errors.title": "Gemeldete Fehler",
   "workbench.errors.lead":
     "Fehler im Browser und auf dem Server, nach Ursache zusammengefasst, mit wie oft und seit wann. So siehst du Probleme, die dir niemand gesagt hat.",
+  "workbench.errors.lead-reports":
+    "Melden kann auch jede Person selbst: im Menü unter dem eigenen Namen, mit „Fehler melden“.",
+  "workbench.errors.caught": "Von der App bemerkt",
   "workbench.errors.privacy":
     "E-Mail-Adressen, Token, Schlüssel, lange Nummern und Adressen werden entfernt, bevor etwas gespeichert wird.",
   "workbench.errors.loading": "Lade …",

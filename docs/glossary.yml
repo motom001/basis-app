@@ -1395,13 +1395,13 @@ terms:
     en:
       {
         term: Reported errors,
-        meaning: 'Errors that people sent in with "Report an error".',
+        meaning: 'The errors people sent in with "Report an error" in the menu under their name, and those the app caught by itself.',
         avoid: [Error messages (for these)],
       }
     de:
       {
         term: Gemeldete Fehler,
-        meaning: "Fehler, die Menschen über „Fehler melden“ eingereicht haben.",
+        meaning: "Die Fehler, die Menschen über „Fehler melden“ im Menü unter ihrem Namen eingereicht haben, und die, die die App selbst bemerkt hat.",
         avoid: [Fehlermeldungen (dafür)],
       }
     plain: everyday
