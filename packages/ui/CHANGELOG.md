@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.12.0](https://github.com/motom001/basis-app/compare/ui-v0.11.0...ui-v0.12.0) (2027-01-01)
+
+
+### Features
+
+* a new app starts with a setup assistant in the browser ([#669](https://github.com/motom001/basis-app/issues/669)) ([1b08a5a](https://github.com/motom001/basis-app/commit/1b08a5af8e6c9c3156287b9e7f4a63281559b878)), refs [#665](https://github.com/motom001/basis-app/issues/665)
+* a picture beside the name and a search over the Workbench in every app ([#582](https://github.com/motom001/basis-app/issues/582)) ([e9a0bbf](https://github.com/motom001/basis-app/commit/e9a0bbf8e5770516376d690aa3f3c1997de9786b))
+* a reload button and a tile that reloads itself ([#762](https://github.com/motom001/basis-app/issues/762)) ([1f64525](https://github.com/motom001/basis-app/commit/1f64525eb36899a28a5abc9ab42a138873fccc28)), refs [#757](https://github.com/motom001/basis-app/issues/757)
+* list connections by state, their packages in the navigation ([#658](https://github.com/motom001/basis-app/issues/658)) ([0d3dbbb](https://github.com/motom001/basis-app/commit/0d3dbbbc70b8eeea2f3f08e57c9242c237ca8ee9)), refs [#656](https://github.com/motom001/basis-app/issues/656)
+* maintenance mode with Workbench page and notice bar ([#558](https://github.com/motom001/basis-app/issues/558)) ([4f3fb65](https://github.com/motom001/basis-app/commit/4f3fb659c96510b145915bc743a458acba43def2)), refs [#557](https://github.com/motom001/basis-app/issues/557)
+* report an error and About in the account menu of every app ([#738](https://github.com/motom001/basis-app/issues/738)) ([c5c0441](https://github.com/motom001/basis-app/commit/c5c0441d80ade5bae61195ce3fb1eb0df9ef22c0)), refs [#732](https://github.com/motom001/basis-app/issues/732)
+* saved versions of an entry, compared and restored ([#643](https://github.com/motom001/basis-app/issues/643)) ([0c313a6](https://github.com/motom001/basis-app/commit/0c313a601133ef5b6d729f3288f91834ddc1b467))
+* the search of the Workbench finds the manual and shows results with a preview ([#744](https://github.com/motom001/basis-app/issues/744)) ([4d90385](https://github.com/motom001/basis-app/commit/4d903856714241e64fc15668feb0c52e0af1c624)), refs [#733](https://github.com/motom001/basis-app/issues/733)
+* **ui:** "A new version is there" shows within ten seconds ([#704](https://github.com/motom001/basis-app/issues/704)) ([e303e01](https://github.com/motom001/basis-app/commit/e303e010f6a10cccccbd2e0df9b2ee1ec3f8ae49)), refs [#698](https://github.com/motom001/basis-app/issues/698)
+* **ui:** a language switch for web pages, and the website shows how the apps relate ([#607](https://github.com/motom001/basis-app/issues/607)) ([8a2d21b](https://github.com/motom001/basis-app/commit/8a2d21bc352ad094f065940366f3e60632a58b16))
+* **ui:** a start page people arrange themselves ([#641](https://github.com/motom001/basis-app/issues/641)) ([816498d](https://github.com/motom001/basis-app/commit/816498dd65925106479f6d3f959c72bdcfe9edae))
+* **ui:** controls for choosing, one or several, and a country ([#631](https://github.com/motom001/basis-app/issues/631)) ([e13d01e](https://github.com/motom001/basis-app/commit/e13d01eeb7b4e595bab6002854097a608d0a3824))
+* **ui:** curves, fill levels and tables only to read ([#726](https://github.com/motom001/basis-app/issues/726)) ([6fc40f1](https://github.com/motom001/basis-app/commit/6fc40f168208fc39dbbb4274dcdc6ca23f62d86a)), refs [#723](https://github.com/motom001/basis-app/issues/723)
+* **ui:** dates, numbers with a unit and placeholders ([#632](https://github.com/motom001/basis-app/issues/632)) ([df6e4df](https://github.com/motom001/basis-app/commit/df6e4df8c89223e7592d811efe61d12482bba956))
+* **ui:** drag placeholders into the text ([#647](https://github.com/motom001/basis-app/issues/647)) ([a2010e4](https://github.com/motom001/basis-app/commit/a2010e4ba959c2752d388af42f4a79f743160346))
+* **ui:** field frame, switch, menu and a window for questions ([#628](https://github.com/motom001/basis-app/issues/628)) ([a90293a](https://github.com/motom001/basis-app/commit/a90293ab372081cbcdba0d33b1611c42edb648d2))
+* **ui:** help sign, package chip, person and favourite star ([#640](https://github.com/motom001/basis-app/issues/640)) ([a1c2c63](https://github.com/motom001/basis-app/commit/a1c2c63fc57ccc765c3b30316c1749593909a5b4))
+* **ui:** tables, search above lists, tiles and where to search ([#637](https://github.com/motom001/basis-app/issues/637)) ([a15a593](https://github.com/motom001/basis-app/commit/a15a5939635f1144e7e277a50128bc3f1bb54302))
+
+
+### Bug Fixes
+
+* every package brings its licence text and the notices of others ([#687](https://github.com/motom001/basis-app/issues/687)) ([9f9f32e](https://github.com/motom001/basis-app/commit/9f9f32e5ac343f097693bff57db683a8e501d1f4))
+* **ui:** notice a new version or a lost server without a click ([#573](https://github.com/motom001/basis-app/issues/573)) ([6f2fadc](https://github.com/motom001/basis-app/commit/6f2fadc2ef2144675fff66136bec103d53ea7639)), refs [#572](https://github.com/motom001/basis-app/issues/572)
+
 ## [0.11.0](https://github.com/motom001/basis-app/compare/ui-v0.10.0...ui-v0.11.0) (2026-12-28)
 
 

@@ -1,5 +1,52 @@
 # Changelog
 
+## [2.0.0](https://github.com/motom001/basis-app/compare/server-v1.4.0...server-v2.0.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* WebAccess, webAccessGuard, webAccessRoutes, OUTSIDE_PATHS, WebAccessSetting, web-access.css and localOnly of approvalRoutes are gone. Where the setting was on, the web interface answers every address after the update; tell the admins first, so that they can close the way from outside in the reverse proxy or use a VPN.
+
+### Features
+
+* a new app starts with a setup assistant in the browser ([#669](https://github.com/motom001/basis-app/issues/669)) ([1b08a5a](https://github.com/motom001/basis-app/commit/1b08a5af8e6c9c3156287b9e7f4a63281559b878)), refs [#665](https://github.com/motom001/basis-app/issues/665)
+* a picture beside the name and a search over the Workbench in every app ([#582](https://github.com/motom001/basis-app/issues/582)) ([e9a0bbf](https://github.com/motom001/basis-app/commit/e9a0bbf8e5770516376d690aa3f3c1997de9786b))
+* allowing a package for an AI assistant can open its locked tools too ([#718](https://github.com/motom001/basis-app/issues/718)) ([1f4c0ea](https://github.com/motom001/basis-app/commit/1f4c0eaf037d037c6b8c44f1747227d403c6cfc5)), refs [#717](https://github.com/motom001/basis-app/issues/717)
+* ask before reading, where the rights say so ([#593](https://github.com/motom001/basis-app/issues/593)) ([bfc9e93](https://github.com/motom001/basis-app/commit/bfc9e93960b8e3425d95f0639254caa92fd38538))
+* every app with users brings the whole sign-in protection ([#731](https://github.com/motom001/basis-app/issues/731)) ([4fa1e84](https://github.com/motom001/basis-app/commit/4fa1e8455687e261472f48a36018c24912ffac47)), refs [#719](https://github.com/motom001/basis-app/issues/719) [#740](https://github.com/motom001/basis-app/issues/740)
+* every Workbench brings the standard areas and maintenance mode ([#737](https://github.com/motom001/basis-app/issues/737)) ([cc95307](https://github.com/motom001/basis-app/commit/cc9530772991fbc7b742bb90915d06c27c051c74)), refs [#727](https://github.com/motom001/basis-app/issues/727) [#728](https://github.com/motom001/basis-app/issues/728)
+* maintenance mode with Workbench page and notice bar ([#558](https://github.com/motom001/basis-app/issues/558)) ([4f3fb65](https://github.com/motom001/basis-app/commit/4f3fb659c96510b145915bc743a458acba43def2)), refs [#557](https://github.com/motom001/basis-app/issues/557)
+* remove the setting for the local network ([#615](https://github.com/motom001/basis-app/issues/615)) ([24fb3e2](https://github.com/motom001/basis-app/commit/24fb3e21c1c0fcdd26da5b7a6b15f96f138f2454))
+* saved versions of an entry, compared and restored ([#643](https://github.com/motom001/basis-app/issues/643)) ([0c313a6](https://github.com/motom001/basis-app/commit/0c313a601133ef5b6d729f3288f91834ddc1b467))
+* **server:** an app takes its settings from Home Assistant ([#699](https://github.com/motom001/basis-app/issues/699)) ([696ef8f](https://github.com/motom001/basis-app/commit/696ef8fa2973e6857f781701df6dd858ee40b773)), refs [#608](https://github.com/motom001/basis-app/issues/608)
+* **server:** hide secrets in every answer of every tool ([#594](https://github.com/motom001/basis-app/issues/594)) ([f157ebc](https://github.com/motom001/basis-app/commit/f157ebc1f6a0983737848e3c99d989b9e2d5f9aa))
+* **server:** restore a backup without a second copy on disk ([#566](https://github.com/motom001/basis-app/issues/566)) ([cb5c581](https://github.com/motom001/basis-app/commit/cb5c5810a0b083834e4461e9430c1b06cd378b1a)), refs [#565](https://github.com/motom001/basis-app/issues/565)
+* **server:** use the sign-in checks one by one ([#570](https://github.com/motom001/basis-app/issues/570)) ([04fcb83](https://github.com/motom001/basis-app/commit/04fcb83d05f6ff21a90f232f35629d1cd1cb0a68)), refs [#569](https://github.com/motom001/basis-app/issues/569)
+* the app itself asks the person before an AI assistant changes something ([#562](https://github.com/motom001/basis-app/issues/562)) ([9157948](https://github.com/motom001/basis-app/commit/9157948709a3bc6ad743fe9b06a43045a5fca844)), refs [#561](https://github.com/motom001/basis-app/issues/561)
+* the log tells the normal course, and admins choose how it is kept ([#735](https://github.com/motom001/basis-app/issues/735)) ([afba3a2](https://github.com/motom001/basis-app/commit/afba3a2b400ca3e2d1aacfff2819bef82f5a8a6e)), refs [#720](https://github.com/motom001/basis-app/issues/720) [#721](https://github.com/motom001/basis-app/issues/721)
+* tidy the AI assistants area and say who is responsible ([#675](https://github.com/motom001/basis-app/issues/675)) ([5317322](https://github.com/motom001/basis-app/commit/53173227dd16ab15fc51c2c340774a3bd4a3cf37))
+
+
+### Bug Fixes
+
+* a failed call says why it failed and what to do ([#697](https://github.com/motom001/basis-app/issues/697)) ([3f6d1f6](https://github.com/motom001/basis-app/commit/3f6d1f62b905d6f53d18c50b461e29f4069e698d)), refs [#696](https://github.com/motom001/basis-app/issues/696)
+* allow a right beside one that the person allows less of ([#560](https://github.com/motom001/basis-app/issues/560)) ([c616b86](https://github.com/motom001/basis-app/commit/c616b863d6057f7af80cf7c349d650b77f87a194)), refs [#559](https://github.com/motom001/basis-app/issues/559)
+* allowing a package for an API key opens its locked tools too ([#715](https://github.com/motom001/basis-app/issues/715)) ([e0e8fd3](https://github.com/motom001/basis-app/commit/e0e8fd3681a5318ec1bc7160a5c88fae6f059f0b)), refs [#713](https://github.com/motom001/basis-app/issues/713)
+* end a call when its preview refuses the change, before anybody is asked ([#743](https://github.com/motom001/basis-app/issues/743)) ([2b7bc68](https://github.com/motom001/basis-app/commit/2b7bc68122732612daa78ac6c77a5127e4827953))
+* every package brings its licence text and the notices of others ([#687](https://github.com/motom001/basis-app/issues/687)) ([9f9f32e](https://github.com/motom001/basis-app/commit/9f9f32e5ac343f097693bff57db683a8e501d1f4))
+* **server:** ask the person itself when an API key calls ([#630](https://github.com/motom001/basis-app/issues/630)) ([0dd9177](https://github.com/motom001/basis-app/commit/0dd91770720352cc09edd1b3a9730cf7fbc72e66)), refs [#629](https://github.com/motom001/basis-app/issues/629)
+* **server:** count a call as failed when the tool says so ([#554](https://github.com/motom001/basis-app/issues/554)) ([7d39c45](https://github.com/motom001/basis-app/commit/7d39c45d8ecbd2749a09be5c62712f1288a3b059)), refs [#553](https://github.com/motom001/basis-app/issues/553)
+* **server:** send large bodies at the pace of the client ([#596](https://github.com/motom001/basis-app/issues/596)) ([082e4de](https://github.com/motom001/basis-app/commit/082e4de5e81bdb110a9f56f71cb365219c41322c))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/rules bumped from ^1.1.0 to ^1.1.1
+  * devDependencies
+    * @basis-app/ui bumped from ^0.11.0 to ^0.12.0
+
 ## [1.4.0](https://github.com/motom001/basis-app/compare/server-v1.3.0...server-v1.4.0) (2026-12-28)
 
 

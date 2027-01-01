@@ -1,6 +1,6 @@
 {
   "name": "@basis-app/licenses",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Licences of the family: the rule, the reasons for the common base, and the notices of what an app passes on, for its page (Vite) and what is installed with it",
   "license": "Apache-2.0",
   "type": "module",
