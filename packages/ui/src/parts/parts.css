@@ -497,6 +497,11 @@
   margin: 0 0 12px;
 }
 
+.ba-list-head__row,
+.ba-reload-room {
+  container: ba-reload / inline-size;
+}
+
 .ba-list-head__row {
   display: flex;
   flex-wrap: wrap;
@@ -4416,4 +4421,132 @@ a.ba-sidenav__part[aria-current] {
   .ba-results__keys {
     display: none;
   }
+}
+
+/* ReloadButton: the arrow turns, not the button. Every round begins and ends in the same place. */
+.ba-reload__arrow {
+  display: inline-flex;
+  font-size: 1.2em;
+}
+
+.ba-reload__arrow[data-turning] {
+  animation: ba-spin 0.9s linear infinite;
+}
+
+.ba-reload.ba-reload--short {
+  justify-content: center;
+  min-width: calc(0.78rem * 1.45 * var(--ba-scale, 1) + 10px);
+  padding-inline: 6px;
+}
+
+@container ba-reload (max-width: 26rem) {
+  .ba-reload.ba-reload--auto {
+    justify-content: center;
+    min-width: calc(0.78rem * 1.45 * var(--ba-scale, 1) + 10px);
+    padding-inline: 6px;
+  }
+
+  /* Only the arrow; the word stays for screen readers. */
+  .ba-reload--auto .ba-reload__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Whoever wants less motion sees the arrow fade instead of turn. */
+@media (prefers-reduced-motion: reduce) {
+  .ba-reload__arrow[data-turning] {
+    animation-name: ba-reload-fade;
+    animation-duration: 1.6s;
+  }
+}
+
+@keyframes ba-reload-fade {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* InfoTile: information with its time, and the reload button over its top right corner. */
+.ba-info-tile {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  color: var(--ba-ink);
+  /* A long version such as 0.1.1-next.202601020304 breaks instead of leaving the tile. */
+  overflow-wrap: anywhere;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+}
+
+.ba-info-tile:has(> a:is(:hover, :focus-visible)) {
+  border-color: var(--ba-accent);
+}
+
+/* Also where the page colours its links. */
+.ba-info-tile > .ba-info-tile__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  color: var(--ba-ink);
+  text-decoration: none;
+  border-radius: inherit;
+}
+
+a.ba-info-tile__body:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
+}
+
+.ba-info-tile__title,
+.ba-info-tile__sub {
+  color: var(--ba-muted);
+  font-size: 0.85em;
+}
+
+.ba-info-tile[data-reload] .ba-info-tile__title {
+  padding-inline-end: 34px;
+}
+
+.ba-info-tile__value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ba-info-tile__value[data-tone="good"] {
+  color: var(--ba-good);
+}
+
+.ba-info-tile__value[data-tone="warn"] {
+  color: var(--ba-warn);
+}
+
+.ba-info-tile__value[data-tone="bad"] {
+  color: var(--ba-bad);
+}
+
+.ba-info-tile__value[data-tone="info"] {
+  color: var(--ba-accent);
+}
+
+.ba-info-tile > .ba-reload.ba-reload.ba-reload {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  margin: 0;
+}
+
+.ba-info-tile > .ba-result {
+  margin: 0 14px 12px;
 }

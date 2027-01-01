@@ -88,6 +88,8 @@ export interface OverviewSource {
   readonly area: string;
   notices?(request: Request): Promise<readonly OverviewNotice[]>;
   cards?(request: Request): Promise<readonly OverviewCard[]>;
+  /** Fetches the information of one card again (a card with `reload`); `cards` gives the result afterwards. */
+  reload?(request: Request, card: string): Promise<unknown>;
   /** Things that may fit (#311), strongest first; the overview shows at most three of all sources. */
   suggestions?(request: Request): Promise<readonly OverviewSuggestion[]>;
 }

@@ -43,3 +43,14 @@ When a row or a page offers more than two or three things to do, put the rarer o
 - **Groups** with a title (`group`) help from about six entries on.
 - **`control`** opens the same menu from outside, for example with a right click on the row.
 - On a phone the menu is a sheet at the bottom edge.
+
+## Load again
+
+`ReloadButton` fetches again what people are looking at: a folder, a view or a whole dashboard.
+
+<!-- example: reload -->
+
+- **The same arrow everywhere.** Do not draw one of your own: it always stands the same way, turns while it loads, and ends its round.
+- **Where there is little room only the arrow is left.** In the head of a list (`ListHead`) this happens by itself. Elsewhere give the row the class `ba-reload-room`, or decide with `short`.
+- **`hint`** says what exactly is fetched again. The short form is then called that for screen readers.
+- **Put it beside what it reloads,** at the top right. One tile alone has [its own](tables.md#a-tile-with-information-and-its-time).

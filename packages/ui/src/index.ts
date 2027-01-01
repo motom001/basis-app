@@ -31,6 +31,13 @@ export {
   type ActionResultProps,
   type LookKind,
 } from "./parts/ActionButton.js";
+export {
+  RELOAD_BUTTON_TEXTS_DE,
+  RELOAD_BUTTON_TEXTS_EN,
+  ReloadButton,
+  type ReloadButtonProps,
+  type ReloadButtonTexts,
+} from "./parts/ReloadButton.js";
 export { StepActions, useStepStart, type StepActionsProps } from "./parts/StepActions.js";
 export { type ButtonLock } from "./parts/LockReason.js";
 export { Avatar, initials, type AvatarProps } from "./parts/Avatar.js";
@@ -403,6 +410,13 @@ export {
   type TableTexts,
 } from "./lists/Table.js";
 export { Tile, Tiles, type TileProps } from "./lists/Tiles.js";
+export {
+  INFO_TILE_TEXTS_DE,
+  INFO_TILE_TEXTS_EN,
+  InfoTile,
+  type InfoTileProps,
+  type InfoTileTexts,
+} from "./lists/InfoTile.js";
 // measures: a value with the time before, and how full something is (#723)
 export {
   TREND_TEXTS_DE,

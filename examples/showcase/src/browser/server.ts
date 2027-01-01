@@ -217,6 +217,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   const approvals = demoApprovals(() => clock().getTime());
   let aiAssistants = demoAiAssistants();
   let apiKeys = demoAllApiKeys();
+  let lastCheck = new Date().toISOString();
   // Made-up trusted people (#350), one list per language, kept until the page is loaded again.
   const trustedPeople = { en: demoTrustedPeopleFetcher(false), de: demoTrustedPeopleFetcher(true) };
   const demoRights = createDemoRights();
@@ -333,6 +334,22 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       },
       {
         area: "overview",
+        cards: async () => [
+          {
+            id: "last-check",
+            area: "overview",
+            title: { key: "showcase.card.last-check" },
+            value: "21 °C",
+            sub: { key: "showcase.card.last-check.sub" },
+            asOf: lastCheck,
+            reload: true as const,
+          },
+        ],
+        // A made-up look at the sensors, long enough to see the arrow turn.
+        reload: async () => {
+          await new Promise((done) => setTimeout(done, 1200));
+          lastCheck = new Date().toISOString();
+        },
         notices: async () => [
           {
             key: "showcase.browser-only",
