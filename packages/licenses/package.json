@@ -16,8 +16,8 @@
     "dist"
   ],
   "bin": {
-    "basis-image-licences": "./dist/image.js",
-    "basis-notices": "./dist/cli.js"
+    "basis-image-licences": "dist/image.js",
+    "basis-notices": "dist/cli.js"
   },
   "exports": {
     ".": {
