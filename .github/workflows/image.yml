@@ -62,6 +62,14 @@ on:
         description: Extra environment for the start check, one NAME=value per line (made-up values only).
         type: string
         default: ""
+      start-command:
+        description: Command for the start check, split at spaces; for an image that runs nothing by itself.
+        type: string
+        default: ""
+      extra-tags:
+        description: More tags to push, one per line, without the name of the image.
+        type: string
+        default: ""
       scan:
         description: Scan the built image (amd64) with Trivy before anything is pushed.
         type: boolean
@@ -78,6 +86,10 @@ on:
         description: Say which packages in the built image (amd64) do not fit the licence rule. Never fails the run.
         type: boolean
         default: true
+      fresh:
+        description: Build without the cache of earlier runs, for an image whose content changes without a commit.
+        type: boolean
+        default: false
       cache-scope:
         description: Scope of the build cache, so several images of one repository keep their own. Empty for the image name.
         type: string
@@ -138,7 +150,13 @@ jobs:
           VERSION_FILE: ${{ inputs.version-file }}
           RELEASE: ${{ inputs.release }}
           IMAGE: ghcr.io/${{ github.repository_owner }}/${{ inputs.image }}
+          EXTRA_TAGS: ${{ inputs.extra-tags }}
         run: |
+          {
+            echo "extra<<EOF"
+            while IFS= read -r tag; do [ -z "$tag" ] || echo "$IMAGE:$tag"; done <<< "$EXTRA_TAGS"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
           v=$(node -p 'require(process.argv[1]).version || "0.0.0"' "./$VERSION_FILE" 2>/dev/null || echo 0.0.0)
           if [ "$RELEASE" = "true" ]; then
             if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ "$v" = "0.0.0" ]; then
@@ -184,15 +202,17 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: image-check:local
-          cache-from: type=gha,scope=${{ inputs.cache-scope || inputs.image }}
+          cache-from: ${{ !inputs.fresh && format('type=gha,scope={0}', inputs.cache-scope || inputs.image) || '' }}
       - name: Start check
         if: inputs.start-check
         env:
           START_ENV: ${{ inputs.start-env }}
+          START_COMMAND: ${{ inputs.start-command }}
         run: |
           args=()
           while IFS= read -r line; do [ -n "$line" ] && args+=(-e "$line"); done <<< "$START_ENV"
-          docker run -d --name start-check "${args[@]}" image-check:local >/dev/null
+          read -r -a command <<< "$START_COMMAND"
+          docker run -d --name start-check "${args[@]}" image-check:local "${command[@]}" >/dev/null
           health=$(docker inspect --format '{{if .State.Health}}yes{{end}}' start-check)
           ok=""
           for i in $(seq 1 45); do
@@ -333,7 +353,8 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/${{ inputs.image }}:next
             ghcr.io/${{ github.repository_owner }}/${{ inputs.image }}:sha-${{ github.sha }}
             ${{ steps.version.outputs.tag }}
+            ${{ steps.version.outputs.extra }}
           sbom: ${{ github.event_name != 'pull_request' }}
           provenance: ${{ github.event_name != 'pull_request' && 'mode=max' || 'false' }}
-          cache-from: type=gha,scope=${{ inputs.cache-scope || inputs.image }}
-          cache-to: type=gha,mode=max,scope=${{ inputs.cache-scope || inputs.image }}
+          cache-from: ${{ !inputs.fresh && format('type=gha,scope={0}', inputs.cache-scope || inputs.image) || '' }}
+          cache-to: ${{ !inputs.fresh && format('type=gha,mode=max,scope={0}', inputs.cache-scope || inputs.image) || '' }}

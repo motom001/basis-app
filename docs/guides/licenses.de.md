@@ -130,6 +130,26 @@ Für das, was eine App selbst hinzufügt, gibt sie die Begründung in `.github/i
 Nennt das Paket eine andere Lizenz, zählt die Begründung nicht mehr. AGPL und die anderen der letzten Gruppe lassen
 sich nicht begründen.
 
+## Das freigegebene Image
+
+Die Basis-App baut und prüft die Grundlage aller Apps einmal: `ghcr.io/motom001/basis-app-node`, Node.js 26 auf Alpine
+(`images/node`). Es ist aktualisiert, enthält keine Paketverwaltung für Node.js und liegt in einer Schicht, damit keine
+ersetzte Version mitgeht. Die Lizenztexte und eine Liste seiner Pakete liegen in `/usr/share/licenses`, die Quellen in
+[basis-app-licenses](https://github.com/motom001/basis-app-licenses/releases).
+
+Einmal am Tag sieht `node-image.yml` nach, ob es bei Alpine oder Node.js etwas Neues gibt, und veröffentlicht nur dann
+ein neues Image, nachdem Start, bekannte Lücken und Lizenzen geprüft sind. Der Tag `26` wandert mit, einer wie
+`26-202701010341` bleibt.
+
+Eine App nimmt es für die letzte Stufe ihres Dockerfiles und lässt ihr eigenes `apk upgrade` und das Entfernen von npm
+weg. Die Build-Stufe bleibt bei `node:26-alpine`, denn sie braucht npm:
+
+```dockerfile
+FROM ghcr.io/motom001/basis-app-node:26@sha256:…
+```
+
+Mit dem Prüfwert bringt Dependabot (`docker`) jedes neue Image als Pull Request.
+
 ## Hinweise einer App
 
 Ein Build für den Browser wirft die Kommentare mit den Lizenzen weg. Das Plugin `licenceNotices` aus
