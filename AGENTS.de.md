@@ -60,6 +60,8 @@ Versionen und Änderungslisten entstehen aus den Commits: Feature-PRs **erhöhen
 - **Mit jedem Release steigt die Zahl,** welchen Weg die App auch wählt. Keine App bleibt bei ihrer ersten Version stehen, während sich dahinter nur der Commit ändert.
 - Ein Build zwischen zwei Releases zeigt das letzte Release und einen kurzen Commit (`0.4.0+1a2b3c4`), ein Image des Kanals `next` die Version, die ihm `image.yml` gibt. Einen ganzen Commit sieht niemand.
 
+**Debian-Pakete kommen über eine Adresse.** Eine App, die eines hat, legt ihre `.deb`-Dateien für amd64 und arm64 an ihr Release und steht in [basis-app-apt](https://github.com/motom001/basis-app-apt) (`https://apt.basis-app.de`). So trägt man für alle Apps eine Adresse und einen Schlüssel ein. Keine App baut ein eigenes apt-Archiv; das Handbuch nennt die gemeinsame Adresse ([so kommt eine App hinein](https://github.com/motom001/basis-app-apt/blob/main/docs/add-an-app.de.md)).
+
 ## Niemals personenbezogene Daten
 
 Keine echten Adressen, Namen, Fotos, Grundrisse, Scans, Geräte-IDs, Tokens oder Schlüssel: nicht in Code, Issues, Bildschirmfotos, Beispielen oder Testdaten. Erfundene Daten verwenden (Ablagos Demodaten, DomusVox' Demohaus).
