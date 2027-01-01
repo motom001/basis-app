@@ -14,7 +14,13 @@ import { ModuleError, type ModuleCheck } from "./module.js";
 import type { NetLogEntry, TrustedName } from "./network.js";
 import { DEFAULT_LIMITS, type CallResult, type Limits } from "./run.js";
 import { BUNDLE_TIMES, Bundler, type BundleTimes, type Timers } from "./bundler.js";
-import { type PackageTool, type ToolAnswer, ToolFailed, toolAnswer } from "./tools.js";
+import {
+  type PackageTool,
+  PreviewRefused,
+  type ToolAnswer,
+  ToolFailed,
+  toolAnswer,
+} from "./tools.js";
 
 /** One instance of a package with several (ADR 0004): its name and what its own settings confirmed. */
 export interface RunnableInstance {
@@ -245,7 +251,7 @@ export type CallStep =
 /**
  * A tool of a loaded package as the app offers it (#192), in the shape `McpTools.add` of `@basis-app/server`
  * takes: full name `<package>.<tool>`, titles, description, kind, input schema, `run` and, for write tools,
- * `preview`. A failing call throws `ToolFailed`.
+ * `preview`. A failing call throws `ToolFailed`, a preview that says `failed` throws `PreviewRefused`.
  */
 export interface PackageToolHandle {
   name: string;
@@ -661,7 +667,11 @@ export class PackageRunner {
           ...(tool.kind === "write"
             ? {
                 preview: (input: Record<string, unknown>) =>
-                  this.callTool(id, tool.name, input, true).then((r) => toolAnswer(r).text),
+                  this.callTool(id, tool.name, input, true).then((r) => {
+                    const { text, failed } = toolAnswer(r);
+                    if (failed) throw new PreviewRefused(text);
+                    return text;
+                  }),
               }
             : {}),
         });

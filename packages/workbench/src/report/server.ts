@@ -12,6 +12,7 @@
  */
 import type { Logger } from "../ports.js";
 import { SILENT } from "../ports.js";
+import type { OverviewNotice } from "../overview.js";
 import { rule, type RouteRule } from "../server/routes.js";
 import {
   IMAGE_BYTES,
@@ -48,6 +49,11 @@ export interface ReportsServer {
   handle(request: Request): Promise<Response | null>;
   /** Open reports, for the navigation count (add it to the errors' count). */
   counter(): Promise<number>;
+  /** A yellow notice while reports are open, for `overview` of the Workbench. */
+  readonly overview: {
+    readonly area: string;
+    notices(): Promise<readonly OverviewNotice[]>;
+  };
 }
 
 const json = (body: unknown, status = 200) =>
@@ -207,5 +213,28 @@ export function createReportsServer(options: ReportsServerOptions): ReportsServe
       return new Response(null, { status: 405, headers: { allow: "GET, DELETE" } });
     },
     counter: () => store.countOpen(),
+    overview: {
+      area,
+      async notices() {
+        const [newest, ...others] = await store.list(false);
+        if (!newest) return [];
+        return [
+          {
+            key: "reports.open",
+            level: "warn",
+            area,
+            text: {
+              key: "workbench.reports.notice.open",
+              values: { count: others.length + 1 },
+            },
+            action: {
+              label: { key: "workbench.reports.notice.action" },
+              href: `/workbench/${area}`,
+            },
+            date: newest.created,
+          },
+        ];
+      },
+    },
   };
 }

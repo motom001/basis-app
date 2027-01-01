@@ -88,6 +88,34 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
+/**
+ * "Report an error" in the menu under the person's name and the area with the reports make sense only
+ * together: what an app with one of them still needs, for its log on start.
+ */
+export function logReportHints(
+  logger: Logger,
+  areas: AreaList,
+  rules: readonly RouteRule[],
+  api = "/api/workbench",
+): void {
+  const reports = rules.find(([, path]) => path.startsWith(`${api}/reports`));
+  if (!reports) {
+    if (areas.get("errors"))
+      logger.info(
+        "The area errors shows no reports from people: add createReportsServer on the server, and ReportDialog with report of the app bar in the browser.",
+        undefined,
+        "workbench.log.line.reports-missing",
+      );
+  } else if (!reports[2].some((area) => areas.get(area))) {
+    const area = reports[2][0] ?? "errors";
+    logger.info(
+      `People can report errors, but nobody sees them: add the area ${area} to the Workbench (errorsArea).`,
+      undefined,
+      { key: "workbench.log.line.reports-unseen", values: { area } },
+    );
+  }
+}
+
 export function createWorkbenchServer(options: WorkbenchServerOptions): WorkbenchServer {
   const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");
   const logger = options.logger ?? SILENT;
@@ -106,6 +134,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     rule("*", `${api}/languages`, LANGUAGES),
   ];
   const rules = [...own, ...(options.rules ?? [])];
+  logReportHints(logger, options.areas, rules, api);
   const fallbackStore = memoryStore();
   const overview = createOverview({
     areas: options.areas,

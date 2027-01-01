@@ -119,6 +119,23 @@ export class ToolRunFailed extends Error {
   }
 }
 
+/**
+ * A preview throws this when the change cannot be made, with the reason for the caller: nobody is asked then, and the
+ * call ends as a run would whose answer says `failed`.
+ */
+export class PreviewRefused extends Error {
+  constructor(readonly text: string) {
+    super("The preview refused the change");
+    this.name = "PreviewRefused";
+  }
+}
+
+/** By its name, so that packages which do not know this one can throw their own. */
+export const previewRefused = (error: unknown): string | null =>
+  error instanceof Error && error.name === "PreviewRefused"
+    ? String((error as { text?: unknown }).text ?? "")
+    : null;
+
 export type GuardedResult<P, R> =
   | { status: "done"; result: R }
   | { status: "preview"; preview: P; token: string; expiresAt: number }
@@ -126,6 +143,26 @@ export type GuardedResult<P, R> =
   | { status: "waiting"; preview: string; url: string; until: number }
   /** `person`: the person said no (#561). */
   | { status: "denied"; reason: "rights" | "token" | "person" };
+
+/** One call of a tool, as {@link Confirmations.run} takes it. */
+export interface GuardedCall<P, R> {
+  actor: Actor;
+  tool: string;
+  through: Through | null;
+  args: unknown;
+  token?: string | null;
+  preview: () => Promise<P>;
+  /** Runs the tool; `trace` takes its steps for the log (#322). */
+  run: (trace: (step: ToolStep) => void) => Promise<R>;
+  summary?: Record<string, unknown>;
+  /** A read may be left out of the log when the request log says so (#338); default `read`. */
+  kind?: "read" | "write";
+  /** Name of the calling app, for the person who is asked (#561). */
+  app?: string;
+  logged?: { preview?: (preview: P) => string; result?: (result: R) => string };
+  /** Whether a result says that the tool could not do its job: the log then gets `failed`. */
+  failed?: (result: R) => boolean;
+}
 
 export class Confirmations {
   constructor(
@@ -192,26 +229,29 @@ export class Confirmations {
    * Runs a tool under the rights: `allow` runs it, `confirm` without a token returns the preview and a token,
    * `confirm` with the right token runs it, everything else is denied. `summary` goes into the log; keep secrets
    * out of it. `logged` turns preview and result into the text the log keeps (cut at {@link LOGGED_TEXT_MAX}); give
-   * it for tools that change something, never with secrets in the texts.
+   * it for tools that change something, never with secrets in the texts. A preview that throws {@link PreviewRefused}
+   * ends the call before anybody is asked: `done` with the answer `{ text, failed: true }`.
    */
-  async run<P, R>(input: {
-    actor: Actor;
-    tool: string;
-    through: Through | null;
-    args: unknown;
-    token?: string | null;
-    preview: () => Promise<P>;
-    /** Runs the tool; `trace` takes its steps for the log (#322). */
-    run: (trace: (step: ToolStep) => void) => Promise<R>;
-    summary?: Record<string, unknown>;
-    /** A read may be left out of the log when the request log says so (#338); default `read`. */
-    kind?: "read" | "write";
-    /** Name of the calling app, for the person who is asked (#561). */
-    app?: string;
-    logged?: { preview?: (preview: P) => string; result?: (result: R) => string };
-    /** Whether a result says that the tool could not do its job: the log then gets `failed`. */
-    failed?: (result: R) => boolean;
-  }): Promise<GuardedResult<P, R>> {
+  async run<P, R>(input: GuardedCall<P, R>): Promise<GuardedResult<P, R>> {
+    try {
+      return await this.guard(input);
+    } catch (error) {
+      const text = previewRefused(error);
+      if (text === null) throw error;
+      const answer = { text, failed: true as const };
+      await this.record(
+        input.actor,
+        input.tool,
+        "failed",
+        { ...input.summary, reason: "preview", ...whyOf(answer) },
+        { kind: input.kind ?? "read", input: input.args, answer },
+      );
+      // `R` is the answer of a tool, which may say that it failed.
+      return { status: "done", result: answer as R };
+    }
+  }
+
+  private async guard<P, R>(input: GuardedCall<P, R>): Promise<GuardedResult<P, R>> {
     const { actor, tool } = input;
     const summary = input.summary ?? {};
     const resultText = (result: R) =>

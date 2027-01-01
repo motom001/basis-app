@@ -9,10 +9,9 @@ import {
   type useLanguage,
   type useLook,
 } from "@basis-app/workbench";
-import { repository } from "../package.json";
 import { accountHref } from "../shared/account.ts";
-import { APP, STORAGE_PREFIX } from "../shared/app.ts";
-import { version } from "./version.ts";
+import { STORAGE_PREFIX } from "../shared/app.ts";
+import { ABOUT } from "./about.ts";
 
 /** Needs routes of the server first (guide "server", OAuth and API keys); then take it out here. */
 const HIDDEN = ["keys", "apps"];
@@ -52,12 +51,7 @@ export function AccountWindow({
       person={person}
       columns={["work", "workbench", "account"]}
       storagePrefix={STORAGE_PREFIX}
-      about={{
-        name: APP.name,
-        version,
-        licence: "Apache-2.0",
-        source: `https://github.com/${repository}`,
-      }}
+      about={ABOUT}
     />
   );
 }

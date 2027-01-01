@@ -3,7 +3,7 @@
  * web/src/profil/FehlerMelden.tsx and MeineMeldungen.tsx.
  */
 export const reportEn = {
-  "workbench.report.title": "Report a problem",
+  "workbench.report.title": "Report an error",
   "workbench.report.lead":
     "Describe briefly what happened. The technical details are filled in, so the admin knows at once which version and which page it was.",
   "workbench.report.over": "My account",
@@ -53,10 +53,13 @@ export const reportEn = {
   "workbench.reports.removed": 'Removed. The person sees only the date and "done".',
   "workbench.reports.done-by": "Marked as done by {by} on {time}",
   "workbench.reports.not-found": "This report is no longer there.",
+  "workbench.reports.notice.open":
+    "Open reports from people: {count}. Look at them and mark them done.",
+  "workbench.reports.notice.action": "To the reports",
 } as const;
 
 export const reportDe: Record<keyof typeof reportEn, string> = {
-  "workbench.report.title": "Problem melden",
+  "workbench.report.title": "Fehler melden",
   "workbench.report.lead":
     "Beschreibe kurz, was passiert ist. Die technischen Angaben sind schon ausgefüllt, damit die Verwaltung gleich weiß, welche Version und welche Seite es war.",
   "workbench.report.over": "Mein Konto",
@@ -108,4 +111,7 @@ export const reportDe: Record<keyof typeof reportEn, string> = {
   "workbench.reports.removed": "Gelöscht. Die Person sieht nur noch Datum und „erledigt“.",
   "workbench.reports.done-by": "Als erledigt markiert von {by} am {time}",
   "workbench.reports.not-found": "Diese Meldung gibt es nicht mehr.",
+  "workbench.reports.notice.open":
+    "Offene Meldungen von Personen: {count}. Sieh sie dir an und markiere sie als erledigt.",
+  "workbench.reports.notice.action": "Zu den Meldungen",
 };

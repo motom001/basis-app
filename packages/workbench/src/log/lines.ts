@@ -52,6 +52,10 @@ export const logLinesEn = {
   "workbench.log.line.design-default": "Default design set",
   "workbench.log.line.design-logo-set": "Design logo set",
   "workbench.log.line.design-logo-removed": "Design logo removed",
+  "workbench.log.line.reports-missing":
+    "The area errors shows no reports from people: add createReportsServer on the server, and ReportDialog with report of the app bar in the browser.",
+  "workbench.log.line.reports-unseen":
+    "People can report errors, but nobody sees them: add the area {area} to the Workbench (errorsArea).",
   "workbench.log.line.route-refused": "Workbench route refused",
   "workbench.log.line.help-switched": "Workbench help switched",
   "workbench.log.line.language-pack-failed": "Language pack not loaded",
@@ -355,6 +359,10 @@ export const logLinesDe: Record<keyof typeof logLinesEn, string> = {
   "workbench.log.line.design-default": "Standard-Design festgelegt",
   "workbench.log.line.design-logo-set": "Logo eines Designs gesetzt",
   "workbench.log.line.design-logo-removed": "Logo eines Designs entfernt",
+  "workbench.log.line.reports-missing":
+    "Der Bereich errors zeigt keine Meldungen von Leuten: Ergänze createReportsServer auf dem Server und ReportDialog mit report der Kopfleiste im Browser.",
+  "workbench.log.line.reports-unseen":
+    "Leute können Fehler melden, aber niemand sieht sie: Nimm den Bereich {area} in die Werkbank auf (errorsArea).",
   "workbench.log.line.route-refused": "Zugriff auf die Werkbank abgelehnt",
   "workbench.log.line.help-switched": "Hilfe der Werkbank umgestellt",
   "workbench.log.line.language-pack-failed": "Sprachpaket nicht geladen",

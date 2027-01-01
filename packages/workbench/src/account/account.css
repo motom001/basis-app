@@ -308,3 +308,25 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* About the app (AboutDialog.tsx): in its window and in My account. */
+.ba-about > p {
+  margin: 0 0 16px;
+}
+
+.ba-about__links {
+  margin: 16px 0 0;
+  padding-inline-start: 1.2em;
+}
+
+.ba-about__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ba-about__title img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
