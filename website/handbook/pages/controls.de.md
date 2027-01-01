@@ -30,6 +30,7 @@ Alles, was Menschen anklicken, lesen und ausfüllen, kommt aus einem Paket: `@ba
 | viele Dinge in Spalten zeigen                         | `Table`                       | [Tabellen, Suche und Kacheln](tables.de.md#eine-tabelle)                    |
 | Zeilen auswählen lassen                               | `useSelection`, `RowCheck`    | [Tabellen, Suche und Kacheln](tables.de.md#zeilen-auswählen)                |
 | eine Liste durchsuchen und zeigen, wo etwas steht     | `ListSearch`, `useListSearch` | [Tabellen, Suche und Kacheln](tables.de.md#suche-über-einer-liste)          |
+| zeigen, was eine große Suche gefunden hat             | `SearchResults`               | [Tabellen, Suche und Kacheln](tables.de.md#treffer-einer-großen-suche)      |
 | mit einer Zahl irgendwohin führen                     | `Tile`, `Tiles`               | [Tabellen, Suche und Kacheln](tables.de.md#kacheln-mit-einer-zahl)          |
 | einen Wert und seinen Verlauf zeigen                  | `Trend`, `Trends`             | [Werte auf einen Blick](measures.de.md#ein-wert-mit-seinem-verlauf)         |
 | zeigen, wie voll etwas ist                            | `FillLevel`                   | [Werte auf einen Blick](measures.de.md#wie-voll-etwas-ist)                  |

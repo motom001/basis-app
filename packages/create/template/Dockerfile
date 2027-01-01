@@ -9,6 +9,8 @@ COPY public public
 COPY shared shared
 COPY server server
 COPY src src
+# The manual, for the search of the Workbench.
+COPY docs docs
 # From the image workflow. It changes with every build, so it stands after the packages: they stay in the cache.
 ARG APP_VERSION=""
 RUN APP_VERSION="$APP_VERSION" npm run build \
@@ -37,6 +39,7 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/public public
 COPY --from=build /app/shared shared
 COPY --from=build /app/server server
+COPY --from=build /app/docs docs
 COPY --from=build /app/dist dist
 EXPOSE 3000
 # Answers with an error until the app itself runs, also while the start page is shown.

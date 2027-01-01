@@ -32,6 +32,18 @@ Such nach „heizung“ oder „heizkoerper“ und schalte dann den Filter ein.
 
 Sucht dein Server? Dann nimm `ListSearch` allein und gib ihm die Zahl der Treffer. `markWords()` markiert die Wörter in dem, was zurückkommt.
 
+## Treffer einer großen Suche
+
+Wenn eine Suche Dinge verschiedener Art findet. Tippe „22“ oder „keller“, wähle mit den Pfeiltasten und drück auf einen der Filter.
+
+<!-- example: search-results -->
+
+- **Die Vorschau** sagt, wofür der gewählte Treffer da ist und was gerade eingestellt ist, bevor man hingeht.
+- **`external`** ist für Seiten außerhalb der App, etwa das Handbuch. Sie öffnen in einem neuen Tab, und die Treffer bleiben stehen.
+- In der [Leiste oben](frame.de.md#die-leiste-oben) kommt es von selbst: Gib `results` seine `groups`. So ist die Suche der Werkbank gebaut.
+
+Für eine einzelne Liste nimm stattdessen die Suche darüber.
+
 ## Kacheln mit einer Zahl
 
 <!-- example: tiles -->

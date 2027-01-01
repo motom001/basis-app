@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -11,6 +12,8 @@ import {
 } from "react";
 import { Avatar } from "../parts/Avatar.js";
 import { Icon } from "../parts/Icon.js";
+import type { SearchResultsData } from "../search/results.js";
+import { SearchResults, useSearchResults } from "../search/SearchResults.js";
 
 /**
  * The app bar: the frame every app of the family puts on top of its work area and the Workbench.
@@ -41,8 +44,11 @@ export interface AppBarSearch {
   readonly label: string;
   /** e.g. "Search in your rooms …" */
   readonly placeholder: string;
-  /** Results in a list below the field while something is typed (#577); without it the page filters itself. */
-  readonly results?: AppBarResults;
+  /**
+   * Results below the field while something is typed: a short list (`items`), or with `groups` the
+   * wide window of `SearchResults`. Without it the page filters itself.
+   */
+  readonly results?: AppBarResults | SearchResultsData;
   /**
    * Where it searches, shown in the field and to change there (#622), such as "Everywhere", "Rooms". The
    * first one is the widest: Backspace in the empty field goes back to it.
@@ -308,6 +314,29 @@ function typing(target: EventTarget | null): boolean {
   );
 }
 
+/** The window ends above the lower edge of the screen, also while a phone shows its keyboard. */
+function useRoomBelow(shown: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!shown) return;
+    const measure = () => {
+      const element = ref.current;
+      if (!element) return;
+      const room =
+        (window.visualViewport?.height ?? innerHeight) - element.getBoundingClientRect().top - 12;
+      element.style.setProperty("--ba-results-room", `${String(Math.max(240, room))}px`);
+    };
+    measure();
+    addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    return () => {
+      removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+    };
+  }, [shown]);
+  return ref;
+}
+
 /**
  * The search field (#1218 in Ablago): magnifier, placeholder, × to clear; Esc clears, Enter calls
  * `onEnter`; "/" jumps in from anywhere, not from a field and not while a dialog is open. On a
@@ -318,13 +347,17 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
   const widest = scope?.choices[0]?.id;
   const narrowed = scope !== undefined && scope.value !== widest;
   const listId = useId();
-  const items = results?.items ?? [];
+  const items = results && "items" in results ? results.items : [];
+  const wide = results && "groups" in results ? results : undefined;
+  const found = useSearchResults(wide);
   // The first result is chosen until the arrow keys say otherwise; typing starts from the top again.
   const [chosen, setChosen] = useState(0);
   const at = Math.min(chosen, items.length - 1);
   // A click beside the list or Tab puts it away; typing or coming back shows it again.
   const [away, setAway] = useState(false);
   const listed = results !== undefined && value.trim() !== "" && !away;
+  const room = useRoomBelow(listed && wide !== undefined);
+  const some = wide ? found.activeId !== undefined : items.length > 0;
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!listed) return;
@@ -344,7 +377,10 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
   const opened = () => {
     onChange("");
     setChosen(0);
+    found.reset();
     setUnfolded(false);
+    // What was opened takes over; typing would otherwise go on in the search.
+    field.current?.blur();
   };
   const field = useRef<HTMLInputElement>(null);
   const magnifier = useRef<HTMLButtonElement>(null);
@@ -382,6 +418,7 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
     requestAnimationFrame(() => magnifier.current?.focus());
   };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (listed && wide && found.onKeyDown(e)) return;
     if (listed && items.length > 0 && !e.nativeEvent.isComposing) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -395,7 +432,8 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
         return;
       }
     }
-    if (e.key === "Tab") setAway(true);
+    // The wide window has a filter and a preview to reach with Tab; leaving it puts it away.
+    if (e.key === "Tab" && !wide) setAway(true);
     if (e.key === "Backspace" && value === "" && narrowed && widest !== undefined) {
       e.preventDefault();
       scope.onChange(widest);
@@ -422,6 +460,10 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
       role="search"
       aria-label={label}
       data-anchor="appbar.search"
+      ref={frame}
+      onBlur={(e) => {
+        if (wide && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setAway(true);
+      }}
     >
       <button
         ref={magnifier}
@@ -434,7 +476,7 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
       >
         <Glyph name="search" />
       </button>
-      <div className="ba-appbar__field" ref={frame}>
+      <div className="ba-appbar__field">
         <Glyph name="search" />
         {scope && (
           <select
@@ -473,15 +515,17 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
           {...(results
             ? {
                 role: "combobox",
-                "aria-expanded": listed && items.length > 0,
-                "aria-controls": listId,
+                "aria-expanded": listed && some,
+                "aria-controls": wide ? found.listId : listId,
                 "aria-autocomplete": "list" as const,
-                "aria-activedescendant": listed && items.length > 0 ? optionId(at) : undefined,
+                "aria-activedescendant":
+                  listed && some ? (wide ? found.activeId : optionId(at)) : undefined,
               }
             : {})}
           onFocus={() => setAway(false)}
           onChange={(e) => {
             setChosen(0);
+            found.reset();
             setAway(false);
             onChange(e.target.value);
           }}
@@ -513,7 +557,7 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
         >
           <Glyph name="close" />
         </button>
-        {listed && (
+        {listed && !wide && (
           <div className="ba-appbar__results" data-anchor="appbar.results">
             <p role="status" className={items.length > 0 ? "ba-sr" : "ba-appbar__nothing"}>
               {results.status}
@@ -541,6 +585,21 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
           </div>
         )}
       </div>
+      {listed && wide && (
+        <div
+          ref={room}
+          className="ba-appbar__window"
+          data-anchor="appbar.results"
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.stopPropagation();
+            field.current?.focus();
+            setAway(true);
+          }}
+        >
+          <SearchResults data={wide} control={found} label={label} onOpened={opened} />
+        </div>
+      )}
     </div>
   );
 }
