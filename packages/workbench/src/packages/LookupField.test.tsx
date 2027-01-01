@@ -19,7 +19,7 @@ const LIST: LookupResult = {
   hintDe: "Hinweis",
 };
 
-function setup(start: string, answer: LookupResult = LIST) {
+function setup(start: string, answer: LookupResult = LIST, all?: string) {
   const seen: string[] = [];
   function Field() {
     const [value, setValue] = useState(start);
@@ -30,6 +30,7 @@ function setup(start: string, answer: LookupResult = LIST) {
           id="f"
           labelId="l"
           value={value}
+          all={all}
           texts={createTexts("de")}
           load={async () => answer}
           onChange={(v) => {
@@ -41,7 +42,7 @@ function setup(start: string, answer: LookupResult = LIST) {
     );
   }
   render(<Field />);
-  fireEvent.click(screen.getByRole("button", { name: "Aus einer Liste auswählen" }));
+  if (!all) fireEvent.click(screen.getByRole("button", { name: "Aus einer Liste auswählen" }));
   return seen;
 }
 const box = (name: RegExp) => screen.getByRole<HTMLInputElement>("checkbox", { name });
@@ -81,6 +82,24 @@ describe("choosing the entries of a setting from a list (#805)", () => {
     expect(box(/example\/tools/u).disabled).toBe(true);
     expect(box(/example\/site/u).disabled).toBe(false);
     expect(screen.getByText("Höchstens 2 lassen sich auswählen.")).toBeTruthy();
+  });
+
+  it("offers everything as a choice of its own and remembers what was chosen (#805)", async () => {
+    const seen = setup("example/app", LIST, "Alle des Tokens");
+    const all = screen.getByRole<HTMLInputElement>("radio", { name: "Alle des Tokens" });
+    const some = screen.getByRole<HTMLInputElement>("radio", { name: "Nur ausgewählte" });
+    expect(some.checked).toBe(true);
+    fireEvent.click(all);
+    expect(seen.at(-1)).toBe("");
+    expect(all.checked).toBe(true);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.click(some);
+    expect(seen.at(-1)).toBe("example/app");
+    // The list loads by itself, and stays open when the last entry is taken out.
+    fireEvent.click(await screen.findByRole("checkbox", { name: /example\/app/u }));
+    expect(seen.at(-1)).toBe("");
+    expect(some.checked).toBe(true);
+    expect(screen.getByText("Solange nichts ausgewählt ist, gelten alle.")).toBeTruthy();
   });
 
   it("keeps the text field and says why there is no list", async () => {

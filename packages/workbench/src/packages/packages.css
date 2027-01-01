@@ -424,7 +424,7 @@
   font-size: 0.85em;
 }
 
-.ba-pk-settings input:not([type="checkbox"], [type="search"]),
+.ba-pk-settings input:not([type="checkbox"], [type="radio"], [type="search"]),
 .ba-pk-settings select,
 .ba-pk-settings textarea {
   min-width: 0;
@@ -595,6 +595,18 @@
   min-width: 0;
 }
 
+.ba-pk-lookup__choice {
+  display: grid;
+  gap: 4px;
+}
+
+.ba-pk-lookup__choice label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+
 .ba-pk-lookup textarea {
   width: 100%;
 }
@@ -657,6 +669,7 @@
 }
 
 @media (pointer: coarse) {
+  .ba-pk-lookup__choice label,
   .ba-pk-lookup__list label {
     min-height: 44px;
   }

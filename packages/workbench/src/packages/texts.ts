@@ -243,6 +243,8 @@ export const packagesEn = {
   "workbench.packages.ranges.wide":
     "{entry}: wider than {block}, would reach public addresses. Did you mean {meant}?",
   "workbench.packages.lookup.load": "Choose from a list",
+  "workbench.packages.lookup.some": "Only chosen ones",
+  "workbench.packages.lookup.still-all": "As long as nothing is chosen, all of them count.",
   "workbench.packages.lookup.again": "Load the list again",
   "workbench.packages.lookup.search": "Search the list",
   "workbench.packages.lookup.count": "{chosen} chosen, {count} in the list",
@@ -777,6 +779,8 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.packages.ranges.wide":
     "{entry}: weiter als {block}, reicht bis zu öffentlichen Adressen. Meintest du {meant}?",
   "workbench.packages.lookup.load": "Aus einer Liste auswählen",
+  "workbench.packages.lookup.some": "Nur ausgewählte",
+  "workbench.packages.lookup.still-all": "Solange nichts ausgewählt ist, gelten alle.",
   "workbench.packages.lookup.again": "Liste neu laden",
   "workbench.packages.lookup.search": "Liste durchsuchen",
   "workbench.packages.lookup.count": "{chosen} ausgewählt, {count} in der Liste",

@@ -25,6 +25,7 @@ export function LookupField({
   id,
   labelId,
   value,
+  all,
   texts,
   load,
   onChange,
@@ -34,6 +35,8 @@ export function LookupField({
   /** The label of the setting; it names the group of check marks. */
   readonly labelId: string;
   readonly value: string;
+  /** What an empty value means, when that is everything: the form then offers it as a choice of its own. */
+  readonly all?: string | undefined;
   readonly texts: Texts;
   readonly load: () => Promise<LookupResult>;
   readonly onChange: (value: string) => void;
@@ -48,6 +51,10 @@ export function LookupField({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  // "Only chosen ones" with nothing chosen yet; the value alone cannot say it. What was chosen comes back after a look
+  // at "all".
+  const [choosing, setChoosing] = useState(false);
+  const [before, setBefore] = useState("");
   const ask = async () => {
     setBusy(true);
     setProblem(null);
@@ -69,6 +76,7 @@ export function LookupField({
       rows={4}
       value={value}
       onChange={(e) => {
+        setChoosing(true);
         onChange(e.currentTarget.value);
       }}
     />
@@ -83,9 +91,45 @@ export function LookupField({
   const failed = problem !== null && (
     <Notice tone="bad">{t("workbench.packages.lookup.failed", { error: problem })}</Notice>
   );
+  const some = lines.length > 0 || choosing;
+  const choice = all && (
+    <div className="ba-pk-lookup__choice" role="radiogroup" aria-labelledby={labelId}>
+      <label>
+        <input
+          type="radio"
+          name={`${ids}-all`}
+          checked={!some}
+          onChange={() => {
+            setBefore(value);
+            setChoosing(false);
+            onChange("");
+          }}
+        />
+        <span>{all}</span>
+      </label>
+      <label>
+        <input
+          type="radio"
+          name={`${ids}-all`}
+          checked={some}
+          onChange={() => {
+            setChoosing(true);
+            if (before) onChange(before);
+            if (!list) void ask();
+          }}
+        />
+        <span>{t("workbench.packages.lookup.some")}</span>
+      </label>
+      {some && lines.length === 0 && (
+        <small className="ba-pk__quiet">{t("workbench.packages.lookup.still-all")}</small>
+      )}
+    </div>
+  );
+  if (all && !some) return <div className="ba-pk-lookup">{choice}</div>;
   if (!list)
     return (
       <div className="ba-pk-lookup">
+        {choice}
         {text}
         {button}
         {failed}
@@ -108,6 +152,7 @@ export function LookupField({
   const hint = (de && list.hintDe) || list.hint;
   return (
     <div className="ba-pk-lookup">
+      {choice}
       {rows.length > 0 && (
         <SearchField
           label={t("workbench.packages.lookup.search")}
@@ -151,6 +196,8 @@ export function LookupField({
                     checked={on}
                     disabled={!on && full}
                     onChange={() => {
+                      // The last one taken out: the list stays open.
+                      setChoosing(true);
                       onChange(
                         (on ? lines.filter((line) => !isEntry(e, line)) : [...lines, e.value]).join(
                           "\n",

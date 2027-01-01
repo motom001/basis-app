@@ -54,10 +54,21 @@ describe("the list of a setting (#805)", () => {
       [
         { key: "repos", type: "multiline", lookup: true },
         { key: "name", type: "text", lookup: true },
+        { key: "shares", type: "multiline", lookup: { all: "All", de: { all: "Alle" } } },
+        {
+          key: "needed",
+          type: "multiline",
+          required: true,
+          lookup: { all: "A", de: { all: "A" } },
+        },
+        { key: "english", type: "multiline", lookup: { all: "All" } },
       ],
       problems,
     );
-    expect(fields).toMatchObject([{ key: "repos", lookup: true }]);
-    expect(problems).toEqual([{ key: "settings.lookup", values: { setting: "name" } }]);
+    expect(fields).toMatchObject([
+      { key: "repos", lookup: true },
+      { key: "shares", lookup: true, lookupAll: "All", lookupAllDe: "Alle" },
+    ]);
+    expect(problems.map((p) => p.values.setting)).toEqual(["name", "needed", "english"]);
   });
 });

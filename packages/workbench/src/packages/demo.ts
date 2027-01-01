@@ -130,6 +130,8 @@ export const DEMO_INSTALLED: readonly InstalledPackage[] = [
           nameDe: "Orte mit Warnungen",
           type: "multiline",
           lookup: true,
+          lookupAll: "All places of the weather service",
+          lookupAllDe: "Alle Orte des Wetterdienstes",
           help: "One per line: for these places the package also passes on storm warnings.",
           helpDe: "Einer je Zeile: Für diese Orte gibt das Paket auch Unwetterwarnungen weiter.",
         },

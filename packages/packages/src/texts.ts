@@ -112,7 +112,7 @@ export const TEXTS_EN: Record<string, string> = {
   "settings.scope":
     "code.settings/{setting}: scope is public, and only for a setting of type address.",
   "settings.lookup":
-    "code.settings/{setting}: lookup is true, and only for a setting of type multiline of a package with code.",
+    "code.settings/{setting}: lookup is true or names `all` in English and German (then not required), and only for a setting of type multiline of a package with code.",
   "settings.publicOnlyUser":
     "code.settings: an address with scope public belongs to a package with code.instances user.",
   "instances.userAddresses":
@@ -415,7 +415,7 @@ export const TEXTS_DE: Record<string, string> = {
   "settings.scope":
     "code.settings/{setting}: scope ist public und nur für eine Einstellung vom Typ address.",
   "settings.lookup":
-    "code.settings/{setting}: lookup ist true und nur für eine Einstellung vom Typ multiline eines Pakets mit Code.",
+    "code.settings/{setting}: lookup ist true oder nennt `all` auf Englisch und Deutsch (dann ohne required) und nur für eine Einstellung vom Typ multiline eines Pakets mit Code.",
   "settings.publicOnlyUser":
     "code.settings: Eine Adresse mit scope public gehört zu einem Paket mit code.instances user.",
   "instances.userAddresses":

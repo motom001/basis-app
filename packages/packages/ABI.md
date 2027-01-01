@@ -185,6 +185,14 @@ settings:
   - { key: repos, name: Repositories, type: multiline, required: true, lookup: true }
 ```
 
+**Everything by default:** when an empty value means all the package can reach, `lookup` names that choice, and the setting is not `required`. The form then offers two choices, "All repositories of the token" (saved as the empty value) and "Only chosen ones". The package itself finds out what "all" is with each call.
+
+```yaml
+lookup:
+  all: All repositories of the token
+  de: { all: Alle Repositorys des Tokens }
+```
+
 The module gets the action `lookup`, with the values as they stand in the form, also before the first save. A secret left empty is the stored one; required settings may still be missing:
 
 ```json
