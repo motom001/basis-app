@@ -42,6 +42,13 @@ updates:
     schedule:
       interval: daily
     # The released image was checked before it was published, so its fixes need not wait.
+    # The trial of Debian packages (scripts/debian) names the systems it tries on: new digests only, a further
+    # system is added by hand as a stage of its own.
+    ignore:
+      - dependency-name: debian
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: ubuntu
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     open-pull-requests-limit: 3
     commit-message:
       prefix: ci
