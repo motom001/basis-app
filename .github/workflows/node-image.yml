@@ -1,0 +1,67 @@
+name: Node image
+
+# The released base of every app: Node.js on Alpine (images/node). Once a day it looks whether Alpine or Node.js has
+# something new and only then publishes ghcr.io/motom001/basis-app-node, with the moving tag "26" and one with the date.
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["images/node/**", .github/workflows/node-image.yml]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths: ["images/node/**", .github/workflows/node-image.yml, .github/workflows/image.yml]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  news:
+    name: Something new?
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      build: ${{ steps.news.outputs.build }}
+      tags: ${{ steps.news.outputs.tags }}
+    steps:
+      - id: news
+        env:
+          EVENT: ${{ github.event_name }}
+          IMAGE: ghcr.io/${{ github.repository_owner }}/basis-app-node:26
+        run: |
+          {
+            echo "tags<<EOF"
+            echo "26"
+            echo "26-$(date -u +%Y%m%d%H%M)"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          build=true
+          if [ "$EVENT" = schedule ] && docker pull -q "$IMAGE"; then
+            docker pull -q node:26-alpine
+            ours=$(docker run --rm "$IMAGE" node --version)
+            theirs=$(docker run --rm node:26-alpine node --version)
+            waiting=$(docker run --rm "$IMAGE" apk upgrade --no-cache --simulate | grep -cE 'Upgrading|Installing' || true)
+            echo "Node.js: $ours here, $theirs at Docker; packages waiting: $waiting"
+            if [ "$ours" = "$theirs" ] && [ "$waiting" = 0 ]; then build=false; fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+  image:
+    name: Node image
+    needs: news
+    if: needs.news.outputs.build == 'true'
+    uses: ./.github/workflows/image.yml
+    with:
+      image: basis-app-node
+      file: images/node/Dockerfile
+      start-command: node --eval setInterval(String,1000)
+      scan-severity: high
+      extra-tags: ${{ needs.news.outputs.tags }}
+      fresh: true
+    permissions:
+      contents: read
+      packages: write
+      security-events: write

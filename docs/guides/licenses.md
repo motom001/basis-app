@@ -130,6 +130,25 @@ An app gives reasons for what it adds itself in `.github/image-licenses.json`, i
 When the package names another licence, the reason no longer counts. AGPL and the others of the last group cannot
 be settled with a reason.
 
+## The released image
+
+basis-app builds and checks the base of every app once: `ghcr.io/motom001/basis-app-node`, Node.js 26 on Alpine
+(`images/node`). It is upgraded, holds no package manager for Node.js, and lies in one layer, so no replaced version
+goes along. The licence texts and a list of its packages are in `/usr/share/licenses`; the sources stay in
+[basis-app-licenses](https://github.com/motom001/basis-app-licenses/releases).
+
+Once a day `node-image.yml` looks whether Alpine or Node.js has something new, and only then publishes a new image
+after start, known holes and licences are checked. The tag `26` moves along, one such as `26-202701010341` stays.
+
+An app takes it for the last stage of its Dockerfile and leaves out its own `apk upgrade` and the removal of npm. The
+build stage stays on `node:26-alpine`, since it needs npm:
+
+```dockerfile
+FROM ghcr.io/motom001/basis-app-node:26@sha256:…
+```
+
+With the digest, Dependabot (`docker`) brings each new image as a pull request.
+
 ## Notices of an app
 
 A build for the browser drops the comments with the licences. The plugin `licenceNotices` of `@basis-app/licenses`
