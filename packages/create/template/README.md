@@ -2,7 +2,12 @@
 
 **English** · [Deutsch](README.de.md)
 
-_One or two sentences: what {{name}} does and for whom._
+[![Release](https://img.shields.io/github/v/release/{{repository}}?label=Release)](https://github.com/{{repository}}/releases/latest)
+[![Licence](https://img.shields.io/badge/Licence-Apache--2.0-blue)](LICENSE){{badgeEn}}
+
+_One sentence that works on its own: what {{name}} is and for whom._
+
+_Once there is a website: "Pictures, manual and how to install it: [website](https://example.org/). This page is the technical part." ([what belongs where](https://github.com/motom001/basis-app/blob/main/docs/guides/website-and-readme.md))_
 
 **Status:** just started.
 

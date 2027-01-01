@@ -1,10 +1,13 @@
 # basis-app
 
-Die gemeinsame Grundlage von [Ablago](https://github.com/motom001/dms), [CustosHome](https://github.com/motom001/custoshome), [DomusArca](https://github.com/motom001/domusarca), [DomusPagina](https://github.com/motom001/domuspagina), [DomusVigil](https://github.com/motom001/domusvigil) und [DomusVox](https://github.com/motom001/domusvox): Bausteine, Anmeldung und Konten, die Werkbank und die Paketverwaltung, einmal gebaut und in jeder App genutzt. Auch [laserlog](https://github.com/motom001/laserlog) gehört zur Familie, nutzt aber noch kein Paket.
-
 [English](README.md) · **Deutsch**
 
+[![Lizenz](https://img.shields.io/badge/Lizenz-Apache--2.0-blue)](LICENSE)
 [![Projekt unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
+
+Die gemeinsame Grundlage von [Ablago](https://github.com/motom001/dms), [CustosHome](https://github.com/motom001/custoshome), [DomusArca](https://github.com/motom001/domusarca), [DomusPagina](https://github.com/motom001/domuspagina), [DomusVigil](https://github.com/motom001/domusvigil) und [DomusVox](https://github.com/motom001/domusvox): Bausteine, Anmeldung und Konten, die Werkbank und die Paketverwaltung, einmal gebaut und in jeder App genutzt. Auch [laserlog](https://github.com/motom001/laserlog) gehört zur Familie, nutzt aber noch kein Paket.
+
+Bilder, die Apps und das Handbuch: **[basis-app.de](https://basis-app.de/)**. Hier ist der technische Teil.
 
 ## Warum
 

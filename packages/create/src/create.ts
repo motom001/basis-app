@@ -158,6 +158,12 @@ export function appFiles(app: NewApp): ReadonlyMap<string, string | Buffer> {
     image: idOf(app.name),
     owner,
     sponsor,
+    badgeEn:
+      sponsor &&
+      `\n[![Support the project](https://img.shields.io/badge/Support-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](${sponsor})`,
+    badgeDe:
+      sponsor &&
+      `\n[![Projekt unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](${sponsor})`,
     supportEn: sponsor && ` · [Support the project](${sponsor})`,
     supportDe: sponsor && ` · [Projekt unterstützen](${sponsor})`,
     colour,
