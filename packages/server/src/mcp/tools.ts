@@ -1,6 +1,6 @@
 import type { Actor } from "../accounts/accounts.js";
 import { hideSecrets, hideSecretsInText } from "../log/hide.js";
-import type { ToolStep } from "../rights/confirm.js";
+import { PreviewRefused, type ToolStep, previewRefused } from "../rights/confirm.js";
 import type { NeededRights } from "../rights/grants.js";
 import type { Decision, Level, Offer, Rights } from "../rights/rights.js";
 
@@ -150,8 +150,14 @@ function withoutSecrets(tool: McpTool): McpTool {
       };
     },
     ...(preview && {
-      preview: async (input, context) =>
-        hideSecretsInText(await preview.call(tool, input, context)),
+      preview: async (input, context) => {
+        try {
+          return hideSecretsInText(await preview.call(tool, input, context));
+        } catch (error) {
+          const refused = previewRefused(error);
+          throw refused === null ? error : new PreviewRefused(hideSecretsInText(refused));
+        }
+      },
     }),
   };
 }

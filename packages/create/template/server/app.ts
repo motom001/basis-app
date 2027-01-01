@@ -34,12 +34,15 @@ import {
   createErrorsServer,
   createLog,
   createLogServer,
+  createReportsServer,
   createVersionsServer,
   createWorkbenchServer,
   OVERVIEW,
   installedVersion,
   logRequests,
   rule,
+  type ErrorStore,
+  type ReportStore,
 } from "@basis-app/workbench/server";
 import { isAccountPage } from "../shared/account.ts";
 import { APP } from "../shared/app.ts";
@@ -59,6 +62,9 @@ export interface AppOptions {
   readonly store: Store;
   readonly key: ServerKey;
   readonly publicUrl: string;
+  /** Where errors of the app and reports of people are kept; default in memory (lost on restart). */
+  readonly errorStore?: ErrorStore;
+  readonly reportStore?: ReportStore;
   /** Start with made-up notes. */
   readonly demo?: boolean;
   /** Of this build (`version.ts`); default the last release. */
@@ -77,6 +83,8 @@ export function createApp({
   store,
   key,
   publicUrl,
+  errorStore,
+  reportStore,
   demo = false,
   version = released,
   logFolder,
@@ -178,7 +186,19 @@ export function createApp({
     demo,
     language: (request) => workbench.language(request),
   });
-  const errors = createErrorsServer({ version, actor, logger: log.module("workbench") });
+  const errors = createErrorsServer({
+    version,
+    actor,
+    logger: log.module("workbench"),
+    ...(errorStore ? { store: errorStore } : {}),
+  });
+  // What people send with "Report an error"; it arrives in the same area of the Workbench.
+  const reports = createReportsServer({
+    account: person,
+    actor,
+    logger: log.module("workbench"),
+    ...(reportStore ? { store: reportStore } : {}),
+  });
   const versions = createVersionsServer({
     build: {
       name: APP.name,
@@ -224,7 +244,7 @@ export function createApp({
     },
     brand: { primary: APP.colour, logo: read("../public/logo.svg") },
     counters: {
-      errors: () => errors.counter(),
+      errors: async () => (await errors.counter()) + (await reports.counter()),
       users: async () => (await store.accounts.list()).filter((a) => !a.locked).length,
     },
     overview: [
@@ -241,10 +261,12 @@ export function createApp({
         ],
       },
       errors.overview,
+      reports.overview,
     ],
     // Every route of the Workbench belongs to an area; without a rule only full admins get in.
     rules: [
       ...errors.rules,
+      ...reports.rules,
       ...versions.rules,
       ...logServer.rules,
       rule("*", "/api/maintenance*", "maintenance-mode"),
@@ -269,11 +291,14 @@ export function createApp({
         (await accountApi(request)) ??
         (await workbench.handle(request)) ??
         (url.pathname === "/api/client-errors" ? await errors.handle(request) : null) ??
+        // Everyone may report an error and see their own reports.
+        (/^\/api\/reports(\/|$)/u.test(url.pathname) ? await reports.handle(request) : null) ??
         // The work area is open to everyone who is signed in; from here on the Workbench's rights count.
         (await notes.handle(request)) ??
         (await workbench.guard(request)) ??
         (await logServer.handle(request)) ??
         (await errors.handle(request)) ??
+        (await reports.handle(request)) ??
         (await versions.handle(request)) ??
         (await maintenance.routes(request, info)) ??
         json({ error: "not-found" }, 404)

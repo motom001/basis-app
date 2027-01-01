@@ -277,6 +277,17 @@ export class ToolFailed extends Error {
   }
 }
 
+/**
+ * The preview of a tool says that it cannot do this: nobody has to be asked. `Confirmations` of `@basis-app/server`
+ * knows the error by its name and gives `text` to the caller.
+ */
+export class PreviewRefused extends Error {
+  constructor(readonly text: string) {
+    super("The preview refused the change");
+    this.name = "PreviewRefused";
+  }
+}
+
 /** The part of `McpTools` of `@basis-app/server` that `toolSync` needs. */
 export interface ToolTarget<T> {
   add(tool: T): void;

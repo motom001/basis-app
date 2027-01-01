@@ -179,6 +179,9 @@ describe("reports on the server", () => {
       request("POST", "/api/reports", { text: "Weather shows dashes", images: [{ data: PNG }] }),
     );
     expect(await server.counter()).toBe(1);
+    expect(await server.overview.notices()).toMatchObject([
+      { key: "reports.open", area: "errors", text: { values: { count: 1 } } },
+    ]);
     expect(server.rules).toEqual([["*", "/api/workbench/reports*", ["errors"]]]);
     const list = (await (
       await server.handle(request("GET", "/api/workbench/reports"))
@@ -193,6 +196,7 @@ describe("reports on the server", () => {
     )?.json()) as Report;
     expect(done.doneBy).toBe("demo-admin");
     expect(await server.counter()).toBe(0);
+    expect(await server.overview.notices()).toEqual([]);
     expect((await server.handle(request("DELETE", `/api/workbench/reports/${id}`)))?.status).toBe(
       204,
     );
