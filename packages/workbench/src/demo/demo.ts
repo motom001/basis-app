@@ -5,6 +5,7 @@
 import { createAreaList, type AreaDefinition } from "../areas.js";
 import type { Dictionary } from "../texts/texts.js";
 import { DESIGNS_AREA } from "../designs.js";
+import { HEALTH_AREA } from "../health/health.js";
 import { REGION_AREA } from "../region.js";
 import { LANGUAGES_AREA } from "../languages.js";
 
@@ -49,7 +50,7 @@ export const DEMO_AREAS: readonly AreaDefinition[] = [
   LANGUAGES_AREA,
   DESIGNS_AREA,
   { path: "log", group: "maintenance", icon: "scroll-text", from: "household", middle: true },
-  { path: "health", group: "maintenance", icon: "activity", onTheGo: 2, help: "health" },
+  { ...HEALTH_AREA, help: "health" },
 ];
 
 export const DEMO_TEXTS: Readonly<Record<"de" | "en", Dictionary>> = {
@@ -70,8 +71,6 @@ export const DEMO_TEXTS: Readonly<Record<"de" | "en", Dictionary>> = {
     "workbench.area.backup.also": "Restore|Restoring",
     "workbench.area.log.name": "Log",
     "workbench.area.log.when": "read the technical log",
-    "workbench.area.health.name": "System health",
-    "workbench.area.health.when": "storage, load, version and updates",
   },
   de: {
     "workbench.group.home": "Dein Zuhause",
@@ -90,8 +89,6 @@ export const DEMO_TEXTS: Readonly<Record<"de" | "en", Dictionary>> = {
     "workbench.area.backup.also": "Wiederherstellen|Wiederherstellung",
     "workbench.area.log.name": "Protokoll",
     "workbench.area.log.when": "das technische Protokoll lesen",
-    "workbench.area.health.name": "Systemzustand",
-    "workbench.area.health.when": "Speicherplatz, Auslastung, Version und Updates",
   },
 };
 

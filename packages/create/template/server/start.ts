@@ -17,6 +17,7 @@ export async function startApp(options: { readonly demo: boolean; readonly versi
     store,
     key,
     publicUrl,
+    dataDir,
     errorStore: sqliteErrorStore(kept),
     reportStore: sqliteReportStore(kept),
     ...options,

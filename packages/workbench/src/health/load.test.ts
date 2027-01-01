@@ -1,7 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { sustainedHigh, type Sample } from "./health.js";
-import { createLoadSampler, readCgroup, readNetwork, readPss, type Reader } from "./load.js";
+import {
+  createLoadSampler,
+  readCgroup,
+  readNetwork,
+  readPss,
+  readServerCpu,
+  readServerMemory,
+  type Reader,
+} from "./load.js";
 
 const files =
   (map: Record<string, string>): Reader =>
@@ -77,6 +85,20 @@ describe("load: reading what the container sees", () => {
   });
 });
 
+describe("load: the whole server", () => {
+  it("reads CPU and memory, and counts neither guests nor waiting for a disk as busy", () => {
+    expect(readServerCpu("cpu  10 0 20 60 5 0 5 0 7 0\ncpu0 1 1 1 1\n")).toEqual({
+      total: 100,
+      busy: 35,
+    });
+    expect(readServerCpu("cpu0 1 1 1 1\n")).toBeNull();
+    expect(
+      readServerMemory("MemTotal:   1000 kB\nMemFree:  100 kB\nMemAvailable:    400 kB\n"),
+    ).toEqual({ used: 600 * 1024, total: 1000 * 1024 });
+    expect(readServerMemory("MemTotal: 1000 kB\n")).toBeNull();
+  });
+});
+
 describe("load: samples and warnings", () => {
   it("measures CPU, memory and network between two samples", () => {
     let now = 0;
@@ -113,13 +135,14 @@ describe("load: samples and warnings", () => {
       memory: 50,
       rx: 100,
       tx: 0,
+      serverCpu: null,
+      serverMemory: null,
     });
     const state = sampler.state();
     expect(state.cgroup).toBe("v2");
     expect(state.cores).toBe(1);
     expect(state.coresLimited).toBe(true);
     expect(state.memory).toEqual({ used: 512, limit: 1024, unlimited: false });
-    expect(state.shares).toEqual({ app: 1024, packages: null });
     expect(state.loadAverage).toEqual([0.5, 0.25, 0.13]);
     expect(state.history).toHaveLength(1);
   });
@@ -131,6 +154,8 @@ describe("load: samples and warnings", () => {
       memory,
       rx: null,
       tx: null,
+      serverCpu: null,
+      serverMemory: null,
     });
     expect(sustainedHigh([sample(95, 10), sample(95, 10)])).toEqual([]);
     const high = Array.from({ length: 5 }, () => sample(95, 92));

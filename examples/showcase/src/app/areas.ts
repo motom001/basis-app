@@ -7,6 +7,7 @@ import {
   CALL_LOG_AREA,
   createAreaList,
   DESIGNS_AREA,
+  HEALTH_AREA,
   ERRORS_AREA,
   LANGUAGES_AREA,
   LOG_AREA,
@@ -55,7 +56,7 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   ERRORS_AREA,
   MAINTENANCE_AREA,
   VERSIONS_AREA,
-  { path: "health", group: "maintenance" },
+  HEALTH_AREA,
   { path: "services", group: "maintenance", from: "business" },
 ];
 

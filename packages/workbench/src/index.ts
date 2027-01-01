@@ -218,6 +218,7 @@ export {
 } from "./web/Region.js";
 export { HealthPage, type HealthPageProps } from "./health/HealthPage.js";
 export {
+  HEALTH_AREA,
   sustainedHigh,
   toBytes,
   checkStorageSettings,
@@ -228,6 +229,8 @@ export {
   type StorageState,
   type StorageSettings,
   type FolderState,
+  type ProcessList,
+  type ProcessState,
   type WorkerState,
   type SlowQuery,
 } from "./health/health.js";

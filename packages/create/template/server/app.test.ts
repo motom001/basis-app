@@ -48,6 +48,7 @@ describe("the server", () => {
       store: memoryStore(),
       key: randomBytes(32),
       publicUrl: ORIGIN,
+      dataDir: ".",
       demo: true,
       out: () => {},
     });
@@ -86,6 +87,7 @@ describe("the server", () => {
       store: memoryStore(),
       key: randomBytes(32),
       publicUrl: ORIGIN,
+      dataDir: ".",
       out: () => {},
     });
     const open = (from: typeof app, path: string) =>
@@ -119,6 +121,10 @@ describe("the server", () => {
     for (const path of ["frame", "overview", "designs", "region", "languages", "log", "errors"])
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(200);
     expect((await call("/api/workbench/versions"))?.status).toBe(200);
+    const health = await json<{ storage: { folders: { id: string }[] } }>(
+      call("/api/workbench/health"),
+    );
+    expect(health.storage.folders[0]?.id).toBe("data");
     expect((await call("/api/accounts"))?.status).toBe(200);
   });
 
@@ -126,7 +132,7 @@ describe("the server", () => {
     await signIn();
     const { installation } = await json<ViewAnswer>(call("/api/workbench/view"));
     const shown = areas.all().filter((a) => forEveryone(areas, installation, a.path));
-    expect(shown.map((a) => a.path)).toEqual(["users", "log", "errors", "versions"]);
+    expect(shown.map((a) => a.path)).toEqual(["users", "log", "errors", "health", "versions"]);
     for (const path of STANDARD_AREAS) expect(areas.get(path), path).toBeDefined();
   });
 
@@ -207,7 +213,7 @@ describe("the server", () => {
     expect((await call("/api/notes"))?.status).toBe(200);
     expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
     expect((await send("/api/reports", "POST", { text: "Empty page" }))?.status).toBe(201);
-    for (const path of ["log", "errors", "reports", "versions", "designs"])
+    for (const path of ["log", "errors", "reports", "versions", "health", "designs"])
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(403);
   });
 });
