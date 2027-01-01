@@ -32,6 +32,7 @@ export const parts = [
           own("forms", "Eingeben und speichern", "Entering and saving"),
           own("navigation", "Listen und Reiter", "Lists and tabs"),
           own("tables", "Tabellen, Suche, Kacheln", "Tables, search, tiles"),
+          own("measures", "Werte auf einen Blick", "Values at a glance"),
           own("start-page", "Startseite zum Anpassen", "A start page to arrange"),
           own("versions", "Fassungen", "Saved versions"),
           own("signs", "Kleine Zeichen", "Small signs"),
@@ -74,6 +75,7 @@ export const parts = [
           guide("ci", "Prüfungen und Versionen", "Checks and releases"),
           guide("container-labels", "Etiketten am Container", "Labels on the container"),
           guide("licenses", "Lizenzen", "Licences"),
+          guide("app-audit", "Eine App prüfen", "Audit of an app"),
         ],
       },
       {

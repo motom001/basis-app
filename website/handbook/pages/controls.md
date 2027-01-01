@@ -31,6 +31,9 @@ Everything people click, read and fill in comes from one package, `@basis-app/ui
 | let people select rows                    | `useSelection`, `RowCheck`    | [Tables, search and tiles](tables.md#selecting-rows)            |
 | search a list and show where it was found | `ListSearch`, `useListSearch` | [Tables, search and tiles](tables.md#search-above-a-list)       |
 | lead somewhere with a number              | `Tile`, `Tiles`               | [Tables, search and tiles](tables.md#tiles-with-a-number)       |
+| show a value and how it was before        | `Trend`, `Trends`             | [Values at a glance](measures.md#a-value-with-the-time-before)  |
+| show how full something is                | `FillLevel`                   | [Values at a glance](measures.md#how-full-something-is)         |
+| show values in columns, only to read      | `Table` without `href`        | [Values at a glance](measures.md#a-table-only-to-read)          |
 | offer suggestions while people type       | `Picker`                      | [Entering and saving](forms.md#suggest-something-to-pick)       |
 | only the search field of a list           | `SearchField`                 | [Entering and saving](forms.md#make-a-list-shorter)             |
 | show a list and one entry of it           | `EntryList`, `ListEntry`      | [Lists and tabs](navigation.md#a-list-to-choose-from)           |
