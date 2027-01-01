@@ -87,6 +87,22 @@ describe("network target", () => {
     expect(netTarget("https://api.example.org/v1/..%2Fadmin", grant)).toBeNull();
   });
 
+  it("takes encoded slashes only where the whole service is confirmed", () => {
+    const at = (confirmed: string) => ({
+      manifest: ["https://192.168.1.20/"],
+      confirmed: [confirmed],
+    });
+    const topic = "http://192.168.1.20:18083/api/v5/message/home%2Flamp";
+    expect(netTarget(topic, at("http://192.168.1.20:18083"))).toBe("confirmed");
+    expect(netTarget(topic, at("http://192.168.1.20:18083/"))).toBe("confirmed");
+    expect(netTarget(topic, at("http://192.168.1.20:18083/api"))).toBeNull();
+    expect(netTarget(topic, at("http://192.168.1.21:18083/"))).toBeNull();
+    expect(netTarget("https://192.168.1.20/a%2Fb", at("http://192.168.1.21/"))).toBeNull();
+    expect(netTarget("http://192.168.1.20:18083/a%5Cb", at("http://192.168.1.20:18083"))).toBe(
+      "confirmed",
+    );
+  });
+
   it("allows only plain methods", () => {
     expect(netMethod(undefined)).toBe("GET");
     expect(netMethod("post")).toBe("POST");
