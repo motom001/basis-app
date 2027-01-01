@@ -3,7 +3,14 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { rolldown } from "rolldown";
 import { imageParts, ownReasons, report } from "./image.ts";
-import { BASE_REASONS, checkParts, groupOf, installedNotices, writeNotices } from "./index.ts";
+import {
+  BASE_REASONS,
+  checkParts,
+  groupOf,
+  installedNotices,
+  kindOf,
+  writeNotices,
+} from "./index.ts";
 import { licenceNotices } from "./vite.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "licenses-test-"));
@@ -39,6 +46,21 @@ describe("the rule", () => {
     ["", "none"],
   ])("puts %s into %s", (expression, group) => {
     expect(groupOf(expression)).toBe(group);
+  });
+
+  it.each([
+    ["Apache-2.0", "permissive"],
+    ["BSD-4-Clause", "permissive"],
+    ["MPL-2.0 AND MIT", "weak"],
+    ["LGPL-2.1-or-later OR MPL-1.1", "weak"],
+    ["GPL-2.0-only", "strong"],
+    ["GPL-2.0-or-later AND LGPL-2.1-or-later", "strong"],
+    ["MIT OR GPL-2.0-only", "permissive"],
+    ["AGPL-3.0-only", "never"],
+    ["SEE LICENSE IN LICENSE.md", "unknown"],
+    ["", "none"],
+  ])("calls %s %s", (expression, kind) => {
+    expect(kindOf(expression)).toBe(kind);
   });
 });
 

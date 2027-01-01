@@ -1464,6 +1464,34 @@ terms:
     meets: [sam, dana, mo]
     code: [Component, basis-components]
 
+  - id: permissive-licence
+    area: operations
+    en:
+      term: Permissive licence
+      meaning: A licence that asks for little more than keeping its notice, such as Apache-2.0 or MIT. The family allows it inside its own code.
+      others: [permissive, non-copyleft]
+    de:
+      term: Permissive Lizenz
+      meaning: Eine Lizenz, die kaum mehr verlangt, als ihren Hinweis zu behalten, etwa Apache-2.0 oder MIT. Die Familie erlaubt sie im eigenen Code.
+      others: [permissiv, freizügige Lizenz]
+    plain: explain
+    meets: [sam, mo]
+    related: [copyleft, component]
+
+  - id: copyleft
+    area: operations
+    en:
+      term: Copyleft
+      meaning: The condition of a licence that changed software is passed on with its source and under the same licence. Weak copyleft (LGPL, MPL) covers only the part itself, strong copyleft (GPL) everything built from it.
+      others: [weak copyleft, strong copyleft, share alike]
+    de:
+      term: Copyleft
+      meaning: Die Bedingung einer Lizenz, geänderte Software mit Quellcode und unter derselben Lizenz weiterzugeben. Sanftes Copyleft (LGPL, MPL) gilt nur für den Teil selbst, hartes Copyleft (GPL) für alles, was daraus gebaut ist.
+      others: [sanftes Copyleft, schwaches Copyleft, hartes Copyleft, starkes Copyleft]
+    plain: explain
+    meets: [sam, mo]
+    related: [permissive-licence, component]
+
   - id: saved-version
     area: operations
     en:
