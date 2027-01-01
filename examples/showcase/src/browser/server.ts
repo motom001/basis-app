@@ -51,7 +51,13 @@ import {
   demoSignInProtectionHandler,
   demoUsersHandler,
 } from "@basis-app/workbench/demo";
-import type { AreaList, BackupAnswer, BackupOffsiteAnswer } from "@basis-app/workbench";
+import {
+  manualFromMarkdown,
+  type AreaList,
+  type BackupAnswer,
+  type BackupOffsiteAnswer,
+} from "@basis-app/workbench";
+import { DOCS, manualPages } from "../app/assistant.js";
 import { SHOWCASE_TEXTS } from "../app/texts.js";
 import { showcaseTours } from "../app/tours.js";
 import { createRooms } from "./rooms.js";
@@ -257,6 +263,37 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
         return list.filter((a) => !a.locked).length;
       },
       ...discover.counters(),
+    },
+    // What the search of the Workbench finds besides areas and settings: rooms, people, the manual.
+    search: {
+      entries: [
+        {
+          area: "rooms",
+          entries: async (_request, language) => {
+            const words = language.startsWith("de") ? SHOWCASE_TEXTS.de : SHOWCASE_TEXTS.en;
+            return (await rooms.list()).map((room) => ({
+              id: room.id,
+              title: room.name,
+              value: `${room.temperature.toLocaleString(language)} °C`,
+              ...(room.sensor ? { text: `${words["showcase.rooms.sensor"]}: ${room.sensor}` } : {}),
+            }));
+          },
+        },
+        {
+          area: "users",
+          entries: async () => {
+            const answer = await users(new Request("http://showcase.invalid/api/accounts"));
+            const { accounts } = (await answer!.json()) as {
+              accounts: { id: string; name: string; email: string }[];
+            };
+            return accounts.map(({ id, name, email }) => ({ id, title: name, text: email }));
+          },
+        },
+      ],
+      manual: {
+        href: DOCS,
+        load: async (language) => manualFromMarkdown(await manualPages(language)),
+      },
     },
     overview: [
       {

@@ -7,16 +7,17 @@ import type { AppInfo, CountSource, Logger, OverviewSource, Rights, Store } from
 import { memoryStore, SILENT } from "../ports.js";
 import { createOverview, OverviewError } from "./overview.js";
 import { createViews, ViewError } from "./customise.js";
-import { safeLink, type HelpInfo, type HelpMode } from "../help.js";
+import { manualHref, safeLink, type HelpInfo, type HelpMode } from "../help.js";
 import { createDesigns, DesignError } from "./designs.js";
 import { DESIGNS, LOGO_MAX, type AppBrand } from "../designs.js";
 import { createRegions, RegionError } from "./region.js";
 import { createLanguages, LanguageError } from "./languages.js";
 import { LANGUAGES, type LanguagePack, type LanguageSetting } from "../languages.js";
-import { WORKBENCH_TEXTS, type Dictionary } from "../texts/texts.js";
+import { createTexts, WORKBENCH_TEXTS, type Dictionary } from "../texts/texts.js";
 import { REGION, type Region } from "../region.js";
 import { BUILT_IN_HOLIDAYS, type HolidayRules } from "../holidays.js";
 import { workbenchCounts, type Counts } from "./counts.js";
+import { createSearch, type WorkbenchSearch } from "./search.js";
 import { areasOfRoute, EVERYONE, FULL_ADMIN, mayUseRoute, rule, type RouteRule } from "./routes.js";
 
 /** What `GET <api>/frame` answers: the person's rights and the counts, in one request. */
@@ -60,6 +61,11 @@ export interface WorkbenchServerOptions {
     readonly packs?: () => Promise<readonly LanguagePack[]>;
     readonly texts?: Dictionary;
   };
+  /**
+   * What the search in the app bar finds besides areas and standard settings: entries of the app's
+   * areas and its manual.
+   */
+  readonly search?: WorkbenchSearch;
 }
 
 export interface WorkbenchServer {
@@ -120,6 +126,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     rule("GET", `${api}/counts`, EVERYONE),
     // Each notice and card is checked against the person's areas inside.
     rule("*", `${api}/overview*`, EVERYONE),
+    // Only what the person may open is in the answer.
+    rule("GET", `${api}/search*`, EVERYONE),
     // Own view for everyone; the view for everyone is checked inside (full admins only).
     rule("*", `${api}/view`, EVERYONE),
     // Help online or offline: for the whole installation, full admins only.
@@ -188,11 +196,27 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     source: { ...WORKBENCH_TEXTS.de, ...options.languages?.texts },
     ...(options.languages?.packs ? { packs: options.languages.packs } : {}),
   });
+  const search = createSearch({
+    areas: options.areas,
+    search: options.search ?? {},
+    logger,
+    region: (language) => regions.answer(language),
+    languages: () => languages.setting(),
+    async texts(language) {
+      const pack = await languages.texts(language);
+      return createTexts(language, pack ? { [language]: pack.texts } : {});
+    },
+  });
   /** The person's language for names: "?lang=", else the first of Accept-Language, else German. */
   const languageOf = (request: Request) =>
     new URL(request.url).searchParams.get("lang") ??
     request.headers.get("accept-language")?.split(",")[0]?.split(";")[0]?.trim() ??
     "de";
+  /** The same for the search, whose texts need a language that exists ("*" is none). */
+  const searchLanguage = (request: Request) => {
+    const language = languageOf(request);
+    return /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/iu.test(language) ? language : "de";
+  };
   const person = async (request: Request) => (await options.rights.person?.(request)) ?? null;
 
   /** `<look>`, `<look>/logo/<id>`: for every page, without the Workbench's guard. */
@@ -351,6 +375,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const routes: Record<string, "read" | "write" | "both" | "put"> = {
         [`${api}/frame`]: "read",
         [`${api}/counts`]: "read",
+        [`${api}/search`]: "read",
+        [`${api}/search/manual`]: "read",
         [`${api}/overview`]: "read",
         [`${api}/overview/accept`]: "write",
         [`${api}/overview/lift`]: "write",
@@ -376,6 +402,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const result = await check(request);
       if ("answer" in result) return result.answer;
       const { managed } = result;
+      if (path === `${api}/search`)
+        return json(await search.load(request, managed, searchLanguage(request)));
+      if (path === `${api}/search/manual`) {
+        const language = searchLanguage(request);
+        const start = manualHref(await help(), "", language);
+        return json(await search.manual(language, options.app?.version ?? "", start));
+      }
       try {
         if (path === `${api}/overview`) return json(await overview.load(request, managed));
         if (path === `${api}/overview/accept`)
