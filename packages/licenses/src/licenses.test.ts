@@ -24,6 +24,7 @@ describe("the rule", () => {
     ["MIT", "allowed"],
     ["Bitstream-Vera", "allowed"],
     ["blessing", "allowed"],
+    ["BSD-3-Clause-Attribution AND BSD-4-Clause", "beside"],
     ["(MIT OR GPL-3.0-or-later)", "allowed"],
     ["MIT AND GPL-2.0-only", "beside"],
     ["GPL-2.0+", "beside"],

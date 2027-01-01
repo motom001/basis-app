@@ -41,6 +41,9 @@ const ALLOWED = [
 
 /** Beginnings of names, so every version and "-only" or "-or-later" is meant. */
 const BESIDE = ["GPL-", "LGPL-", "MPL-", "EPL-", "CDDL-"];
+
+/** Ask for the authors to be named in advertising or beside the notice, so not inside our own code. */
+const BESIDE_EXACT = new Set(["BSD-4-Clause", "BSD-3-Clause-Attribution"]);
 const NEVER = [
   "AGPL-",
   "SSPL-",
@@ -60,7 +63,7 @@ const starts = (id: string, list: readonly string[]) =>
 function groupOfId(id: string): Group {
   if (ALLOWED.some((one) => one.toLowerCase() === id.toLowerCase())) return "allowed";
   if (starts(id, NEVER)) return "never";
-  return starts(id, BESIDE) ? "beside" : "unknown";
+  return starts(id, BESIDE) || BESIDE_EXACT.has(id) ? "beside" : "unknown";
 }
 
 /** From harmless to not at all; of parts joined by AND the last one counts, of OR the first. */
