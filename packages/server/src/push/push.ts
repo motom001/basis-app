@@ -32,6 +32,8 @@ const KEYS = "push.vapid";
 const PURPOSE = "push.vapid";
 const DEVICES = (accountId: string) => `push.devices.${accountId}`;
 const SEND_TIMEOUT_MS = 10_000;
+/** Waits before a notification is tried again, as long as it is still wanted. */
+export const PUSH_RETRY_MS: readonly number[] = [5_000, 30_000, 120_000];
 
 /** What `PushSubscription.toJSON()` gives in the browser. */
 export interface PushSubscriptionInput {
@@ -46,10 +48,19 @@ interface StoredDevice extends PushSubscriptionInput {
   createdAt: number;
   /** The key of the app the device agreed to; a new key needs a new yes. */
   forKey: string;
+  /** When the push service last took a message for it. That is not yet an arrival: nobody reports one. */
+  sentAt?: number;
+  /** When the last message failed; gone as soon as one goes out again. */
+  failedAt?: number;
+  /** Since when the push service does not know it any more. */
+  lostAt?: number;
 }
 
 /** A device as its person sees it. */
-export type PushDevice = Pick<StoredDevice, "id" | "userAgent" | "createdAt">;
+export type PushDevice = Pick<
+  StoredDevice,
+  "id" | "userAgent" | "createdAt" | "sentAt" | "failedAt"
+>;
 
 export interface PushMessage {
   title: string;
@@ -64,8 +75,19 @@ export interface PushMessage {
 }
 
 export interface PushResult {
+  /** Devices whose push service took the message. */
   sent: number;
   failed: number;
+  /** Why it failed, one for each such device: the HTTP status, `timeout` or `unreachable`. */
+  reasons?: string[];
+}
+
+export interface PushSendOptions {
+  /**
+   * Given, a message that failed for a passing reason is tried again ({@link PUSH_RETRY_MS}) while it has not run out
+   * and this says yes. Left out, it is sent once, for a person who waits for the result.
+   */
+  stillWanted?: () => Promise<boolean>;
 }
 
 export interface WebPushOptions {
@@ -76,7 +98,36 @@ export interface WebPushOptions {
   subject: string;
   clock: Clock;
   fetch?: typeof fetch;
+  /** Default {@link PUSH_RETRY_MS}. */
+  retryMs?: readonly number[];
 }
+
+/** How one try ended: the HTTP status, or why there is none. */
+interface Attempt {
+  status: number | "timeout" | "unreachable";
+  /** The push service asks to wait this long. */
+  waitMs?: number;
+}
+
+const went = ({ status }: Attempt) => typeof status === "number" && status >= 200 && status < 300;
+const isGone = ({ status }: Attempt) => status === 404 || status === 410;
+/** Busy, broken or not reachable: another try may help. Anything else stays refused. */
+const passes = ({ status }: Attempt) =>
+  typeof status !== "number" || status === 429 || status >= 500;
+
+const pause = (ms: number) =>
+  new Promise<void>((done) => {
+    // A notification that waits for its next try does not keep a stopping app alive.
+    setTimeout(done, ms).unref();
+  });
+
+const shownDevice = ({ id, userAgent, createdAt, sentAt, failedAt }: StoredDevice): PushDevice => ({
+  id,
+  userAgent,
+  createdAt,
+  ...(sentAt === undefined ? {} : { sentAt }),
+  ...(failedAt === undefined ? {} : { failedAt }),
+});
 
 const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64url");
 
@@ -117,6 +168,10 @@ export function encryptPush(
   head.writeUInt8(mine.length, 4);
   return Buffer.concat([salt, head, mine, body, cipher.getAuthTag()]);
 }
+
+/** Whether a message can still reach it. */
+const works = (device: StoredDevice, publicKey: string) =>
+  device.lostAt === undefined && device.forKey === publicKey;
 
 interface VapidKeys {
   publicKey: string;
@@ -238,21 +293,39 @@ export class WebPush {
 
   async devices(accountId: string): Promise<PushDevice[]> {
     const { publicKey } = await this.keys();
-    return (await this.stored(accountId))
-      .filter((d) => d.forKey === publicKey)
-      .map(({ id, userAgent, createdAt }) => ({ id, userAgent, createdAt }));
+    return (await this.stored(accountId)).filter((d) => works(d, publicKey)).map(shownDevice);
   }
 
-  /** Keeps a device of this person; the same device again replaces what was kept. */
-  async add(accountId: string, input: PushSubscriptionInput, userAgent: string): Promise<string> {
+  /**
+   * Devices that had notifications on and get none any more: the push service does not know them, or they agreed for
+   * an earlier key. They stay here until they agree again or the person removes them.
+   */
+  async lost(accountId: string): Promise<PushDevice[]> {
+    const { publicKey } = await this.keys();
+    return (await this.stored(accountId)).filter((d) => !works(d, publicKey)).map(shownDevice);
+  }
+
+  /**
+   * Keeps a device of this person; the same device again replaces what was kept. `replaces`: the id it had before its
+   * browser gave it another address.
+   */
+  async add(
+    accountId: string,
+    input: PushSubscriptionInput,
+    userAgent: string,
+    replaces?: string,
+  ): Promise<string> {
     const device = checked(input);
     const { publicKey } = await this.keys();
     const id = pushDeviceId(device.endpoint);
     await this.change(accountId, (all) => {
-      const others = all.filter((d) => d.id !== id && d.forKey === publicKey);
+      const kept = all.filter((d) => d.id !== id && d.id !== replaces);
+      const others = kept.filter((d) => works(d, publicKey));
       if (others.length >= PUSH_DEVICES_MAX) throw new Refused("conflict", "devices");
+      const lost = kept.filter((d) => !works(d, publicKey)).slice(-PUSH_DEVICES_MAX);
       const createdAt = this.options.clock();
       return [
+        ...lost,
         ...others,
         { ...device, id, userAgent: userAgent.slice(0, 300), createdAt, forKey: publicKey },
       ];
@@ -269,10 +342,18 @@ export class WebPush {
     await this.change(accountId, () => []);
   }
 
-  /** Sends to every device of a person. A device the push service no longer knows is dropped. */
-  async send(accountId: string, message: PushMessage): Promise<PushResult> {
+  /**
+   * Sends to every device of a person. What became of it stands at each device; one the push service no longer knows
+   * moves to {@link lost}.
+   */
+  async send(
+    accountId: string,
+    message: PushMessage,
+    options: PushSendOptions = {},
+  ): Promise<PushResult> {
     const keys = await this.keys();
-    const devices = (await this.stored(accountId)).filter((d) => d.forKey === keys.publicKey);
+    const devices = (await this.stored(accountId)).filter((d) => works(d, keys.publicKey));
+    if (!devices.length) return { sent: 0, failed: 0 };
     const { ttlSeconds = 3600, tag, lang, ...shown } = message;
     const plain = Buffer.from(
       JSON.stringify({
@@ -280,15 +361,68 @@ export class WebPush {
         notification: { ...shown, ...(tag ? { tag } : {}), ...(lang ? { lang } : {}) },
       }),
     );
-    const answers = await Promise.all(
-      devices.map((d) => this.post(d, keys, plain, ttlSeconds).catch(() => 0)),
+    const ends = await Promise.all(
+      devices.map((d) => this.deliver(d, keys, plain, ttlSeconds, options.stillWanted)),
     );
-    const gone = devices
-      .filter((_, i) => answers[i] === 404 || answers[i] === 410)
-      .map((d) => d.id);
-    if (gone.length) await this.change(accountId, (all) => all.filter((d) => !gone.includes(d.id)));
-    const sent = answers.filter((status) => status >= 200 && status < 300).length;
-    return { sent, failed: devices.length - sent };
+    const endOf = new Map(devices.map((d, i) => [d.id, ends[i]!]));
+    const now = this.options.clock();
+    await this.change(accountId, (all) =>
+      all.map((d) => {
+        const end = endOf.get(d.id);
+        // Agreed again in the meantime: what failed was the one before.
+        if (!end || !devices.some((was) => was.id === d.id && was.createdAt === d.createdAt))
+          return d;
+        const { failedAt: _failedAt, ...rest } = d;
+        if (went(end)) return { ...rest, sentAt: now };
+        return { ...rest, failedAt: now, ...(isGone(end) ? { lostAt: now } : {}) };
+      }),
+    );
+    const failed = ends.filter((end) => !went(end));
+    return {
+      sent: ends.length - failed.length,
+      failed: failed.length,
+      ...(failed.length ? { reasons: failed.map((end) => String(end.status)) } : {}),
+    };
+  }
+
+  /** Tries until it went out, was refused for good, ran out or is not wanted any more. */
+  private async deliver(
+    device: StoredDevice,
+    keys: VapidKeys,
+    plain: Buffer,
+    ttlSeconds: number,
+    stillWanted?: () => Promise<boolean>,
+  ): Promise<Attempt> {
+    const { clock, retryMs = PUSH_RETRY_MS } = this.options;
+    const end = clock() + ttlSeconds * 1000;
+    let last = await this.attempt(device, keys, plain, ttlSeconds);
+    for (const ms of stillWanted ? retryMs : []) {
+      if (went(last) || !passes(last)) break;
+      const wait = Math.max(ms, last.waitMs ?? 0);
+      if (clock() + wait >= end) break;
+      await pause(wait);
+      if (!(await stillWanted!())) break;
+      last = await this.attempt(device, keys, plain, Math.ceil((end - clock()) / 1000));
+    }
+    return last;
+  }
+
+  private async attempt(
+    device: StoredDevice,
+    keys: VapidKeys,
+    plain: Buffer,
+    ttl: number,
+  ): Promise<Attempt> {
+    try {
+      const answer = await this.post(device, keys, plain, ttl);
+      const seconds = Number(answer.headers.get("retry-after"));
+      return {
+        status: answer.status,
+        ...(Number.isFinite(seconds) && seconds > 0 ? { waitMs: seconds * 1000 } : {}),
+      };
+    } catch (error) {
+      return { status: (error as Error)?.name === "TimeoutError" ? "timeout" : "unreachable" };
+    }
   }
 
   private async post(
@@ -296,7 +430,7 @@ export class WebPush {
     keys: VapidKeys,
     plain: Buffer,
     ttl: number,
-  ): Promise<number> {
+  ): Promise<Response> {
     const { subject, clock } = this.options;
     const answer = await (this.options.fetch ?? fetch)(device.endpoint, {
       method: "POST",
@@ -312,6 +446,6 @@ export class WebPush {
       body: new Uint8Array(encryptPush(plain, device.keys)),
     });
     await answer.body?.cancel();
-    return answer.status;
+    return answer;
   }
 }

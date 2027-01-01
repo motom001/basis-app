@@ -926,6 +926,7 @@ export {
   type PushDevice,
   type PushMessage,
   type PushResult,
+  type PushSendOptions,
   type PushSubscriptionInput,
   type WebPushOptions,
 } from "./push/push.js";

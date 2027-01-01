@@ -39,7 +39,10 @@ function device(name = "one") {
   };
 }
 
-function setup(answer: (url: string) => number = () => 201) {
+function setup(
+  answer: (url: string) => number | Response | Error = () => 201,
+  retryMs: readonly number[] = [0, 0],
+) {
   const store = memoryStore();
   const posts: { url: string; headers: Headers; body: Buffer }[] = [];
   const key = randomBytes(32);
@@ -48,10 +51,13 @@ function setup(answer: (url: string) => number = () => 201) {
     key,
     subject: "https://home.example.org",
     clock: () => 1_800_000_000_000,
+    retryMs,
     fetch: async (url, init) => {
       const body = Buffer.from(init!.body as Uint8Array);
       posts.push({ url: String(url), headers: new Headers(init!.headers), body });
-      return new Response(null, { status: answer(String(url)) });
+      const said = answer(String(url));
+      if (said instanceof Error) throw said;
+      return typeof said === "number" ? new Response(null, { status: said }) : said;
     },
   });
   return { store, push, posts, key };
@@ -138,12 +144,58 @@ describe("web push (#561)", () => {
     expect(await push.devices("ada")).toEqual([]);
   });
 
-  it("drops a device the push service no longer knows and keeps one that only failed", async () => {
+  it("moves a device the push service no longer knows to the lost ones", async () => {
     const { push } = setup((url) => (url.endsWith("gone") ? 410 : 500));
     await push.add("ada", device("gone").subscription, "Old");
     await push.add("ada", device("busy").subscription, "Phone");
-    expect(await push.send("ada", MESSAGE)).toEqual({ sent: 0, failed: 2 });
-    expect((await push.devices("ada")).map((d) => d.userAgent)).toEqual(["Phone"]);
+    expect(await push.send("ada", MESSAGE)).toEqual({
+      sent: 0,
+      failed: 2,
+      reasons: ["410", "500"],
+    });
+    expect(await push.devices("ada")).toMatchObject([
+      { userAgent: "Phone", failedAt: 1_800_000_000_000 },
+    ]);
+    const [lost] = await push.lost("ada");
+    expect(lost).toMatchObject({ userAgent: "Old" });
+    // Under its new address it takes the place of the lost one.
+    await push.add("ada", device("new").subscription, "Old, again", lost!.id);
+    expect(await push.lost("ada")).toEqual([]);
+    expect(await push.devices("ada")).toHaveLength(2);
+  });
+
+  it("tries again after a passing failure, only when asked to", async () => {
+    const answers = [new DOMException("slow", "TimeoutError"), 503, 201];
+    const { push, posts } = setup(() => answers.shift()!);
+    await push.add("ada", device().subscription, "Phone");
+    expect(await push.send("ada", MESSAGE)).toEqual({ sent: 0, failed: 1, reasons: ["timeout"] });
+    expect(posts).toHaveLength(1);
+    expect(await push.send("ada", MESSAGE, { stillWanted: async () => true })).toEqual({
+      sent: 1,
+      failed: 0,
+    });
+    expect(posts).toHaveLength(3);
+    const [phone] = await push.devices("ada");
+    expect(phone).toMatchObject({ sentAt: 1_800_000_000_000 });
+    expect(phone).not.toHaveProperty("failedAt");
+  });
+
+  it("stops when nobody wants it any more, when it was refused for good, and before it runs out", async () => {
+    const again = { stillWanted: async () => true };
+    const busy = setup(() => 503);
+    await busy.push.add("ada", device().subscription, "Phone");
+    await busy.push.send("ada", MESSAGE, { stillWanted: async () => false });
+    expect(busy.posts).toHaveLength(1);
+    await busy.push.send("ada", MESSAGE, again);
+    expect(busy.posts).toHaveLength(4);
+    const refused = setup(() => 403);
+    await refused.push.add("ada", device().subscription, "Phone");
+    expect((await refused.push.send("ada", MESSAGE, again)).reasons).toEqual(["403"]);
+    expect(refused.posts).toHaveLength(1);
+    const late = setup(() => new Response(null, { status: 429, headers: { "retry-after": "60" } }));
+    await late.push.add("ada", device().subscription, "Phone");
+    await late.push.send("ada", { ...MESSAGE, ttlSeconds: 60 }, again);
+    expect(late.posts).toHaveLength(1);
   });
 
   it("asks devices again when the server key was lost, and goes along with a changed one", async () => {
@@ -156,6 +208,7 @@ describe("web push (#561)", () => {
     key.fill(7);
     expect(await push.publicKey()).not.toBe(before);
     expect(await push.devices("ada")).toEqual([]);
+    expect(await push.lost("ada")).toMatchObject([{ userAgent: "Phone" }]);
   });
 
   it("serves the web app manifest and the worker without a session", async () => {

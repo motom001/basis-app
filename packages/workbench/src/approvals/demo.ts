@@ -55,6 +55,15 @@ export function demoApprovals(clock: () => number = Date.now) {
       id: "d1",
       userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Version/19.0 Safari/604.1",
       createdAt: clock() - 86_400_000,
+      sentAt: clock() - 60_000,
+    },
+  ];
+  let lost = [
+    {
+      id: "d2",
+      userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/19.0 Safari/605.1",
+      createdAt: clock() - 30 * 86_400_000,
+      failedAt: clock() - 2 * 86_400_000,
     },
   ];
   const json = (body: unknown) =>
@@ -67,9 +76,12 @@ export function demoApprovals(clock: () => number = Date.now) {
       if (!m) return null;
       const [, part, rest] = m;
       if (part === "push") {
-        if (request.method === "GET") return json({ publicKey: "", devices });
+        if (request.method === "GET") return json({ publicKey: "", devices, lost });
         if (rest === "test") return json({ sent: devices.length, failed: 0 });
-        if (request.method === "DELETE") devices = devices.filter((d) => d.id !== rest);
+        if (request.method === "DELETE") {
+          devices = devices.filter((d) => d.id !== rest);
+          lost = lost.filter((d) => d.id !== rest);
+        }
         return done();
       }
       if (request.method === "GET")

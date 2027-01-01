@@ -766,9 +766,18 @@ export {
   type ActiveRelease,
   type ApprovalsAnswer,
   type PushAnswer,
+  type PushDeviceView,
   type WaitingApproval,
 } from "./approvals/approvals.js";
-export { browserPush, type PushBrowser, type PushSupport } from "./approvals/push.js";
+export {
+  browserPush,
+  type PushBrowser,
+  type PushState,
+  type PushSupport,
+  rememberPushDevice,
+  renewPush,
+  switchPushOn,
+} from "./approvals/push.js";
 // maintenance mode (#557)
 export { MaintenancePage, type MaintenancePageProps } from "./maintenance/MaintenancePage.js";
 export {

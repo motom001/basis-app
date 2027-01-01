@@ -8,10 +8,17 @@ import { PageHead } from "../web/PageHead.js";
 import {
   minutesLeft,
   type ApprovalsAnswer,
-  type PushAnswer,
+  type PushDeviceView,
   type WaitingApproval,
 } from "./approvals.js";
-import { browserPush, deviceIdOf, type PushBrowser } from "./push.js";
+import {
+  browserPush,
+  type PushBrowser,
+  type PushState,
+  rememberPushDevice,
+  renewPush,
+  switchPushOn,
+} from "./push.js";
 
 export interface ApprovalsPageProps {
   readonly texts: Texts;
@@ -316,18 +323,13 @@ function Notifications({
   const t = texts.t;
   const id = useId();
   const push = useMemo(() => given ?? browserPush(), [given]);
-  const [answer, setAnswer] = useState<PushAnswer | null>(null);
-  const [here, setHere] = useState<string | null>(null);
+  const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
   const support = push.support();
 
   const load = useCallback(async () => {
-    const response = await send(api);
-    if (!response.ok) throw new Error(String(response.status));
-    const endpoint = push.support() === "yes" ? await push.endpoint() : null;
-    setHere(endpoint ? await deviceIdOf(endpoint) : null);
-    setAnswer((await response.json()) as PushAnswer);
+    setState(await renewPush(push, send, api));
   }, [api, push, send]);
   useEffect(() => {
     load().catch(() => undefined);
@@ -349,9 +351,14 @@ function Notifications({
     if (!response.ok) throw new Error(String(response.status));
     return response;
   };
-  if (!answer) return null;
-  const on = here !== null && answer.devices.some((d) => d.id === here);
+  if (!state) return null;
+  const { answer, here } = state;
+  const own = answer.devices.find((d) => d.id === here);
+  const on = own !== undefined;
+  const lost = answer.lost ?? [];
+  const lostHere = lost.some((d) => d.id === here);
   const others = answer.devices.filter((d) => d.id !== here);
+  const lostOthers = lost.filter((d) => d.id !== here);
   const remove = async (device: string) => {
     ok(await send(`${api}/${encodeURIComponent(device)}`, "DELETE"));
     return null;
@@ -365,10 +372,46 @@ function Notifications({
     });
   };
 
+  const became = (device: PushDeviceView) => {
+    const at = device.failedAt ?? device.sentAt;
+    if (at === undefined) return null;
+    const time = new Intl.DateTimeFormat(texts.language, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(at);
+    return (
+      <span className="ba-approvals__quiet">
+        {device.failedAt === undefined
+          ? t("workbench.approvals.push.last-sent", { time })
+          : t("workbench.approvals.push.last-failed", { time })}
+      </span>
+    );
+  };
+  const list = (devices: readonly PushDeviceView[]) => (
+    <ul className="ba-approvals__list">
+      {devices.map((d) => (
+        <li key={d.id}>
+          <span>
+            {describe(d.userAgent, d.createdAt)} {became(d)}
+          </span>
+          <Button
+            small
+            busy={busy === d.id}
+            disabled={busy !== null}
+            onClick={() => void act(d.id, () => remove(d.id))}
+          >
+            {t("workbench.approvals.push.remove")}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <section aria-labelledby={`${id}-push`}>
       <SectionTitle id={`${id}-push`}>{t("workbench.approvals.push")}</SectionTitle>
       <p className="ba-approvals__quiet">{t("workbench.approvals.push.lead")}</p>
+      {lostHere && <Notice tone="warn">{t("workbench.approvals.push.lost-here")}</Notice>}
       {support !== "yes" ? (
         <Notice tone="info">{t(`workbench.approvals.push.${support}`)}</Notice>
       ) : push.permission() === "denied" ? (
@@ -380,13 +423,15 @@ function Notifications({
               <Tag tone="good" dot>
                 {t("workbench.approvals.push.is-on")}
               </Tag>
+              {became(own)}
               <Button
                 busy={busy === "off"}
                 disabled={busy !== null}
                 onClick={() =>
                   void act("off", async () => {
                     await push.unsubscribe();
-                    return remove(here);
+                    rememberPushDevice(null);
+                    return remove(own.id);
                   })
                 }
               >
@@ -400,11 +445,9 @@ function Notifications({
               disabled={busy !== null}
               onClick={() =>
                 void act("on", async () => {
-                  const subscription = await push.subscribe(answer.publicKey);
-                  if (!subscription)
-                    return { tone: "info", text: t("workbench.approvals.push.denied") };
-                  ok(await send(api, "POST", subscription));
-                  return null;
+                  return (await switchPushOn(push, send, api, state))
+                    ? null
+                    : { tone: "info", text: t("workbench.approvals.push.denied") };
                 })
               }
             >
@@ -441,21 +484,14 @@ function Notifications({
       {others.length > 0 && (
         <>
           <h3>{t("workbench.approvals.push.others")}</h3>
-          <ul className="ba-approvals__list">
-            {others.map((d) => (
-              <li key={d.id}>
-                <span>{describe(d.userAgent, d.createdAt)}</span>
-                <Button
-                  small
-                  busy={busy === d.id}
-                  disabled={busy !== null}
-                  onClick={() => void act(d.id, () => remove(d.id))}
-                >
-                  {t("workbench.approvals.push.remove")}
-                </Button>
-              </li>
-            ))}
-          </ul>
+          {list(others)}
+        </>
+      )}
+      {lostOthers.length > 0 && (
+        <>
+          <h3>{t("workbench.approvals.push.lost")}</h3>
+          <Notice tone="warn">{t("workbench.approvals.push.lost-lead")}</Notice>
+          {list(lostOthers)}
         </>
       )}
     </section>
