@@ -1,4 +1,5 @@
 import { DIALOG_TEXTS_DE, DIALOG_TEXTS_EN, Dialog, Facts } from "@basis-app/ui";
+import { safeLink } from "../help.js";
 import type { Texts } from "../texts/texts.js";
 
 /** What the app says about itself, for `AboutDialog` and the group "About" of `MyAccount`. */
@@ -15,6 +16,8 @@ export interface AboutApp {
   readonly manual?: string;
   /** Address of what is new in the releases. */
   readonly releases?: string;
+  /** Where "Support the project" leads, the same address as `support` of `WorkArea`; without it no link. */
+  readonly support?: string | undefined;
   /** Further links of the app. */
   readonly links?: readonly { readonly label: string; readonly href: string }[];
 }
@@ -26,6 +29,7 @@ export function AboutPart({ texts, app }: { readonly texts: Texts; readonly app:
       {label}
     </a>
   );
+  const support = safeLink(app.support);
   const links = [
     ...(app.manual ? [{ label: t("workbench.account.manual"), href: app.manual }] : []),
     ...(app.releases ? [{ label: t("workbench.account.releases"), href: app.releases }] : []),
@@ -49,11 +53,16 @@ export function AboutPart({ texts, app }: { readonly texts: Texts; readonly app:
             : []),
         ]}
       />
-      {links.length > 0 && (
+      {(links.length > 0 || support) && (
         <ul className="ba-about__links">
           {links.map((l) => (
             <li key={l.href}>{link(l.href, l.label)}</li>
           ))}
+          {support && (
+            <li>
+              {link(support, t("workbench.foot.support"))} – {t("workbench.foot.voluntary")}
+            </li>
+          )}
         </ul>
       )}
     </div>

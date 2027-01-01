@@ -314,7 +314,7 @@ Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, 
 | Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                                                                                                                       |
 | Protokoll mit dem normalen Ablauf       | `createLog({ app, folder })`, `startLog`, `logRequests`, `audit.observe(auditToLog(log))`, der Bereich `LOGGING_AREA` mit `LoggingPage` ([unten](#was-ins-protokoll-gehört))                                                                                                     |
 | Systemzustand                           | `createSystemHealth({ store, folders })` auf dem Server mit seinen `rules`, `overview` und `handle`, `HealthPage` im Browser ([Systemzustand](../../packages/workbench/README.de.md#systemzustand))                                                                              |
-| Projekt unterstützen                    | eine Adresse an zwei Stellen: `sponsorUrl` im `app` von `createWorkbenchServer` für die Werkbank, `support` von `WorkArea` für den Arbeitsbereich; ohne sie gibt es keinen Link                                                                                                  |
+| Projekt unterstützen                    | eine Adresse an drei Stellen: `sponsorUrl` im `app` von `createWorkbenchServer` für die Werkbank, `support` von `WorkArea` für den Arbeitsbereich, `support` in `about` für „Über“; ohne sie gibt es keinen Link                                                                 |
 
 ```tsx
 import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";

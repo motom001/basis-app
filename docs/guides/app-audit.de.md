@@ -61,6 +61,7 @@ Ein Abschnitt je App: Version und Commit, die Abweichungen mit ihren Kennungen, 
 | APP-8   | Die Kachel „Version“ führt zu den Versionen ([Regel](../../AGENTS.de.md#was-jede-app-hat))                                                                                 | In der Übersicht anklicken                                                                                                                      |
 | APP-9   | „Fehler melden“ steht im Menü unter dem Namen, und das Gemeldete kommt im Bereich „Gemeldete Fehler“ an; beides oder keines ([Regel](../../AGENTS.de.md#was-jede-app-hat)) | Als Person ohne Rechte etwas melden und es als Admin in der Werkbank suchen                                                                     |
 | APP-10  | „Über ‹App›“ steht im Menü unter dem Namen ([Regel](../../AGENTS.de.md#was-jede-app-hat))                                                                                  | Öffnen: Version, Lizenz, Quellcode und Handbuch stimmen                                                                                         |
+| APP-11  | „Projekt unterstützen“ steht links unten, im Arbeitsbereich, in der Werkbank und in „Über ‹App›“ ([Regel](../../AGENTS.de.md#was-jede-app-hat))                            | Als Person ohne Rechte und als Admin anklicken, auch auf dem Handy: Es führt zu GitHub Sponsors                                                 |
 
 ## Die Werkbank
 
@@ -134,6 +135,7 @@ Ein Abschnitt je App: Version und Commit, die Abweichungen mit ihren Kennungen, 
 | REPO-6  | Ausnahmen haben einen Grund und sind nicht abgelaufen ([Regel](../../AGENTS.de.md#ci))                                                                                            | Die Dateien `.github/*-exceptions.json`                                                                           |
 | REPO-7  | Die Lizenzen passen, und das Image bringt ihre Texte mit ([Lizenzen](licenses.de.md#lizenzen-in-einem-image))                                                                     | Der Job „Licenses“; die Liste der Bestandteile im Bereich Versionen                                               |
 | REPO-8  | Die Version steigt mit jeder Veröffentlichung, ohne dass jemand nachhilft ([Releases](../../AGENTS.de.md#releases))                                                               | Die letzten Releases, `package.json`, `CHANGELOG.md` und die Anzeige der laufenden App vergleichen                |
+| REPO-9  | Das Repository zeigt, wie man das Projekt unterstützt ([Regel](../../AGENTS.de.md#was-jede-app-hat))                                                                              | Der Knopf „Sponsor“ steht oben, das Abzeichen in beiden READMEs                                                   |
 
 ## Die gemeinsame Grundlage
 

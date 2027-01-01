@@ -115,7 +115,7 @@ Wer eine App kennt, findet sich in der nächsten zurecht. Diese Teile sind über
 - **Die Kachel „Version“** in der Übersicht führt zum Bereich Versionen, wo die App nach neueren sucht.
 - **Das Protokoll erzählt den normalen Ablauf,** nicht nur Warnungen: Eine App schreibt so viel, wie später hilft zu verstehen, was passiert ist, jede Änderung und jede Arbeit im Hintergrund als `info`, einzelne Schritte als `debug`, nie Geheimnisse ([was ins Protokoll gehört](docs/guides/build-an-app.de.md#was-ins-protokoll-gehört)). Im Bereich Protokollierung wählt der Admin, wie viel aufgehoben wird, wo, wie lange und ob es an einen Log-Server geht (`startLog`, `logRequests`, `auditToLog`, `LOGGING_AREA`).
 - **Systemzustand in der Werkbank:** CPU, Arbeitsspeicher und Netzwerk des Containers mit der letzten Stunde, der ganze Server, soweit der Container ihn sieht, die laufenden Prozesse und wie voll die Ordner der App und die eingebundenen sind (`createSystemHealth`, `HealthPage`).
-- **„Projekt unterstützen“** steht links unten, im Arbeitsbereich und in der Werkbank: ein ruhiger Link, keine Nachfrage und keine Erinnerung. In den Apps der Familie führt er zu `https://github.com/sponsors/motom001`. Auch ihre Repositories zeigen das, ob App, Registry oder Webseite: `.github/FUNDING.yml` und ein Abzeichen in der README.
+- **„Projekt unterstützen“** steht links unten, im Arbeitsbereich und in der Werkbank, und in „Über ‹App›“: ein ruhiger Link, keine Nachfrage und keine Erinnerung. In den Apps der Familie führt er zu `https://github.com/sponsors/motom001`. Auch ihre Repositories zeigen das, ob App, Registry oder Webseite: der Knopf „Sponsor“ und ein Abzeichen in der README.
 
 So baut man sie: `docs/guides/build-an-app.de.md`, „Was jede App hat“.
 

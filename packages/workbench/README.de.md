@@ -843,7 +843,7 @@ applyFontSize(readFontSize()); // once at start, on every page
 // load @basis-app/workbench/account.css
 ```
 
-„Über“ gibt es auch als eigenes Fenster, aus dem Menü unter dem Namen (`about` der Kopfleiste): `<AboutDialog texts={texts} app={about} logo={look.brand.logo} onClose={close} />`. Es nimmt dasselbe `about`, mit `text`, `manual`, `releases` und weiteren `links`, wo die App sie hat.
+„Über“ gibt es auch als eigenes Fenster, aus dem Menü unter dem Namen (`about` der Kopfleiste): `<AboutDialog texts={texts} app={about} logo={look.brand.logo} onClose={close} />`. Es nimmt dasselbe `about`, mit `text`, `manual`, `releases`, `support` („Projekt unterstützen“) und weiteren `links`, wo die App sie hat.
 
 ![Über die App](../../docs/screenshots/workbench/about-de.png)
 

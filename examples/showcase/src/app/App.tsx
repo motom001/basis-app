@@ -128,6 +128,7 @@ import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
 import { SetupDemo } from "./Setup.js";
 import type { ServerSession } from "../browser/fetch.js";
+import { SUPPORT } from "../support.js";
 
 export interface AppProps {
   readonly areas: AreaList;
@@ -196,6 +197,7 @@ export function App({
     licence: "Apache-2.0",
     source: SOURCE,
     manual: MANUAL,
+    support: SUPPORT,
   };
   const manual = useMemo(() => showcaseManual(language), [language]);
   const askManual = useMemo(() => showcaseAsk(language, manual), [language, manual]);

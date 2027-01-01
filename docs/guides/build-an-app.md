@@ -314,7 +314,7 @@ The [rules of the family](../../AGENTS.md#what-every-app-has) name the parts peo
 | Version card leads to the versions   | the area `versions` in your list; the card links to it by itself                                                                                                                                                                                                        |
 | System health                        | `createSystemHealth({ store, folders })` on the server with its `rules`, `overview` and `handle`, `HealthPage` in the browser ([System health](../../packages/workbench/README.md#system-health))                                                                       |
 | Log that tells the normal course     | `createLog({ app, folder })`, `startLog`, `logRequests`, `audit.observe(auditToLog(log))`, the area `LOGGING_AREA` with `LoggingPage` ([below](#what-belongs-in-the-log))                                                                                               |
-| Support the project                  | one address in two places: `sponsorUrl` in the `app` of `createWorkbenchServer` for the Workbench, `support` of `WorkArea` for the work area; without it there is no link                                                                                               |
+| Support the project                  | one address in three places: `sponsorUrl` in the `app` of `createWorkbenchServer` for the Workbench, `support` of `WorkArea` for the work area, `support` in `about` for "About"; without it there is no link                                                           |
 
 ```tsx
 import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";

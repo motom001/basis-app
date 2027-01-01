@@ -115,7 +115,7 @@ People who know one app find their way in the next. These parts are the same eve
 - **The version card** on the overview leads to the area Versions, where the app looks for newer ones.
 - **The log tells the normal course,** not only warnings: an app writes as much as helps to understand later what happened, each change and each background job as `info`, single steps as `debug`, never secrets ([what belongs in the log](docs/guides/build-an-app.md#what-belongs-in-the-log)). The admin chooses in the area Logging how much is kept, where, how long, and whether it goes to a log server (`startLog`, `logRequests`, `auditToLog`, `LOGGING_AREA`).
 - **System health in the Workbench:** CPU, memory and network of the container with the last hour, the whole server as far as the container sees it, the running processes, and how full the app's and the mounted folders are (`createSystemHealth`, `HealthPage`).
-- **"Support the project"** stands at the bottom left, in the work area and in the Workbench: a quiet link, no question and no reminder. In the apps of the family it leads to `https://github.com/sponsors/motom001`. Their repositories show it too, whether app, registry or website: `.github/FUNDING.yml` and a badge in the README.
+- **"Support the project"** stands at the bottom left, in the work area and in the Workbench, and in "About ‹app›": a quiet link, no question and no reminder. In the apps of the family it leads to `https://github.com/sponsors/motom001`. Their repositories show it too, whether app, registry or website: the button "Sponsor" and a badge in the README.
 
 How to build them: `docs/guides/build-an-app.md`, "What every app has".
 

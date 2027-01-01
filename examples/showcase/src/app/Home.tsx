@@ -7,6 +7,7 @@ import { EntryList, Facts, ListEntry, ListHead, Notice, SideNav, Tag } from "@ba
 import { PageHead, WorkArea, anchor, type Texts } from "@basis-app/workbench";
 import { FLOORS, type Room } from "../browser/rooms.js";
 import { useRooms } from "./Rooms.js";
+import { SUPPORT } from "../support.js";
 
 /** Lower case without accents, so "kuche" finds "Küche". */
 const plain = (text: string) =>
@@ -95,7 +96,7 @@ export function Home({
         home={address(view)}
         person="you"
         storagePrefix="basis-app-showcase:"
-        support="https://github.com/sponsors/motom001"
+        support={SUPPORT}
         views={
           <SideNav
             current={view}

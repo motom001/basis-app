@@ -15,7 +15,7 @@ Every repository of the family (Ablago, CustosHome, DomusArca, DomusPagina, Domu
 Straight to `main`, before the ruleset is active. **For an app, `npm create @basis-app` writes all of this** ([guide](guides/build-an-app.md#0-start-with-one-command)); then only fill in the README and the personas. Otherwise by hand:
 
 - [ ] `README.md` and `README.de.md`: what it is, why, status, rules, licence; each links to the other.
-- [ ] The way to support the project: `.github/FUNDING.yml` with `github: motom001` for the button "Sponsor" (Settings → General → Features → Sponsorships: on), and the badge below the language line of the README:
+- [ ] The way to support the project: Settings → General → Features → **Sponsorships** on, then the button "Sponsor" comes by itself from [motom001/.github](https://github.com/motom001/.github), and the badge below the language line of the README:
 
   ```md
   [![Support the project](https://img.shields.io/badge/Support-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)

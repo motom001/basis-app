@@ -61,6 +61,7 @@ One section per app: version and commit, the gaps with their ids, most serious f
 | APP-8  | The version card leads to the versions ([rule](../../AGENTS.md#what-every-app-has))                                                                                       | Click it on the overview                                                                                                              |
 | APP-9  | "Report an error" stands in the menu under the name, and what is sent arrives in the area "Reported errors"; both or neither ([rule](../../AGENTS.md#what-every-app-has)) | Report something as a person without rights and look for it in the Workbench as admin                                                 |
 | APP-10 | "About ‹app›" stands in the menu under the name ([rule](../../AGENTS.md#what-every-app-has))                                                                              | Open it: version, licence, source code and the manual are right                                                                       |
+| APP-11 | "Support the project" stands at the bottom left, in the work area, in the Workbench and in "About ‹app›" ([rule](../../AGENTS.md#what-every-app-has))                     | Click it as a person without rights and as admin, also on a phone: it leads to GitHub Sponsors                                        |
 
 ## The Workbench
 
@@ -134,6 +135,7 @@ One section per app: version and commit, the gaps with their ids, most serious f
 | REPO-6 | Exceptions have a reason and have not run out ([rule](../../AGENTS.md#ci))                                                                                                   | The files `.github/*-exceptions.json`                                                                      |
 | REPO-7 | Licences fit, and the image carries their texts ([licences](licenses.md#licences-in-an-image))                                                                               | The job "Licenses"; the list of components in the area Versions                                            |
 | REPO-8 | The version rises with every release, without anybody's hand ([releases](../../AGENTS.md#releases))                                                                          | Compare the last releases, `package.json`, `CHANGELOG.md` and what the running app shows                   |
+| REPO-9 | The repository shows how to support the project ([rule](../../AGENTS.md#what-every-app-has))                                                                                 | The button "Sponsor" stands at the top, the badge in both READMEs                                          |
 
 ## The shared base
 

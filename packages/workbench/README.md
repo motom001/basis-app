@@ -824,7 +824,7 @@ applyFontSize(readFontSize()); // once at start, on every page
 // load @basis-app/workbench/account.css
 ```
 
-"About" also opens as a window of its own, from the menu under the name (`about` of the app bar): `<AboutDialog texts={texts} app={about} logo={look.brand.logo} onClose={close} />`. It takes the same `about`, with `text`, `manual`, `releases` and further `links` where the app has them.
+"About" also opens as a window of its own, from the menu under the name (`about` of the app bar): `<AboutDialog texts={texts} app={about} logo={look.brand.logo} onClose={close} />`. It takes the same `about`, with `text`, `manual`, `releases`, `support` ("Support the project") and further `links` where the app has them.
 
 ![About the app](../../docs/screenshots/workbench/about-de.png)
 

@@ -18,6 +18,7 @@ describe("about the app", () => {
           licence: "Apache-2.0",
           source: "https://code.demo.invalid/house",
           manual: "https://demo.invalid/manual",
+          support: "https://sponsor.demo.invalid/",
           links: [{ label: "Forum", href: "https://demo.invalid/forum" }],
         }}
         onClose={onClose}
@@ -30,8 +31,22 @@ describe("about the app", () => {
       "code.demo.invalid/house",
       "Handbuch",
       "Forum",
+      "Projekt unterstützen",
     ]);
+    expect(screen.getByText(/freiwillig, Betrag frei wählbar/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Schließen" }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("does not ask for support without a web address", () => {
+    const app = { name: "Demo House", version: "0.42.0" };
+    const { rerender } = render(
+      <AboutDialog texts={createTexts("en")} app={app} onClose={vi.fn()} />,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
+    rerender(
+      <AboutDialog texts={createTexts("en")} app={{ ...app, support: "" }} onClose={vi.fn()} />,
+    );
+    expect(screen.queryByText(/Support the project/u)).toBeNull();
   });
 });
