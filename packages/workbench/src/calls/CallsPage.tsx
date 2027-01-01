@@ -19,7 +19,9 @@ import type { Texts } from "../texts/texts.js";
 import {
   bytes,
   callerKey,
+  failedKind,
   failedWhy,
+  workedSince,
   isCallResult,
   filterCalls,
   type CallEntry,
@@ -464,6 +466,7 @@ export function CallPage({
   narrow,
   rightsHref,
   logHref,
+  connectionHref,
   fetcher,
   freshHref,
   hrefOf,
@@ -477,6 +480,8 @@ export function CallPage({
   readonly rightsHref?: string;
   /** Where the settings of the call log are; linked where an answer was not kept. */
   readonly logHref?: string;
+  /** Where a connection is tested and set up; linked from a failed call. Null or undefined: no link. */
+  readonly connectionHref?: (pkg: string, connection: string | null) => string | null | undefined;
   readonly fetcher?: typeof fetch;
   readonly freshHref?: string;
   readonly hrefOf?: (entry?: string) => string;
@@ -506,6 +511,10 @@ export function CallPage({
         : null;
   const input = Object.entries(call.input);
   const why = failedWhy(call);
+  const kind = failedKind(call);
+  // A connection that works again says nothing about a question the device could not answer.
+  const since = kind === "missing" || kind === "input" ? null : workedSince(call, view.calls ?? []);
+  const connection = connectionHref?.(call.package, call.connection);
   return (
     <div className="ba-calls-page">
       <PageHead
@@ -553,8 +562,26 @@ export function CallPage({
       )}
       {call.result === "failed" && (
         <Notice tone="bad">
-          {why ? t("workbench.calls.error", { error: why }) : t("workbench.calls.error.no-answer")}
+          {why
+            ? t("workbench.calls.error", { error: why })
+            : t(`workbench.calls.why.${call.gone ?? "none"}`)}
         </Notice>
+      )}
+      {call.result === "failed" && (
+        <section aria-labelledby="ba-calls-todo">
+          <SectionTitle id="ba-calls-todo">{t("workbench.calls.todo")}</SectionTitle>
+          <p>
+            {since
+              ? t("workbench.calls.todo.since", { time: time(since.at, texts.language) })
+              : t(`workbench.calls.todo.${kind}`)}
+            {connection && !since && (
+              <>
+                {" "}
+                <a href={connection}>{t("workbench.calls.todo.connection")}</a>
+              </>
+            )}
+          </p>
+        </section>
       )}
 
       <section aria-labelledby="ba-calls-input">
@@ -601,7 +628,9 @@ export function CallPage({
             </table>
           </div>
         ) : (
-          <p className="ba-calls__quiet">{t("workbench.calls.steps.none")}</p>
+          <p className="ba-calls__quiet">
+            {t(call.gone ? `workbench.calls.gone.${call.gone}` : "workbench.calls.steps.none")}
+          </p>
         )}
         {call.steps.some((s) => s.kind === "run") && (
           <p className="ba-calls__quiet">{t("workbench.calls.steps.run")}</p>
@@ -633,7 +662,7 @@ export function CallPage({
           </>
         ) : call.raw?.answer !== undefined ? null : (
           <p className="ba-calls__quiet">
-            {t("workbench.calls.answer.none")}
+            {t(call.gone ? `workbench.calls.gone.${call.gone}` : "workbench.calls.answer.none")}
             {logHref && (
               <>
                 {" "}

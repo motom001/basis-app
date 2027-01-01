@@ -4,7 +4,7 @@ import type { Approvals } from "../approvals/approvals.js";
 import type { Clock } from "../clock.js";
 import { canonical } from "../log/chain.js";
 import type { AuditLog } from "../log/audit.js";
-import type { RequestLog } from "../log/requests.js";
+import { maskText, type RequestLog } from "../log/requests.js";
 import { hashToken, newToken } from "../secrets.js";
 import type { Store } from "../store/types.js";
 import type { Rights, Through } from "./rights.js";
@@ -30,6 +30,22 @@ const KIND = "tool.confirm";
 export const LOGGED_TEXT_MAX = 2000;
 const clip = (text: string) =>
   text.length > LOGGED_TEXT_MAX ? `${text.slice(0, LOGGED_TEXT_MAX)}…` : text;
+/** Longest reason of a failure the line of the log keeps. */
+export const LOGGED_WHY_MAX = 300;
+
+/** Why a call failed, short and masked, from the answer of the tool or the `reason` of a thrown error. */
+function whyOf(value: unknown): { why?: string } {
+  const text =
+    typeof value === "string"
+      ? value
+      : value && typeof value === "object"
+        ? ((value as { text?: unknown }).text ?? (value as { reason?: unknown }).reason)
+        : undefined;
+  if (typeof text !== "string" || !text.trim()) return {};
+  // Masked before it is cut, so that no half of a secret stays.
+  const why = maskText(text).replace(/\s+/gu, " ").trim();
+  return { why: why.length > LOGGED_WHY_MAX ? `${why.slice(0, LOGGED_WHY_MAX)}…` : why };
+}
 
 interface Pending {
   account: string;
@@ -225,17 +241,19 @@ export class Confirmations {
             ...extra,
             ms: ms(),
             error: error instanceof Error ? error.name : "error",
+            ...whyOf(error),
           },
           { kind, steps, input: input.args },
         );
         throw new ToolRunFailed(error);
       }
+      const failed = input.failed?.(r) ?? false;
       await this.record(
         actor,
         tool,
-        // The text of the answer says why; it stays with the answer, since the line keeps none of a read.
-        input.failed?.(r) ? "failed" : result,
-        { ...summary, ...extra, ms: ms(), ...resultText(r) },
+        failed ? "failed" : result,
+        // A failure keeps its reason in the line, whatever the request log keeps: without it nobody can act on it.
+        { ...summary, ...extra, ms: ms(), ...resultText(r), ...(failed ? whyOf(r) : {}) },
         { kind, steps, input: input.args, answer: r },
       );
       return r;

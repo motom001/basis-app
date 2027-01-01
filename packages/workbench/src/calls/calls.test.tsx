@@ -5,6 +5,7 @@ import { CallList, CallPage } from "./CallsPage.js";
 import {
   callOf,
   callsOfHref,
+  failedKind,
   filterCalls,
   newestOnTop,
   toolParts,
@@ -93,7 +94,73 @@ describe("calls (#322)", () => {
     // Without a kept answer the page still says that it failed.
     const bare = callOf({ ...line, details: {} }, who);
     render(<CallPage view={viewOf([bare])} entry="1" texts={texts} />);
-    expect(screen.getByText(/the package could not do its job/u)).toBeTruthy();
+    expect(screen.getByText(/Why was not kept/u)).toBeTruthy();
+  });
+
+  const failed = (details: Record<string, unknown>, seq = 1, result = "failed") =>
+    callOf(
+      {
+        seq,
+        at: Date.parse("2026-12-12T09:00:00Z") + seq * 60_000,
+        actor: "acc-anna",
+        via: "connection",
+        target: "wallbox.@garage.status",
+        result,
+        details,
+      },
+      { kind: "assistant", name: "Claude", id: null },
+    );
+
+  it("tells what kind of failure it was from the steps, else from the reason", () => {
+    const net = { kind: "net", method: "GET", host: "x", count: 1, sent: 0, received: 0 };
+    const of = (details: Record<string, unknown>) => failedKind(failed(details));
+    expect(of({ steps: [{ ...net, status: null }] })).toBe("unreachable");
+    expect(of({ steps: [{ ...net, status: null, refused: true }] })).toBe("blocked");
+    expect(of({ steps: [{ ...net, status: 200 }], why: "The password is wrong." })).toBe("signin");
+    expect(of({ steps: [{ ...net, status: 503 }] })).toBe("device");
+    expect(of({ why: "The controller answered 404 (is the address right?)." })).toBe("missing");
+    expect(of({ why: "No container with that name." })).toBe("missing");
+    expect(of({ why: "time limit of 3 s" })).toBe("unreachable");
+    expect(of({ why: "The device answered 429." })).toBe("busy");
+    expect(of({ why: "Port 502 is closed." })).toBe("unknown");
+    expect(of({})).toBe("unknown");
+  });
+
+  it("says what to do about a failed call, with the way to its connection", () => {
+    const texts = createTexts("en");
+    const call = failed({ why: "time limit of 3 s", error: "ToolFailed", mcp: "2026" });
+    const props = {
+      entry: "1",
+      texts,
+      connectionHref: (p: string, c: string | null) => `/connections/${p}:${c}`,
+    };
+    const page = render(<CallPage view={viewOf([call])} {...props} />);
+    expect(screen.getByText("Failed: time limit of 3 s")).toBeTruthy();
+    expect(screen.getByText(/Check that it is on/u)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open the connection" }).getAttribute("href")).toBe(
+      "/connections/wallbox:garage",
+    );
+    expect(screen.queryByText("mcp")).toBeNull();
+    page.unmount();
+    // The connection works again: nothing to do.
+    const again = render(
+      <CallPage view={viewOf([failed({}, 3, "ok"), failed({}, 2, "ok"), call])} {...props} />,
+    );
+    expect(screen.getByText(/^Nothing. The connection has worked again since/u)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open the connection" })).toBeNull();
+    again.unmount();
+    // That says nothing about a question the device could not answer.
+    const missing = failed({ why: "No container with that name." });
+    render(<CallPage view={viewOf([failed({}, 2, "ok"), missing])} {...props} />);
+    expect(screen.getByText(/asked for something that is not there/u)).toBeTruthy();
+  });
+
+  it("says that a restart took the details, instead of that they were not kept", () => {
+    const texts = createTexts("en");
+    render(<CallPage view={viewOf([failed({ gone: "restart" })])} entry="1" texts={texts} />);
+    expect(screen.getByText(/Why is gone/u)).toBeTruthy();
+    expect(screen.getAllByText(/the app has restarted since this call/u)).toHaveLength(2);
+    expect(screen.queryByText(/Not kept/u)).toBeNull();
   });
 
   it("pages backwards and says when older calls are there", async () => {

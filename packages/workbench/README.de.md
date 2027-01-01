@@ -633,6 +633,8 @@ Die ganze Seite, bevor eine Person gewählt ist, mit dem Schalter für Passwört
 
 `CALL_LOG_AREA` und `<CallsSettingsPage view={useCalls({ visible })} texts={texts} here={href("call-log")} />` mit `@basis-app/workbench/calls.css`: was von jedem Aufruf neben seiner Zeile aufbewahrt wird, wo, wie lange und für wen, dazu der Debug-Modus, der eine Weile alles behält. Die Seite braucht `createCallsServer({ requests })`; dessen Regeln binden die Einstellungen an den Bereich `call-log`, das Recht für Aufrufe allein öffnet sie nicht. Mit `logHref` an `CallPage` führt ein Aufruf, dessen Antwort nicht aufbewahrt wurde, hierher.
 
+Die Seite eines fehlgeschlagenen Aufrufs sagt in den Worten des Pakets, warum er scheiterte, und was man tun kann. Der Grund steht in der Zeile des Protokolls selbst (höchstens 300 Zeichen, Geheimnisse unkenntlich), also unabhängig davon, was das Abfrageprotokoll aufbewahrt. Ob die Verbindung seitdem wieder funktioniert, liest die Seite aus den geladenen Aufrufen. Mit `connectionHref={(pkg, connection) => …}` an `CallPage` führt der Rat zur Verbindung. Einzelheiten, die vor einem Neustart nur im Arbeitsspeicher lagen oder älter sind, als sie aufbewahrt werden, nennt die Seite als nicht mehr da (`RequestLog.join` sagt es in `details.gone`).
+
 ![Abfrageprotokoll](../../docs/screenshots/workbench/calls-settings-de.png)
 
 ## Wartungsmodus

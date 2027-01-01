@@ -57,8 +57,32 @@ export const callsEn = {
     "Refused: the confirmation did not fit, was used already or had run out.",
   "workbench.calls.rights": "Rights",
   "workbench.calls.error": "Failed: {error}",
-  "workbench.calls.error.no-answer":
-    "Failed: the package could not do its job. Its answer says why; the request log did not keep it.",
+  "workbench.calls.why.none": "The package could not do its job. Why was not kept.",
+  "workbench.calls.why.restart":
+    "The package could not do its job. Why is gone: the details were only in memory, and the app has restarted since.",
+  "workbench.calls.why.age":
+    "The package could not do its job. Why is gone: the details were older than the call log keeps them.",
+  "workbench.calls.todo": "What you can do",
+  "workbench.calls.todo.since": "Nothing. The connection has worked again since {time}.",
+  "workbench.calls.todo.unreachable":
+    "The device did not answer in time. Check that it is on and in the network, then test the connection.",
+  "workbench.calls.todo.signin":
+    "The device did not accept the sign-in, or its account may not do this. Check the sign-in data of the connection.",
+  "workbench.calls.todo.missing":
+    "Mostly nothing: the caller asked for something that is not there. If every call of this connection fails like this, check its address.",
+  "workbench.calls.todo.input":
+    "Mostly nothing: the device did not understand what the caller asked. An AI assistant reads the reason and can try it another way.",
+  "workbench.calls.todo.busy": "Wait a little: the device was asked too often in a short time.",
+  "workbench.calls.todo.device":
+    "The device itself reported an error. Try again later; if it stays, look at the device or restart it.",
+  "workbench.calls.todo.blocked":
+    "The package wanted to reach an address it may not use. Check the address in the settings of the connection.",
+  "workbench.calls.todo.unknown":
+    "If it happened once, nothing. If it happens again, test the connection.",
+  "workbench.calls.todo.connection": "Open the connection",
+  "workbench.calls.gone.restart":
+    "Gone: the call log keeps the details only in memory, and the app has restarted since this call.",
+  "workbench.calls.gone.age": "Gone: older than the call log keeps the details.",
   "workbench.calls.input": "Input",
   "workbench.calls.input.none": "The tool keeps none of its input in the log.",
   "workbench.calls.steps": "Steps",
@@ -115,7 +139,7 @@ export const callsEn = {
   "workbench.calls.settings.only.all": "All callers and packages",
   "workbench.calls.settings.title": "Call log",
   "workbench.calls.settings.lead":
-    "Who called which tool is always noted. Here you choose what is kept beside it. To find an error, keep everything for a while; otherwise the bare line is often enough.",
+    "Who called which tool, and why a call failed, is always noted. Here you choose what is kept beside it. To find an error, keep everything for a while; otherwise the bare line is often enough.",
   "workbench.calls.settings.failed": "The settings could not be loaded.",
   "workbench.calls.settings.debug": "Debug mode",
   "workbench.calls.settings.debug.hint":
@@ -236,8 +260,34 @@ export const callsDe: Record<keyof typeof callsEn, string> = {
     "Abgelehnt: Die Bestätigung passte nicht, war schon verbraucht oder abgelaufen.",
   "workbench.calls.rights": "Berechtigungen",
   "workbench.calls.error": "Fehlgeschlagen: {error}",
-  "workbench.calls.error.no-answer":
-    "Fehlgeschlagen: Das Paket konnte seine Aufgabe nicht erledigen. Warum, steht in seiner Antwort; das Abfrageprotokoll hat sie nicht aufbewahrt.",
+  "workbench.calls.why.none":
+    "Das Paket konnte seine Aufgabe nicht erledigen. Warum, wurde nicht aufbewahrt.",
+  "workbench.calls.why.restart":
+    "Das Paket konnte seine Aufgabe nicht erledigen. Der Grund ist nicht mehr da: Die Einzelheiten lagen nur im Arbeitsspeicher, und die App wurde seitdem neu gestartet.",
+  "workbench.calls.why.age":
+    "Das Paket konnte seine Aufgabe nicht erledigen. Der Grund ist nicht mehr da: Die Einzelheiten waren älter, als das Abfrageprotokoll sie aufbewahrt.",
+  "workbench.calls.todo": "Was du tun kannst",
+  "workbench.calls.todo.since": "Nichts. Die Verbindung funktioniert seit {time} wieder.",
+  "workbench.calls.todo.unreachable":
+    "Das Gerät hat nicht rechtzeitig geantwortet. Sieh nach, ob es an und im Netz ist, und teste dann die Verbindung.",
+  "workbench.calls.todo.signin":
+    "Das Gerät hat die Anmeldung nicht angenommen, oder sein Konto darf das nicht. Prüfe die Zugangsdaten der Verbindung.",
+  "workbench.calls.todo.missing":
+    "Meist nichts: Der Aufrufer hat nach etwas gefragt, das es dort nicht gibt. Scheitert jeder Aufruf dieser Verbindung so, prüfe ihre Adresse.",
+  "workbench.calls.todo.input":
+    "Meist nichts: Das Gerät konnte mit der Anfrage des Aufrufers nichts anfangen. Ein KI-Assistent liest den Grund und kann es anders versuchen.",
+  "workbench.calls.todo.busy": "Kurz warten: Das Gerät wurde in kurzer Zeit zu oft gefragt.",
+  "workbench.calls.todo.device":
+    "Das Gerät selbst meldet einen Fehler. Versuche es später noch einmal; bleibt es dabei, sieh am Gerät nach oder starte es neu.",
+  "workbench.calls.todo.blocked":
+    "Das Paket wollte eine Adresse erreichen, die es nicht verwenden darf. Prüfe die Adresse in den Einstellungen der Verbindung.",
+  "workbench.calls.todo.unknown":
+    "Ist es einmal passiert, nichts. Passiert es wieder, teste die Verbindung.",
+  "workbench.calls.todo.connection": "Verbindung öffnen",
+  "workbench.calls.gone.restart":
+    "Nicht mehr da: Das Abfrageprotokoll bewahrt die Einzelheiten nur im Arbeitsspeicher auf, und die App wurde seit diesem Aufruf neu gestartet.",
+  "workbench.calls.gone.age":
+    "Nicht mehr da: älter, als das Abfrageprotokoll die Einzelheiten aufbewahrt.",
   "workbench.calls.input": "Eingabe",
   "workbench.calls.input.none": "Das Werkzeug behält nichts von seiner Eingabe im Protokoll.",
   "workbench.calls.steps": "Schritte",
@@ -296,7 +346,7 @@ export const callsDe: Record<keyof typeof callsEn, string> = {
   "workbench.calls.settings.only.all": "Alle Aufrufer und Pakete",
   "workbench.calls.settings.title": "Abfrageprotokoll",
   "workbench.calls.settings.lead":
-    "Wer welches Werkzeug aufgerufen hat, wird immer notiert. Hier wählst du, was daneben aufbewahrt wird. Für die Fehlersuche eine Weile alles, sonst genügt oft die bloße Zeile.",
+    "Wer welches Werkzeug aufgerufen hat und warum ein Aufruf fehlschlug, wird immer notiert. Hier wählst du, was daneben aufbewahrt wird. Für die Fehlersuche eine Weile alles, sonst genügt oft die bloße Zeile.",
   "workbench.calls.settings.failed": "Die Einstellungen ließen sich nicht laden.",
   "workbench.calls.settings.debug": "Debug-Modus",
   "workbench.calls.settings.debug.hint":

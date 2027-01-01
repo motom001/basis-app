@@ -449,6 +449,7 @@ export function App({
               narrow={narrow}
               rightsHref={href("rights")}
               logHref={href("call-log")}
+              connectionHref={(p, c) => (c ? href("connections", `${p}:${c}`) : null)}
               hrefOf={(e) => href("calls", e)}
               rightsApi="/api/rights"
             />

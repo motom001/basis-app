@@ -87,6 +87,10 @@ export interface CallEntry {
   /** The result of a change; a read keeps none. */
   readonly answer: string | null;
   readonly error: string | null;
+  /** Why it failed, in the words of the package: short and masked. Every failure keeps it. */
+  readonly why?: string | null;
+  /** Why its details are gone: the app restarted and had them only in memory, or they were older than they are kept. */
+  readonly gone?: "restart" | "age" | null;
   /** Why it was refused: `rights` or `token`. */
   readonly reason: string | null;
   /** The raw input and answer, when the request log keeps them (#338); masked, maybe cut. */
@@ -165,6 +169,10 @@ const KNOWN = new Set([
   "preview",
   "result",
   "error",
+  "why",
+  "gone",
+  // The protocol an assistant came through: nothing the caller entered.
+  "mcp",
   "reason",
   "instance",
 ]);
@@ -277,21 +285,82 @@ export function callOf(
     preview: text(d.preview),
     answer: text(d.result),
     error: text(d.error),
+    why: text(d.why),
+    gone: d.gone === "restart" || d.gone === "age" ? d.gone : null,
     reason: text(d.reason),
     raw: rawOf(d.raw),
   };
 }
 
 /**
- * Why a failed call failed: the error of a run that broke off, else the first line of the answer in which the package
- * says why it could not do its job. Null when no answer was kept.
+ * Why a failed call failed, in the words of the package: the reason its line keeps, the error of a run that broke
+ * off, or the first line of a kept answer. Null when none is there; the bare name of an error says nothing.
  */
 export function failedWhy(call: CallEntry): string | null {
   if (call.result !== "failed") return null;
-  if (call.error) return call.error;
+  if (call.why) return call.why;
+  for (const s of call.steps) if (s.kind === "run" && s.error) return s.error;
   const raw = call.raw?.answer;
   const said = call.answer ?? text(isObj(raw) ? raw.text : raw);
   return said?.trim().split("\n")[0] || null;
+}
+
+/** What kind of failure it was, as far as steps and reason tell; each has its own advice on the page. */
+export type FailedKind =
+  "unreachable" | "signin" | "missing" | "input" | "busy" | "device" | "blocked" | "unknown";
+
+function kindOfStatus(status: number): FailedKind | null {
+  if (status === 401 || status === 403) return "signin";
+  if (status === 404 || status === 410) return "missing";
+  if (status === 400 || status === 422) return "input";
+  if (status === 429) return "busy";
+  return status >= 500 && status < 600 ? "device" : null;
+}
+
+export function failedKind(call: CallEntry): FailedKind {
+  // The last request that went wrong: what came before it did not stop the package.
+  const net = call.steps.flatMap((s) =>
+    s.kind === "net" && (s.refused || s.status === null || s.status >= 400) ? [s] : [],
+  );
+  const last = net.at(-1);
+  if (last) {
+    if (last.refused) return "blocked";
+    if (last.status === null) return "unreachable";
+    const kind = kindOfStatus(last.status);
+    if (kind) return kind;
+  }
+  const why = failedWhy(call) ?? "";
+  const status = /(?:\(|\b(?:HTTP|status|answered|error|code)(?: with)?:? )([45]\d\d)\b/iu.exec(
+    why,
+  );
+  const named = status ? kindOfStatus(Number(status[1])) : null;
+  if (named) return named;
+  if (
+    /time limit|timed? ?out|did not answer|no answer|not reach|unreachable|ECONN|EHOSTUNREACH|ENOTFOUND/iu.test(
+      why,
+    )
+  )
+    return "unreachable";
+  if (/password|unauthori[sz]ed|sign[- ]?in|log[- ]?in|forbidden|credentials/iu.test(why))
+    return "signin";
+  if (/not found|does not exist|^no \S+(?: \S+)? (?:with|named|called)\b|^unknown /iu.test(why))
+    return "missing";
+  return "unknown";
+}
+
+/** The first call after this one that went through on the same connection, among the loaded ones. */
+export function workedSince(call: CallEntry, calls: readonly CallEntry[]): CallEntry | null {
+  let first: CallEntry | null = null;
+  for (const c of calls)
+    if (
+      c.seq > call.seq &&
+      (c.result === "ok" || c.result === "confirmed") &&
+      c.package === call.package &&
+      c.connection === call.connection &&
+      (!first || c.seq < first.seq)
+    )
+      first = c;
+  return first;
 }
 
 /** The kind of caller from how the call came (`via` of the log). */
@@ -365,6 +434,7 @@ export function matchesCall(c: CallEntry, search: string): boolean {
     c.who.name,
     c.app,
     c.error,
+    c.why,
     c.preview,
     c.answer,
     c.raw?.input ?? c.input,

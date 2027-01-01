@@ -152,7 +152,8 @@ function maskPairText(text: string): string {
 const handedOut = (value: unknown): unknown =>
   typeof value === "string" ? maskText(value) : maskTexts(maskSecrets(value));
 
-const maskText = (text: string) => hideSecretsInText(maskPairText(text));
+/** A text with the secrets in it masked, as the log keeps it. */
+export const maskText = (text: string) => hideSecretsInText(maskPairText(text));
 
 /** The texts inside a value: the answer of a tool is mostly `{ text }` with `name: value` lines. */
 function maskTexts(value: unknown): unknown {
@@ -351,13 +352,17 @@ export class RequestLog {
   private readonly memory = memoryRequestDetails();
   private timer: ReturnType<typeof setInterval> | undefined;
   private cached: RequestLogSettings | undefined;
+  /** What was kept in memory before this is gone: the start of this process, or the change to memory. */
+  private memorySince: number;
 
   constructor(
     private readonly store: Store,
     private readonly log: AuditLog,
     private readonly clock: Clock,
     private readonly options: RequestLogOptions = {},
-  ) {}
+  ) {
+    this.memorySince = clock();
+  }
 
   async settings(): Promise<RequestLogSettings> {
     if (!this.cached) {
@@ -417,7 +422,10 @@ export class RequestLog {
         next.debugUntil > this.clock() &&
         next.debugUntil !== before.debugUntil);
     if (more) requireFresh(actor);
-    if (before.storage === "disk" && next.storage === "memory") await this.disk?.clear();
+    if (before.storage === "disk" && next.storage === "memory") {
+      await this.disk?.clear();
+      this.memorySince = this.clock();
+    }
     if (before.storage === "memory" && next.storage === "disk") await this.memory.clear();
     await this.store.settings.set(SETTING, next);
     this.cached = next;
@@ -520,14 +528,28 @@ export class RequestLog {
     return changed;
   }
 
-  /** Lines of the log with their details put into `details.steps`, `details.raw`. */
-  async join<L extends { seq: number; details: Record<string, unknown> }>(
+  /** Why a line has no details any more; null when they may never have been kept. */
+  private goneBy(s: RequestLogSettings, at: number): "restart" | "age" | null {
+    if (!(s.steps || s.input || s.answer)) return null;
+    if (at < this.clock() - s.keepHours * HOUR) return "age";
+    return this.repo(s) === this.memory && at < this.memorySince ? "restart" : null;
+  }
+
+  /**
+   * Lines of the log with their details put into `details.steps`, `details.raw`. A line whose details are gone says
+   * why in `details.gone`: `restart` (they were only in memory) or `age` (older than they are kept).
+   */
+  async join<L extends { seq: number; at?: number | string; details: Record<string, unknown> }>(
     lines: readonly L[],
   ): Promise<L[]> {
     const found = await this.details(lines.map((l) => l.seq));
+    const s = await this.settings();
     return lines.map((l) => {
       const d = found.get(l.seq);
-      if (!d) return l;
+      if (!d) {
+        const gone = l.at === undefined ? null : this.goneBy(s, new Date(l.at).getTime());
+        return gone ? { ...l, details: { ...l.details, gone } } : l;
+      }
       return {
         ...l,
         details: {
