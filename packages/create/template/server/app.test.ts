@@ -105,7 +105,13 @@ describe("the server", () => {
     await signIn();
     const { installation } = await json<ViewAnswer>(call("/api/workbench/view"));
     const shown = areas.all().filter((a) => forEveryone(areas, installation, a.path));
-    expect(shown.map((a) => a.path)).toEqual(["users", "log", "errors", "versions"]);
+    expect(shown.map((a) => a.path)).toEqual([
+      "users",
+      "sign-in-protection",
+      "log",
+      "errors",
+      "versions",
+    ]);
     for (const path of STANDARD_AREAS) expect(areas.get(path), path).toBeDefined();
   });
 

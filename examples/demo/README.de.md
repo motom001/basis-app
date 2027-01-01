@@ -26,7 +26,7 @@ Gut zu wissen:
 
 - Der Tunnel bekommt **bei jedem Start eine neue Adresse**. Nach `docker compose restart` oder einem Neustart des Rechners den Connector in claude.ai mit der neuen Adresse neu anlegen.
 - **Eigener Reverse-Proxy statt Tunnel:** Den Proxy per https auf Port 3000 des Hosts zeigen lassen und nur die Demo starten: `PUBLIC_URL=https://demo.example.org docker compose up -d demo` (Adresse anpassen, oder `PUBLIC_URL=…` in eine Datei `.env` neben der Compose-Datei schreiben). `DEMO_PORT` ändert den Port auf dem Host.
-- Passwort vergessen? `docker compose exec --user node demo sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'`, nach einer halben Minute steht der Einmal-Link mit `docker compose exec --user node demo cat /data/RESCUE` da.
+- Passwort vergessen? `docker compose exec demo sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'`, nach einer halben Minute steht der Einmal-Link mit `docker compose exec demo cat /data/RESCUE` da.
 - Neu anfangen: `docker compose down -v` löscht Konto, Vorrat und Schlüssel.
 - Das Image `ghcr.io/motom001/basis-app-demo:next` baut GitHub bei jeder Änderung an der Demo neu; `docker compose pull` holt die neueste Fassung.
 
