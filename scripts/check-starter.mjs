@@ -20,7 +20,7 @@ const run = (command, args, cwd = root) => {
 
 /** The packages an app needs, as files npm installs instead of the versions on npm. */
 function packed() {
-  const names = ["rules", "ui", "packages", "server", "workbench", "create"];
+  const names = ["rules", "ui", "packages", "server", "workbench", "licenses", "create"];
   const spaces = [...names, "tooling"].flatMap((n) => ["-w", `packages/${n}`]);
   for (const n of names) run("npm", ["run", "build", "--silent", "-w", `packages/${n}`]);
   const list = JSON.parse(
@@ -102,6 +102,10 @@ async function signIn(script, page) {
     const { version } = await (await fetch(`${base}/api/status`)).json();
     expect("version", /^0\.1\.0(\+[0-9a-f]{7})?$/.test(version));
     expect("logo", (await (await get("/logo.svg")).text()).includes("<svg"));
+    if (script === "start") {
+      const notices = await (await get("/third-party-notices.txt")).text();
+      expect("notices", notices.includes("react-dom ") && notices.includes("Lucide icons"));
+    }
     expect("passkeys", (await get("/api/passkeys")).ok);
     expect("Workbench", (await (await get("/api/workbench/frame")).json()).managed === null);
     const { notes } = await (await get("/api/notes")).json();

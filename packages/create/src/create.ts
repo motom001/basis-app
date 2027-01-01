@@ -82,6 +82,7 @@ const RUNTIME = [
   "react-dom",
 ];
 const BUILD = [
+  "@basis-app/licenses",
   "@basis-app/tooling",
   "@testing-library/react",
   "@types/node",
