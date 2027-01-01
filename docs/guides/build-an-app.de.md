@@ -66,29 +66,29 @@ Vorführung: [`src/main.tsx`](../../examples/showcase/src/main.tsx).
 Jede Seite der Werkbank ist ein **Bereich**. Sein Pfad ist zugleich seine Kennung und der Name des Rechts, ihn zu verwalten. Liste sie einmal auf; Browser und Server lesen dieselbe Liste.
 
 ```ts
-import {
-  createAreaList,
-  DESIGNS_AREA,
-  REGION_AREA,
-  LANGUAGES_AREA,
-  TOURS_AREA,
-  TIPS_AREA,
-} from "@basis-app/workbench";
+import { createAreaList, standardAreas, TIPS_AREA, TOURS_AREA } from "@basis-app/workbench";
 
 export const areas = createAreaList({
-  groups: ["home", "build", "settings", "maintenance"], // "home" ist deine eigene Gruppe
+  groups: ["home", "build", "accounts", "settings", "maintenance"], // "home" ist deine eigene Gruppe
   areas: [
     { path: "rooms", group: "home", middle: true, counter: "rooms", onTheGo: 1 },
     TOURS_AREA,
     TIPS_AREA,
-    REGION_AREA,
-    LANGUAGES_AREA,
-    DESIGNS_AREA,
-    { path: "log", group: "maintenance", middle: true },
-    { path: "versions", group: "maintenance" },
+    ...standardAreas({
+      users: "shown",
+      region: "hidden",
+      languages: "hidden",
+      designs: "hidden",
+      log: "shown",
+      errors: "shown",
+      "maintenance-mode": "hidden",
+      versions: "shown",
+    }),
   ],
 });
 ```
+
+`standardAreas` bringt die Bereiche, die jede App hat. Ausgeblendet heißt nicht weg: Die Suche findet sie, und „Werkbank anpassen“ zeigt sie. Damit sie ausgeblendet starten, bekommt `createWorkbenchServer` ein `defaultLevel: "household"`.
 
 `middle: true` gibt dem Bereich eine Liste in der Mitte (drei Spalten); ohne nimmt die Seite die ganze rechte Seite ein. Die Felder erklärt die [README der Werkbank](../../packages/workbench/README.de.md#bereiche).
 
@@ -229,6 +229,7 @@ Jeder ist ein Serverteil plus eine Seite; nimm, was deine App braucht. Der Absch
 | Protokoll           | `createLog`, `createLogServer`                | `useLog`, `LogList`, `LogDetail`                   | [README der Werkbank](../../packages/workbench/README.de.md)         |
 | Versionen           | `createVersionsServer`                        | `VersionsPage`                                     | [README der Werkbank](../../packages/workbench/README.de.md)         |
 | Fehler              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [README der Werkbank](../../packages/workbench/README.de.md)         |
+| Wartungsmodus       | `createMaintenance`                           | `MaintenancePage`, `MaintenanceBar`                | [Wartungsmodus](../manual/maintenance.de.md#für-entwickler)          |
 | Rundgänge und Tipps | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Rundgänge und Tipps](../manual/tours-and-tips.de.md)                |
 | Systemzustand       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.de.md#systemzustand) |
 | Pakete              | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [README der Pakete](../../packages/packages/README.de.md)            |
@@ -300,6 +301,7 @@ Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, 
 | Bild beim Namen                         | `picture` und `id` im `account` der Kopfleiste, aus `GET /api/account`; `onAccount` von `MyAccountDialog` bringt ein neues                                                                                                                                                       |
 | Fehler melden und sein Bereich          | `report: { onSelect }` im `account` der Kopfleiste öffnet `ReportDialog`; auf dem Server `createReportsServer` neben `createErrorsServer`, in der Werkbank `errorsArea` für den Bereich `errors`. Beides oder keines: Fehlt eine Seite, sagt das Protokoll beim Start, was fehlt |
 | Über die App                            | `about: { onSelect }` im `account` der Kopfleiste öffnet `AboutDialog`; `MyAccountDialog` nimmt dasselbe `about`                                                                                                                                                                 |
+| Standardbereiche der Werkbank           | `standardAreas({ … })` in der Liste der Bereiche und `defaultLevel` auf dem Server; zu jedem Bereich seine Seite ([Abschnitt 6](#6-die-standardbereiche))                                                                                                                        |
 | Suche über die Werkbank                 | `useWorkbenchSearch({ areas, texts, managed, entries })`, solange die Werkbank offen ist als `search` an die Kopfleiste; `entries` ergänzt Einstellungen deiner eigenen Bereiche                                                                                                 |
 | Einrichtungsassistent beim ersten Start | `firstSetupRoutes` als Erstes in der `chain` des Servers, `FirstSetup` unter `/setup` im Browser ([Der erste Start](setup.de.md))                                                                                                                                                |
 | Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden                                                                                          |

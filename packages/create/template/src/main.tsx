@@ -9,6 +9,7 @@ import "@basis-app/workbench/users.css";
 import "@basis-app/workbench/log.css";
 import "@basis-app/workbench/errors.css";
 import "@basis-app/workbench/report.css";
+import "@basis-app/workbench/maintenance.css";
 import "@basis-app/workbench/versions.css";
 import "@basis-app/workbench/account.css";
 import "./app.css";

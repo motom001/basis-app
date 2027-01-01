@@ -3,6 +3,9 @@
  * werkbank/wartung.json ("protokoll").
  */
 export const logEn = {
+  "workbench.area.log.name": "Log",
+  "workbench.area.log.when": "read the technical log, switch on debug mode",
+  "workbench.area.log.also": "Debug mode|Troubleshooting",
   "workbench.log.title": "Log",
   "workbench.log.lead":
     "What the app did, step by step. Choose an entry on the left; here you switch the debug mode on while you search for a fault.",
@@ -83,6 +86,9 @@ export const logEn = {
 } as const;
 
 export const logDe: Record<keyof typeof logEn, string> = {
+  "workbench.area.log.name": "Protokoll",
+  "workbench.area.log.when": "das technische Protokoll lesen, Fehlersuche einschalten",
+  "workbench.area.log.also": "Log|Fehlersuche",
   "workbench.log.title": "Protokoll",
   "workbench.log.lead":
     "Was die App getan hat, Schritt für Schritt. Wähle links einen Eintrag; hier schaltest du den Debug-Modus ein, während du einen Fehler suchst.",
