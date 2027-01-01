@@ -507,27 +507,33 @@ installErrorReporter({ version, area: () => currentArea() });
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | ![Reported errors](../../docs/screenshots/workbench/errors-de.png) | ![Reported errors on the phone](../../docs/screenshots/workbench/errors-phone-en.png) |
 
-## Report a problem
+## Report an error
 
-Every signed-in person can report a problem from an account page of the app: a short text, up to two screenshots (also pasted with Ctrl+V) and the technical details, filled in and visible before sending: app and package versions, browser, device, screen, language, time zone, the last pages (without ids or query strings) and the last browser errors. "Copy to clipboard" gives the same as text for an e-mail. "My reports" shows what the person sent, open or done. The admins find the reports in the area of reported errors, mark them done or remove them (the person then keeps only date and "done"), and open a prefilled GitHub issue of the app: description, version and details, never the images or the account, and only sent when they submit it there.
+Every signed-in person can report an error from the menu under their name (`report` of the app bar), in a window over the page where it happened: a short text, up to two screenshots (also pasted with Ctrl+V) and the technical details, filled in and visible before sending: app and package versions, browser, device, screen, language, time zone, the last pages (without ids or query strings) and the last browser errors. "Copy to clipboard" gives the same as text for an e-mail. "My reports" shows what the person sent, open or done. What was typed stays when the window is closed before sending. The admins find the reports in the area of reported errors, above the errors the app caught, mark them done or remove them (the person then keeps only date and "done"), and open a prefilled GitHub issue of the app: description, version and details, never the images or the account, and only sent when they submit it there.
 
 ```ts
 // server
 import { createReportsServer, sqliteReportStore } from "@basis-app/workbench/server";
 const reports = createReportsServer({ store: sqliteReportStore(db), account: (r) => accountOf(r), actor: (r) => who(r) });
 // rules: [...reports.rules]; reports.handle(request) also takes POST /api/reports and GET /api/reports/mine
-// add reports.counter() to the count of the errors area
+// add reports.counter() to the count of the errors area; overview: [errors.overview, reports.overview]
 
 // browser
-import { ReportProblem, ReportList, ReportDetail, collectDetails, createPageTrail } from "@basis-app/workbench";
+import { ReportDialog, errorsArea, collectDetails, createPageTrail } from "@basis-app/workbench";
 const trail = createPageTrail(); // trail.visit(location.pathname) on every navigation
-<ReportProblem texts={texts} details={() => collectDetails({ app, pages: trail.pages(), errors: reporter.recent() })} />
-<ReportDetail texts={texts} id={id} repository="owner/app" template="bug.yml" />
+// app bar: account={{ …, report: { onSelect: () => setOpen(true) } }}
+<ReportDialog texts={texts} details={() => collectDetails({ app, pages: trail.pages(), errors: reporter.recent() })} onClose={close} />
+// content of the area "errors": reports on top, caught errors below
+errorsArea({ texts, entry, narrow, app, hrefOf: (id) => areas.href("errors", id), onRemoved, nameOf })
 ```
 
-| Workbench                                                              | Phone: the person's form                                                               |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| ![Reports from people](../../docs/screenshots/workbench/report-de.png) | ![Report a problem on the phone](../../docs/screenshots/workbench/report-phone-en.png) |
+**The form and the area make sense only together.** With one of them alone, `createWorkbenchServer` writes into the log on start what is missing (`reportHints`).
+
+![The menu with both entries](../../docs/screenshots/workbench/account-menu-en.png)
+
+| Workbench                                                              | Phone: the person's form                                                              |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| ![Reports from people](../../docs/screenshots/workbench/report-de.png) | ![Report an error on the phone](../../docs/screenshots/workbench/report-phone-en.png) |
 
 ## Log
 
@@ -741,6 +747,10 @@ applyFontSize(readFontSize()); // once at start, on every page
 />;
 // load @basis-app/workbench/account.css
 ```
+
+"About" also opens as a window of its own, from the menu under the name (`about` of the app bar): `<AboutDialog texts={texts} app={about} logo={look.brand.logo} onClose={close} />`. It takes the same `about`, with `text`, `manual`, `releases` and further `links` where the app has them.
+
+![About the app](../../docs/screenshots/workbench/about-de.png)
 
 ![My account: Account → Name](../../docs/screenshots/workbench/account-de.png)
 

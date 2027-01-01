@@ -80,13 +80,21 @@ import { AppBar, AdminModeBar, APP_BAR_TEXTS_DE } from "@basis-app/ui";
     placeholder: "Suchen in deiner Ablage …",
   }}
   action={<NewButton />}
-  account={{ name: me.name, detail: me.email, accountHref: "/account", adminMode, signOut }}
+  account={{
+    name: me.name,
+    detail: me.email,
+    accountHref: "/account",
+    adminMode,
+    report,
+    about,
+    signOut,
+  }}
   texts={APP_BAR_TEXTS_DE}
 />;
 ```
 
 - Die App benennt ihren Arbeitsbereich und bringt ihre eigene Suche mit; lass `search` weg, wo ein Bereich keine hat. „/“ springt in das Feld, Esc leert es, Enter ruft `onEnter` auf. Bis 600 px ist nur die Lupe zu sehen.
-- `account` ist freiwillig: Eine App ohne Anmeldung lässt es weg, dann gibt es kein Menü. Mit `adminMode` bietet das Menü „{App} verwalten“ oder „Verwaltung beenden“ an (der Verwaltungsmodus von `@basis-app/server`); `items` ergänzt eigene Einträge der App.
+- `account` ist freiwillig: Eine App ohne Anmeldung lässt es weg, dann gibt es kein Menü. Mit `adminMode` bietet das Menü „{App} verwalten“ oder „Verwaltung beenden“ an (der Verwaltungsmodus von `@basis-app/server`); `items` ergänzt eigene Einträge der App, `report` und `about` die beiden, die jede App hat: „Fehler melden“ und „Über {App}“, mit `ReportDialog` und `AboutDialog` aus `@basis-app/workbench`.
 - `search.scope` zeigt, wo die Suche sucht, und lässt es ändern: `label`, `value`, `onChange` und `choices`, das Weiteste zuerst. Die Rücktaste im leeren Feld geht zum ersten zurück.
 - Mit `results` steht beim Tippen eine Liste unter dem Feld: Pfeiltasten wählen, Enter oder ein Klick öffnet den Link, Esc und ein Klick daneben schließen sie.
 - Beim Konto steht ein kleines rundes Bild (`picture`) oder die Initialen (`Avatar`, `initials`); mit `id` behalten die Initialen ihre Farbe, wenn sich der Name ändert.

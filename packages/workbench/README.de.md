@@ -507,27 +507,33 @@ installErrorReporter({ version, area: () => currentArea() });
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | ![Gemeldete Fehler](../../docs/screenshots/workbench/errors-de.png) | ![Gemeldete Fehler auf dem Handy](../../docs/screenshots/workbench/errors-phone-en.png) |
 
-## Ein Problem melden
+## Fehler melden
 
-Jede angemeldete Person kann von einer Kontoseite der App aus ein Problem melden: ein kurzer Text, bis zu zwei Bildschirmfotos (auch mit Strg+V eingefügt) und die technischen Angaben, ausgefüllt und vor dem Senden zu sehen: Versionen von App und Paketen, Browser, Gerät, Bildschirm, Sprache, Zeitzone, die letzten Seiten (ohne Kennungen und Query-Strings) und die letzten Fehler des Browsers. „In die Zwischenablage kopieren“ gibt dasselbe als Text für eine E-Mail. „Meine Meldungen“ zeigt, was die Person geschickt hat, offen oder erledigt. Die Admins finden die Meldungen im Bereich der gemeldeten Fehler, markieren sie als erledigt oder entfernen sie (der Person bleiben dann nur Datum und „erledigt“) und öffnen ein vorausgefülltes GitHub-Issue der App: Beschreibung, Version und Angaben, nie die Bilder oder das Konto, und abgeschickt wird es erst dort von Hand.
+Jede angemeldete Person kann aus dem Menü unter dem eigenen Namen einen Fehler melden (`report` der Kopfleiste), in einem Fenster über der Seite, auf der er auftrat: ein kurzer Text, bis zu zwei Bildschirmfotos (auch mit Strg+V eingefügt) und die technischen Angaben, ausgefüllt und vor dem Senden zu sehen: Versionen von App und Paketen, Browser, Gerät, Bildschirm, Sprache, Zeitzone, die letzten Seiten (ohne Kennungen und Query-Strings) und die letzten Fehler des Browsers. „In die Zwischenablage kopieren“ gibt dasselbe als Text für eine E-Mail. „Meine Meldungen“ zeigt, was die Person geschickt hat, offen oder erledigt. Schließt man das Fenster vor dem Senden, bleibt der Text erhalten. Die Admins finden die Meldungen im Bereich der gemeldeten Fehler, über den Fehlern, die die App selbst bemerkt hat, markieren sie als erledigt oder entfernen sie (der Person bleiben dann nur Datum und „erledigt“) und öffnen ein vorausgefülltes GitHub-Issue der App: Beschreibung, Version und Angaben, nie die Bilder oder das Konto, und abgeschickt wird es erst dort von Hand.
 
 ```ts
 // server
 import { createReportsServer, sqliteReportStore } from "@basis-app/workbench/server";
 const reports = createReportsServer({ store: sqliteReportStore(db), account: (r) => accountOf(r), actor: (r) => who(r) });
 // rules: [...reports.rules]; reports.handle(request) also takes POST /api/reports and GET /api/reports/mine
-// add reports.counter() to the count of the errors area
+// add reports.counter() to the count of the errors area; overview: [errors.overview, reports.overview]
 
 // browser
-import { ReportProblem, ReportList, ReportDetail, collectDetails, createPageTrail } from "@basis-app/workbench";
+import { ReportDialog, errorsArea, collectDetails, createPageTrail } from "@basis-app/workbench";
 const trail = createPageTrail(); // trail.visit(location.pathname) on every navigation
-<ReportProblem texts={texts} details={() => collectDetails({ app, pages: trail.pages(), errors: reporter.recent() })} />
-<ReportDetail texts={texts} id={id} repository="owner/app" template="bug.yml" />
+// app bar: account={{ …, report: { onSelect: () => setOpen(true) } }}
+<ReportDialog texts={texts} details={() => collectDetails({ app, pages: trail.pages(), errors: reporter.recent() })} onClose={close} />
+// content of the area "errors": reports on top, caught errors below
+errorsArea({ texts, entry, narrow, app, hrefOf: (id) => areas.href("errors", id), onRemoved, nameOf })
 ```
 
-| Werkbank                                                                  | Handy: das Formular der Person                                                            |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| ![Meldungen von Personen](../../docs/screenshots/workbench/report-de.png) | ![Ein Problem melden auf dem Handy](../../docs/screenshots/workbench/report-phone-en.png) |
+**Formular und Bereich sind nur zusammen sinnvoll.** Gibt es nur eines davon, schreibt `createWorkbenchServer` beim Start ins Protokoll, was fehlt (`reportHints`).
+
+![Das Menü mit beiden Einträgen](../../docs/screenshots/workbench/account-menu-de.png)
+
+| Werkbank                                                                  | Handy: das Formular der Person                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| ![Meldungen von Personen](../../docs/screenshots/workbench/report-de.png) | ![Fehler melden auf dem Handy](../../docs/screenshots/workbench/report-phone-en.png) |
 
 ## Protokoll
 
@@ -760,6 +766,10 @@ applyFontSize(readFontSize()); // once at start, on every page
 />;
 // load @basis-app/workbench/account.css
 ```
+
+„Über“ gibt es auch als eigenes Fenster, aus dem Menü unter dem Namen (`about` der Kopfleiste): `<AboutDialog texts={texts} app={about} logo={look.brand.logo} onClose={close} />`. Es nimmt dasselbe `about`, mit `text`, `manual`, `releases` und weiteren `links`, wo die App sie hat.
+
+![Über die App](../../docs/screenshots/workbench/about-de.png)
 
 ![Mein Konto: Konto → Name](../../docs/screenshots/workbench/account-de.png)
 

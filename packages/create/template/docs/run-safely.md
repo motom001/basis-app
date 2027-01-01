@@ -10,7 +10,7 @@ _What the app reads, changes and deletes, and in which other systems. One line p
 
 ## Which data lies in it
 
-Accounts, settings and the content lie in the data folder (`{{prefix}}_DATA_DIR`), together with the server key. Whoever has this folder has everything.
+Accounts, settings, the content and the errors people report (with their pictures) lie in the data folder (`{{prefix}}_DATA_DIR`), together with the server key. Whoever has this folder has everything.
 
 _Which data people put in, and what of it is sensitive._
 

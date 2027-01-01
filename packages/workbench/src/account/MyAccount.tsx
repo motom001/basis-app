@@ -50,6 +50,7 @@ import {
   type SessionLine,
   type UserPackageAnswer,
 } from "./account.js";
+import { AboutPart, type AboutApp } from "./AboutDialog.js";
 import { PicturePart } from "./PicturePart.js";
 import { UserPackagePart, userPackageName, userPackageSub } from "./UserPackages.js";
 
@@ -126,12 +127,8 @@ export interface MyAccountProps {
   readonly apiDocs?: string;
   /** The app adds its own sections (Ablago: absence, notifications …). */
   readonly sections?: readonly AccountExtraSection[];
-  readonly about?: {
-    readonly name: string;
-    readonly version: string;
-    readonly licence?: string;
-    readonly source?: string;
-  };
+  /** The same as `AboutDialog` shows. */
+  readonly about?: AboutApp;
   /** The account as just loaded, also after each change: show the new name and picture in the app bar. */
   readonly onAccount?: (answer: AccountAnswer) => void;
   /** Where "Confirm it's you" leads back to; default the current address. */
@@ -629,7 +626,7 @@ function accountGroups({
             title: t("workbench.account.section.about"),
             icon: "info",
             items: [],
-            page: <AboutPart texts={texts} about={props.about} />,
+            page: <AboutPart texts={texts} app={props.about} />,
           },
         ]
       : []),
@@ -1894,34 +1891,3 @@ function DisplayPart({
 }
 
 // ------------------------------------------------------------------------------------ about
-
-function AboutPart({
-  texts,
-  about,
-}: {
-  texts: Texts;
-  about: NonNullable<MyAccountProps["about"]>;
-}) {
-  const t = texts.t;
-  return (
-    <Facts
-      rows={[
-        { label: t("workbench.account.app"), value: about.name },
-        { label: t("workbench.account.version"), value: about.version },
-        ...(about.licence ? [{ label: t("workbench.account.licence"), value: about.licence }] : []),
-        ...(about.source
-          ? [
-              {
-                label: t("workbench.account.source"),
-                value: (
-                  <a href={about.source} target="_blank" rel="noreferrer">
-                    {about.source.replace(/^https?:\/\//u, "")}
-                  </a>
-                ),
-              },
-            ]
-          : []),
-      ]}
-    />
-  );
-}

@@ -88,6 +88,29 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
+/**
+ * "Report an error" in the menu under the person's name and the area with the reports make sense only
+ * together: what an app with one of them still needs, for its log on start.
+ */
+export function reportHints(
+  areas: AreaList,
+  rules: readonly RouteRule[],
+  api = "/api/workbench",
+): string[] {
+  const reports = rules.find(([, path]) => path.startsWith(`${api}/reports`));
+  if (!reports)
+    return areas.get("errors")
+      ? [
+          'The area "errors" shows no reports from people: add createReportsServer on the server, and ReportDialog with "report" of the app bar in the browser.',
+        ]
+      : [];
+  return reports[2].some((area) => areas.get(area))
+    ? []
+    : [
+        `People can report errors, but nobody sees them: add the area "${reports[2][0] ?? "errors"}" to the Workbench (errorsArea).`,
+      ];
+}
+
 export function createWorkbenchServer(options: WorkbenchServerOptions): WorkbenchServer {
   const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");
   const logger = options.logger ?? SILENT;
@@ -106,6 +129,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     rule("*", `${api}/languages`, LANGUAGES),
   ];
   const rules = [...own, ...(options.rules ?? [])];
+  for (const hint of reportHints(options.areas, rules, api)) logger.info(hint);
   const fallbackStore = memoryStore();
   const overview = createOverview({
     areas: options.areas,

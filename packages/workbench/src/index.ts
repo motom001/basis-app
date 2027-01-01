@@ -454,6 +454,8 @@ export {
   type ReportListProps,
   type ReportDetailProps,
 } from "./report/ReportPage.js";
+export { ReportDialog } from "./report/ReportDialog.js";
+export { errorsArea, type ErrorsAreaProps } from "./report/errorsArea.js";
 export { collectDetails, type DetailsSources } from "./report/details.js";
 export {
   createPageTrail,
@@ -601,6 +603,7 @@ export {
   type ManualSection,
   type TextPart,
 } from "./assistant/manual.js";
+export { AboutDialog, type AboutApp } from "./account/AboutDialog.js";
 export { MyAccountDialog } from "./account/MyAccountDialog.js";
 export { MyAccount, type MyAccountProps, type AccountExtraSection } from "./account/MyAccount.js";
 export {
