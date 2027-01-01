@@ -5,7 +5,8 @@
  * From Ablago (motom001/dms), path server/src/protokoll/protokoll.ts.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { Logger } from "../ports.js";
+import type { Logger, LogMessage } from "../ports.js";
+import { createTexts, type Texts } from "../texts/texts.js";
 import {
   ANSWER_MAX,
   BASE_MODULES,
@@ -35,8 +36,16 @@ export interface LogContext {
 
 /** A logger of one module; fits the Workbench's `Logger` port and adds `trace`. */
 export interface ModuleLogger extends Logger {
-  trace(message: string, details?: Readonly<Record<string, unknown>>): void;
-  fatal(message: string, details?: Readonly<Record<string, unknown>>): void;
+  trace(
+    message: string,
+    details?: Readonly<Record<string, unknown>>,
+    say?: string | LogMessage,
+  ): void;
+  fatal(
+    message: string,
+    details?: Readonly<Record<string, unknown>>,
+    say?: string | LogMessage,
+  ): void;
 }
 
 export interface LogOptions {
@@ -47,6 +56,11 @@ export interface LogOptions {
   /** Where a finished line goes; default stdout. */
   readonly out?: (line: string) => void;
   readonly clock?: () => number;
+  /**
+   * The texts of a language, so that the search finds the app's own lines as the person reads them, e.g.
+   * `(language) => createTexts(language, TEXTS)`; default those of the Workbench.
+   */
+  readonly texts?: (language: string) => Texts | Promise<Texts>;
   /** Name of the app, in what a log server gets. */
   readonly app?: string;
   /**
@@ -81,13 +95,17 @@ export interface Log {
     module: string,
     text: string,
     details?: Readonly<Record<string, unknown>>,
+    say?: string | LogMessage,
   ): void;
   /** Runs `work` with who asked; every entry inside carries it. */
   withContext<T>(context: LogContext, work: () => T): T;
   context(): LogContext | undefined;
   /** Entries in memory by filter, newest first. */
   entries(filter?: LogFilter): LogEntry[];
-  /** As `entries`, and those on the disk that are no longer in memory. */
+  /**
+   * As `entries`, and those on the disk that are no longer in memory. With `filter.language` the search also looks
+   * at the lines in that language.
+   */
   find(filter?: LogFilter): Promise<LogEntry[]>;
   /** Keeps the log this way from now on; the level comes with `apply`. */
   configure(settings: LogSettings): void;
@@ -139,10 +157,12 @@ export function createLog(options: LogOptions = {}): Log {
   let listeners: ((entry: LogEntry) => void)[] = [];
   let configured = false;
   let settings: LogSettings = { ...LOG_DEFAULTS, level: base };
-  const troubled = (what: string, better: string) => (trouble: LogTrouble | null) => {
-    if (trouble) write("warn", "system", what, { code: trouble.code });
-    else write("info", "system", better);
-  };
+  const troubled =
+    (key: "disk" | "server", what: string, better: string) => (trouble: LogTrouble | null) => {
+      if (trouble)
+        write("warn", "system", what, { code: trouble.code }, `workbench.log.line.${key}-trouble`);
+      else write("info", "system", better, undefined, `workbench.log.line.${key}-better`);
+    };
   const files =
     options.files ??
     (options.folder
@@ -151,6 +171,7 @@ export function createLog(options: LogOptions = {}): Log {
           clock,
           ...(options.process ? { name: options.process } : {}),
           onTrouble: troubled(
+            "disk",
             "The log cannot be written to the disk; it stays in memory",
             "The log is written to the disk again",
           ),
@@ -160,7 +181,11 @@ export function createLog(options: LogOptions = {}): Log {
     options.sender ??
     createSyslogSender({
       ...(options.app ? { app: options.app } : {}),
-      onTrouble: troubled("The log server is out of reach", "The log server is reached again"),
+      onTrouble: troubled(
+        "server",
+        "The log server is out of reach",
+        "The log server is reached again",
+      ),
     });
   /** `null` until the first `configure`: files of an earlier run are not touched before. */
   let onDisk: boolean | null = null;
@@ -190,7 +215,16 @@ export function createLog(options: LogOptions = {}): Log {
     };
   };
 
-  const write: Log["write"] = (level, module, text, details) => {
+  const textsFor = async ({ search, language }: LogFilter): Promise<Texts | undefined> => {
+    if (!search || !language) return undefined;
+    try {
+      return await (options.texts ?? createTexts)(language);
+    } catch {
+      return undefined; // a language nobody knows: the search looks at the English text
+    }
+  };
+
+  const write: Log["write"] = (level, module, text, details, say) => {
     if (!enabled(level)) return;
     const context = storage.getStore();
     nr += 1;
@@ -200,6 +234,11 @@ export function createLog(options: LogOptions = {}): Log {
       level,
       module,
       text: String(text).slice(0, 2000),
+      ...(say
+        ? {
+            message: withoutSecrets(typeof say === "string" ? { key: say } : say) as LogMessage,
+          }
+        : {}),
       ...(context?.account ? { account: context.account } : {}),
       ...(context?.request ? { request: context.request } : {}),
       ...(details && Object.keys(details).length
@@ -225,14 +264,14 @@ export function createLog(options: LogOptions = {}): Log {
       }
   };
 
-  const entries: Log["entries"] = (filter = {}) => {
+  const entries = (filter: LogFilter = {}, texts?: Texts) => {
     tidy();
     const max = atMost(filter);
     const found: LogEntry[] = [];
     for (let i = buffer.length - 1; i >= 0 && found.length < max; i -= 1) {
       const entry = buffer[i]!;
       if (filter.since !== undefined && entry.nr <= filter.since) break;
-      if (matches(entry, filter)) found.push(entry);
+      if (matches(entry, filter, texts)) found.push(entry);
     }
     return found;
   };
@@ -240,8 +279,9 @@ export function createLog(options: LogOptions = {}): Log {
   return {
     module(name) {
       const at =
-        (level: Level) => (message: string, details?: Readonly<Record<string, unknown>>) => {
-          write(level, name, message, details);
+        (level: Level): ModuleLogger["info"] =>
+        (message, details, say) => {
+          write(level, name, message, details, say);
         };
       return {
         trace: at("trace"),
@@ -255,13 +295,14 @@ export function createLog(options: LogOptions = {}): Log {
     write,
     withContext: (context, work) => storage.run(context, work),
     context: () => storage.getStore(),
-    entries,
+    entries: (filter) => entries(filter),
     async find(filter = {}) {
-      const found = entries(filter);
+      const texts = await textsFor(filter);
+      const found = entries(filter, texts);
       const missing = atMost(filter) - found.length;
       if (!onDisk || !files || filter.since !== undefined || missing <= 0) return found;
       const before = buffer[0]?.nr ?? nr + 1;
-      return [...found, ...(await files.older(before, (e) => matches(e, filter), missing))];
+      return [...found, ...(await files.older(before, (e) => matches(e, filter, texts), missing))];
     },
     configure(next) {
       settings = next;
@@ -325,10 +366,16 @@ export function createLog(options: LogOptions = {}): Log {
     setDebug(on, by) {
       debugUntil = on ? clock() + DEBUG_MS : 0;
       debugBy = on ? by : undefined;
-      write(on ? "warn" : "info", "system", on ? "Debug mode on" : "Debug mode off", {
-        ...(on ? { until: new Date(debugUntil).toISOString() } : {}),
-        ...(by ? { by } : {}),
-      });
+      write(
+        on ? "warn" : "info",
+        "system",
+        on ? "Debug mode on" : "Debug mode off",
+        {
+          ...(on ? { until: new Date(debugUntil).toISOString() } : {}),
+          ...(by ? { by } : {}),
+        },
+        on ? "workbench.log.line.debug-on" : "workbench.log.line.debug-off",
+      );
       return state();
     },
     apply(shared) {

@@ -60,7 +60,7 @@ export async function syncDebug(
   if (!isMark(variable)) variable = null;
   if (!variableSet && variable) {
     await store.set(VARIABLE_KEY, null);
-    system.info("LOG_LEVEL=debug was removed");
+    system.info("LOG_LEVEL=debug was removed", undefined, "workbench.log.line.variable-removed");
     variable = null;
   } else if (variableSet && !variable) {
     variable = {
@@ -69,18 +69,30 @@ export async function syncDebug(
       ended: null,
     };
     await store.set(VARIABLE_KEY, variable);
-    system.warn("LOG_LEVEL=debug: debug mode for 24 hours", { until: variable.until });
+    system.warn(
+      "LOG_LEVEL=debug: debug mode for 24 hours",
+      { until: variable.until },
+      "workbench.log.line.variable-on",
+    );
   }
   if (variable && !variable.ended && Date.parse(variable.until) <= now) {
     variable = { ...variable, ended: new Date(now).toISOString() };
     await store.set(VARIABLE_KEY, variable);
-    system.warn("LOG_LEVEL=debug ran 24 hours and is off now; remove the variable");
+    system.warn(
+      "LOG_LEVEL=debug ran 24 hours and is off now; remove the variable",
+      undefined,
+      "workbench.log.line.variable-ended",
+    );
   }
   let switched = await store.get<Mark>(SWITCH_KEY);
   if (!isMark(switched)) switched = null;
   if (switched && Date.parse(switched.until) <= now) {
     await store.set(SWITCH_KEY, null);
-    system.info("Debug mode ended by itself after 24 hours");
+    system.info(
+      "Debug mode ended by itself after 24 hours",
+      undefined,
+      "workbench.log.line.debug-ended",
+    );
     switched = null;
   }
   const variableActive = !!variable && !variable.ended && Date.parse(variable.until) > now;
@@ -121,6 +133,12 @@ export async function switchDebug(
   const variable = await store.get<Mark>(VARIABLE_KEY);
   if (!on && isMark(variable) && !variable.ended)
     await store.set(VARIABLE_KEY, { ...variable, ended: new Date(now).toISOString() });
-  log.module("system")[on ? "warn" : "info"](on ? "Debug mode on" : "Debug mode off", { by });
+  log
+    .module("system")
+    [on ? "warn" : "info"](
+      on ? "Debug mode on" : "Debug mode off",
+      { by },
+      on ? "workbench.log.line.debug-on" : "workbench.log.line.debug-off",
+    );
   return syncDebug(store, log, logLevel, now);
 }

@@ -2,8 +2,8 @@
  * The log in the Workbench, on the server (#68). From Ablago (motom001/dms), paths
  * server/src/protokoll/alleprozesse.ts and the routes of the Workbench.
  *
- * - `GET <api>/log?level=&module=&account=&request=&search=&since=&max=`: entries, newest first,
- *   with the debug state, modules and accounts.
+ * - `GET <api>/log?level=&module=&account=&request=&search=&language=&since=&max=`: entries, newest
+ *   first, with the debug state, modules and accounts. With `language` the search also finds what the page shows.
  * - `PUT <api>/log/debug` `{ on }`: debug mode on (24 hours) or off, for all processes.
  * - `GET <api>/log/settings` and `PUT <api>/log/settings` `{ level?, storage?, keepHours?, maxMB?, server? }`:
  *   how the log is kept (area "logging"). `POST <api>/log/settings/test` `{ server }` sends a test line.
@@ -248,17 +248,21 @@ export function createLogServer(options: LogServerOptions): LogServer {
     if (wrong.length) return json({ error: "wrong", fields: wrong }, 422);
     const by = (await options.actor?.(request)) ?? "unknown";
     // Written before the change, so that the old log server learns of it too.
-    log.module("system").info("Settings of the log changed", {
-      by,
-      ...settings,
-      ...(settings.server
-        ? {
-            server: settings.server.on
-              ? `${settings.server.way}://${settings.server.host}:${String(settings.server.port)}`
-              : "off",
-          }
-        : {}),
-    });
+    log.module("system").info(
+      "Settings of the log changed",
+      {
+        by,
+        ...settings,
+        ...(settings.server
+          ? {
+              server: settings.server.on
+                ? `${settings.server.way}://${settings.server.host}:${String(settings.server.port)}`
+                : "off",
+            }
+          : {}),
+      },
+      "workbench.log.line.settings-changed",
+    );
     if (options.store) {
       const before = readLogSettings(await options.store.get(SETTINGS_KEY)).settings;
       await options.store.set(SETTINGS_KEY, { ...before, ...settings });
@@ -314,6 +318,7 @@ export function createLogServer(options: LogServerOptions): LogServer {
           ...text("request"),
           ...text("search"),
           ...text("until"),
+          ...text("language"),
           max: Math.min(Math.max(Number(q.get("max")) || 500, 1), ANSWER_MAX),
         };
         return json(await logAnswer(log, filter, q.get("since") ?? undefined, options.cluster));

@@ -80,7 +80,11 @@ export function createOverview(options: OverviewOptions) {
       latest = (await app.latestVersion?.()) ?? null;
     } catch (error) {
       why = "check-failed";
-      logger.warn("Workbench overview: update check failed", { error: String(error) });
+      logger.warn(
+        "Workbench overview: update check failed",
+        { error: String(error) },
+        "workbench.log.line.overview-updates-failed",
+      );
     }
     const newer = latest !== null && compareVersions(latest, app.version) > 0;
     return [
@@ -114,10 +118,14 @@ export function createOverview(options: OverviewOptions) {
         // A source speaks only for its own area.
         return (await get.call(source, request)).filter((x) => x.area === source.area);
       } catch (error) {
-        logger.warn("Workbench overview: a source failed", {
-          area: source.area,
-          error: String(error),
-        });
+        logger.warn(
+          "Workbench overview: a source failed",
+          {
+            area: source.area,
+            error: String(error),
+          },
+          "workbench.log.line.overview-source-failed",
+        );
         failed.push({
           key: `overview.source-failed:${source.area}`,
           level: "warn",
@@ -181,12 +189,16 @@ export function createOverview(options: OverviewOptions) {
         ...(reason ? { reason } : {}),
       };
       await store.set(ACCEPTED, all);
-      logger.info("Overview notice accepted", {
-        notice: notice.key,
-        level: input.level,
-        by,
-        ...(reason ? { reason } : {}),
-      });
+      logger.info(
+        "Overview notice accepted",
+        {
+          notice: notice.key,
+          level: input.level,
+          by,
+          ...(reason ? { reason } : {}),
+        },
+        "workbench.log.line.notice-accepted",
+      );
       return all;
     },
 
@@ -216,6 +228,11 @@ export function createOverview(options: OverviewOptions) {
               ? "Accepted overview notice is fixed, acceptance lifted"
               : "Accepted overview notice got worse, acceptance lifted",
           { notice: key, by, acceptedBy: was.by, acceptedAt: was.at },
+          cause === "shown"
+            ? "workbench.log.line.notice-shown-again"
+            : cause === "fixed"
+              ? "workbench.log.line.notice-fixed"
+              : "workbench.log.line.notice-worse",
         );
         delete all[key];
       }
@@ -237,8 +254,18 @@ export function createOverview(options: OverviewOptions) {
       const suggestion = suggestions.find((n) => n.key === input.key);
       if (!notice?.done && !suggestion) throw new OverviewError(404, "unknown-notice");
       await store.set(DONE, [...(await done()), input.key]);
-      if (suggestion) logger.info("Overview suggestion put away", { suggestion: input.key, by });
-      else logger.info("Overview notice done", { notice: input.key, by });
+      if (suggestion)
+        logger.info(
+          "Overview suggestion put away",
+          { suggestion: input.key, by },
+          "workbench.log.line.suggestion-away",
+        );
+      else
+        logger.info(
+          "Overview notice done",
+          { notice: input.key, by },
+          "workbench.log.line.notice-done",
+        );
     },
   };
 }

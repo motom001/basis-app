@@ -70,7 +70,11 @@ export function createHealthServer(options: HealthServerOptions): HealthServer {
       try {
         queries = await options.queries();
       } catch (error) {
-        logger.warn("Slow queries could not be read", { error: String(error) });
+        logger.warn(
+          "Slow queries could not be read",
+          { error: String(error) },
+          "workbench.log.line.slow-queries-unread",
+        );
       }
     }
     return {
@@ -102,10 +106,14 @@ export function createHealthServer(options: HealthServerOptions): HealthServer {
         }
         const result = await options.storage.save(body);
         if ("problem" in result) return json({ error: result.problem }, 422);
-        logger.info("Storage thresholds changed", {
-          warning: `${String(result.settings.warning.value)} ${result.settings.warning.unit}`,
-          limit: `${String(result.settings.limit.value)} ${result.settings.limit.unit}`,
-        });
+        logger.info(
+          "Storage thresholds changed",
+          {
+            warning: `${String(result.settings.warning.value)} ${result.settings.warning.unit}`,
+            limit: `${String(result.settings.limit.value)} ${result.settings.limit.unit}`,
+          },
+          "workbench.log.line.storage-thresholds",
+        );
         return json(result);
       }
       return null;
@@ -133,7 +141,11 @@ export function createHealthServer(options: HealthServerOptions): HealthServer {
               action,
             });
         } catch (error) {
-          logger.warn("Storage could not be measured", { error: String(error) });
+          logger.warn(
+            "Storage could not be measured",
+            { error: String(error) },
+            "workbench.log.line.storage-unmeasured",
+          );
         }
         for (const warning of options.load.warnings())
           notices.push({

@@ -3,7 +3,7 @@ import { createAreaList } from "../areas.js";
 import { demoAreaList } from "../demo/demo.js";
 import { SILENT, type Rights } from "../ports.js";
 import { createReportsServer } from "../report/server.js";
-import { createWorkbenchServer, reportHints, type FrameAnswer } from "./handler.js";
+import { createWorkbenchServer, logReportHints, type FrameAnswer } from "./handler.js";
 import {
   areasOfRoute,
   areasWithoutRoute,
@@ -98,10 +98,15 @@ describe("reports need the form and the area", () => {
   const reports = createReportsServer({ account: async () => null }).rules;
 
   it("hints at the missing side, and says nothing with both or neither", () => {
-    expect(reportHints(areas("errors"), reports)).toEqual([]);
-    expect(reportHints(areas("log"), [])).toEqual([]);
-    expect(reportHints(areas("errors"), [])[0]).toContain("createReportsServer");
-    expect(reportHints(areas("log"), reports)[0]).toContain('add the area "errors"');
+    const hints = (...given: [ReturnType<typeof areas>, typeof reports]) => {
+      const info = vi.fn();
+      logReportHints({ ...SILENT, info }, ...given);
+      return info.mock.calls.map(([text]) => String(text));
+    };
+    expect(hints(areas("errors"), reports)).toEqual([]);
+    expect(hints(areas("log"), [])).toEqual([]);
+    expect(hints(areas("errors"), [])[0]).toContain("createReportsServer");
+    expect(hints(areas("log"), reports)[0]).toContain("add the area errors");
   });
 
   it("writes the hint into the log on start", () => {

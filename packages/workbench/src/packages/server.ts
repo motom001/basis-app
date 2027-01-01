@@ -207,7 +207,11 @@ function failed(error: unknown, logger: Logger): Response {
         ? (e.details as Record<string, unknown>)
         : undefined,
     );
-  logger.error("Package step failed", { error: String(error) });
+  logger.error(
+    "Package step failed",
+    { error: String(error) },
+    "workbench.log.line.package-failed",
+  );
   return problem("internal", 500);
 }
 
@@ -484,12 +488,16 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
         } satisfies ConnectionCheck);
       const actor = await by();
       const result = await runner.checkConnection(id, instance);
-      logger.info("Package connection tested", {
-        package: id,
-        ...(instance ? { instance } : {}),
-        by: actor.name ?? actor.id,
-        ok: result.ok,
-      });
+      logger.info(
+        "Package connection tested",
+        {
+          package: id,
+          ...(instance ? { instance } : {}),
+          by: actor.name ?? actor.id,
+          ok: result.ok,
+        },
+        "workbench.log.line.package-connection-tested",
+      );
       return json(result);
     };
     // Pairing by a button on the device (#563).
@@ -733,11 +741,15 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
             : {};
         const actor = await by();
         const result = await runner.tryOut(id, { name: b.name, type: b.type, bytes }, settings);
-        logger.info("Package tried on a sample file", {
-          package: id,
-          by: actor.name ?? actor.id,
-          ok: result.ok,
-        });
+        logger.info(
+          "Package tried on a sample file",
+          {
+            package: id,
+            by: actor.name ?? actor.id,
+            ok: result.ok,
+          },
+          "workbench.log.line.package-sample",
+        );
         return json(result);
       }
       if (tail === "/action") {
@@ -751,19 +763,27 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
             : {};
         const actor = await by();
         const result = await runner.action(id, b.action.trim(), data);
-        logger.info("Package action started", {
-          package: id,
-          action: b.action.trim(),
-          by: actor.name ?? actor.id,
-          ok: result.ok,
-        });
+        logger.info(
+          "Package action started",
+          {
+            package: id,
+            action: b.action.trim(),
+            by: actor.name ?? actor.id,
+            ok: result.ok,
+          },
+          "workbench.log.line.package-action",
+        );
         return json(result);
       }
       if (method !== "DELETE") return notAllowed("DELETE");
       if (!store) return problem("no-store", 404);
       const actor = await by();
       await store.set(dataKey(id), undefined);
-      logger.info("Package data cleared", { package: id, by: actor.name ?? actor.id });
+      logger.info(
+        "Package data cleared",
+        { package: id, by: actor.name ?? actor.id },
+        "workbench.log.line.package-data-cleared",
+      );
       return json(await item(id));
     }
     return null;

@@ -128,7 +128,11 @@ export function accountPackagesRoutes(options: AccountPackagesOptions): {
               ? (e.details as Record<string, unknown>)
               : undefined,
           );
-        logger.error("Account package step failed", { error: String(error) });
+        logger.error(
+          "Account package step failed",
+          { error: String(error) },
+          "workbench.log.line.account-package-failed",
+        );
         return problem("internal", 500);
       }
     },

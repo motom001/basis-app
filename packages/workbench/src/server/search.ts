@@ -119,7 +119,11 @@ export function createSearch({
               return list.map((entry): SearchEntry => ({ ...entry, area: source.area }));
             } catch (error) {
               // One area in trouble must not take the search away from the others.
-              logger.warn("Search left an area out", { area: source.area, error: String(error) });
+              logger.warn(
+                "Search left an area out",
+                { area: source.area, error: String(error) },
+                "workbench.log.line.search-area-left",
+              );
               return [];
             }
           }),
@@ -155,7 +159,11 @@ export function createSearch({
         const sections = await source.load(language);
         return sections ? { href, sections } : null;
       } catch (error) {
-        logger.warn("Search left the manual out", { error: String(error) });
+        logger.warn(
+          "Search left the manual out",
+          { error: String(error) },
+          "workbench.log.line.search-manual-left",
+        );
         return null;
       }
     },

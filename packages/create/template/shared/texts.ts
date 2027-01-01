@@ -24,6 +24,11 @@ const en = {
   "notes.error.title": "Please give the note a title (up to 80 characters).",
   "notes.error.text": "Please keep the text below 2,000 characters.",
   "notes.error.other": "That did not work. Please try again.",
+
+  // Lines of the log (server/notes.ts).
+  "notes.log.added": "Note added",
+  "notes.log.changed": "Note changed",
+  "notes.log.removed": "Note removed",
 } satisfies Dictionary;
 
 const de: Record<keyof typeof en, string> = {
@@ -45,6 +50,10 @@ const de: Record<keyof typeof en, string> = {
   "notes.error.title": "Bitte gib der Notiz einen Titel (bis 80 Zeichen).",
   "notes.error.text": "Bitte bleib beim Text unter 2.000 Zeichen.",
   "notes.error.other": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+
+  "notes.log.added": "Notiz angelegt",
+  "notes.log.changed": "Notiz geändert",
+  "notes.log.removed": "Notiz entfernt",
 };
 
 export const TEXTS = { en, de };

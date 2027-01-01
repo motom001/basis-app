@@ -7,6 +7,9 @@
  * ring buffer (at most 10,000 entries) and, when an admin chooses so, in files on the disk; how long
  * and where else it goes is set in the area "Logging" (`settings.ts`).
  */
+import type { LogMessage } from "../ports.js";
+import type { Texts } from "../texts/texts.js";
+
 export const LEVELS = ["trace", "debug", "info", "warn", "error", "fatal"] as const;
 export type Level = (typeof LEVELS)[number];
 export const RANK: Readonly<Record<Level, number>> = {
@@ -49,7 +52,10 @@ export interface LogEntry {
   readonly at: string;
   readonly level: Level;
   readonly module: string;
+  /** What happened, in English. */
   readonly text: string;
+  /** The same as a key, so that the page can show it in the person's language. */
+  readonly message?: LogMessage;
   /** Who asked: a person or a service account of a package (e.g. "package:demo-weather"). */
   readonly account?: string;
   /** Id of the request, to follow one request through the modules. */
@@ -70,6 +76,8 @@ export interface LogFilter {
   readonly account?: string;
   readonly request?: string;
   readonly search?: string;
+  /** The person's language: `search` also finds what the page shows in it. */
+  readonly language?: string;
   readonly max?: number;
 }
 
@@ -106,8 +114,34 @@ export interface LogAnswer {
   readonly accounts: readonly string[];
 }
 
-/** Does an entry pass the filter (without `since` and `max`)? */
-export function matches(entry: LogEntry, filter: LogFilter): boolean {
+/** A text of the log in the person's language; `undefined` when that language has none for it. */
+function said(
+  message: LogMessage,
+  texts: Texts,
+  details: Readonly<Record<string, unknown>> = {},
+): string | undefined {
+  if (!(texts.hasOwn ? texts.hasOwn(message.key) : texts.has(message.key))) return undefined;
+  const values: Record<string, string | number> = {};
+  for (const [name, value] of Object.entries(message.values ?? details)) {
+    if (typeof value === "string" || typeof value === "number") values[name] = value;
+    else if (message.values && value && typeof value === "object") {
+      const inner = said(value as LogMessage, texts);
+      if (inner === undefined) return undefined;
+      values[name] = inner;
+    }
+  }
+  return texts.t(message.key, values);
+}
+
+/** What an entry says in the person's language, otherwise its English text. */
+export const entryTitle = (entry: LogEntry, texts: Texts): string =>
+  (entry.message && said(entry.message, texts, entry.details)) ?? entry.text;
+
+/**
+ * Does an entry pass the filter (without `since` and `max`)? With `texts` the search also looks at what the
+ * person reads.
+ */
+export function matches(entry: LogEntry, filter: LogFilter, texts?: Texts): boolean {
   if (filter.until && entry.at > filter.until) return false;
   if (filter.level && RANK[entry.level] < RANK[filter.level]) return false;
   if (filter.module && entry.module !== filter.module) return false;
@@ -116,7 +150,7 @@ export function matches(entry: LogEntry, filter: LogFilter): boolean {
   const search = filter.search?.trim().toLowerCase();
   if (
     search &&
-    !`${entry.text} ${entry.details ? JSON.stringify(entry.details) : ""}`
+    !`${entry.text} ${texts && entry.message ? entryTitle(entry, texts) : ""} ${entry.details ? JSON.stringify(entry.details) : ""}`
       .toLowerCase()
       .includes(search)
   )

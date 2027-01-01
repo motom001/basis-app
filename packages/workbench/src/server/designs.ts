@@ -146,7 +146,11 @@ export function createDesigns({
       if (nameTaken(all, design.name)) throw new DesignError(409, "name-taken");
       const created: Design = { id: crypto.randomUUID(), ...design, logo: await ownLogo };
       await save([...all, created]);
-      logger.info("Design created", { id: created.id, by: actor });
+      logger.info(
+        "Design created",
+        { id: created.id, by: actor },
+        "workbench.log.line.design-created",
+      );
       return created;
     },
 
@@ -159,7 +163,7 @@ export function createDesigns({
       if (nameTaken(all, design.name, id)) throw new DesignError(409, "name-taken");
       const changed: Design = { ...design, id, logo: old.logo };
       await save(all.map((d) => (d.id === id ? changed : d)));
-      logger.info("Design changed", { id, by: actor });
+      logger.info("Design changed", { id, by: actor }, "workbench.log.line.design-changed");
       return changed;
     },
 
@@ -170,13 +174,13 @@ export function createDesigns({
       if (id === standard) throw new DesignError(409, "default-cannot-be-removed");
       await save(all.filter((d) => d.id !== id));
       await tidy(old.logo?.sha256);
-      logger.info("Design removed", { id, by: actor });
+      logger.info("Design removed", { id, by: actor }, "workbench.log.line.design-removed");
     },
 
     async setDefault(id: string, actor: string) {
       await find(id);
       await store.set(DEFAULT, id);
-      logger.info("Default design set", { id, by: actor });
+      logger.info("Default design set", { id, by: actor }, "workbench.log.line.design-default");
       return list();
     },
 
@@ -193,7 +197,7 @@ export function createDesigns({
       };
       await save((await designs()).map((d) => (d.id === id ? changed : d)));
       if (old.logo?.sha256 !== sha) await tidy(old.logo?.sha256);
-      logger.info("Design logo set", { id, by: actor });
+      logger.info("Design logo set", { id, by: actor }, "workbench.log.line.design-logo-set");
       return changed;
     },
 
@@ -202,7 +206,11 @@ export function createDesigns({
       const changed: Design = { ...old, logo: null };
       await save((await designs()).map((d) => (d.id === id ? changed : d)));
       await tidy(old.logo?.sha256);
-      logger.info("Design logo removed", { id, by: actor });
+      logger.info(
+        "Design logo removed",
+        { id, by: actor },
+        "workbench.log.line.design-logo-removed",
+      );
       return changed;
     },
 

@@ -247,10 +247,14 @@ export function createDiscoverServer(options: DiscoverServerOptions): DiscoverSe
   const report = (what: string, errors: readonly string[]) => {
     if (!errors.length || reported.has(what)) return;
     reported.add(what);
-    logger.warn("Tours and tips: faulty entries left out", {
-      source: what,
-      errors: errors.slice(0, 20),
-    });
+    logger.warn(
+      "Tours and tips: faulty entries left out",
+      {
+        source: what,
+        errors: errors.slice(0, 20),
+      },
+      "workbench.log.line.discover-faulty",
+    );
   };
 
   async function sources(): Promise<Sources> {
@@ -621,7 +625,7 @@ export function createDiscoverServer(options: DiscoverServerOptions): DiscoverSe
       if (method === "GET" || method === "HEAD") return json(await tourList());
       if (method === "POST") {
         const saved = await saveTour(null, await body(request), by);
-        logger.info("Own tour created", { key: saved.key });
+        logger.info("Own tour created", { key: saved.key }, "workbench.log.line.tour-created");
         return json(saved, 201);
       }
       return notAllowed("GET, POST");
@@ -662,7 +666,7 @@ export function createDiscoverServer(options: DiscoverServerOptions): DiscoverSe
           off: kept.off.filter((k) => k !== offKey("tour", `${OWN}:${key}`)),
         };
       });
-      logger.info("Own tour removed", { key });
+      logger.info("Own tour removed", { key }, "workbench.log.line.tour-removed");
       return json(null, 204);
     }
     return notAllowed("PUT, DELETE");

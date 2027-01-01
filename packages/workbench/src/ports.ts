@@ -92,12 +92,40 @@ export interface OverviewSource {
   suggestions?(request: Request): Promise<readonly OverviewSuggestion[]>;
 }
 
-/** Log levels as in `@basis-app/server`. */
+/**
+ * What a line of the log says, for showing it in a person's language: the key of a text with its values. A value may
+ * itself be such a text. Without `values` the details of the line fill the text.
+ */
+export interface LogMessage {
+  readonly key: string;
+  readonly values?: Readonly<Record<string, string | number | LogMessage>>;
+}
+
+/**
+ * Log levels as in `@basis-app/server`. The text is English and goes to the container log and the log server as it is;
+ * `say` (the key of a text, or key and values) lets the page "Log" show the line in the person's language.
+ */
 export interface Logger {
-  debug(message: string, details?: Readonly<Record<string, unknown>>): void;
-  info(message: string, details?: Readonly<Record<string, unknown>>): void;
-  warn(message: string, details?: Readonly<Record<string, unknown>>): void;
-  error(message: string, details?: Readonly<Record<string, unknown>>): void;
+  debug(
+    message: string,
+    details?: Readonly<Record<string, unknown>>,
+    say?: string | LogMessage,
+  ): void;
+  info(
+    message: string,
+    details?: Readonly<Record<string, unknown>>,
+    say?: string | LogMessage,
+  ): void;
+  warn(
+    message: string,
+    details?: Readonly<Record<string, unknown>>,
+    say?: string | LogMessage,
+  ): void;
+  error(
+    message: string,
+    details?: Readonly<Record<string, unknown>>,
+    say?: string | LogMessage,
+  ): void;
 }
 
 /** A logger that says nothing, for tests and apps without a log yet. */

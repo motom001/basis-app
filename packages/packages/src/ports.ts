@@ -12,11 +12,15 @@ export interface Store {
 /** Log fields: who did it comes from the request context of the app, the rest from here. */
 export type LogFields = Record<string, unknown>;
 
+/** The key of a text of the Workbench (with values), to show a line of the log in a person's language. */
+export type LogSay =
+  string | { readonly key: string; readonly values?: Readonly<Record<string, string | number>> };
+
 export interface Logger {
-  debug(message: string, fields?: LogFields): void;
-  info(message: string, fields?: LogFields): void;
-  warn(message: string, fields?: LogFields): void;
-  error(message: string, fields?: LogFields): void;
+  debug(message: string, fields?: LogFields, say?: LogSay): void;
+  info(message: string, fields?: LogFields, say?: LogSay): void;
+  warn(message: string, fields?: LogFields, say?: LogSay): void;
+  error(message: string, fields?: LogFields, say?: LogSay): void;
 }
 
 /** `t(key, values)` in the language of the account; the package brings English and German. */

@@ -15,6 +15,7 @@ import { rightsDe } from "../rights/texts.js";
 import type { en } from "./en.js";
 import { errorsDe } from "../errors/texts.js";
 import { reportDe } from "../report/texts.js";
+import { logLinesDe } from "../log/lines.js";
 import { logDe } from "../log/texts.js";
 import { assistantDe } from "../assistant/texts.js";
 import { discoverDe } from "../discover/texts.js";
@@ -394,6 +395,7 @@ export const de: Record<keyof typeof en, string> = {
   ...errorsDe,
   ...reportDe,
   ...logDe,
+  ...logLinesDe,
   ...discoverDe,
   ...usersDe,
   ...assistantDe,

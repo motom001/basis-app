@@ -14,6 +14,8 @@ Das Protokoll sagt, was die App getan hat, Schritt für Schritt: Start und Ende,
 
 Passwörter, Token und Schlüssel stehen nie im Protokoll.
 
+Die Seite zeigt die Zeilen in deiner Sprache, und die Suche findet sie so. Die Ausgabe des Containers, der Log-Server und „Eintrag kopieren“ nehmen immer die englische Zeile; so helfen dieselben Wörter allen, die einen Fehler suchen.
+
 ## Im Arbeitsspeicher oder auf dem Datenträger
 
 - **Nur im Arbeitsspeicher (RAM):** die neuesten Einträge, höchstens 10.000. Nach einem Neustart sind sie weg. In den Datenordner der App wird nichts geschrieben; das schont Speicherkarten und lässt Festplatten schlafen.

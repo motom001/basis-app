@@ -568,6 +568,20 @@ What the app did, step by step: a logger with levels (trace … fatal) and modul
 - `logRequests` writes an entry per request with its time and who asked: changes as info, reading as debug, answers from 500 on as warning. No query strings, no tokens in paths; `quiet` names what pages ask again and again.
 - `auditToLog` repeats who did what from the audit log, without its details.
 
+**Lines in the language of whoever reads them:** an entry is written in English and may carry the key of a text. The page shows that text in the person's language and the English line when there is none; the container log, the log server and "Copy entry" stay English, so a line can be found again everywhere. The lines basis-app writes by itself have their keys (`workbench.log.line.…`, actions of the audit log `workbench.log.action.…`), an app adds the keys of its own lines to its texts:
+
+```ts
+logger.info("Check done", { entries: 18, changes: 0 }, "checks.log.done"); // the details fill the text
+logger.info(
+  "Check done",
+  { ms: 310 },
+  { key: "checks.log.done", values: { entries: 18, changes: 0 } },
+);
+// de: "checks.log.done": "Prüfung fertig, {entries} Einträge, {changes} Änderungen"
+```
+
+Without `values` the details fill the text. A value may be a text itself (`{ key }`), and values go through the same check for secrets as the details. With `createLog({ texts })` the search of the page also finds the app's lines as the person reads them, on the disk too; without it, only those of basis-app. An action of the app's own in the audit log gets the key `workbench.log.action.<action>`.
+
 **The area Logging** (`LOGGING_AREA`, `LoggingPage`, in the same `log.css`) lets an admin choose the level, memory or disk, how long and how much, and a log server (Syslog, RFC 5424, over UDP, TCP or TLS) with a test line ([manual](../../docs/manual/logging.md)). The disk is offered when `createLog` gets a `folder` of its own in the data folder. `LOG_LEVEL` holds until an admin chooses a level. With more than one process each gets its own `process` name, the same after a restart.
 
 ```ts
@@ -576,10 +590,16 @@ import {
   auditToLog,
   createLog,
   createLogServer,
+  createTexts,
   logRequests,
   startLog,
 } from "@basis-app/workbench/server";
-const log = createLog({ app: "My app", folder: `${dataDir}/log`, modules: ["rooms"] });
+const log = createLog({
+  app: "My app",
+  folder: `${dataDir}/log`,
+  modules: ["rooms"],
+  texts: (language) => createTexts(language, TEXTS),
+});
 const logLevel = process.env.LOG_LEVEL;
 const logs = createLogServer({
   log,

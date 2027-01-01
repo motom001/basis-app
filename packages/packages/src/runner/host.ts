@@ -127,11 +127,15 @@ export async function packageHost(
       net.close();
       const list = net.log.list();
       if (list.length)
-        o.logger.info("Network calls of a package", {
-          package: o.pkg.id,
-          by: o.account.name ?? o.account.id,
-          calls: list,
-        });
+        o.logger.info(
+          "Network calls of a package",
+          {
+            package: o.pkg.id,
+            by: o.account.name ?? o.account.id,
+            calls: list,
+          },
+          "workbench.log.line.package-network",
+        );
     },
     netLog: () => net.log.list(),
   });

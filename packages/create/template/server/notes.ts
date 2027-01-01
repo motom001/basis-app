@@ -59,7 +59,12 @@ export function createNotes(options: {
         if (id && !notes.some((n) => n.id === id)) return json({ error: "not-found" }, 404);
         const note: Note = { id: id || crypto.randomUUID(), ...content };
         await store.set(KEY, id ? notes.map((n) => (n.id === id ? note : n)) : [...notes, note]);
-        logger.info(id ? "Note changed" : "Note added", { note: note.id });
+        // English for the container log; the key shows the line in the language of whoever reads it.
+        logger.info(
+          id ? "Note changed" : "Note added",
+          { note: note.id },
+          id ? "notes.log.changed" : "notes.log.added",
+        );
         return json(note, id ? 200 : 201);
       }
       if (id && method === "DELETE") {
@@ -68,7 +73,7 @@ export function createNotes(options: {
           KEY,
           notes.filter((n) => n.id !== id),
         );
-        logger.info("Note removed", { note: id });
+        logger.info("Note removed", { note: id }, "notes.log.removed");
         return new Response(null, { status: 204 });
       }
       return new Response(null, { status: 405 });

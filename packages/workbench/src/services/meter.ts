@@ -133,7 +133,11 @@ export function createServiceMeter(options: MeterOptions = {}): ServiceMeter {
         const write = store
           .add(kept)
           .catch((error: unknown) => {
-            logger.error("Call of an external service not kept", { error: String(error) });
+            logger.error(
+              "Call of an external service not kept",
+              { error: String(error) },
+              "workbench.log.line.call-not-kept",
+            );
           })
           .finally(() => pending.delete(write));
         pending.add(write);
@@ -142,7 +146,11 @@ export function createServiceMeter(options: MeterOptions = {}): ServiceMeter {
           void meter.cleanup();
         }
       } catch (error) {
-        logger.error("Call of an external service not measured", { error: String(error) });
+        logger.error(
+          "Call of an external service not measured",
+          { error: String(error) },
+          "workbench.log.line.call-not-measured",
+        );
       }
     },
     measuredFetch(kind, base = (...a) => fetch(...a)) {
@@ -216,7 +224,11 @@ export function createServiceMeter(options: MeterOptions = {}): ServiceMeter {
           new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() - MONTHS + 1, 1)),
         );
       } catch (error) {
-        logger.warn("Calls of external services not compacted", { error: String(error) });
+        logger.warn(
+          "Calls of external services not compacted",
+          { error: String(error) },
+          "workbench.log.line.calls-not-compacted",
+        );
       }
     },
     async settled() {

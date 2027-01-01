@@ -19,6 +19,7 @@ import {
   createLog,
   createLogServer,
   createReportsServer,
+  createTexts,
   createCallsServer,
   createBackupServer,
   createVersionsServer,
@@ -119,6 +120,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     sender: demoLogSender(),
     level: "info",
     modules: ["rooms", "showcase"],
+    texts: (language) => createTexts(language, SHOWCASE_TEXTS),
     out: (line) => console.debug(line),
     clock: () => clock().getTime(),
   });
@@ -569,7 +571,14 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
             log.module("http").debug(`${request.method} ${path}`, { status: response.status, ms });
             return response;
           } catch (error) {
-            log.module("http").error(`${request.method} ${path} failed`, { error: String(error) });
+            log.module("http").error(
+              `${request.method} ${path} failed`,
+              { error: String(error) },
+              {
+                key: "workbench.log.line.request-failed",
+                values: { what: `${request.method} ${path}` },
+              },
+            );
             return json({ error: "server-error" }, 500);
           }
         },

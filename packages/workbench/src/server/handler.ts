@@ -98,23 +98,28 @@ const json = (body: unknown, status = 200) =>
  * "Report an error" in the menu under the person's name and the area with the reports make sense only
  * together: what an app with one of them still needs, for its log on start.
  */
-export function reportHints(
+export function logReportHints(
+  logger: Logger,
   areas: AreaList,
   rules: readonly RouteRule[],
   api = "/api/workbench",
-): string[] {
+): void {
   const reports = rules.find(([, path]) => path.startsWith(`${api}/reports`));
-  if (!reports)
-    return areas.get("errors")
-      ? [
-          'The area "errors" shows no reports from people: add createReportsServer on the server, and ReportDialog with "report" of the app bar in the browser.',
-        ]
-      : [];
-  return reports[2].some((area) => areas.get(area))
-    ? []
-    : [
-        `People can report errors, but nobody sees them: add the area "${reports[2][0] ?? "errors"}" to the Workbench (errorsArea).`,
-      ];
+  if (!reports) {
+    if (areas.get("errors"))
+      logger.info(
+        "The area errors shows no reports from people: add createReportsServer on the server, and ReportDialog with report of the app bar in the browser.",
+        undefined,
+        "workbench.log.line.reports-missing",
+      );
+  } else if (!reports[2].some((area) => areas.get(area))) {
+    const area = reports[2][0] ?? "errors";
+    logger.info(
+      `People can report errors, but nobody sees them: add the area ${area} to the Workbench (errorsArea).`,
+      undefined,
+      { key: "workbench.log.line.reports-unseen", values: { area } },
+    );
+  }
 }
 
 export function createWorkbenchServer(options: WorkbenchServerOptions): WorkbenchServer {
@@ -137,7 +142,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     rule("*", `${api}/languages`, LANGUAGES),
   ];
   const rules = [...own, ...(options.rules ?? [])];
-  for (const hint of reportHints(options.areas, rules, api)) logger.info(hint);
+  logReportHints(logger, options.areas, rules, api);
   const fallbackStore = memoryStore();
   const overview = createOverview({
     areas: options.areas,
@@ -309,7 +314,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     const path = new URL(request.url).pathname;
     const areas = areasOfRoute(rules, request.method, path);
     if (!mayUseRoute(managed, areas)) {
-      logger.info("Workbench route refused", { method: request.method, path });
+      logger.info(
+        "Workbench route refused",
+        { method: request.method, path },
+        "workbench.log.line.route-refused",
+      );
       return { answer: json({ error: "no-right" }, 403) } as const;
     }
     return { managed } as const;
@@ -426,7 +435,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           if (mode !== "online" && mode !== "offline")
             return json({ error: "online-or-offline" }, 422);
           await (options.store ?? fallbackStore).set(HELP, { mode });
-          logger.info("Workbench help switched", { mode, by: await actor(request) });
+          logger.info(
+            "Workbench help switched",
+            { mode, by: await actor(request) },
+            "workbench.log.line.help-switched",
+          );
           return json(await help());
         }
         if (path === `${api}/view`)

@@ -218,11 +218,15 @@ export class Catalogues {
         ...(k ? { key: { pem: k.key.pem, fingerprint: k.key.fingerprint, by: by.id, at } } : {}),
       },
     ]);
-    this.o.logger.warn("Package source added", {
-      by: who(by),
-      url,
-      key: k ? k.key.fingerprint : "without key",
-    });
+    this.o.logger.warn(
+      "Package source added",
+      {
+        by: who(by),
+        url,
+        key: k ? k.key.fingerprint : "without key",
+      },
+      "workbench.log.line.source-added",
+    );
     return this.sources();
   }
 
@@ -242,12 +246,16 @@ export class Catalogues {
       locked: null,
     });
     this.cache.delete(url);
-    this.o.logger.warn("Catalogue key confirmed", {
-      by: who(by),
-      url,
-      key: k.key.fingerprint,
-      before: q.key?.fingerprint ?? "without key",
-    });
+    this.o.logger.warn(
+      "Catalogue key confirmed",
+      {
+        by: who(by),
+        url,
+        key: k.key.fingerprint,
+        before: q.key?.fingerprint ?? "without key",
+      },
+      "workbench.log.line.catalogue-key-confirmed",
+    );
     return this.sources();
   }
 
@@ -258,10 +266,14 @@ export class Catalogues {
     const active = e.active === true;
     await this.saveEntries(list.map((q) => (q.url === url ? { ...q, active } : q)));
     this.cache.delete(url);
-    this.o.logger.warn(active ? "Package source switched on" : "Package source switched off", {
-      by: who(by),
-      url,
-    });
+    this.o.logger.warn(
+      active ? "Package source switched on" : "Package source switched off",
+      {
+        by: who(by),
+        url,
+      },
+      active ? "workbench.log.line.source-on" : "workbench.log.line.source-off",
+    );
     return this.sources();
   }
 
@@ -270,7 +282,11 @@ export class Catalogues {
     if (!list.some((q) => q.url === url)) this.fail(404, "source.notFound");
     await this.saveEntries(list.filter((q) => q.url !== url));
     this.cache.delete(url);
-    this.o.logger.warn("Package source removed", { by: who(by), url });
+    this.o.logger.warn(
+      "Package source removed",
+      { by: who(by), url },
+      "workbench.log.line.source-removed",
+    );
     return this.sources();
   }
 
@@ -409,6 +425,7 @@ export class Catalogues {
               before: key.fingerprint,
               now: next.key.fingerprint,
             },
+            "workbench.log.line.catalogue-locked",
           );
           this.fail(
             409,
@@ -426,6 +443,7 @@ export class Catalogues {
             before: key.fingerprint,
             now: next.key.fingerprint,
           },
+          "workbench.log.line.catalogue-key-changed",
         );
         key = next.key;
         change = true;
@@ -435,7 +453,11 @@ export class Catalogues {
     const created = r.ok ? await this.created(url, catalogue, true) : null;
     if (!r.ok || !created) {
       const reason = r.ok ? this.t("catalogue.withoutCreated") : this.t(r.reason, r.values);
-      this.o.logger.warn("Catalogue signature not valid", { url, reason });
+      this.o.logger.warn(
+        "Catalogue signature not valid",
+        { url, reason },
+        "workbench.log.line.catalogue-invalid",
+      );
       return this.fail(502, "catalogue.signatureInvalid", { url, reason });
     }
     return {
@@ -469,6 +491,9 @@ export class Catalogues {
           ? "Official catalogue without signature"
           : "Signature of the official catalogue cannot be fetched",
         { url, reason: this.fetchMessage(e) },
+        missing
+          ? "workbench.log.line.catalogue-unsigned"
+          : "workbench.log.line.catalogue-unchecked",
       );
       await this.created(url, catalogue, true, false);
       return { kind: missing ? "unsigned" : "unchecked", official: false, confirm: true };
@@ -476,10 +501,14 @@ export class Catalogues {
     const r = verifySignature(data, sig, projectKeys(this.o.app.catalogueKeys));
     const created = await this.created(url, catalogue, true, r.ok);
     if (!r.ok || !created) {
-      this.o.logger.warn("Catalogue signature not valid", {
-        url,
-        reason: r.ok ? "without created" : this.t(r.reason, r.values),
-      });
+      this.o.logger.warn(
+        "Catalogue signature not valid",
+        {
+          url,
+          reason: r.ok ? "without created" : this.t(r.reason, r.values),
+        },
+        "workbench.log.line.catalogue-invalid",
+      );
       return { kind: "invalid", official: false, confirm: true };
     }
     return {
@@ -507,11 +536,15 @@ export class Catalogues {
     const seen = seenAll[url];
     if (seen && time < timeOf(seen)) {
       if (!online) return catalogue.created;
-      this.o.logger.warn("Older signed catalogue refused", {
-        url,
-        created: catalogue.created,
-        seen,
-      });
+      this.o.logger.warn(
+        "Older signed catalogue refused",
+        {
+          url,
+          created: catalogue.created,
+          seen,
+        },
+        "workbench.log.line.catalogue-older",
+      );
       return this.fail(502, "catalogue.olderThanSeen", { url, created: catalogue.created, seen });
     }
     if (remember && (!seen || time > timeOf(seen)))

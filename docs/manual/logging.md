@@ -14,6 +14,8 @@ The log says what the app did, step by step: start and stop, sign-ins, changes, 
 
 Passwords, tokens and keys are never in the log.
 
+The page shows the lines in your language, and the search finds them that way. The output of the container, the log server and "Copy entry" always use the English line, so the same words help everyone who looks for a fault.
+
 ## In memory or on the disk
 
 - **Only in memory:** the newest entries, at most 10,000. After a restart they are gone. Nothing is written to the app's data folder, which spares memory cards and lets disks sleep.
