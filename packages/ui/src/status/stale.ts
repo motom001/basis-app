@@ -11,7 +11,7 @@ import type { Reachability } from "./reachability.js";
 export const RELOAD_GAP_MS = 60_000;
 const LAST = "basis-app:reloaded-at";
 /** A visible page asks for the status this often, also when nobody touches it. */
-export const POLL_MS = 30_000;
+export const POLL_MS = 10_000;
 
 /** May the page reload itself now? `last`: time of the last own reload, or null. */
 export function mayReload(last: number | null, now: number): boolean {
@@ -59,7 +59,7 @@ export function isPageFile(
 
 /**
  * Watches the page for missing files of an older version and tells the reachability, which then
- * shows "A new version is there". Also asks for the status every 30 seconds while the page is
+ * shows "A new version is there". Also asks for the status every 10 seconds while the page is
  * visible, when the window comes back to the front and when the network returns, so a lost server
  * or a new version shows without a click. Returns a function that stops watching.
  */
