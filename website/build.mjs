@@ -10,6 +10,7 @@
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -231,6 +232,22 @@ function addresses(lang, path, twin) {
   ].join("\n");
 }
 
+/** What a link to the page shows where somebody shares it, with the picture from social/. */
+const shared = (lang, { title, description, path }) =>
+  Object.entries({
+    "og:type": "website",
+    "og:site_name": "basis-app",
+    "og:title": title,
+    "og:description": description,
+    "og:url": new URL(path, SITE).href,
+    "og:image": `${SITE}social/basis-app-${lang}.png`,
+    "og:image:width": 1280,
+    "og:image:height": 640,
+  })
+    .map(([name, value]) => `<meta property="${name}" content="${escape(value)}">`)
+    .concat('<meta name="twitter:card" content="summary_large_image">')
+    .join("\n");
+
 /**
  * Header and footer around the content of a page.
  *   title, description   for the browser and for links to the page
@@ -275,6 +292,7 @@ export function shell(
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
 ${addresses(lang, path, twin)}
+${shared(lang, { title, description, path })}
 <link rel="icon" href="${root}logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${root}tokens.css">
 <link rel="stylesheet" href="${root}web.css">
@@ -446,6 +464,11 @@ export async function build(folder) {
   const shots = "../docs/screenshots/showcase/";
   copyFileSync(at(`${shots}overview-de.png`), join(folder, "showcase-de.png"));
   copyFileSync(at(`${shots}rooms-en.png`), join(folder, "showcase-en.png"));
+  // Every website of the family names its picture at this address, so the files keep their names.
+  cpSync(at("social/pictures"), join(folder, "social"), {
+    recursive: true,
+    filter: (path) => !path.endsWith(".json"),
+  });
   await buildHandbook(folder, shell);
   stamp(folder);
 }

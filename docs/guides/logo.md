@@ -39,4 +39,4 @@ createWorkbenchServer({ …, brand: { primary: "#2f6f4f", logo } });
 
 **Replace `public/logo.svg`** with your own: one square SVG, at most 64 KB, without scripts and outside references. A `<style>` with `@media (prefers-color-scheme: dark)` inside it is welcome. Sign-in pages, Workbench and browser tab show it after the next start.
 
-Phones and GitHub take no SVG. When the real logo is there, export it over the pictures in the table above as well; until then they show the placeholder.
+Phones and GitHub take no SVG. When the real logo is there, export it over the pictures in the table above as well; until then they show the placeholder. `social-preview.png` is the exception: an app of the family takes [the shared picture](website-and-readme.md#picture-for-shared-links).

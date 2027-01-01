@@ -38,6 +38,7 @@ Straight to `main`, before the ruleset is active. **For an app, `npm create @bas
 - [ ] Always suggest updating pull request branches.
 - [ ] Allow auto-merge.
 - [ ] Automatically delete head branches.
+- [ ] For an app: **Social preview**, the English picture of the app ([picture for shared links](guides/website-and-readme.md#picture-for-shared-links)).
 - [ ] Features, the same in every repository:
 
   | Feature                  | Setting | Why                                                                                   |

@@ -38,6 +38,7 @@ Direkt auf `main`, bevor das Ruleset aktiv ist. **Für eine App schreibt `npm cr
 - [ ] Immer vorschlagen, Branches von Pull Requests zu aktualisieren.
 - [ ] Auto-Merge erlauben.
 - [ ] Head-Branches automatisch löschen.
+- [ ] Bei einer App: **Social preview**, das englische Bild der App ([Bild für geteilte Links](guides/website-and-readme.de.md#bild-für-geteilte-links)).
 - [ ] Funktionen („Features“), in jedem Repository gleich:
 
   | Funktion                 | Einstellung | Warum                                                                                    |

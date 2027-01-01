@@ -52,6 +52,19 @@ describe("the website of the family", () => {
     }
   });
 
+  it("names the picture a shared link shows, in the language of the page, and publishes it", async () => {
+    await build(folder);
+    for (const [lang, file] of [
+      ["de", "index.html"],
+      ["en", "en/index.html"],
+    ]) {
+      const picture = `social/basis-app-${lang}.png`;
+      const html = readFileSync(join(folder, file), "utf8");
+      expect(html).toContain(`<meta property="og:image" content="${SITE}${picture}">`);
+      expect(existsSync(join(folder, picture))).toBe(true);
+    }
+  });
+
   it("counts its apps right", () => {
     const words = {
       de: ["drei", "vier", "fünf", "sechs", "sieben"],

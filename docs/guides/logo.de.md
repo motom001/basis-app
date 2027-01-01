@@ -39,4 +39,4 @@ createWorkbenchServer({ …, brand: { primary: "#2f6f4f", logo } });
 
 **Ersetze `public/logo.svg`** durch dein eigenes: ein quadratisches SVG, höchstens 64 KB, ohne Skripte und ohne Verweise nach draußen. Ein `<style>` mit `@media (prefers-color-scheme: dark)` darin ist willkommen. Anmeldeseiten, Werkbank und Browser-Tab zeigen es nach dem nächsten Start.
 
-Handys und GitHub nehmen kein SVG. Wenn das echte Logo da ist, exportiere es auch über die Bilder aus der Tabelle oben; bis dahin zeigen sie den Platzhalter.
+Handys und GitHub nehmen kein SVG. Wenn das echte Logo da ist, exportiere es auch über die Bilder aus der Tabelle oben; bis dahin zeigen sie den Platzhalter. Nur `social-preview.png` nicht: Eine App der Familie nimmt [das gemeinsame Bild](website-and-readme.de.md#bild-für-geteilte-links).
