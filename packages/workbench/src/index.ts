@@ -754,5 +754,13 @@ export {
   type TrustedPeopleState,
   type TrustedPersonView,
 } from "./trusted-people/TrustedPeople.js";
-export { STANDARD_SETTINGS, searchWorkbench, type SearchEntry, type SearchHit } from "./search.js";
+export {
+  STANDARD_SETTINGS,
+  searchedWords,
+  searchWorkbench,
+  type SearchEntry,
+  type SearchGroup,
+  type SearchHit,
+} from "./search.js";
+export type { SearchAnswer, SearchManualAnswer } from "./server/search.js";
 export { useWorkbenchSearch } from "./web/search.js";

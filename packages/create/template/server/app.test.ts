@@ -57,6 +57,27 @@ describe("the server", () => {
     cookie = "";
   });
 
+  it("prepares the search of the Workbench: people and the manual", async () => {
+    await signIn();
+    const { entries, values } = await json<{
+      entries: { area: string; title: string }[];
+      values: Record<string, string>;
+    }>(call("/api/workbench/search?lang=en"));
+    expect(entries).toMatchObject([{ area: "users", title: "Ada", text: "admin@example.org" }]);
+    expect(values["region.country"]).toBe("Germany");
+    for (const [language, page] of [
+      ["en", "run-safely.md"],
+      ["de", "run-safely.de.md"],
+    ] as const) {
+      const manual = await json<{ href: string; sections: { path: string }[] }>(
+        call(`/api/workbench/search/manual?lang=${language}`),
+      );
+      expect(manual.href).toMatch(/^https:\/\/github\.com\/.+\/docs\/$/u);
+      expect(manual.sections[0]?.path).toBe(page);
+      expect(manual.sections.some((s) => s.path.startsWith("personas"))).toBe(false);
+    }
+  });
+
   it("leads to the setup until somebody has set up the app, and never again", async () => {
     const fresh = createApp({
       store: memoryStore(),

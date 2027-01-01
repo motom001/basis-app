@@ -176,6 +176,23 @@ export {
   type AppBarSearch,
   type AppBarTexts,
 } from "./app-bar/AppBar.js";
+// the window with what a search found: groups, filter, preview
+export {
+  SearchResults,
+  useSearchResults,
+  type SearchResultsControl,
+} from "./search/SearchResults.js";
+export {
+  SEARCH_RESULTS_TEXTS_DE,
+  SEARCH_RESULTS_TEXTS_EN,
+  searchRows,
+  type SearchResult,
+  type SearchResultGroup,
+  type SearchResultsData,
+  type SearchResultsTexts,
+  type SearchRow,
+  type SearchRowGroup,
+} from "./search/results.js";
 // Markdown of packages and apps, safe: no HTML, only http, https and mailto links (#250)
 export { Markdown } from "./markdown/Markdown.js";
 export {
@@ -366,6 +383,7 @@ export {
   type ListSearchTexts,
 } from "./lists/ListSearch.js";
 export {
+  markExcerpt,
   markWords,
   searchList,
   type FoundPlace,

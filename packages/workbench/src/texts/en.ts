@@ -172,8 +172,15 @@ export const en = {
   "workbench.area.designs.name": "Designs",
   "workbench.area.designs.short": "Designs",
   "workbench.find.label": "Search the Workbench",
-  "workbench.find.placeholder": "Search areas and settings …",
+  "workbench.find.placeholder": "Search the Workbench …",
   "workbench.find.nothing": "Nothing fits “{query}”.",
+  "workbench.find.settings": "Settings",
+  "workbench.find.entries": "Entries",
+  "workbench.find.manual": "Manual",
+  "workbench.find.where": "searches path, explanation and value",
+  // Words that do not count in a sentence such as "how do I restore a backup".
+  "workbench.find.small-words":
+    "a|an|the|and|or|but|i|you|we|my|our|your|me|it|is|are|was|do|does|did|can|could|should|must|will|want|to|in|on|at|of|for|from|with|without|by|as|how|what|where|when|why|which|who|not|no|please|find",
   "workbench.find.found_one": "1 result",
   "workbench.find.found_other": "{count} results",
   "workbench.area.designs.when": "colours, logo, name and own CSS",

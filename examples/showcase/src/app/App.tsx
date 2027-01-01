@@ -120,7 +120,7 @@ import {
 import { demoAccountFetcher } from "@basis-app/workbench/demo";
 import { SHOWCASE_TEXTS } from "./texts.js";
 import { showcaseAsk, showcaseManual } from "./assistant.js";
-import { RoomList, RoomPage, useRooms } from "./Rooms.js";
+import { RoomList, RoomPage } from "./Rooms.js";
 import { Home } from "./Home.js";
 import { BuildingBlocks, type StatusPlay } from "./Blocks.js";
 import { Sample } from "./Sample.js";
@@ -183,24 +183,8 @@ export function App({
   const manual = useMemo(() => showcaseManual(language), [language]);
   const askManual = useMemo(() => showcaseAsk(language, manual), [language, manual]);
   const frame = useFrame(fetchFrame());
-  // The rooms of the demo house stand in the Workbench's search beside its areas and settings (#577).
-  const { rooms } = useRooms();
-  const roomEntries = useMemo(
-    () =>
-      (rooms ?? []).map((r) => ({
-        area: "rooms",
-        id: r.id,
-        title: r.name,
-        ...(r.sensor ? { also: [r.sensor] } : {}),
-      })),
-    [rooms],
-  );
-  const search = useWorkbenchSearch({
-    areas,
-    texts,
-    managed: frame.managed,
-    entries: roomEntries,
-  });
+  // Rooms, people and the manual come from the server (`search` in src/browser/server.ts).
+  const search = useWorkbenchSearch({ areas, texts, managed: frame.managed });
   const overview = useOverview(overviewApi());
   const view = useView(viewApi(), areas);
   const location = parseLocation(areas, where.pathname, where.search);

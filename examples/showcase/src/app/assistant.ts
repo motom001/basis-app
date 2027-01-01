@@ -11,7 +11,7 @@ import {
   type ManualSection,
 } from "@basis-app/workbench";
 
-const DOCS = "https://github.com/motom001/basis-app/blob/main/docs/manual/";
+export const DOCS = "https://github.com/motom001/basis-app/blob/main/docs/manual/";
 const WHOLE = "https://github.com/motom001/basis-app/tree/main/docs/manual";
 
 /** Every page of the manual, English and German, loaded when the tab is first opened. */

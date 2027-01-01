@@ -180,8 +180,15 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.area.designs.name": "Designs",
   "workbench.area.designs.short": "Designs",
   "workbench.find.label": "Werkbank durchsuchen",
-  "workbench.find.placeholder": "Bereiche und Einstellungen suchen …",
+  "workbench.find.placeholder": "Werkbank durchsuchen …",
   "workbench.find.nothing": "Nichts passt zu „{query}“.",
+  "workbench.find.settings": "Einstellungen",
+  "workbench.find.entries": "Einträge",
+  "workbench.find.manual": "Handbuch",
+  "workbench.find.where": "sucht in Pfad, Erklärung und Wert",
+  // Wörter, die in einem Satz wie „wie stelle ich eine Sicherung wieder her“ nicht zählen.
+  "workbench.find.small-words":
+    "der|die|das|den|dem|des|ein|eine|einen|einem|einer|ich|du|wir|man|mein|meine|meinen|meiner|unser|unsere|mir|mich|uns|es|er|sie|ist|sind|war|wird|werden|kann|können|soll|muss|will|möchte|nicht|kein|keine|keinen|und|oder|aber|für|mit|ohne|von|vom|zu|zum|zur|in|im|auf|am|an|ab|bei|beim|aus|wo|wie|was|wann|warum|wieso|welche|welcher|bitte|geht|gehen|finde|finden|stelle|her",
   "workbench.find.found_one": "1 Treffer",
   "workbench.find.found_other": "{count} Treffer",
   "workbench.area.designs.when": "Farben, Logo, Name und eigenes CSS",

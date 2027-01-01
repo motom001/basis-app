@@ -36,6 +36,7 @@ import {
   createWorkbenchServer,
   OVERVIEW,
   installedVersion,
+  manualFolder,
 } from "@basis-app/workbench/server";
 import { isAccountPage } from "../shared/account.ts";
 import { APP } from "../shared/app.ts";
@@ -202,6 +203,27 @@ export function createApp({
       },
       errors.overview,
     ],
+    // What the search of the Workbench finds besides its areas and settings. Add what people look for
+    // in the app's own areas, and never a password or key.
+    search: {
+      entries: [
+        {
+          area: "users",
+          entries: async () =>
+            (await store.accounts.list()).map(({ id, name, email }) => ({
+              id,
+              title: name,
+              text: email,
+            })),
+        },
+      ],
+      // The pages in `docs` are the manual; the personas are for whoever builds the app.
+      manual: manualFolder({
+        folder: new URL("../docs/", import.meta.url),
+        href: `https://github.com/${repository}/blob/main/docs/`,
+        leaveOut: ["personas.md"],
+      }),
+    },
     // Every route of the Workbench belongs to an area; without a rule only full admins get in.
     rules: [...errors.rules, ...versions.rules, ...logServer.rules],
     languages: { texts: TEXTS.de },

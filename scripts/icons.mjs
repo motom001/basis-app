@@ -12,6 +12,7 @@ import { join } from "node:path";
 export const NAMES = [
   "activity",
   "archive",
+  "book-open",
   "calendar",
   "check",
   "chevron-down",

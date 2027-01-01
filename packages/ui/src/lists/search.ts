@@ -131,6 +131,17 @@ export const markWords = (text: string, query: string): TextPart[] =>
     ),
   );
 
+/** The same for a longer text: only what stands around the first word; without a hit its first words. */
+export function markExcerpt(text: string, query: string): TextPart[] {
+  const ranges = rangesOf(
+    text,
+    searchWords(query).map((word) => simple(word).text),
+  );
+  if (ranges.length > 0 || text.length <= WHOLE) return excerpt(text, ranges);
+  const gap = text.lastIndexOf(" ", WHOLE);
+  return [{ text: `${text.slice(0, gap > 0 ? gap : WHOLE)} …`, hit: false }];
+}
+
 /** What fits, in the order it had. Without a word everything does. */
 export function searchList<T>(
   items: readonly T[],

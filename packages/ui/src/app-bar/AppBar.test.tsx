@@ -11,6 +11,7 @@ import {
   type AppBarProps,
 } from "./AppBar.js";
 
+import { SEARCH_RESULTS_TEXTS_EN } from "../search/results.js";
 afterEach(cleanup);
 
 const AREAS = [
@@ -254,5 +255,128 @@ describe("results below the search (#577)", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
     fireEvent.change(field, { target: { value: "zo" } });
     expect(screen.getByRole("status").textContent).toBe("2 results");
+  });
+});
+
+describe("the wide window below the search", () => {
+  const item = (n: number) => ({
+    id: `user/${String(n)}`,
+    label: `User ${String(n)}`,
+    href: `#user-${String(n)}`,
+  });
+  const groups = [
+    {
+      id: "settings",
+      label: "Settings",
+      items: [
+        {
+          id: "zone",
+          label: "Time zone",
+          path: ["Region"],
+          kind: "Setting",
+          text: "Every user sees times in this zone.",
+          value: "Europe/Berlin",
+          href: "#zone",
+        },
+      ],
+    },
+    { id: "entries", label: "Entries", items: Array.from({ length: 9 }, (_, n) => item(n)) },
+    {
+      id: "manual",
+      label: "Manual",
+      items: [{ id: "m", label: "Users", href: "https://manual.example/users", external: true }],
+    },
+    { id: "empty", label: "Nothing here", items: [] },
+  ];
+  const Bar = ({ none = false }) => {
+    const [value, onChange] = useState("");
+    return (
+      <AppBar
+        brand="Demo"
+        home="/"
+        appName="Demo"
+        areas={[]}
+        search={{
+          value,
+          onChange,
+          label: "Search the Workbench",
+          placeholder: "…",
+          results: {
+            groups: none ? [] : groups,
+            words: value,
+            status: none ? "Nothing fits" : "11 results",
+            texts: SEARCH_RESULTS_TEXTS_EN,
+          },
+        }}
+        texts={APP_BAR_TEXTS_EN}
+      />
+    );
+  };
+  const typed = (props = {}) => {
+    render(<Bar {...props} />);
+    const field = screen.getByRole("combobox");
+    fireEvent.change(field, { target: { value: "user" } });
+    return field as HTMLInputElement;
+  };
+
+  it("shows groups with a few results each, and the whole group with its filter", () => {
+    typed();
+    expect(screen.queryByText("Nothing here")).toBeNull();
+    // 1 setting, 5 of 9 entries with "Show all 9", 1 page of the manual.
+    expect(screen.getAllByRole("option")).toHaveLength(8);
+    fireEvent.click(screen.getByRole("option", { name: "Show all 9" }));
+    expect(screen.getAllByRole("option")).toHaveLength(9);
+    const filter = screen.getByRole("button", { name: "Entries 9" });
+    expect(filter.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Everything 11" }));
+    expect(screen.getAllByRole("option")).toHaveLength(8);
+  });
+
+  it("marks the words and previews the chosen one with its value", () => {
+    const field = typed();
+    const [zone] = screen.getAllByRole("option");
+    expect(zone?.querySelector("mark")?.textContent).toBe("user");
+    expect(screen.getByRole("heading", { name: "Time zone" })).toBeTruthy();
+    expect(screen.getByRole("definition").textContent).toBe("Europe/Berlin");
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    expect(screen.getByRole("heading", { name: "User 0" })).toBeTruthy();
+    expect(field.getAttribute("aria-activedescendant")).toBe(screen.getAllByRole("option")[1]?.id);
+  });
+
+  it("empties the field after a result here, and stays open after one in a new tab", () => {
+    const stop = (e: Event) => e.preventDefault();
+    addEventListener("click", stop);
+    const field = typed();
+    fireEvent.keyDown(field, { key: "ArrowUp" });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(field.value).toBe("user");
+    expect(screen.getByRole("option", { selected: true }).getAttribute("target")).toBe("_blank");
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(field.value).toBe("");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    removeEventListener("click", stop);
+  });
+
+  it("stays while the focus is on its filter, and goes when the focus leaves", () => {
+    const field = typed();
+    fireEvent.keyDown(field, { key: "Tab" });
+    const filter = screen.getByRole("button", { name: "Entries 9" });
+    fireEvent.blur(field, { relatedTarget: filter });
+    expect(screen.getByRole("listbox")).toBeTruthy();
+    fireEvent.keyDown(filter, { key: "Escape" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(field.value).toBe("user");
+    fireEvent.change(field, { target: { value: "users" } });
+    fireEvent.blur(field, {
+      relatedTarget: screen.getByRole("link", { name: "Demo" }),
+    });
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("says so when nothing was found", () => {
+    const field = typed({ none: true });
+    expect(screen.getByRole("status").textContent).toBe("Nothing fits");
+    expect(field.getAttribute("aria-expanded")).toBe("false");
   });
 });
