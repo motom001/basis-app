@@ -17,8 +17,8 @@ Jedes Repository der Familie (Ablago, CustosHome, DomusArca, DomusPagina, DomusV
 
 Direkt auf `main`, bevor das Ruleset aktiv ist. **Für eine App schreibt `npm create @basis-app` das alles** ([Anleitung](guides/build-an-app.de.md#0-mit-einem-befehl-anfangen)); dann bleiben nur README und Personas auszufüllen. Sonst von Hand:
 
-- [ ] `README.md` und `README.de.md`: was es ist, warum, Stand, Regeln, Lizenz; jede verweist auf die andere.
-- [ ] Der Weg, das Projekt zu unterstützen: Settings → General → Features → **Sponsorships** an, dann kommt der Knopf „Sponsor“ von selbst aus [motom001/.github](https://github.com/motom001/.github), dazu das Abzeichen unter der Sprachzeile der README:
+- [ ] `README.md` und `README.de.md`: der technische Teil, überall mit demselben Anfang ([Webseite und README](guides/website-and-readme.de.md#die-readme)); jede verweist auf die andere.
+- [ ] Der Weg, das Projekt zu unterstützen: Settings → General → Features → **Sponsorships** an, dann kommt der Knopf „Sponsor“ von selbst aus [motom001/.github](https://github.com/motom001/.github), dazu das Abzeichen unter der Sprachzeile der README, neben denen für Release und Lizenz ([Abzeichen](guides/website-and-readme.de.md#abzeichen)):
 
   ```md
   [![Projekt unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
@@ -99,7 +99,8 @@ Der Starter hat Workflows, Labels, Issue-Formulare und das Gerüst der Personas 
 
 - [ ] Bei einer App: Sie hat alles aus „[Was jede App hat](../AGENTS.de.md#was-jede-app-hat)“.
 - [ ] Bei einer App: Die Seite `docs/run-safely.de.md` sagt dem Admin, was die App darf, wo die Daten liegen und wohin sie gehen und wie man sie absichert ([Regel](../AGENTS.de.md#betrieb-und-sicherheit)).
-- [ ] Bei einer App: Webseite und Handbuch sind veröffentlicht, und die Webseite unter „About“ führt dorthin ([Regel](../AGENTS.de.md#dokumentation)).
+- [ ] Bei einer App: Ihr eigenes Logo steht an der Stelle des Platzhalters ([Logo](guides/logo.de.md)).
+- [ ] Bei einer App: Webseite und Handbuch sind veröffentlicht, mit [Kopf- und Fußzeile der Familie](guides/website-and-readme.de.md#die-webseite), Impressum und Datenschutz, und die Webseite unter „About“ führt dorthin ([Regel](../AGENTS.de.md#dokumentation)).
 - [ ] Bei einer App, vor ihrer ersten Veröffentlichung: die [Prüfung](guides/app-audit.de.md).
 - [ ] Ein Test-Pull-Request: CI läuft, nur „Squash and merge“ wird angeboten, der Branch ist nach dem Merge weg.
 - [ ] Ein direkter Push auf `main` wird abgelehnt.

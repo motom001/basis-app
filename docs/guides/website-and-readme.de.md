@@ -1,0 +1,72 @@
+# Webseite und README
+
+[English](website-and-readme.md) · **Deutsch**
+
+Jede App hat beides, und beide haben verschiedene Aufgaben. Diese Seite sagt, was wohin gehört und woran man Webseite und README unserer Familie wiedererkennt. Du brauchst sie, wenn du eine App beginnst und wenn du nicht sicher bist, wohin ein Text gehört.
+
+## Wer liest was
+
+|                 | Webseite                                                                | README                                                                                        |
+| --------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Für**         | Menschen, die die App kennenlernen, installieren und benutzen wollen    | Menschen, die das Repository öffnen: Entwickler, Admins, die genauer hinsehen, auch Programme |
+| **Beantwortet** | Was bringt sie mir? Wie sieht sie aus? Wie bekomme ich sie? Wie geht …? | Was ist dieses Repository? Wie läuft es? Wo ist was? Wie ändere ich etwas?                    |
+| **Ton**         | darf verspielt sein: Bilder, Farben, eine Geschichte                    | sachlich und kurz, überall in derselben Reihenfolge                                           |
+| **Enthält**     | Vorstellung, Handbuch, Demo, Paketkatalog                               | Schnellstart, Einstellungen, Aufbau, Entwicklung, Lizenz                                      |
+| **Ändert sich** | wenn die Leute etwas Neues antreffen                                    | mit jeder Änderung an dem, was sie beschreibt, im selben Pull Request                         |
+
+**Nichts steht an beiden Stellen ausführlich.** Die README verlinkt das Handbuch, statt es zu wiederholen, und die Webseite verlinkt für alles Technische das Repository. Ein Satz, der eine Funktion denen erklärt, die sie benutzen, gehört auf die Webseite.
+
+## Die README
+
+`README.md` ist Englisch und `README.de.md` Deutsch (eine App, die auf Deutsch begonnen hat, darf `README.md` auf Deutsch und `README.en.md` auf Englisch behalten). Beide haben denselben Inhalt und beginnen gleich:
+
+1. **Der Name** und die Zeile zum Umschalten der Sprache: `[English](README.md) · **Deutsch**`.
+2. **Die Abzeichen,** siehe unten.
+3. **Ein Satz, der sagt, was die App ist und für wen.** Er muss für sich allein stehen können: GitHub, Suchmaschinen, Paketverzeichnisse und KI-Assistenten zeigen oft nur ihn.
+4. **Der Weg zur Webseite:** „Bilder, Handbuch und Installation: **Webseite**. Hier ist der technische Teil.“ Die Webseite ist verlinkt, bevor es technisch wird.
+5. **Dann der technische Teil:** Stand, Schnellstart, Einstellungen, was wo liegt, Entwicklung, Lizenz.
+
+### Abzeichen
+
+Überall dieselben drei, in dieser Reihenfolge:
+
+| Abzeichen        | Beantwortet                                       | Führt zu             |
+| ---------------- | ------------------------------------------------- | -------------------- |
+| **Release**      | Wie weit ist es, und lebt das Projekt?            | dem neuesten Release |
+| **Lizenz**       | Darf ich es benutzen, und zu welchen Bedingungen? | der Datei `LICENSE`  |
+| **Unterstützen** | Wie kann ich etwas zurückgeben?                   | GitHub Sponsors      |
+
+```md
+[![Release](https://img.shields.io/github/v/release/OWNER/REPO?label=Release)](https://github.com/OWNER/REPO/releases/latest)
+[![Lizenz](https://img.shields.io/badge/Lizenz-Apache--2.0-blue)](LICENSE)
+[![Projekt unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
+```
+
+- **OpenSSF Scorecard** folgt als viertes, wo das Repository sie eingerichtet hat.
+- Ein Repository ohne eigene Releases oder mit mehreren Paketen, die getrennt zählen, lässt **Release** weg.
+- **Kein Abzeichen für die Prüfungen.** Sie sehen auf `main`, wo weitergearbeitet wird, und nicht auf das Release: Schlägt heute eine fehl, sähe ein Release kaputt aus, das alle bestanden hat.
+- **Auch keines für Handbuch oder Sicherheit.** Das Handbuch ist im Text verlinkt, und die Sicherheitsrichtlinie zeigt GitHub neben der README.
+
+## Die Webseite
+
+Die Gestaltung kommt aus `web.css` von `@basis-app/ui` ([Klassen](../../packages/ui/README.de.md)); das Vorbild ist [basis-app.de](https://basis-app.de/).
+
+### Kopfzeile
+
+- **Links das Logo mit dem Namen der App,** als Link zur Startseite. Zeigt die Seite nur einen Teil davon, sagt ein Chip hinter dem Namen, welchen: „Handbuch“, „Pakete“, „Lizenzen“ (`ba-site-brand`, `ba-site-brand__part`).
+- **Dann die Navigation,** auf jeder Seite dieselbe, mit Kennzeichnung der aktuellen Seite. Das **Handbuch** steht immer darin; **Pakete,** wenn die App einen Katalog hat, **Demo,** wenn es eine gibt (gewünscht, aber keine Pflicht), und der Weg zum Quellcode.
+- **Eine Unternavigation** sieht dort, wo eine Seite lang ist oder Teile hat, aus wie die unter „Webseite“ auf basis-app.de.
+- **Am Ende `DE | EN`** (`ba-site-language`): Die aktuelle Sprache ist hervorgehoben, die andere führt zur selben Seite, nicht zur Startseite.
+
+### Fußzeile
+
+Das dunkle Band (`ba-site-footer`) auf jeder Seite: der Name der App, die Familie ([basis-app.de](https://basis-app.de/)), Handbuch, Quellcode, Lizenz, „Projekt unterstützen“ und immer **Impressum** und **Datenschutz,** in der Sprache der Seite. Die Datenschutzerklärung nennt, was diese Webseite wirklich tut, zum Beispiel, wer sie hostet.
+
+### Paketkatalog
+
+Eine App mit Paketen zeigt sie so wie die anderen. Die Seiten macht `basis-registry website` ([Werkzeuge für Registries](../../packages/packages/README.de.md#werkzeuge-für-registries)); Kopf- und Fußzeile gibt die App ihnen über `website.frame` mit.
+
+- **Finden:** Suche, Kategorien und was für den Anfang gut ist.
+- **Vergleichen:** jede Version mit ihrem Datum und der Version der App, die sie braucht.
+- **Ansehen:** Die Seite eines Pakets ist überall gleich aufgebaut: was es tut, was darin steckt, seine Rechte, wozu es passt, seine Änderungen.
+- **Mitnehmen:** Jede Version lässt sich herunterladen, mehrere auch zusammen als eine Datei für eine App ohne Internet.

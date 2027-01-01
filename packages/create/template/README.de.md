@@ -2,7 +2,12 @@
 
 [English](README.md) · **Deutsch**
 
-_Ein oder zwei Sätze: Was macht {{name}}, und für wen?_
+[![Release](https://img.shields.io/github/v/release/{{repository}}?label=Release)](https://github.com/{{repository}}/releases/latest)
+[![Lizenz](https://img.shields.io/badge/Lizenz-Apache--2.0-blue)](LICENSE){{badgeDe}}
+
+_Ein Satz, der für sich allein steht: Was ist {{name}}, und für wen?_
+
+_Sobald es eine Webseite gibt: „Bilder, Handbuch und Installation: [Webseite](https://example.org/). Hier ist der technische Teil.“ ([was wohin gehört](https://github.com/motom001/basis-app/blob/main/docs/guides/website-and-readme.de.md))_
 
 **Stand:** gerade begonnen.
 

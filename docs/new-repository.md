@@ -17,8 +17,8 @@ Every repository of the family (Ablago, CustosHome, DomusArca, DomusPagina, Domu
 
 Straight to `main`, before the ruleset is active. **For an app, `npm create @basis-app` writes all of this** ([guide](guides/build-an-app.md#0-start-with-one-command)); then only fill in the README and the personas. Otherwise by hand:
 
-- [ ] `README.md` and `README.de.md`: what it is, why, status, rules, licence; each links to the other.
-- [ ] The way to support the project: Settings → General → Features → **Sponsorships** on, then the button "Sponsor" comes by itself from [motom001/.github](https://github.com/motom001/.github), and the badge below the language line of the README:
+- [ ] `README.md` and `README.de.md`: the technical part, with the same beginning everywhere ([website and README](guides/website-and-readme.md#the-readme)); each links to the other.
+- [ ] The way to support the project: Settings → General → Features → **Sponsorships** on, then the button "Sponsor" comes by itself from [motom001/.github](https://github.com/motom001/.github), and the badge below the language line of the README, beside those for release and licence ([badges](guides/website-and-readme.md#badges)):
 
   ```md
   [![Support the project](https://img.shields.io/badge/Support-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
@@ -99,7 +99,8 @@ The starter has written the workflows, labels, issue forms and the skeleton of t
 
 - [ ] For an app: it has everything from "[What every app has](../AGENTS.md#what-every-app-has)".
 - [ ] For an app: the page `docs/run-safely.md` tells the admin what the app may do, where its data lies and goes, and how to secure it ([rule](../AGENTS.md#operations-and-security)).
-- [ ] For an app: website and manual are published, and the website under About leads there ([rule](../AGENTS.md#documentation)).
+- [ ] For an app: its own logo is in place of the placeholder ([logo](guides/logo.md#replace-it-with-the-real-logo)).
+- [ ] For an app: website and manual are published with the [header and footer of the family](guides/website-and-readme.md#the-website), legal notice and privacy policy, and the website under About leads there ([rule](../AGENTS.md#documentation)).
 - [ ] For an app, before its first release: the [audit](guides/app-audit.md).
 - [ ] A test pull request: CI runs, only "Squash and merge" is offered, the branch is gone after the merge.
 - [ ] A direct push to `main` is refused.

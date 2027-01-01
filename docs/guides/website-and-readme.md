@@ -1,0 +1,72 @@
+# Website and README
+
+**English** · [Deutsch](website-and-readme.de.md)
+
+Every app has both, and they have two jobs. This page says what belongs into which, and what makes a website and a README recognisable as part of the family. Use it when you start an app, and when you are not sure where a text belongs.
+
+## Who reads what
+
+|             | Website                                                             | README                                                                              |
+| ----------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| **For**     | people who want to get to know the app, install it and use it       | people who open the repository: developers, admins who look closer, programs        |
+| **Answers** | What is it good for? How does it look? How do I get it? How do I …? | What is this repository? How does it run? Where is what? How do I change something? |
+| **Tone**    | may be playful: pictures, colours, a story                          | sober and short, the same order everywhere                                          |
+| **Holds**   | presentation, manual, demo, package catalogue                       | quick start, settings, structure, development, licence                              |
+| **Changes** | when people meet something new                                      | with every change to what it describes, in the same pull request                    |
+
+**Nothing stands in both at length.** The README links the manual instead of repeating it, and the website links the repository for everything technical. A sentence that explains a feature to its users belongs on the website.
+
+## The README
+
+`README.md` is English and `README.de.md` German (an app that began in German may keep `README.md` German and `README.en.md` English). Both have the same content and begin the same way:
+
+1. **Name**, and the line to switch the language: `**English** · [Deutsch](README.de.md)`.
+2. **The badges**, see below.
+3. **One sentence that says what the app is and for whom.** It has to work on its own: GitHub, search engines, package indexes and AI assistants often show nothing else.
+4. **The way to the website:** "Pictures, manual and how to install it: **website**. This page is the technical part." The website is linked before anything technical begins.
+5. **Then the technical part:** state, quick start, settings, where is what, development, licence.
+
+### Badges
+
+The same three everywhere, in this order:
+
+| Badge       | Answers                              | Leads to           |
+| ----------- | ------------------------------------ | ------------------ |
+| **Release** | How far is it, and is it alive?      | the latest release |
+| **Licence** | May I use it, and under which terms? | the file `LICENSE` |
+| **Support** | How can I give something back?       | GitHub Sponsors    |
+
+```md
+[![Release](https://img.shields.io/github/v/release/OWNER/REPO?label=Release)](https://github.com/OWNER/REPO/releases/latest)
+[![Licence](https://img.shields.io/badge/Licence-Apache--2.0-blue)](LICENSE)
+[![Support the project](https://img.shields.io/badge/Support-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
+```
+
+- **OpenSSF Scorecard** follows as a fourth one, where the repository has it set up.
+- A repository without releases of its own, or with several packages that count separately, leaves out **Release**.
+- **No badge for the checks.** They look at `main`, where work goes on, and not at the release: a check that fails today would make a release look broken that passed all of them.
+- **None for the manual or security either.** The manual is linked in the text, and GitHub shows the security policy beside the README.
+
+## The website
+
+The styles are `web.css` of `@basis-app/ui` ([classes](../../packages/ui/README.md#web-pages)); the model is [basis-app.de](https://basis-app.de/).
+
+### Header
+
+- **On the left the logo with the app's name**, a link to the start page. Where the page shows only a part of it, a chip behind the name says which: "Manual", "Packages", "Licences" (`ba-site-brand`, `ba-site-brand__part`).
+- **Then the navigation**, the same on every page, with the current page marked. **Manual** always stands in it; **Packages** when the app has a catalogue, **Demo** when there is one (wished for, not required), and the way to the source code.
+- **A sub-navigation**, where a page is long or has parts, looks like the one below "Website" on basis-app.de.
+- **At the end `DE | EN`** (`ba-site-language`): the current language stands out, the other one leads to the same page, not to the start page.
+
+### Footer
+
+The deep band (`ba-site-footer`) on every page: the app's name, the family ([basis-app.de](https://basis-app.de/)), manual, source code, licence, "Support the project", and always **legal notice** and **privacy policy**, in the language of the page. The privacy policy names what this website really does, for example who hosts it.
+
+### Package catalogue
+
+An app with packages shows them the same way as the others. `basis-registry website` makes the pages ([registry tools](../../packages/packages/README.md#registry-tools)); the app gives them its own header and footer through `website.frame`.
+
+- **Find:** search, categories, and what is good for the start.
+- **Compare:** each version with its date and the app version it needs.
+- **Look at:** the page of a package is built alike everywhere: what it does, what it holds, its rights, what it goes with, its changes.
+- **Take along:** every version can be downloaded, and several together as one file for an app without internet access.
