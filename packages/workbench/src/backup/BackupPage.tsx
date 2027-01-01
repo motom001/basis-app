@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Button, Notice } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
+import { askFirst, type AskFirst } from "../web/ask.js";
 import {
   BackupSection,
   BackupSectionViewProvider,
@@ -99,15 +100,15 @@ export interface BackupPageProps {
   readonly freshHref?: string;
   /** Where the fresh sign-in leads back to; default the current address. */
   readonly here?: () => string;
-  /** Asks before deleting and restoring; default `window.confirm`. */
-  readonly ask?: (question: string) => boolean | Promise<boolean>;
+  /** Asks before deleting and restoring; default the app's own window. */
+  readonly ask?: Ask;
   /** Follows a download link once it may be followed; default a plain click on it. */
   readonly follow?: (link: HTMLAnchorElement) => void;
   /** Progress is asked for every … ms while something runs. Default 1000. */
   readonly every?: number;
 }
 
-export type Ask = (question: string) => boolean | Promise<boolean>;
+export type Ask = AskFirst;
 
 export interface BackupState {
   readonly answer: BackupAnswer | null;
@@ -203,7 +204,7 @@ export function BackupPage({
   offsiteApi: offsitePrefix,
   freshHref = "/signin/fresh",
   here = () => `${location.pathname}${location.search}${location.hash}`,
-  ask = (question) => window.confirm(question),
+  ask = askFirst,
   follow,
   every = 1000,
 }: BackupPageProps) {

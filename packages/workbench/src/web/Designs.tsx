@@ -29,6 +29,7 @@ import {
   type DesignSummary,
 } from "../designs.js";
 import type { Texts } from "../texts/texts.js";
+import { askFirst } from "./ask.js";
 
 /* ---------- Applying a design ---------- */
 
@@ -623,9 +624,11 @@ export function DesignEditor({
                   kind="danger"
                   small
                   disabled={busy}
-                  onClick={() => {
-                    if (!window.confirm(texts.t("workbench.designs.remove.ask"))) return;
-                    void run(async () => {
+                  onClick={async () => {
+                    const question = texts.t("workbench.designs.remove.ask");
+                    const yes = texts.t("workbench.designs.remove");
+                    if (!(await askFirst(question, { yes, danger: true }))) return;
+                    await run(async () => {
                       await state.api.remove(id);
                       await state.reload();
                       go(null);

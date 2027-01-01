@@ -159,6 +159,7 @@ export function TestRestore({
         <div className="ba-backup__grid">
           <OnOff
             view={onOff}
+            language={texts.language}
             label={t("workbench.backup.test.active")}
             on={plan.active}
             disabled={false}

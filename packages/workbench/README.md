@@ -292,6 +292,8 @@ const frame = useFrame(fetchFrame()); // rights and counts in one request
 - `PageHead`: over-line, title with "?" into the manual, lead folded to one line on the phone.
 - Forms end with `SaveBar` from `@basis-app/ui`.
 
+Before something is lost the pages ask in the app's own window, with a button that says what happens ("Delete"). `<Workbench>` brings `<Questions />` of `@basis-app/ui` for it. An app that shows a page outside the frame puts one near its root; otherwise the browser asks. Pages with `ask` take a question of the app's own: `ask(question, { yes, danger })`.
+
 ## On the server
 
 ```ts

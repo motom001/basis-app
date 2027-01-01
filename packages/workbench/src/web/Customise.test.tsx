@@ -245,9 +245,9 @@ describe("customise in the browser", () => {
     const bar = screen.getByRole("button", { name: "Keep" });
     expect(bar).toHaveProperty("disabled", true);
     const tours = screen.getByRole("switch", { name: "Show Tours for everyone" });
-    expect(tours.parentElement?.textContent).toBe("Off");
+    expect(tours.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(tours);
-    expect(tours.parentElement?.textContent).toBe("On");
+    expect(tours.getAttribute("aria-checked")).toBe("true");
     expect(bar).toHaveProperty("disabled", false);
     fireEvent.click(bar);
     expect(await screen.findByRole("button", { name: "maintenance" })).toBeTruthy();
@@ -255,6 +255,6 @@ describe("customise in the browser", () => {
       fireEvent.keyDown(tours, { key: "Escape" });
     });
     expect(ask).toHaveBeenCalledTimes(1);
-    expect(tours.parentElement?.textContent).toBe("Off");
+    expect(tours.getAttribute("aria-checked")).toBe("false");
   });
 });

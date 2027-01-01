@@ -7,6 +7,9 @@ import {
   CONNECTION_BAR_TEXTS_DE,
   CONNECTION_BAR_TEXTS_EN,
   ConnectionBar,
+  QUESTION_TEXTS_DE,
+  QUESTION_TEXTS_EN,
+  Questions,
   type Reachability,
 } from "@basis-app/ui";
 import {
@@ -202,6 +205,8 @@ export function App({
           language={own}
         />
       )}
+      {/* `ask()` of @basis-app/ui shows its questions here. */}
+      <Questions texts={german ? QUESTION_TEXTS_DE : QUESTION_TEXTS_EN} />
     </div>
   );
 }

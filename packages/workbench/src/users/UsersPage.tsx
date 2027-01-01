@@ -16,10 +16,13 @@ import {
   Tag,
   useDraft,
   useSections,
+  Switch,
 } from "@basis-app/ui";
 import type { AreaList } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
+import { askFirst } from "../web/ask.js";
 import { countsChanged } from "../web/changed.js";
+import { switchTexts } from "../web/switch-texts.js";
 import { PageHead } from "../web/PageHead.js";
 import {
   ACTIVE_MINUTES,
@@ -999,15 +1002,13 @@ function UserPage({
                 <Button
                   small
                   kind="danger"
-                  onClick={() => {
-                    if (
-                      typeof window !== "undefined" &&
-                      !window.confirm(
-                        t("workbench.users.access.ask-remove", { name: u.name || u.email }),
-                      )
-                    )
-                      return;
-                    void act(async () => {
+                  onClick={async () => {
+                    const question = t("workbench.users.access.ask-remove", {
+                      name: u.name || u.email,
+                    });
+                    const yes = t("workbench.users.access.remove");
+                    if (!(await askFirst(question, { yes, danger: true }))) return;
+                    await act(async () => {
                       await api.remove(u.id);
                       onRemoved?.();
                     });
@@ -1168,18 +1169,13 @@ function AbsenceFields({
   return (
     <>
       <p className="ba-users__quiet">{t("workbench.users.absence.text")}</p>
-      <label className="ba-users__switch">
-        <input
-          type="checkbox"
-          role="switch"
-          checked={value.on}
-          onChange={(e) => {
-            onChange({ ...value, on: e.currentTarget.checked });
-          }}
-        />{" "}
-        <strong>{t("workbench.users.absence.on")}</strong>{" "}
-        <span className="ba-users__quiet">{value.on ? "" : t("workbench.users.absence.off")}</span>
-      </label>
+      <Switch
+        className="ba-users__switch"
+        label={t("workbench.users.absence.on")}
+        checked={value.on}
+        onChange={(on) => onChange({ ...value, on })}
+        texts={switchTexts(texts.language)}
+      />
       <div className="ba-users__grid ba-users__grid--three">
         <label className="ba-users__field">
           <span>

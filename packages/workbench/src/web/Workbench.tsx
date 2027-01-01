@@ -5,6 +5,9 @@ import {
   ThreeColumns,
   type SideNavSearch,
   type ThreeColumnsProps,
+  QUESTION_TEXTS_DE,
+  QUESTION_TEXTS_EN,
+  Questions,
 } from "@basis-app/ui";
 import { CUSTOMISE, OVERVIEW, type AreaList } from "../areas.js";
 import { PHONE_UP_TO, phoneStep, type WorkbenchLocation } from "../location.js";
@@ -217,6 +220,7 @@ export function Workbench({
           </section>
         </ThreeColumns>
       </div>
+      <Questions texts={texts.language.startsWith("de") ? QUESTION_TEXTS_DE : QUESTION_TEXTS_EN} />
     </WorkbenchContext.Provider>
   );
 }

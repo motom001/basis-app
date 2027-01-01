@@ -262,7 +262,10 @@ describe("backup page", () => {
     expect((start as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(within(section).getByRole("checkbox", { name: /^I understand/u }));
     await click(start);
-    expect(ask).toHaveBeenCalledWith(expect.stringMatching(/^Really restore\?/u));
+    expect(ask).toHaveBeenCalledWith(expect.stringMatching(/^Really restore\?/u), {
+      yes: "Restore",
+      danger: true,
+    });
     expect(calls).toContain("POST /api/backup/2026-12-11_1542-manual/restore");
     expect(await within(section).findByText(/has been restored/u)).toBeTruthy();
   });

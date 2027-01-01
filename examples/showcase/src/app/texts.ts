@@ -10,8 +10,9 @@ const en = {
   "showcase.bar.label": "Showcase",
   "showcase.bar.language": "Language",
   "showcase.bar.restart": "Start again",
+  "showcase.bar.restart.title": "Start again?",
   "showcase.bar.restart.ask":
-    "Remove everything the showcase kept in this browser and start with the demo house again?",
+    "Everything the showcase kept in this browser is removed, and the demo house is as it was at first.",
   "showcase.bar.source": "Source code",
   "showcase.bar.manual": "Manual",
   "showcase.banner.title": "Showcase with sample data.",
@@ -301,8 +302,9 @@ const de: Record<keyof typeof en, string> = {
   "showcase.bar.label": "Vorführung",
   "showcase.bar.language": "Sprache",
   "showcase.bar.restart": "Neu beginnen",
+  "showcase.bar.restart.title": "Neu beginnen?",
   "showcase.bar.restart.ask":
-    "Alles entfernen, was die Vorführung in diesem Browser gespeichert hat, und wieder mit dem Demo-Haus beginnen?",
+    "Alles, was die Vorführung in diesem Browser gespeichert hat, wird entfernt, und das Demo-Haus ist wieder wie am Anfang.",
   "showcase.bar.source": "Quellcode",
   "showcase.bar.manual": "Handbuch",
   "showcase.banner.title": "Vorführung mit Beispieldaten.",

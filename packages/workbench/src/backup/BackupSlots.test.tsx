@@ -197,7 +197,10 @@ describe("backup page with an app's own parts (#530)", () => {
     await act(async () => {
       fireEvent.click(button);
     });
-    expect(ask).toHaveBeenCalledWith(expect.stringContaining("earlier key"));
+    expect(ask).toHaveBeenCalledWith(expect.stringContaining("earlier key"), {
+      yes: "Delete",
+      danger: true,
+    });
     expect(remove).toHaveBeenCalledWith([first.name]);
   });
 });

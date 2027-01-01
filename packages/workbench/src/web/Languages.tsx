@@ -15,6 +15,7 @@ import {
 import { SOURCE_LANGUAGE, type LanguageSetting } from "../languages.js";
 import type { LanguageLook, LanguagesAnswer, PackTexts } from "../server/languages.js";
 import type { Dictionary, Texts } from "../texts/texts.js";
+import { askFirst, type AskFirst } from "./ask.js";
 
 export class LanguageRequestError extends Error {
   constructor(
@@ -74,13 +75,13 @@ export function useLanguages(api: LanguagesApi) {
 }
 export type LanguagesState = ReturnType<typeof useLanguages>;
 
-/** Asks before a language someone chose is taken away; default the browser's own question. */
-export type AskRemove = (question: string) => boolean | Promise<boolean>;
+/** Asks before a language someone chose is taken away; default the app's own window. */
+export type AskRemove = AskFirst;
 
 export function LanguagesPage({
   state,
   texts,
-  ask = (q) => window.confirm(q),
+  ask = askFirst,
 }: {
   readonly state: LanguagesState;
   readonly texts: Texts;
@@ -134,7 +135,9 @@ export function LanguagesPage({
           )
           .join(", ");
         setBusy(false);
-        if (await ask(texts.t("workbench.languages.remove.ask", { list }))) return save(true);
+        const yes = texts.t("workbench.languages.remove.yes");
+        if (await ask(texts.t("workbench.languages.remove.ask", { list }), { yes, danger: true }))
+          return save(true);
         return;
       }
       setMessage({

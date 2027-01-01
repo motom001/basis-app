@@ -22,6 +22,7 @@ import {
   type SortSide,
   SAVE_BAR_TEXTS_DE,
   SAVE_BAR_TEXTS_EN,
+  Switch,
 } from "@basis-app/ui";
 import { CUSTOMISE, OVERVIEW, type AreaList } from "../areas.js";
 import type { Shown } from "./Navigation.js";
@@ -38,6 +39,7 @@ import {
 } from "../customise.js";
 import type { Texts } from "../texts/texts.js";
 import { PageHead } from "./PageHead.js";
+import { switchTexts } from "./switch-texts.js";
 
 /**
  * "Customise Workbench" and the note at the foot of the navigation. From Ablago (motom001/dms),
@@ -659,30 +661,30 @@ export function CustomiseForm({
                       )}
                     </span>
                     <span className="ba-wb-customise__switches">
-                      <label>
-                        <input
-                          type="checkbox"
-                          {...(ownView ? {} : { role: "switch", className: "ba-wb-switch" })}
+                      {ownView ? (
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={all.has(a.path)}
+                            disabled={!answer.mayChangeAll}
+                            aria-label={texts.t("workbench.customise.show-for-everyone", { name })}
+                            onChange={(event) => {
+                              toggle(all, setAll, a.path, event.currentTarget.checked);
+                            }}
+                          />{" "}
+                          {texts.t("workbench.customise.everyone")}
+                        </label>
+                      ) : (
+                        // One navigation for everyone: a switch per area instead of a box to tick.
+                        <Switch
+                          label={texts.t("workbench.customise.show-for-everyone", { name })}
+                          hideLabel
                           checked={all.has(a.path)}
                           disabled={!answer.mayChangeAll}
-                          aria-label={texts.t("workbench.customise.show-for-everyone", { name })}
-                          onChange={(event) => {
-                            toggle(all, setAll, a.path, event.currentTarget.checked);
-                          }}
+                          onChange={(on) => toggle(all, setAll, a.path, on)}
+                          texts={switchTexts(texts.language)}
                         />
-                        {ownView ? (
-                          <> {texts.t("workbench.customise.everyone")}</>
-                        ) : (
-                          // Not only a colour: the state as a word too; screen readers say it anyway.
-                          <span className="ba-wb-quiet" aria-hidden="true">
-                            {texts.t(
-                              all.has(a.path)
-                                ? "workbench.customise.on"
-                                : "workbench.customise.off",
-                            )}
-                          </span>
-                        )}
-                      </label>
+                      )}
                       {ownView && (
                         <label>
                           <input

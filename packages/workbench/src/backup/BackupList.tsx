@@ -262,7 +262,8 @@ export function BackupList({
             disabled={locked}
             onClick={() => {
               void (async () => {
-                if (await ask(t("workbench.backup.list.ask.one", { time: timeOf(x) })))
+                const question = t("workbench.backup.list.ask.one", { time: timeOf(x) });
+                if (await ask(question, { yes: t("workbench.backup.list.delete"), danger: true }))
                   await remove([x]);
               })();
             }}
@@ -294,7 +295,8 @@ export function BackupList({
         remove={(earlier) => {
           void (async () => {
             const question = t("workbench.backup.list.ask.earlier", { count: earlier.length });
-            if (await ask(question)) await remove(earlier);
+            if (await ask(question, { yes: t("workbench.backup.list.delete"), danger: true }))
+              await remove(earlier);
           })();
         }}
       />
@@ -325,7 +327,9 @@ export function BackupList({
                 disabled={locked}
                 onClick={() => {
                   void (async () => {
-                    if (await ask(deleteQuestion(picked, all, texts))) await remove(picked);
+                    const question = deleteQuestion(picked, all, texts);
+                    const yes = t("workbench.backup.list.delete");
+                    if (await ask(question, { yes, danger: true })) await remove(picked);
                   })();
                 }}
               >

@@ -11,6 +11,7 @@ import {
 } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
+import { askFirst } from "../web/ask.js";
 import {
   OWN,
   localise,
@@ -456,7 +457,9 @@ function OwnTour({
     }
   };
   const remove = async () => {
-    if (!tour || !window.confirm(t("workbench.discover.remove.ask"))) return;
+    if (!tour) return;
+    const yes = t("workbench.discover.remove");
+    if (!(await askFirst(t("workbench.discover.remove.ask"), { yes, danger: true }))) return;
     const response = await call(
       fetcher,
       `${api}/tours/own/${encodeURIComponent(tour.key.slice(OWN.length + 1))}`,

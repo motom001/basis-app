@@ -485,7 +485,9 @@ function TargetForm({
             disabled={working !== null}
             onClick={() =>
               void (async () => {
-                if (!(await ask(t("workbench.backup.offsite.form.remove-ask")))) return;
+                const yes = t("workbench.backup.offsite.form.remove");
+                const question = t("workbench.backup.offsite.form.remove-ask");
+                if (!(await ask(question, { yes, danger: true }))) return;
                 await act("remove", async () => {
                   await api.remove();
                   await state.reload();

@@ -87,6 +87,7 @@ export function Schedule({
       >
         <OnOff
           view={onOff}
+          language={texts.language}
           label={t("workbench.backup.plan.active")}
           on={plan.active}
           disabled={!plan.active && !sheet}
