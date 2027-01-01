@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.1](https://github.com/motom001/basis-app/compare/ui-v0.12.0...ui-v0.12.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* buttons in a row are equally high on a phone ([#795](https://github.com/motom001/basis-app/issues/795)) ([2fccecc](https://github.com/motom001/basis-app/commit/2fccecc0579cc0c844dc7fb645eb9659a109b1c5)), refs [#794](https://github.com/motom001/basis-app/issues/794)
+* everything can be tapped on a phone ([#799](https://github.com/motom001/basis-app/issues/799)) ([ab1b0d5](https://github.com/motom001/basis-app/commit/ab1b0d5de4daf3995bb885eb89384427e665dcf1)), refs [#797](https://github.com/motom001/basis-app/issues/797)
+
 ## [0.12.0](https://github.com/motom001/basis-app/compare/ui-v0.11.0...ui-v0.12.0) (2027-01-01)
 
 

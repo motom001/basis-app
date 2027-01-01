@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.1](https://github.com/motom001/basis-app/compare/create-v1.1.0...create-v1.1.1) (2027-01-01)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @basis-app/server bumped from ^2.0.0 to ^2.0.1
+    * @basis-app/ui bumped from ^0.12.0 to ^0.12.1
+    * @basis-app/workbench bumped from ^0.13.0 to ^0.13.1
+
 ## [1.1.0](https://github.com/motom001/basis-app/compare/create-v1.0.1...create-v1.1.0) (2027-01-01)
 
 
