@@ -147,6 +147,7 @@ export const PUBLIC = [
   "domuspagina",
   "domusarca",
   "domusvigil",
+  "homeassistant-apps",
   "laserlog",
 ];
 

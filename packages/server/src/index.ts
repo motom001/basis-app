@@ -762,6 +762,7 @@ export {
   type StartAsDataOwnerOptions,
 } from "./startup/data-owner.js";
 export { startContainer, type StartContainerOptions } from "./startup/container-start.js";
+export { takeHomeAssistantOptions, type HomeAssistantOptions } from "./startup/home-assistant.js";
 export {
   START_PROBLEMS_HELP,
   StartProblem,

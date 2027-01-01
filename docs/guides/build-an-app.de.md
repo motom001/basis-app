@@ -344,6 +344,10 @@ Der Starter beginnt bei `0.1.0` und bringt `.github/workflows/release.yml` mit: 
 
 Der Starter bringt ein `Dockerfile`, eine `docker-compose.yml` und `.github/workflows/image.yml` mit: Jede Änderung auf `main` wird zum Image `next`. Vier [Etiketten](container-labels.de.md) im Dockerfile nennen die App, sodass DomusVigil sie zeigt, ohne selbst geändert zu werden. `server/launch.ts` startet den Container und gibt root ab ([Server-Anleitung](server.de.md#11-container-start)).
 
+### Einstellungen in Home Assistant
+
+`server/launch.ts` übernimmt auch die Optionen, die man in Home Assistant einstellt; die App braucht dafür keinen eigenen Code ([Server-Anleitung](server.de.md#einstellungen-aus-home-assistant)). Wie die App dorthin kommt: [homeassistant-apps](https://github.com/motom001/homeassistant-apps).
+
 ## Regeln für jede App
 
 - Englisch und Deutsch für jeden Text, den jemand sieht; Code und Doku auf Englisch.
