@@ -20,6 +20,8 @@ name: Image
 # The findings go as SARIF to Security → Code scanning when the caller grants security-events: write, and always into
 # the job summary. The job takes the permissions its caller grants, so a caller without security-events: write keeps
 # working and only the upload is left out.
+# The licences of everything in the image are held against the family's rule (input licence-check, @basis-app/licenses):
+# a hint in the job summary, never a failure. An app gives its reasons in .github/image-licenses.json.
 # Default branch and by hand: builds amd64 and arm64 and pushes ghcr.io/<owner>/<image> with the tags "next" and
 # "sha-<commit>". Free: public repository, GITHUB_TOKEN, no extra secrets.
 # Build arguments for the app (#245): APP_VERSION (the next patch of the version in `version-file` plus
@@ -72,6 +74,10 @@ on:
         description: JSON list of excepted vulnerabilities, each with vulnerability, reason and until (YYYY-MM-DD).
         type: string
         default: .github/image-exceptions.json
+      licence-check:
+        description: Say which packages in the built image (amd64) do not fit the licence rule. Never fails the run.
+        type: boolean
+        default: true
       cache-scope:
         description: Scope of the build cache, so several images of one repository keep their own. Empty for the image name.
         type: string
@@ -166,7 +172,7 @@ jobs:
       # The image as it will be pushed, for amd64, loaded into the runner, started once (#269) and scanned (#366): a
       # published image that cannot start or carries a known hole is caught here, not by the people who pull it.
       - name: Build for the checks
-        if: inputs.start-check || inputs.scan
+        if: inputs.start-check || inputs.scan || inputs.licence-check
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -281,6 +287,37 @@ jobs:
           if (!failed) console.log(`No open vulnerabilities with a fix at ${level} or above (${line}).`);
           process.exit(failed ? 1 : 0);
           JS
+      # From the commit this workflow was called with, not from main (docs/guides/ci.md, "Pinned workflows").
+      - name: Licence rule
+        if: inputs.licence-check && job.workflow_repository != github.repository
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .basis-app
+          persist-credentials: false
+          sparse-checkout: packages/licenses
+      - name: Licences in the image
+        if: inputs.licence-check
+        continue-on-error: true
+        env:
+          OWN: ${{ job.workflow_repository == github.repository }}
+        run: |
+          tool="$PWD"
+          if [ "$OWN" != "true" ]; then
+            # Out of the build context, so it neither gets into the image nor breaks its cache.
+            tool="$RUNNER_TEMP/basis-app"
+            mv .basis-app "$tool"
+          fi
+          files="$RUNNER_TEMP/image-files"
+          mkdir -p "$files"
+          docker create --name licence-check image-check:local >/dev/null
+          # tar complains about a pattern without a match (an image without npm packages); the rest is there.
+          docker export licence-check | tar -x -C "$files" --no-same-owner --no-same-permissions --wildcards \
+            '*apk/db/installed' '*node_modules/*/package.json' || true
+          docker rm licence-check >/dev/null
+          node "$tool/packages/licenses/src/image.ts" "$files"
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .

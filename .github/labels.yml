@@ -58,6 +58,7 @@
 - { name: "package:create", color: "bfdadc", description: "@basis-app/create: the starter for new apps" }
 - { name: "package:server", color: "bfdadc", description: "@basis-app/server" }
 - { name: "package:workbench", color: "bfdadc", description: "@basis-app/workbench" }
+- { name: "package:licenses", color: "bfdadc", description: "@basis-app/licenses: licence rule, reasons, notices" }
 - { name: "package:packages", color: "bfdadc", description: "@basis-app/packages: package manager, runner, registry tools" }
 - { name: "package:postgres", color: "bfdadc", description: "@basis-app/postgres" }
 - { name: "package:repo", color: "bfdadc", description: "Repository, CI, releases" }

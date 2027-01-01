@@ -1,0 +1,37 @@
+{
+  "name": "@basis-app/licenses",
+  "version": "0.0.0",
+  "description": "Licences of the family: the rule, the reasons for the common base, and the notices of what an app passes on, for its page (Vite) and what is installed with it",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/motom001/basis-app.git",
+    "directory": "packages/licenses"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist"
+  ],
+  "bin": {
+    "basis-image-licences": "./dist/image.js",
+    "basis-notices": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

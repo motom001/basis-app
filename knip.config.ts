@@ -47,6 +47,7 @@ export default {
       ],
       project: ["src/**", "site/**/*.js"],
     },
+    "packages/licenses": { entry: ["src/{index,vite,cli,image}.ts", tests], project: ["src/**"] },
     "packages/postgres": {
       entry: ["src/index.ts", tests],
       project: ["{src,test}/**"],

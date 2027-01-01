@@ -8,6 +8,7 @@
     "examples/demo",
     "examples/showcase",
     "packages/create",
+    "packages/licenses",
     "packages/packages",
     "packages/postgres",
     "packages/rules",
