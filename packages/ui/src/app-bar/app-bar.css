@@ -63,7 +63,6 @@
 
 /* The search in the middle. */
 .ba-appbar__search {
-  position: relative;
   flex: 1 1 auto;
   display: flex;
   justify-content: center;
@@ -171,6 +170,21 @@
   border: 1px solid var(--ba-line-strong);
   border-radius: var(--ba-radius);
   box-shadow: 0 10px 30px var(--ba-shadow);
+}
+
+/* Results lie over everything on the page, the grips between the columns too. */
+.ba-appbar:has(.ba-appbar__window, .ba-appbar__results) {
+  z-index: var(--ba-layer-menu);
+}
+
+/* The wide window of `SearchResults`: wider than the field, in the middle below the bar. */
+.ba-appbar__window {
+  position: absolute;
+  z-index: var(--ba-layer-menu);
+  top: calc(100% + 4px);
+  inset-inline: 16px;
+  max-width: 1100px;
+  margin-inline: auto;
 }
 
 .ba-appbar__nothing {
@@ -464,7 +478,6 @@
 
   /* On a phone only the magnifier; unfolded, the field lies over the whole bar. */
   .ba-appbar__search {
-    position: static;
     flex: 1 1 auto;
     justify-content: flex-end;
   }
@@ -495,6 +508,11 @@
     max-width: none;
     background: var(--ba-surface);
     box-shadow: 0 8px 20px var(--ba-shadow);
+  }
+
+  .ba-appbar__window {
+    top: 58px;
+    inset-inline: 8px;
   }
 
   .ba-appbar__search--open .ba-appbar__close {

@@ -30,6 +30,7 @@ Everything people click, read and fill in comes from one package, `@basis-app/ui
 | show many things in columns               | `Table`                       | [Tables, search and tiles](tables.md#a-table)                   |
 | let people select rows                    | `useSelection`, `RowCheck`    | [Tables, search and tiles](tables.md#selecting-rows)            |
 | search a list and show where it was found | `ListSearch`, `useListSearch` | [Tables, search and tiles](tables.md#search-above-a-list)       |
+| show what a wide search found             | `SearchResults`               | [Tables, search and tiles](tables.md#results-of-a-wide-search)  |
 | lead somewhere with a number              | `Tile`, `Tiles`               | [Tables, search and tiles](tables.md#tiles-with-a-number)       |
 | show a value and how it was before        | `Trend`, `Trends`             | [Values at a glance](measures.md#a-value-with-the-time-before)  |
 | show how full something is                | `FillLevel`                   | [Values at a glance](measures.md#how-full-something-is)         |

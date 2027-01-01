@@ -163,18 +163,40 @@ An area that moved keeps its old links: `createAreaList({ moved: { languages: "r
 
 ## Search
 
-`useWorkbenchSearch({ areas, texts, managed, entries })` gives the `search` of the `AppBar` while the Workbench is open: it finds areas by name, "when" and former names, and the settings on the pages of the standard areas, in the person's language, without accents, and only what the person may open. The app adds its own with `entries`:
+`useWorkbenchSearch({ areas, texts, managed })` gives the `search` of the `AppBar` while the Workbench is open. It finds areas, the settings on the pages of the standard areas with their values, what the app adds, and sections of the manual: in name, path, explanation and value, in the person's language, without accents, and only what the person may open. Small words do not count, so "how do I restore a backup" works. Opening a setting scrolls to it and marks it for a moment.
+
+The server prepares what there is to search; the browser asks for it with the first letter (`GET /api/workbench/search` and `/search/manual`) and then searches by itself while people type.
 
 ```ts
-const entries = [
-  { area: "rooms", title: t("rooms.temperature") }, // a setting on the page of the area
-  { area: "rooms", id: "kitchen", title: "Kitchen", also: ["Sensor 2"] }, // something with its own page
-];
+createWorkbenchServer({
+  …,
+  search: {
+    entries: [
+      { area: "rooms", entries: async () => (await rooms.list()).map((r) => ({
+        id: r.id, // with a page of its own; without `id` it is a setting on the area's page
+        title: r.name, text: r.sensor, value: `${r.temperature} °C`, also: [r.floor] })) },
+    ],
+    manual: manualFolder({ folder: "docs/manual", href: "https://github.com/me/app/blob/main/docs/manual/" }),
+  },
+});
 ```
 
-A new setting on a standard page gets its text key in `STANDARD_SETTINGS` (`src/search.ts`). The field on the left still filters the navigation alone.
+| The manual comes from     | With                                                                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Markdown pages in the app | `manualFolder({ folder, href, leaveOut, path })`: `page.md` in English, `page.de.md` in German; the folder has to be in the image                                        |
+| A manual on the web       | `manualIndex({ href })`: reads `search/search_index.json` below it, as mkdocs writes it; `{lang}` and `{version}` are filled in. Only when somebody searches, once a day |
+| Somewhere else            | `{ href, load(language) }` of your own                                                                                                                                   |
 
-![The search over the Workbench, with a setting and a room](../../docs/screenshots/workbench/search.png)
+- **Never a secret:** whatever `entries` names is shown. Leave passwords, tokens and keys out, also as `value`.
+- **Without `href`** the manual opens where the app's own does (`manualUrl`, `manualOffline`).
+- **An area in trouble** is left out and noted in the log; the rest is found as before.
+- What only the browser knows goes into `entries` of `useWorkbenchSearch`.
+
+A new setting on a standard page gets its text key in `STANDARD_SETTINGS` (`src/search.ts`), and its value in `src/server/search.ts`. The field on the left still filters the navigation alone. The window itself is [`SearchResults`](../ui/README.md#searchresults) of `@basis-app/ui`.
+
+![The search over the Workbench: settings, sections of the manual and a preview](../../docs/screenshots/workbench/search.png)
+
+![The same on a phone](../../docs/screenshots/workbench/search-phone-de.png)
 
 ## Customise Workbench
 
