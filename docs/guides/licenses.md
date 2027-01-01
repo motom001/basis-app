@@ -15,14 +15,17 @@ uses our code should be able to see what is in it. These things make sure of it:
 
 What decides is where a licence stands: inside our own code, or as a program of its own beside it.
 
-| Group              | Licences                                                                            | Where it may stand                                                        |
-| ------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Allowed**        | Apache-2.0, MIT, BSD, ISC, Zlib, CC0-1.0, CC-BY, OFL-1.1 for fonts and similar ones | Everywhere, also inside our own code; the notices go along                |
-| **Only beside it** | GPL, LGPL, MPL-2.0, EPL, CDDL                                                       | As a separate program or library of the system in an image, with a reason |
-| **Never**          | AGPL, SSPL, BUSL, Elastic, Commons Clause, CC licences with NC or ND                | Not at all in what we pass on                                             |
+| Group              | Licences                                                                                                   | Where it may stand                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Allowed**        | Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, CC0-1.0, CC-BY, OFL-1.1 for fonts and similar ones | Everywhere, also inside our own code; the notices go along                |
+| **Only beside it** | GPL, LGPL, MPL-2.0, EPL, CDDL, BSD-4-Clause, BSD-3-Clause-Attribution                                      | As a separate program or library of the system in an image, with a reason |
+| **Never**          | AGPL, SSPL, BUSL, Elastic, Commons Clause, CC licences with NC or ND                                       | Not at all in what we pass on                                             |
 
 An unchanged npm package under MPL-2.0 is fine inside an app too, because that licence works file by file. What
 names no licence or one the rule does not know has to be looked at first.
+
+BSD-4-Clause and BSD-3-Clause-Attribution ask for the authors to be named in advertising or beside the notice too. So
+they do not go into our own code.
 
 The GPL parts in an image (BusyBox, the package manager of Alpine …) run beside the app and do not change its
 licence: the app stays Apache-2.0, and people may use it at home and in a company. Whoever passes the image on

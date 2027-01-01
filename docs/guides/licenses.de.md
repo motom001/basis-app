@@ -15,14 +15,17 @@ wer unseren Code nutzt, soll sehen können, was darin steckt. Dafür sorgen:
 
 Entscheidend ist, wo eine Lizenz steht: in unserem eigenen Code oder als eigenes Programm daneben.
 
-| Gruppe          | Lizenzen                                                                            | Wo sie stehen darf                                                              |
-| --------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| **Erlaubt**     | Apache-2.0, MIT, BSD, ISC, Zlib, CC0-1.0, CC-BY, OFL-1.1 für Schriften und ähnliche | Überall, auch in unserem eigenen Code; die Hinweise gehen mit                   |
-| **Nur daneben** | GPL, LGPL, MPL-2.0, EPL, CDDL                                                       | Als eigenes Programm oder Bibliothek des Systems in einem Image, mit Begründung |
-| **Nie**         | AGPL, SSPL, BUSL, Elastic, Commons Clause, CC-Lizenzen mit NC oder ND               | Gar nicht in dem, was wir weitergeben                                           |
+| Gruppe          | Lizenzen                                                                                                   | Wo sie stehen darf                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Erlaubt**     | Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, CC0-1.0, CC-BY, OFL-1.1 für Schriften und ähnliche | Überall, auch in unserem eigenen Code; die Hinweise gehen mit                   |
+| **Nur daneben** | GPL, LGPL, MPL-2.0, EPL, CDDL, BSD-4-Clause, BSD-3-Clause-Attribution                                      | Als eigenes Programm oder Bibliothek des Systems in einem Image, mit Begründung |
+| **Nie**         | AGPL, SSPL, BUSL, Elastic, Commons Clause, CC-Lizenzen mit NC oder ND                                      | Gar nicht in dem, was wir weitergeben                                           |
 
 Ein unverändertes npm-Paket unter MPL-2.0 darf auch in einer App stecken, denn diese Lizenz wirkt Datei für Datei.
 Was keine Lizenz nennt oder eine, die die Regel nicht kennt, muss sich erst jemand ansehen.
+
+BSD-4-Clause und BSD-3-Clause-Attribution verlangen, die Urheber auch in Werbung oder neben dem Hinweis zu nennen. Darum
+kommen sie nicht in unseren eigenen Code.
 
 Die GPL-Teile in einem Image (BusyBox, die Paketverwaltung von Alpine …) laufen neben der App und ändern ihre
 Lizenz nicht: Die App bleibt Apache-2.0, und man darf sie zu Hause und in einer Firma nutzen. Wer das Image
