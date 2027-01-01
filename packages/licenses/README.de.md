@@ -55,4 +55,4 @@ docker create --name look my-image && docker export look | tar -x -C files; dock
 npx basis-image-licences files .github/image-licenses.json
 ```
 
-Im Code nimmt `checkParts` die Komponenten einer App, etwa die aus `@basis-app/workbench/server`, und nennt, was nicht passt; `groupOf("MIT OR GPL-3.0-only")` antwortet für eine einzelne Lizenz.
+Im Code nimmt `checkParts` die Komponenten einer App, etwa die aus `@basis-app/workbench/server`, und nennt, was nicht passt; `groupOf("MIT OR GPL-3.0-only")` antwortet für eine einzelne Lizenz, und `kindOf` nennt ihre Art, etwa `weak` (sanftes) oder `strong` (hartes Copyleft).

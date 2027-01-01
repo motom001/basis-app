@@ -13,24 +13,36 @@ wer unseren Code nutzt, soll sehen können, was darin steckt. Dafür sorgen:
 
 ## Die Regel
 
-Entscheidend ist, wo eine Lizenz steht: in unserem eigenen Code oder als eigenes Programm daneben.
+Entscheidend ist, wo eine Lizenz steht: in unserem eigenen Code oder als eigenes Programm daneben. Das ergibt sich aus
+ihrer Art:
 
-| Gruppe          | Lizenzen                                                                                                   | Wo sie stehen darf                                                              |
-| --------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| **Erlaubt**     | Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, CC0-1.0, CC-BY, OFL-1.1 für Schriften und ähnliche | Überall, auch in unserem eigenen Code; die Hinweise gehen mit                   |
-| **Nur daneben** | GPL, LGPL, MPL-2.0, EPL, CDDL, BSD-4-Clause, BSD-3-Clause-Attribution                                      | Als eigenes Programm oder Bibliothek des Systems in einem Image, mit Begründung |
-| **Nie**         | AGPL, SSPL, BUSL, Elastic, Commons Clause, CC-Lizenzen mit NC oder ND                                      | Gar nicht in dem, was wir weitergeben                                           |
+| Art                        | Lizenzen                                                                                                   | Was sie verlangt                                                                               | Bei uns                                                                                          |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Permissiv**              | Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, CC0-1.0, CC-BY, OFL-1.1 für Schriften und ähnliche | Die Hinweise behalten                                                                          | **Erlaubt,** überall, auch in unserem eigenen Code; die Hinweise gehen mit                       |
+| **Sanftes Copyleft**       | LGPL, MPL-2.0, EPL, CDDL                                                                                   | Wer den Teil ändert, gibt dessen Quellcode unter derselben Lizenz weiter                       | **Nur daneben:** als eigenes Programm oder Bibliothek des Systems in einem Image, mit Begründung |
+| **Hartes Copyleft**        | GPL                                                                                                        | Was daraus gebaut ist, fällt als Ganzes unter die GPL; der Quellcode geht mit                  | **Nur daneben,** genauso                                                                         |
+| **Nie**                    | AGPL, SSPL, BUSL, Elastic, Commons Clause, CC-Lizenzen mit NC oder ND                                      | Quellcode sogar bei Nutzung über das Netz, oder keine freie Nutzung, etwa nicht in einer Firma | Gar nicht in dem, was wir weitergeben                                                            |
+| **Keine Lizenz angegeben** |                                                                                                            | Niemand darf es einfach weitergeben                                                            | Muss sich erst jemand ansehen                                                                    |
 
 Ein unverändertes npm-Paket unter MPL-2.0 darf auch in einer App stecken, denn diese Lizenz wirkt Datei für Datei.
-Was keine Lizenz nennt oder eine, die die Regel nicht kennt, muss sich erst jemand ansehen.
+Auch eine Lizenz, die die Regel nicht kennt, muss sich erst jemand ansehen.
 
-BSD-4-Clause und BSD-3-Clause-Attribution verlangen, die Urheber auch in Werbung oder neben dem Hinweis zu nennen. Darum
-kommen sie nicht in unseren eigenen Code.
+BSD-4-Clause und BSD-3-Clause-Attribution sind permissiv, verlangen aber, die Urheber auch in Werbung oder neben dem
+Hinweis zu nennen. Darum kommen sie nicht in unseren eigenen Code und stehen nur daneben.
 
-Die GPL-Teile in einem Image (BusyBox, die Paketverwaltung von Alpine …) laufen neben der App und ändern ihre
-Lizenz nicht: Die App bleibt Apache-2.0, und man darf sie zu Hause und in einer Firma nutzen. Wer das Image
-weitergibt, gibt auch diese Teile weiter, mit ihren Lizenzen. Warum die gemeinsame Grundlage sie enthält, steht
-einmal für alle Apps in `packages/licenses/src/base.ts`.
+### Warum wir so entschieden haben
+
+- **Wer unsere Apps nutzt, geht kein Risiko ein,** zu Hause wie in einer Firma. Darum bleibt unser eigener Code unter
+  Apache-2.0, und hinein kommen nur permissive Lizenzen.
+- **GPL kommt nicht in unseren Code.** Die Free Software Foundation hält GPL-2.0 und Apache-2.0 für
+  [nicht vereinbar](https://apache.org/licenses/GPL-compatibility).
+- **Daneben ist GPL in Ordnung.** BusyBox oder die Paketverwaltung von Alpine laufen als eigene Programme und ändern die
+  Lizenz der App nicht. Wer das Image weitergibt, gibt auch diese Teile weiter, mit ihren Lizenzen.
+- **Wir nehmen sie bewusst an, statt sie zu vermeiden.** Images ohne Alpine haben wir probiert, und auch sie enthalten
+  Teile unter GPL oder LGPL. Die Pflichten beginnen mit dem ersten Teil, darum machen drei oder zwölf keinen
+  grundsätzlichen Unterschied. Dafür halten wir Lizenztexte und Quellcode für alle Apps an einer Stelle bereit.
+- **Jede Ausnahme hat eine Begründung,** damit keine unbemerkt hineinkommt. Warum die gemeinsame Grundlage ihre Teile
+  enthält, steht einmal für alle Apps in `packages/licenses/src/base.ts`.
 
 Was in jeder App steckt, unter welcher Lizenz und warum, zeigt [licenses.basis-app.de](https://licenses.basis-app.de/),
 mit der Stückliste zum Herunterladen. Eine neue App kommt mit einer Zeile in `site/apps.mjs` von
@@ -46,14 +58,14 @@ darin, für die Laufzeit wie für den Build, gegen die Lizenzen, die zu Apache-2
 besteht, wenn die Liste ihn erfüllt: `MIT OR GPL-3.0-only` besteht, `MIT AND GPL-3.0-only` nicht. Ein Paket
 ohne angegebene Lizenz fällt durch.
 
-| Lizenz                                                                 | Warum sie passt                                                                                                                                |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Apache-2.0                                                             | Unsere eigene Lizenz                                                                                                                           |
-| MIT, MIT-0, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, BlueOak-1.0.0, Zlib | Freizügig; Copyright-Hinweis behalten                                                                                                          |
-| CC0-1.0, Unlicense                                                     | Gemeinfrei                                                                                                                                     |
-| Python-2.0, PSF-2.0                                                    | Freizügig (einige JavaScript-Portierungen von Python-Code, etwa `argparse`)                                                                    |
-| CC-BY-3.0, CC-BY-4.0                                                   | Nur Daten (etwa Browser-Tabellen); Namensnennung                                                                                               |
-| MPL-2.0                                                                | Schwaches Copyleft je Datei: als unveränderte Abhängigkeit in Ordnung. Änderungen an ihren Dateien müssten unter MPL-2.0 veröffentlicht werden |
+| Lizenz                                                                 | Warum sie passt                                                                                                                              |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apache-2.0                                                             | Unsere eigene Lizenz                                                                                                                         |
+| MIT, MIT-0, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, BlueOak-1.0.0, Zlib | Freizügig; Copyright-Hinweis behalten                                                                                                        |
+| CC0-1.0, Unlicense                                                     | Gemeinfrei                                                                                                                                   |
+| Python-2.0, PSF-2.0                                                    | Freizügig (einige JavaScript-Portierungen von Python-Code, etwa `argparse`)                                                                  |
+| CC-BY-3.0, CC-BY-4.0                                                   | Nur Daten (etwa Browser-Tabellen); Namensnennung                                                                                             |
+| MPL-2.0                                                                | Sanftes Copyleft je Datei: als unveränderte Abhängigkeit in Ordnung. Änderungen an ihren Dateien müssten unter MPL-2.0 veröffentlicht werden |
 
 Die Liste ist dieselbe wie bei DomusVox. Alles andere (GPL, LGPL, AGPL, SSPL, „SEE LICENSE IN …“, keine)
 lässt das Gate fehlschlagen, bis jemand draufgeschaut hat. Ist ein Paket wirklich in Ordnung, kommt es in
