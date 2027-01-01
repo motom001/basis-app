@@ -16,6 +16,7 @@ pinned to a release, never `@main` (see "Pinned workflows").
 | `motom001/basis-app/.github/workflows/labels-sync.yml`      | Syncs the family's shared labels and the app's own to GitHub                                   | none                           |
 | `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Keeps one label per exclusive group (type, size, severity, status) on an issue                 | none                           |
 | `motom001/basis-app/.github/workflows/labels-report.yml`    | Weekly: one summary issue listing open issues without persona, type, size or milestone         | none                           |
+| `motom001/basis-app/.github/workflows/cla.yml`              | Asks first-time contributors to agree once to the CLA (section below)                          | none; counts in `CI / Gate`    |
 
 ## Pinned workflows
 
@@ -385,6 +386,25 @@ Three reusable workflows use the files; none is part of the gate:
   because GitHub blocks `pull_request_target` in public repositories, and leaves out pull requests from forks, whose
   token may not change labels. Caller `.github/workflows/exclusive.yml`, template in the header of
   `labels-exclusive.yml`.
+
+## Contributor License Agreement
+
+Whoever contributes for the first time agrees once to the [Contributor License Agreement](../cla.md), with one
+sentence as a comment. Two parts work together:
+
+- **`cla.yml` asks.** It writes the comment, stores the agreement in the branch `cla-signatures` of the repository
+  and starts the gate again. It runs with write access and therefore never touches code of the pull request. The end
+  of the title check starts it, because GitHub blocks `pull_request_target` in public repositories. The
+  caller is `.github/workflows/agreement.yml`, template in the header of `cla.yml`.
+- **The gate waits.** With `cla: true` the last step of `CI / Gate` fails while the author of the pull request or of
+  a commit has not agreed. It only reads. No further required check is needed, and a pull request of Dependabot passes.
+
+Both read the agreements of every repository in basis-app's `.github/cla.json`, so once is enough. A new repository
+is added there. The same file holds the version: when the meaning of the agreement changes, the version
+goes up and everybody is asked again; a corrected typing error changes nothing.
+
+GitHub holds back the runs for a first-time contributor from a fork until the maintainer approves them, so the
+comment appears only then.
 
 ## Ruleset
 

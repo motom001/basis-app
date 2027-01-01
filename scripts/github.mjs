@@ -1,4 +1,4 @@
-// A small client for the GitHub REST API, for the label scripts. No dependencies.
+// A small client for the GitHub REST API, for the scripts that run in workflows. No dependencies.
 export function github(token, repo) {
   async function api(method, path, body) {
     const url = path.startsWith("/repos/") ? path : `/repos/${repo}${path}`;
@@ -7,14 +7,18 @@ export function github(token, repo) {
       headers: {
         authorization: `Bearer ${token}`,
         accept: "application/vnd.github+json",
-        "user-agent": "basis-app-labels",
+        "user-agent": "basis-app",
         ...(body ? { "content-type": "application/json" } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
     });
     if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`${method} ${url}: ${res.status} ${await res.text()}`);
-    return res.status === 204 ? null : res.json();
+    const text = await res.text();
+    if (!res.ok) {
+      const error = new Error(`${method} ${url}: ${res.status} ${text}`);
+      throw Object.assign(error, { status: res.status });
+    }
+    return text ? JSON.parse(text) : null;
   }
   /** Every page of a list (100 per page). */
   async function all(path) {

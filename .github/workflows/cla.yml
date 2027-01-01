@@ -1,0 +1,86 @@
+name: Contributor License Agreement
+
+# Reusable workflow that asks everybody who contributes for the first time to agree once to the Contributor
+# License Agreement (docs/cla.md). Who has to agree, the sentence and the comment: scripts/cla.mjs; the version of
+# the agreement and the repositories it reads: .github/cla.json.
+#
+# It stores an agreement in the branch "cla-signatures" of the repository where it was given and reads that branch
+# of every repository of the family, so agreeing once is enough. Then it starts the gate again: with "cla: true"
+# node-ci.yml fails "CI / Gate" as long as somebody is missing.
+#
+# It runs with write access, also for pull requests from forks, so:
+# - It never checks out or runs code of the pull request. The script comes from the commit this workflow was called with.
+# - It reads the pull request and its comments through the API, as data; no text of them stands in a script here.
+# - GitHub blocks pull_request_target in public repositories. Therefore the end of the title check, which has no
+#   rights, starts it (workflow_run), always in the version of the default branch.
+#
+# An app calls it from its .github/workflows/agreement.yml, and sets "cla: true" where it calls node-ci.yml:
+#
+#   on:
+#     workflow_run:
+#       workflows: [Title]   # the name of the workflow that calls pr-title.yml
+#       types: [completed]
+#     issue_comment:
+#       types: [created]
+#   permissions: {}
+#   concurrency:
+#     group: ${{ github.workflow }}-${{ github.event.issue.number || format('{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) }}
+#     cancel-in-progress: false
+#   jobs:
+#     cla:
+#       name: CLA
+#       if: >-
+#         (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+#         github.event.workflow_run.actor.login != github.repository_owner &&
+#         github.event.workflow_run.actor.login != 'dependabot[bot]') ||
+#         (github.event.issue.pull_request && (contains(github.event.comment.body, 'CLA') ||
+#         github.event.comment.body == 'recheck'))
+#       permissions:
+#         actions: write
+#         contents: write
+#         issues: write
+#         pull-requests: write
+#       uses: motom001/basis-app/.github/workflows/cla.yml@<commit> # workflows/v1.2.0
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  ask:
+    name: Agreement
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write # start the gate again
+      contents: write # store the agreement in the branch cla-signatures
+      issues: write # the comment that asks
+      pull-requests: write # the same, on a pull request
+    steps:
+      # The script comes from the commit this workflow was called with, never from main
+      # (docs/guides/ci.md, "Pinned workflows").
+      - name: Workflow commit
+        env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ -z "$SHA" ]; then echo "::error::job.workflow_sha is empty; the files of basis-app cannot be pinned."; exit 1; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: basis
+          sparse-checkout: |
+            .github/cla.json
+            scripts/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Store agreements and ask for the missing ones
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node basis/scripts/cla.mjs ask

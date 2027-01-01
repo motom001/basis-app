@@ -66,6 +66,7 @@ The starter has written the workflows, labels, issue forms and the skeleton of t
 
 - [ ] `ci.yml` and the title check calling the reusable workflows of basis-app, as in the [CI guide](guides/ci.md); docs-only changes skip the code checks, the gate still reports.
 - [ ] `.github/labels.yml` with only the app's `persona:*` and `package:*` labels (the shared groups come from basis-app), and the callers `labels.yml` and `exclusive.yml` of the reusable label workflows ([CI guide](guides/ci.md#labels)).
+- [ ] First-time contributors are asked for the [Contributor License Agreement](cla.md): `agreement.yml` calls `cla.yml`, `ci.yml` sets `cla: true`, and the repository stands in basis-app's `.github/cla.json` ([CI guide](guides/ci.md#contributor-license-agreement)).
 - [ ] Personas in the app's docs (`docs/personas.md` and its German twin), their labels, and the two issue forms (`.github/ISSUE_TEMPLATE/`) name the same people.
 - [ ] Labels created on GitHub: Actions → Labels → Run workflow.
 - [ ] First milestone created.

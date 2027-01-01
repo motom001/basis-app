@@ -6,6 +6,10 @@ Die Arbeitsregeln der Familie stehen in [AGENTS.de.md](AGENTS.de.md). Kurz für 
 
 Neu hier? Beginne mit der Anleitung [Zu basis-app beitragen](docs/guides/contribute.de.md).
 
+## Lizenz deines Beitrags
+
+Dein Beitrag wird unter der [Apache-Lizenz 2.0](LICENSE) veröffentlicht. Beim **ersten Pull Request** stimmst du einmalig dem [Contributor License Agreement](docs/cla.de.md) zu: Ein Kommentar bittet dich darum, du antwortest mit einem Satz. Das gilt für jedes Repository der Familie.
+
 ## Wo ein Issue steht
 
 Jedes Issue trägt den **Status** von GitHub (Feld oben am Issue), kein Label:

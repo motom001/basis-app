@@ -52,7 +52,8 @@ name: Node CI
 #            the commit this workflow was called with (job.workflow_sha), never from main: a pinned call stays
 #            the same until Dependabot moves the pin (docs/guides/ci.md, "Pinned workflows").
 #   Gate     always reports. A skipped job counts as passed, a failed or cancelled one fails the gate. It also fails
-#            when jobs were skipped because of the draft and the pull request is ready by now.
+#            when jobs were skipped because of the draft and the pull request is ready by now, and with "cla: true"
+#            as long as somebody whose commits are in the pull request has not agreed to the CLA (docs/cla.md, cla.yml).
 #            This is the one check a ruleset requires, so docs-only pull requests never wait forever.
 
 on:
@@ -130,6 +131,10 @@ on:
         description: Run Check, Audit, Lint and Licenses on draft pull requests too. false makes them wait for "Ready for review".
         type: boolean
         default: true
+      cla:
+        description: Fail the gate while a contributor has not agreed to the CLA (docs/cla.md). Needs the caller of cla.yml, which asks.
+        type: boolean
+        default: false
       ignore:
         description: Extended regular expression of paths that are not code (docs-only changes skip the checks).
         type: string
@@ -580,8 +585,9 @@ jobs:
     needs: [issues, changes, check, slow, audit, lint, files, secrets, licenses]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     permissions:
+      contents: read
       pull-requests: read
     steps:
       - name: Results
@@ -618,3 +624,28 @@ jobs:
           done
           echo "::error::GitHub did not say whether the pull request is still a draft. Start the run again with \"Re-run all jobs\"."
           exit 1
+      # Last, so a missing agreement hides nothing. cla.yml looks for this step by its name to start the gate again.
+      - name: Workflow commit
+        if: inputs.cla && github.event_name == 'pull_request'
+        env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ -z "$SHA" ]; then echo "::error::job.workflow_sha is empty; the script cannot be pinned."; exit 1; fi
+      - if: inputs.cla && github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: basis
+          sparse-checkout: |
+            .github/cla.json
+            scripts/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Contributor License Agreement
+        if: inputs.cla && github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: node basis/scripts/cla.mjs check

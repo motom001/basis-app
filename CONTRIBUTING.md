@@ -6,6 +6,10 @@ New here? Start with the guide [Contribute to basis-app](docs/guides/contribute.
 
 The working rules of the family are in [AGENTS.md](AGENTS.md). In short, for issues and pull requests:
 
+## Licence of your contribution
+
+Your contribution is published under the [Apache License 2.0](LICENSE). With your **first pull request** you agree once to the [Contributor License Agreement](docs/cla.md): a comment asks for it, and you answer with one sentence. It holds for every repository of the family.
+
 ## Where an issue stands
 
 Every issue carries GitHub's **issue status** (the field at the top of the issue), not a label:
