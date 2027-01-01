@@ -383,9 +383,14 @@ describe("tools of a package with several instances", () => {
         name: "Scan",
         version: "1.0.0",
         module: answers,
-        code: readCode({ module: "code/main.wasm", tools: [LIST] }, app).code!,
+        code: readCode({ module: "code/main.wasm", tools: [LIST, RESTART] }, app).code!,
       },
     ]);
+    // A preview that failed is no preview: nobody has to be asked.
+    await expect(runner.tools()[1]!.preview!({ name: "web" })).rejects.toMatchObject({
+      name: "PreviewRefused",
+      text: "Not a valid question: targets not valid.\nName fewer addresses.",
+    });
     const r = await runner.checkConnection("scan");
     expect(r).toMatchObject({
       ok: false,

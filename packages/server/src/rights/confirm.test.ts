@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Accounts, type Actor } from "../accounts/accounts.js";
 import { AuditLog } from "../log/audit.js";
 import { memoryStore } from "../store/memory.js";
-import { Confirmations, TOOL_STEPS_MAX, ToolRunFailed } from "./confirm.js";
+import { Confirmations, PreviewRefused, TOOL_STEPS_MAX, ToolRunFailed } from "./confirm.js";
 import { Rights } from "./rights.js";
 
 /** Time and steps of a call for the log of requests (#322). Made-up tools and hosts only. */
@@ -16,6 +16,7 @@ async function setup() {
   const accounts = new Accounts(store, log, clock);
   const rights = new Rights(store, log, clock, {});
   rights.register({ name: "shelf.list", title: { en: "Shelf", de: "Regal" }, kind: "read" });
+  rights.register({ name: "shelf.clear", title: { en: "Clear", de: "Leeren" }, kind: "write" });
   const ada = await accounts.create(system, {
     email: "ada@example.org",
     name: "Ada",
@@ -83,5 +84,50 @@ describe("Confirmations keep time and steps (#322)", () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ result: "failed", details: { ms: 3000, error: "TypeError" } });
     expect((lines[0]!.details as { steps: unknown[] }).steps).toHaveLength(TOOL_STEPS_MAX);
+  });
+});
+
+describe("a preview that refuses the change", () => {
+  it("ends the call with the reason: no token, nobody asked, one line in the log", async () => {
+    const { confirmations, log, ada, actor } = await setup();
+    let ran = false;
+    const r = await confirmations.run<string, string | { text: string; failed?: true }>({
+      actor,
+      tool: "shelf.clear",
+      through: null,
+      args: {},
+      kind: "write",
+      preview: async () => {
+        throw new PreviewRefused("The shelf is locked.");
+      },
+      run: async () => {
+        ran = true;
+        return "cleared";
+      },
+    });
+    expect(r).toEqual({ status: "done", result: { text: "The shelf is locked.", failed: true } });
+    expect(ran).toBe(false);
+    const lines = await log.read(ada, { action: "tool.call" });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      result: "failed",
+      details: { reason: "preview", why: "The shelf is locked." },
+    });
+  });
+
+  it("passes every other error on", async () => {
+    const { confirmations, actor } = await setup();
+    const r = confirmations.run({
+      actor,
+      tool: "shelf.clear",
+      through: null,
+      args: {},
+      kind: "write",
+      preview: async () => {
+        throw new TypeError("boom");
+      },
+      run: async () => "cleared",
+    });
+    await expect(r).rejects.toBeInstanceOf(TypeError);
   });
 });
