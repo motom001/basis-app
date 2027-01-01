@@ -43,3 +43,14 @@ Bietet eine Zeile oder Seite mehr als zwei oder drei Handlungen, dann gehören d
 - **Gruppen** mit Überschrift (`group`) helfen ab etwa sechs Einträgen.
 - **`control`** öffnet dasselbe Menü von außen, zum Beispiel mit einem Rechtsklick auf die Zeile.
 - Auf dem Handy ist das Menü ein Blatt am unteren Rand.
+
+## Neu laden
+
+`ReloadButton` holt noch einmal, was man gerade ansieht: einen Ordner, eine Ansicht oder ein ganzes Dashboard.
+
+<!-- example: reload -->
+
+- **Überall derselbe Pfeil.** Zeichne keinen eigenen: Er steht immer gleich, dreht sich beim Laden und beendet seine Runde.
+- **Wird der Platz eng, bleibt nur der Pfeil.** Im Kopf einer Liste (`ListHead`) geschieht das von selbst. Anderswo gib der Zeile die Klasse `ba-reload-room`, oder entscheide mit `short`.
+- **`hint`** sagt, was genau neu geholt wird. Für Bildschirmleser heißt die Kurzform dann so.
+- **Setz ihn neben das, was er neu lädt,** oben rechts. Eine einzelne Kachel hat [ihren eigenen](tables.de.md#eine-kachel-mit-einer-information-und-ihrem-stand).

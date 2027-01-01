@@ -17,6 +17,8 @@ const rights: Rights = {
 };
 
 let backupOld = true;
+let looks = 0;
+let sensorAway = false;
 const server = createWorkbenchServer({
   areas: demoAreaList(),
   rights,
@@ -39,7 +41,14 @@ const server = createWorkbenchServer({
           : [];
       },
       async cards() {
-        return [{ id: "backup", area: "backup", title: { key: "demo.backup" }, value: 3 }];
+        return [
+          { id: "backup", area: "backup", title: { key: "demo.backup" }, value: 3 },
+          { id: "looks", area: "backup", title: { key: "demo.looks" }, value: looks, reload: true },
+        ];
+      },
+      async reload(_request, card) {
+        if (sensorAway) throw new Error("secret address 10.0.0.1");
+        if (card === "looks") looks++;
       },
     },
     {
@@ -112,7 +121,7 @@ describe("overview on the server", () => {
   it("shows only notices and cards of areas the person manages, and the version to everyone", async () => {
     const mine = await load("backup");
     expect(mine.notices.map((x) => x.key)).toEqual(["backup.old"]);
-    expect(mine.cards.map((x) => x.id)).toEqual(["version", "backup"]);
+    expect(mine.cards.map((x) => x.id)).toEqual(["version", "backup", "looks"]);
     expect(mine.cards[0]?.sub).toEqual({
       key: "workbench.overview.card.version.newer",
       values: { version: "1.3.0" },
@@ -128,6 +137,24 @@ describe("overview on the server", () => {
       "packages.tour",
       "overview.source-failed:health",
     ]);
+  });
+
+  it("fetches one card again, only for who may see it and only where its source can", async () => {
+    const card = { area: "backup", id: "looks" };
+    const answer = await call("POST", "/reload", "backup", card);
+    expect(answer.status).toBe(200);
+    const { cards } = (await answer.json()) as OverviewAnswer;
+    expect(cards.find((x) => x.id === "looks")?.value).toBe(1);
+    expect((await call("POST", "/reload", "log", card)).status).toBe(404);
+    expect((await call("POST", "/reload", "backup", { ...card, id: "backup" })).status).toBe(404);
+    expect((await call("POST", "/reload", "backup", {})).status).toBe(400);
+    expect((await call("GET", "/reload", "backup")).status).toBe(405);
+    expect(looks).toBe(1);
+    sensorAway = true;
+    const failed = await call("POST", "/reload", "backup", card);
+    sensorAway = false;
+    expect(failed.status).toBe(502);
+    expect(await failed.text()).not.toContain("10.0.0.1");
   });
 
   it("stores who accepted when, refuses red and foreign notices, and lifts again", async () => {

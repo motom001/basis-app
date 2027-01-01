@@ -179,8 +179,9 @@
   min-width: 0;
 }
 
+/* Cards an app draws itself; those of the overview are an InfoTile of @basis-app/ui. */
 .ba-wb-card > a,
-.ba-wb-card > div {
+.ba-wb-card > div:not(.ba-info-tile) {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;

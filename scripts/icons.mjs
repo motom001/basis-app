@@ -42,6 +42,7 @@ export const NAMES = [
   "palette",
   "pencil",
   "plug",
+  "rotate-cw",
   "scroll-text",
   "settings",
   "shield",

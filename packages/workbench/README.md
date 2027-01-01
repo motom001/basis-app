@@ -127,6 +127,9 @@ createWorkbenchServer({
 
 ![Suggestions below the notices](../../docs/screenshots/workbench/overview-suggestions-de.png)
 
+- **One card again:** a card with `reload: true` is an [`InfoTile`](../ui/README.md) with its own small reload button. It calls `reload(request, cardId)` of its source and then shows the overview as it is now; `asOf` (ISO 8601) on the card says when its information was fetched. Give `reload` only to people who may start it. The cause of an error goes to the log, not to the page.
+  ![A card that reloads on its own](../../docs/screenshots/workbench/overview-reload-de.png)
+
 - **Reload** checks every card again ("Checking …") and shows the time of the last check; the overview also reloads when the person comes back to the tab.
 
 In the browser: `const overview = useOverview(overviewApi())`, then `<Overview state={overview} texts={texts} />` as the overview's content, and `notices={overview.notices}` on `<Workbench>` for the yellow counts in the navigation.

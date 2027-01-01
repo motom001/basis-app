@@ -8,7 +8,15 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { Button, Disclosure, Tag, isOutage, type Reachability } from "@basis-app/ui";
+import {
+  Button,
+  Disclosure,
+  InfoTile,
+  ReloadButton,
+  Tag,
+  isOutage,
+  type Reachability,
+} from "@basis-app/ui";
 import {
   REASON_MAX,
   arrange,
@@ -40,6 +48,8 @@ export interface OverviewApi<Answer extends OverviewAnswer = OverviewAnswer> {
   accept(key: string, level: string, reason?: string): Promise<Accepted>;
   lift(keys: readonly string[], cause: LiftCause): Promise<Accepted>;
   done(key: string): Promise<void>;
+  /** Fetches one card again and answers with the whole overview; without it no card has a button. */
+  reloadCard?(area: string, id: string): Promise<Answer>;
 }
 
 /** Why the overview could not be loaded (#153): the person reads the cause, not "it failed". */
@@ -98,6 +108,7 @@ export function overviewApi(
       call<Accepted>("/accept", { key, level, ...(reason ? { reason } : {}) }),
     lift: (keys, cause) => call<Accepted>("/lift", { keys, cause }),
     done: (key) => call<undefined>("/done", { key }),
+    reloadCard: (area, id) => call<OverviewAnswer>("/reload", { area, id }),
   };
 }
 
@@ -120,21 +131,34 @@ export function useOverview<Answer extends OverviewAnswer = OverviewAnswer>(
   const [recentLevel, setRecentLevel] = useState<Level | null>(null);
   const latest = useRef(api);
   latest.current = api;
+  const take = useCallback((next: Answer) => {
+    setAnswer(next);
+    setAccepted(next.accepted);
+    setProblem(null);
+    setError(null);
+  }, []);
   const reload = useCallback(async () => {
     setChecking(true);
     try {
-      const next = await latest.current.load();
-      setAnswer(next);
-      setAccepted(next.accepted);
-      setProblem(null);
-      setError(null);
+      take(await latest.current.load());
     } catch (cause) {
       setProblem(problemOf(cause));
       setError(cause);
     } finally {
       setChecking(false);
     }
-  }, []);
+  }, [take]);
+  const canReloadCard = api.reloadCard !== undefined;
+  const reloadCard = useMemo(
+    () =>
+      canReloadCard
+        ? async (area: string, id: string) => {
+            const next = await latest.current.reloadCard?.(area, id);
+            if (next) take(next);
+          }
+        : undefined,
+    [canReloadCard, take],
+  );
   useEffect(() => {
     void reload();
   }, [reload]);
@@ -211,6 +235,8 @@ export function useOverview<Answer extends OverviewAnswer = OverviewAnswer>(
     recentLevel,
     forget,
     reload,
+    /** One card alone; missing when the API cannot. */
+    reloadCard,
     accept,
     showAgain,
     done,
@@ -288,6 +314,20 @@ export function Overview({
   readonly help?: string;
 } & NoticeOptions) {
   const { answer, arranged, checking, failed } = state;
+  const reloadTexts = {
+    reload: texts.t("workbench.overview.reload"),
+    busy: texts.t("workbench.overview.checking"),
+    error: texts.t("workbench.overview.action-failed"),
+  };
+  /** The person reads the cause in their language, as above the cards. */
+  const reloadTile = (work: Promise<void>) =>
+    work.catch((error: unknown) => {
+      const problem = problemOf(error);
+      throw new Error(
+        problem === "server" ? reloadTexts.error : texts.t(`workbench.overview.problem.${problem}`),
+        { cause: error },
+      );
+    });
   const time = answer
     ? new Date(answer.checkedAt).toLocaleTimeString(texts.language, {
         hour: "2-digit",
@@ -305,15 +345,13 @@ export function Overview({
         <p>{texts.t("workbench.overview.lead")}</p>
       </PageHead>
       <p className="ba-wb-overview__reload">
-        <Button
-          small
+        <ReloadButton
+          short={false}
           busy={checking}
-          busyText={texts.t("workbench.overview.checking")}
-          title={texts.t("workbench.overview.reload-hint")}
-          onClick={() => void state.reload()}
-        >
-          {texts.t("workbench.overview.reload")}
-        </Button>
+          hint={texts.t("workbench.overview.reload-hint")}
+          onReload={state.reload}
+          texts={reloadTexts}
+        />
         <span className="ba-wb-overview__checked" role="status">
           {checking
             ? texts.t("workbench.overview.checking")
@@ -341,22 +379,24 @@ export function Overview({
           {answer.cards.length > 0 && (
             <ul className="ba-wb-cards">
               {answer.cards.map((card) => {
-                const inner = (
-                  <>
-                    <span className="ba-wb-card__title">{say(texts, card.title)}</span>
-                    <span className="ba-wb-card__value" data-tone={card.tone}>
-                      {card.valueText
-                        ? say(texts, card.valueText)
-                        : typeof card.value === "number"
-                          ? card.value.toLocaleString(texts.language)
-                          : card.value}
-                    </span>
-                    {card.sub && <span className="ba-wb-card__sub">{say(texts, card.sub)}</span>}
-                  </>
-                );
+                const again = card.reload && state.reloadCard;
                 return (
-                  <li key={card.id} className="ba-wb-card">
-                    {card.href ? <a href={card.href}>{inner}</a> : <div>{inner}</div>}
+                  <li key={`${card.area}:${card.id}`} className="ba-wb-card">
+                    <InfoTile
+                      title={say(texts, card.title)}
+                      value={card.valueText ? say(texts, card.valueText) : card.value}
+                      tone={card.tone}
+                      sub={card.sub && say(texts, card.sub)}
+                      asOf={card.asOf}
+                      locale={texts.language}
+                      href={card.href}
+                      onReload={again && (() => reloadTile(again(card.area, card.id)))}
+                      texts={{
+                        ...reloadTexts,
+                        reloadTile: texts.t("workbench.overview.reload-card"),
+                        asOf: texts.t("workbench.overview.as-of"),
+                      }}
+                    />
                   </li>
                 );
               })}

@@ -62,6 +62,10 @@ export interface OverviewCard {
   readonly valueText?: Text;
   /** Colour of the value, e.g. for a traffic light. */
   readonly tone?: "good" | "warn" | "bad";
+  /** When its information was fetched (ISO 8601), where that is not the moment of the overview. */
+  readonly asOf?: string;
+  /** The card gets its own small reload button, which calls `reload` of its source. */
+  readonly reload?: true;
 }
 
 /**
