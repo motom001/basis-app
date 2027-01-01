@@ -38,7 +38,17 @@ Straight to `main`, before the ruleset is active. **For an app, `npm create @bas
 - [ ] Always suggest updating pull request branches.
 - [ ] Allow auto-merge.
 - [ ] Automatically delete head branches.
-- [ ] Features: turn Wiki and Projects off unless they are used.
+- [ ] Features, the same in every repository:
+
+  | Feature                  | Setting | Why                                                                                   |
+  | ------------------------ | ------- | ------------------------------------------------------------------------------------- |
+  | Wikis                    | off     | The manual is on the website, the docs are in the repository                          |
+  | Issues                   | on      | What is to be built or repaired; creation allowed by all users                        |
+  | Sponsorships             | on      | The button "Sponsor"                                                                  |
+  | Preserve this repository | on      | The code is kept in the GitHub Archive Program                                        |
+  | Discussions              | on      | Ideas and concepts, and who uses the app ([rule](../AGENTS.md#discussions))           |
+  | Projects                 | off     | The issue status shows where the work stands ([lifecycle](guides/issue-lifecycle.md)) |
+  | Pull requests            | on      | Creation allowed by all users                                                         |
 
 ## 4. Protect `main`
 
@@ -77,6 +87,7 @@ The starter has written the workflows, labels, issue forms and the skeleton of t
 - [ ] `.github/labels.yml` with only the app's `persona:*` and `package:*` labels (the shared groups come from basis-app), and the callers `labels.yml` and `exclusive.yml` of the reusable label workflows ([CI guide](guides/ci.md#labels)).
 - [ ] First-time contributors are asked for the [contributor terms](contributor-terms.md): `first-contribution.yml` calls `contributor-terms.yml`, `ci.yml` sets `contributor-terms: true`, and the repository stands in basis-app's `.github/contributor-terms.json` ([CI guide](guides/ci.md#contributor-terms)).
 - [ ] Personas in the app's docs (`docs/personas.md` and its German twin), their labels, and the two issue forms (`.github/ISSUE_TEMPLATE/`) name the same people.
+- [ ] Discussions: the categories **Ideas** and **Show and tell** are there, as GitHub creates them. An app has its own two forms in `.github/DISCUSSION_TEMPLATE/`: the personas under Ideas, the ways it is published under Show and tell. Every other repository takes the defaults from [motom001/.github](https://github.com/motom001/.github).
 - [ ] Labels created on GitHub: Actions → Labels → Run workflow.
 - [ ] First milestone created.
 - [ ] For an app: the image carries the [labels that say who it is](guides/container-labels.md), with an id no other app has; the first image is public under Packages.

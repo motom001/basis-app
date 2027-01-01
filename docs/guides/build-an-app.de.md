@@ -27,7 +27,7 @@ Alle Namen und Daten hier sind ausgedacht.
 npm create @basis-app
 ```
 
-Der Starter fragt nach dem Namen der App, dem Präfix ihrer Einstellungen (`PANTRY`) und einer Farbe und schreibt eine laufende App in einen neuen Ordner: Server mit Anmeldeseiten, den Einrichtungsassistenten für den [ersten Start](setup.de.md), die Werkbank mit ihren Standardbereichen, einen kleinen Arbeitsbereich mit ausgedachten Notizen, Mein Konto mit Passkeys, Texte auf Englisch und Deutsch, Tests, CI, ein Dockerfile mit Compose-Datei und dem Workflow für das Image, ein [Platzhalter-Logo](logo.de.md), Personas, Labels und Issue-Formulare.
+Der Starter fragt nach dem Namen der App, dem Präfix ihrer Einstellungen (`PANTRY`) und einer Farbe und schreibt eine laufende App in einen neuen Ordner: Server mit Anmeldeseiten, den Einrichtungsassistenten für den [ersten Start](setup.de.md), die Werkbank mit ihren Standardbereichen, einen kleinen Arbeitsbereich mit ausgedachten Notizen, Mein Konto mit Passkeys, Texte auf Englisch und Deutsch, Tests, CI, ein Dockerfile mit Compose-Datei und dem Workflow für das Image, ein [Platzhalter-Logo](logo.de.md), Personas, Labels und die Formulare für Issues und Diskussionen.
 
 ```sh
 cd demo-pantry

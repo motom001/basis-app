@@ -10,6 +10,10 @@ Neu hier? Beginne mit der Anleitung [Zu basis-app beitragen](docs/guides/contrib
 
 Dein Beitrag wird unter der [Apache-Lizenz 2.0](LICENSE) veröffentlicht. Beim **ersten Pull Request** stimmst du einmalig den [Bedingungen für Beiträge](docs/contributor-terms.de.md) zu (Apache-Lizenz 2.0 und Developer Certificate of Origin): Ein Kommentar bittet dich darum, du antwortest mit einem Satz. Das gilt für jedes Repository der Familie.
 
+## Eine Idee, an der noch niemand baut
+
+Ideen und Konzepte kommen in die [Diskussionen](https://github.com/motom001/basis-app/discussions/categories/ideas), nicht in ein Issue. Soll eine gebaut werden, wird daraus ein Issue ([Regel](AGENTS.de.md#diskussionen)).
+
 ## Wo ein Issue steht
 
 Jedes Issue trägt den **Status** von GitHub (Feld oben am Issue), kein Label:

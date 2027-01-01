@@ -16,6 +16,16 @@ Every issue in every repository of the family carries GitHub's own **issue statu
 
 GitHub does not reliably move the status by itself for pull requests made through the API, so the thread always sets it.
 
+## Before the issue: ideas and concepts
+
+An idea or a concept that nobody builds yet is a discussion in the category **Ideas** of the repository, not an issue ([rule](../../AGENTS.md#discussions)). There it can grow: who needs it, its parts, the open questions.
+
+1. **It is to be built:** open an issue in the usual form that links the discussion. It starts in Draft like every other.
+2. **Name the issue** in a comment in the discussion, so that whoever follows the idea finds the work.
+3. **A concept with several parts** may become several issues, each linking the same discussion.
+
+What is clear and small enough to build goes straight into an issue, and so does everything that is broken.
+
 ## Rules
 
 - **A pull request names its issues** with `Closes #n` in its description, one keyword per issue, and its branch starts with their numbers (`12-short-topic`, `33-34-two-issues`). Every pull request is opened **as a draft** first.

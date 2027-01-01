@@ -38,7 +38,17 @@ Direkt auf `main`, bevor das Ruleset aktiv ist. **Für eine App schreibt `npm cr
 - [ ] Immer vorschlagen, Branches von Pull Requests zu aktualisieren.
 - [ ] Auto-Merge erlauben.
 - [ ] Head-Branches automatisch löschen.
-- [ ] Funktionen: Wiki und Projects aus, solange sie nicht genutzt werden.
+- [ ] Funktionen („Features“), in jedem Repository gleich:
+
+  | Funktion                 | Einstellung | Warum                                                                                    |
+  | ------------------------ | ----------- | ---------------------------------------------------------------------------------------- |
+  | Wikis                    | aus         | Das Handbuch steht auf der Webseite, die Doku im Repository                              |
+  | Issues                   | an          | Was gebaut oder repariert werden soll; anlegen dürfen alle                               |
+  | Sponsorships             | an          | Der Knopf „Sponsor“                                                                      |
+  | Preserve this repository | an          | Der Code wird im GitHub Archive Program aufbewahrt                                       |
+  | Discussions              | an          | Ideen und Konzepte, und wer die App nutzt ([Regel](../AGENTS.de.md#diskussionen))        |
+  | Projects                 | aus         | Wo die Arbeit steht, zeigt der Issue-Status ([Lebenslauf](guides/issue-lifecycle.de.md)) |
+  | Pull requests            | an          | Anlegen dürfen alle                                                                      |
 
 ## 4. `main` schützen
 
@@ -77,6 +87,7 @@ Der Starter hat Workflows, Labels, Issue-Formulare und das Gerüst der Personas 
 - [ ] `.github/labels.yml` nur mit den `persona:*`- und `package:*`-Labels der App (die gemeinsamen Gruppen kommen aus basis-app) und die Aufrufer `labels.yml` und `exclusive.yml` der wiederverwendbaren Label-Workflows ([CI-Anleitung](guides/ci.de.md#labels)).
 - [ ] Wer zum ersten Mal beiträgt, wird um die [Zustimmung zu den Bedingungen für Beiträge](contributor-terms.de.md) gebeten: `first-contribution.yml` ruft `contributor-terms.yml` auf, `ci.yml` setzt `contributor-terms: true`, und das Repository steht in `.github/contributor-terms.json` der basis-app ([CI-Anleitung](guides/ci.de.md#bedingungen-für-beiträge)).
 - [ ] Personas in der Doku der App (`docs/personas.md` und die deutsche Fassung), ihre Labels und die beiden Issue-Formulare (`.github/ISSUE_TEMPLATE/`) nennen dieselben Leute.
+- [ ] Diskussionen: Die Kategorien **Ideas** und **Show and tell** sind da, wie GitHub sie anlegt. Eine App hat ihre eigenen beiden Formulare in `.github/DISCUSSION_TEMPLATE/`: unter Ideas die Personas, unter Show and tell ihre Veröffentlichungswege. Jedes andere Repository nimmt die Vorgaben aus [motom001/.github](https://github.com/motom001/.github).
 - [ ] Labels auf GitHub angelegt: Actions → Labels → Run workflow.
 - [ ] Ersten Meilenstein angelegt.
 - [ ] Bei einer App: Das Image trägt die [Etiketten, die sagen, wer sie ist](guides/container-labels.de.md), mit einer Kennung, die keine andere App hat; das erste Image ist unter Packages öffentlich.
