@@ -436,8 +436,11 @@ export {
 export {
   CONFIRM_MS,
   Confirmations,
+  type GuardedCall,
   type GuardedResult,
   LOGGED_TEXT_MAX,
+  PreviewRefused,
+  previewRefused,
   type ToolStep,
   type RawRequest,
   type RawRequestBody,
