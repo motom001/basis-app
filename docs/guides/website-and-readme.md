@@ -60,7 +60,9 @@ The styles are `web.css` of `@basis-app/ui` ([classes](../../packages/ui/README.
 
 ### Footer
 
-The deep band (`ba-site-footer`) on every page: the app's name, the family ([basis-app.de](https://basis-app.de/)), manual, source code, licence, "Support the project", and always **legal notice** and **privacy policy**, in the language of the page. The privacy policy names what this website really does, for example who hosts it.
+The deep band (`ba-site-footer`) on every page: the app's name, the sentence about the family, manual, source code, licence, "Support the project", and always **legal notice** and **privacy policy**, in the language of the page. The privacy policy names what this website really does, for example who hosts it.
+
+**The sentence about the family** is the same everywhere: "‹App› belongs to the [basis-app family](https://basis-app.de/en/)." The link leads to basis-app.de in the language of the page. It names no other app: which ones belong to the family stands on basis-app.de, and a list in every footer would get old.
 
 ### Package catalogue
 
