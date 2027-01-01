@@ -16,7 +16,7 @@ Diese Regeln gelten in jedem Repository der Familie. Jede App verweist aus ihrer
 - **Das README eines Pakets** beginnt mit „Was steckt drin?“, „Wofür ist es?“ und „Wann brauchst du es?“, auf Englisch und Deutsch mit denselben Überschriften. In basis-app prüft ein Test das und die Issue-Nummern (`website/handbook/handbook.test.mjs`).
 - **Jede App hat eine Webseite und veröffentlicht dort ihr Handbuch,** deutsch und englisch; GitHub Pages reicht. Die Webseite sagt, was die App ist, für wen und wie man sie bekommt. Ein Handbuch, das nur im Repository liegt, erreicht die Leute nicht, die die App benutzen.
 - **Die Webseite ist für Menschen, die die App kennenlernen und benutzen wollen, die README für die, die das Repository öffnen.** Die Webseite darf verspielt sein; die README ist sachlich, beginnt mit einem Satz, der sagt, was die App ist, und führt zur Webseite, bevor es technisch wird. Kopfzeile, Fußzeile, Katalog und Abzeichen sind überall gleich ([Webseite und README](docs/guides/website-and-readme.de.md)).
-- **Jede Webseite hat Impressum und Datenschutz,** deutsch und englisch, verlinkt in der Fußzeile jeder Seite.
+- **Jede Webseite hat Impressum und Datenschutz,** deutsch und englisch, verlinkt in der Fußzeile jeder Seite. Beides ist vorgegeben: auf die Seiten von basis-app.de verlinken, die für alle Webseiten der Familie gelten, und Thomas nicht nach Angaben oder Texten fragen ([Impressum und Datenschutz](docs/guides/legal-pages.de.md)). Eine App, die andere betreiben, nennt ihn nie als Betreiber.
 - **Eine neue oder geänderte Regel bringt ihre Zeile in der [Prüfliste für Apps](docs/guides/app-audit.de.md)** im selben Pull Request mit.
 
 ## Commits und Pull Requests

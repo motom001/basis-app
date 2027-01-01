@@ -16,7 +16,7 @@ These rules hold in every repository of the family. Each app links here from its
 - **The README of a package** begins with "What is in it", "What it is for" and "When you need it", in English and German with the same headings. In basis-app a test checks this and the issue numbers (`website/handbook/handbook.test.mjs`).
 - **Every app has a website and publishes its manual there,** English and German; GitHub Pages is enough. The website says what the app is, for whom and how to get it. A manual that only lies in the repository does not reach the people who use the app.
 - **The website is for people who want to get to know and use the app, the README for those who open the repository.** The website may be playful; the README is sober, begins with one sentence that says what the app is, and leads to the website before it gets technical. Header, footer, catalogue and badges are the same everywhere ([website and README](docs/guides/website-and-readme.md)).
-- **Every website has a legal notice and a privacy policy,** English and German, linked in the footer of each page.
+- **Every website has a legal notice and a privacy policy,** English and German, linked in the footer of each page. They are given: link to those of basis-app.de, which hold for every website of the family, and do not ask Thomas for data or texts ([legal notice and privacy policy](docs/guides/legal-pages.md)). An app that other people run never names him as its operator.
 - **A new or changed rule brings its line in the [checklist for auditing an app](docs/guides/app-audit.md)** in the same pull request.
 
 ## Commits and pull requests

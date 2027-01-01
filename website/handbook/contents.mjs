@@ -78,6 +78,7 @@ export const parts = [
           guide("debian-package", "Debian-Paket", "Debian package"),
           guide("licenses", "Lizenzen", "Licences"),
           guide("website-and-readme", "Webseite und README", "Website and README"),
+          guide("legal-pages", "Impressum und Datenschutz", "Legal notice and privacy policy"),
           guide("app-audit", "Eine App prüfen", "Audit of an app"),
         ],
       },

@@ -60,7 +60,7 @@ Die Gestaltung kommt aus `web.css` von `@basis-app/ui` ([Klassen](../../packages
 
 ### Fußzeile
 
-Das dunkle Band (`ba-site-footer`) auf jeder Seite: der Name der App, der Satz zur Familie, Handbuch, Quellcode, Lizenz, „Projekt unterstützen“ und immer **Impressum** und **Datenschutz,** in der Sprache der Seite. Die Datenschutzerklärung nennt, was diese Webseite wirklich tut, zum Beispiel, wer sie hostet.
+Das dunkle Band (`ba-site-footer`) auf jeder Seite: der Name der App, der Satz zur Familie, Handbuch, Quellcode, Lizenz, „Projekt unterstützen“ und immer **Impressum** und **Datenschutz,** in der Sprache der Seite. Beide Links führen zu den Seiten auf basis-app.de, die für alle Webseiten der Familie gelten; wann eine Webseite eine eigene Seite braucht, steht unter [Impressum und Datenschutz](legal-pages.de.md).
 
 **Der Satz zur Familie** ist überall derselbe: „‹App› gehört zur [Basis-App-Familie](https://basis-app.de/).“ Der Link führt zu basis-app.de in der Sprache der Seite. Andere Apps nennt er nicht: Welche zur Familie gehören, steht auf basis-app.de, und eine Liste in jeder Fußzeile würde veralten.
 

@@ -100,7 +100,7 @@ Der Starter hat Workflows, Labels, Issue-Formulare und das Gerüst der Personas 
 - [ ] Bei einer App: Sie hat alles aus „[Was jede App hat](../AGENTS.de.md#was-jede-app-hat)“.
 - [ ] Bei einer App: Die Seite `docs/run-safely.de.md` sagt dem Admin, was die App darf, wo die Daten liegen und wohin sie gehen und wie man sie absichert ([Regel](../AGENTS.de.md#betrieb-und-sicherheit)).
 - [ ] Bei einer App: Ihr eigenes Logo steht an der Stelle des Platzhalters ([Logo](guides/logo.de.md)).
-- [ ] Bei einer App: Webseite und Handbuch sind veröffentlicht, mit [Kopf- und Fußzeile der Familie](guides/website-and-readme.de.md#die-webseite), Impressum und Datenschutz, und die Webseite unter „About“ führt dorthin ([Regel](../AGENTS.de.md#dokumentation)).
+- [ ] Bei einer App: Webseite und Handbuch sind veröffentlicht, mit [Kopf- und Fußzeile der Familie](guides/website-and-readme.de.md#die-webseite), [Impressum und Datenschutz](guides/legal-pages.de.md), und die Webseite unter „About“ führt dorthin ([Regel](../AGENTS.de.md#dokumentation)).
 - [ ] Bei einer App, vor ihrer ersten Veröffentlichung: die [Prüfung](guides/app-audit.de.md).
 - [ ] Ein Test-Pull-Request: CI läuft, nur „Squash and merge“ wird angeboten, der Branch ist nach dem Merge weg.
 - [ ] Ein direkter Push auf `main` wird abgelehnt.

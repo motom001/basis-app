@@ -13,7 +13,7 @@ A page that shows what belongs to the basis-app family and how it hangs together
 | An app, or which packages it uses         | [`family.mjs`](family.mjs); set `checked` to the day you compared the apps with it                       |
 | The words around them                     | [`texts.mjs`](texts.mjs), always in both languages                                                       |
 | How the apps belong together              | `relations` in [`family.mjs`](family.mjs): `now` only for what the code of the apps really connects      |
-| Legal notice and privacy policy           | [`legal.mjs`](legal.mjs), with the mail addresses                                                        |
+| Legal notice and privacy policy           | [`legal.json`](legal.json), for [every website of the family](../docs/guides/legal-pages.md)             |
 | The house of an app                       | [`houses.mjs`](houses.mjs), its colour in [`style.css`](style.css) (`data-app`)                          |
 | Version of a package                      | nothing: read from `packages/*/package.json` when the page is built                                      |
 | The handbook for developers               | [`handbook/`](handbook): pages in `contents.mjs`, texts in `pages/` and `docs/`, examples in `controls/` |

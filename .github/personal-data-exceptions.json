@@ -20,7 +20,7 @@
     "reason": "Made-up addresses that the check of a registry has to refuse."
   },
   {
-    "file": "website/legal.mjs",
+    "file": "website/legal.json",
     "kind": "e-mail address",
     "reason": "The contact addresses of the legal notice: mailboxes of the project, made to be public."
   },

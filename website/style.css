@@ -249,6 +249,11 @@ html {
   margin-top: 12px;
 }
 
+.legal ul {
+  margin-top: 12px;
+  padding-inline-start: 1.25em;
+}
+
 .legal address {
   margin-top: 12px;
   font-style: normal;
