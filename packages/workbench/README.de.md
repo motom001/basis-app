@@ -751,6 +751,12 @@ Die Seite Benutzer, bevor eine Person gewählt ist, mit dem Schalter für das Pa
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | ![Freigaben](../../docs/screenshots/workbench/approvals-de.png) | ![Freigaben auf Englisch](../../docs/screenshots/workbench/approvals-en.png) | ![Auf dem Handy](../../docs/screenshots/workbench/approvals-phone-de.png) |
 
+Unter Mitteilungen steht bei jedem Gerät, wann die letzte verschickt wurde oder scheiterte; Geräte, die ihre verloren haben, stehen in einer eigenen Liste. Ein Browser, der sie verloren hat, schaltet sie beim Öffnen der Seite von selbst wieder ein; damit das überall geschieht, ruft eine App beim Start `renewPush(browserPush(), send)` auf.
+
+| Auf Deutsch                                                                      | Auf Englisch                                                                                  |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| ![Mitteilungen](../../docs/screenshots/workbench/approvals-notifications-de.png) | ![Mitteilungen auf Englisch](../../docs/screenshots/workbench/approvals-notifications-en.png) |
+
 ## Abfrageprotokoll
 
 `CALL_LOG_AREA` und `<CallsSettingsPage view={useCalls({ visible })} texts={texts} here={href("call-log")} />` mit `@basis-app/workbench/calls.css`: was von jedem Aufruf neben seiner Zeile aufbewahrt wird, wo, wie lange und für wen, dazu der Debug-Modus, der eine Weile alles behält. Die Seite braucht `createCallsServer({ requests })`; dessen Regeln binden die Einstellungen an den Bereich `call-log`, das Recht für Aufrufe allein öffnet sie nicht. Mit `logHref` an `CallPage` führt ein Aufruf, dessen Antwort nicht aufbewahrt wurde, hierher.

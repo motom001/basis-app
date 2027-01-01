@@ -49,11 +49,17 @@ export interface PushDeviceView {
   readonly id: string;
   readonly userAgent: string;
   readonly createdAt: number;
+  /** When the push service last took a message for it. */
+  readonly sentAt?: number;
+  /** When the last message failed. */
+  readonly failedAt?: number;
 }
 
 export interface PushAnswer {
   readonly publicKey: string;
   readonly devices: readonly PushDeviceView[];
+  /** Had notifications on and get none any more; missing from a server of an earlier version. */
+  readonly lost?: readonly PushDeviceView[];
 }
 
 /** Whole minutes left, at least 1. */

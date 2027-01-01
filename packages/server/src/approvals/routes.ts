@@ -5,8 +5,8 @@
  * - `GET    {prefix}`                `{ waiting, releases, releaseMinutes }`
  * - `POST   {prefix}/:id`            `{ allow, releaseMinutes? }`
  * - `DELETE {prefix}/releases/:id`   end a release now
- * - `GET    {pushPrefix}`            `{ publicKey, devices }`
- * - `POST   {pushPrefix}`            a `PushSubscription` as JSON → `{ id }`
+ * - `GET    {pushPrefix}`            `{ publicKey, devices, lost }`; `lost`: had them on and get none any more
+ * - `POST   {pushPrefix}`            a `PushSubscription` as JSON, with `replaces?` the id it had before → `{ id }`
  * - `POST   {pushPrefix}/test`       a test to every device → `{ sent, failed }`
  * - `DELETE {pushPrefix}/:id`        no more notifications to this device
  *
@@ -91,10 +91,18 @@ export function approvalRoutes(
     const method = request.method;
     if (!push) return undefined;
     if (rest === "" && method === "GET")
-      return json({ publicKey: await push.publicKey(), devices: await push.devices(id) });
+      return json({
+        publicKey: await push.publicKey(),
+        devices: await push.devices(id),
+        lost: await push.lost(id),
+      });
     if (rest === "" && method === "POST") {
-      const body = (await bodyOf(request)) as unknown as PushSubscriptionInput;
-      return json({ id: await push.add(id, body, request.headers.get("user-agent") ?? "") }, 201);
+      const body = (await bodyOf(request)) as unknown as PushSubscriptionInput & {
+        replaces?: unknown;
+      };
+      const replaces = typeof body.replaces === "string" ? body.replaces : undefined;
+      const userAgent = request.headers.get("user-agent") ?? "";
+      return json({ id: await push.add(id, body, userAgent, replaces) }, 201);
     }
     if (rest === "test" && method === "POST") {
       await bodyOf(request);

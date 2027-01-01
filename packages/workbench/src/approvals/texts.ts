@@ -46,6 +46,13 @@ export const approvalsEn = {
   "workbench.approvals.push.no": "This browser has no notifications.",
   "workbench.approvals.push.others": "Other devices",
   "workbench.approvals.push.device": "{browser} on {system}, since {date}",
+  "workbench.approvals.push.last-sent": "Last one sent: {time}.",
+  "workbench.approvals.push.last-failed": "The last one could not be sent: {time}.",
+  "workbench.approvals.push.lost-here":
+    "This device no longer gets notifications. Switch them on again.",
+  "workbench.approvals.push.lost": "Get no notifications any more",
+  "workbench.approvals.push.lost-lead":
+    "These devices lost their notifications. Open this page there, and they are switched on again. Remove the ones you no longer use.",
   "workbench.approvals.push.unknown": "unknown",
   "workbench.approvals.push.remove": "Remove",
 } as const;
@@ -98,6 +105,13 @@ export const approvalsDe: Record<keyof typeof approvalsEn, string> = {
   "workbench.approvals.push.no": "Dieser Browser kann keine Mitteilungen zeigen.",
   "workbench.approvals.push.others": "Andere Geräte",
   "workbench.approvals.push.device": "{browser} auf {system}, seit {date}",
+  "workbench.approvals.push.last-sent": "Zuletzt verschickt: {time}.",
+  "workbench.approvals.push.last-failed": "Die letzte ließ sich nicht verschicken: {time}.",
+  "workbench.approvals.push.lost-here":
+    "Dieses Gerät bekommt keine Mitteilungen mehr. Schalte sie wieder ein.",
+  "workbench.approvals.push.lost": "Bekommen keine Mitteilungen mehr",
+  "workbench.approvals.push.lost-lead":
+    "Diese Geräte haben ihre Mitteilungen verloren. Öffne diese Seite dort, dann sind sie wieder eingeschaltet. Entferne die, die du nicht mehr benutzt.",
   "workbench.approvals.push.unknown": "unbekannt",
   "workbench.approvals.push.remove": "Entfernen",
 };

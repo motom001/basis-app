@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Accounts, type Actor } from "../accounts/accounts.js";
 import { AuditLog } from "../log/audit.js";
-import type { PushMessage, WebPush } from "../push/push.js";
+import type { PushMessage, PushResult, PushSendOptions, WebPush } from "../push/push.js";
 import { Confirmations } from "../rights/confirm.js";
 import type { Right } from "../rights/grants.js";
 import { Rights } from "../rights/rights.js";
@@ -25,6 +25,8 @@ describe("the app asks the person itself (#561)", () => {
   let lea: Account;
   let ran: string[];
   let pushed: PushMessage[];
+  let pushResult: PushResult;
+  let stillWanted: () => Promise<boolean>;
   let assistant: Actor & { account: Account };
   let person: Actor & { account: Account };
 
@@ -49,10 +51,12 @@ describe("the app asks the person itself (#561)", () => {
     const admin: Actor = { account: ada, via: "session", viaId: "s2", fresh: true };
     await rights.setForPerson(admin, lea.id, "shelf", "confirm");
     pushed = [];
+    pushResult = { sent: 1, failed: 0 };
     const push = {
-      send: async (_id: string, m: PushMessage) => {
+      send: async (_id: string, m: PushMessage, o: PushSendOptions) => {
         pushed.push(m);
-        return { sent: 1, failed: 0 };
+        stillWanted = o.stillWanted!;
+        return pushResult;
       },
     } as unknown as WebPush;
     approvals = new Approvals({
@@ -112,6 +116,23 @@ describe("the app asks the person itself (#561)", () => {
     });
     expect(waiting[0]!.input).toContain("Salt");
     expect(waiting[0]).not.toHaveProperty("viaId");
+  });
+
+  it("writes down whether the notification went out, and stops once it was answered", async () => {
+    pushResult = { sent: 1, failed: 1, reasons: ["410"] };
+    await call();
+    await vi.waitFor(async () =>
+      expect((await log.read(ada, { action: "approval.notify" }))[0]).toMatchObject({
+        actor: lea.id,
+        via: "system",
+        result: "failed",
+        details: { app: "Claude", sent: 1, failed: 1, reasons: ["410"] },
+      }),
+    );
+    expect(await stillWanted()).toBe(true);
+    const [waiting] = await approvals.waiting(person);
+    await approvals.answer(person, waiting!.id, { allow: false });
+    expect(await stillWanted()).toBe(false);
   });
 
   it("runs a held call as soon as the person allows it, exactly once", async () => {

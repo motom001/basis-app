@@ -740,6 +740,12 @@ The page Users before a person is chosen, with the password switch:
 | --------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | ![Approvals](../../docs/screenshots/workbench/approvals-de.png) | ![Approvals in English](../../docs/screenshots/workbench/approvals-en.png) | ![On the phone](../../docs/screenshots/workbench/approvals-phone-de.png) |
 
+Under Notifications each device says when its last one was sent or failed, and devices that lost theirs stand in a list of their own. A browser that lost them switches them on again by itself when the page is opened; an app calls `renewPush(browserPush(), send)` when it starts to do so everywhere.
+
+| German                                                                            | English                                                                                      |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| ![Notifications](../../docs/screenshots/workbench/approvals-notifications-de.png) | ![Notifications in English](../../docs/screenshots/workbench/approvals-notifications-en.png) |
+
 ## Call log
 
 `CALL_LOG_AREA` and `<CallsSettingsPage view={useCalls({ visible })} texts={texts} here={href("call-log")} />` with `@basis-app/workbench/calls.css`: what is kept of each call beside its line, where, how long and for whom, and the debug mode that keeps everything for a while. It needs `createCallsServer({ requests })`, whose rules bind the settings to the area `call-log`; the right for Calls alone does not open them. Pass `logHref` to `CallPage`, so that a call whose answer was not kept leads here.

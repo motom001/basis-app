@@ -202,7 +202,7 @@ export class Approvals {
       isNew = await this.store.short.claim(REQUEST, key, APPROVAL_MS, value);
       entry = await this.store.short.get(REQUEST, key);
       if (!entry) throw new Error("The request was not kept");
-      if (isNew) this.tell(account.id, account.locale, value);
+      if (isNew) this.tell(account.id, account.locale, key, value);
     }
     const request = entry.value as StoredRequest;
     const said = (outcome: ApprovalOutcome) => ({
@@ -235,19 +235,55 @@ export class Approvals {
     }
   }
 
-  /** The push notification: which app wants what, not the details. It never holds up the call. */
-  private tell(accountId: string, locale: string | null, request: StoredRequest): void {
+  /**
+   * The push notification: which app wants what, not the details. It never holds up the call. It is tried again only
+   * while the request still waits; what became of it stands in the log.
+   */
+  private tell(
+    accountId: string,
+    locale: string | null,
+    key: string,
+    request: StoredRequest,
+  ): void {
+    const { push } = this.options;
+    if (!push) return;
     const lang = locale?.startsWith("de") ? "de" : "en";
-    void this.options.push
-      ?.send(accountId, {
-        title: approvalText(lang).push(request.app),
-        body: `${request.scopeTitle[lang]}: ${request.title[lang]}`,
-        navigate: `${this.url}#${request.id}`,
-        tag: request.id,
-        lang,
-        ttlSeconds: APPROVAL_MS / 1000,
-      })
-      .catch(() => undefined);
+    const stillWanted = async () =>
+      !(await this.store.short.get(ANSWERED, request.id)) &&
+      ((await this.store.short.get(REQUEST, key))?.value as StoredRequest | undefined)?.id ===
+        request.id;
+    const work = async () => {
+      const result = await push
+        .send(
+          accountId,
+          {
+            title: approvalText(lang).push(request.app),
+            body: `${request.scopeTitle[lang]}: ${request.title[lang]}`,
+            navigate: `${this.url}#${request.id}`,
+            tag: request.id,
+            lang,
+            ttlSeconds: APPROVAL_MS / 1000,
+          },
+          { stillWanted },
+        )
+        .catch((error: unknown) => ({
+          sent: 0,
+          failed: 1,
+          reasons: [(error as Error)?.name ?? "Error"],
+        }));
+      // No device has notifications on: nothing was meant to go out.
+      if (!result.sent && !result.failed) return;
+      await this.log.record({
+        actor: accountId,
+        via: "system",
+        viaId: null,
+        action: "approval.notify",
+        target: request.tool,
+        result: result.failed ? "failed" : "ok",
+        details: { app: request.app, ...result },
+      });
+    };
+    void work().catch(() => undefined);
   }
 
   /** The person at the browser; nobody else answers for them. */

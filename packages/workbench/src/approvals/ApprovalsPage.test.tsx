@@ -3,9 +3,18 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createTexts } from "../texts/texts.js";
 import { ApprovalsPage } from "./ApprovalsPage.js";
 import { demoApprovals } from "./demo.js";
-import { deviceIdOf, type PushBrowser, type PushSupport } from "./push.js";
+import {
+  deviceIdOf,
+  type PushBrowser,
+  type PushSupport,
+  rememberPushDevice,
+  renewPush,
+} from "./push.js";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const ENDPOINT = "https://web.push.apple.com/made-up";
 
@@ -116,5 +125,96 @@ describe("approvals page (#561)", () => {
     setup({ support: "home-screen", language: "de" });
     expect(await screen.findByText(/„Zum Home-Bildschirm“/u)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /einschalten/u })).toBeNull();
+  });
+});
+
+describe("notifications that got lost", () => {
+  const OLD = "https://web.push.apple.com/old";
+  const NEW = "https://web.push.apple.com/new";
+  /** A server that knows `devices` and `lost`, and a browser with the address `at`. */
+  function world(input: {
+    devices?: string[];
+    lost?: string[];
+    at: string | null;
+    permission?: NotificationPermission;
+  }) {
+    let { at } = input;
+    const view = (id: string) => ({ id, userAgent: "", createdAt: 0 });
+    let devices = (input.devices ?? []).map(view);
+    let lost = (input.lost ?? []).map(view);
+    const posts: unknown[] = [];
+    const push: PushBrowser = {
+      support: () => "yes",
+      permission: () => input.permission ?? "granted",
+      endpoint: async () => at,
+      async subscribe() {
+        at = NEW;
+        return { endpoint: NEW, keys: { p256dh: "x", auth: "y" } };
+      },
+      async unsubscribe() {
+        at = null;
+      },
+    };
+    const send = async (_url: string, method = "GET", body?: unknown) => {
+      if (method === "GET") return Response.json({ publicKey: "k", devices, lost });
+      posts.push(body);
+      const { replaces } = body as { replaces?: string };
+      const rest = (d: { id: string }) => d.id !== replaces;
+      devices = [...devices.filter(rest), view(await deviceIdOf(NEW))];
+      lost = lost.filter(rest);
+      return Response.json({}, { status: 201 });
+    };
+    return { push, send, posts };
+  }
+
+  it("switches them on again when the push service no longer knew this browser", async () => {
+    const old = await deviceIdOf(OLD);
+    const { push, send, posts } = world({ lost: [old], at: OLD });
+    const [state] = await Promise.all([renewPush(push, send), renewPush(push, send)]);
+    expect(posts).toMatchObject([{ endpoint: NEW, replaces: old }]);
+    expect(state.here).toBe(await deviceIdOf(NEW));
+    expect(state.answer.lost).toEqual([]);
+  });
+
+  it("does so too when the browser lost its address and the server does not know yet", async () => {
+    const old = await deviceIdOf(OLD);
+    rememberPushDevice(old);
+    const { push, send, posts } = world({ devices: [old], at: null });
+    await renewPush(push, send);
+    expect(posts).toMatchObject([{ replaces: old }]);
+  });
+
+  it("leaves a browser alone that is fine, was removed, or no longer allows them", async () => {
+    const old = await deviceIdOf(OLD);
+    const fine = world({ devices: [old], at: OLD });
+    await renewPush(fine.push, fine.send);
+    const removed = world({ at: OLD });
+    expect((await renewPush(removed.push, removed.send)).here).toBeNull();
+    const refused = world({ lost: [old], at: OLD, permission: "default" });
+    expect((await renewPush(refused.push, refused.send)).here).toBe(old);
+    expect([...fine.posts, ...removed.posts, ...refused.posts]).toEqual([]);
+  });
+
+  it("says on the page which devices get none any more, and when the last one failed", async () => {
+    const old = await deviceIdOf(OLD);
+    const { push } = world({ at: OLD, permission: "default" });
+    const demo = demoApprovals();
+    const fetcher: typeof fetch = async (input, init) => {
+      const url = new URL(String(input), "http://example.org");
+      if (url.pathname !== "/api/push") return (await demo.handle(new Request(url, init)))!;
+      return Response.json({
+        publicKey: "k",
+        devices: [{ id: "d1", userAgent: "", createdAt: 0, sentAt: 1, failedAt: 2 }],
+        lost: [
+          { id: old, userAgent: "", createdAt: 0 },
+          { id: "d2", userAgent: "", createdAt: 0 },
+        ],
+      });
+    };
+    render(<ApprovalsPage texts={createTexts("en")} fetcher={fetcher} push={push} every={0} />);
+    expect(await screen.findByText(/This device no longer gets notifications/u)).toBeTruthy();
+    expect(screen.getByText(/The last one could not be sent/u)).toBeTruthy();
+    expect(screen.getByText("Get no notifications any more")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Switch on for this device" })).toBeTruthy();
   });
 });
