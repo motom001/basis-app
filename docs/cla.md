@@ -39,7 +39,7 @@ Everybody whose commits are in the pull request agrees, each with a comment of t
 
 ## Where the text comes from
 
-It is the **Individual Contributor License Agreement V2.2 of the Apache Software Foundation**, which allows others to [take over and adapt it](https://www.apache.org/licenses/cla-faq.html). Changed is only what a project without a foundation needs: the party is the maintainer of the family, the reference to the Foundation's nonprofit status and bylaws is gone, and a comment in the pull request takes the place of a signed form. The English text is binding.
+It is the **Individual Contributor License Agreement V2.2 of the Apache Software Foundation**, which allows others to [take over and adapt it](https://www.apache.org/licenses/cla-faq.html). Changed is only what a project without a foundation needs: the party is the maintainer of the family, the reference to the Foundation's nonprofit status and bylaws is gone, and a comment in the pull request takes the place of a signed form. The English text is binding; the German page carries a full translation.
 
 ---
 

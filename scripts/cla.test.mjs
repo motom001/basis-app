@@ -208,7 +208,16 @@ describe("the parts fit together", () => {
     for (const sentence of Object.values(SENTENCES)) expect(text).toContain(sentence);
   });
 
-  it("the version of the settings is the one of the text", () => {
+  it("the version of the settings is the one of the text and of its translation", () => {
     expect(readFileSync("docs/cla.md", "utf8")).toContain(`version ${settings.version}\n`);
+    expect(readFileSync("docs/cla.de.md", "utf8")).toContain(`Version ${settings.version}\n`);
+  });
+
+  it("the translation has every section of the agreement", () => {
+    const sections = (file) =>
+      readFileSync(file, "utf8")
+        .split("\n---\n")[1]
+        .match(/^\d+\. /gm);
+    expect(sections("docs/cla.de.md")).toEqual(sections("docs/cla.md"));
   });
 });

@@ -20,7 +20,7 @@ Alles, was über basis-app geschrieben ist, in Kurzform, damit du schnell die ri
 | [Wörterbuch](glossary.de.md)             | Ein Wort pro Sache für alle Apps, deutsch und englisch, mit Bedeutung und wie geläufig es ist. Geschrieben aus [`glossary.yml`](glossary.yml) von `node scripts/glossary.mjs`; ändere die YAML-Datei, nicht die Seite. |
 | [Personas](personas.de.md)               | Von wem jedes Issue ausgeht: Dana (App-Entwicklerin), Sam (Admin einer App), Lea (eine Person mit Konto), der KI-Assistent, Mo (Betreuer von basis-app). Jede hat ein Label `persona:`.                                |
 | [Neues Repository](new-repository.de.md) | Checkliste, um ein neues Repository der Familie einzurichten: anlegen, erster Commit, Einstellungen, `main` schützen, Sicherheit, Actions, Workflows und Labels, prüfen.                                               |
-| [Zustimmung zum CLA](cla.de.md)          | Dem stimmst du beim ersten Pull Request einmalig zu, in einfachen Worten erklärt; der verbindliche Text ist englisch.                                                                                                  |
+| [Zustimmung zum CLA](cla.de.md)          | Dem stimmst du beim ersten Pull Request einmalig zu, in einfachen Worten erklärt; dazu der Vertragstext, verbindlich auf Englisch, mit deutscher Übersetzung.                                                          |
 
 ## Wo anfangen
 
