@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { files } from "./contributor-picture.mjs";
 import {
   agrees,
   commentText,
@@ -228,5 +229,9 @@ describe("the parts fit together", () => {
     expect(readFileSync("docs/contributor-terms.md", "utf8")).toContain(
       `version ${settings.version}`,
     );
+  });
+
+  it("the pictures of the steps are drawn from scripts/contributor-picture.mjs", () => {
+    for (const { path, svg } of files()) expect(readFileSync(path, "utf8"), path).toBe(svg);
   });
 });

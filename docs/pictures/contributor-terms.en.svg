@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="260" viewBox="0 0 960 260" role="img">
+<title>Open a pull request, answer with one sentence, done</title><style>
+.back{fill:#f4f6f9}.plain,.good,.bad{stroke-width:1.5}.plain{fill:#fff;stroke:#b6c0cc}
+.main{fill:#dfe9f3;stroke:#1d4f7a;stroke-width:2}.good{fill:#e2f1e6;stroke:#3d7d54}
+.bad{fill:#f9e5e3;stroke:#a8443c}text{font:15px system-ui,sans-serif;fill:#3f4b5a}
+.name{font-weight:650;font-size:16px;fill:#17202b}.line{stroke:#5a6778;stroke-width:2;fill:none}
+.tip{fill:#5a6778}
+@media (prefers-color-scheme:dark){.back{fill:#10151c}.plain{fill:#1a2029;stroke:#46525f}
+.main{fill:#17324a;stroke:#7fb2dd}.good{fill:#173425;stroke:#6fb388}.bad{fill:#3d1f1d;stroke:#d98a83}
+text{fill:#b9c4d0}.name{fill:#eef2f6}.line{stroke:#93a1b0}.tip{fill:#93a1b0}}
+.step{font-size:20px}.head{font-weight:650;font-size:26px;fill:#17202b}.number{font-weight:700;font-size:20px;fill:#fff}
+.dot{fill:#1d4f7a}.dot.last{fill:#3d7d54}.icon{fill:none;stroke:#1d4f7a;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.icon.last{stroke:#3d7d54}
+@media (prefers-color-scheme:dark){.head{fill:#eef2f6}.number{fill:#10151c}.dot{fill:#7fb2dd}.dot.last{fill:#6fb388}
+.icon{stroke:#7fb2dd}.icon.last{stroke:#6fb388}}</style>
+<rect class="back" width="960" height="260" rx="12"/>
+<rect class="plain" x="20" y="30" width="280" height="206" rx="12"/>
+<circle class="dot" cx="50" cy="60" r="17"/>
+<text class="number" x="50" y="67" text-anchor="middle">1</text>
+<g class="icon" transform="translate(136 50)"><circle cx="12" cy="10" r="5"/><circle cx="12" cy="38" r="5"/><circle cx="36" cy="38" r="5"/><path d="M12 15v18M36 33V18q0-8-8-8h-5M28 4l-6 6 6 6"/></g>
+<text class="head" x="160" y="142" text-anchor="middle">Open</text>
+<text class="step" x="160" y="176" text-anchor="middle">your first pull request;</text>
+<text class="step" x="160" y="203" text-anchor="middle">a comment asks you</text>
+<path class="line" d="M308 133h22"/><path class="tip" d="m328 126 10 7-10 7z"/>
+<rect class="plain" x="340" y="30" width="280" height="206" rx="12"/>
+<circle class="dot" cx="370" cy="60" r="17"/>
+<text class="number" x="370" y="67" text-anchor="middle">2</text>
+<g class="icon" transform="translate(456 50)"><path d="M8 6h32q4 0 4 4v20q0 4-4 4H22L12 43v-9H8q-4 0-4-4V10q0-4 4-4zM13 16h22M13 24h14"/></g>
+<text class="head" x="480" y="142" text-anchor="middle">Answer</text>
+<text class="step" x="480" y="176" text-anchor="middle">with one sentence,</text>
+<text class="step" x="480" y="203" text-anchor="middle">ready to copy</text>
+<path class="line" d="M628 133h22"/><path class="tip" d="m648 126 10 7-10 7z"/>
+<rect class="good" x="660" y="30" width="280" height="206" rx="12"/>
+<circle class="dot last" cx="690" cy="60" r="17"/>
+<text class="number" x="690" y="67" text-anchor="middle">3</text>
+<g class="icon last" transform="translate(776 50)"><circle cx="24" cy="24" r="19"/><path d="m15 25 6 6 12-13"/></g>
+<text class="head" x="800" y="142" text-anchor="middle">Done</text>
+<text class="step" x="800" y="176" text-anchor="middle">for every repository</text>
+<text class="step" x="800" y="203" text-anchor="middle">of the family that asks</text>
+</svg>

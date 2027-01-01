@@ -331,7 +331,7 @@ export const PICTURES = {
   }),
 };
 
-const escape = (text) =>
+export const escape = (text) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 /** Where an arrow leaves one box and meets the other. */
@@ -353,7 +353,7 @@ function ends(a, b) {
     : { from: [x, a.y], to: [x, b.y + b.h] };
 }
 
-const STYLE = `
+export const STYLE = `
 .back{fill:#f4f6f9}.plain,.good,.bad{stroke-width:1.5}.plain{fill:#fff;stroke:#b6c0cc}
 .main{fill:#dfe9f3;stroke:#1d4f7a;stroke-width:2}.good{fill:#e2f1e6;stroke:#3d7d54}
 .bad{fill:#f9e5e3;stroke:#a8443c}text{font:15px system-ui,sans-serif;fill:#3f4b5a}
