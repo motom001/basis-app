@@ -60,13 +60,13 @@ import "@basis-app/ui/parts.css";
 
 export const reachability = browserReachability({ clientVersion: import.meta.env.VITE_VERSION });
 export const api = watchedFetch(reachability); // für jede Anfrage der Seite
-watchPage(reachability); // alle 30 Sekunden, Fokus, wieder online, fehlende Dateien unter /assets/
+watchPage(reachability); // alle 10 Sekunden, Fokus, wieder online, fehlende Dateien unter /assets/
 
 <ConnectionBar reachability={reachability} appName="Ablago" texts={CONNECTION_BAR_TEXTS_DE} />;
 ```
 
 - `watchedFetch` meldet einen Ausfall schon bei der ersten Anfrage ohne Verbindung oder mit `502`/`503`/`504` vom Proxy, statt einer Fehlermeldung. Die `503` des Wartungsmodus bringt ihren Status mit und zählt nicht als Ausfall.
-- `watchPage` fragt alle 30 Sekunden nach dem Status, solange die Seite sichtbar ist (`pollMs`, 0 schaltet es aus). So zeigt sich ein verlorener Server oder eine neue Version auch ohne Klick. Kommt auf die Statusabfrage 10 Sekunden lang keine Antwort, zählt das als Ausfall.
+- `watchPage` fragt alle 10 Sekunden nach dem Status, solange die Seite sichtbar ist (`pollMs`, 0 schaltet es aus). So zeigt sich ein verlorener Server oder eine neue Version auch ohne Klick. Kommt auf die Statusabfrage 10 Sekunden lang keine Antwort, zählt das als Ausfall.
 - **Jeder Build braucht seine eigene Version.** Der Hinweis vergleicht Versionen, und in `package.json` bleibt sie zwischen zwei Releases gleich. Images des Kanals `next` übernehmen deshalb `APP_VERSION` aus dem Image-Workflow ([Build-Argumente](ci.de.md)) für die Seite (`clientVersion`) und für `/api/status`.
 - Neu versucht wird alle 10 Sekunden; mit `retryMs: (versuch) => …` geht ein anderer Takt.
 - Ohne `clientVersion` gilt die erste Version, die der Status meldet.

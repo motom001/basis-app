@@ -217,14 +217,14 @@ describe("stale page (#154)", () => {
 
       w.set({ state: "running", version: "2" });
       visible.mockReturnValue("hidden");
-      await vi.advanceTimersByTimeAsync(30_000);
+      await vi.advanceTimersByTimeAsync(10_000);
       expect(w.asked.count).toBe(1);
       visible.mockReturnValue("visible");
-      await vi.advanceTimersByTimeAsync(30_000);
+      await vi.advanceTimersByTimeAsync(10_000);
       expect(w.r.state.newVersion).toBe(true);
 
       w.set(null);
-      await vi.advanceTimersByTimeAsync(30_000);
+      await vi.advanceTimersByTimeAsync(10_000);
       expect(w.r.state.stage).toBe("down");
       // From here the countdown of the outage asks, not the page.
       await vi.advanceTimersByTimeAsync(90_000);
