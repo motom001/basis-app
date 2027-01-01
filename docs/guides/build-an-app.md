@@ -66,29 +66,29 @@ Showcase: [`src/main.tsx`](../../examples/showcase/src/main.tsx).
 Every page of the Workbench is an **area**. Its path is also its id and the name of the right to manage it. List them once; the browser and the server read the same list.
 
 ```ts
-import {
-  createAreaList,
-  DESIGNS_AREA,
-  REGION_AREA,
-  LANGUAGES_AREA,
-  TOURS_AREA,
-  TIPS_AREA,
-} from "@basis-app/workbench";
+import { createAreaList, standardAreas, TIPS_AREA, TOURS_AREA } from "@basis-app/workbench";
 
 export const areas = createAreaList({
-  groups: ["home", "build", "settings", "maintenance"], // "home" is your own group
+  groups: ["home", "build", "accounts", "settings", "maintenance"], // "home" is your own group
   areas: [
     { path: "rooms", group: "home", middle: true, counter: "rooms", onTheGo: 1 },
     TOURS_AREA,
     TIPS_AREA,
-    REGION_AREA,
-    LANGUAGES_AREA,
-    DESIGNS_AREA,
-    { path: "log", group: "maintenance", middle: true },
-    { path: "versions", group: "maintenance" },
+    ...standardAreas({
+      users: "shown",
+      region: "hidden",
+      languages: "hidden",
+      designs: "hidden",
+      log: "shown",
+      errors: "shown",
+      "maintenance-mode": "hidden",
+      versions: "shown",
+    }),
   ],
 });
 ```
+
+`standardAreas` brings the areas every app has. Hidden is not gone: the search finds them, and "Customise Workbench" shows them. For them to start hidden, `createWorkbenchServer` gets `defaultLevel: "household"`.
 
 `middle: true` gives the area a list in the middle (three columns); without it the page takes the whole right side. The fields are explained in the [Workbench README](../../packages/workbench/README.md#areas).
 
@@ -220,18 +220,20 @@ Showcase: [`Rooms.tsx`](../../examples/showcase/src/app/Rooms.tsx), every block 
 
 Each is a server part plus a page; add what your app needs. The README section explains the options.
 
-| Area                | Server                                        | Browser                                            | README section                                                    |
-| ------------------- | --------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
-| Overview, customise | `createWorkbenchServer` (`overview`, `setUp`) | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.md#overview)           |
-| Designs             | built in (`DESIGNS_AREA`)                     | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.md#designs)             |
-| Region              | built in (`REGION_AREA`)                      | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.md#region)               |
-| Languages           | built in (`LANGUAGES_AREA`)                   | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.md#languages)         |
-| Log                 | `createLog`, `createLogServer`                | `useLog`, `LogList`, `LogDetail`                   | [Workbench README](../../packages/workbench/README.md)            |
-| Versions            | `createVersionsServer`                        | `VersionsPage`                                     | [Workbench README](../../packages/workbench/README.md)            |
-| Errors              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [Workbench README](../../packages/workbench/README.md)            |
-| Tours and tips      | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Tours and tips](../manual/tours-and-tips.md)                     |
-| System health       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health) |
-| Packages            | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [Packages README](../../packages/packages/README.md)              |
+| Area                | Server                                         | Browser                                            | README section                                                              |
+| ------------------- | ---------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------- |
+| Overview, customise | `createWorkbenchServer` (`overview`, `setUp`)  | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.md#overview)                     |
+| Sign-in protection  | `accountRoutes`, `passkeyRoutes`, `oidcRoutes` | `SignInProtectionPage` (by itself), `SetUpNotice`  | [Sign-in protection](../../packages/workbench/README.md#sign-in-protection) |
+| Designs             | built in (`DESIGNS_AREA`)                      | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.md#designs)                       |
+| Region              | built in (`REGION_AREA`)                       | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.md#region)                         |
+| Languages           | built in (`LANGUAGES_AREA`)                    | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.md#languages)                   |
+| Log                 | `createLog`, `createLogServer`                 | `useLog`, `LogList`, `LogDetail`                   | [Workbench README](../../packages/workbench/README.md)                      |
+| Versions            | `createVersionsServer`                         | `VersionsPage`                                     | [Workbench README](../../packages/workbench/README.md)                      |
+| Errors              | `createErrorsServer`                           | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [Workbench README](../../packages/workbench/README.md)                      |
+| Maintenance mode    | `createMaintenance`                            | `MaintenancePage`, `MaintenanceBar`                | [Maintenance mode](../manual/maintenance.md#for-developers)                 |
+| Tours and tips      | `createDiscoverServer`                         | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Tours and tips](../manual/tours-and-tips.md)                               |
+| System health       | `createHealthServer`                           | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health)           |
+| Packages            | `createPackagesServer`                         | `usePackages`, `PackageList`, `PackagePage`        | [Packages README](../../packages/packages/README.md)                        |
 
 ### The assistant at the bottom right
 
@@ -298,6 +300,7 @@ The [rules of the family](../../AGENTS.md#what-every-app-has) name the parts peo
 | At least two columns                 | `WorkArea` with `list`, better with `views` too                                                                                                                                                                                                        |
 | My account as a window               | `usePageBelow` and `MyAccountDialog`; `accountHref` of the app bar leads to its address                                                                                                                                                                |
 | Picture beside the name              | `picture` and `id` of the app bar's `account`, from `GET /api/account`; `onAccount` of `MyAccountDialog` brings a new one                                                                                                                              |
+| Standard areas of the Workbench      | `standardAreas({ … })` in the list of areas and `defaultLevel` on the server; for each area its page ([section 6](#6-the-standard-areas))                                                                                                              |
 | Search over the Workbench            | `useWorkbenchSearch({ areas, texts, managed, entries })`, passed to the app bar as `search` while the Workbench is open; `entries` adds settings of your own areas                                                                                     |
 | Setup assistant on the first start   | `firstSetupRoutes` first in the server's `chain`, `FirstSetup` at `/setup` in the browser ([The first start](setup.md))                                                                                                                                |
 | Passkeys                             | on the server `new Passkeys(…).attach(flow)`, `passkeyRoutes` and `passkeys: true` for the sign-in pages ([server guide](server.md)); do not hide `passkeys` in My account                                                                             |

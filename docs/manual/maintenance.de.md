@@ -30,6 +30,8 @@ Text und erwartetes Ende werden übernommen, wenn du sie ausgefüllt hast. Im Pr
 
 ![Angekündigt: das Band mit dem Countdown](../screenshots/workbench/maintenance-announced-de.png)
 
+![Der Hinweis auf der Anmeldeseite](../screenshots/workbench/maintenance-signin-de.png)
+
 ## Stufe 2: aktiv
 
 Zum gewählten Beginn – oder sofort mit **Alle jetzt abmelden** bzw. **Jetzt sofort sperren**:
@@ -67,40 +69,27 @@ Ein, Aus und das Abmelden stehen im Protokoll (`maintenance.*`).
 ## Für Entwickler
 
 ```ts
-import {
-  type Handler,
-  Maintenance,
-  chain,
-  maintenanceRoutes,
-  maintenanceSessions,
-  sessionOf,
-} from "@basis-app/server";
+import { chain, createMaintenance, pageRoutes } from "@basis-app/server";
 
-const signedIn = maintenanceSessions(store); // beendet und listet die Sitzungen aller Konten
-const maintenance = new Maintenance({
-  settings: store.settings,
-  endOtherSessions: signedIn.endOtherSessions,
-  log: maintenanceLog, // { record({ action, actor, details }) }
-  appName: "Demo",
+const maintenance = createMaintenance({
+  store,
+  sessions,
+  log: audit,
+  clock: Date.now,
+  site: "Demo",
+  brand: true, // Farben und Zeichen der App auf der Seite für Abgewiesene
   version,
+  timeZone: async () => (await workbench.region()).timeZone,
 });
-await maintenance.load(); // bevor der Port aufgeht: Eine Wartung von vor dem Neustart gilt ab der ersten Anfrage
-maintenance.start(); // prüft alle 5 Sekunden
-maintenance.registerPausable({ name: "mail fetch", pause, resume });
+await maintenance.start(); // bevor der Port aufgeht: Eine Wartung von vor dem Neustart gilt ab der ersten Anfrage
+maintenance.maintenance.registerPausable({ name: "mail fetch", pause, resume });
 
-const maintained: Handler = async (request, info) => {
-  const me = await sessionOf(sessions, request, info);
-  const turnedAway = maintenance.checkRequest(request, me?.account);
-  if (turnedAway) return turnedAway;
-  const routes = maintenanceRoutes(maintenance, {
-    authenticate: async () => me?.account ?? null,
-    sessionId: () => me?.session.id ?? null,
-    sessions: signedIn.sessions,
-  });
-  return (await routes(request)) ?? null;
-};
-const handler = chain(maintained, oauthRoutes(oauth), mcp, rest /* … */); // zuerst, vor MCP und REST
+const pages = pageRoutes({ …, notice: maintenance.notice }); // der Hinweis auf der Anmeldeseite
+const handler = chain(maintenance.gate, pages, oauthRoutes(oauth), mcp, api /* … */); // das Tor zuerst
+// in `api`, nach `workbench.guard(request)`: maintenance.routes(request, info)
 ```
+
+`gate` beantwortet `/api/status`, weist während der Wartung Programme ab und meldet wieder ab, wer nicht verwalten darf und sich nach der Ankündigung angemeldet hat, ob mit Passwort, Passkey oder Anbieter. Den Grund liest man auf einer Seite; die Anfrage eines Skripts bekommt die Antwort 503. Eine App mit eigenen Konten setzt die Teile selbst zusammen: `Maintenance`, `maintenanceRoutes` und `maintenanceSessions`.
 
 ```tsx
 import { MaintenanceBar, MAINTENANCE_BAR_TEXTS_DE } from "@basis-app/ui";

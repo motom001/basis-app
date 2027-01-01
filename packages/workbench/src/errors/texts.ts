@@ -3,6 +3,9 @@
  * web/src/werkbank/Fehlermeldungen.tsx.
  */
 export const errorsEn = {
+  "workbench.area.errors.name": "Errors",
+  "workbench.area.errors.when": "errors in the browser and on the server",
+  "workbench.area.errors.also": "Reported errors|Crash",
   "workbench.errors.title": "Reported errors",
   "workbench.errors.lead":
     "Errors in the browser and on the server, grouped by cause, with how often and since when. So you see problems nobody told you about.",
@@ -40,6 +43,9 @@ export const errorsEn = {
 } as const;
 
 export const errorsDe: Record<keyof typeof errorsEn, string> = {
+  "workbench.area.errors.name": "Fehler",
+  "workbench.area.errors.when": "Fehler im Browser und auf dem Server",
+  "workbench.area.errors.also": "Fehlermeldungen|Absturz",
   "workbench.errors.title": "Gemeldete Fehler",
   "workbench.errors.lead":
     "Fehler im Browser und auf dem Server, nach Ursache zusammengefasst, mit wie oft und seit wann. So siehst du Probleme, die dir niemand gesagt hat.",

@@ -58,6 +58,38 @@ Code that runs in the browser and on the server alike imports the list, the view
 
 Texts come from the `Texts` port: `createTexts(language, dictionaries)`. The Workbench brings German and English for its own words; the app adds `workbench.area.<path>.name`, `.short`, `.when`, `.also` (former names, `|`-separated) and `workbench.group.<id>`. Fallback: the person's language, then English, then German.
 
+### Standard areas
+
+Users, region, languages, designs, log, errors, maintenance mode and versions belong into every app. `standardAreas` brings them with icon, name, description and search words; the app says for each one whether it shows:
+
+```ts
+import { createAreaList, standardAreas } from "@basis-app/workbench";
+
+export const areas = createAreaList({
+  areas: [
+    ...standardAreas({
+      users: "shown",
+      region: "hidden",
+      languages: "hidden",
+      designs: "hidden",
+      log: "shown",
+      errors: "shown",
+      "maintenance-mode": "hidden",
+      versions: "shown",
+    }),
+  ],
+});
+// server: a level below the last one, because the last one shows everything
+createWorkbenchServer({ …, areas, defaultLevel: "household" });
+```
+
+![A new app with its hidden areas shown, in italics](../../docs/screenshots/workbench/standard-areas-de.png)
+
+- `hidden`: not in the navigation, but there. Search and links reach it, "Show hidden areas" shows it for the moment, [Customise Workbench](#customise-workbench) for good.
+- `none`: only when the area cannot work in the app, such as users in an app without accounts.
+- Every area has to be named. When an update brings a new one, the type check asks for it, and the app adds its page.
+- With `levels` of its own the app passes them as the second argument.
+
 ## Overview
 
 ![Overview with cards and notices](../../docs/screenshots/workbench/overview-de.png)

@@ -7,6 +7,9 @@ import {
   CONNECTION_BAR_TEXTS_DE,
   CONNECTION_BAR_TEXTS_EN,
   ConnectionBar,
+  MAINTENANCE_BAR_TEXTS_DE,
+  MAINTENANCE_BAR_TEXTS_EN,
+  MaintenanceBar,
   QUESTION_TEXTS_DE,
   QUESTION_TEXTS_EN,
   Questions,
@@ -24,6 +27,7 @@ import {
   LanguagesPage,
   LogDetail,
   LogList,
+  MaintenancePage,
   NewUser,
   Overview,
   PHONE_UP_TO,
@@ -151,6 +155,15 @@ export function App({
         reachability={reachability}
         appName={APP.name}
         texts={german ? CONNECTION_BAR_TEXTS_DE : CONNECTION_BAR_TEXTS_EN}
+      />
+      <MaintenanceBar
+        admin={manages}
+        {...(areas.mayOpen(me.adminAreas, "maintenance-mode")
+          ? { href: href("maintenance-mode") }
+          : {})}
+        onSignedOut={() => window.location.assign("/signin")}
+        reachability={reachability}
+        texts={german ? MAINTENANCE_BAR_TEXTS_DE : MAINTENANCE_BAR_TEXTS_EN}
       />
       <AppBar
         brand={<BrandMark brand={brand} name={APP.name} />}
@@ -356,6 +369,8 @@ function WorkbenchPage({
             <ErrorsLead texts={texts} narrow={narrow} />
           ),
         };
+      case "maintenance-mode":
+        return { page: <MaintenancePage texts={texts} narrow={narrow} /> };
       case "versions":
         return { page: <VersionsPage texts={texts} narrow={narrow} /> };
       default:

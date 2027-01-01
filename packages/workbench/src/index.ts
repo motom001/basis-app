@@ -21,6 +21,15 @@ export {
   type OverviewCount,
 } from "./areas.js";
 export {
+  ERRORS_AREA,
+  LOG_AREA,
+  STANDARD_AREAS,
+  standardAreas,
+  VERSIONS_AREA,
+  type StandardArea,
+  type StandardShow,
+} from "./standard.js";
+export {
   parseLocation,
   phoneStep,
   phoneBack,
