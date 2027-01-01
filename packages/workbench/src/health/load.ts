@@ -126,10 +126,11 @@ export function readPss(read: Reader, pid: number): number | null {
 export function readServerCpu(text: string | null): { busy: number; total: number } | null {
   // user nice system idle iowait irq softirq steal; guest time is in user already.
   const fields = text
-    ?.match(/^cpu\s+(.+)$/mu)?.[1]
+    ?.split("\n")
+    .find((line) => line.startsWith("cpu "))
     ?.trim()
     .split(/\s+/u)
-    .slice(0, 8)
+    .slice(1, 9)
     .map(Number);
   if (!fields || fields.length < 4 || !fields.every(Number.isFinite)) return null;
   const total = fields.reduce((sum, one) => sum + one, 0);
