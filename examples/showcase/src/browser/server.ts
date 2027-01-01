@@ -184,6 +184,9 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     nameOf: (_kind, id) => DEMO_CALLER_NAMES[id] ?? null,
     // What the request log keeps (#338), in memory for the showcase.
     requests: demoCallsRequestLog(),
+    href: `${base}workbench/calls`,
+    // The made-up calls are of this day, for the card of the last 24 hours.
+    clock: () => new Date("2026-12-12T09:00:00Z"),
   });
   // Maintenance mode (#557) in memory; nobody but you is signed in here.
   const maintenance = demoMaintenance(() => clock().getTime());
@@ -288,6 +291,30 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       },
       errors.overview,
       backup.overview,
+      calls.overview,
+      // A connection in trouble; an app passes `createPackagesServer(…).connectionsOverview`.
+      {
+        area: "connections",
+        notices: async () => [
+          {
+            key: "connections.trouble:wallbox.carport",
+            level: "warn" as const,
+            area: "connections",
+            text: {
+              key: "workbench.connections.notice.failed",
+              values: {
+                name: "Carport (Wallbox)",
+                error: "https://carport.home.example did not answer within 3 s",
+              },
+            },
+            action: {
+              label: { key: "workbench.connections.notice.open" },
+              href: `${base}workbench/connections/${encodeURIComponent("wallbox:carport")}`,
+            },
+            date: "2026-12-12T09:00:00Z",
+          },
+        ],
+      },
       // Packages that may fit (#311); an app passes `createPackagesServer(…).overview`.
       { area: "packages", suggestions: async (request) => demoSuggestions(await german(request)) },
     ],

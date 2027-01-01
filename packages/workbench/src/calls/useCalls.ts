@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLive } from "@basis-app/ui";
 import { browserFetch } from "../web/fetch.js";
 import {
+  hasResult,
   isCaller,
   matchesCall,
   newestOnTop,
   type CallEntry,
+  type CallResult,
   type CallsAnswer,
   type CallsFound,
   type CallsView,
@@ -18,15 +20,16 @@ const SEARCH_WAIT = 300;
 interface Query {
   readonly search: string;
   readonly who: string;
+  readonly result: CallResult | null;
 }
-const NOTHING: Query = { search: "", who: "" };
-const asks = (q: Query) => q.search !== "" || q.who !== "";
+const NOTHING: Query = { search: "", who: "", result: null };
+const asks = (q: Query) => q.search !== "" || q.who !== "" || q.result !== null;
 
 /**
  * Loads the newest calls while `visible`; `older()` adds the next ones. While live (on by default, #406) the newest
  * calls are fetched again every `every` ms and put on top; the older ones already loaded stay. A search (#488) asks
- * the server, which looks through every kept call, and so does choosing a caller; `older()` then searches on. The
- * caller is forgotten when the list closes.
+ * the server, which looks through every kept call, and so does choosing a caller or an outcome; `older()` then
+ * searches on. Caller and outcome are forgotten when the list closes.
  */
 export function useCalls(
   options: {
@@ -60,6 +63,7 @@ export function useCalls(
           ...(before ? { before: String(before) } : {}),
           ...(q.search ? { search: q.search } : {}),
           ...(q.who ? { who: q.who } : {}),
+          ...(q.result ? { result: q.result } : {}),
         });
         const r = await fetcher(`${api}/calls?${params.toString()}`, {
           credentials: "same-origin",
@@ -93,7 +97,8 @@ export function useCalls(
   );
   const ask = useCallback((change: Partial<Query>) => {
     const next = { ...current.current, ...change };
-    if (next.search === current.current.search && next.who === current.current.who) return;
+    const now = current.current;
+    if (next.search === now.search && next.who === now.who && next.result === now.result) return;
     current.current = next;
     setQuery(next);
     setFound(null);
@@ -106,8 +111,9 @@ export function useCalls(
     [ask],
   );
   const setWho = useCallback((who: string) => ask({ who }), [ask]);
+  const setResult = useCallback((result: CallResult | null) => ask({ result }), [ask]);
   useEffect(() => {
-    if (!visible) ask({ who: "" });
+    if (!visible) ask({ who: "", result: null });
   }, [visible, ask]);
   useEffect(() => {
     if (!visible || !asks(query)) return;
@@ -149,7 +155,12 @@ export function useCalls(
           now && {
             ...now,
             calls: newestOnTop(
-              fresh.filter((c) => (!q.who || isCaller(c, q.who)) && matchesCall(c, q.search)),
+              fresh.filter(
+                (c) =>
+                  (!q.who || isCaller(c, q.who)) &&
+                  (!q.result || hasResult(c, q.result)) &&
+                  matchesCall(c, q.search),
+              ),
               now.calls,
             ),
             searched: now.searched && {
@@ -176,6 +187,8 @@ export function useCalls(
     setSearch,
     who: query.who,
     setWho,
+    result: query.result,
+    setResult,
     found: asks(query) ? found : null,
   };
 }

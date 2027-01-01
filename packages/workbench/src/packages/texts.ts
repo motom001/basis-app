@@ -94,6 +94,11 @@ export const packagesEn = {
   "workbench.connections.state.changed":
     "The settings changed after the last call ({time}): test it again.",
   "workbench.connections.state.failed-at": "The last call failed ({time}): {error}",
+  "workbench.connections.notice.off":
+    "The connection {name} is switched off: {host} refused it {count} times (last answer {status}). Check the sign-in, then switch it on again.",
+  "workbench.connections.notice.failed": "The last call of the connection {name} failed: {error}",
+  "workbench.connections.notice.failed-bare": "The last call of the connection {name} failed.",
+  "workbench.connections.notice.open": "Open connection",
   "workbench.packages.title": "Packages",
   "workbench.packages.lead":
     "Ready-made parts for this app: install, update and remove them, each with a preview first. Nothing is fetched from a catalogue unless you press a button.",
@@ -600,6 +605,13 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.state.changed":
     "Die Einstellungen wurden nach dem letzten Aufruf geändert ({time}): bitte neu testen.",
   "workbench.connections.state.failed-at": "Der letzte Aufruf ist fehlgeschlagen ({time}): {error}",
+  "workbench.connections.notice.off":
+    "Die Verbindung {name} ist abgeschaltet: {host} hat sie {count}-mal abgelehnt (zuletzt Antwort {status}). Prüfe die Zugangsdaten und schalte sie dann wieder ein.",
+  "workbench.connections.notice.failed":
+    "Der letzte Aufruf der Verbindung {name} ist fehlgeschlagen: {error}",
+  "workbench.connections.notice.failed-bare":
+    "Der letzte Aufruf der Verbindung {name} ist fehlgeschlagen.",
+  "workbench.connections.notice.open": "Verbindung öffnen",
   "workbench.packages.title": "Pakete",
   "workbench.packages.lead":
     "Fertige Bausteine für diese App: installieren, aktualisieren und entfernen, jeweils erst mit einer Vorschau. Aus einem Katalog wird nur geladen, wenn du einen Knopf drückst.",

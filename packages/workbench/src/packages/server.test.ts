@@ -361,6 +361,96 @@ describe("packages server", () => {
     expect((await read(await server.handle(at("/item/weather/usage?days=9")))).body.days).toBe(7);
   });
 
+  it("names connections in trouble on the overview, each with the way to it", async () => {
+    const wallbox = {
+      ...DEMO_INSTALLED[0]!,
+      id: "wallbox",
+      name: "Wallbox",
+      de: { name: "Ladestation", description: "" },
+      code: null,
+      instances: "many" as const,
+    };
+    const one = (id: string, name: string, more = {}) => ({
+      id,
+      name,
+      created: "2026-12-12T09:00:00Z",
+      by: "demo-anna",
+      ...more,
+    });
+    const at = "2099-12-12T10:00:00Z";
+    const line = (instance: string, ok: boolean, error?: string) => ({
+      at,
+      kind: "call" as const,
+      ok,
+      instance,
+      ...(error ? { error } : {}),
+    });
+    const { options } = setup();
+    const { server } = setup({
+      language: () => "de",
+      manager: {
+        ...options.manager,
+        installed: async () => [wallbox],
+        instances: async () => [
+          one("garage", "Garage"),
+          one("carport", "Carport"),
+          one("yard", "Ladestation Hof"),
+          one("works", "Works"),
+          one("new", "New"),
+          one("paused", "Paused", { disabled: { at, by: "demo-anna" } }),
+        ],
+        settings: async () => ({ ...DEMO_SETTINGS, fields: [] }),
+      },
+      runner: {
+        ...options.runner!,
+        states: () =>
+          [
+            {
+              id: "wallbox",
+              history: [
+                line("carport", false, "x".repeat(300)),
+                line("yard", false),
+                line("works", true),
+                line("paused", false),
+              ],
+            },
+          ] as never,
+        switchedOff: () => [
+          { instance: "garage", at, count: 10, host: "garage.home.example", status: 401 },
+        ],
+      },
+    });
+    const source = server.connectionsOverview;
+    expect(source.area).toBe("connections");
+    const notices = await source.notices!(new Request("http://x/"));
+    expect(notices.map((n) => [n.key, n.level, n.text.key, n.text.values?.name])).toEqual([
+      [
+        "connections.trouble:wallbox.garage",
+        "bad",
+        "workbench.connections.notice.off",
+        "Garage (Ladestation)",
+      ],
+      [
+        "connections.trouble:wallbox.carport",
+        "warn",
+        "workbench.connections.notice.failed",
+        "Carport (Ladestation)",
+      ],
+      [
+        "connections.trouble:wallbox.yard",
+        "warn",
+        "workbench.connections.notice.failed-bare",
+        "Ladestation Hof",
+      ],
+    ]);
+    expect(notices[0]).toMatchObject({
+      date: at,
+      text: { values: { host: "garage.home.example", count: 10, status: 401 } },
+      action: { href: "/workbench/connections/wallbox%3Agarage" },
+    });
+    expect(notices[1]!.text.values!.error).toBe(`${"x".repeat(200)} …`);
+  });
+
   it("lists, adds, renames and removes instances and keeps their settings apart (ADR 0004)", async () => {
     const wallbox = {
       ...DEMO_INSTALLED[0]!,
