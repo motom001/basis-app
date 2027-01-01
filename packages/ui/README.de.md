@@ -46,9 +46,9 @@ Links die Ansichten, in der Mitte eine Liste, rechts der gewählte Eintrag. Auf 
 - **Antippen**, **Enter** oder **Leertaste** klappt die Spalte weg; ein beschrifteter Reiter am Rand öffnet sie wieder.
 - **Pos1** oder ein **Doppelklick** stellt die übliche Breite wieder her.
 - Ziehen lässt sich die ganze Linie zwischen zwei Spalten, nicht nur der Griff. Mit der Tastatur: Pfeiltasten (mit Umschalt in größeren Schritten), Pos1 für die übliche Breite, Ende für die größte.
-- `usual={(windowWidth) => ({ … })}` ändert die üblichen Breiten einer Stelle oder beginnt mit einer weggeklappten Spalte, bis die Person etwas ändert: `{ leftFolded: windowWidth <= 820 }`.
+- `usual={(windowWidth) => ({ … })}` ändert die üblichen Breiten einer Stelle oder beginnt mit einer weggeklappten Spalte, bis die Person etwas ändert: `{ leftFolded: windowWidth <= 1023 }`.
 - Breiten gelten je Stelle, Person und Gerät (`localStorage`). `resetThreeColumns()` vergisst sie.
-- Bis 820 px (`narrowUpTo`) stehen die Spalten untereinander, ohne Griffe.
+- Bis 767 px (`narrowUpTo`) stehen die Spalten untereinander, ohne Griffe.
 - `middle={false}` oder `right={false}` lässt zwei Spalten übrig.
 
 Die Komponente nutzt die API von React. Preact-Apps leiten `react` auf `preact/compat` um.

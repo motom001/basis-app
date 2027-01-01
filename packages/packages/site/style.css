@@ -339,7 +339,7 @@ a.tile:focus-visible {
   position: static;
   grid-column: 2 / -1;
 }
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .tiles.list a.tile {
     grid-template-columns: auto 1fr;
   }
@@ -726,7 +726,7 @@ dialog h2 {
   margin: 4px 0;
   break-inside: avoid;
 }
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   .pkghead {
     gap: 12px;
   }

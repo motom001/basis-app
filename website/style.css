@@ -186,6 +186,19 @@ html {
   position: relative;
 }
 
+/* For a finger: the links look as before, only the area to tap grows. */
+@media (pointer: coarse) {
+  .ba-site .head .head__links a {
+    position: relative;
+  }
+
+  .ba-site .head .head__links a::before {
+    position: absolute;
+    inset: -8px 0;
+    content: "";
+  }
+}
+
 .head .sections {
   position: absolute;
   inset-block-start: calc(100% + 13px);
@@ -742,6 +755,7 @@ html {
     order: 3;
     width: 100%;
     column-gap: clamp(10px, 4vw, 20px);
+    font-size: clamp(0.8125rem, 4vw, 1rem);
   }
 
   .head .ba-site-language {
@@ -854,7 +868,7 @@ html {
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 600px) {
   .pairs li {
     grid-template-columns: minmax(0, 1fr);
   }

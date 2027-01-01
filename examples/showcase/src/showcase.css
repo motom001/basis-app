@@ -196,3 +196,16 @@ body {
   border: 1px solid var(--ba-input-border);
   border-radius: 6px;
 }
+
+@media (pointer: coarse) {
+  .showcase-bar__brand,
+  .showcase-bar__lang,
+  .showcase-bar__restart {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .showcase-bar__brand {
+    align-content: center;
+  }
+}

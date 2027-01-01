@@ -429,7 +429,7 @@ html:has(.ba-setup) {
   background: var(--ba-bad-soft);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   .ba-setup {
     place-items: start stretch;
     padding: 0;

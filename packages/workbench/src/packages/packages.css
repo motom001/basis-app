@@ -608,3 +608,21 @@
   background: var(--ba-sunken);
   font-family: var(--ba-mono);
 }
+
+@media (pointer: coarse) {
+  .ba-pk-chips {
+    gap: 8px;
+  }
+
+  .ba-pk-chip {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .ba-pk-more a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

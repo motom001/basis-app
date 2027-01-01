@@ -187,7 +187,7 @@
   max-height: 24rem;
   overflow: auto;
 }
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .ba-calls-raw {
     grid-template-columns: minmax(0, 1fr);
   }

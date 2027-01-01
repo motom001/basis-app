@@ -159,7 +159,17 @@
 
 @media (pointer: coarse) {
   .ba-button {
+    min-width: 44px;
     min-height: 44px;
+  }
+}
+
+/* A label too long for a phone takes a second line instead of leaving the button. */
+@media (max-width: 600px) {
+  .ba-button {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: break-word;
   }
 }
 
@@ -1254,6 +1264,12 @@
   .ba-search .ba-search__field input,
   .ba-logfilter .ba-logfilter__select {
     min-height: 44px;
+    font-size: max(16px, calc(0.9rem * var(--ba-scale, 1)));
+  }
+
+  .ba-live {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .ba-search--clears .ba-search__field input:not(:placeholder-shown) {
@@ -1854,6 +1870,19 @@ a.ba-sidenav__part[aria-current] {
   margin-top: 0;
 }
 
+@media (pointer: coarse) {
+  .ba-jumps {
+    gap: 8px;
+  }
+
+  .ba-jumps__chip,
+  .ba-jumps__all,
+  .ba-section__head button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 /* Tabs (after Ablago's Reiter): the open tab looks like the content, with an accent line on top. */
 .ba-tabrow {
   display: flex;
@@ -2205,7 +2234,7 @@ a.ba-sidenav__part[aria-current] {
   padding: 0;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   .ba-steps__step > button {
     min-height: 44px;
   }
@@ -2850,7 +2879,7 @@ a.ba-sidenav__part[aria-current] {
 }
 
 @media (pointer: coarse) {
-  .ba-segments__one.ba-segments__one {
+  .ba-segments .ba-segments__one.ba-segments__one {
     min-width: 44px;
     min-height: 44px;
   }
@@ -3195,6 +3224,11 @@ a.ba-sidenav__part[aria-current] {
   color: var(--ba-ink);
   font-size: calc(0.875rem * var(--ba-scale, 1));
   container-type: inline-size;
+}
+
+/* Only to read: a wide one scrolls in its own frame, never the page. */
+.ba-table:has(> table[data-plain]) {
+  overflow-x: auto;
 }
 
 .ba-table table {
@@ -3850,6 +3884,16 @@ a.ba-sidenav__part[aria-current] {
   .ba-star.ba-star {
     width: 44px;
     height: 44px;
+  }
+
+  :is(.ba-package-chip, .ba-person)[href] {
+    position: relative;
+  }
+
+  :is(.ba-package-chip, .ba-person)[href]::after {
+    position: absolute;
+    inset: -10px 0;
+    content: "";
   }
 }
 

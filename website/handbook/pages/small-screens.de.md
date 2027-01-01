@@ -21,7 +21,7 @@ Zwei Fragen entscheiden, und sie sind nicht dasselbe:
 
 44 Pixel und 320 Pixel nennen auch die Richtlinien für barrierefreie Webseiten ([Fläche zum Antippen](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html), [kleinste Breite](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html), auf Englisch).
 
-**Ein Element darf kleiner aussehen, als es ist.** Es zählt die Fläche, die auf das Antippen reagiert: Ein Pfeil mit 28 Pixeln ist in Ordnung, wenn ein unsichtbarer Rand um ihn herum mitzählt. Ein Häkchen zählt zusammen mit seiner Beschriftung. Nur ein Link mitten im Satz darf so niedrig sein wie seine Zeile.
+**Ein Element darf kleiner aussehen, als es ist.** Es zählt die Fläche, die auf das Antippen reagiert: Ein Pfeil mit 28 Pixeln ist in Ordnung, wenn ein unsichtbarer Rand um ihn herum mitzählt. Ein Häkchen zählt zusammen mit seiner Beschriftung. Nur ein Link mitten im Satz darf so niedrig sein wie seine Zeile, und ein Tag im Kalender so schmal, wie es sieben oder acht Spalten verlangen.
 
 ## Wie sich Schaltflächen verhalten
 
@@ -46,7 +46,7 @@ Zwei Fragen entscheiden, und sie sind nicht dasselbe:
 | 767 Pixel | die Seite: eine Spalte auf einmal                                                           |
 | 600 Pixel | das einzelne Element: Fenster füllen den Bildschirm, Menüs werden zum Blatt am unteren Rand |
 
-Nimm in deinen eigenen Stilen nur diese beiden. Ein Teil, das in einer Spalte steht, fragt stattdessen nach der Breite seiner Spalte (`@container`), denn eine Spalte kann auch auf einem großen Bildschirm schmal sein.
+Nimm für das Handy in deinen eigenen Stilen nur diese beiden. Ein Teil, das in einer Spalte steht, fragt stattdessen nach der Breite seiner Spalte (`@container`), denn eine Spalte kann auch auf einem großen Bildschirm schmal sein.
 
 ## Was für dich bleibt
 

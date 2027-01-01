@@ -367,3 +367,11 @@ dialog.ba-tour--narrow .ba-tour__card {
 .ba-anchor-pick__bar code {
   font-family: var(--ba-mono);
 }
+
+@media (pointer: coarse) {
+  .ba-tip__all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
