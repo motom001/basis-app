@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](new-repository.de.md)
 
-Every repository of the family (Ablago, DomusVox, laserlog, CustosHome, basis-app and their websites and registries) is set up the same way. Go through this list once, right after creating the repository. `OWNER/REPO` stands for the new repository.
+Every repository of the family (Ablago, CustosHome, DomusArca, DomusPagina, DomusVigil, DomusVox, laserlog, basis-app and their websites and registries) is set up the same way. Go through this list once, right after creating the repository. `OWNER/REPO` stands for the new repository.
 
 ## 1. Create
 

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-The Workbench of Ablago, DomusVox, laserlog and CustosHome: one admin area that looks and behaves the same in every app.
+The Workbench of every app of the family: one admin area that looks and behaves the same in every app.
 
 ![Workbench with three columns](../../docs/screenshots/workbench/desktop-de.png)
 

@@ -1,4 +1,4 @@
-# Working rules for Ablago, DomusVox, laserlog and basis-app
+# Working rules of the basis-app family
 
 These rules hold in every repository of the family. Each app links here from its own `AGENTS.md` and adds only what is special to it (personas, milestones, checks). Where an app says something different, the app wins for that app.
 

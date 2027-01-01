@@ -1,4 +1,4 @@
-# Arbeitsregeln für Ablago, DomusVox, laserlog und basis-app
+# Arbeitsregeln der basis-app-Familie
 
 Diese Regeln gelten in jedem Repository der Familie. Jede App verweist aus ihrer eigenen `AGENTS.md` hierher und ergänzt nur, was nur für sie gilt (Personas, Meilensteine, Prüfungen). Wo eine App etwas anderes sagt, gilt für diese App die App.
 

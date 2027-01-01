@@ -20,7 +20,7 @@ The code of all apps follows the same rules, and nobody copies settings from one
 
 ## Install and use
 
-The shared configuration of the family (Ablago, DomusVox, laserlog, CustosHome and basis-app itself). An app
+The shared configuration of the family (Ablago, CustosHome, DomusArca, DomusPagina, DomusVigil, DomusVox, laserlog and basis-app itself). An app
 keeps only thin files that extend these, so a stricter rule reaches every app through a new version of this
 package. How to use it and how an app overrides one rule: [CI for an app of the family](../../docs/guides/ci.md),
 section "Shared configuration".

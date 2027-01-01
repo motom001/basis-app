@@ -1,6 +1,6 @@
 # basis-app
 
-Die gemeinsame Grundlage von [Ablago](https://github.com/motom001/dms), [DomusVox](https://github.com/motom001/domusvox) und [laserlog](https://github.com/motom001/laserlog): Bausteine, die dreispaltige Ansicht und die Werkbank, einmal gebaut und in jeder App genutzt.
+Die gemeinsame Grundlage von [Ablago](https://github.com/motom001/dms), [CustosHome](https://github.com/motom001/custoshome), [DomusArca](https://github.com/motom001/domusarca), [DomusPagina](https://github.com/motom001/domuspagina), [DomusVigil](https://github.com/motom001/domusvigil) und [DomusVox](https://github.com/motom001/domusvox): Bausteine, Anmeldung und Konten, die Werkbank und die Paketverwaltung, einmal gebaut und in jeder App genutzt. Auch [laserlog](https://github.com/motom001/laserlog) gehört zur Familie, nutzt aber noch kein Paket.
 
 [English](README.md) · **Deutsch**
 
@@ -20,17 +20,19 @@ Das ist kein Template-Repository. Nichts wird kopiert; jede App hängt von den P
 
 ## Pakete
 
-| Paket                  | Was es ist                                                                                                                        | Stand     |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `@basis-app/ui`        | Gestaltungswerte, Designs, Bausteine, die dreispaltige Ansicht                                                                    | in Arbeit |
-| `@basis-app/workbench` | Übersicht, Bereiche ein- und ausblenden, Paketverwaltung, Rundgänge, Tipps, Region, Sprache                                       | geplant   |
-| `@basis-app/packages`  | Paketverwaltung, signierte Kataloge, Paket-Läufer für WebAssembly, Werkzeuge für Kataloge                                         | geplant   |
-| `@basis-app/server`    | Konten, Anmeldeschutz, Notfallzugang, Sicherung, Papierkorb, E-Mail, Protokoll, Wartungsmodus                                     | geplant   |
-| `@basis-app/rules`     | Berechtigungen aus Regeln: Standard, Regeln von oben nach unten und Testlauf ([ADR 0003](docs/adr/0003-rights-from-rules.de.md))  | in Arbeit |
-| `@basis-app/postgres`  | Für Apps, die einen Datenbankserver brauchen: Verbindung, Sperren, Migrationen ([ADR 0007](docs/adr/0007-postgres-package.de.md)) | in Arbeit |
-| `@basis-app/licenses`  | Lizenzregel, Begründungen für die gemeinsame Grundlage, Hinweise einer App und die Prüfung ihres Images                           | in Arbeit |
-| `@basis-app/create`    | Startet eine neue App mit einem Befehl: Server, Anmeldung, Werkbank, Tests, CI, Logo                                              | in Arbeit |
-| `@basis-app/tooling`   | Gemeinsame Konfiguration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser, gitleaks                                | in Arbeit |
+| Paket                  | Was es ist                                                                                                                        | Stand              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `@basis-app/ui`        | Gestaltungswerte, Designs, Bausteine, die dreispaltige Ansicht                                                                    | auf npm            |
+| `@basis-app/workbench` | Übersicht, Bereiche ein- und ausblenden, Paketverwaltung, Rundgänge, Tipps, Region, Sprache                                       | auf npm            |
+| `@basis-app/packages`  | Paketverwaltung, signierte Kataloge, Paket-Läufer für WebAssembly, Werkzeuge für Kataloge                                         | auf npm            |
+| `@basis-app/server`    | Konten, Anmeldeschutz, Notfallzugang, Sicherung, Papierkorb, E-Mail, Protokoll, Wartungsmodus                                     | auf npm            |
+| `@basis-app/rules`     | Berechtigungen aus Regeln: Standard, Regeln von oben nach unten und Testlauf ([ADR 0003](docs/adr/0003-rights-from-rules.de.md))  | auf npm            |
+| `@basis-app/postgres`  | Für Apps, die einen Datenbankserver brauchen: Verbindung, Sperren, Migrationen ([ADR 0007](docs/adr/0007-postgres-package.de.md)) | auf npm            |
+| `@basis-app/licenses`  | Lizenzregel, Begründungen für die gemeinsame Grundlage, Hinweise einer App und die Prüfung ihres Images                           | noch nicht auf npm |
+| `@basis-app/create`    | Startet eine neue App mit einem Befehl: Server, Anmeldung, Werkbank, Tests, CI, Logo                                              | auf npm            |
+| `@basis-app/tooling`   | Gemeinsame Konfiguration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser, gitleaks                                | auf npm            |
+
+Neue Versionen kommen in drei Kanälen: `next`, `beta` und `latest` ([Releases](AGENTS.de.md#releases)). Welche App welches Paket nutzt, steht auf [basis-app.de](https://basis-app.de/).
 
 Die Bausteine sind gegen die React-Schnittstelle geschrieben. Preact-Apps (DomusVox) nutzen sie über `preact/compat`.
 
