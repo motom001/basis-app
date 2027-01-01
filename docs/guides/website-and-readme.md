@@ -64,6 +64,28 @@ The deep band (`ba-site-footer`) on every page: the app's name, the sentence abo
 
 **The sentence about the family** is the same everywhere: "‹App› belongs to the [basis-app family](https://basis-app.de/en/)." The link leads to basis-app.de in the language of the page. It names no other app: which ones belong to the family stands on basis-app.de, and a list in every footer would get old.
 
+### Picture for shared links
+
+Whoever shares a link to an app, in a chat or on a social network, sends a picture along. It looks the same for the whole family: the logo on its own colour, the name, one sentence, the address of the app and "Part of the family basis-app.de".
+
+![The picture of Ablago](../../website/social/pictures/ablago-en.png)
+
+- **All pictures are made in basis-app** and published at one place, in English and German: `https://basis-app.de/social/<id>-en.png` and `…-de.png`. A new app gets its entry in [`website/social/pictures.mjs`](../../website/social/pictures.mjs) and its logo beside it; `node website/social/draw.mjs` draws the rest.
+- **The website names its picture** in the head of each page, in the language of the page. It keeps no copy, so a new look reaches every website by itself:
+
+  ```html
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Title of the page" />
+  <meta property="og:description" content="What the page is about" />
+  <meta property="og:image" content="https://basis-app.de/social/ID-en.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta name="twitter:card" content="summary_large_image" />
+  ```
+
+- **GitHub needs the English picture uploaded by hand:** Settings → General → Social preview → Edit → Upload an image, once for each repository people are sent to: that of the app, not those around it. When the picture changes, it is uploaded again. GitHub offers no way for programs.
+- **A website may keep a picture made for it,** such as the start page of Ablago. The repository on GitHub shows the shared one all the same.
+
 ### Package catalogue
 
 An app with packages shows them the same way as the others. `basis-registry website` makes the pages ([registry tools](../../packages/packages/README.md#registry-tools)); the app gives them its own header and footer through `website.frame`.

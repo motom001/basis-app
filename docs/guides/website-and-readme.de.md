@@ -64,6 +64,28 @@ Das dunkle Band (`ba-site-footer`) auf jeder Seite: der Name der App, der Satz z
 
 **Der Satz zur Familie** ist überall derselbe: „‹App› gehört zur [Basis-App-Familie](https://basis-app.de/).“ Der Link führt zu basis-app.de in der Sprache der Seite. Andere Apps nennt er nicht: Welche zur Familie gehören, steht auf basis-app.de, und eine Liste in jeder Fußzeile würde veralten.
 
+### Bild für geteilte Links
+
+Wer einen Link auf eine App teilt, im Chat oder in einem sozialen Netzwerk, schickt ein Bild mit. Es sieht in der ganzen Familie gleich aus: das Logo auf seiner eigenen Farbe, der Name, ein Satz, die Adresse der App und „Teil der Familie basis-app.de“.
+
+![Das Bild von Ablago](../../website/social/pictures/ablago-de.png)
+
+- **Alle Bilder entstehen in basis-app** und liegen an einer Stelle, auf Deutsch und Englisch: `https://basis-app.de/social/<id>-de.png` und `…-en.png`. Eine neue App bekommt ihren Eintrag in [`website/social/pictures.mjs`](../../website/social/pictures.mjs) und ihr Logo daneben; `node website/social/draw.mjs` zeichnet den Rest.
+- **Die Webseite nennt ihr Bild** im Kopf jeder Seite, in der Sprache der Seite. Sie behält keine Kopie, darum erreicht ein neues Aussehen jede Webseite von selbst:
+
+  ```html
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Titel der Seite" />
+  <meta property="og:description" content="Worum es auf der Seite geht" />
+  <meta property="og:image" content="https://basis-app.de/social/ID-de.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta name="twitter:card" content="summary_large_image" />
+  ```
+
+- **Auf GitHub wird das englische Bild von Hand hochgeladen:** Settings → General → Social preview → Edit → Upload an image, einmal für jedes Repository, auf das Leute geschickt werden: das der App, nicht die drumherum. Ändert sich das Bild, wird es neu hochgeladen. Einen Weg für Programme bietet GitHub nicht an.
+- **Eine Webseite darf ein eigens gemachtes Bild behalten,** wie die Startseite von Ablago. Das Repository auf GitHub zeigt trotzdem das gemeinsame.
+
 ### Paketkatalog
 
 Eine App mit Paketen zeigt sie so wie die anderen. Die Seiten macht `basis-registry website` ([Werkzeuge für Registries](../../packages/packages/README.de.md#werkzeuge-für-registries)); Kopf- und Fußzeile gibt die App ihnen über `website.frame` mit.
