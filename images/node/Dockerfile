@@ -16,6 +16,8 @@ FROM scratch
 LABEL org.opencontainers.image.title="basis-app Node.js" \
       org.opencontainers.image.description="Node.js on Alpine, the checked base for the apps of the basis-app family" \
       org.opencontainers.image.source="https://github.com/motom001/basis-app"
+# The whole file system is meant here: this stage is the upgraded one in a single layer.
+# hadolint ignore=DL3067
 COPY --from=upgraded / /
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ENTRYPOINT ["docker-entrypoint.sh"]

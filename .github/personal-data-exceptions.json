@@ -33,5 +33,10 @@
     "file": "SECURITY.de.md",
     "kind": "e-mail address",
     "reason": "The project's own address for reports of vulnerabilities, made to be public."
+  },
+  {
+    "file": "images/node/licenses/Zlib.txt",
+    "kind": "e-mail address",
+    "reason": "Part of the licence text of zlib, which has to go along unchanged."
   }
 ]
