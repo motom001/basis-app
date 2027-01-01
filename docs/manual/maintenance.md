@@ -30,6 +30,8 @@ Text and expected end are taken over if you filled them in. The log says `mainte
 
 ![Announced: the bar with the countdown](../screenshots/workbench/maintenance-announced-en.png)
 
+![The notice on the sign-in page](../screenshots/workbench/maintenance-signin-de.png)
+
 ## Stage 2: active
 
 At the chosen start – or at once with **Sign everyone out now** or **Lock right now**:
@@ -67,40 +69,27 @@ On, off and signing out are recorded in the log (`maintenance.*`).
 ## For developers
 
 ```ts
-import {
-  type Handler,
-  Maintenance,
-  chain,
-  maintenanceRoutes,
-  maintenanceSessions,
-  sessionOf,
-} from "@basis-app/server";
+import { chain, createMaintenance, pageRoutes } from "@basis-app/server";
 
-const signedIn = maintenanceSessions(store); // ends and lists the sessions of all accounts
-const maintenance = new Maintenance({
-  settings: store.settings,
-  endOtherSessions: signedIn.endOtherSessions,
-  log: maintenanceLog, // { record({ action, actor, details }) }
-  appName: "Demo",
+const maintenance = createMaintenance({
+  store,
+  sessions,
+  log: audit,
+  clock: Date.now,
+  site: "Demo",
+  brand: true, // the app's colours and mark on the page for those turned away
   version,
+  timeZone: async () => (await workbench.region()).timeZone,
 });
-await maintenance.load(); // before the port opens: a maintenance from before a restart holds from the first request
-maintenance.start(); // checks every 5 seconds
-maintenance.registerPausable({ name: "mail fetch", pause, resume });
+await maintenance.start(); // before the port opens: a maintenance from before a restart holds from the first request
+maintenance.maintenance.registerPausable({ name: "mail fetch", pause, resume });
 
-const maintained: Handler = async (request, info) => {
-  const me = await sessionOf(sessions, request, info);
-  const turnedAway = maintenance.checkRequest(request, me?.account);
-  if (turnedAway) return turnedAway;
-  const routes = maintenanceRoutes(maintenance, {
-    authenticate: async () => me?.account ?? null,
-    sessionId: () => me?.session.id ?? null,
-    sessions: signedIn.sessions,
-  });
-  return (await routes(request)) ?? null;
-};
-const handler = chain(maintained, oauthRoutes(oauth), mcp, rest /* … */); // first, before MCP and REST
+const pages = pageRoutes({ …, notice: maintenance.notice }); // the notice on the sign-in page
+const handler = chain(maintenance.gate, pages, oauthRoutes(oauth), mcp, api /* … */); // the gate first
+// in `api`, after `workbench.guard(request)`: maintenance.routes(request, info)
 ```
+
+`gate` answers `/api/status`, turns programs away while maintenance is active, and signs out again whoever may not administer and signed in after the announcement, by password, passkey or provider. They read why on a page; a request of a script gets the 503 answer. An app with accounts of its own puts the parts together itself: `Maintenance`, `maintenanceRoutes` and `maintenanceSessions`.
 
 ```tsx
 import { MaintenanceBar, MAINTENANCE_BAR_TEXTS_DE } from "@basis-app/ui";

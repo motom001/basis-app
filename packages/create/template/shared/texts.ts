@@ -7,12 +7,6 @@ import type { Dictionary } from "@basis-app/workbench";
 const en = {
   // The name of the work area in the app bar: whatever fits the app ("Dashboard", "Rooms" …).
   "app.work": "Notes",
-  "workbench.area.log.name": "Log",
-  "workbench.area.log.when": "read the technical log, switch on debug mode",
-  "workbench.area.errors.name": "Errors",
-  "workbench.area.errors.when": "errors in the browser and on the server",
-  "workbench.area.versions.name": "Versions",
-  "workbench.area.versions.when": "the running version and the check for newer ones",
 
   "notes.card": "Notes",
   "notes.lead": "The app's work area: the list on the left, one note on the right.",
@@ -34,12 +28,6 @@ const en = {
 
 const de: Record<keyof typeof en, string> = {
   "app.work": "Notizen",
-  "workbench.area.log.name": "Protokoll",
-  "workbench.area.log.when": "das technische Protokoll lesen, Fehlersuche einschalten",
-  "workbench.area.errors.name": "Fehler",
-  "workbench.area.errors.when": "Fehler im Browser und auf dem Server",
-  "workbench.area.versions.name": "Versionen",
-  "workbench.area.versions.when": "die laufende Version und die Suche nach neueren",
 
   "notes.card": "Notizen",
   "notes.lead": "Der Arbeitsbereich der App: links die Liste, rechts eine Notiz.",
