@@ -38,4 +38,22 @@ describe("work area (#575)", () => {
     expect(container.querySelector(".ba-work")?.getAttribute("data-step")).toBe("page");
     expect(screen.getByRole("link", { name: "‹ Rooms" }).getAttribute("href")).toBe("/rooms");
   });
+
+  it("shows support at the bottom left, on a phone below the list", () => {
+    const support = "https://sponsor.demo.invalid/";
+    const all = { ...base, views: <p>Floors</p>, list: <p>All</p> };
+    const where = (side: string) =>
+      document.querySelector(`.ba-work__${side} a[href="${support}"]`) !== null;
+    const { rerender } = render(<WorkArea {...all} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    rerender(<WorkArea {...all} support={support} />);
+    expect([where("views"), where("list")]).toEqual([true, false]);
+    cleanup();
+    render(<WorkArea {...base} list={<p>All</p>} support={support} />);
+    expect(where("list")).toBe(true);
+    cleanup();
+    phone();
+    render(<WorkArea {...all} support={support} />);
+    expect([where("views"), where("list")]).toEqual([false, true]);
+  });
 });

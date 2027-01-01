@@ -305,6 +305,7 @@ Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, 
 | Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden |
 | Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                              |
 | Protokoll mit dem normalen Ablauf       | `createLog({ app, folder })`, `startLog`, `logRequests`, `audit.observe(auditToLog(log))`, der Bereich `LOGGING_AREA` mit `LoggingPage` ([unten](#was-ins-protokoll-gehört))            |
+| Projekt unterstützen                    | eine Adresse an zwei Stellen: `sponsorUrl` im `app` von `createWorkbenchServer` für die Werkbank, `support` von `WorkArea` für den Arbeitsbereich; ohne sie gibt es keinen Link         |
 
 ```tsx
 import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";
@@ -320,6 +321,7 @@ const page = usePageBelow(router, (path) => path.startsWith("/account"), "/rooms
   page={<RoomPage id={id} />}
   open={id}
   home="/rooms"
+  support="https://sponsor.example.invalid/" // leave it out for no link
 />;
 
 {

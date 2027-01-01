@@ -190,7 +190,7 @@ createWorkbenchServer({ …, app: { name: "Demo", version: "1.2.0",
   save={async (mode) => { const help = await helpApi()(mode); frame.setHelp?.(help); return help; }} />
 ```
 
-`navFoot` on `<Workbench>` replaces the foot.
+`navFoot` on `<Workbench>` replaces the foot. `<SupportLink href texts>` is the link alone, for a foot of your own.
 
 ## Designs
 
@@ -658,9 +658,11 @@ The page of a failed call says why it failed, in the words of the package, and w
 
 ## Work area
 
-`WorkArea` is the place next to the Workbench where people work every day: `views` on the left, `list` in the middle, `page` on the right. Without `views` the list stands on the left (two columns); one column alone is not possible. The app names it (`name`), the widths are kept per person and device, and on a phone it goes one step at a time with the way back on top (`open`, `home`).
+`WorkArea` is the place next to the Workbench where people work every day: `views` on the left, `list` in the middle, `page` on the right. Without `views` the list stands on the left (two columns); one column alone is not possible. The app names it (`name`), the widths are kept per person and device, and on a phone it goes one step at a time with the way back on top (`open`, `home`). With `support` (an address) "Support the project" stands at the bottom left, on a phone below the list; give it the same address as `sponsorUrl`.
 
 ![The work area of the showcase: floors, rooms, one room](../../docs/screenshots/workbench/work-area.png)
+
+![The work area on the phone, "Support the project" below the list](../../docs/screenshots/workbench/work-area-phone-en.png)
 
 ## My account
 
