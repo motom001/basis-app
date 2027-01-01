@@ -29,6 +29,10 @@ Lizenz nicht: Die App bleibt Apache-2.0, und man darf sie zu Hause und in einer 
 weitergibt, gibt auch diese Teile weiter, mit ihren Lizenzen. Warum die gemeinsame Grundlage sie enthält, steht
 einmal für alle Apps in `packages/licenses/src/base.ts`.
 
+Was in jeder App steckt, unter welcher Lizenz und warum, zeigt [licenses.basis-app.de](https://licenses.basis-app.de/),
+mit der Stückliste zum Herunterladen. Eine neue App kommt mit einer Zeile in `site/apps.mjs` von
+[basis-app-licenses](https://github.com/motom001/basis-app-licenses) dazu.
+
 Das ist eine Festlegung des Projekts, keine Rechtsberatung. Regel, Begründungen und Werkzeuge sind das Paket
 [`@basis-app/licenses`](../../packages/licenses/README.de.md).
 
