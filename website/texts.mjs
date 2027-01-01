@@ -90,6 +90,7 @@ export const texts = {
     footMore: "Zum Nachlesen",
     docs: "Dokumentation",
     licence: "Lizenz: Apache 2.0",
+    support: "Projekt unterstützen",
     checked: (date) => `Apps zuletzt mit ihrem Quellcode abgeglichen am ${date}.`,
   },
   en: {
@@ -176,6 +177,7 @@ export const texts = {
     footMore: "Read more",
     docs: "Documentation",
     licence: "Licence: Apache 2.0",
+    support: "Support the project",
     checked: (date) => `Apps last compared with their source code on ${date}.`,
   },
 };

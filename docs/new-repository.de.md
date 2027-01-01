@@ -15,6 +15,12 @@ Jedes Repository der Familie (Ablago, CustosHome, DomusArca, DomusPagina, DomusV
 Direkt auf `main`, bevor das Ruleset aktiv ist. **Für eine App schreibt `npm create @basis-app` das alles** ([Anleitung](guides/build-an-app.de.md#0-mit-einem-befehl-anfangen)); dann bleiben nur README und Personas auszufüllen. Sonst von Hand:
 
 - [ ] `README.md` und `README.de.md`: was es ist, warum, Stand, Regeln, Lizenz; jede verweist auf die andere.
+- [ ] Der Weg, das Projekt zu unterstützen: `.github/FUNDING.yml` mit `github: motom001` für den Knopf „Sponsor“ (Settings → General → Features → Sponsorships: an) und das Abzeichen unter der Sprachzeile der README:
+
+  ```md
+  [![Projekt unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
+  ```
+
 - [ ] `LICENSE`: Apache-2.0, unveränderter Text.
 - [ ] `SECURITY.md` und `SECURITY.de.md`: vertrauliche Meldung über GitHub und der Abschnitt **Keine Belohnungen** im selben Wortlaut wie [bei basis-app](../SECURITY.de.md) (kein Bug-Bounty, keine Belohnungen); ein Repository, das zu einer App gehört, darf stattdessen auf deren Richtlinie verweisen.
 - [ ] `AGENTS.md` und `AGENTS.de.md`: verweisen auf [basis-app/AGENTS.de.md](../AGENTS.de.md) und ergänzen nur, was dem Repository eigen ist.
