@@ -140,6 +140,7 @@ One section per app: version and commit, the gaps with their ids, most serious f
 | REPO-10 | The features of the repository are set as everywhere ([settings](../new-repository.md#3-settings--general))                                                                  | Settings → General → Features; without the right to open them: no tab for Wiki or Projects, one for Discussions                                                       |
 | REPO-11 | Ideas and "Show and tell" have their forms, with the app's own personas and ways of publishing ([rule](../../AGENTS.md#discussions))                                         | Start a new discussion in both categories, without sending it: the form appears in English and German, and every way the app is published can be chosen               |
 | REPO-12 | About says what the repository is: description, website and topics are filled in and true ([create](../new-repository.md#1-create))                                          | Read About on the start page of every repository of the app, its website and registry too: the description fits what it is today, the address opens, topics are there |
+| REPO-13 | A Debian package, if the app has one, comes through the shared apt archive ([rule](../../AGENTS.md#releases))                                                                | The app stands on [apt.basis-app.de](https://apt.basis-app.de/en/) with its newest version, and its manual names this address                                         |
 
 ## The shared base
 

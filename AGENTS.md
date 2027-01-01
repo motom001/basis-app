@@ -68,6 +68,8 @@ Versions and changelogs come from the commits: feature pull requests **do not bu
 - **The number rises with every release,** whatever way the app chooses. An app never stays at its first version with only the commit changing behind it.
 - A build between two releases shows the last release and a short commit (`0.4.0+1a2b3c4`), an image of `next` the version `image.yml` gives it. People never see a whole commit.
 
+**Debian packages come through one address.** An app that has one puts its `.deb` files for amd64 and arm64 on its release and stands in [basis-app-apt](https://github.com/motom001/basis-app-apt) (`https://apt.basis-app.de`), so that people add one address and one key for all apps. No app builds an apt archive of its own; the manual names the shared address ([how to add an app](https://github.com/motom001/basis-app-apt/blob/main/docs/add-an-app.md)).
+
 ## Never personal data
 
 No real addresses, names, photos, floor plans, scans, device IDs, tokens or keys: not in code, issues, screenshots, examples or test data. Use made-up data (Ablago's demo files, DomusVox's demo house).

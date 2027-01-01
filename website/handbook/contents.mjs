@@ -143,6 +143,7 @@ export const PUBLIC = [
   "basis-app-showcase",
   "basis-app-node",
   "basis-app-licenses",
+  "basis-app-apt",
   "dms",
   "domusvox",
   "custoshome",
