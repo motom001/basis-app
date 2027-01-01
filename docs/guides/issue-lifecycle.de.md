@@ -16,6 +16,16 @@ Jedes Issue in jedem Repository der Familie trägt den eigenen **Issue-Status** 
 
 GitHub verschiebt den Status bei Pull Requests, die über die API angelegt werden, nicht zuverlässig selbst, deshalb setzt ihn immer der Thread.
 
+## Vor dem Issue: Ideen und Konzepte
+
+Eine Idee oder ein Konzept, an dem noch niemand baut, ist eine Diskussion in der Kategorie **Ideas** des Repositorys, kein Issue ([Regel](../../AGENTS.de.md#diskussionen)). Dort kann sie wachsen: wer sie braucht, ihre Bausteine, die offenen Fragen.
+
+1. **Sie soll gebaut werden:** ein Issue in der üblichen Form anlegen, das die Diskussion verlinkt. Es startet wie jedes andere in Draft.
+2. **Das Issue nennen,** in einem Kommentar in der Diskussion, damit alle, die der Idee folgen, die Arbeit finden.
+3. **Aus einem Konzept mit mehreren Teilen** dürfen mehrere Issues werden, die alle dieselbe Diskussion verlinken.
+
+Was klar und klein genug zum Bauen ist, kommt direkt in ein Issue, ebenso alles, was kaputt ist.
+
 ## Regeln
 
 - **Ein Pull Request nennt seine Issues** mit `Closes #n` in der Beschreibung, ein Schlüsselwort je Issue, und sein Branch beginnt mit ihren Nummern (`12-kurzes-thema`, `33-34-zwei-issues`). Jeder Pull Request wird **zuerst als Entwurf** geöffnet.
