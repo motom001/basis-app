@@ -10,6 +10,7 @@ import {
   DEMO_PLAN,
   DEMO_REMOVE_PLAN,
   DEMO_RESULT,
+  DEMO_LOOKUP,
   DEMO_SETTINGS,
   DEMO_SOURCES,
   DEMO_UPDATES,
@@ -158,6 +159,10 @@ function setup(extra: Partial<PackagesServerOptions> = {}, without: readonly str
       checkConnection: async (id, instance) => {
         log("checkConnection", id, instance ?? "");
         return { ok: true, ms: 12, tool: "forecast" };
+      },
+      lookUp: async (id, setting, values, instance) => {
+        log("lookUp", id, setting, values, instance ?? "");
+        return DEMO_LOOKUP;
       },
     },
     store: {
@@ -541,6 +546,23 @@ describe("packages server", () => {
       "removeInstance wallbox garage",
     ]);
     expect((await server.handle(at("/item/wallbox/instances/Bad")))?.status).not.toBe(200);
+  });
+
+  it("asks the package for the list of a setting with the values of the form (#805)", async () => {
+    const { server, calls } = setup();
+    const { body } = await read(
+      await server.handle(
+        post("/item/weather/settings/lookup/warnings", { values: { place: "Musterstadt" } }),
+      ),
+    );
+    expect(body).toEqual(DEMO_LOOKUP);
+    await server.handle(post("/item/wallbox/instances/garage/settings/lookup/warnings", {}));
+    expect(calls.filter((c) => c.startsWith("lookUp"))).toEqual([
+      'lookUp ["weather","warnings",{"place":"Musterstadt"},""]',
+      'lookUp ["wallbox","warnings",{},"garage"]',
+    ]);
+    const get = await server.handle(at("/item/weather/settings/lookup/warnings"));
+    expect(get?.status).toBe(405);
   });
 
   it("lists a package that needs settings without a connection (#657)", async () => {

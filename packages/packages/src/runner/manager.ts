@@ -10,8 +10,10 @@ import type { Actor, Logger, RunnerApp, ServiceAccounts, Store } from "../ports.
 import { fileTypeFits, type PackageCode } from "./code.js";
 import { packageHost } from "./host.js";
 import { defaultEngine, type CallEngine } from "./engine.js";
+import { readLookup, type LookupResult } from "./lookup.js";
 import { ModuleError, type ModuleCheck } from "./module.js";
 import type { NetLogEntry, TrustedName } from "./network.js";
+import { checkValue } from "./settings.js";
 import { DEFAULT_LIMITS, type CallResult, type Limits } from "./run.js";
 import { BUNDLE_TIMES, Bundler, type BundleTimes, type Timers } from "./bundler.js";
 import {
@@ -852,6 +854,39 @@ export class PackageRunner {
       lines,
       ...readTestResult(r.result),
     };
+  }
+
+  /**
+   * Asks the package what a setting with `lookup` may hold (#805), with the values as they stand in the form; a secret
+   * left empty is the stored one. Runs like a test: read-only, one line in the history, and a refused token that
+   * somebody is just typing in does not count against the connection.
+   */
+  async lookUp(
+    id: string,
+    setting: string,
+    values: Readonly<Record<string, unknown>> = {},
+    instance?: string,
+  ): Promise<LookupResult> {
+    const no = (error: string): LookupResult => ({ ok: false, error, entries: [] });
+    const l = this.packages.get(id);
+    const fields = l?.pkg.code.settings ?? [];
+    if (!l?.check?.exports.action || !fields.some((f) => f.key === setting && f.lookup))
+      return no(`package ${id} has no list for ${setting}`);
+    if (this.isDisabled(l, instance)) return no("the connection is disabled; enable it first");
+    // Half a form is fine, but nothing the form could not save reaches the package.
+    const settings: Record<string, unknown> = {};
+    for (const f of fields) {
+      const v = values[f.key];
+      if (v === undefined || v === null || (f.type === "secret" && v === "")) continue;
+      if (v === "" || checkValue(f, v) === null) settings[f.key] = v;
+    }
+    const r = await this.call(id, {
+      kind: "action",
+      json: JSON.stringify({ action: "lookup", setting, settings }),
+      test: { lines: [] },
+      ...(instance ? { instance } : {}),
+    });
+    return r.ok ? readLookup(r.result) : no(r.error ?? `rc ${r.rc}`);
   }
 
   /** Switched itself off after refusals (#325), or disabled by a person (#653). */

@@ -23,6 +23,7 @@ import {
 import { countsChangedOnChange } from "../web/changed.js";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
+import { LookupField } from "./LookupField.js";
 import {
   confirmationsOf,
   isPackagePage,
@@ -38,6 +39,7 @@ import {
   type CatalogueVersion,
   type FetchedCatalogue,
   type HistoryEntry,
+  type LookupResult,
   type HistoryLine,
   type InstallPlan,
   type InstalledPackage,
@@ -2487,6 +2489,25 @@ export function PackageSettingsTab({
           }}
         />
       );
+    else if (f.type === "multiline" && f.lookup && view.answer?.canRun === true && !disabled)
+      input = (
+        <LookupField
+          {...common}
+          labelId={`${fid}-label`}
+          value={typeof value === "string" ? value : ""}
+          all={de && f.lookupAllDe ? f.lookupAllDe : f.lookupAll}
+          texts={texts}
+          load={() =>
+            call<LookupResult>(`${settingsPath(id, instance)}/lookup/${f.key}`, {
+              method: "POST",
+              body: JSON.stringify({ values: form }),
+            })
+          }
+          onChange={(v) => {
+            set(f.key, v);
+          }}
+        />
+      );
     else if (f.type === "multiline")
       input = (
         <textarea
@@ -2602,7 +2623,7 @@ export function PackageSettingsTab({
             {label}
           </span>
         ) : (
-          <label htmlFor={fid} className="ba-pk-settings__label">
+          <label htmlFor={fid} id={`${fid}-label`} className="ba-pk-settings__label">
             {label}
           </label>
         )}

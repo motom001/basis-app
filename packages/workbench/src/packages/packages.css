@@ -424,7 +424,7 @@
   font-size: 0.85em;
 }
 
-.ba-pk-settings input:not([type="checkbox"]),
+.ba-pk-settings input:not([type="checkbox"], [type="radio"], [type="search"]),
 .ba-pk-settings select,
 .ba-pk-settings textarea {
   min-width: 0;
@@ -588,6 +588,65 @@
   outline-offset: 2px;
 }
 
+/* A setting whose entries the package lists (#805): check marks in a box that scrolls. */
+.ba-pk-lookup {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ba-pk-lookup__choice {
+  display: grid;
+  gap: 4px;
+}
+
+.ba-pk-lookup__choice label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.ba-pk-lookup textarea {
+  width: 100%;
+}
+
+.ba-pk-lookup__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ba-pk-lookup__list {
+  max-height: 20rem;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-input-border);
+  border-radius: 6px;
+}
+
+.ba-pk-lookup__list label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 10px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.ba-pk-lookup__list label:hover {
+  background: var(--ba-sunken);
+}
+
+.ba-pk-lookup__list input {
+  flex: none;
+}
+
 /* What "Test connection" did: tool, input, answer, log. */
 .ba-pk-check {
   margin-top: 0.5rem;
@@ -610,6 +669,15 @@
 }
 
 @media (pointer: coarse) {
+  .ba-pk-lookup__choice label,
+  .ba-pk-lookup__list label {
+    min-height: 44px;
+  }
+
+  .ba-pk-lookup summary {
+    padding-block: 11px;
+  }
+
   .ba-pk-chips {
     gap: 8px;
   }

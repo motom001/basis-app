@@ -15,6 +15,8 @@
  *   DELETE forgets them with their secrets (#315), the way to remove the only connection of a package.
  * - `GET|PUT|DELETE /packages/item/<id>/settings/certificate/<key>`: the certificate of a saved HTTPS service
  *   address (#193), `{fingerprint}` to trust exactly that one, DELETE to trust none again.
+ * - `POST /packages/item/<id>/settings/lookup/<key>` `{values}`: what the setting may hold, asked of the package with
+ *   the values as they stand in the form (#805); for a connection under `…/instances/<instance>/settings/lookup/<key>`
  * - `POST /packages/item/<id>/settings/pairing` `{address}`: looks at a device that pairs by a button (#563);
  *   `PUT` `{address, fingerprint, confirmed?, values?}` fetches its key and saves it, or answers `waiting`.
  * - `GET /packages/certificates`: the trusted certificates (#277) and where they count; `DELETE
@@ -134,7 +136,10 @@ export interface PackagesServerOptions {
    */
   readonly runner?: Pick<PackageRunner, "states" | "action"> &
     Partial<
-      Pick<PackageRunner, "usage" | "tryOut" | "checkConnection" | "switchedOff" | "switchOn">
+      Pick<
+        PackageRunner,
+        "usage" | "tryOut" | "checkConnection" | "lookUp" | "switchedOff" | "switchOn"
+      >
     >;
   /** The store the runner keeps the packages' data in (#58), to show and clear it. */
   readonly store?: Store;
@@ -500,6 +505,30 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       );
       return json(result);
     };
+    // What a setting may hold (#805), asked of the package with the values of the form; they are never logged.
+    const lookUp = async (id: string, key: string, instance?: string): Promise<Response> => {
+      if (method !== "POST") return notAllowed("POST");
+      if (!runner?.lookUp) return problem("no-runner", 404);
+      const b = await body(request);
+      const values =
+        b?.values && typeof b.values === "object" && !Array.isArray(b.values)
+          ? (b.values as Record<string, unknown>)
+          : {};
+      const actor = await by();
+      const result = await runner.lookUp(id, key, values, instance);
+      logger.info(
+        "Package asked for a list",
+        {
+          package: id,
+          ...(instance ? { instance } : {}),
+          setting: key,
+          by: actor.name ?? actor.id,
+          ok: result.ok,
+        },
+        "workbench.log.line.package-lookup",
+      );
+      return json(result);
+    };
     // Pairing by a button on the device (#563).
     const pairing = async (id: string, instance?: string): Promise<Response> => {
       if (!manager.pairingDevice || !manager.pair) return problem("no-settings", 404);
@@ -603,6 +632,15 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
       if (method !== "GET") return notAllowed("GET");
       if (!manager.instances) return problem("no-instances", 404);
       return json({ packages: await connections(true) } satisfies InstancesAnswer);
+    }
+    const lookup =
+      /^\/item\/([^/]+)(?:\/instances\/([a-z][a-z0-9_]{0,39}))?\/settings\/lookup\/([a-z][a-z0-9_]{0,59})$/u.exec(
+        rest,
+      );
+    if (lookup) {
+      const id = decodeURIComponent(lookup[1] ?? "");
+      if (!PACKAGE_ID.test(id)) return problem("id", 404);
+      return lookUp(id, lookup[3] ?? "", lookup[2]);
     }
     const inst =
       /^\/item\/([^/]+)\/instances(?:\/([a-z][a-z0-9_]{0,39})(\/check|\/switch-on|\/disable|\/enable|\/settings\/pairing|\/settings(?:\/certificate\/([a-z][a-z0-9_]{0,59}))?)?)?$/u.exec(

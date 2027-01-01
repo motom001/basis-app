@@ -457,3 +457,61 @@ describe("connections that are refused again and again (#325)", () => {
     expect(logger.lines.filter((l) => l.message === "Connection refused")).toHaveLength(0);
   });
 });
+
+describe("choosing the entries of a setting from a list (#805)", () => {
+  // action(p, l): result(p, l); return 0. The answer is the call itself.
+  const answering = () =>
+    buildModule({
+      imports: [memoryImport(), { module: "basis", name: "result", kind: "func", type: I(2) }],
+      funcs: [
+        { type: I(1), body: op.i32(1024), export: "buffer" },
+        { type: I(2), body: op.i32(0), export: "event" },
+        {
+          type: I(2),
+          body: [...op.get(0), ...op.get(1), ...op.call(0), ...op.drop, ...op.i32(0)],
+          export: "action",
+        },
+      ],
+    });
+  const forge = (): RunnablePackage => {
+    const p = pkg("forge", answering());
+    p.code.settings = [
+      { key: "token", name: "Token", type: "secret", required: true },
+      { key: "days", name: "Days", type: "number", max: 7 },
+      { key: "repos", name: "Repositories", type: "multiline", required: true, lookup: true },
+    ];
+    return p;
+  };
+
+  it("asks with the values of the form, counts no call and refuses other settings", async () => {
+    const s = setup();
+    await s.runner.load([forge()]);
+    let sent = "";
+    const call = s.runner.call.bind(s.runner);
+    s.runner.call = (id, input) => {
+      sent = input.json;
+      return call(id, input);
+    };
+    // The module answers without entries: the form gets a reason instead of an empty list.
+    const r = await s.runner.lookUp("forge", "repos", { token: "abc", days: 9, made: "up" });
+    expect(r).toEqual({ ok: false, error: "the package gave no list", entries: [] });
+    expect(JSON.parse(sent)).toEqual({
+      action: "lookup",
+      setting: "repos",
+      settings: { token: "abc" },
+    });
+    await s.runner.lookUp("forge", "repos", { token: "" });
+    expect(JSON.parse(sent)).toMatchObject({ settings: {} });
+    const state = s.runner.states()[0]!;
+    expect(state.calls).toBe(0);
+    expect(state.history.at(-1)).toMatchObject({ kind: "test", ok: true });
+    expect((await s.runner.lookUp("forge", "token")).error).toContain("no list for token");
+    expect((await s.runner.lookUp("made_up", "repos")).ok).toBe(false);
+  });
+
+  it("does not ask through a disabled connection", async () => {
+    const s = setup();
+    await s.runner.load([{ ...forge(), disabled: true }]);
+    expect((await s.runner.lookUp("forge", "repos")).error).toContain("disabled");
+  });
+});

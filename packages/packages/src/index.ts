@@ -204,6 +204,7 @@ export {
   type SettingProblem,
 } from "./runner/settings.js";
 export { type PackagePairing, type PairingInfo, readPairing } from "./runner/pairing.js";
+export { LOOKUP_MAX, readLookup, type LookupEntry, type LookupResult } from "./runner/lookup.js";
 export {
   checkRange,
   checkRanges,

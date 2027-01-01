@@ -175,6 +175,57 @@ Types: `text`, `multiline`, `number`, `yesno`, `date`, `choice`, `multichoice`, 
 
 A package **without code** may bring settings too, as a top-level `settings` list with the same fields: its contents are read by the app (for example CustosHome's pass-through to another MCP server, which needs an address and a token), and the app gets the values, secrets opened, through `PackageManager.settingValues(id)`; `onSettings(listener)` tells it when they were saved. A package with code keeps its settings under `code.settings`; both at once is refused.
 
+### Choosing from a list
+
+A setting of type `multiline` that holds one entry per line says `lookup: true` when the package can say which entries there are: the repositories a token reaches, the shares of a NAS. The form then offers "Choose from a list": check marks with a search, and typing by hand stays possible. What is entered but not in the list stays visible.
+
+```yaml
+settings:
+  - { key: token, name: Token, type: secret, required: true }
+  - { key: repos, name: Repositories, type: multiline, required: true, lookup: true }
+```
+
+**Everything by default:** when an empty value means all the package can reach, `lookup` names that choice, and the setting is not `required`. The form then offers two choices, "All repositories of the token" (saved as the empty value) and "Only chosen ones". The package itself finds out what "all" is with each call.
+
+```yaml
+lookup:
+  all: All repositories of the token
+  de: { all: Alle Repositorys des Tokens }
+```
+
+The module gets the action `lookup`, with the values as they stand in the form, also before the first save. A secret left empty is the stored one; required settings may still be missing:
+
+```json
+{ "action": "lookup", "setting": "repos", "settings": { "token": "…" } }
+```
+
+It answers with `result`:
+
+```json
+{
+  "entries": [
+    {
+      "value": "example-owner/example-app",
+      "note": "private",
+      "de": { "note": "privat" },
+      "also": "https://git.example/example-owner/example-app"
+    }
+  ],
+  "max": 50,
+  "more": false,
+  "hint": "Archived repositories are left out.",
+  "de": { "hint": "Archivierte Repositorys fehlen hier." }
+}
+```
+
+- `value` is the line as the setting holds it, without commas, semicolons and line breaks, which part entries. `also` is another way to write the same entry by hand. `note` stands behind it, `hint` under the list.
+- `max`: at most so many may be chosen. `more: true`: there are more than the list holds (at most 2,000).
+- No list: `{ "text": "The token is not accepted.", "failed": true, "de": { "text": "…" } }`; the form shows the text.
+
+The call runs like a test on a sample file: `store_write` keeps nothing, one line "tried out" goes into the history, and a refused token does not count towards switching the connection off. `net` reaches the addresses of the manifest and the **saved** service addresses, not one that is only typed in. Of a list only the package, the setting and whether it worked go into the log. An app older than this ignores `lookup` and shows the plain field.
+
+`PackageRunner`: `lookUp(id, setting, values, instance)`. Only for packages with code.
+
 ### Pairing by a button on the device
 
 Some devices hand out a key only shortly after somebody pressed a button on them (Philips Hue Bridge, Nanoleaf …). `code.pairing` describes how, and the settings page leads through it: type the address, press the button, "I pressed it". The app sends the request itself, seals the key and never shows it; the module is not called.

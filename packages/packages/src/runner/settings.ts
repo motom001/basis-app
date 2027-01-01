@@ -62,6 +62,17 @@ export interface SettingField {
    * confirms (`code.addresses`).
    */
   scope?: "public";
+  /**
+   * multiline only (#805): the setting holds one entry per line, and the package can list what there is. The form
+   * then offers the entries with check marks; the module answers the action `lookup` (`readLookup`).
+   */
+  lookup?: true;
+  /**
+   * With `lookup`, when an empty value means everything the package can reach: how the form calls that choice, like
+   * "All repositories of the token". Not for a required setting.
+   */
+  lookupAll?: string;
+  lookupAllDe?: string;
 }
 
 /** A value of a setting as stored; secrets are sealed by the app before they are stored. */
@@ -191,6 +202,19 @@ export function readSettings(raw: unknown, problems: SettingProblem[]): SettingF
         continue;
       }
       field.scope = "public";
+    }
+    if (f.lookup !== undefined && f.lookup !== false) {
+      const o = isObj(f.lookup) ? f.lookup : null;
+      const all = str(o?.all, 100);
+      const allDe = isObj(o?.de) ? str(o.de.all, 100) : "";
+      // "Everything" is the empty value, so it needs its name in both languages and a setting that may be empty.
+      const fits = f.lookup === true || (!!all && !!allDe && !field.required);
+      if (!fits || type !== "multiline") {
+        problems.push({ key: "settings.lookup", values: { setting: key } });
+        continue;
+      }
+      field.lookup = true;
+      if (all) Object.assign(field, { lookupAll: all, lookupAllDe: allDe });
     }
     if (f.link !== undefined) {
       const link = str(f.link, 300);
