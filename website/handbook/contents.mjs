@@ -139,6 +139,8 @@ export const pages = parts.flatMap((part) =>
 export const PUBLIC = [
   "basis-app",
   "basis-app-showcase",
+  "basis-app-node",
+  "basis-app-licenses",
   "dms",
   "domusvox",
   "custoshome",
