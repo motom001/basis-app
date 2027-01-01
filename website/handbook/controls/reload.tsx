@@ -32,6 +32,10 @@ export default function Reload({ say }: { readonly say: Say }) {
           }
           lead={say(`${count} Mappen`, `${count} folders`)}
         />
+        <ListHead
+          title={say("Verträge", "Contracts")}
+          action={<ReloadButton onReload={load} texts={texts} />}
+        />
       </div>
     </>
   );
