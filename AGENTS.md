@@ -111,6 +111,7 @@ People who know one app find their way in the next. These parts are the same eve
 - **Passkeys** are on wherever people sign in, next to password and second factor.
 - **Sign-in protection comes with the users.** An app that has user accounts also has the area **Sign-in protection** (German **Anmeldeschutz**) next to **Users**, with all its parts: how many failed tries are allowed, what is never locked, a second factor or a passkey required, sign-in through a provider (OpenID Connect), and the locked sign-ins with "Unlock". Emergency access is the app's choice.
 - **The version card** on the overview leads to the area Versions, where the app looks for newer ones.
+- **"Support the project"** stands at the bottom left, in the work area and in the Workbench: a quiet link, no question and no reminder. In the apps of the family it leads to `https://github.com/sponsors/motom001`. Their repositories show it too, whether app, registry or website: `.github/FUNDING.yml` and a badge in the README.
 
 How to build them: `docs/guides/build-an-app.md`, "What every app has".
 

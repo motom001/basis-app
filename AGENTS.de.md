@@ -111,6 +111,7 @@ Wer eine App kennt, findet sich in der nächsten zurecht. Diese Teile sind über
 - **Passkeys** sind überall dabei, wo sich Leute anmelden, neben Passwort und zweitem Faktor.
 - **Der Anmeldeschutz gehört zu den Benutzern.** Eine App mit Benutzerkonten hat neben **Benutzer** auch den Bereich **Anmeldeschutz** (englisch **Sign-in protection**), mit allen Teilen: wie viele Fehlversuche erlaubt sind, was nie gesperrt wird, ein zweiter Faktor oder ein Passkey als Pflicht, die Anmeldung über einen Anbieter (OpenID Connect) und die gesperrten Anmeldungen mit „Freigeben“. Der Notfallzugang ist Sache der App.
 - **Die Kachel „Version“** in der Übersicht führt zum Bereich Versionen, wo die App nach neueren sucht.
+- **„Projekt unterstützen“** steht links unten, im Arbeitsbereich und in der Werkbank: ein ruhiger Link, keine Nachfrage und keine Erinnerung. In den Apps der Familie führt er zu `https://github.com/sponsors/motom001`. Auch ihre Repositories zeigen das, ob App, Registry oder Webseite: `.github/FUNDING.yml` und ein Abzeichen in der README.
 
 So baut man sie: `docs/guides/build-an-app.de.md`, „Was jede App hat“.
 

@@ -502,15 +502,17 @@ pageRoutes({ site: "Demo pantry", flow, sessions, oauth, rescue });
 Was die Person tut, die den Server betreibt, zum Beispiel mit Docker:
 
 ```sh
+# als Besitzer des Datenordners
+owner=$(docker exec pantry stat -c %u:%g /data)
 # ein neuer Admin „Emergency admin <Datum>“ ohne Passwort
-docker exec --user node pantry sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'
+docker exec --user "$owner" pantry sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'
 # oder: ein neues Passwort für einen bestehenden Admin
-docker exec --user node pantry sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
+docker exec --user "$owner" pantry sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
 # eine halbe Minute später steht der Einmal-Link in der Datei
-docker exec --user node pantry cat /data/RESCUE
+docker exec --user "$owner" pantry cat /data/RESCUE
 ```
 
-`--user` nennt den Besitzer des Datenordners: `node` (1000) oder die Nummern eines anderen Besitzers (`docker exec pantry stat -c %u:%g /data`). Ohne die Angabe läuft der Befehl als root, und mit `cap_drop: [ALL]` darf root nicht in einen Ordner schreiben, der jemand anderem gehört.
+Der Befehl läuft als Besitzer des Datenordners: Ohne `--user` wäre es root, und mit `cap_drop: [ALL]` darf root nicht in einen Ordner schreiben, der jemand anderem gehört.
 
 - Der Link gilt **einmal** und **15 Minuten** lang; danach löscht sich die Datei selbst. Er führt zu einer Seite, auf der man ein neues Passwort festlegt. Ein Passwort steht nie auf der Platte.
 - Bei einem bestehenden Admin beendet der Link außerdem alle seine Sitzungen und entfernt seinen zweiten Faktor.

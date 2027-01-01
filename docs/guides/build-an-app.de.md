@@ -303,6 +303,7 @@ Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, 
 | Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden                                                                                       |
 | Anmeldeschutz neben den Benutzern       | `USERS_AREA` bringt den Bereich mit, und die Werkbank zeigt seine Seite von selbst; auf dem Server `accountRoutes`, `passkeyRoutes` und für die Anmeldung über einen Anbieter `Oidc` mit `oidcRoutes` und `provider` für die Anmeldeseiten ([Server-Anleitung](server.de.md)) |
 | Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                                                                                                                    |
+| Projekt unterstützen                    | eine Adresse an zwei Stellen: `sponsorUrl` im `app` von `createWorkbenchServer` für die Werkbank, `support` von `WorkArea` für den Arbeitsbereich; ohne sie gibt es keinen Link                                                                                               |
 
 ```tsx
 import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";
@@ -318,6 +319,7 @@ const page = usePageBelow(router, (path) => path.startsWith("/account"), "/rooms
   page={<RoomPage id={id} />}
   open={id}
   home="/rooms"
+  support="https://sponsor.example.invalid/" // leave it out for no link
 />;
 
 {

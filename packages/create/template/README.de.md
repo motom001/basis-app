@@ -73,4 +73,4 @@ Die Notizen sind ein Beispiel für den **Arbeitsbereich**, den Ort neben der Wer
 
 ## Lizenz
 
-[Apache-2.0](LICENSE)
+[Apache-2.0](LICENSE){{supportDe}}

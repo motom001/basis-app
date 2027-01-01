@@ -503,15 +503,17 @@ pageRoutes({ site: "Demo pantry", flow, sessions, oauth, rescue });
 What the person running the server does, for example with Docker:
 
 ```sh
+# as the owner of the data folder
+owner=$(docker exec pantry stat -c %u:%g /data)
 # a new admin "Emergency admin <date>" without a password
-docker exec --user node pantry sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'
+docker exec --user "$owner" pantry sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'
 # or: a new password for an existing admin
-docker exec --user node pantry sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
+docker exec --user "$owner" pantry sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
 # half a minute later the one-time link is in the file
-docker exec --user node pantry cat /data/RESCUE
+docker exec --user "$owner" pantry cat /data/RESCUE
 ```
 
-`--user` names the owner of the data folder: `node` (1000), or the numbers of another owner (`docker exec pantry stat -c %u:%g /data`). Without it the command runs as root, and with `cap_drop: [ALL]` root may not write into a folder that belongs to somebody else.
+The command runs as the owner of the data folder: without `--user` it would be root, and with `cap_drop: [ALL]` root may not write into a folder that belongs to somebody else.
 
 - The link works **once** and for **15 minutes**; then the file deletes itself. It leads to a page that sets a new password. No password is ever written to disk.
 - For an existing admin, using the link also ends all their sessions and removes their second factor.

@@ -65,6 +65,11 @@ export const problems = {
     /^[\w-]+\/[\w.-]+$/u.test(repository) ? null : "A repository looks like owner/name.",
 };
 
+/** People who take support for their apps, and where; an app of anybody else starts without the link. */
+const SPONSORS: Readonly<Record<string, string>> = {
+  motom001: "https://github.com/sponsors/motom001",
+};
+
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TEMPLATE = join(ROOT, "template");
 
@@ -143,12 +148,17 @@ export function appFiles(app: NewApp): ReadonlyMap<string, string | Buffer> {
     if (problem) throw new TypeError(problem);
   }
   const colour = app.colour.toLowerCase();
+  // Names of images are lower case.
+  const owner = (app.repository.split("/")[0] ?? "").toLowerCase();
+  const sponsor = SPONSORS[owner] ?? "";
   const values: Record<string, string> = {
     ...app,
     id: labelIdOf(app.name),
     image: idOf(app.name),
-    // Names of images are lower case.
-    owner: (app.repository.split("/")[0] ?? "").toLowerCase(),
+    owner,
+    sponsor,
+    supportEn: sponsor && ` · [Support the project](${sponsor})`,
+    supportDe: sponsor && ` · [Projekt unterstützen](${sponsor})`,
     colour,
     colourInk: inkOn(colour),
     colourDark: onDark(colour),
@@ -165,6 +175,8 @@ export function appFiles(app: NewApp): ReadonlyMap<string, string | Buffer> {
     });
     files.set(target, content);
   }
+  // The button "Sponsor" at the top of the repository.
+  if (sponsor) files.set(".github/FUNDING.yml", `github: ${owner}\n`);
   for (const [path, content] of logoFiles(app)) files.set(`public/${path}`, content);
   return files;
 }
