@@ -4,15 +4,15 @@
 
 Every issue in every repository of the family carries GitHub's own **issue status**, the field at the top of the issue (not labels). Anybody sees at a glance what is still being worked out, what is approved, what is being built and what only needs a look.
 
-| Status      | Means                                                       | Who sets it                                                                                                      |
-| ----------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Draft       | New, still being worked out (refinement). No pull requests. | Every new issue starts here.                                                                                     |
-| Backlog     | Approved and ready to build.                                | Collaborators only. When Thomas says "approved", "build it" or "to the backlog" in a thread, the thread sets it. |
-| Todo        | A thread has taken the issue over and plans it.             | The thread, when it takes it over.                                                                               |
-| In progress | Being built.                                                | The thread, when it opens the pull request as a draft with `Closes #n`.                                          |
-| In review   | Done, waits for CI or a review.                             | The thread, when it marks the pull request "Ready for review".                                                   |
-| Done        | Merged.                                                     | GitHub, on merge.                                                                                                |
-| Not planned | Dropped.                                                    | The maintainer, when closing.                                                                                    |
+| Status      | Means                                                        | Who sets it                                                                                                      |
+| ----------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Draft       | New, still being worked out (refinement). No pull requests.  | Every new issue starts here.                                                                                     |
+| Backlog     | Approved and ready to build.                                 | Collaborators only. When Thomas says "approved", "build it" or "to the backlog" in a thread, the thread sets it. |
+| Todo        | A thread has taken the issue over and plans it.              | The thread, when it takes it over.                                                                               |
+| In progress | Being built.                                                 | The thread, when it opens the pull request as a draft with `Closes #n`.                                          |
+| In review   | Done, waits for CI, a review or the reporter's confirmation. | The thread, when it marks the pull request "Ready for review".                                                   |
+| Done        | Merged.                                                      | GitHub, on merge.                                                                                                |
+| Not planned | Dropped.                                                     | The maintainer, when closing.                                                                                    |
 
 GitHub does not reliably move the status by itself for pull requests made through the API, so the thread always sets it.
 
@@ -41,6 +41,19 @@ Whoever looks at a pull request, a person or a thread of another project, must s
 A comment can be this short:
 
 > Draft: the code is finished, but the package needs one more field for the port. Waits for #n (the port in the manifest). The thread of CustosHome goes on with it.
+
+## Issues from outside
+
+When somebody outside the team reported the issue, a merge means it is **built**, not yet **done**: done is when it works for the reporter. The workflow `confirmation.yml` asks them ([CI guide](ci.md#ask-the-reporter)).
+
+1. The pull request carries `Closes #n` as always. After the merge the workflow opens the issue again: In review, label `confirmation:open`.
+2. Once the version has arrived where the reporter gets it (for example in an app catalogue, not already at the release), the maintainer sets the label `confirmation:asked`. The bot asks the reporter and names the first version whose release notes mention the issue. The time starts only now.
+3. The reporter answers with a number: **1** solved, **2** solved and something new noticed, **3** not solved or other problems. With 1 and 2 the bot closes the issue, with 3 it goes back to Backlog. Any other answer stops the clock, and the maintainer decides.
+4. Without an answer the bot reminds after **11 days** and closes after **14 days**.
+
+**Language:** the bot writes German with the label `language:german`, otherwise English. Whoever first looks at an issue written in German sets the label.
+
+Closing such an issue by hand, or as Not planned, is final: the bot does not ask.
 
 ## CI
 

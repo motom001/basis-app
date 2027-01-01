@@ -15,9 +15,16 @@ describe("labels", () => {
     expect(checkLabels(mergeLabels(family))).toEqual([]);
   });
 
-  it("marks type, size, severity and status as exclusive", () => {
+  it("marks the groups as exclusive that allow one label", () => {
     const exclusive = family.groups.filter((g) => g.exclusive).map((g) => g.group);
-    expect(exclusive.sort()).toEqual(["severity", "size", "status", "type"]);
+    expect(exclusive.sort()).toEqual([
+      "confirmation",
+      "language",
+      "severity",
+      "size",
+      "status",
+      "type",
+    ]);
     expect(family.labels.map((l) => l.name)).toContain("size:XL");
   });
 

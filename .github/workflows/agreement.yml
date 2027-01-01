@@ -12,10 +12,7 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.issue.number || format('{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) }}
-  cancel-in-progress: false
-
+# No concurrency here: cla.yml sets it on its job, so that skipped runs replace none that waits.
 jobs:
   cla:
     name: CLA

@@ -15,9 +15,10 @@ wird ein CI-Fix einmal in der basis-app gemacht und erreicht jede App. Die Regel
 | `motom001/basis-app/.github/workflows/image.yml`            | Baut das Container-Image der App; auf main nach ghcr.io als `next`                                         | keine                          |
 | `motom001/basis-app/.github/workflows/codeql-scan.yml`      | Code Scanning mit CodeQL (JavaScript/TypeScript und Workflows); Vorlage zum Aufrufen in seinen Kommentaren | keine                          |
 | `motom001/basis-app/.github/workflows/labels-sync.yml`      | Gleicht die gemeinsamen Labels der Familie und die eigenen der App mit GitHub ab                           | keine                          |
-| `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Lässt an einem Issue nur ein Label je exklusiver Gruppe (type, size, severity, status)                     | keine                          |
+| `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Lässt an einem Issue nur ein Label je exklusiver Gruppe (type, size, severity, status …)                   | keine                          |
 | `motom001/basis-app/.github/workflows/labels-report.yml`    | Wöchentlich: ein Sammel-Issue mit allen offenen Issues ohne Persona, Art, Umfang oder Meilenstein          | keine                          |
 | `motom001/basis-app/.github/workflows/cla.yml`              | Bittet neue Mitwirkende einmalig um die Zustimmung zum CLA (Abschnitt unten)                               | keine; zählt in `CI / Gate`    |
+| `motom001/basis-app/.github/workflows/confirmation.yml`     | Fragt bei Issues von außen nach, ob es gelöst ist, erinnert und schließt                                   | keine                          |
 
 ## Angeheftete Workflows
 
@@ -371,7 +372,7 @@ jobs:
 ## Labels
 
 Ein Label-Satz für die Familie: die `.github/labels.yml` der basis-app enthält die gemeinsamen Gruppen (`type`,
-`size`, `severity`, `status`); die eigene `.github/labels.yml` einer App enthält nur ihre `persona:*`- und
+`size`, `severity`, `status`, `confirmation`, `language`); die eigene `.github/labels.yml` einer App enthält nur ihre `persona:*`- und
 `package:*`-Labels und eigene Gruppen. Eine Gruppe steht einmal in der Datei, vor ihren Labels:
 
 ```yaml
@@ -415,6 +416,16 @@ CLA, steigt sie, und alle werden neu gefragt; ein verbesserter Tippfehler änder
 
 Die Läufe für neue Mitwirkende aus einem Fork hält GitHub zurück, bis der Maintainer sie freigibt. Der Kommentar
 erscheint also erst dann.
+
+## Beim Ersteller nachfragen
+
+`confirmation.yml` fragt bei Issues von außen nach, ob das Problem gelöst ist, und schließt das Issue nach der
+Antwort oder nach 14 Tagen ohne Antwort. Was wann geschieht und was der Maintainer tut, steht im
+[Lebenslauf eines Issues](issue-lifecycle.de.md#issues-von-außen). Eine App braucht zwei Dinge:
+
+- die Labels `confirmation:*` und `language:*`, die `labels-sync.yml` mitbringt,
+- den Aufrufer `.github/workflows/ask-reporter.yml`, Vorlage im Kopf von `confirmation.yml`. Er gehört nicht zum
+  Gate und belegt nur bei Issues von außen und einmal am Tag für die Fristen einen Runner.
 
 ## Ruleset
 

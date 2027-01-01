@@ -1,0 +1,82 @@
+name: Confirmation
+
+# Reusable workflow that asks the person who reported an issue from outside whether it is solved. Merged is not
+# the same as solved for the reporter (docs/guides/issue-lifecycle.md, "Issues from outside"):
+#
+#   - A merge closes such an issue: it opens again, In review, with "confirmation:open".
+#   - The maintainer sets "confirmation:asked" once the version has reached the reporter; the bot asks.
+#   - The reporter answers 1, 2 or 3: 1 and 2 close the issue, 3 puts it back to Backlog.
+#   - Without an answer the daily run reminds after 11 days and closes after 14.
+#
+# The bot writes German with the label "language:german", otherwise English. Comments are written by strangers:
+# the workflow hands over only the number of the issue, and the script runs nothing it reads.
+#
+# The labels come with labels-sync.yml. An app calls it from its .github/workflows/ask-reporter.yml:
+#
+#   on:
+#     issues:
+#       types: [closed, labeled]
+#     issue_comment:
+#       types: [created]
+#     schedule:
+#       - cron: "41 5 * * *"
+#     workflow_dispatch: # check the deadlines by hand
+#   permissions: {}
+#   jobs:
+#     confirmation:
+#       name: Confirmation
+#       permissions:
+#         contents: read
+#         issues: write
+#       uses: motom001/basis-app/.github/workflows/confirmation.yml@<commit> # workflows/v2.2.0
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  confirmation:
+    name: Ask the reporter
+    # Only what counts takes a runner: issues from outside, the one label, and answers of the reporter.
+    if: >-
+      (github.event_name != 'issues' && github.event_name != 'issue_comment') ||
+      (github.event.issue.user.type == 'User' && !github.event.issue.pull_request &&
+      !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association) &&
+      ((github.event_name == 'issues' && github.event.action == 'closed') ||
+      (github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'confirmation:asked') ||
+      (github.event_name == 'issue_comment' && github.event.comment.user.id == github.event.issue.user.id &&
+      contains(github.event.issue.labels.*.name, 'confirmation:asked'))))
+    # On the job, so that skipped runs (other labels, other comments) replace none that waits. A started run is
+    # never cancelled: it would leave an issue half done, for example answered but still open.
+    concurrency:
+      group: confirmation-${{ github.repository }}-${{ github.event.issue.number || 'deadline' }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # The script comes from the commit this workflow was called with, never from main
+      # (docs/guides/ci.md, "Pinned workflows").
+      - name: Workflow commit
+        env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          if [ -z "$SHA" ]; then echo "::error::job.workflow_sha is empty; the files of basis-app cannot be pinned."; exit 1; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: basis
+          sparse-checkout: scripts/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Open again, ask, read the answer or check the deadlines
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          COMMAND: ${{ github.event_name == 'issue_comment' && 'answer' || github.event.action == 'labeled' && 'ask' || github.event.action == 'closed' && 'closed' || 'deadline' }}
+        run: node basis/scripts/confirmation.mjs "$COMMAND"

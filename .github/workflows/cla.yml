@@ -23,9 +23,6 @@ name: Contributor License Agreement
 #     issue_comment:
 #       types: [created]
 #   permissions: {}
-#   concurrency:
-#     group: ${{ github.workflow }}-${{ github.event.issue.number || format('{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) }}
-#     cancel-in-progress: false
 #   jobs:
 #     cla:
 #       name: CLA
@@ -52,6 +49,10 @@ jobs:
     name: Agreement
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    # On the job and not in the caller: there, the skipped run of any other comment would replace one that waits.
+    concurrency:
+      group: cla-${{ github.event.issue.number || format('{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) }}
+      cancel-in-progress: false
     permissions:
       actions: write # start the gate again
       contents: write # store the agreement in the branch cla-signatures
