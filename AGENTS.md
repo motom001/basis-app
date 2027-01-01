@@ -14,6 +14,8 @@ These rules hold in every repository of the family. Each app links here from its
 - **A decision record shows the aim and its reasons.** Alternatives that were turned down stay where they explain the why. A decision that no longer holds is worked into the one that does; its number and address keep working.
 - **A picture** helps where parts work together or something has a sequence. Those of the decision records are drawn by `scripts/adr-pictures.mjs`.
 - **The README of a package** begins with "What is in it", "What it is for" and "When you need it", in English and German with the same headings. In basis-app a test checks this and the issue numbers (`website/handbook/handbook.test.mjs`).
+- **Every app has a website and publishes its manual there,** English and German; GitHub Pages is enough. The website says what the app is, for whom and how to get it. A manual that only lies in the repository does not reach the people who use the app.
+- **A new or changed rule brings its line in the [checklist for auditing an app](docs/guides/app-audit.md)** in the same pull request.
 
 ## Commits and pull requests
 
