@@ -17,7 +17,11 @@ export const lookupLines = (value: string): string[] =>
     .map((x) => x.trim())
     .filter(Boolean);
 
-const plain = (x: string) => x.trim().replace(/\/+$/u, "").toLowerCase();
+const plain = (x: string) => {
+  let end = x.trim().toLowerCase();
+  while (end.endsWith("/")) end = end.slice(0, -1);
+  return end;
+};
 const isEntry = (e: Entry, line: string) =>
   plain(e.value) === plain(line) || (!!e.also && plain(e.also) === plain(line));
 
