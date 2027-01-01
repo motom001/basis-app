@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { build, LANGUAGES, page, SITE, versionOf } from "./build.mjs";
 import { apps, layers, relations, starter } from "./family.mjs";
 import { houses } from "./houses.mjs";
-import { legal } from "./legal.mjs";
+import { legal, source } from "./legal.mjs";
 import { notFound, wayOut } from "./pages.mjs";
 import { texts } from "./texts.mjs";
 
@@ -88,6 +88,29 @@ describe("the website of the family", () => {
       }
       expect(html, file).not.toMatch(/undefined|\[object/u);
     }
+  });
+});
+
+describe("legal notice and privacy policy", () => {
+  it("say everything in both languages and fill in every value", () => {
+    for (const page of ["notice", "privacy"]) {
+      for (const { id, heading, html } of source[page])
+        for (const lang of LANGUAGES) {
+          expect(html[lang], id).toBeTruthy();
+          if (heading) expect(heading[lang], id).toBeTruthy();
+        }
+      for (const lang of LANGUAGES) {
+        expect(legal[page].body[lang]).toContain(source.operator.street);
+        expect(legal[page].body[lang]).not.toMatch(/[{}]|undefined/u);
+      }
+    }
+  });
+
+  it("stand where legal.json says, next to the file itself", () => {
+    for (const [page, { file }] of Object.entries(legal)) {
+      expect(source.pages[page]).toEqual({ de: SITE + file.de, en: `${SITE}en/${file.en}` });
+    }
+    expect(JSON.parse(readFileSync(join(folder, "legal.json"), "utf8"))).toEqual(source);
   });
 });
 

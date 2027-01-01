@@ -438,6 +438,7 @@ export async function build(folder) {
     writeFileSync(join(folder, file.de), legalPage(id, "de"));
     writeFileSync(join(folder, "en", file.en), legalPage(id, "en"));
   }
+  copyFileSync(at("legal.json"), join(folder, "legal.json"));
   copyFileSync(at("../packages/ui/src/tokens.css"), join(folder, "tokens.css"));
   copyFileSync(at("../packages/ui/src/web/web.css"), join(folder, "web.css"));
   copyFileSync(at("style.css"), join(folder, "style.css"));

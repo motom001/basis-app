@@ -100,7 +100,7 @@ The starter has written the workflows, labels, issue forms and the skeleton of t
 - [ ] For an app: it has everything from "[What every app has](../AGENTS.md#what-every-app-has)".
 - [ ] For an app: the page `docs/run-safely.md` tells the admin what the app may do, where its data lies and goes, and how to secure it ([rule](../AGENTS.md#operations-and-security)).
 - [ ] For an app: its own logo is in place of the placeholder ([logo](guides/logo.md#replace-it-with-the-real-logo)).
-- [ ] For an app: website and manual are published with the [header and footer of the family](guides/website-and-readme.md#the-website), legal notice and privacy policy, and the website under About leads there ([rule](../AGENTS.md#documentation)).
+- [ ] For an app: website and manual are published with the [header and footer of the family](guides/website-and-readme.md#the-website), [legal notice and privacy policy](guides/legal-pages.md), and the website under About leads there ([rule](../AGENTS.md#documentation)).
 - [ ] For an app, before its first release: the [audit](guides/app-audit.md).
 - [ ] A test pull request: CI runs, only "Squash and merge" is offered, the branch is gone after the merge.
 - [ ] A direct push to `main` is refused.
