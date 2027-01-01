@@ -3,6 +3,7 @@ import { Absences, absenceApplies } from "../accounts/absence.js";
 import { AdminAreas, cleanAreas } from "../accounts/admin-areas.js";
 import { AuditLog } from "../log/audit.js";
 import { setTestParameters } from "../signin/password-hash.js";
+import { SignInGuard } from "../signin/guard.js";
 import { SecondFactor } from "../signin/second-factor.js";
 import { Sessions } from "../signin/sessions.js";
 import { PasswordSignIn } from "../signin/signin.js";
@@ -71,7 +72,9 @@ describe("account status, admin areas and absence (#174)", () => {
       const headers = new Headers(rest.headers);
       if (as) headers.set("x-token", as);
       if (rest.body) headers.set("content-type", "application/json");
-      return (await routes(new Request(SITE + path, { ...rest, headers })))!;
+      return (await routes(new Request(SITE + path, { ...rest, headers }), {
+        address: "192.0.2.5",
+      }))!;
     };
   });
 
@@ -109,6 +112,71 @@ describe("account status, admin areas and absence (#174)", () => {
     expect(sessionsOfDee.sessions).toEqual([
       expect.objectContaining({ activeNow: true, current: false }),
     ]);
+  });
+
+  it("always serves the sign-in protection to those who look after it (#719)", async () => {
+    const path = "/api/account/sign-in-protection";
+    // The guard of the sign-in is another one on the same store, as in an app that passes none.
+    const guard = new SignInGuard(store, new AuditLog(store, () => now), () => now);
+    for (let i = 0; i < 5; i++)
+      await guard.failure(
+        "bo@example.org",
+        "203.0.113.9",
+        true,
+        await guard.attempt("bo@example.org", "203.0.113.9"),
+      );
+    await expect(guard.check("bo@example.org", "203.0.113.9")).rejects.toThrow();
+
+    const admin = await signIn(ada);
+    const read = async (as: string) => handle(path, { as });
+    expect((await read(await signIn(bo))).status).toBe(403);
+    expect((await read(await signIn(cy))).status).toBe(403);
+    await areas.set(system, cy.id, ["users"]);
+    expect((await read(await signIn(cy))).status).toBe(200);
+
+    const state = (await (await read(admin)).json()) as Record<string, unknown>;
+    expect(state).toEqual({
+      settings: {
+        account: { attempts: 5, minutes: 1 },
+        address: { attempts: 30, minutes: 60 },
+        exceptions: [],
+      },
+      blocks: [
+        expect.objectContaining({ kind: "pair", email: "bo@example.org", address: "203.0.113.9" }),
+      ],
+      address: "192.0.2.5",
+      fresh: true,
+    });
+
+    const unlock = (body: unknown) =>
+      handle(`${path}/unlock`, { ...send("POST", body), as: admin });
+    expect((await unlock({ kind: "pair", email: "bo@example.org" })).status).toBe(400);
+    const open = await unlock({ kind: "pair", email: "bo@example.org", address: "203.0.113.9" });
+    expect(await open.json()).toMatchObject({ blocks: [] });
+    await guard.check("bo@example.org", "203.0.113.9");
+
+    const wrong = await handle(path, { ...send("PUT", { exceptions: ["home"] }), as: admin });
+    expect(wrong.status).toBe(400);
+    expect(await wrong.json()).toMatchObject({ error: expect.stringContaining("192.168.0.0/16") });
+    const saved = await handle(path, {
+      ...send("PUT", { account: { attempts: 9, minutes: 2 }, exceptions: ["192.168.0.0/16"] }),
+      as: admin,
+    });
+    expect(await saved.json()).toMatchObject({
+      settings: { account: { attempts: 9, minutes: 2 }, exceptions: ["192.168.0.0/16"] },
+    });
+    // The guard of the sign-in follows within seconds.
+    now += 11_000;
+    expect((await guard.settings()).account.attempts).toBe(9);
+
+    // Later the sign-in is no longer fresh: stricter goes, looser does not.
+    now += 20 * MIN;
+    const put = (attempts: number) =>
+      handle(path, { ...send("PUT", { account: { attempts } }), as: admin });
+    expect((await put(4)).status).toBe(200);
+    const looser = await put(20);
+    expect(looser.status).toBe(403);
+    expect(await looser.json()).toMatchObject({ code: "not-fresh" });
   });
 
   it("signs out one device of an account", async () => {

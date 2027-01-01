@@ -5,6 +5,7 @@
 import {
   APPROVALS_AREA,
   CALL_LOG_AREA,
+  LOGGING_AREA,
   createAreaList,
   DESIGNS_AREA,
   HEALTH_AREA,
@@ -43,6 +44,7 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   REGION_AREA,
   RIGHTS_AREA,
   APPROVALS_AREA,
+  LOGGING_AREA,
   CALL_LOG_AREA,
   { path: "ai-assistants", group: "settings", middle: true },
   // Every API key of the REST API, whoever made it (#319).

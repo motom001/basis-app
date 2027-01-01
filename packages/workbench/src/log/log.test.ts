@@ -135,7 +135,10 @@ describe("the log on the server", () => {
         },
       ],
     });
-    expect(server.rules).toEqual([["*", "/api/workbench/log*", ["log"]]]);
+    expect(server.rules).toEqual([
+      ["*", "/api/workbench/log/settings*", ["logging"]],
+      ["*", "/api/workbench/log*", ["log"]],
+    ]);
     const all = (await (
       await server.handle(request("GET", "/api/workbench/log"))
     )?.json()) as LogAnswer;

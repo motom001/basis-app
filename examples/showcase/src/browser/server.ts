@@ -8,6 +8,7 @@
  * | `Store`      | `store.settings` of the database    | `localStorage` (see `store.ts`)         |
  * | `Rights`     | the signed-in account's areas       | everyone is full admin: no sign-in      |
  * | `Log`        | ring buffer per process, stdout     | ring buffer in this tab, console        |
+ * | log's ports  | files on the disk, Syslog           | memory of this tab, sent nowhere        |
  * | transport    | HTTP                                | `fetch` inside the tab (see `fetch.ts`) |
  *
  * Health and service figures need a real machine; they come from the made-up demo answers.
@@ -45,9 +46,12 @@ import {
   demoToolAnswer,
   demoAiAssistants,
   demoApprovals,
+  demoLogFiles,
+  demoLogSender,
   demoMaintenance,
   demoPackagesFetcher,
   demoSuggestions,
+  demoSignInProtectionHandler,
   demoUsersHandler,
 } from "@basis-app/workbench/demo";
 import {
@@ -112,6 +116,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   const { areas, store, build, base } = options;
   const clock = options.clock ?? (() => new Date());
   const log = createLog({
+    files: demoLogFiles(),
+    sender: demoLogSender(),
     level: "info",
     modules: ["rooms", "showcase"],
     out: (line) => console.debug(line),
@@ -133,10 +139,11 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   });
   // Made-up people and system accounts on the routes of @basis-app/server (#174).
   const users = demoUsersHandler({ me: "demo-lea" });
-  const protection = {
-    factor: { admin: false, person: false },
-    passkey: { admin: false, person: false },
-  };
+  // Made-up sign-in protection (#719): kept until the page is loaded again.
+  const protection = demoSignInProtectionHandler({
+    now: () => clock().getTime(),
+    language: () => document.documentElement.lang,
+  });
   const errors = createErrorsServer({
     store: memoryErrorStore(),
     version: build.version,
@@ -379,6 +386,10 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       rule("*", "/api/assistants*", "ai-assistants"),
       rule("*", "/api/keys*", "api-keys"),
       rule("*", "/api/account/second-factor/requirement", "users"),
+      rule("*", "/api/account/sign-in-protection", "users"),
+      rule("*", "/api/account/sign-in-protection/unlock", "users"),
+      rule("*", "/api/oidc", "users"),
+      rule("*", "/api/oidc/test", "users"),
       rule("*", "/api/passkeys/requirement", "users"),
       rule("*", "/api/maintenance*", "maintenance-mode"),
       rule("*", "/api/approvals*", "approvals"),
@@ -413,21 +424,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       const found = await part.handle(request);
       if (found) return found;
     }
-    // Made-up sign-in protection (#300): kept until the page is loaded again.
-    if (path === "/api/account/second-factor/requirement" || path === "/api/passkeys/requirement") {
-      const key = path.includes("passkeys") ? "passkey" : "factor";
-      if (request.method === "PUT") {
-        const body = (await request.json().catch(() => ({}))) as Partial<Record<string, boolean>>;
-        protection[key] = {
-          admin: body.admin ?? protection[key].admin,
-          person: body.person ?? protection[key].person,
-        };
-      }
-      return json({
-        requirement: protection[key],
-        ...(key === "passkey" ? { address: new URL(request.url).origin } : {}),
-      });
-    }
+    const protectedBy = await protection(request);
+    if (protectedBy) return protectedBy;
     const approved = await approvals.handle(request);
     if (approved) return approved;
     const maintained = await maintenance.handle(request);

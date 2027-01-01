@@ -9,6 +9,8 @@ import { SIGN_IN_AS_KIND } from "../signin/sessions.js";
  * ones for retention, and the trimming itself is logged. Ordinary accounts read only their own entries.
  */
 export class AuditLog {
+  private listeners: ((entry: LogEntry) => void)[] = [];
+
   constructor(
     private readonly store: Store,
     private readonly clock: Clock,
@@ -25,7 +27,26 @@ export class AuditLog {
       const adminId = (as?.value as { adminId?: string } | undefined)?.adminId;
       if (adminId) details = { ...details, signedInBy: adminId };
     }
-    return this.store.log.append({ ...entry, details, at: this.clock() });
+    const added = await this.store.log.append({ ...entry, details, at: this.clock() });
+    for (const listener of this.listeners) {
+      try {
+        listener(added);
+      } catch {
+        // Whoever listens must never disturb what is being recorded.
+      }
+    }
+    return added;
+  }
+
+  /**
+   * Tells `listener` every new entry of this process, e.g. `auditToLog(log)` of `@basis-app/workbench` so that
+   * sign-ins and changes also stand in the technical log. Returns a function to stop.
+   */
+  observe(listener: (entry: LogEntry) => void): () => void {
+    this.listeners = [...this.listeners, listener];
+    return () => {
+      this.listeners = this.listeners.filter((x) => x !== listener);
+    };
   }
 
   /** Admins read every entry; everyone else only the entries where they acted. Newest first. */

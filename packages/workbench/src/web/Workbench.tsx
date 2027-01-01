@@ -25,6 +25,8 @@ import {
 import { PhoneHead } from "./PageHead.js";
 import { WorkbenchFoot } from "./Foot.js";
 import { manualHref } from "../help.js";
+import { SignInProtectionPage } from "../users/SignInProtectionPage.js";
+import { SIGN_IN_PROTECTION_AREA } from "../users/users.js";
 
 /**
  * The Workbench frame. From Ablago (motom001/dms), path web/src/werkbank/Werkbank.tsx, on the
@@ -54,7 +56,10 @@ export interface WorkbenchProps {
   readonly location: WorkbenchLocation;
   /** Rights and counts, usually `useFrame(fetchFrame())`. */
   readonly frame: FrameState;
-  /** What an area shows; `null` for an area the app does not know. */
+  /**
+   * What an area shows; `null` for an area the app does not know. "Sign-in protection", which comes along with
+   * "users", then shows its standard page (#719).
+   */
   readonly content: (area: string, id: string | undefined) => AreaContent | null;
   /** Yellow notices beside areas (overview, #51). */
   readonly notices?: Readonly<Record<string, Notice>>;
@@ -82,6 +87,12 @@ export interface WorkbenchProps {
   /** Other usual widths, or the areas folded at first, e.g. on a tablet held upright (`ThreeColumns`). */
   readonly usualColumns?: ThreeColumnsProps["usual"];
 }
+
+/** Areas that come along by themselves and need no content from the app. */
+const standardContent = (area: string, texts: Texts, narrow: boolean): AreaContent | null =>
+  area === SIGN_IN_PROTECTION_AREA.path
+    ? { page: <SignInProtectionPage texts={texts} narrow={narrow} /> }
+    : null;
 
 export function Workbench({
   areas,
@@ -112,7 +123,8 @@ export function Workbench({
   const managed = frame.managed === undefined ? [] : frame.managed;
   const known = area === OVERVIEW || area === CUSTOMISE || areas.get(area) !== undefined;
   const allowed = !loading && areas.mayOpen(managed, area);
-  const found = known && allowed ? content(area, id) : null;
+  const found =
+    known && allowed ? (content(area, id) ?? standardContent(area, texts, narrow)) : null;
   const step = phoneStep(areas, location, found?.pageWithoutChoice === true);
   const middle = areas.hasMiddle(area);
 

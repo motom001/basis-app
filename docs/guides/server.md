@@ -145,7 +145,7 @@ app.addHook("onRequest", async (request, reply) => {
 
 `TRUST_PROXY` decides whose `X-Forwarded-For` the server believes: `auto` (private networks, never the gateway of the own Docker network), `false`, `true`, or a list such as `172.18.0.0/16`. The client address feeds sign-in protection, sessions and the log.
 
-In your own routes, `sessionOf(sessions, req, info)` returns the signed-in person and an `actor` for the services.
+In your own routes, `sessionOf(sessions, req, info)` returns the signed-in person and an `actor` for the services. It returns `null` too for somebody who still has to set up a required second factor or passkey, so always ask it and never read the session yourself (`sessions.authenticate` knows no requirement).
 
 **Fresh sign-in.** Sensitive actions need a sign-in from the last 10 minutes: setting up or removing a second factor, new recovery codes, granting or withdrawing admin rights, sign-in settings, and giving an app write rights. The services check it themselves and throw `NotFresh`; answer with `freshSignIn(next)`, which sends the person to `/signin/fresh` (password and, if set up, a code) and back to `next`. A change of password, second factor or admin rights ends the fresh state of the account's other sessions. An account that has no password, or may sign in only through the provider, confirms at the provider instead: the page offers its button, which asks the provider to sign in again (`prompt=login`) and replaces the session with a fresh one.
 
@@ -404,7 +404,24 @@ Every service writes to the log: sign-ins, account changes, rights, OAuth connec
 
 **Status, admin areas and absence.** With `adminAreas: new AdminAreas(store, log, clock)` and `absences: new Absences(store, log, clock)` the rows of `/api/accounts` also carry `lastActiveAt`, `activeNow` (activity within `ACTIVE_MINUTES`, 15), `adminAreas` and `absence`. `adminAreas` is `null` for full administration (the default for admins), a list of Workbench area paths, or `[]` for people who manage nothing; `adminAreas.managedAreas(actor)` fits the Workbench's `Rights` port. Every admin may read; giving admin rights and changing another admin's account needs full administration and a fresh sign-in (403 `full-admin` otherwise). `DELETE /api/accounts/:id/sessions/:sessionId` signs out one device. An absence is `{ on, from, to, deputyId }` with days as `YYYY-MM-DD`; people set their own with `PUT /api/account/absence`, admins with `PATCH /api/accounts/:id`, and `absences.deputyFor(accountId, day)` tells the app who stands in (at most three steps along a chain). Without `absences` the rows carry no `absence`, and the user page of the Workbench leaves the section "Absence" out (an app without tasks to hand on, such as CustosHome).
 
-**Sign-in protection.** Admins choose whom a second factor is required of: `GET /api/account/second-factor/requirement` gives `{ requirement: { admin, person } }`, and `PUT` with `{ admin?, person? }` switches it (fresh sign-in, logged as `second-factor.requirement`). It is off by default. A passkey fulfils it too. It applies to sign-ins from then on: whoever still lacks one sets it up at the next sign-in, and sessions that were already running get a notice. The passkey requirement has its own route, `/api/passkeys/requirement` (`passkeyRoutes`). In the Workbench, `<SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />` shows both, for example as the child of `UsersLead`.
+**Sign-in protection.** Admins choose whom a second factor is required of: `GET /api/account/second-factor/requirement` gives `{ requirement: { admin, person } }`, and `PUT` with `{ admin?, person? }` switches it (fresh sign-in, logged as `second-factor.requirement`). It is off by default. A passkey fulfils it too. It applies to sign-ins from then on: whoever still lacks one sets it up at the next sign-in, and sessions that were already running get a notice. The passkey requirement has its own route, `/api/passkeys/requirement` (`passkeyRoutes`). Both are open to full administration and to the areas `sign-in-protection` and `users`; `own` in the answer says whether who asks has set it up already.
+
+**What a requirement closes.** The app does nothing for it: `SignInFlow` tells the sessions, and `sessionOf` treats a person who still lacks what is required as not signed in. Every page then leads over `/signin` to `/signin/required`, which names what is missing and offers a passkey or the authenticator app; afterwards the person goes on where they wanted to go.
+
+![What a requirement still asks for, before the app opens](../screenshots/server/required.png)
+
+- Only what is named is open until then: that page, setting up the second factor (`/signin/second-factor`), one's own passkeys, confirming it is you, and signing out. Accounts of others, the requirements themselves and signing in as another person stay closed.
+- Whoever looks after the sign-in protection can switch the requirement for admins off on that page, with a fresh sign-in, so that nobody is shut out by it.
+- A session that ran before goes on. `setUp` of `GET /api/account` is then `passkey` or `second-factor`, and `SetUpNotice` of `@basis-app/workbench` shows the notice with the way there.
+- A passkey counts only for the fixed https address (`publicUrl`), for both requirements. Without one the page does not offer it.
+- An admin signed in as another person is not held up by what that person lacks.
+- After a sign-in through a provider the app asks for its own second factor as well when the person has one, and a requirement holds there too. API keys and connected apps keep working.
+
+`GET /api/account/sign-in-protection` gives `{ settings: { account, address, exceptions }, blocks, address, fresh }`: the failed tries allowed and the minutes of a lock, what is never locked, the locks that apply now, and the address of who asks (pass the `info` of the request: `accountApi(request, info)`). `PUT` saves `account`, `address` and `exceptions`; loosening needs a fresh sign-in. `POST …/unlock` with `{ kind, email, address }` lifts one lock. All three are open to full administration and to the areas `sign-in-protection` and `users`. `accountRoutes` always serves them, with a guard on the same store; a `SignInGuard` with `options` of its own goes in as `guard`.
+
+`oidcRoutes` serves the settings of the sign-in through a provider under `/api/oidc`. Saving needs a fresh sign-in and, with `adminAreas`, full administration, because the provider decides who signs in as whom.
+
+In the Workbench all of it is the area **Sign-in protection**. It comes along with `USERS_AREA`, and the Workbench shows `SignInProtectionPage` there without content from the app. Parts whose routes the app does not serve are left out. An app with a page of its own returns it as the content of `sign-in-protection`.
 
 **Retention.** `new LogRetention(store, log, clock)` keeps everything until an admin sets the days (30 to 3650, fresh sign-in). `retention.start()` trims older entries every six hours; the change and every trim are logged.
 
@@ -487,13 +504,17 @@ pageRoutes({ site: "Demo pantry", flow, sessions, oauth, rescue });
 What the person running the server does, for example with Docker:
 
 ```sh
+# as the owner of the data folder
+owner=$(docker exec pantry stat -c %u:%g /data)
 # a new admin "Emergency admin <date>" without a password
-docker exec pantry sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'
+docker exec --user "$owner" pantry sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'
 # or: a new password for an existing admin
-docker exec pantry sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
+docker exec --user "$owner" pantry sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
 # half a minute later the one-time link is in the file
-docker exec pantry cat /data/RESCUE
+docker exec --user "$owner" pantry cat /data/RESCUE
 ```
+
+The command runs as the owner of the data folder: without `--user` it would be root, and with `cap_drop: [ALL]` root may not write into a folder that belongs to somebody else.
 
 - The link works **once** and for **15 minutes**; then the file deletes itself. It leads to a page that sets a new password. No password is ever written to disk.
 - For an existing admin, using the link also ends all their sessions and removes their second factor.

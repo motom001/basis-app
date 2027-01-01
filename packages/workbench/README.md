@@ -60,7 +60,7 @@ Texts come from the `Texts` port: `createTexts(language, dictionaries)`. The Wor
 
 ### Standard areas
 
-Users, region, languages, designs, log, errors, maintenance mode, system health and versions belong into every app. `standardAreas` brings them with icon, name, description and search words; the app says for each one whether it shows:
+Users, region, languages, designs, logging, log, errors, maintenance mode, system health and versions belong into every app. `standardAreas` brings them with icon, name, description and search words; the app says for each one whether it shows:
 
 ```ts
 import { createAreaList, standardAreas } from "@basis-app/workbench";
@@ -72,6 +72,7 @@ export const areas = createAreaList({
       region: "hidden",
       languages: "hidden",
       designs: "hidden",
+      logging: "shown",
       log: "shown",
       errors: "shown",
       "maintenance-mode": "hidden",
@@ -559,32 +560,52 @@ errorsArea({ texts, entry, narrow, app, hrefOf: (id) => areas.href("errors", id)
 
 ## Log
 
-What the app did, step by step: a logger with levels (trace … fatal) and modules, who asked from the request context (people and service accounts of packages), secrets removed. Each entry goes to stdout as a readable line for the container logs and into a ring buffer of the last 24 hours (at most 10,000 entries) for the Workbench view: live, filtered by level, module, account and text, one request followed through all modules, copy for support. The debug mode is switched on in the Workbench for all processes or by `LOG_LEVEL=debug` at start, and ends by itself after 24 hours. The audit log of who did what stays separate; the view can open it.
+What the app did, step by step: a logger with levels (trace … fatal) and modules, who asked from the request context (people and service accounts of packages), secrets removed. Each entry goes to stdout as a readable line for the container logs and into a ring buffer (at most 10,000 entries) for the Workbench view: live, filtered by level, module, account and text, one request followed through all modules, copy for support. The debug mode is switched on in the Workbench for all processes or by `LOG_LEVEL=debug` at start, and ends by itself after 24 hours. The audit log of who did what stays separate; the view can open it.
+
+**An app connects these once,** and its log tells the normal course by itself ([what belongs in the log](../../docs/guides/build-an-app.md#what-belongs-in-the-log)):
+
+- `startLog` keeps the log as an admin chose it, in every process, and writes start and stop.
+- `logRequests` writes an entry per request with its time and who asked: changes as info, reading as debug, answers from 500 on as warning. No query strings, no tokens in paths; `quiet` names what pages ask again and again.
+- `auditToLog` repeats who did what from the audit log, without its details.
+
+**The area Logging** (`LOGGING_AREA`, `LoggingPage`, in the same `log.css`) lets an admin choose the level, memory or disk, how long and how much, and a log server (Syslog, RFC 5424, over UDP, TCP or TLS) with a test line ([manual](../../docs/manual/logging.md)). The disk is offered when `createLog` gets a `folder` of its own in the data folder. `LOG_LEVEL` holds until an admin chooses a level. With more than one process each gets its own `process` name, the same after a restart.
 
 ```ts
 // server
-import { createLog, createLogServer, syncDebug } from "@basis-app/workbench/server";
-const log = createLog({ level: process.env.LOG_LEVEL, modules: ["rooms"] });
+import {
+  auditToLog,
+  createLog,
+  createLogServer,
+  logRequests,
+  startLog,
+} from "@basis-app/workbench/server";
+const log = createLog({ app: "My app", folder: `${dataDir}/log`, modules: ["rooms"] });
+const logLevel = process.env.LOG_LEVEL;
 const logs = createLogServer({
   log,
   store,
-  logLevel: process.env.LOG_LEVEL,
+  logLevel,
   actor: (r) => who(r),
   audit: (r, q) => audit.read(viewerOf(r), q),
 });
-// rules: [...logs.rules]; every minute in every process: void syncDebug(store, log, process.env.LOG_LEVEL)
-// per request: log.withContext({ request: id, account }, () => handle(request))
+// rules: [...logs.rules]
+await startLog({ log, store, logLevel, version }); // once per process, when the store is open
+audit.observe(auditToLog(log)); // AuditLog of @basis-app/server
+const handler = logRequests(log, handle, { account: async (r) => accountIdOf(r) });
 
 // browser
-import { useLog, LogList, LogDetail } from "@basis-app/workbench";
+import { LoggingPage, LogDetail, LogList, LOGGING_AREA, useLog } from "@basis-app/workbench";
 const view = useLog({ visible: area === "log" });
 // list: <LogList log={view} texts={texts} current={id} hrefOf={(x) => areas.href("log", x)} />
-// page: <LogDetail log={view} texts={texts} id={id} audit />
+// page: <LogDetail log={view} texts={texts} id={id} audit settingsHref={areas.href("logging")} />
+// LOGGING_AREA in the list of areas: <LoggingPage texts={texts} logHref={areas.href("log")} />
 ```
 
 | Desktop                                             | Phone                                                                                  |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | ![Log](../../docs/screenshots/workbench/log-de.png) | ![An entry of the log on the phone](../../docs/screenshots/workbench/log-phone-en.png) |
+
+![Logging](../../docs/screenshots/workbench/logging-en.png)
 
 ## Tours and tips
 
@@ -665,15 +686,28 @@ A package each person connects in their own account (`code.instances: "user"`) s
 
 ## Sign-in protection
 
-`<SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />` lets admins require a second factor (authenticator app or passkey) for admins and for everyone else, and, with `passkeysApi`, a passkey. Every switch needs a fresh sign-in and applies to sign-ins from then on. It is off by default. Put it below `UsersLead` as its child. The routes are in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`).
+The area **Sign-in protection** comes along with `USERS_AREA`, and the Workbench shows its page `SignInProtectionPage` by itself: no content from the app is needed. It holds
 
-| Desktop                                                                           | Phone                                                                                        |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| ![Sign-in protection](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Sign-in protection in English](../../docs/screenshots/workbench/sign-in-protection-en.png) |
+- **Failed tries:** how many are allowed and how long a lock lasts, per person and address and per address across all people, and the addresses or networks that are never locked,
+- **Two-factor sign-in and passkeys:** whom they are required of, people who administer and everyone else,
+- **Sign-in through a provider** (OpenID Connect), whose fields open with its switch,
+- **Locked sign-ins**, each with "Unlock".
 
-The whole page before a person is chosen, with the password switch below it:
+Whoever requires something of admins that they have not set up themselves is asked first. People who were signed in before see `SetUpNotice` above the app (`needs` is `setUp` of `GET /api/account`); from the next sign-in on the server holds them to it ([server guide](../../docs/guides/server.md)).
 
-![Users with sign-in protection and password](../../docs/screenshots/workbench/users-lead-de.png)
+Loosening the protection, the requirements and the provider need a fresh sign-in; the page says so before somebody starts to type. Saving the provider needs full administration. The routes are in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`, `oidcRoutes`); a part whose routes the app does not serve is left out. Whoever manages the users manages this area too. An app whose routes lie elsewhere, or with a page of its own, returns it as the content of `sign-in-protection`. The parts `SignInProtection` and `SignInProvider` also stand alone.
+
+| Desktop                                                                           | English                                                                                      | Phone                                                                             |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| ![Sign-in protection](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Sign-in protection in English](../../docs/screenshots/workbench/sign-in-protection-en.png) | ![On the phone](../../docs/screenshots/workbench/sign-in-protection-phone-de.png) |
+
+The sign-in through a provider, switched on:
+
+![Sign-in through a provider](../../docs/screenshots/workbench/sign-in-provider-de.png)
+
+The page Users before a person is chosen, with the password switch:
+
+![Users and password](../../docs/screenshots/workbench/users-lead-de.png)
 
 ## Approvals
 

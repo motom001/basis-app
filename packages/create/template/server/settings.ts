@@ -12,5 +12,7 @@ export const dataDir = setting("DATA_DIR") ?? ".data";
 export const publicUrl = (setting("PUBLIC_URL") ?? `http://localhost:${port}`).replace(/\/+$/u, "");
 /** DEMO=1: start with made-up notes (`npm run dev` always does). */
 export const demo = setting("DEMO") === "1";
+/** LOG_LEVEL: how much the log tells, until an admin chooses it in the Workbench; `debug` for 24 hours. */
+export const logLevel = setting("LOG_LEVEL");
 /** TRUST_PROXY: whose X-Forwarded-For counts; default `auto`. */
 export const trustProxy = setting("TRUST_PROXY");

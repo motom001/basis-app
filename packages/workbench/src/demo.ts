@@ -16,7 +16,14 @@ export {
 export { DEMO_ANCHORS, DEMO_APP_TOURS, DEMO_APP_TIPS, DEMO_PACKAGE } from "./discover/demo.js";
 export { DEMO_ERRORS } from "./errors/demo.js";
 export { DEMO_HEALTH } from "./health/demo.js";
-export { DEMO_LOG, DEMO_LOG_ANSWER, DEMO_LOG_NAMES } from "./log/demo.js";
+export {
+  DEMO_LOG,
+  DEMO_LOG_ANSWER,
+  DEMO_LOG_NAMES,
+  DEMO_LOG_SETTINGS,
+  demoLogFiles,
+  demoLogSender,
+} from "./log/demo.js";
 export {
   DEMO_CATALOGUE_URL,
   DEMO_OWN_CATALOGUE_URL,
@@ -48,6 +55,7 @@ export {
 } from "./versions/demo.js";
 export { createDemoRights, type DemoRights } from "./rights/demo.js";
 export { demoUsersHandler } from "./users/demo.js";
+export { demoSignInProtectionHandler } from "./users/protection-demo.js";
 // backup page (#200)
 export {
   DEMO_BACKUP,

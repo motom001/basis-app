@@ -25,6 +25,7 @@ import {
   HiddenNote,
   LanguagesPage,
   LogDetail,
+  LoggingPage,
   LogList,
   MaintenancePage,
   NewUser,
@@ -32,7 +33,7 @@ import {
   PHONE_UP_TO,
   RegionPage,
   ReportDialog,
-  SignInProtection,
+  SetUpNotice,
   UserDetail,
   UserList,
   UsersLead,
@@ -88,6 +89,8 @@ export interface Me {
   /** Address of the profile picture; null shows the initials. */
   readonly picture?: string | null | undefined;
   readonly adminAreas: readonly string[] | null;
+  /** Required by the sign-in protection and not set up yet. */
+  readonly setUp?: "passkey" | "second-factor" | null;
 }
 
 interface AreaProps {
@@ -196,6 +199,7 @@ export function App({
         }}
         texts={german ? APP_BAR_TEXTS_DE : APP_BAR_TEXTS_EN}
       />
+      <SetUpNotice texts={texts} needs={me.setUp} />
       <main className="app-main">
         {working ? (
           <WorkPage
@@ -311,6 +315,10 @@ function WorkbenchPage({
     document.title = brandTitle(look.look?.brand, APP.name, texts.t(title));
   }, [area, look.look?.brand, texts, titled]);
 
+  const mayManage = (path: string) => frame.managed === null || !!frame.managed?.includes(path);
+  // The log knows accounts by their id.
+  const nameOf = (id: string) => users.list?.find((u) => u.id === id)?.name ?? id;
+
   const content = (path: string, entry: string | undefined): AreaContent | null => {
     const props: AreaProps = { texts, entry, narrow, router, me };
     switch (path) {
@@ -363,9 +371,34 @@ function WorkbenchPage({
       case "log":
         return {
           list: (
-            <LogList log={log} texts={texts} {...current(entry)} hrefOf={(id) => href("log", id)} />
+            <LogList
+              log={log}
+              texts={texts}
+              {...current(entry)}
+              hrefOf={(id) => href("log", id)}
+              nameOf={nameOf}
+            />
           ),
-          page: <LogDetail log={log} texts={texts} {...idOf(entry)} narrow={narrow} />,
+          page: (
+            <LogDetail
+              log={log}
+              texts={texts}
+              {...idOf(entry)}
+              narrow={narrow}
+              nameOf={nameOf}
+              {...(mayManage("logging") ? { settingsHref: href("logging") } : {})}
+            />
+          ),
+        };
+      case "logging":
+        return {
+          page: (
+            <LoggingPage
+              texts={texts}
+              narrow={narrow}
+              {...(mayManage("log") ? { logHref: href("log") } : {})}
+            />
+          ),
         };
       case "errors":
         return errorsArea({
@@ -440,11 +473,8 @@ function UsersPage({
         onRemoved={() => router.go(href("users"))}
       />
     );
-  return (
-    <UsersLead texts={texts} narrow={narrow}>
-      <SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />
-    </UsersLead>
-  );
+  // Sign-in protection comes along with the users: the Workbench shows its page by itself.
+  return <UsersLead texts={texts} narrow={narrow} />;
 }
 
 function RegionArea({ texts }: AreaProps) {

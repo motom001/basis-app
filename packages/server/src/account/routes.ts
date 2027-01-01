@@ -19,8 +19,17 @@
  * - `POST   {prefix}/second-factor/confirm`     `{ code }` → `{ recoveryCodes }`, shown only now
  * - `POST   {prefix}/second-factor/recovery-codes`  new codes (fresh sign-in)
  * - `DELETE {prefix}/second-factor`             remove (fresh sign-in)
- * - `GET    {prefix}/second-factor/requirement`  `{ requirement: { admin, person } }` (admins, #300)
- * - `PUT    {prefix}/second-factor/requirement`  `{ admin?, person? }` (admins, fresh sign-in); a passkey fulfils it
+ * - `GET    {prefix}/second-factor/requirement`  `{ requirement: { admin, person }, own }` (#300); `own`: who asks
+ *                                               fulfils it already
+ * - `PUT    {prefix}/second-factor/requirement`  `{ admin?, person? }` (fresh sign-in); a passkey fulfils it
+ * - `GET    {prefix}/sign-in-protection`        `{ settings: { account, address, exceptions }, blocks, address, fresh }`:
+ *                                               failed tries allowed, what is never blocked, the blocks that
+ *                                               apply now, the address of who asks, and whether their sign-in
+ *                                               is fresh (#719)
+ * - `PUT    {prefix}/sign-in-protection`        `{ account?, address?, exceptions? }`; weakening needs a fresh sign-in
+ * - `POST   {prefix}/sign-in-protection/unlock` `{ kind, email?, address? }` lifts one block
+ *                                               (these five: full administration or the area
+ *                                               `sign-in-protection` or `users`)
  * - `GET    {prefix}/apps`, `DELETE {prefix}/apps/:id`   connected apps (#24)
  * - `GET    {prefix}/absence`, `PUT {prefix}/absence`   `{ on, from, to, deputyId }` (with `absences`)
  * - `POST   {prefix}/notices/seen`              notices of password links (#41) and of admins signed in as the
@@ -66,6 +75,8 @@ import type { SecondFactor } from "../signin/second-factor.js";
 import type { SignInAs } from "../signin/sign-in-as.js";
 import { SignedInAs } from "../accounts/accounts.js";
 import type { Sessions } from "../signin/sessions.js";
+import { SignInGuard } from "../signin/guard.js";
+import { AuditLog } from "../log/audit.js";
 import { type PasswordSignIn, WeakPassword } from "../signin/signin.js";
 import { MIN_LENGTH } from "../signin/password-policy.js";
 import type { Account, Session, Store } from "../store/types.js";
@@ -94,6 +105,11 @@ export interface AccountRoutesOptions {
   passwordOff?: PasswordOff;
   /** Sign in as another person (#347): its state and the person's notices in `GET {prefix}`. */
   signInAs?: SignInAs;
+  /**
+   * Sign-in protection (#719): always served. Default a guard on the same store, which shares settings and
+   * counters with the one of the sign-in; pass your own when it has `options` (own entries, `seen`, `day`).
+   */
+  guard?: SignInGuard;
   /** For "active now"; default `Date.now`. */
   clock?: Clock;
   /** Default `/api/account`. */
@@ -114,6 +130,9 @@ export interface SessionView {
   /** Used within the last `ACTIVE_MINUTES`. */
   activeNow: boolean;
 }
+
+/** Workbench areas whose right opens the sign-in protection (as `SIGN_IN_PROTECTION_AREA` of the Workbench). */
+const PROTECTION_AREAS = ["sign-in-protection", "users"];
 
 /** Someone counts as "active now" who did something within this many minutes (as in Ablago). */
 export const ACTIVE_MINUTES = 15;
@@ -182,7 +201,7 @@ function sessionView(s: Session, currentId: string | null, now: number): Session
 /** The routes as one handler: `Response`, or `undefined` for paths that are not theirs. */
 export function accountRoutes(
   options: AccountRoutesOptions,
-): (request: Request) => Promise<Response | undefined> {
+): (request: Request, info?: { readonly address: string }) => Promise<Response | undefined> {
   const prefix = withoutSlash(options.prefix ?? "/api/account");
   const adminPrefix = withoutSlash(options.adminPrefix ?? "/api/accounts");
   const {
@@ -199,6 +218,7 @@ export function accountRoutes(
     signInAs,
   } = options;
   const clock = options.clock ?? systemClock;
+  const guard = options.guard ?? new SignInGuard(store, new AuditLog(store, clock), clock);
   const pictures = new AccountPictures(store);
   /** Where the picture is; the version makes the address new with every change. */
   const pictureAt = (p: Picture | null) => (p ? `${prefix}/picture?v=${p.version}` : null);
@@ -212,8 +232,31 @@ export function accountRoutes(
     if (touchesAdmin) await adminAreas.requireFull(actor);
   };
 
+  /** Who looks after the sign-in protection: full administration, or the right to its area or to Users (#719). */
+  const requireProtection = async (actor: Actor) => {
+    if (actor.signedInBy) throw new SignedInAs();
+    if (!isAdmin(actor)) throw new Forbidden();
+    const managed = adminAreas ? await adminAreas.managedAreas(actor) : null;
+    if (managed !== null && !PROTECTION_AREAS.some((a) => managed && managed.includes(a)))
+      throw new Forbidden();
+  };
+  const protection = async (actor: Actor, address: string | undefined) => {
+    const { account, address: perAddress, exceptions } = await guard.settings();
+    return {
+      settings: { account, address: perAddress, exceptions },
+      blocks: await guard.active(),
+      address: address ?? null,
+      fresh: actor.account !== null && actor.fresh === true,
+    };
+  };
+
   /** A change of one's own that needs the body to be JSON first; GET needs nothing. */
-  const own = async (request: Request, rest: string, actor: Actor & { account: Account }) => {
+  const own = async (
+    request: Request,
+    rest: string,
+    actor: Actor & { account: Account },
+    address: string | undefined,
+  ) => {
     const m = request.method;
     const me = actor.account;
     const sessionId = actor.viaId;
@@ -232,6 +275,8 @@ export function accountRoutes(
           notices: links && own ? await links.unseen(me.id) : [],
           fresh: actor.fresh === true,
           adminAreas: await areasOf(me),
+          // Required, but this session ran before: the page shows a notice with the way to set it up.
+          setUp: session && own ? (await sessions.toSetUp({ session, account: me })).needs : null,
           ...(passwordOff
             ? {
                 passwordHint: await passwordOff.hint(me.id),
@@ -320,8 +365,12 @@ export function accountRoutes(
     }
     // Whom a second factor is required of (#300): admins only. A passkey fulfils it too.
     if (rest === "/second-factor/requirement") {
-      if (!isAdmin(actor)) throw new Forbidden();
-      if (m === "GET") return json({ requirement: await secondFactor.requirement() });
+      await requireProtection(actor);
+      if (m === "GET")
+        return json({
+          requirement: await secondFactor.requirement(),
+          own: await secondFactor.fulfils(me.id),
+        });
       if (m === "PUT") {
         const b = await body(request);
         const change = {
@@ -329,6 +378,32 @@ export function accountRoutes(
           ...(typeof b.person === "boolean" ? { person: b.person } : {}),
         };
         return json({ requirement: await secondFactor.setRequirement(actor, change) });
+      }
+    }
+    if (rest === "/sign-in-protection" || rest === "/sign-in-protection/unlock") {
+      await requireProtection(actor);
+      if (rest === "/sign-in-protection" && m === "GET")
+        return json(await protection(actor, address));
+      if (rest === "/sign-in-protection" && m === "PUT") {
+        const b = await body(request);
+        await guard.saveSettings(
+          { account: b.account, address: b.address, exceptions: b.exceptions },
+          me.id,
+          () => {
+            if (!actor.fresh) throw new NotFresh();
+          },
+        );
+        return json(await protection(actor, address));
+      }
+      if (rest === "/sign-in-protection/unlock" && m === "POST") {
+        const b = await body(request);
+        const email = str(b.email) ?? "";
+        const from = str(b.address) ?? "";
+        if (b.kind === "account" && email) await guard.unlockAccount(email, me.id);
+        else if (b.kind === "pair" && email && from) await guard.unlockPair(email, from, me.id);
+        else if (b.kind === "address" && from) await guard.unlockAddress(from, me.id);
+        else throw new Problem(400, "invalid", "api.invalid");
+        return json(await protection(actor, address));
       }
     }
     if (rest === "/second-factor/confirm" && m === "POST") {
@@ -485,7 +560,7 @@ export function accountRoutes(
     throw new Problem(404, "not-found", "api.not-found");
   };
 
-  return async (request) => {
+  return async (request, info) => {
     const path = new URL(request.url).pathname.replace(/(.)\/+$/u, "$1");
     const mine = path === prefix || path.startsWith(`${prefix}/`);
     const theirs = path === adminPrefix || path.startsWith(`${adminPrefix}/`);
@@ -502,7 +577,7 @@ export function accountRoutes(
         throw new Problem(401, "sign-in", "api.sign-in");
       const person = actor as Actor & { account: Account };
       return mine
-        ? await own(request, path.slice(prefix.length), person)
+        ? await own(request, path.slice(prefix.length), person, info?.address)
         : await admin(request, path.slice(adminPrefix.length), person);
     } catch (error) {
       if (error instanceof Problem)
@@ -544,6 +619,8 @@ export function refusal(error: Refused): [number, TextKey] {
     "hint-reveals": [400, "api.hint-reveals"],
     understood: [400, "api.understood"],
   };
+  // The guard names the entries it does not understand; the sentence says what is allowed.
+  if (error.message.startsWith("exceptions:")) return [400, "api.exceptions"];
   const reason = byReason[error.message];
   if (reason) return reason;
   switch (error.code) {

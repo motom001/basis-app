@@ -478,6 +478,9 @@ export {
   type LogFilterState,
   type UseLogOptions,
 } from "./log/LogPage.js";
+export { LoggingPage, type LoggingPageProps } from "./log/LoggingPage.js";
+export { LOGGING_AREA } from "./log/area.js";
+export type { LogSettings, LogSettingsAnswer } from "./log/settings.js";
 export {
   LEVELS,
   BASE_MODULES,
@@ -644,6 +647,7 @@ export {
 export {
   ACTIVE_MINUTES,
   NO_ABSENCE,
+  SIGN_IN_PROTECTION_AREA,
   USERS_AREA,
   UsersProblem,
   activeNow as userActiveNow,
@@ -680,11 +684,20 @@ export {
   type UserListProps,
   type UsersState,
 } from "./users/UsersPage.js";
+export { SetUpNotice, type SetUpNoticeProps } from "./users/SetUpNotice.js";
 export {
   SignInProtection,
   type Requirement as SignInRequirement,
   type SignInProtectionProps,
 } from "./users/SignInProtection.js";
+export {
+  SignInProtectionPage,
+  SignInProvider,
+  type LockedSignIn,
+  type SignInProtectionAnswer,
+  type SignInProtectionPageProps,
+  type SignInProviderProps,
+} from "./users/SignInProtectionPage.js";
 export {
   PasswordOffSetting,
   type PasswordOffAnswer,

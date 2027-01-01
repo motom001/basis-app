@@ -25,20 +25,20 @@ Jeder andere OpenID-Connect-Anbieter geht mit der Adresse, unter der sein Discov
 
 ## In der App
 
-In den Einstellungen **Anmeldung über einen Anbieter** trägst du ein:
+Unter **Werkbank → Anmeldeschutz → Anmeldung über einen Anbieter** trägt jemand mit der gesamten Verwaltung nach einer frischen Anmeldung ein:
 
 - **Adresse des Anbieters** (Issuer),
 - **Client-ID**,
 - **Client-Secret** – leer lassen bei öffentlichen Clients, die kein Secret haben; dann schützt PKCE allein den Austausch. Ist schon eines gespeichert, lässt ein leeres Feld es unverändert; **Secret löschen** entfernt es,
-- **Beschriftung des Knopfes** auf der Anmeldeseite.
+- **Text des Knopfes** auf der Anmeldeseite.
 
-Dann klickst du auf **Verbindung prüfen**: Die App holt das Discovery-Dokument und die Schlüssel des Anbieters. Danach den Schalter **Anmeldung über diesen Anbieter** einschalten und speichern. Das Client-Secret liegt mit dem Schlüssel des Servers verschlüsselt.
+Schalte **Anmeldung über diesen Anbieter anbieten** ein, speichere und klicke auf **Verbindung prüfen**: Die App holt das Discovery-Dokument und die Schlüssel des Anbieters. Das Client-Secret liegt mit dem Schlüssel des Servers verschlüsselt.
 
-- **Zuordnung:** über die E-Mail-Adresse – nur eine, die der Anbieter **bestätigt** hat (`email_verified`). Hat kein Konto sie, lehnt die App ab – außer **Unbekannte Adressen als neue Benutzer anlegen** ist an; dann entsteht ein Konto mit der Rolle unter **Rolle neuer Konten**. Microsoft Entra ID bestätigt keine Adresse; mit seiner Vorlage dient der Anmeldename (UPN) als Adresse.
-- **Gruppe für die Rolle Admin** und **Claim mit den Gruppen** (meist `groups`): Ist eine Gruppe gesetzt, folgt die Rolle Admin bei jeder Anmeldung der Gruppe: Wer in der Gruppe ist, bekommt sie, wer nicht mehr dazugehört, verliert sie. Die letzte aktive Person mit Admin-Berechtigungen behält sie. Leer: Die Rolle Admin wird nur in der App vergeben.
-- **Passwort-Anmeldung nur noch für Personen mit Admin-Berechtigungen:** Alle anderen melden sich nur noch über den Anbieter an. Admins behalten ihr Passwort als Notzugang, falls der Anbieter einmal nicht erreichbar ist.
-- **Beim Abmelden auch beim Anbieter abmelden:** Wer sich über den Anbieter angemeldet hat, wird beim Abmelden auch dort abgemeldet (wenn der Anbieter das anbietet).
-- **Zweiter Faktor:** Nach einer Anmeldung über den Anbieter fragt die App ihren eigenen zweiten Faktor nicht ab – dafür ist der Anbieter zuständig. Schreibe den zweiten Faktor beim Anbieter vor.
+- **Zuordnung:** über die E-Mail-Adresse – nur eine, die der Anbieter **bestätigt** hat (`email_verified`). Hat kein Konto sie, lehnt die App ab – außer **Für Personen ohne Konto eines anlegen** ist an; dann entsteht ein Konto so, wie es unter **Neue Konten** gewählt ist. Microsoft Entra ID bestätigt keine Adresse; mit seiner Vorlage dient der Anmeldename (UPN) als Adresse.
+- **Gruppe, die verwalten darf** und **Feld mit den Gruppen** (meist `groups`): Ist eine Gruppe gesetzt, folgt die Rolle Admin bei jeder Anmeldung der Gruppe: Wer in der Gruppe ist, bekommt sie, wer nicht mehr dazugehört, verliert sie. Die letzte aktive Person mit Admin-Berechtigungen behält sie. Leer: Die Rolle Admin wird nur in der App vergeben.
+- **Nur wer verwalten darf, meldet sich noch mit Passwort an:** Alle anderen melden sich nur noch über den Anbieter an. Admins behalten ihr Passwort als Notzugang, falls der Anbieter einmal nicht erreichbar ist.
+- **Abmelden hier meldet auch beim Anbieter ab:** Wer sich über den Anbieter angemeldet hat, wird beim Abmelden auch dort abgemeldet (wenn der Anbieter das anbietet).
+- **Zweiter Faktor:** Ein in der App eingerichteter zweiter Faktor wird auch nach dem Anbieter abgefragt, und eine Pflicht der App (Zwei-Faktor-Anmeldung oder Passkey) gilt für diese Anmeldungen ebenso. Verlangt schon der Anbieter einen zweiten Faktor, schreibe ihn in der App für dieselben Personen nicht zusätzlich vor.
 
 Jede Anmeldung und Ablehnung steht im Protokoll (`signin.provider`), neue Konten und Rollenwechsel ebenso. Schlägt eine Anmeldung fehl, zeigt die Seite den Grund als festen Satz (z. B. „Der Anbieter für die Anmeldung ist gerade nicht erreichbar“ oder „Für dieses Konto beim Anbieter gibt es keinen Zugang“); die Einzelheiten, etwa die Meldung des Anbieters, stehen nur im Protokoll.
 
@@ -59,12 +59,12 @@ const oidc = new Oidc({
   log,
 });
 const routes = chain(
-  oidcRoutes(oidc, { site, authenticate, session, signOut }),
+  oidcRoutes(oidc, { site, authenticate, adminAreas, session, signOut }),
   pageRoutes({ site, flow, sessions, provider: oidc }),
 );
 ```
 
-Mit `provider` zeigen die Anmeldeseiten des Servers den Knopf (Verweis auf `/signin/provider`), lehnen das Passwort ab, wo **Passwort-Anmeldung nur noch für Personen mit Admin-Berechtigungen** es sagt (`SignInFlow.withPassword` mit `passwordAllowed`), und `/signout` meldet auch beim Anbieter ab, wenn diese Einstellung an ist. Die Seiten senden `Referrer-Policy: same-origin`. Ohne `provider` verhalten sich die Seiten wie bisher.
+Mit `provider` zeigen die Anmeldeseiten des Servers den Knopf (Verweis auf `/signin/provider`), lehnen das Passwort ab, wo **Nur wer verwalten darf, meldet sich noch mit Passwort an** eingeschaltet ist (`SignInFlow.withPassword` mit `passwordAllowed`), und `/signout` meldet auch beim Anbieter ab, wenn diese Einstellung an ist. Die Seiten senden `Referrer-Policy: same-origin`. Ohne `provider` verhalten sich die Seiten wie bisher.
 
 ## Was geprüft wird
 

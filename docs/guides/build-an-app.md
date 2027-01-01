@@ -79,6 +79,7 @@ export const areas = createAreaList({
       region: "hidden",
       languages: "hidden",
       designs: "hidden",
+      logging: "shown",
       log: "shown",
       errors: "shown",
       "maintenance-mode": "hidden",
@@ -124,10 +125,12 @@ import {
   createWorkbenchServer,
   createLog,
   createLogServer,
+  startLog,
   rule,
 } from "@basis-app/workbench/server";
 
-const log = createLog({ modules: ["rooms"] });
+const log = createLog({ app: "My app", folder: `${dataDir}/log`, modules: ["rooms"] });
+await startLog({ log, store: myStore }); // keeps the log as an admin chose it
 const workbench = createWorkbenchServer({
   areas,
   rights: { managedAreas: async (request) => myAreasOf(request) }, // null = full admin, false = none
@@ -221,19 +224,20 @@ Showcase: [`Rooms.tsx`](../../examples/showcase/src/app/Rooms.tsx), every block 
 
 Each is a server part plus a page; add what your app needs. The README section explains the options.
 
-| Area                | Server                                        | Browser                                            | README section                                                    |
-| ------------------- | --------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
-| Overview, customise | `createWorkbenchServer` (`overview`, `setUp`) | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.md#overview)           |
-| Designs             | built in (`DESIGNS_AREA`)                     | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.md#designs)             |
-| Region              | built in (`REGION_AREA`)                      | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.md#region)               |
-| Languages           | built in (`LANGUAGES_AREA`)                   | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.md#languages)         |
-| Log                 | `createLog`, `createLogServer`                | `useLog`, `LogList`, `LogDetail`                   | [Workbench README](../../packages/workbench/README.md)            |
-| Versions            | `createVersionsServer`                        | `VersionsPage`                                     | [Workbench README](../../packages/workbench/README.md)            |
-| Errors              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [Workbench README](../../packages/workbench/README.md)            |
-| Maintenance mode    | `createMaintenance`                           | `MaintenancePage`, `MaintenanceBar`                | [Maintenance mode](../manual/maintenance.md#for-developers)       |
-| Tours and tips      | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Tours and tips](../manual/tours-and-tips.md)                     |
-| System health       | `createSystemHealth`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health) |
-| Packages            | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [Packages README](../../packages/packages/README.md)              |
+| Area                | Server                                         | Browser                                            | README section                                                              |
+| ------------------- | ---------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------- |
+| Overview, customise | `createWorkbenchServer` (`overview`, `setUp`)  | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.md#overview)                     |
+| Sign-in protection  | `accountRoutes`, `passkeyRoutes`, `oidcRoutes` | `SignInProtectionPage` (by itself), `SetUpNotice`  | [Sign-in protection](../../packages/workbench/README.md#sign-in-protection) |
+| Designs             | built in (`DESIGNS_AREA`)                      | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.md#designs)                       |
+| Region              | built in (`REGION_AREA`)                       | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.md#region)                         |
+| Languages           | built in (`LANGUAGES_AREA`)                    | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.md#languages)                   |
+| Log                 | `createLog`, `createLogServer`, `startLog`     | `useLog`, `LogList`, `LogDetail`, `LoggingPage`    | [Workbench README](../../packages/workbench/README.md)                      |
+| Versions            | `createVersionsServer`                         | `VersionsPage`                                     | [Workbench README](../../packages/workbench/README.md)                      |
+| Errors              | `createErrorsServer`                           | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [Workbench README](../../packages/workbench/README.md)                      |
+| Maintenance mode    | `createMaintenance`                            | `MaintenancePage`, `MaintenanceBar`                | [Maintenance mode](../manual/maintenance.md#for-developers)                 |
+| Tours and tips      | `createDiscoverServer`                         | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Tours and tips](../manual/tours-and-tips.md)                               |
+| System health       | `createSystemHealth`                           | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health)           |
+| Packages            | `createPackagesServer`                         | `usePackages`, `PackageList`, `PackagePage`        | [Packages README](../../packages/packages/README.md)                        |
 
 ### The assistant at the bottom right
 
@@ -294,21 +298,23 @@ Because the server parts only see ports, they also run in a browser tab. The sho
 
 The [rules of the family](../../AGENTS.md#what-every-app-has) name the parts people find in every app. The starter writes them; in an app that exists already, add them like this:
 
-| Part                               | How                                                                                                                                                                                                                                                                     |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Work area next to the Workbench    | `AppBar` with two `areas`: yours, named as it fits, and "Workbench" only for people who manage something                                                                                                                                                                |
-| At least two columns               | `WorkArea` with `list`, better with `views` too                                                                                                                                                                                                                         |
-| My account as a window             | `usePageBelow` and `MyAccountDialog`; `accountHref` of the app bar leads to its address                                                                                                                                                                                 |
-| Picture beside the name            | `picture` and `id` of the app bar's `account`, from `GET /api/account`; `onAccount` of `MyAccountDialog` brings a new one                                                                                                                                               |
-| Report an error, and its area      | `report: { onSelect }` of the app bar's `account` opens `ReportDialog`; on the server `createReportsServer` beside `createErrorsServer`, in the Workbench `errorsArea` for the area `errors`. Both or neither: with only one side the log says on start what is missing |
-| About the app                      | `about: { onSelect }` of the app bar's `account` opens `AboutDialog`; `MyAccountDialog` takes the same `about`                                                                                                                                                          |
-| Standard areas of the Workbench    | `standardAreas({ … })` in the list of areas and `defaultLevel` on the server; for each area its page ([section 6](#6-the-standard-areas))                                                                                                                               |
-| Search over the Workbench          | `useWorkbenchSearch({ areas, texts, managed })`, passed to the app bar as `search` while the Workbench is open; on the server `search` of `createWorkbenchServer` names your entries and your manual ([Search](../../packages/workbench/README.md#search))              |
-| Setup assistant on the first start | `firstSetupRoutes` first in the server's `chain`, `FirstSetup` at `/setup` in the browser ([The first start](setup.md))                                                                                                                                                 |
-| Passkeys                           | on the server `new Passkeys(…).attach(flow)`, `passkeyRoutes` and `passkeys: true` for the sign-in pages ([server guide](server.md)); do not hide `passkeys` in My account                                                                                              |
-| Version card leads to the versions | the area `versions` in your list; the card links to it by itself                                                                                                                                                                                                        |
-| System health                      | `createSystemHealth({ store, folders })` on the server with its `rules`, `overview` and `handle`, `HealthPage` in the browser ([System health](../../packages/workbench/README.md#system-health))                                                                       |
-| Support the project                | one address in three places: `sponsorUrl` in the `app` of `createWorkbenchServer` for the Workbench, `support` of `WorkArea` for the work area, `support` in `about` for "About"; without it there is no link                                                           |
+| Part                                 | How                                                                                                                                                                                                                                                                     |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Work area next to the Workbench      | `AppBar` with two `areas`: yours, named as it fits, and "Workbench" only for people who manage something                                                                                                                                                                |
+| At least two columns                 | `WorkArea` with `list`, better with `views` too                                                                                                                                                                                                                         |
+| My account as a window               | `usePageBelow` and `MyAccountDialog`; `accountHref` of the app bar leads to its address                                                                                                                                                                                 |
+| Picture beside the name              | `picture` and `id` of the app bar's `account`, from `GET /api/account`; `onAccount` of `MyAccountDialog` brings a new one                                                                                                                                               |
+| Report an error, and its area        | `report: { onSelect }` of the app bar's `account` opens `ReportDialog`; on the server `createReportsServer` beside `createErrorsServer`, in the Workbench `errorsArea` for the area `errors`. Both or neither: with only one side the log says on start what is missing |
+| About the app                        | `about: { onSelect }` of the app bar's `account` opens `AboutDialog`; `MyAccountDialog` takes the same `about`                                                                                                                                                          |
+| Standard areas of the Workbench      | `standardAreas({ … })` in the list of areas and `defaultLevel` on the server; for each area its page ([section 6](#6-the-standard-areas))                                                                                                                               |
+| Search over the Workbench            | `useWorkbenchSearch({ areas, texts, managed })`, passed to the app bar as `search` while the Workbench is open; on the server `search` of `createWorkbenchServer` names your entries and your manual ([Search](../../packages/workbench/README.md#search))              |
+| Setup assistant on the first start   | `firstSetupRoutes` first in the server's `chain`, `FirstSetup` at `/setup` in the browser ([The first start](setup.md))                                                                                                                                                 |
+| Passkeys                             | on the server `new Passkeys(…).attach(flow)`, `passkeyRoutes` and `passkeys: true` for the sign-in pages ([server guide](server.md)); do not hide `passkeys` in My account                                                                                              |
+| Sign-in protection next to the users | `USERS_AREA` brings the area and the Workbench shows its page by itself; on the server `accountRoutes`, `passkeyRoutes` and, for sign-in through a provider, `Oidc` with `oidcRoutes` and `provider` for the sign-in pages ([server guide](server.md))                  |
+| Version card leads to the versions   | the area `versions` in your list; the card links to it by itself                                                                                                                                                                                                        |
+| System health                        | `createSystemHealth({ store, folders })` on the server with its `rules`, `overview` and `handle`, `HealthPage` in the browser ([System health](../../packages/workbench/README.md#system-health))                                                                       |
+| Log that tells the normal course     | `createLog({ app, folder })`, `startLog`, `logRequests`, `audit.observe(auditToLog(log))`, the area `LOGGING_AREA` with `LoggingPage` ([below](#what-belongs-in-the-log))                                                                                               |
+| Support the project                  | one address in three places: `sponsorUrl` in the `app` of `createWorkbenchServer` for the Workbench, `support` of `WorkArea` for the work area, `support` in `about` for "About"; without it there is no link                                                           |
 
 ```tsx
 import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";
@@ -341,6 +347,25 @@ const page = usePageBelow(router, (path) => path.startsWith("/account"), "/rooms
 ```
 
 Showcase: [`App.tsx`](../../examples/showcase/src/app/App.tsx) and [`Home.tsx`](../../examples/showcase/src/app/Home.tsx).
+
+### What belongs in the log
+
+Write as much as helps. Somebody reads the log when something went wrong, often days later, and a warning alone does not say what came before it. An entry costs next to nothing, and the admin decides in the area Logging how much is kept and for how long. A log with warnings only is a fault of the app.
+
+Sign-ins, account changes, every request and start and stop are written by basis-app once the parts of the table above are connected. What only your app knows, it writes itself:
+
+| Level   | What for                                                         | Examples                                                                                 |
+| ------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `info`  | Everything that happened: each change, each job, each connection | "Room added", "Import done" with the number of entries and the time, "Wallbox connected" |
+| `debug` | The steps on the way, for looking for a fault                    | The question to a device and how long it took, a rule that did not apply and why         |
+| `warn`  | It went on, but somebody should know                             | "Wallbox does not answer, trying again in 30 s", a slow query, a refused upload          |
+| `error` | Something asked for did not happen                               | "Import failed" with the error                                                           |
+
+- **A job in the background** writes its start as `debug` and its end as `info`, with what came out and how long it took, also when there was nothing to do.
+- **A sentence and details:** the text says what happened and stays the same each time, what changes goes into the details: `logger.info("Import done", { entries: 42, ms: 310 })`. So one can search and filter.
+- **Something that repeats by itself** every few seconds is `debug`; `info` only when its state changes ("out of reach", "reached again").
+- **Never** passwords, tokens, keys or the content people put in (the text of a note, a document). Ids, names of fields and counts are enough. Secrets in the details are masked by the names of their fields, but not in the text.
+- **Each area of the app has its module** (`createLog({ modules: ["rooms"] })`), with its name as the text `workbench.log.module.rooms`.
 
 ### Versions that count by themselves
 

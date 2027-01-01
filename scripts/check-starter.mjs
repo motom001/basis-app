@@ -82,7 +82,8 @@ async function signIn(script, page) {
     expect("setup", made.status === 201 && made.headers.get("set-cookie"));
     const again = await fetch(`${base}/setup`, { redirect: "manual" });
     expect("setup closed for good", again.headers.get("location") === "/notes");
-    expect("no password in the log", !output.includes(password) && !/password/i.test(output));
+    // The log names what happened ("password.set"), never a password.
+    expect("no password in the log", !output.includes(password) && !/password(?!\.)/i.test(output));
     const closed = await fetch(`${base}/workbench`, { redirect: "manual" });
     expect("sign-in first", closed.headers.get("location")?.startsWith("/signin"));
     const signedIn = await fetch(`${base}/signin`, {

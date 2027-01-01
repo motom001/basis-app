@@ -39,6 +39,8 @@ import { browserFetch } from "../web/fetch.js";
  */
 const SHOWN_MAX = 2000;
 const LIVE_MS = 2000;
+/** How many older entries one click brings. */
+const OLDER = 500;
 
 const FILTER_LEVELS: readonly Level[] = ["trace", "debug", "info", "warn", "error"];
 const LEVEL_TONE: Partial<Record<Level, Tone>> = {
@@ -93,6 +95,8 @@ export function useLog({
   const [answer, setAnswer] = useState<Omit<LogAnswer, "entries"> | null>(null);
   const [live, setLive] = useState(true);
   const [failed, setFailed] = useState(false);
+  /** May there be older entries than those shown? */
+  const [more, setMore] = useState(false);
   const last = useRef<number | string>(0);
   const [search, setSearch] = useState("");
   useEffect(() => {
@@ -124,7 +128,11 @@ export function useLog({
         last.current = rest.last;
         setAnswer(rest);
         setFailed(false);
-        setEntries((old) => (onlyNew ? [...fresh, ...old].slice(0, SHOWN_MAX) : [...fresh]));
+        if (!onlyNew) setMore(fresh.length >= SHOWN_MAX);
+        // Older entries that were asked for stay.
+        setEntries((old) =>
+          onlyNew ? [...fresh, ...old].slice(0, Math.max(SHOWN_MAX, old.length)) : [...fresh],
+        );
       } catch {
         setFailed(true);
       }
@@ -134,6 +142,26 @@ export function useLog({
   useEffect(() => {
     if (visible) void load(false);
   }, [load, visible]);
+  const oldest = entries.at(-1)?.at;
+  const older = useCallback(async () => {
+    if (!oldest) return;
+    try {
+      const q = new URLSearchParams(query);
+      q.set("max", String(OLDER));
+      q.set("until", oldest);
+      const response = await call(fetcher, `${api}/log?${q.toString()}`);
+      if (!response.ok) throw new Error(String(response.status));
+      const { entries: found } = (await response.json()) as LogAnswer;
+      setFailed(false);
+      setMore(found.length >= OLDER);
+      setEntries((old) => {
+        const known = new Set(old.map(entryId));
+        return [...old, ...found.filter((e) => !known.has(entryId(e)))];
+      });
+    } catch {
+      setFailed(true);
+    }
+  }, [api, fetcher, query, oldest]);
   useLive(() => load(true), { on: live, visible, every });
 
   const setDebug = useCallback(
@@ -159,12 +187,20 @@ export function useLog({
     setLive,
     failed,
     reload: () => load(false),
+    more,
+    older,
     setDebug,
     api,
     fetcher,
   };
 }
 export type LogView = ReturnType<typeof useLog>;
+
+/** "24 hours", "7 days". */
+export const keepText = (texts: Texts, hours: number) =>
+  hours % 24 === 0 && hours > 24
+    ? texts.t("workbench.logging.days", { count: hours / 24 })
+    : texts.t("workbench.logging.hours", { count: hours });
 
 const dateTime = (iso: string, language: string) =>
   new Date(iso).toLocaleString(language, { dateStyle: "medium", timeStyle: "medium" });
@@ -197,14 +233,19 @@ export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogL
     return [...all].sort();
   }, [log.answer, log.entries, f.account]);
   const perModule = log.answer?.perModule ?? {};
+  // The counts cover what is in memory; on the disk there may be more.
+  const counted =
+    Object.values(perModule).reduce((sum, n) => sum + n, 0) >= (log.answer?.kept ?? 0);
   return (
     <div className="ba-log-list">
       <ListHead title={t("workbench.log.title")} />
       <p className="ba-log__quiet">
-        {t("workbench.log.kept", {
-          count: log.answer?.kept ?? 0,
-          n: (log.answer?.kept ?? 0).toLocaleString(texts.language),
-        })}
+        {log.answer &&
+          t("workbench.log.kept", {
+            count: log.answer.kept,
+            n: log.answer.kept.toLocaleString(texts.language),
+            time: keepText(texts, log.answer.keep?.hours ?? 24),
+          })}
       </p>
       <LogFilter label={t("workbench.log.filter")}>
         <LogSelect
@@ -231,7 +272,7 @@ export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogL
           {(log.answer?.modules ?? []).map((m) => (
             <option key={m} value={m}>
               {moduleName(texts, m)}
-              {perModule[m] ? "" : ` ${t("workbench.log.module.empty")}`}
+              {perModule[m] || !counted ? "" : ` ${t("workbench.log.module.empty")}`}
             </option>
           ))}
         </LogSelect>
@@ -313,6 +354,13 @@ export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogL
           })}
         </LogLines>
       )}
+      {log.more && (
+        <ButtonRow>
+          <Button small onClick={() => void log.older()}>
+            {t("workbench.log.older")}
+          </Button>
+        </ButtonRow>
+      )}
     </div>
   );
 }
@@ -326,6 +374,8 @@ export interface LogDetailProps {
   readonly narrow?: boolean;
   /** Shows the audit log of who did what (#27); the server needs `audit`. */
   readonly audit?: boolean;
+  /** The area "Logging" (`LOGGING_AREA`), for people who may manage it. */
+  readonly settingsHref?: string;
   readonly nameOf?: (account: string) => string;
   /** For tests: the clipboard. */
   readonly clipboard?: { writeText(text: string): Promise<void> };
@@ -338,6 +388,7 @@ export function LogDetail({
   help,
   narrow = false,
   audit = false,
+  settingsHref,
   nameOf = (a) => a,
   clipboard,
 }: LogDetailProps) {
@@ -430,6 +481,11 @@ export function LogDetail({
   return (
     <div className="ba-wb-page ba-log">
       {head(t("workbench.log.title"), <p>{t("workbench.log.lead")}</p>)}
+      {settingsHref && (
+        <p className="ba-log__quiet">
+          <a href={settingsHref}>{t("workbench.log.settings")}</a>
+        </p>
+      )}
       <DebugPanel log={log} texts={texts} />
       <h3 className="ba-log__h">{t("workbench.log.support")}</h3>
       <p className="ba-log__quiet">{t("workbench.log.support-text")}</p>

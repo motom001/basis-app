@@ -60,7 +60,7 @@ Texte kommen aus dem Port `Texts`: `createTexts(language, dictionaries)`. Für i
 
 ### Standardbereiche
 
-Benutzer, Region, Sprachen, Designs, Protokoll, Fehler, Wartungsmodus, Systemzustand und Versionen gehören in jede App. `standardAreas` bringt sie mit Symbol, Name, Beschreibung und Suchwörtern mit; die App sagt zu jedem, ob er zu sehen ist:
+Benutzer, Region, Sprachen, Designs, Protokollierung, Protokoll, Fehler, Wartungsmodus, Systemzustand und Versionen gehören in jede App. `standardAreas` bringt sie mit Symbol, Name, Beschreibung und Suchwörtern mit; die App sagt zu jedem, ob er zu sehen ist:
 
 ```ts
 import { createAreaList, standardAreas } from "@basis-app/workbench";
@@ -72,6 +72,7 @@ export const areas = createAreaList({
       region: "hidden",
       languages: "hidden",
       designs: "hidden",
+      logging: "shown",
       log: "shown",
       errors: "shown",
       "maintenance-mode": "hidden",
@@ -559,32 +560,52 @@ errorsArea({ texts, entry, narrow, app, hrefOf: (id) => areas.href("errors", id)
 
 ## Protokoll
 
-Was die App getan hat, Schritt für Schritt: ein Logger mit Stufen (trace … fatal) und Modulen, wer gefragt hat aus dem Zusammenhang der Anfrage (Personen und Systemkonten von Paketen), Geheimnisse entfernt. Jeder Eintrag geht als lesbare Zeile nach stdout für die Protokolle des Containers und in einen Ringspeicher der letzten 24 Stunden (höchstens 10.000 Einträge) für die Ansicht der Werkbank: live, gefiltert nach Stufe, Modul, Konto und Text, eine Anfrage durch alle Module verfolgt, zum Kopieren für den Support. Der Debug-Modus wird in der Werkbank für alle Prozesse oder mit `LOG_LEVEL=debug` beim Start eingeschaltet und endet nach 24 Stunden von selbst. Das Protokoll, wer was getan hat, bleibt davon getrennt; die Ansicht kann es öffnen.
+Was die App getan hat, Schritt für Schritt: ein Logger mit Stufen (trace … fatal) und Modulen, wer gefragt hat aus dem Zusammenhang der Anfrage (Personen und Systemkonten von Paketen), Geheimnisse entfernt. Jeder Eintrag geht als lesbare Zeile nach stdout für die Protokolle des Containers und in einen Ringspeicher (höchstens 10.000 Einträge) für die Ansicht der Werkbank: live, gefiltert nach Stufe, Modul, Konto und Text, eine Anfrage durch alle Module verfolgt, zum Kopieren für den Support. Der Debug-Modus wird in der Werkbank für alle Prozesse oder mit `LOG_LEVEL=debug` beim Start eingeschaltet und endet nach 24 Stunden von selbst. Das Protokoll, wer was getan hat, bleibt davon getrennt; die Ansicht kann es öffnen.
+
+**Das verbindet eine App einmal,** dann erzählt ihr Protokoll den normalen Ablauf von selbst ([was ins Protokoll gehört](../../docs/guides/build-an-app.de.md#was-ins-protokoll-gehört)):
+
+- `startLog` hebt das Protokoll so auf, wie ein Admin es gewählt hat, in jedem Prozess, und schreibt Start und Ende.
+- `logRequests` schreibt einen Eintrag je Anfrage mit Dauer und wer gefragt hat: Änderungen als Info, Lesen als Debug, Antworten ab 500 als Warnung. Keine Abfrageteile der Adresse, keine Token in Pfaden; `quiet` nennt, was Seiten immer wieder fragen.
+- `auditToLog` wiederholt aus dem Prüfprotokoll, wer was getan hat, ohne dessen Angaben.
+
+**Im Bereich Protokollierung** (`LOGGING_AREA`, `LoggingPage`, mit derselben `log.css`) wählt ein Admin die Stufe, Arbeitsspeicher oder Datenträger, wie lange und wie viel, und einen Log-Server (Syslog, RFC 5424, über UDP, TCP oder TLS) mit Testzeile ([Handbuch](../../docs/manual/logging.de.md)). Den Datenträger gibt es, wenn `createLog` einen eigenen `folder` im Datenordner bekommt. `LOG_LEVEL` gilt, bis ein Admin eine Stufe wählt. Mit mehreren Prozessen bekommt jeder seinen eigenen Namen `process`, der nach einem Neustart gleich bleibt.
 
 ```ts
 // server
-import { createLog, createLogServer, syncDebug } from "@basis-app/workbench/server";
-const log = createLog({ level: process.env.LOG_LEVEL, modules: ["rooms"] });
+import {
+  auditToLog,
+  createLog,
+  createLogServer,
+  logRequests,
+  startLog,
+} from "@basis-app/workbench/server";
+const log = createLog({ app: "My app", folder: `${dataDir}/log`, modules: ["rooms"] });
+const logLevel = process.env.LOG_LEVEL;
 const logs = createLogServer({
   log,
   store,
-  logLevel: process.env.LOG_LEVEL,
+  logLevel,
   actor: (r) => who(r),
   audit: (r, q) => audit.read(viewerOf(r), q),
 });
-// rules: [...logs.rules]; every minute in every process: void syncDebug(store, log, process.env.LOG_LEVEL)
-// per request: log.withContext({ request: id, account }, () => handle(request))
+// rules: [...logs.rules]
+await startLog({ log, store, logLevel, version }); // once per process, when the store is open
+audit.observe(auditToLog(log)); // AuditLog of @basis-app/server
+const handler = logRequests(log, handle, { account: async (r) => accountIdOf(r) });
 
 // browser
-import { useLog, LogList, LogDetail } from "@basis-app/workbench";
+import { LoggingPage, LogDetail, LogList, LOGGING_AREA, useLog } from "@basis-app/workbench";
 const view = useLog({ visible: area === "log" });
 // list: <LogList log={view} texts={texts} current={id} hrefOf={(x) => areas.href("log", x)} />
-// page: <LogDetail log={view} texts={texts} id={id} audit />
+// page: <LogDetail log={view} texts={texts} id={id} audit settingsHref={areas.href("logging")} />
+// LOGGING_AREA in the list of areas: <LoggingPage texts={texts} logHref={areas.href("log")} />
 ```
 
 | Computer                                                  | Handy                                                                                          |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | ![Protokoll](../../docs/screenshots/workbench/log-de.png) | ![Ein Eintrag des Protokolls auf dem Handy](../../docs/screenshots/workbench/log-phone-en.png) |
+
+![Protokollierung](../../docs/screenshots/workbench/logging-de.png)
 
 ## Rundgänge und Tipps
 
@@ -674,17 +695,30 @@ Ein Paket, das jede Person in ihrem eigenen Konto verbindet (`code.instances: "u
 | ----------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | ![Pakete](../../docs/screenshots/workbench/packages-de.png) | ![Vorschau](../../docs/screenshots/workbench/packages-preview-de.png) | ![Verfügbare Pakete auf dem Handy](../../docs/screenshots/workbench/packages-phone-en.png) |
 
-## Schutz der Anmeldung
+## Anmeldeschutz
 
-`<SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />` lässt Admins einen zweiten Faktor (Authenticator-App oder Passkey) verlangen, für Admins und für alle anderen, und mit `passkeysApi` auch einen Passkey. Jeder Schalter braucht eine frische Anmeldung und gilt für Anmeldungen ab dann. Zunächst ist alles aus. Setze es als Kind unter `UsersLead`. Die Routen sind in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`).
+Der Bereich **Anmeldeschutz** kommt mit `USERS_AREA` mit, und die Werkbank zeigt seine Seite `SignInProtectionPage` von selbst: Die App muss dafür keinen Inhalt liefern. Er enthält
 
-| Auf Deutsch                                                                         | Auf Englisch                                                                                     |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| ![Schutz der Anmeldung](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Schutz der Anmeldung auf Englisch](../../docs/screenshots/workbench/sign-in-protection-en.png) |
+- **Fehlversuche:** wie viele erlaubt sind und wie lange eine Sperre dauert, je Person und Adresse und je Adresse über alle Personen, dazu die Adressen oder Netze, die nie gesperrt werden,
+- **Zwei-Faktor-Anmeldung und Passkeys:** von wem sie verlangt werden, von allen, die verwalten dürfen, und von allen anderen,
+- **Anmeldung über einen Anbieter** (OpenID Connect), deren Felder mit dem Schalter aufgehen,
+- **Gesperrte Anmeldungen**, jede mit „Freigeben“.
 
-Die ganze Seite, bevor eine Person gewählt ist, mit dem Schalter für Passwörter darunter:
+Wer von Admins etwas verlangt, das er oder sie selbst noch nicht eingerichtet hat, wird vorher gefragt. Wer schon angemeldet war, sieht `SetUpNotice` über der App (`needs` ist `setUp` aus `GET /api/account`); ab der nächsten Anmeldung setzt der Server die Pflicht durch ([Server-Anleitung](../../docs/guides/server.de.md)).
 
-![Benutzer mit Schutz der Anmeldung und Passwort](../../docs/screenshots/workbench/users-lead-de.png)
+Den Schutz lockern, etwas zur Pflicht machen und den Anbieter ändern braucht eine frische Anmeldung; die Seite sagt das, bevor jemand zu tippen beginnt. Den Anbieter speichert nur, wer die gesamte Verwaltung hat. Die Routen sind in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`, `oidcRoutes`); ein Teil, dessen Routen die App nicht anbietet, fehlt. Wer die Benutzer verwaltet, verwaltet auch diesen Bereich. Eine App, deren Routen woanders liegen oder die eine eigene Seite hat, gibt sie als Inhalt von `sign-in-protection` zurück. Die Teile `SignInProtection` und `SignInProvider` gibt es auch einzeln.
+
+| Auf Deutsch                                                                  | Auf Englisch                                                                              | Auf dem Handy                                                                      |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| ![Anmeldeschutz](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Anmeldeschutz auf Englisch](../../docs/screenshots/workbench/sign-in-protection-en.png) | ![Auf dem Handy](../../docs/screenshots/workbench/sign-in-protection-phone-de.png) |
+
+Die Anmeldung über einen Anbieter, eingeschaltet:
+
+![Anmeldung über einen Anbieter](../../docs/screenshots/workbench/sign-in-provider-de.png)
+
+Die Seite Benutzer, bevor eine Person gewählt ist, mit dem Schalter für das Passwort:
+
+![Benutzer und Passwort](../../docs/screenshots/workbench/users-lead-de.png)
 
 ## Freigaben
 

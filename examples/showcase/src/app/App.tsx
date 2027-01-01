@@ -34,7 +34,6 @@ import {
   UserDetail,
   UserList,
   UsersLead,
-  SignInProtection,
   PasswordOffSetting,
   ApprovalsPage,
   TrustedPeople,
@@ -47,6 +46,7 @@ import {
   HiddenNote,
   LanguagesPage,
   LogDetail,
+  LoggingPage,
   LogList,
   Overview,
   PackageList,
@@ -472,8 +472,18 @@ export function App({
       case "log":
         return {
           list: <LogList log={log} texts={texts} {...cur} hrefOf={(e) => href("log", e)} />,
-          page: <LogDetail log={log} texts={texts} {...at} narrow={narrow} />,
+          page: (
+            <LogDetail
+              log={log}
+              texts={texts}
+              {...at}
+              narrow={narrow}
+              settingsHref={href("logging")}
+            />
+          ),
         };
+      case "logging":
+        return { page: <LoggingPage texts={texts} narrow={narrow} logHref={href("log")} /> };
       case "errors":
         return errorsArea({
           texts,
@@ -529,7 +539,6 @@ export function App({
               />
             ) : (
               <UsersLead texts={texts} narrow={narrow}>
-                <SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />
                 <PasswordOffSetting texts={texts} />
               </UsersLead>
             ),

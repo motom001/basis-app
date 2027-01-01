@@ -79,6 +79,7 @@ export const areas = createAreaList({
       region: "hidden",
       languages: "hidden",
       designs: "hidden",
+      logging: "shown",
       log: "shown",
       errors: "shown",
       "maintenance-mode": "hidden",
@@ -124,10 +125,12 @@ import {
   createWorkbenchServer,
   createLog,
   createLogServer,
+  startLog,
   rule,
 } from "@basis-app/workbench/server";
 
-const log = createLog({ modules: ["rooms"] });
+const log = createLog({ app: "My app", folder: `${dataDir}/log`, modules: ["rooms"] });
+await startLog({ log, store: myStore }); // keeps the log as an admin chose it
 const workbench = createWorkbenchServer({
   areas,
   rights: { managedAreas: async (request) => myAreasOf(request) }, // null = Voll-Admin, false = nichts
@@ -221,19 +224,20 @@ Vorführung: [`Rooms.tsx`](../../examples/showcase/src/app/Rooms.tsx), alle Baus
 
 Jeder ist ein Serverteil plus eine Seite; nimm, was deine App braucht. Der Abschnitt der README erklärt die Optionen.
 
-| Bereich             | Server                                        | Browser                                            | Abschnitt der README                                                 |
-| ------------------- | --------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
-| Übersicht, Anpassen | `createWorkbenchServer` (`overview`, `setUp`) | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.de.md#übersicht)          |
-| Designs             | eingebaut (`DESIGNS_AREA`)                    | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.de.md#designs)             |
-| Region              | eingebaut (`REGION_AREA`)                     | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.de.md#region)               |
-| Sprachen            | eingebaut (`LANGUAGES_AREA`)                  | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.de.md#sprachen)          |
-| Protokoll           | `createLog`, `createLogServer`                | `useLog`, `LogList`, `LogDetail`                   | [README der Werkbank](../../packages/workbench/README.de.md)         |
-| Versionen           | `createVersionsServer`                        | `VersionsPage`                                     | [README der Werkbank](../../packages/workbench/README.de.md)         |
-| Fehler              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [README der Werkbank](../../packages/workbench/README.de.md)         |
-| Wartungsmodus       | `createMaintenance`                           | `MaintenancePage`, `MaintenanceBar`                | [Wartungsmodus](../manual/maintenance.de.md#für-entwickler)          |
-| Rundgänge und Tipps | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Rundgänge und Tipps](../manual/tours-and-tips.de.md)                |
-| Systemzustand       | `createSystemHealth`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.de.md#systemzustand) |
-| Pakete              | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [README der Pakete](../../packages/packages/README.de.md)            |
+| Bereich             | Server                                         | Browser                                            | Abschnitt der README                                                 |
+| ------------------- | ---------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
+| Übersicht, Anpassen | `createWorkbenchServer` (`overview`, `setUp`)  | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.de.md#übersicht)          |
+| Anmeldeschutz       | `accountRoutes`, `passkeyRoutes`, `oidcRoutes` | `SignInProtectionPage` (von selbst), `SetUpNotice` | [Anmeldeschutz](../../packages/workbench/README.de.md#anmeldeschutz) |
+| Designs             | eingebaut (`DESIGNS_AREA`)                     | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.de.md#designs)             |
+| Region              | eingebaut (`REGION_AREA`)                      | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.de.md#region)               |
+| Sprachen            | eingebaut (`LANGUAGES_AREA`)                   | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.de.md#sprachen)          |
+| Protokoll           | `createLog`, `createLogServer`, `startLog`     | `useLog`, `LogList`, `LogDetail`, `LoggingPage`    | [README der Werkbank](../../packages/workbench/README.de.md)         |
+| Versionen           | `createVersionsServer`                         | `VersionsPage`                                     | [README der Werkbank](../../packages/workbench/README.de.md)         |
+| Fehler              | `createErrorsServer`                           | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [README der Werkbank](../../packages/workbench/README.de.md)         |
+| Wartungsmodus       | `createMaintenance`                            | `MaintenancePage`, `MaintenanceBar`                | [Wartungsmodus](../manual/maintenance.de.md#für-entwickler)          |
+| Rundgänge und Tipps | `createDiscoverServer`                         | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Rundgänge und Tipps](../manual/tours-and-tips.de.md)                |
+| Systemzustand       | `createSystemHealth`                           | `HealthPage`                                       | [System health](../../packages/workbench/README.de.md#systemzustand) |
+| Pakete              | `createPackagesServer`                         | `usePackages`, `PackageList`, `PackagePage`        | [README der Pakete](../../packages/packages/README.de.md)            |
 
 ### Der Assistent unten rechts
 
@@ -306,7 +310,9 @@ Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, 
 | Suche über die Werkbank                 | `useWorkbenchSearch({ areas, texts, managed })`, solange die Werkbank offen ist als `search` an die Kopfleiste; auf dem Server nennt `search` von `createWorkbenchServer` deine Einträge und dein Handbuch ([Suche](../../packages/workbench/README.de.md#suche))                |
 | Einrichtungsassistent beim ersten Start | `firstSetupRoutes` als Erstes in der `chain` des Servers, `FirstSetup` unter `/setup` im Browser ([Der erste Start](setup.de.md))                                                                                                                                                |
 | Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden                                                                                          |
+| Anmeldeschutz neben den Benutzern       | `USERS_AREA` bringt den Bereich mit, und die Werkbank zeigt seine Seite von selbst; auf dem Server `accountRoutes`, `passkeyRoutes` und für die Anmeldung über einen Anbieter `Oidc` mit `oidcRoutes` und `provider` für die Anmeldeseiten ([Server-Anleitung](server.de.md))    |
 | Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                                                                                                                       |
+| Protokoll mit dem normalen Ablauf       | `createLog({ app, folder })`, `startLog`, `logRequests`, `audit.observe(auditToLog(log))`, der Bereich `LOGGING_AREA` mit `LoggingPage` ([unten](#was-ins-protokoll-gehört))                                                                                                     |
 | Systemzustand                           | `createSystemHealth({ store, folders })` auf dem Server mit seinen `rules`, `overview` und `handle`, `HealthPage` im Browser ([Systemzustand](../../packages/workbench/README.de.md#systemzustand))                                                                              |
 | Projekt unterstützen                    | eine Adresse an drei Stellen: `sponsorUrl` im `app` von `createWorkbenchServer` für die Werkbank, `support` von `WorkArea` für den Arbeitsbereich, `support` in `about` für „Über“; ohne sie gibt es keinen Link                                                                 |
 
@@ -341,6 +347,25 @@ const page = usePageBelow(router, (path) => path.startsWith("/account"), "/rooms
 ```
 
 Vorführung: [`App.tsx`](../../examples/showcase/src/app/App.tsx) und [`Home.tsx`](../../examples/showcase/src/app/Home.tsx).
+
+### Was ins Protokoll gehört
+
+Schreib so viel, wie hilft. Das Protokoll liest jemand, wenn etwas schiefging, oft Tage später, und eine Warnung allein sagt nicht, was davor war. Ein Eintrag kostet fast nichts, und im Bereich Protokollierung entscheidet der Admin, wie viel aufgehoben wird und wie lange. Ein Protokoll nur mit Warnungen ist ein Fehler der App.
+
+Anmeldungen, Änderungen an Konten, jede Anfrage sowie Start und Ende schreibt basis-app, sobald die Teile aus der Tabelle oben verbunden sind. Was nur deine App weiß, schreibt sie selbst:
+
+| Stufe   | Wofür                                                                | Beispiele                                                                                      |
+| ------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `info`  | Alles, was passiert ist: jede Änderung, jede Arbeit, jede Verbindung | „Room added“, „Import done“ mit Anzahl und Dauer, „Wallbox connected“                          |
+| `debug` | Die Schritte auf dem Weg, für die Fehlersuche                        | Die Frage an ein Gerät und wie lange sie dauerte, eine Regel, die nicht zutraf, und warum      |
+| `warn`  | Es ging weiter, aber jemand sollte es wissen                         | „Wallbox does not answer, trying again in 30 s“, eine langsame Abfrage, ein abgelehnter Upload |
+| `error` | Etwas Verlangtes ist nicht geschehen                                 | „Import failed“ mit dem Fehler                                                                 |
+
+- **Eine Arbeit im Hintergrund** schreibt ihren Beginn als `debug` und ihr Ende als `info`, mit Ergebnis und Dauer, auch wenn es nichts zu tun gab.
+- **Ein Satz und Angaben:** Der Text sagt, was passiert ist, und bleibt jedes Mal gleich; was sich ändert, kommt in die Angaben: `logger.info("Import done", { entries: 42, ms: 310 })`. So lässt sich suchen und filtern.
+- **Was sich von selbst** alle paar Sekunden wiederholt, ist `debug`; `info` nur, wenn sich der Zustand ändert („out of reach“, „reached again“).
+- **Nie** Passwörter, Token, Schlüssel oder die Inhalte der Leute (der Text einer Notiz, ein Dokument). Kennungen, Feldnamen und Anzahlen genügen. Geheimnisse in den Angaben werden am Namen ihres Feldes erkannt und verdeckt, im Text aber nicht.
+- **Jeder Bereich der App hat sein Modul** (`createLog({ modules: ["rooms"] })`), mit seinem Namen als Text `workbench.log.module.rooms`.
 
 ### Versionen, die von selbst zählen
 

@@ -19,4 +19,4 @@ Jedes Protokoll sieht gleich aus, ob es zur App gehört, zu einem Paket oder zu 
 useLive(load, { on: live });
 ```
 
-Den Bereich für das Protokoll der App bringt die Werkbank schon mit: [README](../../../packages/workbench/README.de.md).
+Den Bereich für das Protokoll der App bringt die Werkbank schon mit: [README](../../../packages/workbench/README.de.md). Was hineingehört und auf welcher Stufe, steht in der [Anleitung](../../../docs/guides/build-an-app.de.md#was-ins-protokoll-gehört).
