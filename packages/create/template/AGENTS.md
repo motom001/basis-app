@@ -6,6 +6,7 @@ The [rules of the family](https://github.com/motom001/basis-app/blob/main/AGENTS
 
 - **What every app has** stays: the work area next to the Workbench (name it as it fits, at least two columns), My account as a window, the picture or initials beside the name, the search over the Workbench, passkeys, the setup assistant on the first start (no password or code in the log), the version card that leads to the versions ([rules](https://github.com/motom001/basis-app/blob/main/AGENTS.md#what-every-app-has)).
 - **Personas:** [docs/personas.md](docs/personas.md). Every issue names one.
+- **The log tells the normal course:** each change and each job in the background writes an `info` entry, single steps `debug`, never secrets or what people wrote ([what belongs in the log](https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.md#what-belongs-in-the-log)).
 - **Running it safely:** [docs/run-safely.md](docs/run-safely.md) tells the admin what {{name}} may do, where its data lies and goes, and how to secure it. A change to any of this changes the page too.
 - **Check before a pull request:** `npm run check`.
 - **Settings** from the environment start with `{{prefix}}_`; none is required (`server/settings.ts`).

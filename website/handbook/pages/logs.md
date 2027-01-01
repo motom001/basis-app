@@ -19,4 +19,4 @@ Every log looks the same, whether it belongs to the app, to a package or to the 
 useLive(load, { on: live });
 ```
 
-The Workbench already has the area for the log of the app: [README](../../../packages/workbench/README.md).
+The Workbench already has the area for the log of the app: [README](../../../packages/workbench/README.md). What belongs in it, on which level, is in the [guide](../../../docs/guides/build-an-app.md#what-belongs-in-the-log).

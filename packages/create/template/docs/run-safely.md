@@ -14,6 +14,8 @@ Accounts, settings and the content lie in the data folder (`{{prefix}}_DATA_DIR`
 
 _Which data people put in, and what of it is sensitive._
 
+The log names accounts and what they did. It stays in memory, unless you choose the disk in the Workbench under **Settings → Logging**; then it lies in the folder `log` of the data folder. With a log server set there, every entry also goes to that machine: over UDP and TCP unencrypted, over TLS encrypted.
+
 ## How it is processed and where it goes
 
 _What happens to the data, and who gets it: services on the internet, AI assistants, e-mail. If nothing leaves the app, say so._

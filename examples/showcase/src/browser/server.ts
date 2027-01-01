@@ -8,6 +8,7 @@
  * | `Store`      | `store.settings` of the database    | `localStorage` (see `store.ts`)         |
  * | `Rights`     | the signed-in account's areas       | everyone is full admin: no sign-in      |
  * | `Log`        | ring buffer per process, stdout     | ring buffer in this tab, console        |
+ * | log's ports  | files on the disk, Syslog           | memory of this tab, sent nowhere        |
  * | transport    | HTTP                                | `fetch` inside the tab (see `fetch.ts`) |
  *
  * Health and service figures need a real machine; they come from the made-up demo answers.
@@ -44,6 +45,8 @@ import {
   demoToolAnswer,
   demoAiAssistants,
   demoApprovals,
+  demoLogFiles,
+  demoLogSender,
   demoMaintenance,
   demoPackagesFetcher,
   demoSuggestions,
@@ -104,6 +107,8 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
   const { areas, store, build, base } = options;
   const clock = options.clock ?? (() => new Date());
   const log = createLog({
+    files: demoLogFiles(),
+    sender: demoLogSender(),
     level: "info",
     modules: ["rooms", "showcase"],
     out: (line) => console.debug(line),

@@ -123,10 +123,12 @@ import {
   createWorkbenchServer,
   createLog,
   createLogServer,
+  startLog,
   rule,
 } from "@basis-app/workbench/server";
 
-const log = createLog({ modules: ["rooms"] });
+const log = createLog({ app: "My app", folder: `${dataDir}/log`, modules: ["rooms"] });
+await startLog({ log, store: myStore }); // keeps the log as an admin chose it
 const workbench = createWorkbenchServer({
   areas,
   rights: { managedAreas: async (request) => myAreasOf(request) }, // null = full admin, false = none
@@ -226,7 +228,7 @@ Each is a server part plus a page; add what your app needs. The README section e
 | Designs             | built in (`DESIGNS_AREA`)                     | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.md#designs)             |
 | Region              | built in (`REGION_AREA`)                      | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.md#region)               |
 | Languages           | built in (`LANGUAGES_AREA`)                   | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.md#languages)         |
-| Log                 | `createLog`, `createLogServer`                | `useLog`, `LogList`, `LogDetail`                   | [Workbench README](../../packages/workbench/README.md)            |
+| Log                 | `createLog`, `createLogServer`, `startLog`    | `useLog`, `LogList`, `LogDetail`, `LoggingPage`    | [Workbench README](../../packages/workbench/README.md)            |
 | Versions            | `createVersionsServer`                        | `VersionsPage`                                     | [Workbench README](../../packages/workbench/README.md)            |
 | Errors              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [Workbench README](../../packages/workbench/README.md)            |
 | Tours and tips      | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Tours and tips](../manual/tours-and-tips.md)                     |
@@ -302,6 +304,7 @@ The [rules of the family](../../AGENTS.md#what-every-app-has) name the parts peo
 | Setup assistant on the first start | `firstSetupRoutes` first in the server's `chain`, `FirstSetup` at `/setup` in the browser ([The first start](setup.md))                                                    |
 | Passkeys                           | on the server `new Passkeys(…).attach(flow)`, `passkeyRoutes` and `passkeys: true` for the sign-in pages ([server guide](server.md)); do not hide `passkeys` in My account |
 | Version card leads to the versions | the area `versions` in your list; the card links to it by itself                                                                                                           |
+| Log that tells the normal course   | `createLog({ app, folder })`, `startLog`, `logRequests`, `audit.observe(auditToLog(log))`, the area `LOGGING_AREA` with `LoggingPage` ([below](#what-belongs-in-the-log))  |
 
 ```tsx
 import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";
@@ -333,6 +336,25 @@ const page = usePageBelow(router, (path) => path.startsWith("/account"), "/rooms
 ```
 
 Showcase: [`App.tsx`](../../examples/showcase/src/app/App.tsx) and [`Home.tsx`](../../examples/showcase/src/app/Home.tsx).
+
+### What belongs in the log
+
+Write as much as helps. Somebody reads the log when something went wrong, often days later, and a warning alone does not say what came before it. An entry costs next to nothing, and the admin decides in the area Logging how much is kept and for how long. A log with warnings only is a fault of the app.
+
+Sign-ins, account changes, every request and start and stop are written by basis-app once the parts of the table above are connected. What only your app knows, it writes itself:
+
+| Level   | What for                                                         | Examples                                                                                 |
+| ------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `info`  | Everything that happened: each change, each job, each connection | "Room added", "Import done" with the number of entries and the time, "Wallbox connected" |
+| `debug` | The steps on the way, for looking for a fault                    | The question to a device and how long it took, a rule that did not apply and why         |
+| `warn`  | It went on, but somebody should know                             | "Wallbox does not answer, trying again in 30 s", a slow query, a refused upload          |
+| `error` | Something asked for did not happen                               | "Import failed" with the error                                                           |
+
+- **A job in the background** writes its start as `debug` and its end as `info`, with what came out and how long it took, also when there was nothing to do.
+- **A sentence and details:** the text says what happened and stays the same each time, what changes goes into the details: `logger.info("Import done", { entries: 42, ms: 310 })`. So one can search and filter.
+- **Something that repeats by itself** every few seconds is `debug`; `info` only when its state changes ("out of reach", "reached again").
+- **Never** passwords, tokens, keys or the content people put in (the text of a note, a document). Ids, names of fields and counts are enough. Secrets in the details are masked by the names of their fields, but not in the text.
+- **Each area of the app has its module** (`createLog({ modules: ["rooms"] })`), with its name as the text `workbench.log.module.rooms`.
 
 ### Versions that count by themselves
 

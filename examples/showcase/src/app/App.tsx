@@ -49,6 +49,7 @@ import {
   HiddenNote,
   LanguagesPage,
   LogDetail,
+  LoggingPage,
   LogList,
   Overview,
   PackageList,
@@ -468,8 +469,18 @@ export function App({
       case "log":
         return {
           list: <LogList log={log} texts={texts} {...cur} hrefOf={(e) => href("log", e)} />,
-          page: <LogDetail log={log} texts={texts} {...at} narrow={narrow} />,
+          page: (
+            <LogDetail
+              log={log}
+              texts={texts}
+              {...at}
+              narrow={narrow}
+              settingsHref={href("logging")}
+            />
+          ),
         };
+      case "logging":
+        return { page: <LoggingPage texts={texts} narrow={narrow} logHref={href("log")} /> };
       case "errors":
         return {
           list: <ErrorList texts={texts} {...cur} hrefOf={(e) => href("errors", e)} />,

@@ -1,5 +1,8 @@
 /** A made-up log of the demo house, for tests, screenshots and the README: no real data. */
-import { BASE_MODULES, type LogAnswer, type LogEntry } from "./log.js";
+import { BASE_MODULES, MAX_ENTRIES, type LogAnswer, type LogEntry } from "./log.js";
+import type { LogFiles } from "./files.js";
+import type { LogSettingsAnswer } from "./settings.js";
+import type { LogSender } from "./syslog.js";
 
 export const DEMO_LOG: readonly LogEntry[] = [
   {
@@ -83,6 +86,7 @@ export const DEMO_LOG_ANSWER: LogAnswer = {
   entries: DEMO_LOG,
   last: 412,
   kept: 412,
+  keep: { hours: 24, storage: "memory" },
   debug: {
     on: true,
     until: "2026-12-13T09:12:00Z",
@@ -104,6 +108,22 @@ export const DEMO_LOG_ANSWER: LogAnswer = {
   accounts: ["demo-anna", "demo-ben", "package:demo-sensors", "package:demo-weather"],
 };
 
+export const DEMO_LOG_SETTINGS: LogSettingsAnswer = {
+  settings: {
+    level: "info",
+    storage: "disk",
+    keepHours: 7 * 24,
+    maxMB: 50,
+    server: { on: true, host: "nas.home.example", port: 514, way: "tcp" },
+  },
+  disk: true,
+  kept: { count: 18_412, bytes: 5_400_000 },
+  diskTrouble: null,
+  serverTrouble: null,
+  unsent: 0,
+  maxEntries: MAX_ENTRIES,
+};
+
 export const DEMO_LOG_NAMES: Readonly<Record<string, string>> = {
   "demo-anna": "Anna Beispiel",
   "demo-ben": "Ben Muster",
@@ -111,3 +131,41 @@ export const DEMO_LOG_NAMES: Readonly<Record<string, string>> = {
   "package:demo-weather": "Demo-Wetter (Paket)",
   "package:demo-sensors": "Demo-Sensoren (Paket)",
 };
+
+/** The log "on the disk" of a demo: an array, gone with the page. */
+export function demoLogFiles(): LogFiles {
+  let kept: LogEntry[] = [];
+  return {
+    open: (_limits, max) => ({ last: kept.at(-1)?.nr ?? 0, entries: kept.slice(-max) }),
+    limit() {},
+    write(entry) {
+      kept.push(entry);
+    },
+    older: async (before, fits, max) =>
+      kept
+        .filter((e) => e.nr < before && fits(e))
+        .reverse()
+        .slice(0, max),
+    flush() {},
+    remove() {
+      kept = [];
+    },
+    get count() {
+      return kept.length;
+    },
+    get bytes() {
+      return kept.reduce((sum, e) => sum + JSON.stringify(e).length + 1, 0);
+    },
+    trouble: null,
+  };
+}
+
+/** A log server of a demo: everything arrives, nothing is sent. */
+export const demoLogSender = (): LogSender => ({
+  target() {},
+  send() {},
+  async test() {},
+  async close() {},
+  trouble: null,
+  unsent: 0,
+});

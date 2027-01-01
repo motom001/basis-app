@@ -6,8 +6,8 @@ export const logEn = {
   "workbench.log.title": "Log",
   "workbench.log.lead":
     "What the app did, step by step. Choose an entry on the left; here you switch the debug mode on while you search for a fault.",
-  "workbench.log.kept_one": "Last 24 hours, 1 entry kept (at most 10,000). Newest on top.",
-  "workbench.log.kept_other": "Last 24 hours, {n} entries kept (at most 10,000). Newest on top.",
+  "workbench.log.kept_one": "Last {time}, 1 entry kept. Newest on top.",
+  "workbench.log.kept_other": "Last {time}, {n} entries kept. Newest on top.",
   "workbench.log.level": "Level",
   "workbench.log.from.trace": "Everything",
   "workbench.log.from.debug": "From debug",
@@ -46,8 +46,7 @@ export const logEn = {
   "workbench.log.none-filtered": "No entries for this filter.",
   "workbench.log.process": "process {nr}",
   "workbench.log.process-title": "Process",
-  "workbench.log.not-found":
-    "This entry is no longer in the log (older than 24 hours or more than 10,000 since).",
+  "workbench.log.not-found": "This entry is not among those shown: it is older, or no longer kept.",
   "workbench.log.time": "Time",
   "workbench.log.request": "Request",
   "workbench.log.details": "Details",
@@ -80,16 +79,97 @@ export const logEn = {
   "workbench.log.audit-who": "Who",
   "workbench.log.audit-what": "What",
   "workbench.log.audit-result": "Result",
+  "workbench.log.older": "Show older entries",
+  "workbench.log.settings": "How long the log is kept and where it goes",
+  "workbench.area.logging.name": "Logging",
+  "workbench.area.logging.when":
+    "choose how much the app writes into its log, how long it is kept, and whether it goes to a log server",
+  "workbench.area.logging.also": "Log|Log server|Syslog|Retention|Disk|Memory|Level|Settings",
+  "workbench.logging.lead":
+    "How much the app writes into its log, where the log lies and for how long.",
+  "workbench.logging.loading": "Loading …",
+  "workbench.logging.failed": "The settings could not be loaded. Try again.",
+  "workbench.logging.save-failed": "That did not work. Nothing was changed.",
+  "workbench.logging.saved": "Saved. It holds from now on.",
+  "workbench.logging.what": "What is written",
+  "workbench.logging.level": "Write entries",
+  "workbench.logging.level.trace": "Everything, every single step",
+  "workbench.logging.level.debug": "From debug",
+  "workbench.logging.level.info": "Everything that happens",
+  "workbench.logging.level.info.hint":
+    "Sign-ins, changes, packages, backups, warnings and errors. Recommended: after a fault you see what came before it.",
+  "workbench.logging.level.warn": "Only warnings and errors",
+  "workbench.logging.level.warn.hint": "A quiet log, but it does not say what led to a fault.",
+  "workbench.logging.level.error": "Only errors",
+  "workbench.logging.level.error.hint": "Only what failed.",
+  "workbench.logging.debug-hint":
+    "For looking for a fault the debug mode writes every step for 24 hours. You switch it on in the log.",
+  "workbench.logging.open-log": "Open the log",
+  "workbench.logging.where": "Where and how long",
+  "workbench.logging.storage": "Keep the log",
+  "workbench.logging.memory": "Only in memory",
+  "workbench.logging.memory.hint":
+    "Gone after a restart, at most the newest {max} entries. Nothing is written to the app's data folder. That is enough for many.",
+  "workbench.logging.disk": "On the disk",
+  "workbench.logging.disk.hint":
+    "Stays after a restart, in the app's data folder. Going back to memory deletes these files.",
+  "workbench.logging.disk.missing": "This app has no folder for its log.",
+  "workbench.logging.keep-for": "Keep for",
+  "workbench.logging.hours_one": "1 hour",
+  "workbench.logging.hours_other": "{count} hours",
+  "workbench.logging.days_one": "1 day",
+  "workbench.logging.days_other": "{count} days",
+  "workbench.logging.max-mb": "At most (MB)",
+  "workbench.logging.max-mb.hint": "When it is full, the oldest entries go first.",
+  "workbench.logging.max-mb.wrong": "A whole number from {min} to {max}.",
+  "workbench.logging.at-most": "at most {size}",
+  "workbench.logging.kept_one": "1 entry kept now.",
+  "workbench.logging.kept_other": "{n} entries kept now.",
+  "workbench.logging.kept-size_one": "1 entry kept now, {size} on the disk.",
+  "workbench.logging.kept-size_other": "{n} entries kept now, {size} on the disk.",
+  "workbench.logging.container":
+    "The app also writes every entry to its output. In a container the system keeps these lines its own way.",
+  "workbench.logging.server": "Log server",
+  "workbench.logging.server.description":
+    "Sends every entry also to a central place, in the standard Syslog (RFC 5424). Many NAS systems and log servers can receive it.",
+  "workbench.logging.server.off": "Off",
+  "workbench.logging.server.on": "Send the log to a log server",
+  "workbench.logging.server.host": "Address",
+  "workbench.logging.server.host.hint": "A name or an IP address, without http://.",
+  "workbench.logging.server.host.wrong": "Enter a name or an IP address, without http:// and port.",
+  "workbench.logging.server.port": "Port",
+  "workbench.logging.server.port.wrong": "A whole number from 1 to 65535.",
+  "workbench.logging.server.way": "Way",
+  "workbench.logging.server.way.udp": "UDP (simple, without confirmation)",
+  "workbench.logging.server.way.tcp": "TCP (reliable)",
+  "workbench.logging.server.way.tls": "TLS (reliable and encrypted)",
+  "workbench.logging.server.plain":
+    "Entries name accounts and what they did, and travel unencrypted this way. Use it only in your own network; otherwise choose TLS.",
+  "workbench.logging.server.test": "Send a test line",
+  "workbench.logging.server.test.sent": "Sent. Look for “Test line of the log” on the log server.",
+  "workbench.logging.server.test.sent-udp":
+    "Sent. UDP does not confirm anything: look on the log server whether “Test line of the log” arrived.",
+  "workbench.logging.server.test.failed": "The test line did not arrive.",
+  "workbench.logging.server.trouble": "The log server is out of reach. The app keeps trying.",
+  "workbench.logging.server.unsent_one": "1 entry could not be sent since the start.",
+  "workbench.logging.server.unsent_other": "{count} entries could not be sent since the start.",
+  "workbench.logging.disk.trouble":
+    "The log cannot be written to the disk right now and stays in memory. The app keeps trying.",
+  "workbench.logging.trouble.refused": "Nobody listens at this address and port.",
+  "workbench.logging.trouble.not-found": "This name is not known in the network.",
+  "workbench.logging.trouble.timeout": "No answer in time.",
+  "workbench.logging.trouble.certificate":
+    "The certificate of the log server is not trusted ({code}).",
+  "workbench.logging.trouble.full": "The disk is full.",
+  "workbench.logging.trouble.other": "The system says: {code}.",
 } as const;
 
 export const logDe: Record<keyof typeof logEn, string> = {
   "workbench.log.title": "Protokoll",
   "workbench.log.lead":
     "Was die App getan hat, Schritt für Schritt. Wähle links einen Eintrag; hier schaltest du den Debug-Modus ein, während du einen Fehler suchst.",
-  "workbench.log.kept_one":
-    "Letzte 24 Stunden, 1 Eintrag gespeichert (höchstens 10.000). Neueste oben.",
-  "workbench.log.kept_other":
-    "Letzte 24 Stunden, {n} Einträge gespeichert (höchstens 10.000). Neueste oben.",
+  "workbench.log.kept_one": "Letzte {time}, 1 Eintrag aufgehoben. Neueste oben.",
+  "workbench.log.kept_other": "Letzte {time}, {n} Einträge aufgehoben. Neueste oben.",
   "workbench.log.level": "Stufe",
   "workbench.log.from.trace": "Alles",
   "workbench.log.from.debug": "Ab Debug",
@@ -129,7 +209,7 @@ export const logDe: Record<keyof typeof logEn, string> = {
   "workbench.log.process": "Prozess {nr}",
   "workbench.log.process-title": "Prozess",
   "workbench.log.not-found":
-    "Dieser Eintrag ist nicht mehr im Protokoll (älter als 24 Stunden oder seitdem mehr als 10.000).",
+    "Dieser Eintrag ist nicht unter den gezeigten: Er ist älter oder nicht mehr aufgehoben.",
   "workbench.log.time": "Zeit",
   "workbench.log.request": "Anfrage",
   "workbench.log.details": "Angaben",
@@ -162,4 +242,94 @@ export const logDe: Record<keyof typeof logEn, string> = {
   "workbench.log.audit-who": "Wer",
   "workbench.log.audit-what": "Was",
   "workbench.log.audit-result": "Ergebnis",
+  "workbench.log.older": "Ältere Einträge zeigen",
+  "workbench.log.settings": "Wie lange das Protokoll bleibt und wohin es geht",
+  "workbench.area.logging.name": "Protokollierung",
+  "workbench.area.logging.when":
+    "wählen, wie viel die App in ihr Protokoll schreibt, wie lange es bleibt und ob es an einen Log-Server geht",
+  "workbench.area.logging.also":
+    "Protokoll|Log-Server|Syslog|Aufbewahrung|Datenträger|Arbeitsspeicher|RAM|Stufe|Einstellungen",
+  "workbench.logging.lead":
+    "Wie viel die App in ihr Protokoll schreibt, wo es liegt und wie lange es bleibt.",
+  "workbench.logging.loading": "Lädt …",
+  "workbench.logging.failed": "Die Einstellungen ließen sich nicht laden. Versuche es noch einmal.",
+  "workbench.logging.save-failed": "Das ging nicht. Es wurde nichts geändert.",
+  "workbench.logging.saved": "Gespeichert. Es gilt ab sofort.",
+  "workbench.logging.what": "Was geschrieben wird",
+  "workbench.logging.level": "Einträge schreiben",
+  "workbench.logging.level.trace": "Alles, jeden einzelnen Schritt",
+  "workbench.logging.level.debug": "Ab Debug",
+  "workbench.logging.level.info": "Alles, was passiert",
+  "workbench.logging.level.info.hint":
+    "Anmeldungen, Änderungen, Pakete, Sicherungen, Warnungen und Fehler. Empfohlen: Nach einer Störung siehst du, was davor war.",
+  "workbench.logging.level.warn": "Nur Warnungen und Fehler",
+  "workbench.logging.level.warn.hint":
+    "Ein ruhiges Protokoll, das aber nicht sagt, wie es zu einer Störung kam.",
+  "workbench.logging.level.error": "Nur Fehler",
+  "workbench.logging.level.error.hint": "Nur, was fehlgeschlagen ist.",
+  "workbench.logging.debug-hint":
+    "Für die Fehlersuche schreibt der Debug-Modus 24 Stunden lang jeden Schritt mit. Du schaltest ihn im Protokoll ein.",
+  "workbench.logging.open-log": "Protokoll öffnen",
+  "workbench.logging.where": "Wo und wie lange",
+  "workbench.logging.storage": "Protokoll aufbewahren",
+  "workbench.logging.memory": "Nur im Arbeitsspeicher (RAM)",
+  "workbench.logging.memory.hint":
+    "Nach einem Neustart weg, höchstens die neuesten {max} Einträge. In den Datenordner der App wird nichts geschrieben. Das reicht oft schon.",
+  "workbench.logging.disk": "Auf dem Datenträger",
+  "workbench.logging.disk.hint":
+    "Bleibt nach einem Neustart erhalten, im Datenordner der App. Zurück auf Arbeitsspeicher löscht diese Dateien.",
+  "workbench.logging.disk.missing": "Diese App hat keinen Ordner für ihr Protokoll.",
+  "workbench.logging.keep-for": "Aufheben für",
+  "workbench.logging.hours_one": "1 Stunde",
+  "workbench.logging.hours_other": "{count} Stunden",
+  "workbench.logging.days_one": "1 Tag",
+  "workbench.logging.days_other": "{count} Tage",
+  "workbench.logging.max-mb": "Höchstens (MB)",
+  "workbench.logging.max-mb.hint": "Ist es voll, gehen die ältesten Einträge zuerst.",
+  "workbench.logging.max-mb.wrong": "Eine ganze Zahl von {min} bis {max}.",
+  "workbench.logging.at-most": "höchstens {size}",
+  "workbench.logging.kept_one": "Gerade 1 Eintrag aufgehoben.",
+  "workbench.logging.kept_other": "Gerade {n} Einträge aufgehoben.",
+  "workbench.logging.kept-size_one": "Gerade 1 Eintrag aufgehoben, {size} auf dem Datenträger.",
+  "workbench.logging.kept-size_other":
+    "Gerade {n} Einträge aufgehoben, {size} auf dem Datenträger.",
+  "workbench.logging.container":
+    "Die App schreibt jeden Eintrag auch in ihre Ausgabe. In einem Container hebt das System diese Zeilen auf seine Weise auf.",
+  "workbench.logging.server": "Log-Server",
+  "workbench.logging.server.description":
+    "Schickt jeden Eintrag zusätzlich an eine zentrale Stelle, im Standard Syslog (RFC 5424). Viele NAS-Systeme und Log-Server können ihn empfangen.",
+  "workbench.logging.server.off": "Aus",
+  "workbench.logging.server.on": "Protokoll an einen Log-Server senden",
+  "workbench.logging.server.host": "Adresse",
+  "workbench.logging.server.host.hint": "Ein Name oder eine IP-Adresse, ohne http://.",
+  "workbench.logging.server.host.wrong":
+    "Trage einen Namen oder eine IP-Adresse ein, ohne http:// und Port.",
+  "workbench.logging.server.port": "Port",
+  "workbench.logging.server.port.wrong": "Eine ganze Zahl von 1 bis 65535.",
+  "workbench.logging.server.way": "Weg",
+  "workbench.logging.server.way.udp": "UDP (einfach, ohne Bestätigung)",
+  "workbench.logging.server.way.tcp": "TCP (zuverlässig)",
+  "workbench.logging.server.way.tls": "TLS (zuverlässig und verschlüsselt)",
+  "workbench.logging.server.plain":
+    "Die Einträge nennen Benutzerkonten und was sie getan haben, und gehen so unverschlüsselt durchs Netz. Nimm das nur im eigenen Netz, sonst TLS.",
+  "workbench.logging.server.test": "Testzeile senden",
+  "workbench.logging.server.test.sent":
+    "Gesendet. Suche auf dem Log-Server nach „Test line of the log“.",
+  "workbench.logging.server.test.sent-udp":
+    "Gesendet. UDP bestätigt nichts: Sieh auf dem Log-Server nach, ob „Test line of the log“ angekommen ist.",
+  "workbench.logging.server.test.failed": "Die Testzeile ist nicht angekommen.",
+  "workbench.logging.server.trouble":
+    "Der Log-Server ist nicht erreichbar. Die App versucht es weiter.",
+  "workbench.logging.server.unsent_one": "1 Eintrag ließ sich seit dem Start nicht senden.",
+  "workbench.logging.server.unsent_other":
+    "{count} Einträge ließen sich seit dem Start nicht senden.",
+  "workbench.logging.disk.trouble":
+    "Das Protokoll lässt sich gerade nicht auf den Datenträger schreiben und bleibt im Arbeitsspeicher. Die App versucht es weiter.",
+  "workbench.logging.trouble.refused": "Unter dieser Adresse und diesem Port nimmt niemand an.",
+  "workbench.logging.trouble.not-found": "Dieser Name ist im Netz nicht bekannt.",
+  "workbench.logging.trouble.timeout": "Keine Antwort in der erwarteten Zeit.",
+  "workbench.logging.trouble.certificate":
+    "Dem Zertifikat des Log-Servers wird nicht vertraut ({code}).",
+  "workbench.logging.trouble.full": "Der Datenträger ist voll.",
+  "workbench.logging.trouble.other": "Das System meldet: {code}.",
 };

@@ -90,3 +90,42 @@
   vertical-align: top;
   border-bottom: 1px solid var(--ba-line);
 }
+
+/* Logging (LoggingPage.tsx): how the log is kept. */
+.ba-logging {
+  display: grid;
+  gap: 1rem;
+}
+
+.ba-logging .ba-section {
+  background: var(--ba-surface);
+}
+
+.ba-logging__body {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.ba-logging__body > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.ba-section__description + .ba-logging__body {
+  margin-top: 1rem;
+}
+
+.ba-logging__lines > .ba-field__group {
+  display: grid;
+}
+
+.ba-logging__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem 1.25rem;
+  max-width: 56rem;
+}
+
+.ba-log__quiet a {
+  color: var(--ba-accent);
+}

@@ -24,13 +24,14 @@ npm start
 
 Every setting is optional and comes from the environment, with `{{prefix}}_` in front (`{{prefix}}_PORT=8080 npm start`):
 
-| Setting       | Default                 | What it is                                         |
-| ------------- | ----------------------- | -------------------------------------------------- |
-| `PORT`        | `3000`                  | The port                                           |
-| `DATA_DIR`    | `.data`                 | Database and server key; back up both together     |
-| `PUBLIC_URL`  | `http://localhost:PORT` | The address people use, such as your reverse proxy |
-| `TRUST_PROXY` | `auto`                  | Whose `X-Forwarded-For` counts                     |
-| `DEMO`        | off                     | `1` starts with made-up notes                      |
+| Setting       | Default                 | What it is                                                      |
+| ------------- | ----------------------- | --------------------------------------------------------------- |
+| `PORT`        | `3000`                  | The port                                                        |
+| `DATA_DIR`    | `.data`                 | Database and server key; back up both together                  |
+| `PUBLIC_URL`  | `http://localhost:PORT` | The address people use, such as your reverse proxy              |
+| `LOG_LEVEL`   | `info`                  | How much the log tells, until an admin chooses it under Logging |
+| `TRUST_PROXY` | `auto`                  | Whose `X-Forwarded-For` counts                                  |
+| `DEMO`        | off                     | `1` starts with made-up notes                                   |
 
 ## On your server
 

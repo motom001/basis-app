@@ -117,6 +117,20 @@ describe("the server", () => {
     expect((await call("/api/passkeys/requirement"))?.status).toBe(200);
   });
 
+  it("tells in the log what happened and who asked, and lets an admin choose how it is kept", async () => {
+    await signIn();
+    await send("/api/notes", "POST", { title: "Tea" });
+    const entries = app.log.entries().map((e) => `${e.level} ${e.module} ${e.text}`);
+    expect(entries).toContain("info accounts signin.password");
+    expect(entries).toContain("info http POST /api/notes");
+    expect(app.log.entries({ module: "notes" })[0]?.account).toBeTruthy();
+    const saved = await json<{ settings: { level: string } }>(
+      send("/api/workbench/log/settings", "PUT", { level: "error" }),
+    );
+    expect(saved.settings.level).toBe("error");
+    expect(app.log.enabled("info")).toBe(false);
+  });
+
   it("carries the app's own logo and colour", async () => {
     const look = (await (await call("/_basis/brand.css"))?.text()) ?? "";
     expect(look).toContain(APP.colour);

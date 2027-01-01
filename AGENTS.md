@@ -110,6 +110,7 @@ People who know one app find their way in the next. These parts are the same eve
 - **The first start is a setup assistant in the browser:** as long as an app has no account, every page leads to it; it asks for the language and the person's own account, plus what the app needs, and signs in at the end (`FirstSetup`). No account made beforehand, no password in the log, no setup code: whoever opens the fresh app first sets it up. The assistant and the manual say so. Thomas has weighed this risk and accepts it on purpose: it is settled, so do not ask him again and do not add a code or another barrier. Once an account exists, the assistant is closed for good. The README and whoever hands over a new app say "open the address and set it up", never "look into the log".
 - **Passkeys** are on wherever people sign in, next to password and second factor.
 - **The version card** on the overview leads to the area Versions, where the app looks for newer ones.
+- **The log tells the normal course,** not only warnings: an app writes as much as helps to understand later what happened, each change and each background job as `info`, single steps as `debug`, never secrets ([what belongs in the log](docs/guides/build-an-app.md#what-belongs-in-the-log)). The admin chooses in the area Logging how much is kept, where, how long, and whether it goes to a log server (`startLog`, `logRequests`, `auditToLog`, `LOGGING_AREA`).
 
 How to build them: `docs/guides/build-an-app.md`, "What every app has".
 
