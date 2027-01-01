@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { build, LANGUAGES, page, versionOf } from "./build.mjs";
+import { build, LANGUAGES, page, SITE, versionOf } from "./build.mjs";
 import { apps, layers, relations, starter } from "./family.mjs";
 import { houses } from "./houses.mjs";
 import { legal } from "./legal.mjs";
@@ -87,6 +87,43 @@ describe("the website of the family", () => {
         }
       }
       expect(html, file).not.toMatch(/undefined|\[object/u);
+    }
+  });
+});
+
+describe("search engines", () => {
+  const pages = () =>
+    readdirSync(folder, { recursive: true }).filter((file) => file.endsWith(".html"));
+  const linksOf = (html) => ({
+    canonical: html.match(/<link rel="canonical" href="([^"]+)">/u)?.[1],
+    ...Object.fromEntries(
+      [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/gu)].map(
+        ([, code, href]) => [code, href],
+      ),
+    ),
+  });
+  const read = (address) =>
+    readFileSync(
+      join(folder, address.slice(SITE.length).replace(/(^|\/)$/u, "$1index.html")),
+      "utf8",
+    );
+
+  it("may show every page, under one address and in both languages", () => {
+    expect(pages().length).toBeGreaterThan(20);
+    for (const file of pages()) {
+      const html = readFileSync(join(folder, file), "utf8");
+      expect(html, file).not.toContain("noindex");
+      const links = linksOf(html);
+      const lang = html.match(/<html lang="([^"]+)"/u)[1];
+      expect(links.canonical, file).toBe(SITE + file.replace(/(^|\/)index\.html$/u, "$1"));
+      expect(links[lang], file).toBe(links.canonical);
+      expect(links["x-default"], file).toBe(links.en);
+      // Both languages name each other, otherwise search engines ignore it.
+      for (const code of LANGUAGES) {
+        const twin = read(links[code]);
+        expect(twin, file).toContain(`<html lang="${code}"`);
+        expect(linksOf(twin), file).toEqual({ ...links, canonical: links[code] });
+      }
     }
   });
 });

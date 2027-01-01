@@ -30,6 +30,9 @@ const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 
 export const LANGUAGES = ["de", "en"];
 
+/** Where the site lives: search engines need whole addresses, whatever place it was built for. */
+export const SITE = "https://basis-app.de/";
+
 const escape = (text) =>
   String(text)
     .replaceAll("&", "&amp;")
@@ -214,8 +217,24 @@ function language(lang, twin, t) {
 }
 
 /**
+ * For search engines: the one address of a page, and the same page in each language. Whoever reads neither
+ * of them gets the English one.
+ */
+function addresses(lang, path, twin) {
+  const own = new URL(path, SITE).href;
+  const other = new URL(twin, own).href;
+  const of = (code) => (code === lang ? own : other);
+  return [
+    `<link rel="canonical" href="${own}">`,
+    ...LANGUAGES.map((code) => `<link rel="alternate" hreflang="${code}" href="${of(code)}">`),
+    `<link rel="alternate" hreflang="x-default" href="${of("en")}">`,
+  ].join("\n");
+}
+
+/**
  * Header and footer around the content of a page.
  *   title, description   for the browser and for links to the page
+ *   path                 address of the page, seen from the top folder ("" for the start page)
  *   twin                 address of the same page in the other language, seen from this one
  *   main                 the content, as HTML
  *   sections             shows the sections of the start page below "Website"
@@ -224,7 +243,17 @@ function language(lang, twin, t) {
  */
 export function shell(
   lang,
-  { title, description, twin, main, sections = false, current, root = rootOf(lang), styles = [] },
+  {
+    title,
+    description,
+    path,
+    twin,
+    main,
+    sections = false,
+    current,
+    root = rootOf(lang),
+    styles = [],
+  },
 ) {
   const t = texts[lang];
   const home = `${root}${lang === "de" ? "" : "en/"}` || "./";
@@ -243,9 +272,9 @@ export function shell(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
+${addresses(lang, path, twin)}
 <link rel="icon" href="${root}logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${root}tokens.css">
 <link rel="stylesheet" href="${root}web.css">
@@ -254,7 +283,7 @@ export function shell(
 <body class="ba-site">
 <a class="ba-site-skip" href="#content">${escape(t.skip)}</a>
 <header class="ba-site-header"><nav class="ba-site-wrap head${sections ? " head--sections" : ""}" aria-label="${escape(t.site.label)}">
-  <a class="ba-site-brand" href="${home}"><img src="${root}logo.svg" alt="" width="34" height="34">basis-app <span class="draft">${escape(t.draft)}</span></a>
+  <a class="ba-site-brand" href="${home}"><img src="${root}logo.svg" alt="" width="34" height="34">basis-app</a>
   <ul class="head__links">
     <li class="head__home"><a href="${home}"${sections ? ' aria-current="page"' : ""}>${escape(t.site.home)}</a>${below}</li>
     <li><a href="${root}${PLACE[lang].folder}/"${current === "handbook" ? ' aria-current="page"' : ""}>${escape(words[lang].name)}</a></li>
@@ -289,6 +318,7 @@ export function page(lang) {
   return shell(lang, {
     title: t.title,
     description: t.description,
+    path: lang === "de" ? "" : "en/",
     twin: lang === "de" ? "en/" : "../",
     sections: true,
     main: `<section class="hero">
@@ -364,6 +394,7 @@ export function legalPage(id, lang) {
   return shell(lang, {
     title: `${heading}: basis-app`,
     description: `${heading}: basis-app`,
+    path: lang === "de" ? file.de : `en/${file.en}`,
     twin: lang === "de" ? `en/${file.en}` : `../${file.de}`,
     main: `<article class="ba-site-wrap legal"><h1 class="ba-site-title">${escape(heading)}</h1>${body[lang]}</article>`,
   });
