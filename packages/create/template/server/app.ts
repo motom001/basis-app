@@ -34,6 +34,7 @@ import {
   createErrorsServer,
   createLog,
   createLogServer,
+  createTexts,
   createVersionsServer,
   createWorkbenchServer,
   OVERVIEW,
@@ -88,6 +89,8 @@ export function createApp({
   const log = createLog({
     app: APP.name,
     modules: ["notes"],
+    // So that the search of the log finds the app's own lines in the person's language.
+    texts: (language) => createTexts(language, TEXTS),
     ...(logFolder ? { folder: logFolder } : {}),
     ...(out ? { out } : {}),
   });

@@ -21,6 +21,7 @@ import type { Texts } from "../texts/texts.js";
 import {
   entriesText,
   entryId,
+  entryTitle,
   line,
   type DebugState,
   type Level,
@@ -98,6 +99,8 @@ export function useLog({
   /** May there be older entries than those shown? */
   const [more, setMore] = useState(false);
   const last = useRef<number | string>(0);
+  /** The language the entries are shown in, told by `LogList`; the search looks at them as shown. */
+  const [language, setLanguage] = useState("");
   const [search, setSearch] = useState("");
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -107,14 +110,18 @@ export function useLog({
       clearTimeout(timer);
     };
   }, [filter.search]);
+  const searchLanguage = search ? language : "";
   const query = useMemo(() => {
     const q = new URLSearchParams({ level: filter.level });
     if (filter.module) q.set("module", filter.module);
     if (filter.account) q.set("account", filter.account);
     if (filter.request) q.set("request", filter.request);
-    if (search) q.set("search", search);
+    if (search) {
+      q.set("search", search);
+      if (searchLanguage) q.set("language", searchLanguage);
+    }
     return q;
-  }, [filter.level, filter.module, filter.account, filter.request, search]);
+  }, [filter.level, filter.module, filter.account, filter.request, search, searchLanguage]);
 
   const load = useCallback(
     async (onlyNew: boolean) => {
@@ -185,6 +192,7 @@ export function useLog({
     answer,
     live,
     setLive,
+    setLanguage,
     failed,
     reload: () => load(false),
     more,
@@ -223,6 +231,10 @@ export interface LogListProps {
 export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogListProps) {
   const t = texts.t;
   const f = log.filter;
+  const { setLanguage } = log;
+  useEffect(() => {
+    setLanguage(texts.language);
+  }, [setLanguage, texts.language]);
   const set = (x: Partial<LogFilterState>) => {
     log.setFilter({ ...f, ...x });
   };
@@ -347,7 +359,7 @@ export function LogList({ log, texts, current, hrefOf, nameOf = (a) => a }: LogL
                     ? []
                     : [t("workbench.log.process", { nr: e.process })]),
                 ].join(" · ")}
-                title={e.text}
+                title={entryTitle(e, texts)}
                 {...(e.account ? { sub: nameOf(e.account) } : {})}
               />
             );
@@ -425,7 +437,7 @@ export function LogDetail({
     if (!e) return <Notice tone="warn">{t("workbench.log.not-found")}</Notice>;
     return (
       <div className="ba-wb-page ba-log">
-        {head(e.text)}
+        {head(entryTitle(e, texts))}
         <Facts
           rows={[
             { label: t("workbench.log.time"), value: dateTime(e.at, lang) },

@@ -357,6 +357,7 @@ Anmeldungen, Änderungen an Konten, jede Anfrage sowie Start und Ende schreibt b
 
 - **Eine Arbeit im Hintergrund** schreibt ihren Beginn als `debug` und ihr Ende als `info`, mit Ergebnis und Dauer, auch wenn es nichts zu tun gab.
 - **Ein Satz und Angaben:** Der Text sagt, was passiert ist, und bleibt jedes Mal gleich; was sich ändert, kommt in die Angaben: `logger.info("Import done", { entries: 42, ms: 310 })`. So lässt sich suchen und filtern.
+- **In der Sprache der Person:** Der Text bleibt englisch, für das Protokoll des Containers und den Log-Server. Der Schlüssel eines Textes als drittes Argument zeigt die Zeile in der Sprache dessen, der die Seite liest: `logger.info("Import done", { entries: 42 }, "imports.log.done")` mit `"imports.log.done": "Import fertig, {entries} Einträge"` in den deutschen Texten der App ([README der Werkbank](../../packages/workbench/README.de.md#protokoll)).
 - **Was sich von selbst** alle paar Sekunden wiederholt, ist `debug`; `info` nur, wenn sich der Zustand ändert („out of reach“, „reached again“).
 - **Nie** Passwörter, Token, Schlüssel oder die Inhalte der Leute (der Text einer Notiz, ein Dokument). Kennungen, Feldnamen und Anzahlen genügen. Geheimnisse in den Angaben werden am Namen ihres Feldes erkannt und verdeckt, im Text aber nicht.
 - **Jeder Bereich der App hat sein Modul** (`createLog({ modules: ["rooms"] })`), mit seinem Namen als Text `workbench.log.module.rooms`.

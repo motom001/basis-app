@@ -35,6 +35,7 @@ export const DEMO_LOG: readonly LogEntry[] = [
     level: "info",
     module: "accounts",
     text: "Signed in with a passkey",
+    message: { key: "workbench.log.action.signin.passkey" },
     account: "demo-anna",
     request: "q-7f2c",
   },
@@ -70,6 +71,7 @@ export const DEMO_LOG: readonly LogEntry[] = [
     level: "info",
     module: "backup",
     text: "Backup done",
+    message: { key: "workbench.log.action.backup.finished" },
     details: { files: 1284, size: "212 MB" },
   },
   {

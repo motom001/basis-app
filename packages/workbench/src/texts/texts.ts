@@ -16,6 +16,8 @@ export interface Texts {
   readonly language: string;
   t(key: string, values?: TextValues): string;
   has(key: string): boolean;
+  /** Is the text there in the person's language itself, not only in one that stands in for it? */
+  hasOwn?(key: string): boolean;
 }
 
 /** The Workbench's own dictionaries, built in. */
@@ -40,12 +42,14 @@ export function createTexts(
   dictionaries: Readonly<Record<string, Dictionary>> = {},
 ): Texts {
   const base = language.split("-")[0]?.toLowerCase() ?? "en";
-  const order = [...new Set([language, base, ...FALLBACK])];
-  const layers = order.flatMap((lang) => {
-    const own = dictionaries[lang];
-    const builtIn = (WORKBENCH_TEXTS as Readonly<Record<string, Dictionary>>)[lang];
-    return [own, builtIn].filter((d): d is Dictionary => d !== undefined);
-  });
+  const layersOf = (languages: readonly string[]) =>
+    [...new Set(languages)].flatMap((lang) => {
+      const own = dictionaries[lang];
+      const builtIn = (WORKBENCH_TEXTS as Readonly<Record<string, Dictionary>>)[lang];
+      return [own, builtIn].filter((d): d is Dictionary => d !== undefined);
+    });
+  const layers = layersOf([language, base, ...FALLBACK]);
+  const ownLayers = layersOf([language, base]);
   const plurals = new Intl.PluralRules(language);
   const find = (key: string): string | undefined => {
     for (const layer of layers) if (Object.hasOwn(layer, key)) return layer[key];
@@ -53,6 +57,8 @@ export function createTexts(
   };
   return {
     language,
+    hasOwn: (key) =>
+      ownLayers.some((layer) => Object.hasOwn(layer, key) || Object.hasOwn(layer, `${key}_other`)),
     has: (key) => find(key) !== undefined || find(`${key}_other`) !== undefined,
     t(key, values) {
       const count = values?.count;

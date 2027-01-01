@@ -9,6 +9,7 @@ export type {
   Contents,
   Logger,
   LogFields,
+  LogSay,
   ProjectKey,
   Rights,
   Store,

@@ -132,7 +132,11 @@ export function createVersionsServer(options: VersionsServerOptions): VersionsSe
     try {
       return (await options.components?.()) ?? null;
     } catch (error) {
-      logger.warn("Component list could not be read", { error: String(error) });
+      logger.warn(
+        "Component list could not be read",
+        { error: String(error) },
+        "workbench.log.line.components-unread",
+      );
       return null;
     }
   }
@@ -169,12 +173,16 @@ export function createVersionsServer(options: VersionsServerOptions): VersionsSe
           new Date(),
           options.latestVersion,
         );
-        logger.info("Checked for newer versions", {
-          newer: result
-            .filter((c) => c.status === "newer" || c.status === "outdated")
-            .map((c) => c.component)
-            .join(", "),
-        });
+        logger.info(
+          "Checked for newer versions",
+          {
+            newer: result
+              .filter((c) => c.status === "newer" || c.status === "outdated")
+              .map((c) => c.component)
+              .join(", "),
+          },
+          "workbench.log.line.versions-checked",
+        );
         return json(result);
       }
       if (at === `${path}/components`) {

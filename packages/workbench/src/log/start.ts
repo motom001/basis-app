@@ -38,20 +38,28 @@ export async function startLog(options: StartLogOptions): Promise<RunningLog> {
     try {
       await syncDebug(store, log, logLevel);
     } catch (error) {
-      system.warn("The settings of the log could not be read", { error: String(error) });
+      system.warn(
+        "The settings of the log could not be read",
+        { error: String(error) },
+        "workbench.log.line.settings-unread",
+      );
     }
   };
   await sync();
-  system.info("Started", {
-    ...(version ? { version } : {}),
-    node: process.version,
-    level: log.level,
-    storage: log.settings.storage,
-  });
+  system.info(
+    "Started",
+    {
+      ...(version ? { version } : {}),
+      node: process.version,
+      level: log.level,
+      storage: log.settings.storage,
+    },
+    "workbench.log.line.started",
+  );
   const timer = setInterval(() => void sync(), options.every ?? 60_000);
   timer.unref?.();
   const atExit = () => {
-    system.info("Stopped");
+    system.info("Stopped", undefined, "workbench.log.line.stopped");
     log.flush();
   };
   process.once("exit", atExit);
@@ -59,7 +67,7 @@ export async function startLog(options: StartLogOptions): Promise<RunningLog> {
     async stop() {
       clearInterval(timer);
       process.off("exit", atExit);
-      system.info("Stopped");
+      system.info("Stopped", undefined, "workbench.log.line.stopped");
       await log.close();
     },
   };
@@ -129,7 +137,11 @@ export function logRequests<Rest extends unknown[]>(
           log.write(level, "http", what, { status: response.status, ms: ms() });
           return response;
         } catch (error) {
-          http.error(`${what} failed`, { ms: ms(), error });
+          http.error(
+            `${what} failed`,
+            { ms: ms(), error },
+            { key: "workbench.log.line.request-failed", values: { what } },
+          );
           throw error;
         }
       },
@@ -156,10 +168,19 @@ const MODULES: Readonly<Record<string, string>> = {
 /**
  * For `audit.observe(auditToLog(log))`: what the audit log records also stands in the log, in its order
  * among the other entries. Only who, what and the result; the details stay in the audit log.
+ *
+ * The page shows an action by its text `workbench.log.action.<action>`; an app with actions of its own adds theirs.
  */
 export const auditToLog =
   (log: Log) =>
   (entry: AuditEvent): void => {
+    const what = { key: `workbench.log.action.${entry.action}` };
+    const say =
+      entry.result === "refused"
+        ? { key: "workbench.log.refused", values: { what } }
+        : entry.result === "failed"
+          ? { key: "workbench.log.failed-action", values: { what } }
+          : what;
     const write = () => {
       log.write(
         entry.result === "refused" || entry.result === "failed" ? "warn" : "info",
@@ -170,6 +191,7 @@ export const auditToLog =
           ...(entry.target ? { target: entry.target } : {}),
           ...(entry.via ? { via: entry.via } : {}),
         },
+        say,
       );
     };
     const context = log.context();

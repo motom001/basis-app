@@ -89,7 +89,11 @@ export class PackageUpdates {
     };
     await this.o.store.set(UPDATE_SETTINGS_KEY, s);
     if (!daily) await this.o.store.set(UPDATES_FOUND_KEY, undefined);
-    this.o.logger.info("Daily update check switched", { daily, by: s.changedBy });
+    this.o.logger.info(
+      "Daily update check switched",
+      { daily, by: s.changedBy },
+      "workbench.log.line.package-daily-check",
+    );
     return s;
   }
 
@@ -129,10 +133,18 @@ export class PackageUpdates {
       const found = await this.search();
       await this.o.store.set(UPDATES_FOUND_KEY, found);
       if (found.updates.length)
-        this.o.logger.info("New package versions found", { count: found.updates.length });
+        this.o.logger.info(
+          "New package versions found",
+          { count: found.updates.length },
+          "workbench.log.line.package-updates-found",
+        );
       return found;
     } catch (e) {
-      this.o.logger.warn("Daily update check failed", { error: (e as Error).message });
+      this.o.logger.warn(
+        "Daily update check failed",
+        { error: (e as Error).message },
+        "workbench.log.line.package-check-failed",
+      );
       return null;
     }
   }

@@ -480,6 +480,7 @@ export {
   LEVELS,
   BASE_MODULES,
   type Level as LogLevel,
+  entryTitle,
   type LogEntry,
   type LogAnswer,
   type DebugState,

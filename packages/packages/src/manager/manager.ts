@@ -666,12 +666,16 @@ export class PackageManager {
       to: null,
       by: who(by),
     });
-    this.o.logger.info("Package instance changed", {
-      package: p.id,
-      instance,
-      step,
-      by: who(by),
-    });
+    this.o.logger.info(
+      "Package instance changed",
+      {
+        package: p.id,
+        instance,
+        step,
+        by: who(by),
+      },
+      "workbench.log.line.instance-changed",
+    );
   }
 
   private readonly settingsListeners = new Set<(id: string) => void>();
@@ -738,7 +742,11 @@ export class PackageManager {
     try {
       given = await this.o.networks(id, instance);
     } catch (e) {
-      this.o.logger.warn("Known networks not read", { package: id, error: String(e) });
+      this.o.logger.warn(
+        "Known networks not read",
+        { package: id, error: String(e) },
+        "workbench.log.line.networks-unread",
+      );
       return [];
     }
     const out = new Map<string, KnownNetwork>();
@@ -814,12 +822,16 @@ export class PackageManager {
     });
     await this.loadRunner();
     for (const listener of this.settingsListeners) listener(id);
-    this.o.logger.info("Package settings saved", {
-      package: id,
-      instance,
-      keys: Object.keys(values).join(","),
-      by: who(by),
-    });
+    this.o.logger.info(
+      "Package settings saved",
+      {
+        package: id,
+        instance,
+        keys: Object.keys(values).join(","),
+        by: who(by),
+      },
+      "workbench.log.line.package-settings-saved",
+    );
     return this.settingsFor(id, instance, owner);
   }
 
@@ -846,7 +858,11 @@ export class PackageManager {
     });
     await this.loadRunner();
     for (const listener of this.settingsListeners) listener(id);
-    this.o.logger.info("Package settings cleared", { package: id, instance, by: who(by) });
+    this.o.logger.info(
+      "Package settings cleared",
+      { package: id, instance, by: who(by) },
+      "workbench.log.line.package-settings-cleared",
+    );
     return this.settings(id, instance);
   }
 
@@ -976,11 +992,15 @@ export class PackageManager {
       by: who(by),
     });
     await this.loadRunner();
-    this.o.logger.info("Package home hosts saved", {
-      package: id,
-      count: list.length,
-      by: who(by),
-    });
+    this.o.logger.info(
+      "Package home hosts saved",
+      {
+        package: id,
+        count: list.length,
+        by: who(by),
+      },
+      "workbench.log.line.home-hosts-saved",
+    );
     return list;
   }
 
@@ -1106,13 +1126,19 @@ export class PackageManager {
       by: who(by),
     });
     await this.loadRunner();
-    this.o.logger.info(fingerprint ? "Certificate confirmed" : "Certificate no longer trusted", {
-      package: id,
-      instance,
-      setting: key,
-      ...(fingerprint ? { fingerprint: pins[key] } : {}),
-      by: who(by),
-    });
+    this.o.logger.info(
+      fingerprint ? "Certificate confirmed" : "Certificate no longer trusted",
+      {
+        package: id,
+        instance,
+        setting: key,
+        ...(fingerprint ? { fingerprint: pins[key] } : {}),
+        by: who(by),
+      },
+      fingerprint
+        ? "workbench.log.line.certificate-confirmed"
+        : "workbench.log.line.certificate-untrusted",
+    );
     return this.settings(id, instance);
   }
 
@@ -1146,7 +1172,11 @@ export class PackageManager {
           probeCertificate(url, { ms: 10_000, ...(authorities ? { authorities } : {}) }))
       )(address, pairing.authorities);
     } catch (e) {
-      this.o.logger.info("Device to pair not reached", { package: id, error: String(e) });
+      this.o.logger.info(
+        "Device to pair not reached",
+        { package: id, error: String(e) },
+        "workbench.log.line.pair-unreached",
+      );
       this.fail(502, "pairing.unreachable", { address });
     }
     const listed = (await this.certificateList()).some((c) => c.fingerprint === info.fingerprint);
@@ -1227,12 +1257,20 @@ export class PackageManager {
     if (got === "waiting") return { paired: false, waiting: true };
     const field = fields.find((f) => f.key === pairing.key)!;
     if (!got || checkValue(field, got.key)) {
-      this.o.logger.warn("Device gave no key", { package: id, instance, status: answer.status });
+      this.o.logger.warn(
+        "Device gave no key",
+        { package: id, instance, status: answer.status },
+        "workbench.log.line.pair-no-key",
+      );
       this.fail(502, "pairing.noKey");
     }
     let settings = await this.saveSettings(id, { ...values, [pairing.key]: got.key }, by, instance);
     if (pin) settings = await this.pinCertificate(id, pairing.address, pin, by, instance);
-    this.o.logger.info("Device paired", { package: id, instance, by: who(by) });
+    this.o.logger.info(
+      "Device paired",
+      { package: id, instance, by: who(by) },
+      "workbench.log.line.paired",
+    );
     return { paired: true, settings };
   }
 
@@ -1256,11 +1294,15 @@ export class PackageManager {
     };
     const list = (await this.certificateList()).filter((c) => c.fingerprint !== info.fingerprint);
     await this.o.store.set<TrustedCertificate[]>(CERTIFICATES_KEY, [...list, entry]);
-    this.o.logger.info("Certificate trusted for every address it names", {
-      fingerprint: entry.fingerprint,
-      names: entry.names.join(","),
-      by: since.by,
-    });
+    this.o.logger.info(
+      "Certificate trusted for every address it names",
+      {
+        fingerprint: entry.fingerprint,
+        names: entry.names.join(","),
+        by: since.by,
+      },
+      "workbench.log.line.certificate-everywhere",
+    );
     return entry;
   }
 
@@ -1378,11 +1420,15 @@ export class PackageManager {
         by: who(by),
       });
     await this.loadRunner();
-    this.o.logger.info("Certificate no longer trusted", {
-      fingerprint: fp,
-      addresses: pinnedAt.length,
-      by: who(by),
-    });
+    this.o.logger.info(
+      "Certificate no longer trusted",
+      {
+        fingerprint: fp,
+        addresses: pinnedAt.length,
+        by: who(by),
+      },
+      "workbench.log.line.certificate-untrusted",
+    );
     return this.trustedCertificates();
   }
 
@@ -1404,11 +1450,15 @@ export class PackageManager {
         values[f.key] = this.o.secrets?.unseal(v) ?? "";
       } catch {
         delete values[f.key];
-        this.o.logger.warn("Package secret not readable", {
-          package: id,
-          instance,
-          setting: f.key,
-        });
+        this.o.logger.warn(
+          "Package secret not readable",
+          {
+            package: id,
+            instance,
+            setting: f.key,
+          },
+          "workbench.log.line.package-value-unreadable",
+        );
       }
     }
     return values;
@@ -1916,12 +1966,16 @@ export class PackageManager {
         done.push({ id: item.id, name: item.name, ok: true, version: item.version });
       } catch (e) {
         failed.add(item.id);
-        this.o.logger.error("Package step failed, nothing changed", {
-          package: item.id,
-          version: item.version,
-          error: (e as Error).message,
-          by: who(by),
-        });
+        this.o.logger.error(
+          "Package step failed, nothing changed",
+          {
+            package: item.id,
+            version: item.version,
+            error: (e as Error).message,
+            by: who(by),
+          },
+          "workbench.log.line.package-nothing-changed",
+        );
         done.push({
           id: item.id,
           name: item.name,
@@ -2003,11 +2057,15 @@ export class PackageManager {
             keepData: true,
           });
         } catch (e) {
-          this.o.logger.error("Content not rolled back", {
-            package: m.id,
-            kind: k.kind,
-            error: (e as Error).message,
-          });
+          this.o.logger.error(
+            "Content not rolled back",
+            {
+              package: m.id,
+              kind: k.kind,
+              error: (e as Error).message,
+            },
+            "workbench.log.line.package-not-rolled-back",
+          );
         }
       await this.o.store.set(INSTALLED_KEY, all);
       await this.o.store.set(contentsKey(beforeId), before ? beforeContents : undefined);
@@ -2038,12 +2096,16 @@ export class PackageManager {
       to: m.version,
       by: who(by),
     });
-    this.o.logger.info(`Package ${action}`, {
-      package: m.id,
-      version: m.version,
-      from: before?.version,
-      by: who(by),
-    });
+    this.o.logger.info(
+      `Package ${action}`,
+      {
+        package: m.id,
+        version: m.version,
+        from: before?.version,
+        by: who(by),
+      },
+      `workbench.log.line.package-${action}`,
+    );
   }
 
   private async runRemove(plan: RemovePlan, keepData: boolean, by: Actor): Promise<RunResult> {
@@ -2059,11 +2121,15 @@ export class PackageManager {
         await this.removeOne(item.id, keepData, by);
         done.push({ id: item.id, name: item.name, ok: true });
       } catch (e) {
-        this.o.logger.error("Package not removed, nothing changed", {
-          package: item.id,
-          error: (e as Error).message,
-          by: who(by),
-        });
+        this.o.logger.error(
+          "Package not removed, nothing changed",
+          {
+            package: item.id,
+            error: (e as Error).message,
+            by: who(by),
+          },
+          "workbench.log.line.package-not-removed",
+        );
         done.push({
           id: item.id,
           name: item.name,
@@ -2111,11 +2177,15 @@ export class PackageManager {
       } catch (e) {
         for (const k of applied.reverse())
           await k.apply!(ref, contents[k.kind], null, { keepData: true }).catch((x: Error) =>
-            this.o.logger.error("Content not rolled back", {
-              package: id,
-              kind: k.kind,
-              error: x.message,
-            }),
+            this.o.logger.error(
+              "Content not rolled back",
+              {
+                package: id,
+                kind: k.kind,
+                error: x.message,
+              },
+              "workbench.log.line.package-not-rolled-back",
+            ),
           );
         await this.o.store.set(INSTALLED_KEY, all);
         await this.o.store.set(contentsKey(id), contents);
@@ -2133,12 +2203,16 @@ export class PackageManager {
       by: who(by),
       keepData,
     });
-    this.o.logger.info("Package removed", {
-      package: id,
-      version: p.version,
-      keepData,
-      by: who(by),
-    });
+    this.o.logger.info(
+      "Package removed",
+      {
+        package: id,
+        version: p.version,
+        keepData,
+        by: who(by),
+      },
+      "workbench.log.line.package-removed",
+    );
   }
 
   private async note(h: HistoryEntry) {

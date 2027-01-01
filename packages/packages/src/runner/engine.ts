@@ -137,7 +137,11 @@ export class ProcessEngine implements CallEngine {
       crashed: (exit) => this.crashed(exit),
       restart: () => this.modules.size > 0,
       output: (text, stream) =>
-        o.logger.warn("Package process", { stream, text: text.trim().slice(0, 500) }),
+        o.logger.warn(
+          "Package process",
+          { stream, text: text.trim().slice(0, 500) },
+          "workbench.log.line.package-process",
+        ),
     });
   }
 
@@ -263,10 +267,14 @@ export class ProcessEngine implements CallEngine {
     this.ready = false;
     const { code, signal, restarts } = exit;
     const reason = String(signal ?? code ?? exit.output);
-    this.o.logger.error("Package process ended, it starts again", {
-      ...{ code, signal, restarts },
-      output: exit.output.slice(-300),
-    });
+    this.o.logger.error(
+      "Package process ended, it starts again",
+      {
+        ...{ code, signal, restarts },
+        output: exit.output.slice(-300),
+      },
+      "workbench.log.line.package-process-ended",
+    );
     const running = [...this.calls].filter(([, c]) => c.sent);
     for (const [nr] of running)
       this.finish(
@@ -327,7 +335,11 @@ export class ProcessEngine implements CallEngine {
     x.answered = true;
     if (m.kind === "refused") {
       if (!x.first)
-        this.o.logger.error("Package code refused after a restart", { module: x.id, key: m.key });
+        this.o.logger.error(
+          "Package code refused after a restart",
+          { module: x.id, key: m.key },
+          "workbench.log.line.package-code-refused",
+        );
       this.refuse(x, new ModuleError(m.key, m.values));
       if (!this.modules.size) this.end("the module was refused");
       return;
@@ -373,6 +385,8 @@ export function defaultEngine(logger: Logger): CallEngine {
     });
   logger.error(
     "Package code cannot run: the server is bundled without the files of the package process (see README of @basis-app/packages)",
+    undefined,
+    "workbench.log.line.package-code-unavailable",
   );
   return new LocalEngine();
 }

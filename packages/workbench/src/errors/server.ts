@@ -136,7 +136,11 @@ export function createErrorsServer(options: ErrorsServerOptions): ErrorsServer {
         const by = done ? ((await options.actor?.(request)) ?? "unknown") : null;
         const group = await store.setDone(id, by, clock().toISOString());
         if (!group) return json({ error: "not-found" }, 404);
-        logger.info(done ? "Reported error marked as done" : "Reported error open again", { id });
+        logger.info(
+          done ? "Reported error marked as done" : "Reported error open again",
+          { id },
+          done ? "workbench.log.line.error-done" : "workbench.log.line.error-open",
+        );
         return json(group);
       }
       if (method === "GET" || method === "HEAD") {
@@ -145,7 +149,7 @@ export function createErrorsServer(options: ErrorsServerOptions): ErrorsServer {
       }
       if (method === "DELETE") {
         await store.remove(id);
-        logger.info("Reported error removed", { id });
+        logger.info("Reported error removed", { id }, "workbench.log.line.error-removed");
         return json(null, 204);
       }
       return new Response(null, { status: 405, headers: { allow: "GET, HEAD, DELETE" } });
@@ -163,7 +167,11 @@ export function createErrorsServer(options: ErrorsServerOptions): ErrorsServer {
         });
         if (input) await store.record(input, clock().toISOString());
       } catch (failure) {
-        logger.error("Server error could not be kept", { error: String(failure) });
+        logger.error(
+          "Server error could not be kept",
+          { error: String(failure) },
+          "workbench.log.line.error-not-kept",
+        );
       }
     },
     counter: () => store.countOpen(),

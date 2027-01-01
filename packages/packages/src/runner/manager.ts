@@ -325,7 +325,12 @@ export class PackageRunner {
       },
       { ...BUNDLE_TIMES, ...o.bundle },
       o.timers,
-      (key, e) => this.o.logger.warn("Bundled package call failed", { key, error: String(e) }),
+      (key, e) =>
+        this.o.logger.warn(
+          "Bundled package call failed",
+          { key, error: String(e) },
+          "workbench.log.line.package-call-failed",
+        ),
     );
   }
 
@@ -355,7 +360,11 @@ export class PackageRunner {
     this.saving = this.saving
       .then(() => this.o.store.set(historyKey(id), lines))
       .catch((e: unknown) => {
-        this.o.logger.warn("Package history not saved", { package: id, error: String(e) });
+        this.o.logger.warn(
+          "Package history not saved",
+          { package: id, error: String(e) },
+          "workbench.log.line.package-history-unsaved",
+        );
       });
   }
 
@@ -398,7 +407,11 @@ export class PackageRunner {
         secrets,
       };
     } catch (e) {
-      this.o.logger.warn("Package settings not added", { package: id, error: String(e) });
+      this.o.logger.warn(
+        "Package settings not added",
+        { package: id, error: String(e) },
+        "workbench.log.line.package-settings-missing",
+      );
       return { json, secrets: [] };
     }
   }
@@ -469,7 +482,11 @@ export class PackageRunner {
       } catch (e) {
         error =
           e instanceof ModuleError ? `${e.key} ${JSON.stringify(e.values)}` : (e as Error).message;
-        this.o.logger.warn("Package code not loaded", { package: pkg.id, error });
+        this.o.logger.warn(
+          "Package code not loaded",
+          { package: pkg.id, error },
+          "workbench.log.line.package-code-unloaded",
+        );
       }
       let account: Actor | null = null;
       if (check) {
@@ -668,7 +685,11 @@ export class PackageRunner {
       try {
         f(list);
       } catch (e) {
-        this.o.logger.warn("Tool listener failed", { error: String(e) });
+        this.o.logger.warn(
+          "Tool listener failed",
+          { error: String(e) },
+          "workbench.log.line.tool-listener-failed",
+        );
       }
     }
   }
@@ -862,13 +883,17 @@ export class PackageRunner {
     const times = (l.refused.get(key) ?? []).filter((t) => t >= since);
     for (const e of refused) {
       for (let i = 0; i < e.count; i++) times.push(now);
-      this.o.logger.warn("Connection refused", {
-        package: l.pkg.id,
-        ...(instance ? { instance } : {}),
-        host: e.host,
-        status: e.status,
-        count: e.count,
-      });
+      this.o.logger.warn(
+        "Connection refused",
+        {
+          package: l.pkg.id,
+          ...(instance ? { instance } : {}),
+          host: e.host,
+          status: e.status,
+          count: e.count,
+        },
+        "workbench.log.line.connection-refused",
+      );
     }
     l.refused.set(key, times.slice(-limit));
     const last = refused.at(-1)!;
@@ -889,14 +914,18 @@ export class PackageRunner {
     l.off = [...l.off, off];
     l.refused.delete(key);
     await this.o.store.set(switchedOffKey(l.pkg.id), l.off);
-    this.o.logger.error("Connection switched off", {
-      package: l.pkg.id,
-      ...(instance ? { instance } : {}),
-      refused: times.length,
-      minutes,
-      host: last.host,
-      status: last.status,
-    });
+    this.o.logger.error(
+      "Connection switched off",
+      {
+        package: l.pkg.id,
+        ...(instance ? { instance } : {}),
+        refused: times.length,
+        minutes,
+        host: last.host,
+        status: last.status,
+      },
+      "workbench.log.line.connection-off",
+    );
     this.note(l, {
       kind: "log",
       level: 3,
@@ -921,10 +950,14 @@ export class PackageRunner {
     l.off = l.off.filter((o) => (o.instance ?? "") !== (instance ?? ""));
     l.refused.delete(instance ?? "");
     await this.o.store.set(switchedOffKey(id), l.off.length ? l.off : undefined);
-    this.o.logger.info("Connection switched on", {
-      package: id,
-      ...(instance ? { instance } : {}),
-    });
+    this.o.logger.info(
+      "Connection switched on",
+      {
+        package: id,
+        ...(instance ? { instance } : {}),
+      },
+      "workbench.log.line.connection-on",
+    );
     this.note(l, {
       kind: "log",
       level: 1,
@@ -1077,15 +1110,19 @@ export class PackageRunner {
         ...(instance ? { instance: instance.id } : {}),
         text: `${input.kind} ${ok ? (said ? "refused" : "ok") : `failed: ${error}`} in ${r.ms} ms`,
       });
-      this.o.logger[r.ok ? "debug" : "warn"]("Package call", {
-        package: id,
-        by: l.account.name ?? l.account.id,
-        ...(instance ? { instance: instance.id } : {}),
-        kind: input.kind,
-        ok: r.ok,
-        ms: r.ms,
-        ...(r.error ? { error: r.error } : {}),
-      });
+      this.o.logger[r.ok ? "debug" : "warn"](
+        "Package call",
+        {
+          package: id,
+          by: l.account.name ?? l.account.id,
+          ...(instance ? { instance: instance.id } : {}),
+          kind: input.kind,
+          ok: r.ok,
+          ms: r.ms,
+          ...(r.error ? { error: r.error } : {}),
+        },
+        "workbench.log.line.package-call",
+      );
       return r;
     } finally {
       host.close();

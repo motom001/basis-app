@@ -61,16 +61,32 @@ const server = createShowcaseServer({
   ...(session ? { accounts: toServer } : {}),
 });
 installFetch((request) => server.handle(request), session ? toServer : undefined);
-server.log.module("system").info("Showcase started in the browser", { version: build.version });
+server.log
+  .module("system")
+  .info("Showcase started in the browser", { version: build.version }, "showcase.log.started");
 // A few made-up lines of the demo house, so the log shows its levels from the start (#406).
 const packagesLog = server.log.module("packages");
-packagesLog.info("Package demo-weather started", { version: "1.2.0" });
-packagesLog.warn("Weather service answered slowly", { service: "weather.demo.invalid", ms: 4200 });
-packagesLog.error("Weather service did not answer in time", {
-  service: "weather.demo.invalid",
-  ms: 10000,
-});
-server.log.module("accounts").info("Signed in with a passkey");
+packagesLog.info(
+  "Package demo-weather started",
+  { package: "demo-weather", version: "1.2.0" },
+  "showcase.log.package",
+);
+packagesLog.warn(
+  "Weather service answered slowly",
+  { service: "weather.demo.invalid", ms: 4200 },
+  "showcase.log.slow",
+);
+packagesLog.error(
+  "Weather service did not answer in time",
+  {
+    service: "weather.demo.invalid",
+    ms: 10000,
+  },
+  "showcase.log.silent",
+);
+server.log
+  .module("accounts")
+  .info("Signed in with a passkey", undefined, "workbench.log.action.signin.passkey");
 
 // The work area (`rooms`, #181), the Workbench and "My account"; everything else leads into the Workbench.
 const router = createRouter({

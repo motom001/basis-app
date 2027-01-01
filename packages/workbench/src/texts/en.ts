@@ -14,6 +14,7 @@ import { accountEn } from "../account/texts.js";
 import { rightsEn } from "../rights/texts.js";
 import { errorsEn } from "../errors/texts.js";
 import { reportEn } from "../report/texts.js";
+import { logLinesEn } from "../log/lines.js";
 import { logEn } from "../log/texts.js";
 import { assistantEn } from "../assistant/texts.js";
 import { discoverEn } from "../discover/texts.js";
@@ -375,6 +376,7 @@ export const en = {
   ...errorsEn,
   ...reportEn,
   ...logEn,
+  ...logLinesEn,
   ...discoverEn,
   ...usersEn,
   ...assistantEn,

@@ -537,6 +537,20 @@ Was die App getan hat, Schritt für Schritt: ein Logger mit Stufen (trace … fa
 - `logRequests` schreibt einen Eintrag je Anfrage mit Dauer und wer gefragt hat: Änderungen als Info, Lesen als Debug, Antworten ab 500 als Warnung. Keine Abfrageteile der Adresse, keine Token in Pfaden; `quiet` nennt, was Seiten immer wieder fragen.
 - `auditToLog` wiederholt aus dem Prüfprotokoll, wer was getan hat, ohne dessen Angaben.
 
+**Zeilen in der Sprache dessen, der sie liest:** Ein Eintrag wird auf Englisch geschrieben und kann den Schlüssel eines Textes mitbringen. Die Seite zeigt diesen Text in der Sprache der Person und die englische Zeile, wenn es ihn dort nicht gibt; das Protokoll des Containers, der Log-Server und „Eintrag kopieren“ bleiben englisch, damit sich eine Zeile überall wiederfinden lässt. Die Zeilen, die basis-app selbst schreibt, haben ihre Schlüssel (`workbench.log.line.…`, Aktionen des Prüfprotokolls `workbench.log.action.…`); eine App nimmt die Schlüssel ihrer eigenen Zeilen in ihre Texte auf:
+
+```ts
+logger.info("Check done", { entries: 18, changes: 0 }, "checks.log.done"); // the details fill the text
+logger.info(
+  "Check done",
+  { ms: 310 },
+  { key: "checks.log.done", values: { entries: 18, changes: 0 } },
+);
+// de: "checks.log.done": "Prüfung fertig, {entries} Einträge, {changes} Änderungen"
+```
+
+Ohne `values` füllen die Angaben den Text. Ein Wert darf selbst ein Text sein (`{ key }`), und Werte gehen durch dieselbe Prüfung auf Geheimnisse wie die Angaben. Mit `createLog({ texts })` findet die Suche der Seite auch die Zeilen der App so, wie die Person sie liest, auch auf dem Datenträger; ohne das nur die von basis-app. Eine eigene Aktion der App im Prüfprotokoll bekommt den Schlüssel `workbench.log.action.<Aktion>`.
+
 **Im Bereich Protokollierung** (`LOGGING_AREA`, `LoggingPage`, mit derselben `log.css`) wählt ein Admin die Stufe, Arbeitsspeicher oder Datenträger, wie lange und wie viel, und einen Log-Server (Syslog, RFC 5424, über UDP, TCP oder TLS) mit Testzeile ([Handbuch](../../docs/manual/logging.de.md)). Den Datenträger gibt es, wenn `createLog` einen eigenen `folder` im Datenordner bekommt. `LOG_LEVEL` gilt, bis ein Admin eine Stufe wählt. Mit mehreren Prozessen bekommt jeder seinen eigenen Namen `process`, der nach einem Neustart gleich bleibt.
 
 ```ts
@@ -545,10 +559,16 @@ import {
   auditToLog,
   createLog,
   createLogServer,
+  createTexts,
   logRequests,
   startLog,
 } from "@basis-app/workbench/server";
-const log = createLog({ app: "My app", folder: `${dataDir}/log`, modules: ["rooms"] });
+const log = createLog({
+  app: "My app",
+  folder: `${dataDir}/log`,
+  modules: ["rooms"],
+  texts: (language) => createTexts(language, TEXTS),
+});
 const logLevel = process.env.LOG_LEVEL;
 const logs = createLogServer({
   log,

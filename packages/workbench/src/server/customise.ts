@@ -47,7 +47,11 @@ export function createViews(options: {
         try {
           return (await check()) ? area : null;
         } catch (error) {
-          logger.warn("Workbench: set-up check failed", { area, error: String(error) });
+          logger.warn(
+            "Workbench: set-up check failed",
+            { area, error: String(error) },
+            "workbench.log.line.set-up-check-failed",
+          );
           return null;
         }
       }),
@@ -78,14 +82,18 @@ export function createViews(options: {
         const view = readInstallation(areas, body.installation);
         if (!view) throw new ViewError(422, "choose-a-level");
         await store.set(INSTALLATION, view);
-        logger.info("Workbench customised for everyone", {
-          level: view.level,
-          on: view.on,
-          off: view.off,
-          ...(view.groups ? { groups: view.groups } : {}),
-          ...(view.order ? { order: view.order } : {}),
-          by: actor,
-        });
+        logger.info(
+          "Workbench customised for everyone",
+          {
+            level: view.level,
+            on: view.on,
+            off: view.off,
+            ...(view.groups ? { groups: view.groups } : {}),
+            ...(view.order ? { order: view.order } : {}),
+            by: actor,
+          },
+          "workbench.log.line.customised",
+        );
       }
       if ("own" in body) {
         const view = readOwn(areas, body.own);

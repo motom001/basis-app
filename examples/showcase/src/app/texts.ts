@@ -288,6 +288,15 @@ const en = {
     "Tours walk through the real screens; tips point at a place. Both come from the app, from packages or from admins.",
   "showcase.blocks.tips.start": "Start the tour",
   "showcase.blocks.tips.all": "All tours and tips",
+
+  // Lines of the log: English for the container log, by key in the language of whoever reads the page.
+  "rooms.log.added": "Room “{name}” added",
+  "rooms.log.changed": "Room “{name}” changed",
+  "rooms.log.removed": "Room removed",
+  "showcase.log.started": "Showcase started in the browser",
+  "showcase.log.package": "Package {package} started",
+  "showcase.log.slow": "{service} answered slowly ({ms} ms)",
+  "showcase.log.silent": "{service} did not answer in time",
 } satisfies Dictionary;
 
 const de: Record<keyof typeof en, string> = {
@@ -578,6 +587,14 @@ const de: Record<keyof typeof en, string> = {
     "Rundgänge führen durch die echten Seiten; Tipps zeigen auf eine Stelle. Beide kommen von der App, von Paketen oder von Admins.",
   "showcase.blocks.tips.start": "Rundgang starten",
   "showcase.blocks.tips.all": "Alle Rundgänge und Tipps",
+
+  "rooms.log.added": "Raum „{name}“ hinzugefügt",
+  "rooms.log.changed": "Raum „{name}“ geändert",
+  "rooms.log.removed": "Raum entfernt",
+  "showcase.log.started": "Vorführung im Browser gestartet",
+  "showcase.log.package": "Paket {package} gestartet",
+  "showcase.log.slow": "{service} hat langsam geantwortet ({ms} ms)",
+  "showcase.log.silent": "{service} hat nicht rechtzeitig geantwortet",
 };
 
 export const SHOWCASE_TEXTS: Readonly<Record<"de" | "en", Dictionary>> = { en, de };

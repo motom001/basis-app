@@ -261,7 +261,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     const path = new URL(request.url).pathname;
     const areas = areasOfRoute(rules, request.method, path);
     if (!mayUseRoute(managed, areas)) {
-      logger.info("Workbench route refused", { method: request.method, path });
+      logger.info(
+        "Workbench route refused",
+        { method: request.method, path },
+        "workbench.log.line.route-refused",
+      );
       return { answer: json({ error: "no-right" }, 403) } as const;
     }
     return { managed } as const;
@@ -369,7 +373,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           if (mode !== "online" && mode !== "offline")
             return json({ error: "online-or-offline" }, 422);
           await (options.store ?? fallbackStore).set(HELP, { mode });
-          logger.info("Workbench help switched", { mode, by: await actor(request) });
+          logger.info(
+            "Workbench help switched",
+            { mode, by: await actor(request) },
+            "workbench.log.line.help-switched",
+          );
           return json(await help());
         }
         if (path === `${api}/view`)

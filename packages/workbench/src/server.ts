@@ -37,6 +37,7 @@ export {
   type Rights,
   type Areas,
   type Logger,
+  type LogMessage,
   type CountSource,
   type Store,
   type AppInfo,

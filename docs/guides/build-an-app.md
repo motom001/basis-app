@@ -357,6 +357,7 @@ Sign-ins, account changes, every request and start and stop are written by basis
 
 - **A job in the background** writes its start as `debug` and its end as `info`, with what came out and how long it took, also when there was nothing to do.
 - **A sentence and details:** the text says what happened and stays the same each time, what changes goes into the details: `logger.info("Import done", { entries: 42, ms: 310 })`. So one can search and filter.
+- **In the person's language:** the text stays English, for the container log and the log server. The key of a text as third argument shows the line in the language of whoever reads the page: `logger.info("Import done", { entries: 42 }, "imports.log.done")` with `"imports.log.done": "Import fertig, {entries} Einträge"` among the app's German texts ([Workbench README](../../packages/workbench/README.md#log)).
 - **Something that repeats by itself** every few seconds is `debug`; `info` only when its state changes ("out of reach", "reached again").
 - **Never** passwords, tokens, keys or the content people put in (the text of a note, a document). Ids, names of fields and counts are enough. Secrets in the details are masked by the names of their fields, but not in the text.
 - **Each area of the app has its module** (`createLog({ modules: ["rooms"] })`), with its name as the text `workbench.log.module.rooms`.

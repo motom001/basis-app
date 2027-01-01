@@ -108,12 +108,16 @@ export function createRegions({
         formats,
       };
       await store.set(KEY, next);
-      logger.info("Region saved", {
-        country,
-        state: next.state,
-        timeZone: next.timeZone,
-        by: actor,
-      });
+      logger.info(
+        "Region saved",
+        {
+          country,
+          state: next.state,
+          timeZone: next.timeZone,
+          by: actor,
+        },
+        "workbench.log.line.region-saved",
+      );
       return answer(language);
     },
   };

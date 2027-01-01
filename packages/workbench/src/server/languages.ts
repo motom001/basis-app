@@ -104,10 +104,14 @@ export function createLanguages({
       if (result.has(pack.language)) continue;
       const checked = checkPackTexts(source, pack.texts);
       if (checked.problems.length) {
-        logger.warn("Language pack not loaded", {
-          language: pack.language,
-          problems: checked.problems.length,
-        });
+        logger.warn(
+          "Language pack not loaded",
+          {
+            language: pack.language,
+            problems: checked.problems.length,
+          },
+          "workbench.log.line.language-pack-failed",
+        );
         continue;
       }
       result.set(pack.language, { pack, texts: checked.texts, dropped: checked.dropped.length });
@@ -193,11 +197,15 @@ export function createLanguages({
       if (Object.keys(people).length && o.confirm !== true)
         throw new LanguageError(409, "people-chose", { people });
       await store.set(SETTING, next);
-      logger.info("Languages set", {
-        installation: next.installation,
-        allowed: next.allowed.join(", "),
-        by: actor,
-      });
+      logger.info(
+        "Languages set",
+        {
+          installation: next.installation,
+          allowed: next.allowed.join(", "),
+          by: actor,
+        },
+        "workbench.log.line.languages-set",
+      );
       return answer(language);
     },
 

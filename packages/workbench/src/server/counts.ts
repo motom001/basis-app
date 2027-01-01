@@ -38,7 +38,11 @@ async function count(
   try {
     return countValue(await source(request));
   } catch (error) {
-    logger.warn("Workbench count failed", { counter: name, error: String(error) });
+    logger.warn(
+      "Workbench count failed",
+      { counter: name, error: String(error) },
+      "workbench.log.line.count-failed",
+    );
     return null;
   }
 }

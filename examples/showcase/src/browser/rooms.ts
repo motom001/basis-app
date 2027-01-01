@@ -93,7 +93,7 @@ export function createRooms(options: {
         const room = readRoom(await request.json(), crypto.randomUUID().slice(0, 8));
         if (typeof room === "string") return json({ error: room }, 422);
         await save([...rooms, room]);
-        logger.info("Room added", { room: room.id, name: room.name });
+        logger.info("Room added", { room: room.id, name: room.name }, "rooms.log.added");
         return json(room, 201);
       }
       const at = rooms.findIndex((r) => r.id === id);
@@ -102,12 +102,12 @@ export function createRooms(options: {
         const room = readRoom(await request.json(), id);
         if (typeof room === "string") return json({ error: room }, 422);
         await save(rooms.map((r) => (r.id === id ? room : r)));
-        logger.info("Room changed", { room: id, name: room.name });
+        logger.info("Room changed", { room: id, name: room.name }, "rooms.log.changed");
         return json(room);
       }
       if (request.method === "DELETE") {
         await save(rooms.filter((r) => r.id !== id));
-        logger.warn("Room removed", { room: id });
+        logger.warn("Room removed", { room: id }, "rooms.log.removed");
         return new Response(null, { status: 204 });
       }
       return new Response(null, { status: 405 });

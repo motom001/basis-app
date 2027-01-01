@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTexts } from "../texts/texts.js";
 import { DEMO_LOG_ANSWER } from "./demo.js";
 import { LogDetail, LogList, useLog, type LogView } from "./LogPage.js";
@@ -11,13 +11,15 @@ function Both({
   id,
   fetcher,
   copy,
+  language = "en",
 }: {
   id?: string;
+  language?: string;
   fetcher: typeof fetch;
   copy?: (t: string) => void;
 }) {
   const log: LogView = useLog({ fetcher, every: 60_000 });
-  const texts = createTexts("en");
+  const texts = createTexts(language);
   return (
     <>
       <LogList
@@ -66,6 +68,34 @@ describe("log pages", () => {
     });
     expect(urls).toContain("PUT /api/workbench/log/debug");
     expect(screen.getByRole("button", { name: "Switch on for 24 hours" })).toBeTruthy();
+  });
+
+  it("shows lines in the person's language, copies them in English and searches as shown", async () => {
+    const urls: string[] = [];
+    let copied = "";
+    render(
+      <Both
+        id="410"
+        language="de"
+        copy={(x) => (copied = x)}
+        fetcher={async (url) => {
+          urls.push(String(url));
+          return answer(DEMO_LOG_ANSWER);
+        }}
+      />,
+    );
+    // In the list and as the title of the chosen entry.
+    expect(await screen.findAllByText("Anmeldung mit Passkey")).toHaveLength(2);
+    expect(screen.getByText("Slow query")).toBeTruthy();
+    expect(urls.filter((u) => u.includes("/log?"))).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Eintrag kopieren" }));
+    });
+    expect(copied).toContain("Signed in with a passkey");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "anmeldung" } });
+    await vi.waitFor(() => {
+      expect(urls.at(-1)).toContain("search=anmeldung&language=de");
+    });
   });
 
   it("shows an entry, copies it and follows its request", async () => {

@@ -125,10 +125,18 @@ export function createReportsServer(options: ReportsServerOptions): ReportsServe
       doneBy: null,
     };
     await store.add(report, images);
-    logger.info("Problem reported", { id: report.id, images: listed.length });
+    logger.info(
+      "Problem reported",
+      { id: report.id, images: listed.length },
+      "workbench.log.line.problem-reported",
+    );
     // The report is kept: a failing follow-up only goes to the log.
     await options.reported?.(report).catch((error: unknown) => {
-      logger.warn("Follow-up of a report failed", { error: String(error) });
+      logger.warn(
+        "Follow-up of a report failed",
+        { error: String(error) },
+        "workbench.log.line.report-follow-up-failed",
+      );
     });
     return json({ id: report.id }, 201);
   }
@@ -193,7 +201,7 @@ export function createReportsServer(options: ReportsServerOptions): ReportsServe
       }
       if (method === "DELETE") {
         await store.remove(id, clock().toISOString());
-        logger.info("Report removed", { id });
+        logger.info("Report removed", { id }, "workbench.log.line.report-removed");
         return json(null, 204);
       }
       return new Response(null, { status: 405, headers: { allow: "GET, DELETE" } });
