@@ -578,11 +578,14 @@ function Connection({
   const [item, setItem] = useState<PackageItemAnswer | null>(null);
   const base = `/item/${encodeURIComponent(pkg.id)}/instances/${instance.id}`;
   const { call } = view;
-  useEffect(() => {
-    call<PackageItemAnswer>(`/item/${encodeURIComponent(pkg.id)}`).then(setItem, () =>
-      setItem(null),
-    );
-  }, [call, pkg.id]);
+  const loadItem = useCallback(
+    () =>
+      call<PackageItemAnswer>(`/item/${encodeURIComponent(pkg.id)}`).then(setItem, () =>
+        setItem(null),
+      ),
+    [call, pkg.id],
+  );
+  useEffect(() => void loadItem(), [loadItem]);
   const step = async (what: string, f: () => Promise<void>) => {
     setBusy(what);
     setProblem(null);
@@ -773,8 +776,11 @@ function Connection({
           id={pkg.id}
           // One connection: the package's own settings, the same as on its page.
           {...(many ? { instance: instance.id } : {})}
-          // A save or a test changes the mark in the list.
-          onChange={() => void connections.reload()}
+          // A save or a test changes the mark in the list, and a test is the last call.
+          onChange={() => {
+            void connections.reload();
+            void loadItem();
+          }}
           draft={draft}
           setDraft={setDraft}
           bare

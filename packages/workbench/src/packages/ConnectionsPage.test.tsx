@@ -345,6 +345,29 @@ describe("connections", () => {
     expect(await screen.findByText(/The connection works: .* 140 ms/u)).toBeTruthy();
   });
 
+  it("shows a test as the last call right away, without a reload of the page", async () => {
+    const demo = demoPackagesFetcher();
+    const at = "2027-01-01T12:00:00.000Z";
+    let tested = false;
+    const fetcher: typeof fetch = async (input, init) => {
+      const url = String(input);
+      const answer = await demo(input, init);
+      if (url.endsWith("/check")) tested = true;
+      if (!url.endsWith("/item/weather")) return answer;
+      const item = (await answer.json()) as { state: { history: unknown[] } };
+      item.state.history = tested ? [{ at, kind: "call", call: "tool", ok: true, ms: 140 }] : [];
+      return new Response(JSON.stringify(item), { headers: answer.headers });
+    };
+    render(<Area texts={createTexts("en")} entry="weather:default" fetcher={fetcher} />);
+    const test = await screen.findByRole("button", { name: "Test connection" });
+    const last = () => screen.getByText("Last call").nextElementSibling?.textContent;
+    expect(last()).toBe("–");
+    await act(async () => {
+      fireEvent.click(test);
+    });
+    await waitFor(() => expect(last()).toBe(new Date(at).toLocaleString("en")));
+  });
+
   it("marks each connection: works, to do or failed, with the reason", async () => {
     render(<Area texts={createTexts("de")} fetcher={demoPackagesFetcher()} />);
     const garage = await screen.findByRole("link", { name: /Garage/u });

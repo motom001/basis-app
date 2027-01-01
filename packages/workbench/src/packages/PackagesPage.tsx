@@ -1256,7 +1256,8 @@ function PackageDetail({
             <Facts rows={facts} />
             {more}
             {installed.code && <CodeRights texts={texts} code={installed.code} />}
-            {item?.state && (
+            {/* An app may hand in calls of a package without code too: they stand in the history. */}
+            {installed.code && item?.state && (
               <CodeState
                 view={view}
                 texts={texts}
@@ -1579,7 +1580,7 @@ function PackageHistory({
 
   return (
     <>
-      {item.state && <UsageCard view={view} texts={texts} id={id} />}
+      {item.installed?.code && item.state && <UsageCard view={view} texts={texts} id={id} />}
       <section aria-labelledby="pk-history" className="ba-pk-card">
         <SectionTitle id="pk-history">{t("workbench.packages.tab.history")}</SectionTitle>
         <p className="ba-pk__quiet">{t("workbench.packages.log.lead")}</p>

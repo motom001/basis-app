@@ -866,6 +866,33 @@ describe("package pages", () => {
     ]);
   });
 
+  it("shows calls of a package without code in its history, but no code and no limits", async () => {
+    const demo = demoPackagesFetcher();
+    const asked: string[] = [];
+    // The demo weather package as one without code, whose calls the app hands in.
+    const without = ({ code: _code, ...p }: { id: string; code?: unknown }) => p;
+    const fetcher: typeof fetch = async (input, init) => {
+      const url = String(input);
+      asked.push(url);
+      const answer = await demo(input, init);
+      if (!url.endsWith("/item/weather") && !url.endsWith("/api/workbench/packages")) return answer;
+      const body = (await answer.json()) as Record<string, unknown>;
+      if (Array.isArray(body.installed))
+        body.installed = body.installed.map((p) => (p.id === "weather" ? without(p) : p));
+      else body.installed = without(body.installed as { id: string });
+      return new Response(JSON.stringify(body), { headers: answer.headers });
+    };
+    render(<Area texts={createTexts("en")} id="weather" fetcher={fetcher} />);
+    const tab = await screen.findByRole("tab", { name: /History/u });
+    await waitFor(() => expect(asked.some((u) => u.endsWith("/item/weather"))).toBe(true));
+    expect(screen.queryByRole("heading", { name: "Code" })).toBeNull();
+    fireEvent.click(tab);
+    expect((await screen.findAllByText("Event day.started")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("heading", { name: "Usage" })).toBeNull();
+    expect(asked.some((u) => u.includes("/usage"))).toBe(false);
+    history.replaceState(null, "", "/");
+  });
+
   it("says so when a package has no settings", async () => {
     render(<Area texts={createTexts("en")} id="scan_cleanup" fetcher={demoPackagesFetcher()} />);
     fireEvent.click(await screen.findByRole("tab", { name: "Connection" }));
