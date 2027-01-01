@@ -7,7 +7,9 @@ import {
   CALL_LOG_AREA,
   createAreaList,
   DESIGNS_AREA,
+  ERRORS_AREA,
   LANGUAGES_AREA,
+  LOG_AREA,
   MAINTENANCE_AREA,
   REGION_AREA,
   RIGHTS_AREA,
@@ -15,6 +17,7 @@ import {
   TOURS_AREA,
   CONNECTIONS_AREA,
   USERS_AREA,
+  VERSIONS_AREA,
   type AreaDefinition,
 } from "@basis-app/workbench";
 
@@ -47,11 +50,11 @@ export const SHOWCASE_AREAS: readonly AreaDefinition[] = [
   { ...LANGUAGES_AREA, from: "business" },
   { ...DESIGNS_AREA, from: "business" },
   { path: "backup", group: "data", help: "backup" },
-  { path: "log", group: "maintenance", middle: true, onTheGo: 3 },
+  { ...LOG_AREA, onTheGo: 3 },
   { path: "calls", group: "maintenance", middle: true },
-  { path: "errors", group: "maintenance", middle: true, counter: "errors" },
+  ERRORS_AREA,
   MAINTENANCE_AREA,
-  { path: "versions", group: "maintenance" },
+  VERSIONS_AREA,
   { path: "health", group: "maintenance" },
   { path: "services", group: "maintenance", from: "business" },
 ];

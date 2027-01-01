@@ -293,6 +293,11 @@ export {
   type MaintenanceRoutesOptions,
   type MaintenanceSession,
 } from "./maintenance/routes.js";
+export {
+  createMaintenance,
+  type MaintenanceService,
+  type MaintenanceServiceOptions,
+} from "./maintenance/service.js";
 export { maintenanceSessions } from "./maintenance/sessions.js";
 export {
   text as maintenanceText,

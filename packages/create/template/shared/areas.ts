@@ -3,23 +3,23 @@
  * app's own goes here too (`{ path: "shelves", group: "own", middle: true }`, with its texts and content);
  * what people do every day belongs into the work area (`work.ts`).
  */
-import {
-  createAreaList,
-  DESIGNS_AREA,
-  LANGUAGES_AREA,
-  REGION_AREA,
-  USERS_AREA,
-} from "@basis-app/workbench";
+import { createAreaList, standardAreas } from "@basis-app/workbench";
 
 export const areas = createAreaList({
   groups: ["accounts", "settings", "maintenance"],
-  areas: [
-    USERS_AREA,
-    REGION_AREA,
-    LANGUAGES_AREA,
-    DESIGNS_AREA,
-    { path: "log", group: "maintenance", middle: true },
-    { path: "errors", group: "maintenance", middle: true, counter: "errors" },
-    { path: "versions", group: "maintenance" },
-  ],
+  areas: standardAreas({
+    // What every app has. An area few people need is `hidden`, not gone: the search finds it, and an admin
+    // shows it under "Customise Workbench".
+    users: "shown",
+    region: "hidden",
+    languages: "hidden",
+    designs: "hidden",
+    log: "shown",
+    errors: "shown",
+    "maintenance-mode": "hidden",
+    versions: "shown",
+  }),
 });
+
+/** What the navigation shows until an admin chooses otherwise; only the last level, "all", shows the hidden areas. */
+export const START_LEVEL = "household";

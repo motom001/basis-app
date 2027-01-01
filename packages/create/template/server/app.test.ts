@@ -1,6 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
+import { forEveryone, type ViewAnswer } from "@basis-app/workbench/areas";
+import { STANDARD_AREAS } from "@basis-app/workbench";
 import { APP } from "../shared/app.ts";
+import { areas } from "../shared/areas.ts";
 import { WORK } from "../shared/work.ts";
 import { createApp } from "./app.ts";
 
@@ -96,6 +99,27 @@ describe("the server", () => {
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(200);
     expect((await call("/api/workbench/versions"))?.status).toBe(200);
     expect((await call("/api/accounts"))?.status).toBe(200);
+  });
+
+  it("brings every standard area and hides what few people need", async () => {
+    await signIn();
+    const { installation } = await json<ViewAnswer>(call("/api/workbench/view"));
+    const shown = areas.all().filter((a) => forEveryone(areas, installation, a.path));
+    expect(shown.map((a) => a.path)).toEqual(["users", "log", "errors", "versions"]);
+    for (const path of STANDARD_AREAS) expect(areas.get(path), path).toBeDefined();
+  });
+
+  it("lets only admins in while it is being maintained", async () => {
+    await signIn();
+    expect(await json(call("/api/status"))).toMatchObject({ maintenance: "off" });
+    expect((await send("/api/maintenance/on", "POST", { leadMinutes: 30 }))?.status).toBe(200);
+    const admin = cookie;
+    cookie = "";
+    expect(await (await call("/signin"))?.text()).toContain(`Maintenance of ${APP.name}`);
+    expect((await call("/api/maintenance"))?.status).toBe(401);
+    cookie = admin;
+    expect((await call("/api/notes"))?.status).toBe(200);
+    expect((await send("/api/maintenance/off", "POST", {}))?.status).toBe(200);
   });
 
   it("leaves My account to the page in the browser, after sign-in", async () => {

@@ -1,6 +1,7 @@
 /** Texts of the users area (#174), English and German. */
 export const usersEn = {
   "workbench.area.users.name": "Users",
+  "workbench.area.users.when": "invite people, lock accounts, say who may manage what",
   "workbench.area.users.short": "Users",
   "workbench.area.users.also": "Accounts|People|Sign-in|Rights|System accounts|AI assistants",
   "workbench.users.title": "Users",
@@ -199,6 +200,8 @@ export const usersEn = {
 
 export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.area.users.name": "Benutzer",
+  "workbench.area.users.when":
+    "Personen einladen, Konten sperren, festlegen, wer was verwalten darf",
   "workbench.area.users.short": "Benutzer",
   "workbench.area.users.also":
     "Benutzerkonten|Konten|Personen|Anmeldung|Berechtigungen|Rechte|Systemkonten|Dienstkonten|KI-Assistenten",
