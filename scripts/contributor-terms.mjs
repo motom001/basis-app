@@ -1,22 +1,22 @@
-// Asks everybody who contributes for the first time to agree once to the Contributor License Agreement
-// (docs/cla.md). Settings: .github/cla.json. Reads a pull request only through the API and never runs its code.
+// Asks everybody who contributes for the first time to agree once to the contributor terms
+// (docs/contributor-terms.md). Settings: .github/contributor-terms.json. Reads a pull request only through the API and never runs its code.
 //
-// Usage: GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo PR=12 node scripts/cla.mjs check
+// Usage: GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo PR=12 node scripts/contributor-terms.mjs check
 //          fails while somebody has not agreed; reads only (job Gate of node-ci.yml)
-//        … node scripts/cla.mjs ask
-//          stores the agreements given in comments, asks for the missing ones and starts the gate again (cla.yml).
+//        … node scripts/contributor-terms.mjs ask
+//          stores the agreements given in comments, asks for the missing ones and starts the gate again (contributor-terms.yml).
 //          Without PR it looks for the pull request by HEAD_OWNER, HEAD_BRANCH and HEAD_SHA.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { fromEnv } from "./github.mjs";
 
 export const SENTENCES = {
-  en: "I have read the CLA Document and I hereby sign the CLA",
-  de: "Ich habe das CLA gelesen und stimme ihm zu.",
+  en: "I submit my contributions under the Apache License 2.0 and certify the Developer Certificate of Origin 1.1.",
+  de: "Ich stelle meine Beiträge unter die Apache License 2.0 und bestätige das Developer Certificate of Origin 1.1.",
 };
 /** The step of node-ci.yml that runs "check"; only a run that failed there is started again. */
-export const GATE_STEP = "Contributor License Agreement";
-const MARK = "<!-- basis-app-cla -->";
+export const GATE_STEP = "Contributor terms";
+const MARK = "<!-- basis-app-contributor-terms -->";
 const BOT = "github-actions[bot]";
 
 const plain = (text) =>
@@ -49,18 +49,18 @@ export function contributors(pull, commits, exempt) {
 /** The comment that asks, or says thanks once nobody is missing. */
 export function commentText(config, missing, unknown) {
   if (!missing.length && !unknown.length)
-    return `${MARK}\n**CLA:** Thank you, everybody has agreed. · Danke, alle haben zugestimmt.`;
+    return `${MARK}\n**Contributor terms · Bedingungen für Beiträge:** Thank you, everybody has agreed. · Danke, alle haben zugestimmt.`;
   const german = config.document.replace(/\.md$/, ".de.md");
-  const lines = [MARK, "**Contributor License Agreement (CLA)**", ""];
+  const lines = [MARK, "**Contributor terms · Bedingungen für Beiträge**", ""];
   if (missing.length)
     lines.push(
-      `Thank you for your contribution! Before it can be merged, please agree once to the [CLA](${config.document}). With it you allow your contribution to be published, today under the Apache License 2.0. You keep your own rights. It holds for every repository of the basis-app family. Post this sentence as a comment of its own:`,
+      `Thank you for your contribution! Before it can be merged, please confirm once that you submit it under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) and that you have the right to do so ([Developer Certificate of Origin](https://developercertificate.org/)). You keep your own rights ([in plain words](${config.document})). It holds for every repository of the basis-app family. Post this sentence as a comment of its own:`,
       "",
       "```text",
       SENTENCES.en,
       "```",
       "",
-      `Danke für deinen Beitrag! Bevor er übernommen wird, stimme bitte einmalig dem [CLA](${german}) zu. Damit erlaubst du, dass dein Beitrag veröffentlicht wird, heute unter der Apache-Lizenz 2.0. Deine eigenen Rechte behältst du. Es gilt für alle Repositories der basis-app-Familie. Schreib dazu diesen Satz als eigenen Kommentar:`,
+      `Danke für deinen Beitrag! Bevor er übernommen wird, bestätige bitte einmalig, dass du ihn unter die [Apache-Lizenz 2.0](https://www.apache.org/licenses/LICENSE-2.0) stellst und dass du das darfst ([Developer Certificate of Origin](https://developercertificate.org/)). Deine eigenen Rechte behältst du ([einfach erklärt](${german})). Das gilt für alle Repositories der basis-app-Familie. Schreib dazu diesen Satz als eigenen Kommentar:`,
       "",
       "```text",
       SENTENCES.de,
@@ -77,7 +77,7 @@ export function commentText(config, missing, unknown) {
 }
 
 /** Everything that talks to GitHub; `gh` is the client of github.mjs. */
-export function cla(gh, config, { log = console.log, wait = 1000 } = {}) {
+export function contributorTerms(gh, config, { log = console.log, wait = 1000 } = {}) {
   const { api, all, repo } = gh;
 
   async function read(from) {
@@ -122,7 +122,7 @@ export function cla(gh, config, { log = console.log, wait = 1000 } = {}) {
     [...people].filter(([id]) => !done.has(id)).map(([, login]) => login);
 
   async function store(entry) {
-    const message = `docs: ${entry.login} agreed to the CLA (#${entry.pull_request})`;
+    const message = `docs: ${entry.login} agreed to the contributor terms (#${entry.pull_request})`;
     for (let attempt = 1; ; attempt++) {
       try {
         const { list, sha } = await read(repo);
@@ -147,7 +147,7 @@ export function cla(gh, config, { log = console.log, wait = 1000 } = {}) {
 
   /** A branch without a parent, so it holds nothing of main. */
   async function createBranch(content, message) {
-    const readme = `# Agreements to the CLA\n\nWho agreed to the [Contributor License Agreement](${config.document}). Written by the workflow \`cla.yml\`; please do not change it by hand.\n`;
+    const readme = `# Contributor terms\n\nWho agreed to the [contributor terms](${config.document}). Written by the workflow \`contributor-terms.yml\`; please do not change it by hand.\n`;
     const file = (path, text) => ({ path, mode: "100644", type: "blob", content: text });
     const tree = await api("POST", "/git/trees", {
       tree: [file("README.md", readme), file(config.file, content)],
@@ -178,7 +178,7 @@ export function cla(gh, config, { log = console.log, wait = 1000 } = {}) {
       const open = missing(state);
       if (open.length)
         log(
-          `::error::Not agreed to the CLA yet: ${open.join(", ")}. Post this as a comment in the pull request: ${SENTENCES.en} (${config.document})`,
+          `::error::Not agreed to the contributor terms yet: ${open.join(", ")}. Post this as a comment in the pull request: ${SENTENCES.en} (${config.document})`,
         );
       if (state.unknown.length)
         log(
@@ -205,7 +205,7 @@ export function cla(gh, config, { log = console.log, wait = 1000 } = {}) {
           comment: html_url,
         });
         state.done.add(user.id);
-        log(`${user.login} agreed to the CLA.`);
+        log(`${user.login} agreed to the contributor terms.`);
       }
       const open = missing(state);
       const complete = !open.length && !state.unknown.length;
@@ -226,8 +226,10 @@ export function cla(gh, config, { log = console.log, wait = 1000 } = {}) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const { PR, HEAD_OWNER, HEAD_BRANCH, HEAD_SHA } = process.env;
-  const config = JSON.parse(readFileSync(new URL("../.github/cla.json", import.meta.url), "utf8"));
-  const { check, ask, find } = cla(fromEnv(), config);
+  const config = JSON.parse(
+    readFileSync(new URL("../.github/contributor-terms.json", import.meta.url), "utf8"),
+  );
+  const { check, ask, find } = contributorTerms(fromEnv(), config);
   const number = Number(PR) || (await find(HEAD_OWNER, HEAD_BRANCH, HEAD_SHA));
   const command = process.argv[2];
   if (!["check", "ask"].includes(command)) throw new Error('Say "check" or "ask"');

@@ -8,7 +8,7 @@ Neu hier? Beginne mit der Anleitung [Zu basis-app beitragen](docs/guides/contrib
 
 ## Lizenz deines Beitrags
 
-Dein Beitrag wird unter der [Apache-Lizenz 2.0](LICENSE) veröffentlicht. Beim **ersten Pull Request** stimmst du einmalig dem [Contributor License Agreement](docs/cla.de.md) zu: Ein Kommentar bittet dich darum, du antwortest mit einem Satz. Das gilt für jedes Repository der Familie.
+Dein Beitrag wird unter der [Apache-Lizenz 2.0](LICENSE) veröffentlicht. Beim **ersten Pull Request** stimmst du einmalig den [Bedingungen für Beiträge](docs/contributor-terms.de.md) zu (Apache-Lizenz 2.0 und Developer Certificate of Origin): Ein Kommentar bittet dich darum, du antwortest mit einem Satz. Das gilt für jedes Repository der Familie.
 
 ## Wo ein Issue steht
 

@@ -1,11 +1,18 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { agrees, cla, commentText, contributors, GATE_STEP, SENTENCES } from "./cla.mjs";
+import {
+  agrees,
+  commentText,
+  contributors,
+  contributorTerms,
+  GATE_STEP,
+  SENTENCES,
+} from "./contributor-terms.mjs";
 
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 const workflow = (file) => parse(readFileSync(`.github/workflows/${file}`, "utf8"));
-const settings = json(".github/cla.json");
+const settings = json(".github/contributor-terms.json");
 const config = { ...settings, repositories: ["demo/house", "demo/garden"] };
 
 const robin = { id: 1, login: "robin", type: "User" };
@@ -60,7 +67,10 @@ function github({ user = robin, commits = [by(user)], comments = [], signed = {}
     return [];
   };
   const logs = [];
-  const tool = cla({ api, all, repo: "demo/house" }, config, { log: (l) => logs.push(l), wait: 0 });
+  const tool = contributorTerms({ api, all, repo: "demo/house" }, config, {
+    log: (l) => logs.push(l),
+    wait: 0,
+  });
   return { ...tool, files, calls, logs };
 }
 const signature = (user, version = config.version) => ({ id: user.id, login: user.login, version });
@@ -86,10 +96,13 @@ describe("the sentence", () => {
   it.each([SENTENCES.en, SENTENCES.de, `  ${SENTENCES.en.toUpperCase()}.\n`])("counts: %s", (s) =>
     expect(agrees(s)).toBe(true),
   );
-  it.each([`> ${SENTENCES.en}`, `I do not agree: ${SENTENCES.en}`, "CLA", "", null])(
-    "does not count: %s",
-    (s) => expect(agrees(s)).toBe(false),
-  );
+  it.each([
+    `> ${SENTENCES.en}`,
+    `I do not agree: ${SENTENCES.en}`,
+    "Developer Certificate of Origin",
+    "",
+    null,
+  ])("does not count: %s", (s) => expect(agrees(s)).toBe(false));
 });
 
 describe("check", () => {
@@ -192,23 +205,28 @@ describe("ask", () => {
 });
 
 describe("the parts fit together", () => {
-  it("the gate has the step that cla.yml looks for", () => {
+  it("the gate has the step that contributor-terms.yml looks for", () => {
     const steps = workflow("node-ci.yml").jobs.gate.steps.map((s) => s.name);
     expect(steps.at(-1)).toBe(GATE_STEP);
   });
 
   it("the workflow listens to the title check by its name", () => {
-    expect(workflow("agreement.yml").on.workflow_run.workflows).toEqual([
+    expect(workflow("first-contribution.yml").on.workflow_run.workflows).toEqual([
       workflow("title.yml").name,
     ]);
   });
 
-  it.each(["docs/cla.md", "docs/cla.de.md"])("%s names both sentences", (file) => {
-    const text = readFileSync(file, "utf8");
-    for (const sentence of Object.values(SENTENCES)) expect(text).toContain(sentence);
-  });
+  it.each(["docs/contributor-terms.md", "docs/contributor-terms.de.md"])(
+    "%s names both sentences",
+    (file) => {
+      const text = readFileSync(file, "utf8");
+      for (const sentence of Object.values(SENTENCES)) expect(text).toContain(sentence);
+    },
+  );
 
-  it("the version of the settings is the one of the text", () => {
-    expect(readFileSync("docs/cla.md", "utf8")).toContain(`version ${settings.version}\n`);
+  it("the version of the settings is the one of the page", () => {
+    expect(readFileSync("docs/contributor-terms.md", "utf8")).toContain(
+      `version ${settings.version}`,
+    );
   });
 });

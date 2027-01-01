@@ -1,11 +1,11 @@
-name: Contributor License Agreement
+name: Contributor terms
 
-# Reusable workflow that asks everybody who contributes for the first time to agree once to the Contributor
-# License Agreement (docs/cla.md). Who has to agree, the sentence and the comment: scripts/cla.mjs; the version of
-# the agreement and the repositories it reads: .github/cla.json.
+# Reusable workflow that asks everybody who contributes for the first time to agree once to the contributor
+# terms (docs/contributor-terms.md). Who has to agree, the sentence and the comment: scripts/contributor-terms.mjs; the version of
+# the agreement and the repositories it reads: .github/contributor-terms.json.
 #
-# It stores an agreement in the branch "cla-signatures" of the repository where it was given and reads that branch
-# of every repository of the family, so agreeing once is enough. Then it starts the gate again: with "cla: true"
+# It stores an agreement in the branch "contributor-terms" of the repository where it was given and reads that branch
+# of every repository of the family, so agreeing once is enough. Then it starts the gate again: with "contributor-terms: true"
 # node-ci.yml fails "CI / Gate" as long as somebody is missing.
 #
 # It runs with write access, also for pull requests from forks, so:
@@ -14,7 +14,7 @@ name: Contributor License Agreement
 # - GitHub blocks pull_request_target in public repositories. Therefore the end of the title check, which has no
 #   rights, starts it (workflow_run), always in the version of the default branch.
 #
-# An app calls it from its .github/workflows/agreement.yml, and sets "cla: true" where it calls node-ci.yml:
+# An app calls it from its .github/workflows/first-contribution.yml, and sets "contributor-terms: true" where it calls node-ci.yml:
 #
 #   on:
 #     workflow_run:
@@ -24,20 +24,20 @@ name: Contributor License Agreement
 #       types: [created]
 #   permissions: {}
 #   jobs:
-#     cla:
-#       name: CLA
+#     terms:
+#       name: Contributor terms
 #       if: >-
 #         (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
 #         github.event.workflow_run.actor.login != github.repository_owner &&
 #         github.event.workflow_run.actor.login != 'dependabot[bot]') ||
-#         (github.event.issue.pull_request && (contains(github.event.comment.body, 'CLA') ||
+#         (github.event.issue.pull_request && (contains(github.event.comment.body, 'Developer Certificate of Origin') ||
 #         github.event.comment.body == 'recheck'))
 #       permissions:
 #         actions: write
 #         contents: write
 #         issues: write
 #         pull-requests: write
-#       uses: motom001/basis-app/.github/workflows/cla.yml@<commit> # workflows/v1.2.0
+#       uses: motom001/basis-app/.github/workflows/contributor-terms.yml@<commit> # workflows/v1.2.0
 
 on:
   workflow_call:
@@ -51,11 +51,11 @@ jobs:
     timeout-minutes: 3
     # On the job and not in the caller: there, the skipped run of any other comment would replace one that waits.
     concurrency:
-      group: cla-${{ github.event.issue.number || format('{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) }}
+      group: contributor-terms-${{ github.event.issue.number || format('{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) }}
       cancel-in-progress: false
     permissions:
       actions: write # start the gate again
-      contents: write # store the agreement in the branch cla-signatures
+      contents: write # store the agreement in the branch contributor-terms
       issues: write # the comment that asks
       pull-requests: write # the same, on a pull request
     steps:
@@ -72,7 +72,7 @@ jobs:
           ref: ${{ job.workflow_sha }}
           path: basis
           sparse-checkout: |
-            .github/cla.json
+            .github/contributor-terms.json
             scripts/
           sparse-checkout-cone-mode: false
           persist-credentials: false
@@ -84,4 +84,4 @@ jobs:
           HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: node basis/scripts/cla.mjs ask
+        run: node basis/scripts/contributor-terms.mjs ask

@@ -1,7 +1,7 @@
 {
   "version": "1.0",
-  "document": "https://github.com/motom001/basis-app/blob/main/docs/cla.md",
-  "branch": "cla-signatures",
+  "document": "https://github.com/motom001/basis-app/blob/main/docs/contributor-terms.md",
+  "branch": "contributor-terms",
   "file": "signatures.json",
   "exempt": {
     "accounts": [9497035],
@@ -13,13 +13,6 @@
     "motom001/custoshome",
     "motom001/custoshome-registry",
     "motom001/custoshome-website",
-    "motom001/dms",
-    "motom001/dms-appstore",
-    "motom001/dms-clients",
-    "motom001/dms-clients-homeassistant",
-    "motom001/dms-grundlagen",
-    "motom001/dms-registry",
-    "motom001/dms-website",
     "motom001/domusarca",
     "motom001/domuspagina",
     "motom001/domusvigil",

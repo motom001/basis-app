@@ -6,18 +6,18 @@ basis-app provides reusable workflows. An app calls them instead of copying them
 in basis-app and reaches every app. The rules behind them are in `AGENTS.md`, section "CI". An app calls them
 pinned to a release, never `@main` (see "Pinned workflows").
 
-| Workflow                                                    | What it does                                                                                   | Required check                 |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------ |
-| `motom001/basis-app/.github/workflows/node-ci.yml`          | Finds out what changed, runs fast and slow checks, reports one gate                            | `CI / Gate`                    |
-| `motom001/basis-app/.github/workflows/pr-title.yml`         | Checks the pull request title against Conventional Commits                                     | `Title / Conventional Commits` |
-| `motom001/basis-app/.github/workflows/registry.yml`         | Checks, builds, signs and publishes a package registry (see its comments)                      | none                           |
-| `motom001/basis-app/.github/workflows/image.yml`            | Builds and scans the app's container image; on main pushes it to ghcr.io as `next`             | none                           |
-| `motom001/basis-app/.github/workflows/codeql-scan.yml`      | Code scanning with CodeQL (JavaScript/TypeScript and workflows); call template in its comments | none                           |
-| `motom001/basis-app/.github/workflows/labels-sync.yml`      | Syncs the family's shared labels and the app's own to GitHub                                   | none                           |
-| `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Keeps one label per exclusive group (type, size, severity, status …) on an issue               | none                           |
-| `motom001/basis-app/.github/workflows/labels-report.yml`    | Weekly: one summary issue listing open issues without persona, type, size or milestone         | none                           |
-| `motom001/basis-app/.github/workflows/cla.yml`              | Asks first-time contributors to agree once to the CLA (section below)                          | none; counts in `CI / Gate`    |
-| `motom001/basis-app/.github/workflows/confirmation.yml`     | Asks the reporter of an issue from outside whether it is solved, reminds and closes            | none                           |
+| Workflow                                                     | What it does                                                                                   | Required check                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------ |
+| `motom001/basis-app/.github/workflows/node-ci.yml`           | Finds out what changed, runs fast and slow checks, reports one gate                            | `CI / Gate`                    |
+| `motom001/basis-app/.github/workflows/pr-title.yml`          | Checks the pull request title against Conventional Commits                                     | `Title / Conventional Commits` |
+| `motom001/basis-app/.github/workflows/registry.yml`          | Checks, builds, signs and publishes a package registry (see its comments)                      | none                           |
+| `motom001/basis-app/.github/workflows/image.yml`             | Builds and scans the app's container image; on main pushes it to ghcr.io as `next`             | none                           |
+| `motom001/basis-app/.github/workflows/codeql-scan.yml`       | Code scanning with CodeQL (JavaScript/TypeScript and workflows); call template in its comments | none                           |
+| `motom001/basis-app/.github/workflows/labels-sync.yml`       | Syncs the family's shared labels and the app's own to GitHub                                   | none                           |
+| `motom001/basis-app/.github/workflows/labels-exclusive.yml`  | Keeps one label per exclusive group (type, size, severity, status …) on an issue               | none                           |
+| `motom001/basis-app/.github/workflows/labels-report.yml`     | Weekly: one summary issue listing open issues without persona, type, size or milestone         | none                           |
+| `motom001/basis-app/.github/workflows/contributor-terms.yml` | Asks first-time contributors to agree once to the contributor terms (section below)            | none; counts in `CI / Gate`    |
+| `motom001/basis-app/.github/workflows/confirmation.yml`      | Asks the reporter of an issue from outside whether it is solved, reminds and closes            | none                           |
 
 ## Pinned workflows
 
@@ -388,20 +388,20 @@ Three reusable workflows use the files; none is part of the gate:
   token may not change labels. Caller `.github/workflows/exclusive.yml`, template in the header of
   `labels-exclusive.yml`.
 
-## Contributor License Agreement
+## Contributor terms
 
-Whoever contributes for the first time agrees once to the [Contributor License Agreement](../cla.md), with one
+Whoever contributes for the first time agrees once to the [contributor terms](../contributor-terms.md) (Apache License 2.0 and Developer Certificate of Origin), with one
 sentence as a comment. Two parts work together:
 
-- **`cla.yml` asks.** It writes the comment, stores the agreement in the branch `cla-signatures` of the repository
+- **`contributor-terms.yml` asks.** It writes the comment, stores the agreement in the branch `contributor-terms` of the repository
   and starts the gate again. It runs with write access and therefore never touches code of the pull request. The end
   of the title check starts it, because GitHub blocks `pull_request_target` in public repositories. The
-  caller is `.github/workflows/agreement.yml`, template in the header of `cla.yml`.
-- **The gate waits.** With `cla: true` the last step of `CI / Gate` fails while the author of the pull request or of
+  caller is `.github/workflows/first-contribution.yml`, template in the header of `contributor-terms.yml`.
+- **The gate waits.** With `contributor-terms: true` the last step of `CI / Gate` fails while the author of the pull request or of
   a commit has not agreed. It only reads. No further required check is needed, and a pull request of Dependabot passes.
 
-Both read the agreements of every repository in basis-app's `.github/cla.json`, so once is enough. A new repository
-is added there. The same file holds the version: when the meaning of the agreement changes, the version
+Both read the agreements of every repository in basis-app's `.github/contributor-terms.json`, so once is enough. A new repository
+is added there. The same file holds the version: when what people confirm changes, the version
 goes up and everybody is asked again; a corrected typing error changes nothing.
 
 GitHub holds back the runs for a first-time contributor from a fork until the maintainer approves them, so the

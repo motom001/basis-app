@@ -79,4 +79,4 @@ Das Handbuch entsteht aus den Markdown-Dateien dieses Repositorys. Welche Datei 
 
 ## Die Regeln im Ganzen
 
-Diese Anleitung ist die Kurzfassung. Die [Arbeitsregeln](../../AGENTS.de.md) der Familie gelten in jedem Repository, auch für Beiträge mit einem KI-Assistenten: Urheber eines Commits ist immer ein Mensch, der Assistent steht als Mitautor dabei. Deine Änderung wird unter der [Apache-Lizenz 2.0](../../LICENSE) veröffentlicht; beim ersten Pull Request stimmst du dem einmalig zu, mit einem Satz als Kommentar ([Contributor License Agreement](../cla.de.md)).
+Diese Anleitung ist die Kurzfassung. Die [Arbeitsregeln](../../AGENTS.de.md) der Familie gelten in jedem Repository, auch für Beiträge mit einem KI-Assistenten: Urheber eines Commits ist immer ein Mensch, der Assistent steht als Mitautor dabei. Deine Änderung wird unter der [Apache-Lizenz 2.0](../../LICENSE) veröffentlicht; beim ersten Pull Request stimmst du dem einmalig zu, mit einem Satz als Kommentar ([Bedingungen für Beiträge](../contributor-terms.de.md)).
