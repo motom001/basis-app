@@ -327,13 +327,24 @@
 }
 
 .ba-appbar__entry {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 8px 10px;
   color: var(--ba-ink);
   font-size: 0.875rem;
   text-align: left;
   text-decoration: none;
   border-radius: 6px;
+}
+
+/* Keeps its width without an icon, so the labels stay in line. */
+.ba-appbar__entryicon {
+  flex: none;
+  display: inline-flex;
+  width: 1em;
+  color: var(--ba-muted);
+  font-size: 1rem;
 }
 
 .ba-appbar__entry:hover,

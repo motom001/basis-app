@@ -8,6 +8,7 @@ import "@basis-app/workbench/workbench.css";
 import "@basis-app/workbench/users.css";
 import "@basis-app/workbench/log.css";
 import "@basis-app/workbench/errors.css";
+import "@basis-app/workbench/report.css";
 import "@basis-app/workbench/maintenance.css";
 import "@basis-app/workbench/versions.css";
 import "@basis-app/workbench/account.css";
@@ -15,17 +16,13 @@ import "./app.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserReachability, signInFetch, watchedFetch, watchPage } from "@basis-app/ui";
-import {
-  applyFontSize,
-  createRouter,
-  installErrorReporter,
-  readFontSize,
-} from "@basis-app/workbench";
+import { applyFontSize, createRouter, readFontSize } from "@basis-app/workbench";
 import { isAccountPage } from "../shared/account.ts";
 import { APP, STORAGE_PREFIX } from "../shared/app.ts";
 import { SETUP } from "../shared/setup.ts";
 import { isWorkPage } from "../shared/work.ts";
 import { App, type Me } from "./App.tsx";
+import "./report.ts";
 import { Setup } from "./Setup.tsx";
 import { version } from "./version.ts";
 
@@ -33,7 +30,6 @@ import { version } from "./version.ts";
 const reachability = browserReachability({ clientVersion: version });
 window.fetch = signInFetch(watchedFetch(reachability, window.fetch.bind(window)));
 watchPage(reachability);
-installErrorReporter({ version, area: () => location.pathname.slice(1) });
 
 // The font size chosen under "My account" on this device.
 applyFontSize(readFontSize(STORAGE_PREFIX));
