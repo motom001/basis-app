@@ -155,6 +155,8 @@ A build for the browser drops the comments with the licences. The plugin `licenc
 writes them into `third-party-notices.txt` beside the page: name, version, licence, source and licence text of
 everything that went into it. `basis-notices` writes the same for the npm packages installed on the server.
 
+The starter has the plugin built in, and `notices` of `AboutDialog` leads to the file.
+
 ## Licence overview
 
 `node scripts/licenses.mjs --overview LICENSES.md` writes the overview as Markdown:

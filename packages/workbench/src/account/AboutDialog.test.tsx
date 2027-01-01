@@ -18,6 +18,7 @@ describe("about the app", () => {
           licence: "Apache-2.0",
           source: "https://code.demo.invalid/house",
           manual: "https://demo.invalid/manual",
+          notices: "/third-party-notices.txt",
           support: "https://sponsor.demo.invalid/",
           links: [{ label: "Forum", href: "https://demo.invalid/forum" }],
         }}
@@ -30,6 +31,7 @@ describe("about the app", () => {
     expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual([
       "code.demo.invalid/house",
       "Handbuch",
+      "Hinweise zu Werken anderer",
       "Forum",
       "Projekt unterstützen",
     ]);

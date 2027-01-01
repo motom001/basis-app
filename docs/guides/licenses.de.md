@@ -157,6 +157,8 @@ Ein Build für den Browser wirft die Kommentare mit den Lizenzen weg. Das Plugin
 Lizenztext von allem, was darin steckt. `basis-notices` schreibt dasselbe für die npm-Pakete, die auf dem Server
 installiert sind.
 
+Die Vorlage für neue Apps hat das Plugin eingebaut, und `notices` von `AboutDialog` führt zu der Datei.
+
 ## Lizenzübersicht
 
 `node scripts/licenses.mjs --overview LICENSES.md` schreibt die Übersicht als Markdown:

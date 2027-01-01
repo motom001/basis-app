@@ -13,5 +13,7 @@ export const ABOUT: AboutApp = {
   licence: "Apache-2.0",
   source,
   releases: `${source}/releases`,
+  // Written by the build (vite.config.ts), so `npm run dev` has none.
+  ...(import.meta.env.PROD ? { notices: "/third-party-notices.txt" } : {}),
   support: APP.sponsor,
 };

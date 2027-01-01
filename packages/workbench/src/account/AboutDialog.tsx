@@ -16,6 +16,8 @@ export interface AboutApp {
   readonly manual?: string;
   /** Address of what is new in the releases. */
   readonly releases?: string;
+  /** Address of the notices about the work of others in the app, e.g. those of `@basis-app/licenses`. */
+  readonly notices?: string;
   /** Where "Support the project" leads, the same address as `support` of `WorkArea`; without it no link. */
   readonly support?: string | undefined;
   /** Further links of the app. */
@@ -33,6 +35,7 @@ export function AboutPart({ texts, app }: { readonly texts: Texts; readonly app:
   const links = [
     ...(app.manual ? [{ label: t("workbench.account.manual"), href: app.manual }] : []),
     ...(app.releases ? [{ label: t("workbench.account.releases"), href: app.releases }] : []),
+    ...(app.notices ? [{ label: t("workbench.account.notices"), href: app.notices }] : []),
     ...(app.links ?? []),
   ];
   return (
