@@ -58,6 +58,39 @@ Code, der im Browser und auf dem Server gleichermaßen läuft, importiert die Li
 
 Texte kommen aus dem Port `Texts`: `createTexts(language, dictionaries)`. Für ihre eigenen Wörter bringt die Werkbank Deutsch und Englisch mit; die App ergänzt `workbench.area.<path>.name`, `.short`, `.when`, `.also` (frühere Namen, mit `|` getrennt) und `workbench.group.<id>`. Fehlt ein Text, gilt erst die Sprache der Person, dann Englisch, dann Deutsch.
 
+### Standardbereiche
+
+Benutzer, Region, Sprachen, Designs, Protokollierung, Protokoll, Fehler, Wartungsmodus und Versionen gehören in jede App. `standardAreas` bringt sie mit Symbol, Name, Beschreibung und Suchwörtern mit; die App sagt zu jedem, ob er zu sehen ist:
+
+```ts
+import { createAreaList, standardAreas } from "@basis-app/workbench";
+
+export const areas = createAreaList({
+  areas: [
+    ...standardAreas({
+      users: "shown",
+      region: "hidden",
+      languages: "hidden",
+      designs: "hidden",
+      logging: "shown",
+      log: "shown",
+      errors: "shown",
+      "maintenance-mode": "hidden",
+      versions: "shown",
+    }),
+  ],
+});
+// Server: eine Stufe unter der letzten, denn die letzte zeigt alles
+createWorkbenchServer({ …, areas, defaultLevel: "household" });
+```
+
+![Eine neue App, ausgeblendete Bereiche kursiv gezeigt](../../docs/screenshots/workbench/standard-areas-de.png)
+
+- `hidden`: nicht in der Navigation, aber da. Suche und Links erreichen ihn, „Ausgeblendete Bereiche anzeigen“ zeigt ihn für den Moment, [Werkbank anpassen](#werkbank-anpassen) dauerhaft.
+- `none`: nur, wenn der Bereich in der App nicht funktionieren kann, etwa Benutzer in einer App ohne Konten.
+- Jeder Bereich muss genannt werden. Bringt ein Update einen neuen mit, fragt die Typprüfung danach, und die App ergänzt seine Seite.
+- Hat die App eigene `levels`, übergibt sie diese als zweites Argument.
+
 ## Übersicht
 
 ![Übersicht mit Karten und Hinweisen](../../docs/screenshots/workbench/overview-de.png)

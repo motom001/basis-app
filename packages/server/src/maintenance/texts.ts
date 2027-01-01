@@ -6,6 +6,9 @@ export type Locale = "en" | "de";
 const en = {
   appFallback: "The app",
   beingMaintained: "{app} is being maintained{text}.{end} Please try again later.",
+  announcedFor: "Maintenance of {app} begins on {time}{text}.",
+  signInTitle: "Maintenance",
+  toSignIn: "Go to sign-in",
   expectedUntil: " Expected until {time}.",
   endInvalid: "The expected end isn’t a valid point in time.",
   startInvalid: "The start isn’t a valid point in time.",
@@ -29,6 +32,9 @@ export type TextKey = keyof typeof en;
 const de: Record<TextKey, string> = {
   appFallback: "Die App",
   beingMaintained: "{app} wird gerade gewartet{text}.{end} Bitte versuche es später noch einmal.",
+  announcedFor: "Die Wartung von {app} beginnt am {time} Uhr{text}.",
+  signInTitle: "Wartung",
+  toSignIn: "Zur Anmeldung",
   expectedUntil: " Voraussichtlich bis {time} Uhr.",
   endInvalid: "Das erwartete Ende ist kein gültiger Zeitpunkt.",
   startInvalid: "Der Beginn ist kein gültiger Zeitpunkt.",

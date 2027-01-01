@@ -55,7 +55,7 @@ export interface MaintenanceOptions {
   /** The app's name in messages ("Ablago is being maintained"); default "The app" / "Die App". */
   appName?: string;
   /** Time zone for the expected end in messages; default the server's. */
-  timeZone?: string;
+  timeZone?: string | (() => string | undefined);
   /**
    * Paths of the machine interface that answer 503 during active maintenance, even for admins
    * (Ablago: `/api/v1/`). The status path is never blocked. Default `DEFAULT_API_PREFIXES`: `/api/v1/`, the MCP
@@ -254,20 +254,26 @@ export class Maintenance {
 
   /** The message for those turned away. */
   message(locale: Locale = "en"): string {
-    const endText = this.s.end
-      ? text(locale, "expectedUntil", {
-          time: new Date(this.s.end).toLocaleString(locale === "de" ? "de-DE" : "en-GB", {
-            ...(this.options.timeZone ? { timeZone: this.options.timeZone } : {}),
-            dateStyle: "short",
-            timeStyle: "short",
-          }),
-        })
-      : "";
     return text(locale, "beingMaintained", {
-      app: this.options.appName ?? text(locale, "appFallback"),
+      app: this.appName(locale),
       text: this.s.text ? ` (${this.s.text})` : "",
-      end: endText,
+      end: this.s.end ? text(locale, "expectedUntil", { time: this.time(this.s.end, locale) }) : "",
     });
+  }
+
+  /** What the sign-in page says while maintenance is announced or active; null while it is off. */
+  signInNotice(locale: Locale = "en"): string | null {
+    if (!this.on) return null;
+    const app = this.appName(locale);
+    const first =
+      this.s.stage === "announced" && this.s.start
+        ? text(locale, "announcedFor", {
+            app,
+            time: this.time(this.s.start, locale),
+            text: this.s.text ? ` (${this.s.text})` : "",
+          })
+        : this.message(locale);
+    return `${first} ${text(locale, "signInOnlyAdmins", { app })}`;
   }
 
   /**
@@ -461,6 +467,20 @@ export class Maintenance {
   }
 
   /* ---------- inside ---------- */
+
+  private appName(locale: Locale): string {
+    return this.options.appName ?? text(locale, "appFallback");
+  }
+
+  private time(iso: string, locale: Locale): string {
+    const { timeZone: given } = this.options;
+    const timeZone = typeof given === "function" ? given() : given;
+    return new Date(iso).toLocaleString(locale === "de" ? "de-DE" : "en-GB", {
+      ...(timeZone ? { timeZone } : {}),
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+  }
 
   private async save(): Promise<void> {
     this.writes++;

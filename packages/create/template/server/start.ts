@@ -25,6 +25,7 @@ export async function startApp(options: { readonly demo: boolean; readonly versi
     logLevel,
     ...(options.version ? { version: options.version } : {}),
   });
+  await app.start();
   // No account and no password here: whoever opens the fresh app sets it up in the browser.
   const hint = (await app.waiting())
     ? "Open it in the browser now and set it up."

@@ -3,6 +3,10 @@
  * (motom001/dms, web/src/werkbank/Technik.tsx) and the manual page "Bestandteile und Lizenzen".
  */
 export const versionsEn = {
+  "workbench.area.versions.name": "Versions",
+  "workbench.area.versions.when":
+    "the running version, its components and the check for newer ones",
+  "workbench.area.versions.also": "Update|Components|Licences",
   "workbench.versions.title": "Versions and components",
   "workbench.versions.lead":
     "Which version runs, whether a newer one is out and what is inside, with versions and licences.",
@@ -105,6 +109,10 @@ export const versionsEn = {
 } as const;
 
 export const versionsDe: Record<keyof typeof versionsEn, string> = {
+  "workbench.area.versions.name": "Versionen",
+  "workbench.area.versions.when":
+    "die laufende Version, ihre Bestandteile und die Suche nach neueren",
+  "workbench.area.versions.also": "Update|Bestandteile|Lizenzen",
   "workbench.versions.title": "Versionen und Bestandteile",
   "workbench.versions.lead":
     "Welche Version läuft, ob es eine neuere gibt und was drinsteckt, mit Versionen und Lizenzen.",
