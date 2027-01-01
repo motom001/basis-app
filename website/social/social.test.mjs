@@ -44,8 +44,8 @@ describe("the pictures for shared links", () => {
 
 const browser = findBrowser();
 describe.skipIf(!browser)("draw", () => {
-  it("takes one picture of each page", { timeout: 60_000 }, async () => {
-    const drawn = await draw(browser, ["<p>one</p>", "<p>two</p>"]);
+  it("takes one picture of each page", { timeout: 60_000 }, () => {
+    const drawn = draw(browser, ["<p>one</p>", "<p>two</p>"]);
     expect(drawn.map(size)).toEqual([
       [1280, 640],
       [1280, 640],
