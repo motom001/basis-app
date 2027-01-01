@@ -266,6 +266,7 @@ export {
   callerKey,
   callerKindOf,
   callsOfHref,
+  callsWithResultHref,
   filterCalls,
   toolParts,
   type CallEntry,

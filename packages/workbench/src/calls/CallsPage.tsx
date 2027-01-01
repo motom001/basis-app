@@ -22,6 +22,7 @@ import {
   failedKind,
   failedWhy,
   workedSince,
+  isCallResult,
   filterCalls,
   type CallEntry,
   type CallerKind,
@@ -73,6 +74,7 @@ export function CallList({
   current,
   hrefOf,
   who: asked,
+  result: askedResult,
 }: {
   readonly view: CallsView;
   readonly texts: Texts;
@@ -80,13 +82,20 @@ export function CallList({
   readonly hrefOf: (entry?: string) => string;
   /** `?who=` of the page's address (`callsOfHref`): sets the filter to this caller. Without it, the choice stays. */
   readonly who?: string;
+  /** `?result=` of the page's address (`callsWithResultHref`): sets the filter to this outcome, the same way. */
+  readonly result?: string;
 }) {
   const t = texts.t;
   const [ownSearch, setOwnSearch] = useState("");
   const search = view.setSearch ? (view.search ?? "") : ownSearch;
   const setSearch = view.setSearch ?? setOwnSearch;
   const found = view.found ?? null;
-  const [result, setResult] = useState<CallResult | null>(null);
+  const [ownResult, setOwnResult] = useState<CallResult | null>(null);
+  const result = view.setResult ? (view.result ?? null) : ownResult;
+  const setResult = view.setResult ?? setOwnResult;
+  useEffect(() => {
+    if (isCallResult(askedResult)) setResult(askedResult);
+  }, [askedResult, setResult]);
   const [ownWho, setOwnWho] = useState("");
   const who = view.setWho ? (view.who ?? "") : ownWho;
   const setWho = view.setWho ?? setOwnWho;
@@ -129,7 +138,10 @@ export function CallList({
       }),
     [all, found, search, result, who, pkg],
   );
-  const searching = (!!view.setSearch && search.trim() !== "") || (!!view.setWho && who !== "");
+  const searching =
+    (!!view.setSearch && search.trim() !== "") ||
+    (!!view.setWho && who !== "") ||
+    (!!view.setResult && result !== null);
   return (
     <div className="ba-calls-list">
       <ListHead

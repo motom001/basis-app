@@ -401,6 +401,16 @@ export const isCaller = (c: CallEntry, who: string) =>
 export const callsOfHref = (callsHref: string, kind: CallerKind, id: string) =>
   `${callsHref}?${new URLSearchParams({ who: callerKey(kind, id) }).toString()}`;
 
+/** Whether a call ended this way; "ok" takes in what was done after a confirmation. */
+export const hasResult = (c: CallEntry, result: CallResult) =>
+  c.result === result || (result === "ok" && c.result === "confirmed");
+
+export const isCallResult = (x: unknown): x is CallResult => RESULTS.includes(x as CallResult);
+
+/** Calls with the filter set to one outcome: `callsHref` with `?result=`, which the app hands to `CallList`. */
+export const callsWithResultHref = (callsHref: string, result: CallResult) =>
+  `${callsHref}?${new URLSearchParams({ result }).toString()}`;
+
 /** Whether a word is in a value: in its texts, numbers and names of fields, however deep. */
 function hasWord(value: unknown, word: string): boolean {
   if (value === null || value === undefined) return false;
@@ -440,7 +450,7 @@ export function filterCalls(calls: readonly CallEntry[], f: CallFilter): CallEnt
     (c) =>
       (!f.who || isCaller(c, f.who)) &&
       (!f.package || c.package === f.package) &&
-      (!f.result || c.result === f.result || (f.result === "ok" && c.result === "confirmed")) &&
+      (!f.result || hasResult(c, f.result)) &&
       matchesCall(c, f.search ?? ""),
   );
 }
@@ -470,7 +480,10 @@ export interface CallsView {
   /** The caller whose calls the server looks for among every kept call; empty: everyone. */
   readonly who?: string;
   setWho?(who: string): void;
-  /** What search and caller found; null while there is none or it still runs. `older()` then searches on. */
+  /** The outcome the server looks for among every kept call; null: any. */
+  readonly result?: CallResult | null;
+  setResult?(result: CallResult | null): void;
+  /** What search, caller and outcome found; null while there is none or it still runs. `older()` then searches on. */
   readonly found?: CallsFound | null;
 }
 

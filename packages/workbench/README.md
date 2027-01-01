@@ -84,6 +84,11 @@ createWorkbenchServer({
 - A person sees only notices and cards of areas they may manage; the version card everyone. A source that fails becomes a yellow notice instead of breaking the overview.
 - "Acknowledge" (with an optional reason) keeps a yellow notice or a note below under "Knowingly accepted", stored with who and when, and can be undone ("Undo", "Show again"). Red notices cannot be accepted. An accepted notice comes back when it gets worse, or when it was fixed and appears again.
 - A notice with `done` is a question ("No, thanks") and goes away for good.
+- **Broken connections**: pass `packages.connectionsOverview` from `createPackagesServer` among the sources of an app with the area Connections. Every connection that switched itself off gives a red notice, every one whose last call failed a yellow one, with the reason and a button that opens it. One that a person disabled gives none.
+- **Failed calls**: `calls.overview` from `createCallsServer` is a card with the failed calls of the last 24 hours; it leads to Calls with the filter on "Failed". The server reads the log for it with `plain: true`, so `read` can leave out what the request log kept.
+
+![Overview with a broken connection and failed calls](../../docs/screenshots/workbench/overview-trouble-de.png)
+
 - **Suggestions**: below the notices, at most three things that may fit, each with its reason, "Have a look" and "Not now" (puts it away for good, like `done`). A source gives them with `suggestions()`. The packages bring one: pass `packages.overview` from `createPackagesServer` among the sources, and it suggests packages of the official catalogue last fetched (never fetching one) that go well with the installed ones (`goes_with` in the manifest). With `hints: async (request) => [{ package: "heating", reason: { key: "app.found.thermostat" } }]` the app names packages it has reasons for itself, e.g. what it found in the network; they come first.
 
 ![Suggestions below the notices](../../docs/screenshots/workbench/overview-suggestions-de.png)
@@ -387,7 +392,7 @@ In the browser `<ServicesPage texts={texts} />` (with `package` for a package's 
 
 An area to connect an AI assistant without a manual and to see which ones may act now. On top the one address an AI assistant needs (the MCP endpoint), to copy, with a warning when it only works inside the home network; below a guide per AI system (Claude in the browser and the apps, Claude Code, other AI assistants that speak MCP with OAuth); then every approved AI assistant of every person, with the person, when it was approved and last used, and "Disconnect". What each one may do is set in the rights matrix.
 
-In three columns (`AiAssistantList`, `AiAssistantPage`) the page of one AI assistant shows its rights in short: a line per package in which something is allowed, split into what it does without asking and after asking. With `rightsApi="/api/rights"` the page reads them from the table of rights. `callsHref={(a) => callsOfHref("/workbench/calls", "assistant", a.id)}` leads to its calls; give `CallList` the `?who=` of the address as `who`, and its filter is set to this AI assistant. The server looks for them among every kept call, not only the loaded ones.
+In three columns (`AiAssistantList`, `AiAssistantPage`) the page of one AI assistant shows its rights in short: a line per package in which something is allowed, split into what it does without asking and after asking. With `rightsApi="/api/rights"` the page reads them from the table of rights. `callsHref={(a) => callsOfHref("/workbench/calls", "assistant", a.id)}` leads to its calls; give `CallList` the `?who=` of the address as `who`, and its filter is set to this AI assistant. The server looks for them among every kept call, not only the loaded ones. `callsWithResultHref("/workbench/calls", "failed")` does the same for an outcome: give `CallList` the `?result=` of the address as `result`.
 
 ```ts
 import { assistantsRoutes } from "@basis-app/server";

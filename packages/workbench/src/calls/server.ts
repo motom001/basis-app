@@ -1,9 +1,10 @@
 /**
  * Workbench → Calls on the server (#322): `GET <api>/calls?limit=&before=` answers the newest calls of tools, read
- * from the log of who did what for the asking admin. With `search=` or `who=` (a caller, `kind:id` or `kind:name`) it
- * looks through the kept calls (#488), a bounded number per request, and says how far it got. The app passes how to read the log and how to name a caller;
+ * from the log of who did what for the asking admin. With `search=`, `who=` (a caller, `kind:id` or `kind:name`) or `result=` (how it
+ * ended) it looks through the kept calls (#488), a bounded number per request, and says how far it got. The app passes how to read the log and how to name a caller;
  * see `calls.ts`.
  */
+import type { OverviewSource } from "../ports.js";
 import { rule, type RouteRule } from "../server/routes.js";
 import {
   type CallsSettings,
@@ -14,7 +15,10 @@ import {
   type CallerKind,
   type CallLogLine,
   type CallsAnswer,
+  callsWithResultHref,
+  hasResult,
   isCaller,
+  isCallResult,
   matchesCall,
 } from "./calls.js";
 
@@ -27,11 +31,18 @@ const SEARCH_BATCH = 200;
 const SEARCH_MS = 2000;
 const SEARCH_LENGTH = 200;
 
+/** The card of the overview counts the failed calls of this time, among this many calls at most. */
+const CARD_MS = 24 * 3_600_000;
+export const CALLS_CARD_MAX = 10_000;
+
 export interface CallsServerOptions {
-  /** Reads `tool.call` lines of the log for the asking person, newest first (`AuditLog.read`). */
+  /**
+   * Reads `tool.call` lines of the log for the asking person, newest first (`AuditLog.read`). With `plain` only the
+   * lines count (the card of the overview): the app may leave out what the request log kept beside them.
+   */
   readonly read: (
     request: Request,
-    query: { readonly limit: number; readonly before?: number },
+    query: { readonly limit: number; readonly before?: number; readonly plain?: true },
   ) => Promise<readonly CallLogLine[]>;
   /**
    * The name of a caller, for example the person's name for `session`, the app of an AI assistant for
@@ -53,6 +64,9 @@ export interface CallsServerOptions {
   /** Area of the settings of the call log (`CALL_LOG_AREA`); default "call-log". */
   readonly logArea?: string;
   readonly api?: string;
+  /** Where the card of the overview leads; default `/workbench/<area>`. */
+  readonly href?: string;
+  readonly clock?: () => Date;
 }
 
 export interface CallsRequestLog {
@@ -75,6 +89,8 @@ function refusal(error: unknown): Response {
 export interface CallsServer {
   readonly rules: readonly RouteRule[];
   handle(request: Request): Promise<Response | null>;
+  /** The card "Failed calls" of the last 24 hours for the overview; it leads to these calls. */
+  readonly overview: OverviewSource;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -133,13 +149,55 @@ export function createCallsServer(options: CallsServerOptions): CallsServer {
       return refusal(error);
     }
   };
+  const area = options.area ?? "calls";
+  const href = options.href ?? `/workbench/${area}`;
+  const clock = options.clock ?? (() => new Date());
+  /** How many calls failed since then. Stops at `CALLS_CARD_MAX` calls and then says so. */
+  const failedSince = async (request: Request, since: number) => {
+    let count = 0;
+    let failed = 0;
+    let before: number | undefined;
+    for (;;) {
+      const lines = await options.read(request, {
+        limit: CALLS_MAX,
+        plain: true,
+        ...(before === undefined ? {} : { before }),
+      });
+      for (const line of lines) {
+        if (new Date(line.at).getTime() < since) return { count, failed, all: true };
+        if (count === CALLS_CARD_MAX) return { count, failed, all: false };
+        count++;
+        // As the list shows it: an outcome it does not know counts as failed.
+        if (line.result === "failed" || !isCallResult(line.result)) failed++;
+      }
+      if (lines.length < CALLS_MAX) return { count, failed, all: true };
+      before = lines.at(-1)!.seq;
+    }
+  };
   return {
+    overview: {
+      area,
+      async cards(request) {
+        const { count, failed, all } = await failedSince(request, clock().getTime() - CARD_MS);
+        return [
+          {
+            id: "calls.failed",
+            area,
+            title: { key: "workbench.calls.card.title" },
+            value: failed,
+            tone: failed ? "bad" : "good",
+            sub: { key: `workbench.calls.card.${all ? "day" : "newest"}`, values: { count } },
+            href: failed ? callsWithResultHref(href, "failed") : href,
+          },
+        ];
+      },
+    },
     rules: [
       // What the call log keeps belongs to its own area, so the right for Calls alone does not open it.
       ...(requests
         ? [rule("*", `${path}/settings`, logArea), rule("*", `${path}/details`, logArea)]
         : []),
-      rule("*", `${path}*`, options.area ?? "calls"),
+      rule("*", `${path}*`, area),
     ],
     async handle(request) {
       const url = new URL(request.url);
@@ -155,7 +213,9 @@ export function createCallsServer(options: CallsServerOptions): CallsServer {
       const entryOf = namer(options);
       const search = (url.searchParams.get("search") ?? "").trim().slice(0, SEARCH_LENGTH);
       const who = (url.searchParams.get("who") ?? "").slice(0, SEARCH_LENGTH);
-      if (!search && !who) {
+      const asked = url.searchParams.get("result");
+      const result = isCallResult(asked) ? asked : null;
+      if (!search && !who && !result) {
         // One more than asked, to know whether older ones are there.
         const lines = await read(limit + 1, before);
         const calls: CallEntry[] = [];
@@ -174,7 +234,12 @@ export function createCallsServer(options: CallsServerOptions): CallsServer {
         for (const [i, line] of batch.entries()) {
           last = await entryOf(line);
           count++;
-          if ((!who || isCaller(last, who)) && matchesCall(last, search)) calls.push(last);
+          if (
+            (!who || isCaller(last, who)) &&
+            (!result || hasResult(last, result)) &&
+            matchesCall(last, search)
+          )
+            calls.push(last);
           if (calls.length >= limit) {
             more ||= i < batch.length - 1;
             break;
