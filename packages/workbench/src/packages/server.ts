@@ -126,7 +126,12 @@ export interface PackagesServerOptions {
     PackageUpdates,
     "settings" | "setDaily" | "search" | "planAll" | "notice"
   >;
-  /** The runner of package code (#58); without it no code states and no actions. */
+  /**
+   * The runner of package code (#58); without it no code states and no actions. It knows packages with code alone.
+   * An app that calls others itself (a passed-through MCP server, a file storage) hands in their calls and tests by
+   * wrapping it: `states()` with a state for each of them, its `history` with a line per call, and
+   * `checkConnection` for the test. Otherwise their connections stay marked as open.
+   */
   readonly runner?: Pick<PackageRunner, "states" | "action"> &
     Partial<
       Pick<PackageRunner, "usage" | "tryOut" | "checkConnection" | "switchedOff" | "switchOn">
