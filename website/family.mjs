@@ -147,8 +147,8 @@ export const apps = [
       en: "One container for all the small pages of a home. New versions are live in seconds, the old one is a click away.",
     },
     state: {
-      de: "Steht ganz auf basis-app. Die erste Version läuft im täglichen Probebetrieb.",
-      en: "Stands on basis-app completely. The first version is in daily trial.",
+      de: "Steht ganz auf basis-app und ist täglich im Einsatz.",
+      en: "Stands on basis-app completely and is in daily use.",
     },
     uses: ["ui", "workbench", "server", "packages", "tooling"],
   },
