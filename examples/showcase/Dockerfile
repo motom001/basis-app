@@ -4,7 +4,7 @@
 # Build from the repository root: docker build -f examples/showcase/Dockerfile -t basis-app-showcase .
 # Made-up data only. See examples/showcase/README.md.
 
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/tooling packages/tooling
@@ -31,7 +31,8 @@ RUN GITHUB_SHA="$APP_COMMIT" npm run build -w examples/showcase \
   && npm prune --omit=dev --no-audit --no-fund \
   && rm -rf node_modules/@basis-app/create node_modules/@basis-app/licenses node_modules/@basis-app/packages node_modules/@basis-app/workbench
 
-FROM node:24-alpine
+# Node.js on Alpine, upgraded and checked for the whole family: docs/guides/licenses.md, "The released image".
+FROM ghcr.io/motom001/basis-app-node:26@sha256:9b8a04870c8fdbbd76c45570794ddfd139f1a2104a514aa77ab04663c84e5d77
 LABEL org.opencontainers.image.title="basis-app showcase" \
       org.opencontainers.image.description="An app on basis-app with real sign-in and users, made-up data only" \
       org.opencontainers.image.source="https://github.com/motom001/basis-app" \
@@ -50,15 +51,10 @@ COPY --from=build /app/packages/server/dist packages/server/dist
 COPY --from=build /app/examples/showcase/package.json examples/showcase/
 COPY --from=build /app/examples/showcase/server examples/showcase/server
 COPY --from=build /app/examples/showcase/dist examples/showcase/dist
-# Alpine packages fresh at every build, and no npm, Yarn or Corepack: the image runs only node, and the package
-# managers of the base image bring their own dependencies (tar, glob, minimatch) with known holes into the scan.
-RUN apk upgrade --no-cache \
-  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
-     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
-  && mkdir -p /data && chown node:node /data
+RUN mkdir -p /data && chown node:node /data
 # The user "node" of the base image, by its id, so the host and Kubernetes (runAsNonRoot) can resolve it.
 USER 1000:1000
 VOLUME /data
 EXPOSE 8080
 WORKDIR /app/examples/showcase
-CMD ["node", "--experimental-strip-types", "server/main.ts"]
+CMD ["node", "server/main.ts"]
