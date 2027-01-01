@@ -60,7 +60,7 @@ Texte kommen aus dem Port `Texts`: `createTexts(language, dictionaries)`. Für i
 
 ### Standardbereiche
 
-Benutzer, Region, Sprachen, Designs, Protokoll, Fehler, Wartungsmodus und Versionen gehören in jede App. `standardAreas` bringt sie mit Symbol, Name, Beschreibung und Suchwörtern mit; die App sagt zu jedem, ob er zu sehen ist:
+Benutzer, Region, Sprachen, Designs, Protokoll, Fehler, Wartungsmodus, Systemzustand und Versionen gehören in jede App. `standardAreas` bringt sie mit Symbol, Name, Beschreibung und Suchwörtern mit; die App sagt zu jedem, ob er zu sehen ist:
 
 ```ts
 import { createAreaList, standardAreas } from "@basis-app/workbench";
@@ -75,6 +75,7 @@ export const areas = createAreaList({
       log: "shown",
       errors: "shown",
       "maintenance-mode": "hidden",
+      health: "shown",
       versions: "shown",
     }),
   ],
@@ -384,29 +385,31 @@ Jede Route der Werkbank gehört zu einem Bereich; eine Route ohne Bereich steht 
 
 ## Systemzustand
 
-Auslastung (Prozessor, Arbeitsspeicher, Netz aus cgroup v2 / v1 und `/proc`, eine Messung je Minute, die letzte Stunde im Speicher), Speicherplatz je Ordner mit Warnschwelle und Grenze, die Warteschlangen im Hintergrund und, wenn der Speicher es messen kann, langsame Abfragen. Was sich nicht messen lässt, sagt das; geraten wird nichts.
+Wie es der App und ihrem Server geht, auf einer Seite:
+
+- **Auslastung:** CPU, Arbeitsspeicher und Netzwerk des Containers (cgroup v2 / v1 und `/proc`), eine Messung je Minute, die letzte Stunde im Arbeitsspeicher.
+- **Der ganze Server:** CPU und Arbeitsspeicher des Rechners, soweit der Container sie sieht.
+- **Prozesse:** was im Container läuft, mit CPU und Arbeitsspeicher. Gelesen wird nur der Name eines Programms, nie seine Argumente, denn darin können Passwörter stehen.
+- **Speicherplatz:** wie voll jeder Ordner ist, mit Warnschwelle und Grenze. In den Container eingebundene Ordner kommen von selbst dazu; sie werden angezeigt, aber nur die Ordner, die die App nennt, geben einen Hinweis oder halten sie an.
+- **Im Hintergrund:** die Warteschlangen der App und der Pakete und, wenn der Speicher es messen kann, langsame Abfragen.
+
+Was sich nicht messen lässt, sagt das; geschätzt wird nichts.
 
 ```ts
-import {
-  createHealthServer,
-  createLoadSampler,
-  createStorageWatch,
-  createWorkerBoard,
-} from "@basis-app/workbench/server";
+import { createSystemHealth, createWorkerBoard } from "@basis-app/workbench/server";
 
-const load = createLoadSampler({ runner: () => packageRunner.pid ?? null });
-load.start();
 const workers = createWorkerBoard(); // workers.queue("export", { name: "Export", limit: 2 }).run(work)
-const health = createHealthServer({
-  load,
-  storage: createStorageWatch({ folders: [{ id: "data", path: "/data" }], store: store.settings }),
-  workers: workers.list,
+const health = createSystemHealth({
+  store: store.settings, // keeps the thresholds
+  folders: [{ id: "data", path: dataDir }],
+  runner: () => packageRunner.pid ?? null, // optional, names the package runner among the processes
+  workers: workers.list, // optional
   queries: store.slowQueries, // optional; without it the section is hidden
 });
 // rules: [...health.rules], overview: [health.overview], and `health.handle(request)` behind the guard
 ```
 
-Im Browser `<HealthPage texts={texts} />` mit `@basis-app/workbench/health.css`.
+Im Browser der Bereich `health` aus [`standardAreas`](#standardbereiche) (eine eigene Liste nimmt `HEALTH_AREA`) und `<HealthPage texts={texts} />` mit `@basis-app/workbench/health.css`. Die Kurven, Tabellen und Balken sind [Bedienelemente aus `@basis-app/ui`](../../website/handbook/pages/measures.de.md), die auch deine eigenen Daten nehmen. Eine App, die anders misst, setzt `createLoadSampler`, `createStorageWatch` und `createHealthServer` selbst zusammen.
 
 | Computer                                                         | Handy                                                                                |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |

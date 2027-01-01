@@ -4,6 +4,7 @@
  */
 import { DEFAULT_LEVELS, type AreaDefinition } from "./areas.js";
 import { DESIGNS_AREA } from "./designs.js";
+import { HEALTH_AREA } from "./health/health.js";
 import { LANGUAGES_AREA } from "./languages.js";
 import { MAINTENANCE_AREA } from "./maintenance/maintenance.js";
 import { REGION_AREA } from "./region.js";
@@ -38,6 +39,7 @@ const STANDARD = {
   log: LOG_AREA,
   errors: ERRORS_AREA,
   "maintenance-mode": MAINTENANCE_AREA,
+  health: HEALTH_AREA,
   versions: VERSIONS_AREA,
 } as const satisfies Readonly<Record<string, AreaDefinition>>;
 

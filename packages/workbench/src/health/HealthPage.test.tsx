@@ -31,6 +31,20 @@ describe("system health page", () => {
     expect(screen.getByRole("heading", { name: "Slow store queries" })).toBeTruthy();
   });
 
+  it("shows processes by name, the whole server and mounted folders", async () => {
+    render(
+      <HealthPage texts={createTexts("en")} every={0} fetcher={async () => answer(DEMO_HEALTH)} />,
+    );
+    expect(await screen.findByRole("cell", { name: "App (node)" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "pdftoppm" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "The whole server" })).toBeTruthy();
+    expect(screen.getByRole("meter", { name: "/media/photos" })).toBeTruthy();
+    const backups = screen.getByRole("meter", { name: "Backups" });
+    expect(backups.getAttribute("aria-valuetext")).toBe(
+      "91 % used, Warning below 3.2 GB free, Limit below 2 GB free",
+    );
+  });
+
   it("says what is not available instead of guessing, and hides queries without a measure", async () => {
     const blind = {
       ...DEMO_HEALTH,
@@ -44,6 +58,7 @@ describe("system health page", () => {
     render(<HealthPage texts={createTexts("de")} every={0} fetcher={async () => answer(blind)} />);
     expect(await screen.findByRole("heading", { name: "Auslastung" })).toBeTruthy();
     expect(screen.getAllByText("nicht verfügbar")).toHaveLength(2);
+    expect(screen.queryByRole("slider")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Langsame Abfragen" })).toBeNull();
   });
 

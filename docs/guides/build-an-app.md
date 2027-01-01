@@ -82,6 +82,7 @@ export const areas = createAreaList({
       log: "shown",
       errors: "shown",
       "maintenance-mode": "hidden",
+      health: "shown",
       versions: "shown",
     }),
   ],
@@ -232,7 +233,7 @@ Each is a server part plus a page; add what your app needs. The README section e
 | Errors              | `createErrorsServer`                           | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [Workbench README](../../packages/workbench/README.md)                      |
 | Maintenance mode    | `createMaintenance`                            | `MaintenancePage`, `MaintenanceBar`                | [Maintenance mode](../manual/maintenance.md#for-developers)                 |
 | Tours and tips      | `createDiscoverServer`                         | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Tours and tips](../manual/tours-and-tips.md)                               |
-| System health       | `createHealthServer`                           | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health)           |
+| System health       | `createSystemHealth`                           | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health)           |
 | Packages            | `createPackagesServer`                         | `usePackages`, `PackageList`, `PackagePage`        | [Packages README](../../packages/packages/README.md)                        |
 
 ### The assistant at the bottom right
@@ -308,6 +309,7 @@ The [rules of the family](../../AGENTS.md#what-every-app-has) name the parts peo
 | Passkeys                             | on the server `new Passkeys(…).attach(flow)`, `passkeyRoutes` and `passkeys: true` for the sign-in pages ([server guide](server.md)); do not hide `passkeys` in My account                                                                                              |
 | Sign-in protection next to the users | `USERS_AREA` brings the area and the Workbench shows its page by itself; on the server `accountRoutes`, `passkeyRoutes` and, for sign-in through a provider, `Oidc` with `oidcRoutes` and `provider` for the sign-in pages ([server guide](server.md))                  |
 | Version card leads to the versions   | the area `versions` in your list; the card links to it by itself                                                                                                                                                                                                        |
+| System health                        | `createSystemHealth({ store, folders })` on the server with its `rules`, `overview` and `handle`, `HealthPage` in the browser ([System health](../../packages/workbench/README.md#system-health))                                                                       |
 | Support the project                  | one address in two places: `sponsorUrl` in the `app` of `createWorkbenchServer` for the Workbench, `support` of `WorkArea` for the work area; without it there is no link                                                                                               |
 
 ```tsx
