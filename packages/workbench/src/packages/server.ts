@@ -54,7 +54,7 @@ import type {
   SuggestionHint,
   SuggestionReason,
 } from "@basis-app/packages";
-import type { OverviewSuggestion, Text } from "../overview.js";
+import type { OverviewNotice, OverviewSuggestion, Text } from "../overview.js";
 import type { Logger, OverviewSource } from "../ports.js";
 import { SILENT } from "../ports.js";
 import { rule, type RouteRule } from "../server/routes.js";
@@ -65,6 +65,7 @@ import type {
   PackagesAnswer,
   StoredDataEntry,
 } from "./packages.js";
+import { connectionEntry } from "./connections.js";
 import { connectionState } from "./packages.js";
 
 /** Store key of a package's key-value data (same as `dataKey` of `@basis-app/packages`). */
@@ -142,6 +143,10 @@ export interface PackagesServerOptions {
    */
   readonly language?: (request: Request) => Promise<string> | string;
   readonly area?: string;
+  /** Area of the connections, for their notices; default "connections". */
+  readonly connectionsArea?: string;
+  /** Where that area opens, for the buttons of the notices; default `/workbench/<connectionsArea>`. */
+  readonly connectionsHref?: string;
   readonly api?: string;
   /** Largest upload in bytes; default `UPLOAD_MAX`. */
   readonly uploadMax?: number;
@@ -163,7 +168,16 @@ export interface PackagesServer {
    * are none.
    */
   readonly overview: OverviewSource;
+  /**
+   * For `overview` of the Workbench server, in an app with the area "Connections": a notice per connection that
+   * switched itself off (red) or whose last call failed (yellow), with a button that opens it. One that a person
+   * disabled, or that is still being set up, gives none.
+   */
+  readonly connectionsOverview: OverviewSource;
 }
+
+/** The overview shows at most this much of why a call failed; the connection's page has the whole. */
+const ERROR_SHOWN = 200;
 
 /** How many suggestions the packages offer the overview; it shows the first ones nobody put away. */
 const SUGGESTIONS_OFFERED = 12;
@@ -261,6 +275,11 @@ const browserLanguage = (request: Request) =>
 export function createPackagesServer(options: PackagesServerOptions): PackagesServer {
   const api = (options.api ?? "/api/workbench").replace(/\/$/u, "");
   const area = options.area ?? "packages";
+  const connectionsArea = options.connectionsArea ?? "connections";
+  const connectionsHref = (options.connectionsHref ?? `/workbench/${connectionsArea}`).replace(
+    /\/$/u,
+    "",
+  );
   const path = `${api}/packages`;
   const logger = options.logger ?? SILENT;
   const uploadMax = options.uploadMax ?? UPLOAD_MAX;
@@ -801,6 +820,57 @@ export function createPackagesServer(options: PackagesServerOptions): PackagesSe
           ...(p.de ? { de: p.de } : {}),
           because: because(r),
         }));
+      },
+    },
+    connectionsOverview: {
+      area: connectionsArea,
+      async notices(request) {
+        const german = (await (options.language ?? browserLanguage)(request)).startsWith("de");
+        const out: OverviewNotice[] = [];
+        for (const p of await connections(true)) {
+          const packageName = (german ? p.de?.name : undefined) ?? p.name;
+          for (const i of p.instances) {
+            const state = i.state;
+            if (state?.kind !== "off" && state?.kind !== "failed") continue;
+            // "Wallbox Garage" says its package already.
+            const name = i.name.includes(packageName) ? i.name : `${i.name} (${packageName})`;
+            const error = state.error?.trim();
+            out.push({
+              // One key for both: acknowledged as failed, it comes back when it switches itself off.
+              // At most 80 characters after the colon (`NOTICE_KEY`).
+              key: `connections.trouble:${`${p.id}.${i.id}`.slice(-80)}`,
+              level: state.kind === "off" ? "bad" : "warn",
+              area: connectionsArea,
+              text:
+                state.kind === "off"
+                  ? {
+                      key: "workbench.connections.notice.off",
+                      values: {
+                        name,
+                        host: state.refused?.host ?? "",
+                        count: state.refused?.count ?? 0,
+                        status: state.refused?.status ?? 0,
+                      },
+                    }
+                  : error
+                    ? {
+                        key: "workbench.connections.notice.failed",
+                        values: {
+                          name,
+                          error:
+                            error.length > ERROR_SHOWN ? `${error.slice(0, ERROR_SHOWN)} …` : error,
+                        },
+                      }
+                    : { key: "workbench.connections.notice.failed-bare", values: { name } },
+              action: {
+                label: { key: "workbench.connections.notice.open" },
+                href: `${connectionsHref}/${encodeURIComponent(connectionEntry(p.id, i.id))}`,
+              },
+              ...(state.at ? { date: state.at } : {}),
+            });
+          }
+        }
+        return out;
       },
     },
   };

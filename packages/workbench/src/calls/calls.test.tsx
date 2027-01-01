@@ -486,6 +486,88 @@ describe("search over every kept call (#488)", () => {
     await screen.findByText("200 of 200 calls");
   });
 
+  it("counts the failed calls of the last day on the overview and leads to exactly them", async () => {
+    const start = Date.parse("2026-12-12T09:00:00Z");
+    // 3000 calls, one a minute: the last day has 1441 of them, every 400th failed.
+    const minutes: CallLogLine[] = Array.from({ length: 3000 }, (_, i) => ({
+      seq: 3000 - i,
+      at: start - i * 60_000,
+      actor: "acc-anna",
+      via: "session",
+      target: "shelf.things.get",
+      result: i % 400 === 399 ? "failed" : "ok",
+    }));
+    const asked: unknown[] = [];
+    const many = createCallsServer({
+      read: async (_r, q) => {
+        asked.push(q.plain);
+        return minutes.filter((l) => !q.before || l.seq < q.before).slice(0, q.limit);
+      },
+      clock: () => new Date(start),
+    });
+    const [card] = await many.overview.cards!(new Request("http://x/"));
+    expect(card).toMatchObject({
+      area: "calls",
+      value: 3,
+      tone: "bad",
+      sub: { key: "workbench.calls.card.day", values: { count: 1441 } },
+      href: "/workbench/calls?result=failed",
+    });
+    expect(asked).toEqual([true, true, true]);
+
+    const load = (async (url: string) =>
+      (await many.handle(new Request(new URL(url, "http://x"))))!) as unknown as typeof fetch;
+    const result = new URL(card!.href!, "http://x").searchParams.get("result")!;
+    function Page() {
+      const view = useCalls({ fetcher: load, every: 1_000_000 });
+      return (
+        <CallList
+          view={view}
+          texts={createTexts("en")}
+          hrefOf={(e) => `/calls/${e ?? ""}`}
+          result={result}
+        />
+      );
+    }
+    render(<Page />);
+    // None of them is among the 200 loaded ones.
+    await screen.findByText("5 of 2000 calls");
+    expect(screen.getByRole("button", { name: "Failed" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    await screen.findByText("200 of 200 calls");
+  });
+
+  it("shows a quiet card without failures, and says when it did not count the whole day", async () => {
+    const cardOf = async (count: number) => {
+      const s = createCallsServer({
+        read: async (_r, q) => {
+          const top = (q.before ?? count + 1) - 1;
+          return Array.from({ length: Math.min(q.limit, top) }, (_, i) => ({
+            seq: top - i,
+            at: 1000,
+            actor: null,
+            via: "session",
+            result: "ok",
+          }));
+        },
+        clock: () => new Date(2000),
+      });
+      return (await s.overview.cards!(new Request("http://x/")))[0];
+    };
+    expect(await cardOf(3)).toMatchObject({
+      value: 0,
+      tone: "good",
+      href: "/workbench/calls",
+      sub: { key: "workbench.calls.card.day", values: { count: 3 } },
+    });
+    expect((await cardOf(10_500))!.sub).toEqual({
+      key: "workbench.calls.card.newest",
+      values: { count: 10_000 },
+    });
+  });
+
   it("sets the filter to the caller of a link and finds its calls beyond the loaded ones", async () => {
     const texts = createTexts("en");
     // Two assistants of the same name: one made only call 1500, the other one call 4490.
