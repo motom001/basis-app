@@ -2,7 +2,7 @@
 
 [English](README.de.md) · **Deutsch**
 
-Die Werkbank von Ablago, DomusVox, laserlog und CustosHome: ein Bereich für die Verwaltung, der in jeder App gleich aussieht und sich gleich verhält.
+Die Werkbank aller Apps der Familie: ein Bereich für die Verwaltung, der in jeder App gleich aussieht und sich gleich verhält.
 
 ![Werkbank mit drei Spalten](../../docs/screenshots/workbench/desktop-de.png)
 

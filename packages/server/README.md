@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-Accounts, sign-in, OAuth 2.1 for MCP connectors, rights and a log, shared by Ablago, DomusVox, laserlog and CustosHome. Framework-free: an app keeps its own server ([ADR 0001](../../docs/adr/0001-server-technology.md)).
+Accounts, sign-in, OAuth 2.1 for MCP connectors, rights and a log, shared by every app of the family. Framework-free: an app keeps its own server ([ADR 0001](../../docs/adr/0001-server-technology.md)).
 
 ## What is in it
 

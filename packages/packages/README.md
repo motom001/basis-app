@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-The package manager on the server, shared by Ablago, DomusVox, laserlog and CustosHome. Its pages live in `@basis-app/workbench`.
+The package manager on the server, shared by every app of the family. Its pages live in `@basis-app/workbench`.
 
 ## What is in it
 

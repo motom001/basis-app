@@ -4,7 +4,7 @@
 
 Jedes Issue und jede Funktion von basis-app geht von einer dieser Personas aus: Wer braucht es, in welcher Lage? Sie sind ausgedacht; Ähnlichkeiten mit echten Menschen sind Zufall. Jede Persona hat ein Label `persona:<schlüssel>` (`.github/labels.yml`).
 
-basis-app hat zwei Arten von Nutzern. **Entwicklerinnen und Entwickler** bauen eine App der Familie (Ablago, DomusVox, laserlog, CustosHome) auf den Paketen auf. **Die Menschen einer App** sehen basis-app nie beim Namen, aber jede Anmeldeseite, jede Zustimmungsseite und jeder Baustein, dem sie begegnen, kommt von hier. Die Personas der Apps selbst bleiben in deren Doku; hier erscheinen sie nur als die Menschen, für die eine App da ist.
+basis-app hat zwei Arten von Nutzern. **Entwicklerinnen und Entwickler** bauen eine App der Familie (Ablago, CustosHome, DomusArca, DomusPagina, DomusVigil, DomusVox, laserlog) auf den Paketen auf. **Die Menschen einer App** sehen basis-app nie beim Namen, aber jede Anmeldeseite, jede Zustimmungsseite und jeder Baustein, dem sie begegnen, kommt von hier. Die Personas der Apps selbst bleiben in deren Doku; hier erscheinen sie nur als die Menschen, für die eine App da ist.
 
 ## Dana, die App-Entwicklerin · `persona:dana`
 
