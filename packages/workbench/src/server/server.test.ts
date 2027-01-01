@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createAreaList } from "../areas.js";
 import { demoAreaList } from "../demo/demo.js";
-import type { Rights } from "../ports.js";
-import { createWorkbenchServer, type FrameAnswer } from "./handler.js";
+import { SILENT, type Rights } from "../ports.js";
+import { createReportsServer } from "../report/server.js";
+import { createWorkbenchServer, reportHints, type FrameAnswer } from "./handler.js";
 import {
   areasOfRoute,
   areasWithoutRoute,
@@ -87,6 +89,29 @@ describe("routes and areas", () => {
       "/api/workbench/deletion-log",
       ["backup", "deletion-log"],
     ]);
+  });
+});
+
+describe("reports need the form and the area", () => {
+  const areas = (...paths: string[]) =>
+    createAreaList({ areas: paths.map((path) => ({ path, group: "maintenance" })) });
+  const reports = createReportsServer({ account: async () => null }).rules;
+
+  it("hints at the missing side, and says nothing with both or neither", () => {
+    expect(reportHints(areas("errors"), reports)).toEqual([]);
+    expect(reportHints(areas("log"), [])).toEqual([]);
+    expect(reportHints(areas("errors"), [])[0]).toContain("createReportsServer");
+    expect(reportHints(areas("log"), reports)[0]).toContain('add the area "errors"');
+  });
+
+  it("writes the hint into the log on start", () => {
+    const info = vi.fn();
+    createWorkbenchServer({
+      areas: areas("errors"),
+      rights,
+      logger: { ...SILENT, info },
+    });
+    expect(info).toHaveBeenCalledOnce();
   });
 });
 

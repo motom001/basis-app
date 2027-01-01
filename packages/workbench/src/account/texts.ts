@@ -207,6 +207,9 @@ export const accountEn = {
   "workbench.account.version": "Version",
   "workbench.account.licence": "Licence",
   "workbench.account.source": "Source code",
+  "workbench.account.manual": "Manual",
+  "workbench.account.releases": "What is new",
+  "workbench.account.about-app": "About {app}",
 } as const;
 
 export const accountDe: Record<keyof typeof accountEn, string> = {
@@ -421,4 +424,7 @@ export const accountDe: Record<keyof typeof accountEn, string> = {
   "workbench.account.version": "Version",
   "workbench.account.licence": "Lizenz",
   "workbench.account.source": "Quellcode",
+  "workbench.account.manual": "Handbuch",
+  "workbench.account.releases": "Was ist neu",
+  "workbench.account.about-app": "Über {app}",
 };

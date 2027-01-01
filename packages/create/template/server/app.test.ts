@@ -126,6 +126,15 @@ describe("the server", () => {
     expect(await (await call(brand.logo))?.text()).toContain("<svg");
   });
 
+  it("takes reports from everyone who is signed in, and shows them in the Workbench", async () => {
+    expect((await send("/api/reports", "POST", { text: "Empty page" }))?.status).toBe(401);
+    await signIn();
+    const { id } = await json<{ id: string }>(send("/api/reports", "POST", { text: "Empty page" }));
+    expect(await json(call("/api/reports/mine"))).toMatchObject([{ id, beginning: "Empty page" }]);
+    expect(await json(call("/api/workbench/reports"))).toMatchObject([{ id, text: "Empty page" }]);
+    expect(await json(call("/api/workbench/counts"))).toMatchObject({ errors: 1 });
+  });
+
   it("adds, changes and removes notes", async () => {
     await signIn();
     expect((await send("/api/notes", "POST", { title: " " }))?.status).toBe(422);
@@ -152,7 +161,8 @@ describe("the server", () => {
     await signIn("lea@example.org");
     expect((await call("/api/notes"))?.status).toBe(200);
     expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
-    for (const path of ["log", "errors", "versions", "designs"])
+    expect((await send("/api/reports", "POST", { text: "Empty page" }))?.status).toBe(201);
+    for (const path of ["log", "errors", "reports", "versions", "designs"])
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(403);
   });
 });

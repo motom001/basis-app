@@ -27,6 +27,7 @@ import {
   type TechnicalDetails,
 } from "./report.js";
 import { browserFetch } from "../web/fetch.js";
+import { countsChanged } from "../web/changed.js";
 
 /**
  * Report a problem (#77). After Ablago (motom001/dms), paths web/src/profil/FehlerMelden.tsx,
@@ -41,6 +42,7 @@ import { browserFetch } from "../web/fetch.js";
 const CHANGED = "basis-app:reports-changed";
 const changed = () => {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(CHANGED));
+  countsChanged();
 };
 
 const call = (fetcher: typeof fetch, url: string, init?: RequestInit) =>
@@ -86,6 +88,12 @@ export interface ReportProblemProps {
   readonly fetcher?: typeof fetch;
   readonly help?: string;
   readonly narrow?: boolean;
+  /** Inside `ReportDialog`: the window already has the title. */
+  readonly inDialog?: boolean;
+  /** Text to begin with, e.g. what the person had typed before closing the window. */
+  readonly draft?: string;
+  /** Called with the text as it is typed, and with "" once it was sent. */
+  readonly onDraft?: (text: string) => void;
   /** Shows "My reports" below the form; default true. */
   readonly mine?: boolean;
   /** For tests: the clipboard. */
@@ -99,12 +107,15 @@ export function ReportProblem({
   fetcher = browserFetch,
   help,
   narrow = false,
+  inDialog = false,
+  draft = "",
+  onDraft,
   mine = true,
   clipboard,
 }: ReportProblemProps) {
   const t = texts.t;
   const ids = useId();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(draft);
   const [images, setImages] = useState<Picked[]>([]);
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
@@ -176,6 +187,9 @@ export function ReportProblem({
         return;
       }
       setState("sent");
+      onDraft?.("");
+      // Whoever may see the reports gets the new count right away.
+      countsChanged();
       setRound((r) => r + 1);
     } catch {
       setProblem(t("workbench.report.failed"));
@@ -207,15 +221,17 @@ export function ReportProblem({
 
   return (
     <div className="ba-wb-page ba-report">
-      <PageHead
-        title={t("workbench.report.title")}
-        over={t("workbench.report.over")}
-        {...(help ? { help } : {})}
-        narrow={narrow}
-        texts={texts}
-      >
-        <p>{t("workbench.report.lead")}</p>
-      </PageHead>
+      {!inDialog && (
+        <PageHead
+          title={t("workbench.report.title")}
+          over={t("workbench.report.over")}
+          {...(help ? { help } : {})}
+          narrow={narrow}
+          texts={texts}
+        >
+          <p>{t("workbench.report.lead")}</p>
+        </PageHead>
+      )}
       {state === "sent" ? (
         <>
           <Notice tone="good">{t("workbench.report.sent")}</Notice>
@@ -244,6 +260,7 @@ export function ReportProblem({
             value={text}
             onChange={(e) => {
               setText(e.currentTarget.value);
+              onDraft?.(e.currentTarget.value);
             }}
             onPaste={(e) => {
               const files = Array.from(e.clipboardData.files).filter((f) =>

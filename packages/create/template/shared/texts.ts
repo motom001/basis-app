@@ -10,7 +10,7 @@ const en = {
   "workbench.area.log.name": "Log",
   "workbench.area.log.when": "read the technical log, switch on debug mode",
   "workbench.area.errors.name": "Errors",
-  "workbench.area.errors.when": "errors in the browser and on the server",
+  "workbench.area.errors.when": "errors in the browser and on the server, and what people report",
   "workbench.area.versions.name": "Versions",
   "workbench.area.versions.when": "the running version and the check for newer ones",
 
@@ -37,7 +37,7 @@ const de: Record<keyof typeof en, string> = {
   "workbench.area.log.name": "Protokoll",
   "workbench.area.log.when": "das technische Protokoll lesen, Fehlersuche einschalten",
   "workbench.area.errors.name": "Fehler",
-  "workbench.area.errors.when": "Fehler im Browser und auf dem Server",
+  "workbench.area.errors.when": "Fehler im Browser und auf dem Server und was Leute melden",
   "workbench.area.versions.name": "Versionen",
   "workbench.area.versions.when": "die laufende Version und die Suche nach neueren",
 

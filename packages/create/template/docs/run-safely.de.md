@@ -10,7 +10,7 @@ _Was die App liest, ändert und löscht, und in welchen anderen Systemen. Eine Z
 
 ## Welche Daten darin liegen
 
-Konten, Einstellungen und Inhalte liegen im Datenordner (`{{prefix}}_DATA_DIR`), zusammen mit dem Serverschlüssel. Wer diesen Ordner hat, hat alles.
+Konten, Einstellungen, Inhalte und gemeldete Fehler (mit ihren Bildern) liegen im Datenordner (`{{prefix}}_DATA_DIR`), zusammen mit dem Serverschlüssel. Wer diesen Ordner hat, hat alles.
 
 _Welche Daten Menschen eingeben und was davon vertraulich ist._
 

@@ -7,6 +7,8 @@ import type { Dictionary } from "@basis-app/workbench";
 
 const en = {
   "showcase.name": "basis-app showcase",
+  "showcase.about":
+    "An app built on basis-app, to look at and try. The house in it is made up, and everything stays in your browser.",
   "showcase.bar.label": "Showcase",
   "showcase.bar.language": "Language",
   "showcase.bar.restart": "Start again",
@@ -299,6 +301,8 @@ const en = {
 
 const de: Record<keyof typeof en, string> = {
   "showcase.name": "basis-app-Vorführung",
+  "showcase.about":
+    "Eine App auf basis-app zum Anschauen und Ausprobieren. Das Haus darin ist ausgedacht, und alles bleibt in deinem Browser.",
   "showcase.bar.label": "Vorführung",
   "showcase.bar.language": "Sprache",
   "showcase.bar.restart": "Neu beginnen",
