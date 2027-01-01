@@ -62,6 +62,11 @@ export interface SettingField {
    * confirms (`code.addresses`).
    */
   scope?: "public";
+  /**
+   * multiline only (#805): the setting holds one entry per line, and the package can list what there is. The form
+   * then offers the entries with check marks; the module answers the action `lookup` (`readLookup`).
+   */
+  lookup?: true;
 }
 
 /** A value of a setting as stored; secrets are sealed by the app before they are stored. */
@@ -191,6 +196,13 @@ export function readSettings(raw: unknown, problems: SettingProblem[]): SettingF
         continue;
       }
       field.scope = "public";
+    }
+    if (f.lookup !== undefined && f.lookup !== false) {
+      if (f.lookup !== true || type !== "multiline") {
+        problems.push({ key: "settings.lookup", values: { setting: key } });
+        continue;
+      }
+      field.lookup = true;
     }
     if (f.link !== undefined) {
       const link = str(f.link, 300);

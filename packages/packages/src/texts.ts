@@ -111,6 +111,8 @@ export const TEXTS_EN: Record<string, string> = {
   "settings.addressMissing": "code.addresses: {setting} must be a setting of type address.",
   "settings.scope":
     "code.settings/{setting}: scope is public, and only for a setting of type address.",
+  "settings.lookup":
+    "code.settings/{setting}: lookup is true, and only for a setting of type multiline of a package with code.",
   "settings.publicOnlyUser":
     "code.settings: an address with scope public belongs to a package with code.instances user.",
   "instances.userAddresses":
@@ -412,6 +414,8 @@ export const TEXTS_DE: Record<string, string> = {
     "code.addresses: {setting} muss eine Einstellung vom Typ address sein.",
   "settings.scope":
     "code.settings/{setting}: scope ist public und nur für eine Einstellung vom Typ address.",
+  "settings.lookup":
+    "code.settings/{setting}: lookup ist true und nur für eine Einstellung vom Typ multiline eines Pakets mit Code.",
   "settings.publicOnlyUser":
     "code.settings: Eine Adresse mit scope public gehört zu einem Paket mit code.instances user.",
   "instances.userAddresses":

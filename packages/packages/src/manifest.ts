@@ -190,7 +190,12 @@ export function readManifest(
   let settings: SettingField[] | null = null;
   if (m.settings !== undefined) {
     if (m.code !== undefined) p("manifest.settingsWithCode");
-    else settings = readSettings(m.settings, problems);
+    else {
+      settings = readSettings(m.settings, problems);
+      // Only code can say what there is to choose (#805).
+      for (const f of settings)
+        if (f.lookup) problems.push({ key: "settings.lookup", values: { setting: f.key } });
+    }
   }
   let many = false;
   if (m.instances !== undefined) {

@@ -10,6 +10,7 @@ import type {
   InstalledPackage,
   PackageItemAnswer,
   InstancesAnswer,
+  LookupResult,
   PackageUsage,
   TestResult,
   PackageSettings,
@@ -122,6 +123,15 @@ export const DEMO_INSTALLED: readonly InstalledPackage[] = [
           help: "Private ranges in which the package looks for sensors.",
           helpDe: "Private Adressbereiche, in denen das Paket nach Sensoren sucht.",
           example: "192.168.1.0/24",
+        },
+        {
+          key: "warnings",
+          name: "Places to warn for",
+          nameDe: "Orte mit Warnungen",
+          type: "multiline",
+          lookup: true,
+          help: "One per line: for these places the package also passes on storm warnings.",
+          helpDe: "Einer je Zeile: Für diese Orte gibt das Paket auch Unwetterwarnungen weiter.",
         },
         {
           key: "api_key",
@@ -550,6 +560,7 @@ export const DEMO_SETTINGS: PackageSettings = {
     frost: true,
     station: "https://station.example",
     sensors: "192.168.10.0/24, 192.168.21.0/24",
+    warnings: "Musterstadt\nAlt-Musterdorf",
   },
   secretsSet: ["api_key"],
   saved: at(9, 10),
@@ -562,6 +573,22 @@ export const DEMO_SETTINGS: PackageSettings = {
     { range: "192.168.30.0/24", label: "Network package: guests", labelDe: "Netzwerkpaket: Gäste" },
     { range: "172.18.0.0/16", label: "Docker", labelDe: "Docker" },
   ],
+};
+
+/** What the demo weather service knows (#805), made up. */
+export const DEMO_LOOKUP: LookupResult = {
+  ok: true,
+  entries: [
+    { value: "Beispielhausen", note: "coast", noteDe: "Küste" },
+    { value: "Musterdorf" },
+    { value: "Musterstadt", note: "your place", noteDe: "dein Ort" },
+    { value: "Neu-Musterstadt" },
+    { value: "Probeberg", note: "mountains", noteDe: "Berge" },
+    { value: "Testlingen" },
+  ],
+  max: 5,
+  hint: "Only places with a weather station stand here.",
+  hintDe: "Hier stehen nur Orte mit einer Wetterstation.",
 };
 
 /** A made-up self-signed certificate of the demo weather station (#193). */
@@ -1059,6 +1086,8 @@ export function demoPackagesFetcher(calls: string[] = []): typeof fetch {
       }
       return answer(demoSettings);
     }
+    if (rest === "/item/weather/settings/lookup/warnings" && method === "POST")
+      return answer(DEMO_LOOKUP);
     // "Test connection": the weather answers, the carport wallbox is switched off.
     if (rest === "/item/weather/check" && method === "POST")
       return answer({
