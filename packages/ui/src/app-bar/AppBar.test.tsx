@@ -129,6 +129,35 @@ describe("AppBar", () => {
     expect(screen.queryByRole("button", { name: /Administer|End administration/ })).toBeNull();
   });
 
+  it("names Report an error and About itself, above Sign out", () => {
+    const report = vi.fn();
+    const account: AppBarAccount = {
+      name: "Lea",
+      accountHref: "/account",
+      items: [{ id: "help", label: "Help", href: "/help" }],
+      report: { onSelect: report },
+      about: { href: "/about" },
+      signOut: vi.fn(),
+    };
+    const { rerender } = render(<Bar account={account} />);
+    const open = () => fireEvent.click(screen.getByRole("button", { name: /Lea/ }));
+    const entries = () =>
+      [...document.querySelectorAll(".ba-appbar__entry")].map((e) => e.textContent);
+    open();
+    expect(entries()).toEqual([
+      "My account",
+      "Help",
+      "Report an error",
+      "About Demo house",
+      "Sign out",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Report an error" }));
+    expect(report).toHaveBeenCalledOnce();
+    rerender(<Bar account={{ name: "Lea", signOut: vi.fn() }} />);
+    open();
+    expect(entries()).toEqual(["Sign out"]);
+  });
+
   it("closes the menu with Esc and gives the focus back", () => {
     render(<Bar account={{ name: "Lea", signOut: vi.fn() }} />);
     const who = screen.getByRole("button", { name: "Lea" });

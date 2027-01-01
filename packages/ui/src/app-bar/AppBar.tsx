@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { Avatar } from "../parts/Avatar.js";
+import { Icon } from "../parts/Icon.js";
 import type { SearchResultsData } from "../search/results.js";
 import { SearchResults, useSearchResults } from "../search/SearchResults.js";
 
@@ -86,9 +87,14 @@ export interface AppBarResults {
 export interface AccountMenuItem {
   readonly id: string;
   readonly label: string;
+  /** In front of the label: a name of the family's icon set (Lucide), e.g. "bell". */
+  readonly icon?: string;
   readonly href?: string;
   onSelect?(): void;
 }
+
+/** What an entry opens that the bar names itself: a link or something to do. */
+export type AccountMenuTarget = Pick<AccountMenuItem, "href" | "onSelect">;
 
 export interface AppBarAccount {
   /** Shown on the button and on top of the menu. */
@@ -108,8 +114,15 @@ export interface AppBarAccount {
     start(): void;
     end(): void;
   };
-  /** Entries of the app, below "My account" (e.g. "Report a problem", "About"). */
+  /** Entries of the app, below "My account". */
   readonly items?: readonly AccountMenuItem[];
+  /**
+   * "Report an error", e.g. `{ onSelect: openReport }` for `ReportDialog` of `@basis-app/workbench`. Only
+   * together with the area in the Workbench where the reports arrive, otherwise nobody reads them.
+   */
+  readonly report?: AccountMenuTarget;
+  /** "About {app}", e.g. for `AboutDialog` of `@basis-app/workbench`. */
+  readonly about?: AccountMenuTarget;
   /** "Sign out"; left out when the app cannot sign out (e.g. a single-user app). */
   signOut?(): void;
   /**
@@ -132,6 +145,9 @@ export interface AppBarTexts {
   readonly administer: string;
   readonly endAdmin: string;
   readonly inAdminMode: string;
+  readonly reportError: string;
+  /** `{app}` stands for the app's name. */
+  readonly about: string;
   readonly signOut: string;
   /** Title of the red bar in the work area; `{app}` stands for the app's name. */
   readonly adminTitle: string;
@@ -155,6 +171,8 @@ export const APP_BAR_TEXTS_EN: AppBarTexts = {
   administer: "Administer {app}",
   endAdmin: "End administration",
   inAdminMode: "in administration mode",
+  reportError: "Report an error",
+  about: "About {app}",
   signOut: "Sign out",
   adminTitle: "You are administering {app}.",
   adminLine: "Administration",
@@ -174,6 +192,8 @@ export const APP_BAR_TEXTS_DE: AppBarTexts = {
   administer: "{app} verwalten",
   endAdmin: "Verwaltung beenden",
   inAdminMode: "im Verwaltungsmodus",
+  reportError: "Fehler melden",
+  about: "Über {app}",
   signOut: "Abmelden",
   adminTitle: "Du verwaltest gerade {app}.",
   adminLine: "Verwaltung",
@@ -586,7 +606,7 @@ function SearchField({ search, texts }: { search: AppBarSearch; texts: AppBarTex
 
 /**
  * The menu under the person's name (#69, #1331 in Ablago): My account, administer / end the admin
- * mode, the app's own entries, sign out. A disclosure with links and buttons, no ARIA menu.
+ * mode, the app's own entries, report an error, about the app, sign out. A disclosure with links and buttons, no ARIA menu.
  */
 function AccountMenu({
   account,
@@ -627,10 +647,16 @@ function AccountMenu({
     setOpen(false);
     run?.();
   };
+  const label = (item: AccountMenuItem) => (
+    <>
+      <span className="ba-appbar__entryicon">{item.icon && <Icon name={item.icon} />}</span>
+      {item.label}
+    </>
+  );
   const entry = (item: AccountMenuItem) =>
     item.href ? (
       <a key={item.id} className="ba-appbar__entry" href={item.href} onClick={then(item.onSelect)}>
-        {item.label}
+        {label(item)}
       </a>
     ) : (
       <button
@@ -639,7 +665,7 @@ function AccountMenu({
         className="ba-appbar__entry"
         onClick={then(item.onSelect)}
       >
-        {item.label}
+        {label(item)}
       </button>
     );
 
@@ -671,18 +697,43 @@ function AccountMenu({
             )}
           </div>
           {account.accountHref !== undefined &&
-            entry({ id: "account", label: texts.myAccount, href: account.accountHref })}
+            entry({
+              id: "account",
+              icon: "user",
+              label: texts.myAccount,
+              href: account.accountHref,
+            })}
           {admin?.allowed &&
             (admin.on
-              ? entry({ id: "admin-end", label: texts.endAdmin, onSelect: admin.end })
+              ? entry({
+                  id: "admin-end",
+                  icon: "lock-open",
+                  label: texts.endAdmin,
+                  onSelect: admin.end,
+                })
               : entry({
                   id: "admin-start",
+                  icon: "lock",
                   label: fill(texts.administer, { app: appName }),
                   onSelect: admin.start,
                 }))}
           {account.items?.map(entry)}
+          {account.report &&
+            entry({ ...account.report, id: "report", icon: "flag", label: texts.reportError })}
+          {account.about &&
+            entry({
+              ...account.about,
+              id: "about",
+              icon: "info",
+              label: fill(texts.about, { app: appName }),
+            })}
           {account.signOut &&
-            entry({ id: "sign-out", label: texts.signOut, onSelect: account.signOut })}
+            entry({
+              id: "sign-out",
+              icon: "log-out",
+              label: texts.signOut,
+              onSelect: account.signOut,
+            })}
         </div>
       )}
     </div>

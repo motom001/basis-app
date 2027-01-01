@@ -22,14 +22,13 @@ import {
   type Reachability,
 } from "@basis-app/ui";
 import {
+  AboutDialog,
   Assistant,
   BrandMark,
   CustomisePage,
   DesignEditor,
   DesignList,
   DiscoverPage,
-  ErrorDetail,
-  ErrorList,
   NewUser,
   ServiceAccountDetail,
   UserDetail,
@@ -42,7 +41,6 @@ import {
   isSystemEntry,
   usersApi,
   useUsers,
-  ErrorsLead,
   HealthPage,
   BackupPage,
   MaintenancePage,
@@ -111,8 +109,12 @@ import {
   type AreaContent,
   type AreaList,
   type Discover,
+  type AboutApp,
+  type ReportProblemProps,
   type Router,
   MyAccountDialog,
+  ReportDialog,
+  errorsArea,
   MyDesign,
   MyLanguage,
   usePageBelow,
@@ -136,6 +138,10 @@ export interface AppProps {
   readonly reachability: Reachability;
   readonly status: StatusPlay;
   readonly version: string;
+  /** Each page the person opens, for the details of a report. */
+  readonly onPage: (path: string) => void;
+  /** What goes along with "Report an error". */
+  readonly reportDetails: ReportProblemProps["details"];
   /** Removes everything kept in this browser. */
   readonly restart: () => void;
 }
@@ -150,6 +156,8 @@ export function App({
   reachability,
   status,
   version,
+  onPage,
+  reportDetails,
   restart,
   session = null,
 }: AppProps) {
@@ -167,6 +175,7 @@ export function App({
     name: session?.name ?? "Anna Demo",
     ...(session ? { picture: session.picture } : {}),
   });
+  const [open, setOpen] = useState<"report" | "about" | null>(null);
   const look = useLook(lookApi());
   const lang = useLanguage(languageApi());
   const language = lang.look?.language ?? (navigator.language.startsWith("de") ? "de" : "en");
@@ -180,6 +189,14 @@ export function App({
     [language, lang.texts],
   );
   const t = texts.t;
+  const about: AboutApp = {
+    name: t("showcase.name"),
+    version,
+    text: t("showcase.about"),
+    licence: "Apache-2.0",
+    source: SOURCE,
+    manual: MANUAL,
+  };
   const manual = useMemo(() => showcaseManual(language), [language]);
   const askManual = useMemo(() => showcaseAsk(language, manual), [language, manual]);
   const frame = useFrame(fetchFrame());
@@ -194,6 +211,7 @@ export function App({
   const inWorkArea = where.pathname === workArea || where.pathname.startsWith(`${workArea}/`);
   const [query, setQuery] = useState("");
 
+  useEffect(() => onPage(where.pathname), [onPage, where.pathname]);
   useEffect(() => {
     if (location.redirect) router.go(location.redirect, true);
   }, [location.redirect, router]);
@@ -455,20 +473,15 @@ export function App({
           page: <LogDetail log={log} texts={texts} {...at} narrow={narrow} />,
         };
       case "errors":
-        return {
-          list: <ErrorList texts={texts} {...cur} hrefOf={(e) => href("errors", e)} />,
-          page: entry ? (
-            <ErrorDetail
-              texts={texts}
-              id={entry}
-              narrow={narrow}
-              app={{ name: t("showcase.name"), version, repository: "motom001/basis-app" }}
-              onRemoved={() => router.go(href("errors"))}
-            />
-          ) : (
-            <ErrorsLead texts={texts} narrow={narrow} />
-          ),
-        };
+        return errorsArea({
+          texts,
+          entry,
+          narrow,
+          app: { name: t("showcase.name"), version, repository: "motom001/basis-app" },
+          hrefOf: (e) => href("errors", e),
+          onRemoved: () => router.go(href("errors")),
+          nameOf: () => me.name,
+        });
       case "users":
         return {
           list: (
@@ -707,6 +720,8 @@ export function App({
           name: me.name,
           picture: me.picture ?? null,
           accountHref: accountBase,
+          report: { onSelect: () => setOpen("report") },
+          about: { onSelect: () => setOpen("about") },
         }}
         texts={language === "de" ? APP_BAR_TEXTS_DE : APP_BAR_TEXTS_EN}
       />
@@ -771,7 +786,18 @@ export function App({
           person="you"
           columns={["work", "workbench", "account"]}
           storagePrefix="basis-app-showcase:"
-          about={{ name: t("showcase.name"), version, licence: "Apache-2.0", source: SOURCE }}
+          about={about}
+        />
+      )}
+      {open === "report" && (
+        <ReportDialog texts={texts} details={reportDetails} onClose={() => setOpen(null)} />
+      )}
+      {open === "about" && (
+        <AboutDialog
+          texts={texts}
+          app={about}
+          logo={look.look?.brand.logo}
+          onClose={() => setOpen(null)}
         />
       )}
       <Questions texts={language === "de" ? QUESTION_TEXTS_DE : QUESTION_TEXTS_EN} />

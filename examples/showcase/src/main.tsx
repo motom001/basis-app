@@ -24,6 +24,7 @@ import "@basis-app/workbench/calls.css";
 import "@basis-app/workbench/api-keys.css";
 import "@basis-app/workbench/rights.css";
 import "@basis-app/workbench/errors.css";
+import "@basis-app/workbench/report.css";
 import "@basis-app/workbench/users.css";
 import "@basis-app/workbench/approvals.css";
 import "@basis-app/workbench/maintenance.css";
@@ -35,7 +36,13 @@ import "./showcase.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { browserReachability, signInFetch } from "@basis-app/ui";
-import { createDiscover, createRouter, installErrorReporter } from "@basis-app/workbench";
+import {
+  collectDetails,
+  createDiscover,
+  createPageTrail,
+  createRouter,
+  installErrorReporter,
+} from "@basis-app/workbench";
 import { App } from "./app/App.js";
 import { showcaseAreas } from "./app/areas.js";
 import { findServer, installFetch } from "./browser/fetch.js";
@@ -84,10 +91,13 @@ const router = createRouter({
 router.start();
 const discover = createDiscover({ navigate: (path) => router.go(path) });
 const reachability = browserReachability({ clientVersion: build.version });
-installErrorReporter({
+const reporter = installErrorReporter({
   version: build.version,
   area: () => location.pathname.slice(base.length),
 });
+
+// The last pages go along with "Report an error", without ids.
+const trail = createPageTrail();
 
 const next = (version: string) => {
   const [major = "0", minor = "0"] = version.split(".");
@@ -102,6 +112,18 @@ createRoot(document.getElementById("root")!).render(
       discover={discover}
       reachability={reachability}
       version={build.version}
+      onPage={trail.visit}
+      reportDetails={() =>
+        collectDetails({
+          app: {
+            name: "basis-app showcase",
+            version: build.version,
+            ...(build.commit ? { commit: build.commit } : {}),
+          },
+          pages: trail.pages(),
+          errors: reporter.recent(),
+        })
+      }
       session={session}
       status={{
         down: () => {

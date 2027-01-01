@@ -167,6 +167,7 @@ export {
   SignedInAsBar,
   minutesLeft as adminMinutesLeft,
   type AccountMenuItem,
+  type AccountMenuTarget,
   type AppBarAccount,
   type AppBarArea,
   type AppBarProps,

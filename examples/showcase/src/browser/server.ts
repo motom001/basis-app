@@ -17,6 +17,7 @@ import {
   createErrorsServer,
   createLog,
   createLogServer,
+  createReportsServer,
   createCallsServer,
   createBackupServer,
   createVersionsServer,
@@ -141,6 +142,12 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     actor,
     logger: log.module("workbench"),
   });
+  // "Report an error" of the menu: kept in this tab, like the errors.
+  const reports = createReportsServer({
+    account: async () => "you",
+    actor,
+    logger: log.module("workbench"),
+  });
   const tours = showcaseTours(base);
   const discover = createDiscoverServer({
     areas,
@@ -244,7 +251,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     counters: {
       rooms: async () => (await rooms.list()).length,
       packages: async () => DEMO_INSTALLED.length + SYSTEM_PACKAGES.length,
-      errors: () => errors.counter(),
+      errors: async () => (await errors.counter()) + (await reports.counter()),
       approvals: async () => ({ todo: approvals.count() }),
       users: async () => {
         const answer = options.accounts
@@ -327,6 +334,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
         ],
       },
       errors.overview,
+      reports.overview,
       backup.overview,
       calls.overview,
       // A connection in trouble; an app passes `createPackagesServer(…).connectionsOverview`.
@@ -358,6 +366,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     rules: [
       rule("*", "/api/rooms*", "rooms"),
       ...errors.rules,
+      ...reports.rules,
       ...discover.rules,
       ...versions.rules,
       ...logServer.rules,
@@ -399,7 +408,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
     // The same order as on a real server: the guard first, then the app's routes.
     const refused = await workbench.guard(request);
     if (refused) return refused;
-    for (const part of [rooms, errors, discover, versions, logServer, calls]) {
+    for (const part of [rooms, errors, reports, discover, versions, logServer, calls]) {
       const found = await part.handle(request);
       if (found) return found;
     }

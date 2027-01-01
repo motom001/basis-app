@@ -80,13 +80,21 @@ import { AppBar, AdminModeBar, APP_BAR_TEXTS_DE } from "@basis-app/ui";
     placeholder: "Suchen in deiner Ablage …",
   }}
   action={<NewButton />}
-  account={{ name: me.name, detail: me.email, accountHref: "/account", adminMode, signOut }}
+  account={{
+    name: me.name,
+    detail: me.email,
+    accountHref: "/account",
+    adminMode,
+    report,
+    about,
+    signOut,
+  }}
   texts={APP_BAR_TEXTS_DE}
 />;
 ```
 
 - The app names its work area and brings its own search; leave `search` out where an area has none (e.g. the Workbench). "/" jumps into the field, Esc clears it, Enter calls `onEnter`. Up to 600 px only the magnifier shows.
-- `account` is optional: an app without sign-in leaves it out and there is no menu. With `adminMode` the menu offers "Administer {app}" or "End administration" (the admin mode of `@basis-app/server`); `items` adds the app's own entries.
+- `account` is optional: an app without sign-in leaves it out and there is no menu. With `adminMode` the menu offers "Administer {app}" or "End administration" (the admin mode of `@basis-app/server`); `items` adds the app's own entries, and `report` and `about` the two every app has: "Report an error" and "About {app}", with `ReportDialog` and `AboutDialog` of `@basis-app/workbench`.
 - `search.scope` shows where the search looks and lets people change it: `label`, `value`, `onChange` and `choices`, the widest first. Backspace in the empty field goes back to the first.
 - With `results` the results stand below the field while something is typed: a short list (`items`), or with `groups` the wide window of [`SearchResults`](#searchresults). Arrow keys choose, Enter or a click opens the link, Esc and a click beside it put it away.
 - The account shows a small round picture (`picture`) or the initials (`Avatar`, `initials`); with `id` the initials keep their colour when the name changes.
