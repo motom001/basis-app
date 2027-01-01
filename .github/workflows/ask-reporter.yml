@@ -1,0 +1,22 @@
+name: Ask the reporter
+
+# basis-app's own issues from outside, through the reusable workflow the apps call (confirmation.yml).
+on:
+  issues:
+    types: [closed, labeled]
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch: # check the deadlines by hand
+
+permissions: {}
+
+# No concurrency here: confirmation.yml sets it on its job, so that skipped runs replace none that waits.
+jobs:
+  confirmation:
+    name: Confirmation
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/confirmation.yml

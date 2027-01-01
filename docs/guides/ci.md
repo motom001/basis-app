@@ -14,8 +14,9 @@ pinned to a release, never `@main` (see "Pinned workflows").
 | `motom001/basis-app/.github/workflows/image.yml`            | Builds and scans the app's container image; on main pushes it to ghcr.io as `next`             | none                           |
 | `motom001/basis-app/.github/workflows/codeql-scan.yml`      | Code scanning with CodeQL (JavaScript/TypeScript and workflows); call template in its comments | none                           |
 | `motom001/basis-app/.github/workflows/labels-sync.yml`      | Syncs the family's shared labels and the app's own to GitHub                                   | none                           |
-| `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Keeps one label per exclusive group (type, size, severity, status) on an issue                 | none                           |
+| `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Keeps one label per exclusive group (type, size, severity, status …) on an issue               | none                           |
 | `motom001/basis-app/.github/workflows/labels-report.yml`    | Weekly: one summary issue listing open issues without persona, type, size or milestone         | none                           |
+| `motom001/basis-app/.github/workflows/confirmation.yml`     | Asks the reporter of an issue from outside whether it is solved, reminds and closes            | none                           |
 
 ## Pinned workflows
 
@@ -361,7 +362,7 @@ jobs:
 ## Labels
 
 One label set for the family: basis-app's `.github/labels.yml` holds the shared groups (`type`, `size`,
-`severity`, `status`); an app's own `.github/labels.yml` holds only its `persona:*` and `package:*` labels and
+`severity`, `status`, `confirmation`, `language`); an app's own `.github/labels.yml` holds only its `persona:*` and `package:*` labels and
 groups of its own. A group is declared once in the file, before its labels:
 
 ```yaml
@@ -385,6 +386,16 @@ Three reusable workflows use the files; none is part of the gate:
   because GitHub blocks `pull_request_target` in public repositories, and leaves out pull requests from forks, whose
   token may not change labels. Caller `.github/workflows/exclusive.yml`, template in the header of
   `labels-exclusive.yml`.
+
+## Ask the reporter
+
+`confirmation.yml` asks the person who reported an issue from outside whether it is solved, and closes the issue
+after the answer or after 14 days without one. What happens when, and what the maintainer does, is in the
+[issue lifecycle](issue-lifecycle.md#issues-from-outside). An app needs two things:
+
+- the labels `confirmation:*` and `language:*`, which `labels-sync.yml` brings,
+- the caller `.github/workflows/ask-reporter.yml`, template in the header of `confirmation.yml`. It is not part of
+  the gate and takes a runner only for issues from outside and once a day for the deadlines.
 
 ## Ruleset
 

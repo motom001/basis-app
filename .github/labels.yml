@@ -2,7 +2,8 @@
 # push to main and weekly (scripts/sync-labels.mjs). Change labels here, not in the UI. Labels not in the
 # file are left alone.
 #
-# This file holds the shared groups of every repository of the family (type, size, severity, status).
+# This file holds the shared groups of every repository of the family (type, size, severity, status,
+# confirmation, language).
 # An app's own .github/labels.yml holds only its persona:* and package:* labels (and groups of its own);
 # the reusable workflow labels-sync.yml merges it with this file. An app renames its old labels by
 # naming a shared label with aliases only: - {name: "type:feature", aliases: ["Feature"]}
@@ -68,3 +69,14 @@
 - {group: "status", exclusive: true}
 - {name: "status:deferred", color: "d4c5f9", description: "Put back on purpose: not now, looked at again later"}
 - {name: "status:needs-decision", color: "d93f0b", description: "Waits for a decision by the maintainer"}
+
+# Confirmation: issues from outside are done when they work for the reporter (confirmation.yml). A merge
+# sets "open"; the maintainer sets "asked" once the version has reached the reporter.
+- {group: "confirmation", exclusive: true}
+- {name: "confirmation:open", color: "c5def5", description: "Merged; the reporter is not asked yet"}
+- {name: "confirmation:asked", color: "0969da", description: "Set it to ask the reporter whether it is solved"}
+
+# Language: in which the bot writes to the reporter. Without one it writes English.
+- {group: "language", exclusive: true}
+- {name: "language:german", color: "ededed", description: "The reporter reads German"}
+- {name: "language:english", color: "ededed", description: "The reporter reads English"}
