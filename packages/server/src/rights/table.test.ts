@@ -158,6 +158,39 @@ describe("one table of rights", () => {
     expect(await decide(block)).toBe("deny");
   });
 
+  it("opens a locked tool with its package for AI assistants too, where the app says so", async () => {
+    const [block, scan] = ["net.hosts.block", "net.hosts.scan"];
+    rights = new Rights(store, log, Date.now, {
+      tools: TOOLS,
+      connectionDefault: "read",
+      groupsOpenLocked: true,
+    });
+    const shown = async (name: string, right: Right) =>
+      (await rights.cells(admin, [CLAUDE]))["connection:g1"]![name]!.has[right];
+    const { rows } = await rights.matrix(admin, [CLAUDE]);
+    expect(rows.find((r) => r.name === block)?.opensWithGroup).toBe(true);
+    expect(rows.find((r) => r.name === "net.hosts.list")?.opensWithGroup).toBeUndefined();
+    // What a new assistant may do without any row leaves it closed, reading too.
+    expect(await decide(block)).toBe("deny");
+    expect(await decide(scan)).toBe("deny");
+    await expect(set(CLAUDE, "net", "CUDX", "ask", stale)).rejects.toBeInstanceOf(NotFresh);
+    await set(CLAUDE, "net", "CUDX", "ask");
+    expect(await decide(block)).toBe("confirm");
+    expect(await shown(block, "U")).toBe("ask");
+    expect(await decide(scan)).toBe("deny");
+    await set(CLAUDE, "net", "R", "yes");
+    expect(await decide(scan)).toBe("allow");
+    // Closed in its own row, it opens again with its group.
+    await set(CLAUDE, block, "CUDX", "no");
+    expect(await decide(block)).toBe("deny");
+    await set(CLAUDE, "net.hosts", "CUDX", "ask");
+    expect(await decide(block)).toBe("confirm");
+    // A new assistant starts with what the column of new ones allows.
+    await set(NEW, "net", "CUDX", "ask");
+    expect(await decide(block, via("g2"))).toBe("confirm");
+    expect(await decide(scan, via("g2"))).toBe("deny");
+  });
+
   it("opens a locked tool only in its own row, and closes it with its group", async () => {
     await set(CLAUDE, "net", "CRUDX", "ask");
     expect(await decide("net.hosts.list")).toBe("allow");

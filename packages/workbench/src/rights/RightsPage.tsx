@@ -372,7 +372,13 @@ export function RightsPage({
                         </a>
                       )}
                       {row.assistant && (
-                        <span className="ba-rights__note">{t("workbench.rights.locked")}</span>
+                        <span className="ba-rights__note">
+                          {t(
+                            row.opensWithGroup
+                              ? "workbench.rights.locked.group"
+                              : "workbench.rights.locked",
+                          )}
+                        </span>
                       )}
                       {row.reclassified && (
                         <span className="ba-rights__note">

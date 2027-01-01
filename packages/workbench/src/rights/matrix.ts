@@ -30,6 +30,8 @@ export interface MatrixRow {
   default?: Level;
   /** Locked for AI assistants until allowed (#344): the most their columns inherit for this tool. */
   assistant?: Level;
+  /** With `assistant`: a group above it that is allowed opens it too. */
+  opensWithGroup?: true;
 }
 
 /** What the calls of a tool need: a list, or a list for each value of an input. */
@@ -178,6 +180,7 @@ const limits = (cell: TableCell | undefined, right: Right): boolean =>
 
 /** Whether the package locks this right of the tool for the column until the tool's own row allows it (#344). */
 function locks(tool: MatrixRow, column: MatrixColumn, right: Right): boolean {
+  if (tool.opensWithGroup) return false;
   if (column.kind !== "connection" && column.kind !== "connection-default") return false;
   return tool.assistant === "none" || (tool.assistant === "read" && right !== "R");
 }

@@ -53,6 +53,7 @@ export const rightsEn = {
   "workbench.rights.column.gone": "an app that is gone",
   "workbench.rights.locked":
     "locked by the package for AI assistants, can be allowed only on this row",
+  "workbench.rights.locked.group": "locked by the package until you allow it here or further up",
   "workbench.rights.together": "needs {rights} together",
   "workbench.rights.reclassified":
     "An update of the package says something else about what this tool does. Until you accept it, what it needed before counts too.",
@@ -171,6 +172,7 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.column.gone": "eine App, die es nicht mehr gibt",
   "workbench.rights.locked":
     "vom Paket für KI-Assistenten gesperrt, nur in dieser Zeile freizugeben",
+  "workbench.rights.locked.group": "vom Paket gesperrt, bis du es hier oder weiter oben erlaubst",
   "workbench.rights.together": "braucht {rights} zusammen",
   "workbench.rights.reclassified":
     "Ein Update des Pakets sagt etwas anderes darüber, was dieses Werkzeug tut. Bis du das übernimmst, zählt auch, was es vorher brauchte.",
