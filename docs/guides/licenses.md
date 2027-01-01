@@ -29,6 +29,10 @@ licence: the app stays Apache-2.0, and people may use it at home and in a compan
 also passes these parts on, with their licences. Why the common base holds them is written down once for every app
 in `packages/licenses/src/base.ts`.
 
+What is in each app, under which licence and why, with its software list to download, shows
+[licenses.basis-app.de](https://licenses.basis-app.de/en/). A new app comes onto it with one line in `site/apps.mjs` of
+[basis-app-licenses](https://github.com/motom001/basis-app-licenses).
+
 This is a decision of the project, not legal advice. Rule, reasons and tools are the package
 [`@basis-app/licenses`](../../packages/licenses/README.md).
 

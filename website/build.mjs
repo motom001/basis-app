@@ -302,6 +302,7 @@ ${main}
     <li><a href="${root}${PLACE[lang].folder}/">${escape(words[lang].title)}</a></li>
     <li><a href="${links.docs[lang]}">${escape(t.docs)}</a></li>
     <li><a href="${root}${links.showcase}">${escape(t.showcase)}</a></li>
+    <li><a href="${links.licences[lang]}">${escape(t.licences)}</a></li>
     <li><a href="${links.licence}">${escape(t.licence)}</a></li>
     <li><a href="${links.support}">${escape(t.support)}</a></li>
     ${each(Object.entries(legal), ([id, entry]) => `<li><a href="${own(entry.file[lang])}">${escape(t.legal[id])}</a></li>`)}

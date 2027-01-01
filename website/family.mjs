@@ -33,6 +33,7 @@ export const links = {
     de: `${github}basis-app/blob/main/AGENTS.de.md`,
     en: `${github}basis-app/blob/main/AGENTS.md`,
   },
+  licences: { de: "https://licenses.basis-app.de/", en: "https://licenses.basis-app.de/en/" },
   licence: `${github}basis-app/blob/main/LICENSE`,
   support: "https://github.com/sponsors/motom001",
 };
