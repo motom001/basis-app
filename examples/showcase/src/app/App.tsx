@@ -34,7 +34,6 @@ import {
   UserDetail,
   UserList,
   UsersLead,
-  SignInProtection,
   PasswordOffSetting,
   ApprovalsPage,
   TrustedPeople,
@@ -538,7 +537,6 @@ export function App({
               />
             ) : (
               <UsersLead texts={texts} narrow={narrow}>
-                <SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />
                 <PasswordOffSetting texts={texts} />
               </UsersLead>
             ),

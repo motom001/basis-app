@@ -10,6 +10,7 @@ import type { Sessions } from "../signin/sessions.js";
 import { type PasswordSignIn, WeakPassword } from "../signin/signin.js";
 import type { Account, Session } from "../store/types.js";
 import { type AccountTextKey, accountText } from "./account-texts.js";
+import { secondFactorPages, svgImage } from "./second-factor-pages.js";
 import type { Safe } from "./html.js";
 import { button, html, layout, notice } from "./html.js";
 import { page, readForm, redirect } from "./respond.js";
@@ -71,12 +72,6 @@ export function deviceName(userAgent: string): string {
     ].find(([re]) => (re as RegExp).test(userAgent))?.[1] ?? "";
   if (browser && system) return `${browser} · ${system}`;
   return (browser || system || userAgent.slice(0, 60) || "?") as string;
-}
-
-/** An SVG as an image with alternative text (CSP allows `data:` images). */
-function svgImage(svg: string, alt: string): Safe {
-  const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
-  return html`<img class="bas-qr" src="${src}" alt="${alt}" width="200" height="200" />`;
 }
 
 export function accountPages(
@@ -380,130 +375,11 @@ export function accountPages(
       <a href="${b}/account">${a(locale, "second.back")}</a>
     </p>`;
 
-  const secondPage = async (locale: Locale, me: Me, message?: Safe, status = 200) => {
-    const state = await secondFactor.status(me.account.id);
-    const title = a(locale, "second.title");
-    return show(
-      status,
-      locale,
-      title,
-      html`<h1>${title}</h1>
-        ${message}
-        ${
-          state.enabled && state.since !== null
-            ? html`<p>
-                  ${a(locale, "second.on", {
-                    date: day(locale, state.since),
-                    left: state.recoveryCodesLeft,
-                  })}
-                </p>
-                <form method="post" action="${b}/account/second-factor">
-                  <input type="hidden" name="action" value="renew" />
-                  <p class="bas-muted">${a(locale, "second.renew.lead")}</p>
-                  ${button(a(locale, "second.renew"))}
-                </form>
-                <form method="post" action="${b}/account/second-factor">
-                  <input type="hidden" name="action" value="remove" />
-                  ${button(a(locale, "second.remove"), "danger")}
-                </form>`
-            : html`<p>${a(locale, "second.off")}</p>
-                <form method="post" action="${b}/account/second-factor">
-                  <input type="hidden" name="action" value="begin" />
-                  ${button(a(locale, "second.begin"), "primary")}
-                </form>`
-        }
-        ${back(locale)}`,
-    );
-  };
-
-  const codeForm = (locale: Locale) =>
-    html`<form method="post" action="${b}/account/second-factor">
-      <input type="hidden" name="action" value="confirm" />
-      <label class="bas-field"
-        >${a(locale, "second.code")}<input
-          name="code"
-          autocomplete="one-time-code"
-          inputmode="numeric"
-          pattern="[0-9 ]*"
-          required
-          autofocus
-      /></label>
-      ${button(a(locale, "second.confirm"), "primary")}
-    </form>`;
-
-  const codesPage = (locale: Locale, codes: string[]) => {
-    const title = a(locale, "second.codes.title");
-    return show(
-      200,
-      locale,
-      title,
-      html`<h1>${title}</h1>
-        <p>${a(locale, "second.codes.lead")}</p>
-        <ol class="bas-codes ba-card">
-          ${codes.map((c) => html`<li>${c}</li>`)}
-        </ol>
-        <p class="bas-muted bas-noprint">${a(locale, "second.codes.print")}</p>
-        <p class="bas-noprint">
-          <a class="ba-button ba-button--primary" href="${b}/account"
-            ><span class="ba-button__label">${a(locale, "second.codes.done")}</span></a
-          >
-        </p>`,
-    );
-  };
-
-  const secondPost = async (locale: Locale, me: Me, form: URLSearchParams) => {
-    const action = form.get("action");
-    const title = a(locale, "second.title");
-    try {
-      if (action === "begin") {
-        const start = await secondFactor.begin(me.actor);
-        return show(
-          200,
-          locale,
-          title,
-          html`<h1>${title}</h1>
-            <p>${a(locale, "second.scan")}</p>
-            ${svgImage(start.qrSvg, a(locale, "second.qr"))}
-            <p>
-              ${a(locale, "second.key")}:
-              <code class="bas-key">${start.secret}</code>
-            </p>
-            ${codeForm(locale)} ${back(locale)}`,
-        );
-      }
-      if (action === "confirm") {
-        return codesPage(
-          locale,
-          await secondFactor.confirm(me.actor, (form.get("code") ?? "").replace(/\s/gu, "")),
-        );
-      }
-      if (action === "renew")
-        return codesPage(locale, await secondFactor.renewRecoveryCodes(me.actor));
-      if (action === "remove") {
-        await secondFactor.remove(me.actor, me.account.id);
-        return secondPage(locale, me, notice("good", a(locale, "second.removed")));
-      }
-      return secondPage(locale, me);
-    } catch (error) {
-      if (error instanceof NotFresh) return fresh("/account/second-factor");
-      if (action === "confirm" && error instanceof Refused && error.message === "code") {
-        // The key stays the one already in the app: ask for the code again, or start over.
-        return show(
-          400,
-          locale,
-          title,
-          html`<h1>${title}</h1>
-            ${notice("bad", t(locale, "api.code"))} ${codeForm(locale)}
-            <form method="post" action="${b}/account/second-factor">
-              <input type="hidden" name="action" value="begin" />
-              ${button(a(locale, "second.again"))}
-            </form>`,
-        );
-      }
-      const message = problem(locale, error);
-      if (message) return secondPage(locale, me, message, 400);
-      throw error;
-    }
+  const secondFactorPage = secondFactorPages({ secondFactor, show });
+  const here = {
+    path: `${b}/account/second-factor`,
+    fresh: `${b}/signin/fresh?next=${encodeURIComponent(`${b}/account/second-factor`)}`,
+    done: `${b}/account`,
   };
 
   // ---- /admin/accounts --------------------------------------------------------------------------------
@@ -692,7 +568,7 @@ export function accountPages(
     const form = post ? await readForm(req) : null;
     if (path === "/account") return form ? accountPost(locale, me, form) : accountPage(locale, me);
     if (path === "/account/second-factor")
-      return form ? secondPost(locale, me, form) : secondPage(locale, me);
+      return secondFactorPage(locale, me, form, { ...here, back: back(locale) });
     // /admin/accounts
     if (!isAdmin(me.actor)) {
       const title = a(locale, "admin.title");

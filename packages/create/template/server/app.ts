@@ -8,6 +8,7 @@ import {
   Accounts,
   AuditLog,
   FirstSetup,
+  Oidc,
   Passkeys,
   PasswordLinks,
   PasswordSignIn,
@@ -19,8 +20,10 @@ import {
   chain,
   createMaintenance,
   firstSetupRoutes,
+  oidcRoutes,
   pageRoutes,
   passkeyRoutes,
+  serverKeySecrets,
   sessionOf,
   signInHeaders,
   signInRedirect,
@@ -129,8 +132,27 @@ export function createApp({
     guard,
     sessions,
   }).attach(flow);
+  // Sign-in through a provider (OpenID Connect): off until an admin sets it up under Sign-in protection.
+  const provider = new Oidc({
+    settings,
+    short: store.short,
+    secrets: serverKeySecrets(key),
+    accounts,
+    findAccount: (email) => store.accounts.findByEmail(email),
+    sessions,
+    log: audit,
+    clock,
+    app: APP.name,
+  });
   // No mail yet: an admin passes invitation and password links on by hand.
-  const links = new PasswordLinks({ store, log: audit, clock, passwords, publicUrl });
+  const links = new PasswordLinks({
+    store,
+    log: audit,
+    clock,
+    passwords,
+    publicUrl,
+    passwordAllowed: (account) => provider.passwordAllowed(account),
+  });
   const adminAreas = new AdminAreas(store, audit, clock);
   // Until somebody has set up the app, every page leads to its setup assistant (`src/Setup.tsx`).
   const setup = new FirstSetup({ store, accounts, passwords });
@@ -164,6 +186,7 @@ export function createApp({
     links,
     home: WORK,
     passkeys: true,
+    provider,
     notice: maintenance.notice,
     account: { accounts, passwords, secondFactor },
     brand: {
@@ -175,8 +198,19 @@ export function createApp({
     },
   });
   const passkeyPages = passkeyRoutes({ passkeys, flow, sessions, site: APP.name, home: WORK });
+  const providerRoutes = oidcRoutes(provider, {
+    site: APP.name,
+    baseUrl: publicUrl,
+    authenticate,
+    adminAreas,
+    session: async (request) => (await session(request))?.session ?? null,
+    signOut: (ended) => sessions.signOut(ended),
+  });
+  const providerPages: Handler = async (request, info) =>
+    (await providerRoutes(request, info)) ?? null;
   const accountApi = accountRoutes({
     store,
+    guard,
     accounts,
     passwords,
     sessions,
@@ -325,7 +359,7 @@ export function createApp({
     if (!(await session(request))) return json({ error: "not-signed-in" }, 401);
     try {
       return (
-        (await accountApi(request)) ??
+        (await accountApi(request, info)) ??
         (await workbench.handle(request)) ??
         (url.pathname === "/api/client-errors" ? await errors.handle(request) : null) ??
         // Everyone may report an error and see their own reports.
@@ -372,7 +406,7 @@ export function createApp({
     // "My account" is a page in the browser; `pages` would answer with its plain one.
     if (request.method === "GET" && isAccountPage(new URL(request.url).pathname))
       return start(request, info);
-    return chain(firstSetup, passkeyPages, pages, api, start)(request, info);
+    return chain(firstSetup, passkeyPages, providerPages, pages, api, start)(request, info);
   }
 
   return {

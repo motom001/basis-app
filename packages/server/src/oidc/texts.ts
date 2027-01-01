@@ -116,6 +116,8 @@ const en = {
   // JSON routes
   signInRequired: "Please sign in.",
   adminsOnly: "Only people with admin rights can do this.",
+  fullAdminOnly: "Only an admin with full administration may do this.",
+  notFresh: "Please confirm it is you first: sign in again and try once more.",
   invalidJson: "The request is not valid JSON.",
 } as const;
 
@@ -229,6 +231,9 @@ const de: Record<TextKey, string> = {
     "Die Anmeldung über den Anbieter hat nicht geklappt. Einzelheiten stehen im Protokoll für die Verwaltung.",
   signInRequired: "Bitte melde dich an.",
   adminsOnly: "Das dürfen nur Personen mit Admin-Berechtigungen.",
+  fullAdminOnly: "Das darf nur, wer die gesamte Verwaltung hat.",
+  notFresh:
+    "Bitte bestätige zuerst, dass du es bist: Melde dich neu an und versuche es noch einmal.",
   invalidJson: "Die Anfrage ist kein gültiges JSON.",
 };
 

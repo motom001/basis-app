@@ -535,6 +535,35 @@ describe("sign-in through an OpenID Connect provider (#39)", () => {
     expect(await sessions.authenticate(token)).toBeNull();
   });
 
+  it("asks for the second factor of the app after the provider, without a session before", async () => {
+    const t = 1_800_000_000_000;
+    const p = provider({
+      keys: [keyPair("rsa", "k1")],
+      now: () => t,
+      claims: { email: "admin@example.org" },
+    });
+    const { oidc, sessions } = await world(p, () => t);
+    sessions.rules = {
+      toSetUp: async () => ({ state: "ok", needs: null }),
+      secondStep: async () => "bas_p_made-up",
+    };
+    const handle = oidcRoutes(oidc, { authenticate: async () => null, site: "Demo" });
+    const info = { address: "192.0.2.17", origin: APP, https: true };
+    const start = (await handle(new Request(`${APP}/signin/provider?next=/list`), info))!;
+    const binding = /bas_oidc=([^;]+)/u.exec(start.headers.get("set-cookie")!)![1]!;
+    const back = p.approve(start.headers.get("location")!);
+    const cb = (await handle(
+      new Request(`${REDIRECT}?code=${back.code}&state=${back.state}`, {
+        headers: { cookie: `bas_oidc=${binding}` },
+      }),
+      info,
+    ))!;
+    expect(cb.headers.get("location")).toBe("/signin/code?next=%2Flist");
+    const cookies = cb.headers.getSetCookie().join("\n");
+    expect(cookies).toMatch(/bas_pending=bas_p_made-up; Path=\/signin; HttpOnly; .*Secure/u);
+    expect(cookies).not.toContain("bas_session=");
+  });
+
   it("fresh sign-in (#42): the provider must ask again, and the new session replaces the old", async () => {
     const t = 1_800_000_000_000;
     const claims: Record<string, unknown> = { email: "admin@example.org" };
@@ -591,6 +620,29 @@ describe("sign-in through an OpenID Connect provider (#39)", () => {
     who = { account: { ...admin, role: "person" }, via: "session", viaId: "s" };
     expect((await handle(new Request(`${APP}/api/oidc`), info))!.status).toBe(403);
     who = { account: admin, via: "session", viaId: "s" };
+    // Saving decides who signs in as whom: only after a fresh sign-in, and only with full administration.
+    const save = (handler: typeof handle) =>
+      handler(
+        new Request(`${APP}/api/oidc`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ buttonLabel: "Not saved" }),
+        }),
+        info,
+      );
+    const stale = (await save(handle))!;
+    expect(stale.status).toBe(403);
+    expect(await stale.json()).toMatchObject({ code: "not-fresh" });
+    who = { ...who, fresh: true };
+    const part = oidcRoutes(oidc, {
+      authenticate: async () => who,
+      site: "Demo",
+      adminAreas: { isFull: async () => false },
+    });
+    const some = (await save(part))!;
+    expect(some.status).toBe(403);
+    expect(await some.json()).toMatchObject({ error: "fullAdminOnly" });
+    expect((await oidc.view()).buttonLabel).not.toBe("Not saved");
     const got = (await (await handle(
       new Request(`${APP}/api/oidc`, { headers: { "accept-language": "de" } }),
       info,
