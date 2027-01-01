@@ -12,6 +12,8 @@ const history: Sample[] = Array.from({ length: 60 }, (_, i) => ({
   memory: Math.round((41 + i / 10) * 10) / 10,
   rx: 18_000 + ((i * 7919) % 9000),
   tx: 6_000 + ((i * 3571) % 4000),
+  serverCpu: Math.round((24 + 6 * Math.sin(i / 9) + (i > 48 ? 14 : 0)) * 10) / 10,
+  serverMemory: Math.round((63 + i / 20) * 10) / 10,
 }));
 
 export const DEMO_HEALTH: HealthAnswer = {
@@ -22,11 +24,19 @@ export const DEMO_HEALTH: HealthAnswer = {
     cores: 2,
     coresLimited: true,
     memory: { used: 0.95 * GB, limit: 2 * GB, unlimited: false },
-    shares: { app: 310 * 1024 ** 2, packages: 96 * 1024 ** 2 },
+    serverMemory: { used: 10.6 * GB, total: 16 * GB },
     loadAverage: [0.42, 0.37, 0.31],
     hostCores: 4,
     network: true,
     warnings: [],
+  },
+  processes: {
+    processes: [
+      { pid: 7, name: "node", role: "app", memory: 310 * 1024 ** 2, cpu: 18.4 },
+      { pid: 21, name: "node", role: "packages", memory: 96 * 1024 ** 2, cpu: 6.2 },
+      { pid: 48, name: "pdftoppm", memory: 41 * 1024 ** 2, cpu: null },
+    ],
+    more: 0,
   },
   storage: {
     level: "warning",
@@ -67,6 +77,19 @@ export const DEMO_HEALTH: HealthAnswer = {
         device: "b",
         level: "warning",
         warnBytes: 3.2 * GB,
+        limitBytes: 2 * GB,
+      },
+      {
+        id: "mount:/media/photos",
+        label: "/media/photos",
+        path: "/media/photos",
+        mounted: true,
+        total: 4000 * GB,
+        free: 2310 * GB,
+        used: 1690 * GB,
+        device: "c",
+        level: "ok",
+        warnBytes: 400 * GB,
         limitBytes: 2 * GB,
       },
     ],

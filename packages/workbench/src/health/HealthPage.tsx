@@ -1,5 +1,16 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Button, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  Button,
+  FillLevel,
+  Notice,
+  SectionTitle,
+  Table,
+  Tag,
+  Trend,
+  Trends,
+  type FillMark,
+  type TrendTexts,
+} from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import type {
@@ -16,8 +27,8 @@ import { browserFetch } from "../web/fetch.js";
 /**
  * Workbench → Maintenance and troubleshooting → System health (#65). From Ablago (motom001/dms),
  * paths web/src/werkbank/Auslastung.tsx, Speicherplatz.tsx and Datenbank.tsx: load (CPU, memory,
- * network with the last hour), storage per folder with thresholds, what runs in the background,
- * and slow store queries when the store can measure them. On the phone load and storage come first
+ * network with the last hour) of the container and of the whole server, its processes, storage per folder
+ * with thresholds, what runs in the background, and slow store queries when the store can measure them. On the phone load and storage come first
  * (they do on every width). Reloads every 30 seconds while open.
  */
 export interface HealthPageProps {
@@ -106,6 +117,8 @@ export function HealthPage({
       {state && (
         <>
           <LoadPart state={state} texts={texts} />
+          <ServerPart state={state} texts={texts} />
+          <ProcessesPart state={state} texts={texts} />
           <StoragePart
             state={state}
             texts={texts}
@@ -128,70 +141,49 @@ export function HealthPage({
   );
 }
 
-function Missing({ texts }: { readonly texts: Texts }) {
-  return (
-    <span className="ba-health__quiet" title={texts.t("workbench.health.not-available.help")}>
-      {texts.t("workbench.health.not-available")}
-    </span>
-  );
-}
+const percentText = (value: number, language: string) =>
+  `${value.toLocaleString(language, { maximumFractionDigits: 1 })} %`;
 
-/** A small curve of the last hour; nothing below two samples. */
-function Curve({
-  points,
+/** One value of every sample as a curve, with the words of the Workbench. */
+function Measure({
+  name,
+  state,
   pick,
-  title,
   format,
+  to,
   texts,
-  ceiling,
+  children,
 }: {
-  readonly points: readonly Sample[];
+  readonly name: string;
+  readonly state: HealthAnswer;
   readonly pick: (sample: Sample) => number | null;
-  readonly title: string;
   readonly format: (value: number) => string;
+  readonly to?: number;
   readonly texts: Texts;
-  /** Fixed top (100 for percent); otherwise the highest value. */
-  readonly ceiling?: number;
+  readonly children?: ReactNode;
 }) {
-  const values = points.map(pick);
-  const known = values.filter((v): v is number => v !== null);
-  if (known.length < 2)
-    return (
-      <p className="ba-health__quiet ba-health__nocurve">
-        {texts.t("workbench.health.load.no-curve")}
-      </p>
-    );
-  const max = Math.max(...known);
-  const top = ceiling ?? (max || 1);
-  const width = 240;
-  const height = 40;
-  const step = width / Math.max(1, values.length - 1);
-  const line = values
-    .map((v, i) =>
-      v === null ? null : `${(i * step).toFixed(1)},${(height - (v / top) * height).toFixed(1)}`,
-    )
-    .filter((p): p is string => p !== null)
-    .join(" ");
+  const { history, now } = state.load;
+  const words: TrendTexts = {
+    now: texts.t("workbench.health.trend.now"),
+    point: "{at}: {value}",
+    missing: texts.t("workbench.health.not-available"),
+    tooFew: texts.t("workbench.health.trend.few"),
+    summary: texts.t("workbench.health.trend.summary"),
+  };
   return (
-    <svg
-      className="ba-health__curve"
-      viewBox={`0 0 ${String(width)} ${String(height)}`}
-      preserveAspectRatio="none"
-      role="img"
-      aria-label={texts.t("workbench.health.load.curve", {
-        title,
-        count: values.length,
-        max: format(max),
-      })}
+    <Trend
+      title={name}
+      points={history.map((sample) => ({
+        at: new Date(sample.time).toLocaleTimeString(texts.language, { timeStyle: "short" }),
+        value: pick(sample),
+      }))}
+      now={pick(now)}
+      format={format}
+      to={to}
+      texts={words}
     >
-      <polyline
-        points={line}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
+      {children}
+    </Trend>
   );
 }
 
@@ -199,7 +191,7 @@ function LoadPart({ state, texts }: { readonly state: HealthAnswer; readonly tex
   const { load } = state;
   const t = texts.t;
   const lang = texts.language;
-  const percent = (v: number) => `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} %`;
+  const percent = (v: number) => percentText(v, lang);
   const rate = (v: number) => t("workbench.health.network.per-second", { value: bytes(v, lang) });
   return (
     <section aria-labelledby="health-load">
@@ -210,60 +202,32 @@ function LoadPart({ state, texts }: { readonly state: HealthAnswer; readonly tex
           {t(`workbench.health.warning.${w}`)} {t("workbench.health.warning.text")}
         </Notice>
       ))}
-      <div className="ba-health__grid">
-        <div className="ba-health__tile">
-          <h3>
-            {t("workbench.health.cpu.title")}{" "}
-            {load.now.cpu === null ? (
-              <Missing texts={texts} />
-            ) : (
-              <strong>{percent(load.now.cpu)}</strong>
-            )}
-          </h3>
-          <Curve
-            points={load.history}
-            pick={(s) => s.cpu}
-            ceiling={100}
-            title={t("workbench.health.cpu.title")}
-            format={percent}
-            texts={texts}
-          />
-          <p className="ba-health__quiet">
+      <Trends>
+        <Measure
+          name={t("workbench.health.cpu.title")}
+          state={state}
+          pick={(s) => s.cpu}
+          format={percent}
+          to={100}
+          texts={texts}
+        >
+          <p>
             {t(
               load.coresLimited ? "workbench.health.cpu.cores" : "workbench.health.cpu.cores-free",
-              {
-                count: load.cores,
-              },
+              { count: load.cores },
             )}
           </p>
-          <p className="ba-health__quiet">
-            {t("workbench.health.cpu.average", {
-              one: load.loadAverage[0].toLocaleString(lang),
-              five: load.loadAverage[1].toLocaleString(lang),
-              fifteen: load.loadAverage[2].toLocaleString(lang),
-              cores: load.hostCores,
-            })}
-          </p>
-        </div>
-        <div className="ba-health__tile">
-          <h3>
-            {t("workbench.health.memory.title")}{" "}
-            {load.now.memory === null ? (
-              <Missing texts={texts} />
-            ) : (
-              <strong>{percent(load.now.memory)}</strong>
-            )}
-          </h3>
-          <Curve
-            points={load.history}
-            pick={(s) => s.memory}
-            ceiling={100}
-            title={t("workbench.health.memory.title")}
-            format={percent}
-            texts={texts}
-          />
+        </Measure>
+        <Measure
+          name={t("workbench.health.memory.title")}
+          state={state}
+          pick={(s) => s.memory}
+          format={percent}
+          to={100}
+          texts={texts}
+        >
           {load.memory.used !== null && load.memory.limit !== null && (
-            <p className="ba-health__quiet">
+            <p>
               {t(
                 load.memory.unlimited
                   ? "workbench.health.memory.unlimited"
@@ -275,35 +239,15 @@ function LoadPart({ state, texts }: { readonly state: HealthAnswer; readonly tex
               )}
             </p>
           )}
-          <Facts
-            framed={false}
-            rows={[
-              {
-                label: t("workbench.health.memory.app"),
-                value:
-                  load.shares.app === null ? (
-                    <Missing texts={texts} />
-                  ) : (
-                    bytes(load.shares.app, lang)
-                  ),
-              },
-              {
-                label: t("workbench.health.memory.packages"),
-                value:
-                  load.shares.packages === null
-                    ? t("workbench.health.memory.packages-off")
-                    : bytes(load.shares.packages, lang),
-              },
-            ]}
-          />
-        </div>
-        <div className="ba-health__tile">
-          <h3>{t("workbench.health.network.title")}</h3>
-          {load.now.rx === null || load.now.tx === null ? (
-            <p>
-              <Missing texts={texts} />
-            </p>
-          ) : (
+        </Measure>
+        <Measure
+          name={t("workbench.health.network.title")}
+          state={state}
+          pick={(s) => (s.rx === null || s.tx === null ? null : s.rx + s.tx)}
+          format={rate}
+          texts={texts}
+        >
+          {load.now.rx !== null && load.now.tx !== null && (
             <p>
               {t("workbench.health.network.value", {
                 rx: rate(load.now.rx),
@@ -311,38 +255,161 @@ function LoadPart({ state, texts }: { readonly state: HealthAnswer; readonly tex
               })}
             </p>
           )}
-          <Curve
-            points={load.history}
-            pick={(s) => (s.rx === null || s.tx === null ? null : s.rx + s.tx)}
-            title={t("workbench.health.network.title")}
-            format={rate}
-            texts={texts}
-          />
-        </div>
-      </div>
+        </Measure>
+      </Trends>
     </section>
   );
 }
 
-function Bar({ folder, texts }: { readonly folder: FolderState; readonly texts: Texts }) {
-  if (folder.total === null || folder.free === null || folder.used === null)
-    return <p className="ba-health__quiet">{texts.t("workbench.health.storage.not-measurable")}</p>;
-  const share = Math.min(100, (folder.used / folder.total) * 100);
-  const mark = (b: number | null) =>
-    b === null ? null : `${String(100 - (b / folder.total!) * 100)}%`;
-  const warn = mark(folder.warnBytes);
-  const limit = mark(folder.limitBytes);
+function ServerPart({ state, texts }: { readonly state: HealthAnswer; readonly texts: Texts }) {
+  const { load } = state;
+  const t = texts.t;
+  const lang = texts.language;
+  const percent = (v: number) => percentText(v, lang);
   return (
-    <div
-      className="ba-health__bar"
-      data-level={folder.level ?? undefined}
-      role="img"
-      aria-label={texts.t("workbench.health.storage.percent-used", { percent: Math.round(share) })}
+    <section aria-labelledby="health-server">
+      <SectionTitle id="health-server">{t("workbench.health.server.title")}</SectionTitle>
+      <p className="ba-health__quiet">{t("workbench.health.server.lead")}</p>
+      <Trends>
+        <Measure
+          name={t("workbench.health.cpu.title")}
+          state={state}
+          pick={(s) => s.serverCpu}
+          format={percent}
+          to={100}
+          texts={texts}
+        >
+          <p>
+            {t("workbench.health.cpu.average", {
+              one: load.loadAverage[0].toLocaleString(lang),
+              five: load.loadAverage[1].toLocaleString(lang),
+              fifteen: load.loadAverage[2].toLocaleString(lang),
+              cores: load.hostCores,
+            })}
+          </p>
+        </Measure>
+        <Measure
+          name={t("workbench.health.memory.title")}
+          state={state}
+          pick={(s) => s.serverMemory}
+          format={percent}
+          to={100}
+          texts={texts}
+        >
+          {load.serverMemory && (
+            <p>
+              {t("workbench.health.server.memory", {
+                used: bytes(load.serverMemory.used, lang),
+                total: bytes(load.serverMemory.total, lang),
+              })}
+            </p>
+          )}
+        </Measure>
+      </Trends>
+    </section>
+  );
+}
+
+function ProcessesPart({ state, texts }: { readonly state: HealthAnswer; readonly texts: Texts }) {
+  const t = texts.t;
+  const lang = texts.language;
+  const list = state.processes;
+  return (
+    <section aria-labelledby="health-processes">
+      <SectionTitle id="health-processes">{t("workbench.health.processes.title")}</SectionTitle>
+      <p className="ba-health__quiet">{t("workbench.health.processes.lead")}</p>
+      <Table
+        label={t("workbench.health.processes.title")}
+        columns={[
+          { key: "name", title: t("workbench.health.processes.name") },
+          { key: "pid", title: t("workbench.health.processes.pid"), end: true },
+          { key: "memory", title: t("workbench.health.memory.title"), end: true },
+          { key: "cpu", title: t("workbench.health.cpu.title"), end: true },
+        ]}
+        rows={(list?.processes ?? []).map((one) => ({
+          key: String(one.pid),
+          name: one.role
+            ? t(`workbench.health.processes.${one.role}`, { name: one.name })
+            : one.name,
+          cells: {
+            pid: one.pid,
+            memory: one.memory === null ? "–" : bytes(one.memory, lang),
+            cpu: one.cpu === null ? "–" : percentText(one.cpu, lang),
+          },
+        }))}
+        empty={t("workbench.health.processes.none")}
+        foot={
+          list && list.more > 0 ? (
+            <span className="ba-health__quiet">
+              {t("workbench.health.processes.more", { count: list.more })}
+            </span>
+          ) : undefined
+        }
+      />
+    </section>
+  );
+}
+
+/** One folder: how full its disk is, with warning and limit. */
+function FolderLevel({
+  folder,
+  same,
+  texts,
+}: {
+  readonly folder: FolderState;
+  /** An earlier folder on the same disk: its bar says it already. */
+  readonly same: FolderState | undefined;
+  readonly texts: Texts;
+}) {
+  const t = texts.t;
+  const lang = texts.language;
+  const { total, free, used } = folder;
+  const name = texts.has(folder.label) ? t(folder.label) : folder.label;
+  const known = total !== null && free !== null && used !== null && total > 0;
+  const shown = known && !same;
+  const mark = (below: number | null, tone: "warn" | "bad", key: string): FillMark[] =>
+    below === null || !known
+      ? []
+      : [{ at: 1 - below / total, tone, label: t(key, { free: bytes(below, lang) }) }];
+  return (
+    <FillLevel
+      name={name}
+      detail={folder.mounted ? t("workbench.health.storage.mounted") : <code>{folder.path}</code>}
+      share={shown ? used / total : null}
+      shareText={
+        known
+          ? t("workbench.health.storage.percent-used", {
+              percent: Math.round((used / total) * 100),
+            })
+          : ""
+      }
+      tone={folder.level ? LEVEL_TONE[folder.level] : undefined}
+      state={
+        folder.level && (
+          <Tag tone={LEVEL_TONE[folder.level]} small>
+            {t(`workbench.health.storage.${folder.level}`)}
+          </Tag>
+        )
+      }
+      marks={[
+        ...mark(folder.warnBytes, "warn", "workbench.health.storage.warns"),
+        ...mark(folder.limitBytes, "bad", "workbench.health.storage.stops"),
+      ]}
     >
-      <span style={{ width: `${String(share)}%` }} />
-      {warn && <i className="ba-health__mark ba-health__mark--warn" style={{ left: warn }} />}
-      {limit && <i className="ba-health__mark ba-health__mark--limit" style={{ left: limit }} />}
-    </div>
+      {!known ? (
+        t("workbench.health.storage.not-measurable")
+      ) : same ? (
+        t("workbench.health.storage.same-disk", {
+          folder: texts.has(same.label) ? t(same.label) : same.label,
+        })
+      ) : (
+        <>
+          {t("workbench.health.storage.used", { used: bytes(used, lang) })} ·{" "}
+          <strong>{t("workbench.health.storage.of", { free: bytes(free, lang) })}</strong>{" "}
+          {t("workbench.health.storage.total", { total: bytes(total, lang) })}
+        </>
+      )}
+    </FillLevel>
   );
 }
 
@@ -403,7 +470,6 @@ function StoragePart({
 }) {
   const { storage } = state;
   const t = texts.t;
-  const lang = texts.language;
   const [draft, setDraft] = useState<StorageSettings>(storage.settings);
   const [message, setMessage] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
   const first = new Map<string, FolderState>();
@@ -433,43 +499,24 @@ function StoragePart({
         </Tag>
       </SectionTitle>
       <p className="ba-health__quiet">{t("workbench.health.storage.lead")}</p>
-      <ul className="ba-health__folders">
+      <div className="ba-health__folders">
         {storage.folders.map((folder) => {
           const same = folder.device ? first.get(folder.device) : undefined;
           return (
-            <li key={folder.id}>
-              <div className="ba-health__folder-head">
-                <strong>{t(folder.label)}</strong> <code>{folder.path}</code>{" "}
-                {folder.level && (
-                  <Tag tone={LEVEL_TONE[folder.level]} small>
-                    {t(`workbench.health.storage.${folder.level}`)}
-                  </Tag>
-                )}
-              </div>
-              {same && same.id !== folder.id ? (
-                <p className="ba-health__quiet">
-                  {t("workbench.health.storage.same-disk", { folder: t(same.label) })}
-                </p>
-              ) : (
-                <>
-                  <Bar folder={folder} texts={texts} />
-                  {folder.free !== null && folder.total !== null && (
-                    <p className="ba-health__quiet">
-                      {t("workbench.health.storage.free", {
-                        free: bytes(folder.free, lang),
-                        total: bytes(folder.total, lang),
-                      })}
-                    </p>
-                  )}
-                </>
-              )}
-            </li>
+            <FolderLevel
+              key={folder.id}
+              folder={folder}
+              same={same?.id === folder.id ? undefined : same}
+              texts={texts}
+            />
           );
         })}
-      </ul>
+      </div>
       <p className="ba-health__quiet">
         {t("workbench.health.storage.measured", {
-          time: new Date(storage.measured).toLocaleTimeString(lang, { timeStyle: "short" }),
+          time: new Date(storage.measured).toLocaleTimeString(texts.language, {
+            timeStyle: "short",
+          }),
         })}
       </p>
       <form className="ba-health__thresholds" onSubmit={(e) => void save(e)}>
@@ -509,40 +556,32 @@ function WorkersPart({ state, texts }: { readonly state: HealthAnswer; readonly 
     <section aria-labelledby="health-workers">
       <SectionTitle id="health-workers">{t("workbench.health.workers.title")}</SectionTitle>
       <p className="ba-health__quiet">{t("workbench.health.workers.lead")}</p>
-      {state.workers.length === 0 ? (
-        <p>{t("workbench.health.workers.none")}</p>
-      ) : (
-        <div className="ba-health__scroll">
-          <table className="ba-health__table">
-            <thead>
-              <tr>
-                <th scope="col">{t("workbench.health.workers.name")}</th>
-                <th scope="col">{t("workbench.health.workers.from")}</th>
-                <th scope="col">{t("workbench.health.workers.running")}</th>
-                <th scope="col">{t("workbench.health.workers.waiting")}</th>
-                <th scope="col">{t("workbench.health.workers.limit")}</th>
-                <th scope="col">{t("workbench.health.workers.done")}</th>
-                <th scope="col">{t("workbench.health.workers.failed")}</th>
-                <th scope="col">{t("workbench.health.workers.refused")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.workers.map((w) => (
-                <tr key={w.id}>
-                  <th scope="row">{name(w.name)}</th>
-                  <td>{w.package ?? t("workbench.health.workers.app")}</td>
-                  <td>{w.running}</td>
-                  <td>{w.waiting}</td>
-                  <td>{w.limit ?? t("workbench.health.workers.no-limit")}</td>
-                  <td>{w.done}</td>
-                  <td>{w.failed}</td>
-                  <td>{w.refused}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <Table
+        label={t("workbench.health.workers.title")}
+        columns={[
+          { key: "name", title: t("workbench.health.workers.name") },
+          { key: "from", title: t("workbench.health.workers.from") },
+          ...(["running", "waiting", "limit", "done", "failed", "refused"] as const).map((key) => ({
+            key,
+            title: t(`workbench.health.workers.${key}`),
+            end: true,
+          })),
+        ]}
+        rows={state.workers.map((w) => ({
+          key: w.id,
+          name: name(w.name),
+          cells: {
+            from: w.package ?? t("workbench.health.workers.app"),
+            running: w.running,
+            waiting: w.waiting,
+            limit: w.limit ?? t("workbench.health.workers.no-limit"),
+            done: w.done,
+            failed: w.failed,
+            refused: w.refused,
+          },
+        }))}
+        empty={t("workbench.health.workers.none")}
+      />
     </section>
   );
 }
@@ -560,34 +599,26 @@ function QueriesPart({
     <section aria-labelledby="health-queries">
       <SectionTitle id="health-queries">{t("workbench.health.queries.title")}</SectionTitle>
       <p className="ba-health__quiet">{t("workbench.health.queries.lead")}</p>
-      {queries.length === 0 ? (
-        <p>{t("workbench.health.queries.none")}</p>
-      ) : (
-        <div className="ba-health__scroll">
-          <table className="ba-health__table">
-            <thead>
-              <tr>
-                <th scope="col">{t("workbench.health.queries.query")}</th>
-                <th scope="col">{t("workbench.health.queries.calls")}</th>
-                <th scope="col">{t("workbench.health.queries.mean")}</th>
-                <th scope="col">{t("workbench.health.queries.max")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {queries.map((q) => (
-                <tr key={q.query}>
-                  <td>
-                    <code>{q.query}</code>
-                  </td>
-                  <td>{q.calls}</td>
-                  <td>{ms(q.meanMs)}</td>
-                  <td>{ms(q.maxMs)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <Table
+        label={t("workbench.health.queries.title")}
+        columns={[
+          { key: "query", title: t("workbench.health.queries.query") },
+          { key: "calls", title: t("workbench.health.queries.calls"), end: true },
+          { key: "mean", title: t("workbench.health.queries.mean"), end: true },
+          { key: "max", title: t("workbench.health.queries.max"), end: true },
+        ]}
+        rows={queries.map((q) => ({
+          key: q.query,
+          name: q.query,
+          cells: {
+            query: <code>{q.query}</code>,
+            calls: q.calls,
+            mean: ms(q.meanMs),
+            max: ms(q.maxMs),
+          },
+        }))}
+        empty={t("workbench.health.queries.none")}
+      />
     </section>
   );
 }

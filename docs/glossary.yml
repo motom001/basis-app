@@ -904,6 +904,18 @@ terms:
     meets: [sam, mo]
     code: [health]
 
+  - id: process
+    area: operations
+    en:
+      term: Process
+      meaning: A program that runs in the app's container right now, such as the app itself or the package runner.
+    de:
+      term: Prozess
+      meaning: Ein Programm, das gerade im Container der App läuft, etwa die App selbst oder der Paket-Läufer.
+    plain: technical
+    meets: [sam, mo]
+    related: [system-health]
+
   # ---------- Shared with Ablago (same words in every app) ----------
   - id: tour
     area: basics

@@ -35,6 +35,7 @@ import {
   createLog,
   createLogServer,
   createReportsServer,
+  createSystemHealth,
   createVersionsServer,
   createWorkbenchServer,
   OVERVIEW,
@@ -63,6 +64,8 @@ export interface AppOptions {
   readonly store: Store;
   readonly key: ServerKey;
   readonly publicUrl: string;
+  /** Where the app keeps its data; System health shows how full it is. */
+  readonly dataDir: string;
   /** Where errors of the app and reports of people are kept; default in memory (lost on restart). */
   readonly errorStore?: ErrorStore;
   readonly reportStore?: ReportStore;
@@ -84,6 +87,7 @@ export function createApp({
   store,
   key,
   publicUrl,
+  dataDir,
   errorStore,
   reportStore,
   demo = false,
@@ -216,6 +220,12 @@ export function createApp({
     ),
     logger: log.module("workbench"),
   });
+  // CPU, memory, network, processes and folders. Folders mounted besides come by themselves.
+  const health = createSystemHealth({
+    store: settings,
+    folders: [{ id: "data", path: dataDir }],
+    logger: log.module("workbench"),
+  });
   const logServer = createLogServer({
     log,
     store: settings,
@@ -263,6 +273,7 @@ export function createApp({
       },
       errors.overview,
       reports.overview,
+      health.overview,
     ],
     // What the search of the Workbench finds besides its areas and settings. Add what people look for
     // in the app's own areas, and never a password or key.
@@ -290,6 +301,7 @@ export function createApp({
       ...errors.rules,
       ...reports.rules,
       ...versions.rules,
+      ...health.rules,
       ...logServer.rules,
       rule("*", "/api/maintenance*", "maintenance-mode"),
     ],
@@ -322,6 +334,7 @@ export function createApp({
         (await errors.handle(request)) ??
         (await reports.handle(request)) ??
         (await versions.handle(request)) ??
+        (await health.handle(request)) ??
         (await maintenance.routes(request, info)) ??
         json({ error: "not-found" }, 404)
       );

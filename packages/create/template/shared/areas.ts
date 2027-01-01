@@ -18,6 +18,7 @@ export const areas = createAreaList({
     log: "shown",
     errors: "shown",
     "maintenance-mode": "hidden",
+    health: "shown",
     versions: "shown",
   }),
 });

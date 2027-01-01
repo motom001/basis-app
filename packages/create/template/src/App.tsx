@@ -21,6 +21,7 @@ import {
   CustomisePage,
   DesignEditor,
   DesignList,
+  HealthPage,
   HiddenNote,
   LanguagesPage,
   LogDetail,
@@ -406,6 +407,8 @@ function WorkbenchPage({
           onRemoved: () => router.go(href("errors")),
           nameOf: (id) => users.list?.find((a) => a.id === id)?.name ?? id,
         });
+      case "health":
+        return { page: <HealthPage texts={texts} narrow={narrow} /> };
       case "maintenance-mode":
         return { page: <MaintenancePage texts={texts} narrow={narrow} /> };
       case "versions":
