@@ -26,6 +26,8 @@ export const logLinesEn = {
   "workbench.log.line.debug-ended": "Debug mode ended by itself after 24 hours",
   "workbench.log.line.debug-on": "Debug mode on",
   "workbench.log.line.debug-off": "Debug mode off",
+  "workbench.log.line.search-area-left": "Search left an area out",
+  "workbench.log.line.search-manual-left": "Search left the manual out",
   "workbench.log.line.settings-changed": "Settings of the log changed",
   "workbench.log.line.settings-unread": "The settings of the log could not be read",
   "workbench.log.line.disk-trouble": "The log cannot be written to the disk; it stays in memory",
@@ -332,6 +334,8 @@ export const logLinesDe: Record<keyof typeof logLinesEn, string> = {
   "workbench.log.line.debug-ended": "Der Debug-Modus endete nach 24 Stunden von selbst",
   "workbench.log.line.debug-on": "Debug-Modus an",
   "workbench.log.line.debug-off": "Debug-Modus aus",
+  "workbench.log.line.search-area-left": "Suche hat einen Bereich ausgelassen",
+  "workbench.log.line.search-manual-left": "Suche hat das Handbuch ausgelassen",
   "workbench.log.line.settings-changed": "Einstellungen des Protokolls geändert",
   "workbench.log.line.settings-unread": "Die Einstellungen des Protokolls ließen sich nicht lesen",
   "workbench.log.line.disk-trouble":
