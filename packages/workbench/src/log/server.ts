@@ -5,14 +5,17 @@
  * - `GET <api>/log?level=&module=&account=&request=&search=&since=&max=`: entries, newest first,
  *   with the debug state, modules and accounts.
  * - `PUT <api>/log/debug` `{ on }`: debug mode on (24 hours) or off, for all processes.
+ * - `GET <api>/log/settings` and `PUT <api>/log/settings` `{ level?, storage?, keepHours?, maxMB?, server? }`:
+ *   how the log is kept (area "logging"). `POST <api>/log/settings/test` `{ server }` sends a test line.
  * - `GET <api>/log/audit?…`: the audit log of who did what (#27), when the app passes it.
  *
  * With more than one process every process keeps its own ring buffer; the view asks all of them
- * through the app's `LogCluster` and merges by time.
+ * through the app's `LogCluster` and merges by time. With `createLog({ folder })` the entries on the
+ * disk come after those in memory.
  */
 import type { Store } from "../ports.js";
 import { rule, type RouteRule } from "../server/routes.js";
-import { switchDebug, syncDebug } from "./debug.js";
+import { logSettings, SETTINGS_KEY, switchDebug, syncDebug } from "./debug.js";
 import {
   ANSWER_MAX,
   isLevel,
@@ -22,6 +25,15 @@ import {
   type LogFilter,
 } from "./log.js";
 import type { Log } from "./logger.js";
+import { LOGGING } from "./area.js";
+import {
+  MAX_ENTRIES,
+  readLogSettings,
+  readServer,
+  type LogSettingsAnswer,
+  type LogTrouble,
+} from "./settings.js";
+import { logServerTrouble } from "./syslog.js";
 
 /** What the log needs from the connection between processes. */
 export interface LogCluster {
@@ -32,6 +44,22 @@ export interface LogCluster {
     args: unknown[],
   ): Promise<{ readonly nr: number; readonly pid: number; readonly value: T | null }[]>;
 }
+
+/** How one process keeps its log. */
+interface KeptPart {
+  readonly count: number;
+  readonly bytes: number | null;
+  readonly diskTrouble: LogTrouble | null;
+  readonly serverTrouble: LogTrouble | null;
+  readonly unsent: number;
+}
+const keptPart = (log: Log): KeptPart => ({
+  count: log.kept,
+  bytes: log.settings.storage === "disk" && log.disk ? log.disk.bytes : null,
+  diskTrouble: log.disk?.trouble ?? null,
+  serverTrouble: log.sender.trouble,
+  unsent: log.sender.unsent,
+});
 
 /** One process's part. */
 interface Extract {
@@ -55,12 +83,17 @@ export function sinceFor(since: string | null | undefined, pid: number): number 
   return undefined;
 }
 
-const extract = (log: Log, filter: LogFilter, since: string | undefined): Extract => {
+const extract = async (
+  log: Log,
+  filter: LogFilter,
+  since: string | undefined,
+): Promise<Extract> => {
   const after = sinceFor(since, process.pid);
   return {
     pid: process.pid,
-    entries: log.entries({ ...filter, ...(after === undefined ? {} : { since: after }) }),
+    // Before looking on the disk, so that what is written meanwhile comes with the next question.
     last: log.last,
+    entries: await log.find({ ...filter, ...(after === undefined ? {} : { since: after }) }),
     kept: log.kept,
     debug: log.debug,
     perModule: log.perModule(),
@@ -73,6 +106,7 @@ export function serveLog(cluster: LogCluster, log: Log, store?: Store, logLevel?
   cluster.serve("log.extract", ([filter, since]) =>
     extract(log, (filter ?? {}) as LogFilter, typeof since === "string" ? since : undefined),
   );
+  cluster.serve("log.kept", () => keptPart(log));
   cluster.serve("log.sync", () => (store ? syncDebug(store, log, logLevel) : log.debug));
 }
 
@@ -94,12 +128,17 @@ export async function logAnswer(
   since?: string,
   cluster?: LogCluster,
 ): Promise<LogAnswer> {
+  const keep = {
+    hours: log.settings.keepHours,
+    storage: log.disk ? log.settings.storage : "memory",
+  } as const;
   if (!cluster?.many) {
-    const own = extract(log, filter, since);
+    const own = await extract(log, filter, since);
     return {
       entries: own.entries,
       last: own.last,
       kept: own.kept,
+      keep,
       debug: own.debug,
       modules: log.modules,
       perModule: own.perModule,
@@ -119,6 +158,7 @@ export async function logAnswer(
       .slice(0, filter.max ?? 500),
     last: all.map((x) => `${String(x.value.pid)}:${String(x.value.last)}`).join(","),
     kept: all.reduce((sum, x) => sum + x.value.kept, 0),
+    keep,
     debug: debugOfAll(
       all.map((x) => x.value.debug),
       log.debug,
@@ -155,6 +195,8 @@ export interface LogServerOptions {
   ) => Promise<readonly AuditLine[]>;
   /** Area; default "log". */
   readonly area?: string;
+  /** Area of how the log is kept (`LOGGING_AREA`); default "logging". */
+  readonly settingsArea?: string;
   readonly api?: string;
   readonly clock?: () => number;
 }
@@ -175,8 +217,84 @@ export function createLogServer(options: LogServerOptions): LogServer {
   const path = `${api}/log`;
   const clock = options.clock ?? (() => Date.now());
   const { log } = options;
+
+  const settingsAnswer = async (): Promise<LogSettingsAnswer> => {
+    const parts = options.cluster?.many
+      ? (await options.cluster.askAll<KeptPart>("log.kept", [])).flatMap((x) =>
+          x.value ? [x.value] : [],
+        )
+      : [keptPart(log)];
+    const bytes = parts.flatMap((p) => (p.bytes === null ? [] : [p.bytes]));
+    return {
+      settings: options.store ? await logSettings(options.store, options.logLevel) : log.settings,
+      disk: log.disk !== null,
+      kept: {
+        count: parts.reduce((sum, p) => sum + p.count, 0),
+        bytes: bytes.length ? bytes.reduce((sum, b) => sum + b, 0) : null,
+      },
+      diskTrouble: parts.find((p) => p.diskTrouble)?.diskTrouble ?? null,
+      serverTrouble: parts.find((p) => p.serverTrouble)?.serverTrouble ?? null,
+      unsent: parts.reduce((sum, p) => sum + p.unsent, 0),
+      maxEntries: MAX_ENTRIES,
+    };
+  };
+
+  const handleSettings = async (request: Request, method: string): Promise<Response> => {
+    if (method === "GET" || method === "HEAD") return json(await settingsAnswer());
+    if (method !== "PUT")
+      return new Response(null, { status: 405, headers: { allow: "GET, PUT" } });
+    const { settings, wrong } = readLogSettings(await request.json().catch(() => null));
+    if (settings.storage === "disk" && !log.disk) return json({ error: "no-disk" }, 422);
+    if (wrong.length) return json({ error: "wrong", fields: wrong }, 422);
+    const by = (await options.actor?.(request)) ?? "unknown";
+    // Written before the change, so that the old log server learns of it too.
+    log.module("system").info("Settings of the log changed", {
+      by,
+      ...settings,
+      ...(settings.server
+        ? {
+            server: settings.server.on
+              ? `${settings.server.way}://${settings.server.host}:${String(settings.server.port)}`
+              : "off",
+          }
+        : {}),
+    });
+    if (options.store) {
+      const before = readLogSettings(await options.store.get(SETTINGS_KEY)).settings;
+      await options.store.set(SETTINGS_KEY, { ...before, ...settings });
+      await syncDebug(options.store, log, options.logLevel, clock());
+      if (options.cluster?.many) await options.cluster.askAll("log.sync", []);
+    } else {
+      const next = { ...log.settings, ...settings };
+      log.configure(next);
+      log.apply({ base: next.level, workbenchUntil: 0, variable: null });
+    }
+    return json(await settingsAnswer());
+  };
+
+  const handleTest = async (request: Request): Promise<Response> => {
+    const body = (await request.json().catch(() => null)) as { server?: unknown } | null;
+    const server = readServer(body?.server);
+    if (!server?.host) return json({ error: "wrong", fields: ["server"] }, 422);
+    try {
+      await log.sender.test(server, {
+        nr: 0,
+        at: new Date(clock()).toISOString(),
+        level: "info",
+        module: "system",
+        text: "Test line of the log",
+      });
+      return json({ sent: true });
+    } catch (error) {
+      return json({ sent: false, trouble: logServerTrouble(error) });
+    }
+  };
+
   return {
-    rules: [rule("*", `${path}*`, options.area ?? "log")],
+    rules: [
+      rule("*", `${path}/settings*`, options.settingsArea ?? LOGGING),
+      rule("*", `${path}*`, options.area ?? "log"),
+    ],
     async handle(request) {
       const url = new URL(request.url);
       const method = request.method.toUpperCase();
@@ -195,10 +313,16 @@ export function createLogServer(options: LogServerOptions): LogServer {
           ...text("account"),
           ...text("request"),
           ...text("search"),
+          ...text("until"),
           max: Math.min(Math.max(Number(q.get("max")) || 500, 1), ANSWER_MAX),
         };
         return json(await logAnswer(log, filter, q.get("since") ?? undefined, options.cluster));
       }
+      if (url.pathname === `${path}/settings`) return handleSettings(request, method);
+      if (url.pathname === `${path}/settings/test`)
+        return method === "POST"
+          ? handleTest(request)
+          : new Response(null, { status: 405, headers: { allow: "POST" } });
       if (url.pathname === `${path}/debug`) {
         if (method !== "PUT") return new Response(null, { status: 405, headers: { allow: "PUT" } });
         let on = false;

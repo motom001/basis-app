@@ -77,6 +77,11 @@ export class MessageChannel {
     throw new Error("node:worker_threads is not available in the browser");
   }
 }
+export const hostname = () => "browser";
+export const appendFileSync = missing("appendFileSync");
+export const readFile = missing("readFile");
+export const connect = missing("connect");
+export const createSocket = missing("createSocket");
 export const execFileSync = missing("execFileSync");
 export const createHash = missing("createHash");
 export const createPublicKey = missing("createPublicKey");

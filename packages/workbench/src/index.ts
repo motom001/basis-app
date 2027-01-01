@@ -478,6 +478,9 @@ export {
   type LogFilterState,
   type UseLogOptions,
 } from "./log/LogPage.js";
+export { LoggingPage, type LoggingPageProps } from "./log/LoggingPage.js";
+export { LOGGING_AREA } from "./log/area.js";
+export type { LogSettings, LogSettingsAnswer } from "./log/settings.js";
 export {
   LEVELS,
   BASE_MODULES,

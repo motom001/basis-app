@@ -8,11 +8,13 @@
  *   setting it again starts the 24 hours anew.
  * - The Workbench switch: holds for all processes, also for ones started later.
  *
- * Every process calls `syncDebug` about once a minute (and at start).
+ * Every process calls `syncDebug` about once a minute (and at start); `startLog` does it. It also
+ * applies how the log is kept (`settings.ts`), so a change reaches every process.
  */
 import type { Store } from "../ports.js";
 import { DEBUG_MS, isLevel, type DebugState, type Level } from "./log.js";
 import type { Log } from "./logger.js";
+import { LOG_DEFAULTS, readLogSettings, type LogSettings } from "./settings.js";
 
 export const VARIABLE_KEY = "workbench.log.debug-variable";
 export const SWITCH_KEY = "workbench.log.debug-switch";
@@ -23,10 +25,26 @@ interface Mark {
   readonly ended?: string | null;
   readonly by?: string;
 }
+/** What an admin chose in the area "Logging"; only what differs from the defaults. */
+export const SETTINGS_KEY = "workbench.log.settings";
+
+/** The settings as they hold now: chosen ones, else `LOG_LEVEL` and the defaults. */
+export async function logSettings(
+  store: Store,
+  logLevel: string | undefined,
+): Promise<LogSettings> {
+  const { settings } = readLogSettings(await store.get(SETTINGS_KEY));
+  return {
+    ...LOG_DEFAULTS,
+    ...(isLevel(logLevel) && logLevel !== "debug" ? { level: logLevel } : {}),
+    ...settings,
+  };
+}
+
 const isMark = (value: unknown): value is Mark =>
   !!value && typeof value === "object" && typeof (value as Mark).until === "string";
 
-/** Applies the kept state to this process's log and moves it on; returns the state. */
+/** Applies the settings and the debug mode to this process's log and moves it on; returns the state. */
 export async function syncDebug(
   store: Store,
   log: Log,
@@ -34,6 +52,9 @@ export async function syncDebug(
   now = Date.now(),
 ): Promise<DebugState> {
   const system = log.module("system");
+  const settings = await logSettings(store, logLevel);
+  if (JSON.stringify(settings) !== JSON.stringify(log.settings) || !log.configured)
+    log.configure(settings);
   const variableSet = logLevel === "debug";
   let variable = await store.get<Mark>(VARIABLE_KEY);
   if (!isMark(variable)) variable = null;
@@ -63,13 +84,7 @@ export async function syncDebug(
     switched = null;
   }
   const variableActive = !!variable && !variable.ended && Date.parse(variable.until) > now;
-  const base: Level = variableSet
-    ? variableActive
-      ? "debug"
-      : "info"
-    : isLevel(logLevel)
-      ? logLevel
-      : "info";
+  const base: Level = variableActive ? "debug" : settings.level;
   log.apply({
     base,
     workbenchUntil: switched ? Date.parse(switched.until) : 0,

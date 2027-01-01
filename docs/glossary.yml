@@ -630,6 +630,34 @@ terms:
     meets: [mo]
     code: [debugUntil]
     related: [call-log]
+  - id: logging
+    area: basics
+    en:
+      term: Logging
+      meaning: How much the app writes into its log, whether the log lies in memory or on the disk, for how long, and whether it also goes to a log server. Set under Settings, Logging.
+      avoid: [Log configuration, Log settings]
+    de:
+      term: Protokollierung
+      meaning: Wie viel die App in ihr Protokoll schreibt, ob es im Arbeitsspeicher oder auf dem Datenträger liegt, wie lange, und ob es auch an einen Log-Server geht. Einzustellen unter Einstellungen, Protokollierung.
+      avoid: [Logging, Log-Einstellungen]
+    plain: explain
+    meets: [sam, mo]
+    code: [LogSettings, LoggingPage, LOGGING_AREA, startLog]
+    related: [log, log-server]
+  - id: log-server
+    area: basics
+    en:
+      term: Log server
+      meaning: A machine or program that collects the logs of many devices and apps in one place, such as the log center of a NAS. The app sends it every entry in the standard Syslog.
+      avoid: [Syslog server, Log collector]
+    de:
+      term: Log-Server
+      meaning: Ein Rechner oder Programm, das die Protokolle vieler Geräte und Apps an einer Stelle sammelt, etwa das Protokollzentrum eines NAS. Die App schickt ihm jeden Eintrag im Standard Syslog.
+      avoid: [Syslog-Server, Protokollserver]
+    plain: explain
+    meets: [sam, mo]
+    code: [LogServerTarget, createSyslogSender]
+    related: [logging, log]
   - id: block
     area: rights
     en:

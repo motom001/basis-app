@@ -6,6 +6,7 @@ import { DEFAULT_LEVELS, type AreaDefinition } from "./areas.js";
 import { DESIGNS_AREA } from "./designs.js";
 import { HEALTH_AREA } from "./health/health.js";
 import { LANGUAGES_AREA } from "./languages.js";
+import { LOGGING_AREA } from "./log/area.js";
 import { MAINTENANCE_AREA } from "./maintenance/maintenance.js";
 import { REGION_AREA } from "./region.js";
 import { USERS_AREA } from "./users/users.js";
@@ -36,6 +37,7 @@ const STANDARD = {
   region: REGION_AREA,
   languages: LANGUAGES_AREA,
   designs: DESIGNS_AREA,
+  logging: LOGGING_AREA,
   log: LOG_AREA,
   errors: ERRORS_AREA,
   "maintenance-mode": MAINTENANCE_AREA,

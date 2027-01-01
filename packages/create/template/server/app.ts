@@ -33,6 +33,7 @@ import {
   type Store,
 } from "@basis-app/server";
 import {
+  auditToLog,
   createErrorsServer,
   createLog,
   createLogServer,
@@ -42,6 +43,7 @@ import {
   createWorkbenchServer,
   OVERVIEW,
   installedVersion,
+  logRequests,
   manualFolder,
   rule,
   type ErrorStore,
@@ -74,6 +76,10 @@ export interface AppOptions {
   readonly demo?: boolean;
   /** Of this build (`version.ts`); default the last release. */
   readonly version?: string;
+  /** Where the log may lie on the disk, when an admin chooses so (Workbench, Logging). */
+  readonly logFolder?: string;
+  /** LOG_LEVEL; counts until an admin chooses a level. */
+  readonly logLevel?: string;
   /** Where the technical log goes besides the Workbench; default the console. */
   readonly out?: (line: string) => void;
 }
@@ -89,14 +95,23 @@ export function createApp({
   reportStore,
   demo = false,
   version = released,
+  logFolder,
+  logLevel,
   out,
 }: AppOptions) {
   const clock = Date.now;
   const settings = store.settings;
-  const log = createLog({ modules: ["notes"], ...(out ? { out } : {}) });
+  const log = createLog({
+    app: APP.name,
+    modules: ["notes"],
+    ...(logFolder ? { folder: logFolder } : {}),
+    ...(out ? { out } : {}),
+  });
 
   // Accounts and sign-in.
   const audit = new AuditLog(store, clock);
+  // Sign-ins and changes to accounts stand in the technical log too.
+  audit.observe(auditToLog(log));
   const accounts = new Accounts(store, audit, clock);
   const passwords = new PasswordSignIn(store, audit, clock);
   const sessions = new Sessions(store, audit, clock);
@@ -245,7 +260,12 @@ export function createApp({
     folders: [{ id: "data", path: dataDir }],
     logger: log.module("workbench"),
   });
-  const logServer = createLogServer({ log, store: settings, actor });
+  const logServer = createLogServer({
+    log,
+    store: settings,
+    actor,
+    ...(logLevel ? { logLevel } : {}),
+  });
   const workbench = createWorkbenchServer({
     areas,
     store: settings,
@@ -370,16 +390,21 @@ export function createApp({
     return new Response(null, { status: 303, headers: { Location: WORK } });
   };
 
+  // Every request stands in the log, with who asked: changes as info, reading in debug mode.
+  const answer = logRequests(log, chainAll, { account: person });
   const handler: Handler = async (request, info: RequestInfo) => {
     // Answers `/api/status` too.
     const closed = await maintenance.gate(request, info);
     if (closed) return closed;
     people.set(request, sessionOf(sessions, request, info));
+    return answer(request, info);
+  };
+  async function chainAll(request: Request, info: RequestInfo) {
     // "My account" is a page in the browser; `pages` would answer with its plain one.
     if (request.method === "GET" && isAccountPage(new URL(request.url).pathname))
       return start(request, info);
     return chain(firstSetup, passkeyPages, providerPages, pages, api, start)(request, info);
-  };
+  }
 
   return {
     handler,

@@ -14,6 +14,8 @@ Konten, Einstellungen, Inhalte und gemeldete Fehler (mit ihren Bildern) liegen i
 
 _Welche Daten Menschen eingeben und was davon vertraulich ist._
 
+Das Protokoll nennt Benutzerkonten und was sie getan haben. Es bleibt im Arbeitsspeicher, außer du wählst in der Werkbank unter **Einstellungen → Protokollierung** den Datenträger; dann liegt es im Ordner `log` des Datenordners. Ist dort ein Log-Server eingetragen, geht jeder Eintrag auch an diesen Rechner: über UDP und TCP unverschlüsselt, über TLS verschlüsselt.
+
 ## Wie sie verarbeitet werden und wohin sie gehen
 
 _Was mit den Daten geschieht und wer sie bekommt: Dienste im Internet, KI-Assistenten, E-Mail. Verlässt nichts die App, steht das hier._

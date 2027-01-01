@@ -249,6 +249,24 @@ export {
 } from "./log/logger.js";
 export { syncDebug, switchDebug } from "./log/debug.js";
 export {
+  startLog,
+  logRequests,
+  auditToLog,
+  pathForLog,
+  type AuditEvent,
+  type LogRequestsOptions,
+  type RunningLog,
+  type StartLogOptions,
+} from "./log/start.js";
+export { createLogFiles, type LogFiles, type LogFilesOptions } from "./log/files.js";
+export { createSyslogSender, type LogSender, type SyslogOptions } from "./log/syslog.js";
+export type {
+  LogServerTarget,
+  LogSettings,
+  LogSettingsAnswer,
+  LogTrouble,
+} from "./log/settings.js";
+export {
   createLogServer,
   serveLog,
   logAnswer,

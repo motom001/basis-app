@@ -25,6 +25,7 @@ import {
   HiddenNote,
   LanguagesPage,
   LogDetail,
+  LoggingPage,
   LogList,
   MaintenancePage,
   NewUser,
@@ -314,6 +315,10 @@ function WorkbenchPage({
     document.title = brandTitle(look.look?.brand, APP.name, texts.t(title));
   }, [area, look.look?.brand, texts, titled]);
 
+  const mayManage = (path: string) => frame.managed === null || !!frame.managed?.includes(path);
+  // The log knows accounts by their id.
+  const nameOf = (id: string) => users.list?.find((u) => u.id === id)?.name ?? id;
+
   const content = (path: string, entry: string | undefined): AreaContent | null => {
     const props: AreaProps = { texts, entry, narrow, router, me };
     switch (path) {
@@ -366,9 +371,34 @@ function WorkbenchPage({
       case "log":
         return {
           list: (
-            <LogList log={log} texts={texts} {...current(entry)} hrefOf={(id) => href("log", id)} />
+            <LogList
+              log={log}
+              texts={texts}
+              {...current(entry)}
+              hrefOf={(id) => href("log", id)}
+              nameOf={nameOf}
+            />
           ),
-          page: <LogDetail log={log} texts={texts} {...idOf(entry)} narrow={narrow} />,
+          page: (
+            <LogDetail
+              log={log}
+              texts={texts}
+              {...idOf(entry)}
+              narrow={narrow}
+              nameOf={nameOf}
+              {...(mayManage("logging") ? { settingsHref: href("logging") } : {})}
+            />
+          ),
+        };
+      case "logging":
+        return {
+          page: (
+            <LoggingPage
+              texts={texts}
+              narrow={narrow}
+              {...(mayManage("log") ? { logHref: href("log") } : {})}
+            />
+          ),
         };
       case "errors":
         return errorsArea({

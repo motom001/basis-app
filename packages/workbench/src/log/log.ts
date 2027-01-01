@@ -3,9 +3,9 @@
  * line for container logs. From Ablago (motom001/dms), paths server/src/protokoll/protokoll.ts and
  * shared/src/protokollmodule.ts.
  *
- * Separate from the audit log of who did what (#27): this one is for finding faults, lives in a
- * ring buffer of the last 24 hours (at most 10,000 entries) and starts empty after a restart; the
- * container logs keep the lines.
+ * Separate from the audit log of who did what (#27): this one is for finding faults. It lives in a
+ * ring buffer (at most 10,000 entries) and, when an admin chooses so, in files on the disk; how long
+ * and where else it goes is set in the area "Logging" (`settings.ts`).
  */
 export const LEVELS = ["trace", "debug", "info", "warn", "error", "fatal"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -20,7 +20,9 @@ export const RANK: Readonly<Record<Level, number>> = {
 export const isLevel = (value: unknown): value is Level =>
   typeof value === "string" && (LEVELS as readonly string[]).includes(value);
 
+/** How long entries are kept as long as nobody chose otherwise. */
 export const KEEP_MS = 24 * 60 * 60 * 1000;
+/** At most this many entries in memory. */
 export const MAX_ENTRIES = 10_000;
 /** How long the debug mode runs, from the Workbench switch as from `LOG_LEVEL=debug`. */
 export const DEBUG_MS = 24 * 60 * 60 * 1000;
@@ -60,6 +62,8 @@ export interface LogEntry {
 export interface LogFilter {
   /** Only entries after this number (live: "only new ones"). */
   readonly since?: number;
+  /** Only entries up to this moment (ISO), for older ones. */
+  readonly until?: string;
   /** This level and above. */
   readonly level?: Level;
   readonly module?: string;
@@ -91,10 +95,12 @@ export interface LogAnswer {
   readonly last: number | string;
   /** How many entries are kept now. */
   readonly kept: number;
+  /** How the log is kept: for how long, and where. */
+  readonly keep: { readonly hours: number; readonly storage: "memory" | "disk" };
   readonly debug: DebugState;
   /** All modules, also those without entries. */
   readonly modules: readonly string[];
-  /** Entries per module. */
+  /** Entries per module, of those in memory. */
   readonly perModule: Readonly<Record<string, number>>;
   /** Accounts that appear in the kept entries, people and service accounts. */
   readonly accounts: readonly string[];
@@ -102,6 +108,7 @@ export interface LogAnswer {
 
 /** Does an entry pass the filter (without `since` and `max`)? */
 export function matches(entry: LogEntry, filter: LogFilter): boolean {
+  if (filter.until && entry.at > filter.until) return false;
   if (filter.level && RANK[entry.level] < RANK[filter.level]) return false;
   if (filter.module && entry.module !== filter.module) return false;
   if (filter.account && entry.account !== filter.account) return false;
@@ -157,13 +164,12 @@ const safe = (text: string) =>
     .replace(/\n/gu, "\n  | ");
 
 /** The readable line for the container logs (stdout). */
-export function line(entry: LogEntry): string {
-  const parts = [
-    entry.at,
-    entry.level.toUpperCase().padEnd(5),
-    `[${entry.module}]`,
-    safe(entry.text),
-  ];
+export const line = (entry: LogEntry): string =>
+  `${entry.at} ${entry.level.toUpperCase().padEnd(5)} [${entry.module}] ${entryText(entry)}`;
+
+/** What an entry says, with who asked and its details, without time, level and module. */
+export function entryText(entry: LogEntry): string {
+  const parts = [safe(entry.text)];
   if (entry.account) parts.push(`account=${safe(entry.account)}`);
   if (entry.request) parts.push(`request=${safe(entry.request)}`);
   const error = entry.details?.error;
