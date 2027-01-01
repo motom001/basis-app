@@ -32,6 +32,18 @@ Search for "heizung" or "heizkoerper", then switch the filter on.
 
 Search on your server instead? Then use `ListSearch` alone and give it the number of hits. `markWords()` marks the words in what comes back.
 
+## Results of a wide search
+
+When one search finds things of several kinds. Type "22" or "basement", choose with the arrow keys, and press one of the filters.
+
+<!-- example: search-results -->
+
+- **The preview** says what the chosen one is for and what it is set to, before people go there.
+- **`external`** is for pages outside the app, such as the manual. They open in a new tab, and the results stay.
+- In the [bar on top](frame.md#the-bar-on-top) it comes by itself: give `results` its `groups`. The search of the Workbench is made this way.
+
+For one list of one kind take the search above it instead.
+
 ## Tiles with a number
 
 <!-- example: tiles -->

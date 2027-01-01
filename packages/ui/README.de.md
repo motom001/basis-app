@@ -96,10 +96,62 @@ import { AppBar, AdminModeBar, APP_BAR_TEXTS_DE } from "@basis-app/ui";
 - Die App benennt ihren Arbeitsbereich und bringt ihre eigene Suche mit; lass `search` weg, wo ein Bereich keine hat. „/“ springt in das Feld, Esc leert es, Enter ruft `onEnter` auf. Bis 600 px ist nur die Lupe zu sehen.
 - `account` ist freiwillig: Eine App ohne Anmeldung lässt es weg, dann gibt es kein Menü. Mit `adminMode` bietet das Menü „{App} verwalten“ oder „Verwaltung beenden“ an (der Verwaltungsmodus von `@basis-app/server`); `items` ergänzt eigene Einträge der App, `report` und `about` die beiden, die jede App hat: „Fehler melden“ und „Über {App}“, mit `ReportDialog` und `AboutDialog` aus `@basis-app/workbench`.
 - `search.scope` zeigt, wo die Suche sucht, und lässt es ändern: `label`, `value`, `onChange` und `choices`, das Weiteste zuerst. Die Rücktaste im leeren Feld geht zum ersten zurück.
-- Mit `results` steht beim Tippen eine Liste unter dem Feld: Pfeiltasten wählen, Enter oder ein Klick öffnet den Link, Esc und ein Klick daneben schließen sie.
+- Mit `results` stehen die Treffer unter dem Feld, solange etwas getippt ist: eine kurze Liste (`items`) oder mit `groups` das breite Fenster von [`SearchResults`](#searchresults). Die Pfeiltasten wählen, Enter oder ein Klick öffnet den Link, Esc und ein Klick daneben räumen es weg.
 - Beim Konto steht ein kleines rundes Bild (`picture`) oder die Initialen (`Avatar`, `initials`); mit `id` behalten die Initialen ihre Farbe, wenn sich der Name ändert.
 - `AdminModeBar` steht über der Leiste, solange der Verwaltungsmodus läuft: rot mit dem Grund im Arbeitsbereich, eine ruhige Zeile mit den restlichen Minuten (`quiet`) in der Werkbank und in Mein Konto.
 - Die Leiste enthält gewöhnliche Links; wie sie sich öffnen, entscheidet der Router der App.
+
+## SearchResults
+
+Das Fenster mit dem, was eine Suche gefunden hat: Gruppen mit ihrer Anzahl, ein Filter darüber, die Suchwörter markiert und neben der Liste eine Vorschau des gewählten Treffers. `AppBar` zeigt es, wenn ihre `results` `groups` haben; mit `useSearchResults` steht es unter einem eigenen Feld.
+
+```tsx
+const data = {
+  groups: [
+    {
+      id: "settings",
+      label: "Settings",
+      items: [
+        {
+          id: "zone",
+          label: "Time zone",
+          path: ["Region"],
+          text: "Every time follows this zone.",
+          value: "Europe/Berlin",
+          href: "/workbench/region",
+        },
+      ],
+    },
+    {
+      id: "manual",
+      label: "Manual",
+      items: [{ id: "m1", label: "Region", href: manualUrl, external: true }],
+    },
+  ],
+  words: query, // what to mark
+  status: "2 results", // read out, and shown when nothing was found
+  texts: SEARCH_RESULTS_TEXTS_EN,
+};
+const control = useSearchResults(data); // filter, choice, arrow keys and Enter
+
+<div onKeyDown={control.onKeyDown}>
+  <SearchField
+    label="Search"
+    value={query}
+    onChange={(q) => {
+      setQuery(q);
+      control.reset();
+    }}
+  />
+  <SearchResults data={data} control={control} label="Search" />
+</div>;
+```
+
+- Es zeigt nur an. Was passt und in welcher Reihenfolge, bestimmt, wer sucht, etwa `searchList()` oder dein Server.
+- Jede Gruppe beginnt mit fünf Treffern und „Alle 12 zeigen“; mit Filter steht die ganze Gruppe da, höchstens 100.
+- Treffer sind echte Links, ein Mittelklick öffnet also einen neuen Tab. Die mit `external` öffnen von selbst dort, und das Fenster bleibt.
+- `value` steht für alle sichtbar in der Liste: nie ein Passwort, Token oder Schlüssel.
+- Auf einem schmalen Bildschirm fällt die Vorschau weg, und ein Tipp öffnet sofort.
 
 ## Picker
 
@@ -251,6 +303,7 @@ Die Bausteine messen ihre Schrift in `rem`, sie folgen also der Schriftgröße v
 | `Checks`                                                                    | mehrere aus einer festen Liste: Häkchen bei bis zu acht, darüber ein `MultiPicker`                                                                                                                                                                                                      |
 | `MultiPicker`, `CountryPicker`                                              | mehrere aus vielen, das Gewählte steht darunter; ein Land über seinen Namen in jeder seiner Sprachen (beide brauchen `picker.css`)                                                                                                                                                      |
 | `SearchField`                                                               | Suche mit Lupe: „×“ und Esc leeren, eigener Platzhalter, Enter und Tab für eigene Wege                                                                                                                                                                                                  |
+| `SearchResults`, `useSearchResults`                                         | was eine große Suche gefunden hat: Gruppen, Filter, Vorschau ([oben](#searchresults))                                                                                                                                                                                                   |
 | `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card`                           | Köpfe mit Oberzeile, Abschnittstitel in Kapitälchen mit einer Aktion, Reihen von Schaltflächen, ruhige Karten                                                                                                                                                                           |
 | `SaveBar`, `useDraft`                                                       | die Leiste am Fuß jedes Formulars: „… löschen“ (`remove`, als Daten mit Frage und Sperre), „Ungespeicherte Änderungen“, verwerfen, die Hauptschaltfläche mit dem Namen des Eintrags, Esc                                                                                                |
 | `Picker`                                                                    | aus einer langen Liste wählen: Suche, Gruppen, Einrückung, Symbole, Vorschläge, „+ … anlegen“ (eigene `picker.css`, siehe oben)                                                                                                                                                         |
