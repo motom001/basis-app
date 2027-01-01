@@ -60,6 +60,7 @@ Das [README des Pakets](../../../packages/ui/README.de.md) nennt alle mit ihren 
 - **Farben nur über Variablen.** Kein Element bringt eine eigene Farbe mit. Darum funktionieren hell, dunkel und das Design einer App überall ([Farben und Schrift](colours.de.md)).
 - **Die Worte kommen aus der App.** Wo ein Element selbst spricht, gibt es fertige Texte auf Deutsch und Englisch, etwa `SAVE_BAR_TEXTS_DE` und `SAVE_BAR_TEXTS_EN`.
 - **Maus, Tastatur, Finger und Bildschirmleser** funktionieren alle. Dafür musst du nichts tun, außer Namen anzugeben (`label`), wo das Element danach fragt.
+- **Auf dem Handy** ist alles zum Antippen mindestens 44 × 44 Pixel groß, und jede Seite funktioniert ab 320 Pixeln Breite ([Kleine Bildschirme](small-screens.de.md)).
 - **React oder Preact.** Preact-Apps nutzen sie über `preact/compat`.
 
 Fehlt etwas? Bevor du es in deiner App baust, sieh dir an, [wie du etwas beiträgst](../../../docs/guides/contribute.de.md): Was auch eine zweite App braucht, gehört hierher.
