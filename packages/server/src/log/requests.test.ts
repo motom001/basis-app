@@ -360,6 +360,57 @@ describe("details of an earlier version", () => {
 });
 
 describe("storage", () => {
+  it("says why details are gone: a restart when they were in memory, or their age", async () => {
+    const store = memoryStore();
+    const a = await setup(store);
+    await a.requests.save(a.actor, { storage: "memory", keepHours: 2 });
+    a.tick(1000);
+    await a.call();
+    const line = (await a.lines())[0]!;
+    expect((await a.requests.join([line]))[0]!.details.gone).toBeUndefined();
+    a.tick(1000);
+    const restarted = new RequestLog(store, a.log, a.now);
+    expect((await restarted.join([line]))[0]!.details.gone).toBe("restart");
+    a.tick(3 * HOUR);
+    await restarted.run();
+    expect((await restarted.join([line]))[0]!.details.gone).toBe("age");
+    // Nothing was to be kept: nothing is gone.
+    await restarted.save(a.actor, { steps: false });
+    expect((await restarted.join([line]))[0]!.details.gone).toBeUndefined();
+  });
+
+  it("keeps in the line why a call failed, short and masked, whatever else is kept", async () => {
+    const { ada, actor, log, requests, store, now } = await setup();
+    await requests.save(actor, { steps: false });
+    const rights = new Rights(store, log, now, {});
+    rights.register({ name: "shelf.list", title: { en: "Shelf", de: "Regal" }, kind: "read" });
+    const confirmations = new Confirmations(store, log, now, rights, requests);
+    const run = (run: () => Promise<{ text: string; failed?: true }>) =>
+      confirmations.run({
+        actor,
+        tool: "shelf.list",
+        through: null,
+        args: {},
+        preview: async () => "",
+        run,
+        failed: (r) => r.failed === true,
+      });
+    const why = async () => (await log.read(ada, { action: "tool.call" }))[0]!.details.why;
+    await run(async () => ({ text: "The shelf\nis out of reach.", failed: true }));
+    expect(await why()).toBe("The shelf is out of reach.");
+    await run(async () => ({ text: `password: made-up-secret ${"x ".repeat(400)}`, failed: true }));
+    expect(await why()).not.toContain("made-up-secret");
+    expect(String(await why()).length).toBeLessThanOrEqual(301);
+    await expect(
+      run(async () => {
+        throw Object.assign(new Error("tool failed"), { reason: "time limit of 3 s" });
+      }),
+    ).rejects.toThrow();
+    expect(await why()).toBe("time limit of 3 s");
+    await run(async () => ({ text: "3 books" }));
+    expect(await why()).toBeUndefined();
+  });
+
   it("in memory writes nothing to the disk; switching to memory empties the disk", async () => {
     const dir = mkdtempSync(join(tmpdir(), "requests-"));
     const store = sqliteStore({ path: join(dir, "t.db") });

@@ -271,7 +271,10 @@ describe("mcpRoutes", () => {
     // The log counts it as failed, and like every read it keeps nothing of the answer in the line.
     expect(await toolCalls()).toEqual(["shelf.check failed", "shelf.list ok"]);
     const lines = await log.read(ada, { action: "tool.call" });
-    expect(JSON.stringify(lines)).not.toContain("out of reach");
+    // The reason stays in the line; the rest of the answer does not.
+    expect(lines.find((l) => l.result === "failed")?.details).toMatchObject({
+      why: "The shelf is out of reach.",
+    });
     await client.close();
   });
 

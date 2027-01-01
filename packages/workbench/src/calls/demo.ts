@@ -97,6 +97,7 @@ export const DEMO_CALL_LINES: readonly CallLogLine[] = [
       api: "mcp",
       ms: 3020,
       error: "ToolFailed",
+      why: "time limit of 3 s",
       steps: [
         {
           kind: "net",
@@ -198,6 +199,7 @@ export const DEMO_CALL_LINES: readonly CallLogLine[] = [
       app: "Claude",
       api: "mcp",
       ms: 749,
+      why: "The wallbox does not accept the password (401). Check it under Settings of the package.",
       steps: [
         {
           kind: "net",

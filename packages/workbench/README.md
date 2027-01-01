@@ -617,6 +617,8 @@ The whole page before a person is chosen, with the password switch below it:
 
 `CALL_LOG_AREA` and `<CallsSettingsPage view={useCalls({ visible })} texts={texts} here={href("call-log")} />` with `@basis-app/workbench/calls.css`: what is kept of each call beside its line, where, how long and for whom, and the debug mode that keeps everything for a while. It needs `createCallsServer({ requests })`, whose rules bind the settings to the area `call-log`; the right for Calls alone does not open them. Pass `logHref` to `CallPage`, so that a call whose answer was not kept leads here.
 
+The page of a failed call says why it failed, in the words of the package, and what one can do about it. The reason stands in the line of the log itself (at most 300 characters, secrets masked), so it is there whatever the call log keeps. Whether the connection has worked again since is read from the loaded calls. Pass `connectionHref={(pkg, connection) => …}` to `CallPage`, so that the advice leads to the connection. Details that were only in memory before a restart, or older than they are kept, are named as gone (`RequestLog.join` says so in `details.gone`).
+
 ![Call log](../../docs/screenshots/workbench/calls-settings-de.png)
 
 ## Maintenance mode
