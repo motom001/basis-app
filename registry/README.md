@@ -11,6 +11,7 @@ Start a registry:
 2. Make a key pair locally (never in the repository): `openssl genpkey -algorithm ed25519 -out key.pem` and `openssl pkey -in key.pem -pubout -out catalogue.key`. Commit `catalogue.key`, put the content of `key.pem` into the secret `BASIS_REGISTRY_KEY`.
 3. Call the reusable workflow (example at the top of `registry.yml`) and turn on GitHub Pages with "GitHub Actions" as source.
 4. Give the app the public key (`basis-registry key-info catalogue.key` shows id and fingerprint).
+5. Show how to support the project, as in every repository: `.github/FUNDING.yml` and the badge in the README ([checklist](../docs/new-repository.md#2-first-commit)).
 
 ## Package code
 

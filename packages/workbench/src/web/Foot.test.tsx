@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { HelpSetting, WorkbenchFoot } from "./Foot.js";
+import { HelpSetting, SupportLink, WorkbenchFoot } from "./Foot.js";
 import { createTexts, WORKBENCH_TEXTS } from "../texts/texts.js";
 import type { HelpInfo } from "../help.js";
 
@@ -26,6 +26,15 @@ describe("foot of the Workbench", () => {
     expect(screen.getByRole("link", { name: /support/i }).getAttribute("href")).toBe(
       "https://sponsor.demo.invalid/",
     );
+  });
+
+  it("shows support only with a web address", () => {
+    const { container, rerender } = render(<SupportLink href="" texts={texts} />);
+    expect(container.innerHTML).toBe("");
+    rerender(<SupportLink href="javascript:alert(1)" texts={texts} />);
+    expect(container.innerHTML).toBe("");
+    rerender(<SupportLink href="https://sponsor.demo.invalid/" texts={texts} />);
+    expect(screen.getByRole("link").getAttribute("href")).toBe("https://sponsor.demo.invalid/");
   });
 
   it("is empty without help", () => {

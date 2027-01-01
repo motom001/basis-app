@@ -62,6 +62,17 @@ describe("the files of a new app", () => {
     expect(dependencies["@basis-app/server"]).toMatch(/^\^?\d/u);
   });
 
+  it("ask for support only in an app of the family", () => {
+    const family = appFiles({ ...pantry, repository: "motom001/pantry" });
+    const sponsor = "https://github.com/sponsors/motom001";
+    for (const path of ["shared/app.ts", "README.md", "README.de.md"]) {
+      expect(String(family.get(path)), path).toContain(sponsor);
+      expect(text(path), path).not.toContain("github.com/sponsors");
+    }
+    expect(family.get(".github/FUNDING.yml")).toBe("github: motom001\n");
+    expect(appFiles(pantry).has(".github/FUNDING.yml")).toBe(false);
+  });
+
   it("have a German twin for every page people read", () => {
     const pages = [...appFiles(pantry).keys()].filter((p) => p.endsWith(".md"));
     for (const page of pages.filter((p) => !p.endsWith(".de.md") && p !== "CLAUDE.md"))

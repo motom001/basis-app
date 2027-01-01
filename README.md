@@ -4,6 +4,8 @@ The shared base of [Ablago](https://github.com/motom001/dms), [CustosHome](https
 
 **English** · [Deutsch](README.de.md)
 
+[![Support the project](https://img.shields.io/badge/Support-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
+
 ## Why
 
 Each app solved the same things on its own: columns you can resize, buttons, colours, designs, tours, backup, sign-in. A fix in one app did not reach the others. Here each piece lives once, as a package. An app pulls in a new version, and the fix is there.

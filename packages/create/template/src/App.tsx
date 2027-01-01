@@ -256,6 +256,7 @@ function WorkPage({
       }
       person={person}
       storagePrefix={STORAGE_PREFIX}
+      support={APP.sponsor}
     />
   );
 }

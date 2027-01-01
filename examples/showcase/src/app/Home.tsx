@@ -95,6 +95,7 @@ export function Home({
         home={address(view)}
         person="you"
         storagePrefix="basis-app-showcase:"
+        support="https://github.com/sponsors/motom001"
         views={
           <SideNav
             current={view}
