@@ -51,3 +51,17 @@ For one list of one kind take the search above it instead.
 - **The whole tile is one way.** It says how many, and leads to where they are.
 - **`empty`** says what a 0 means. Only when nothing is truly good news, `emptyIsGood` makes it green.
 - **`null`** while it is counted: the tile keeps its place, and nothing jumps.
+
+## A tile with information and its time
+
+`InfoTile` stands on a dashboard, in the work area and in the Workbench alike. Press the arrows: the second one fails.
+
+<!-- example: info-tile -->
+
+- **`onReload`** puts the short [reload button](buttons.md#load-again) at the top right. It fetches only this tile again; an error stands in the tile.
+- **`asOf`** says when the information is from. Without it people take an old value for the current one.
+- **With `href`** the tile leads somewhere, and the button still works on its own.
+- **`busy`** turns the arrow when somebody else or a schedule started the check.
+- On the overview of the Workbench a card becomes one by itself: `reload: true` on the card and `reload()` on its [source](../../../packages/workbench/README.md#overview).
+
+A tile that only says how many there are and leads there is a `Tile`.

@@ -387,6 +387,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         [`${api}/search`]: "read",
         [`${api}/search/manual`]: "read",
         [`${api}/overview`]: "read",
+        [`${api}/overview/reload`]: "write",
         [`${api}/overview/accept`]: "write",
         [`${api}/overview/lift`]: "write",
         [`${api}/overview/done`]: "write",
@@ -420,6 +421,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       }
       try {
         if (path === `${api}/overview`) return json(await overview.load(request, managed));
+        if (path === `${api}/overview/reload`)
+          return json(
+            await overview.reload(request, managed, await actor(request), await body(request)),
+          );
         if (path === `${api}/overview/accept`)
           return json(
             await overview.accept(request, managed, await actor(request), await body(request)),

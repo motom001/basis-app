@@ -51,3 +51,17 @@ Für eine einzelne Liste nimm stattdessen die Suche darüber.
 - **Die ganze Kachel ist ein Weg.** Sie sagt, wie viele es sind, und führt dorthin.
 - **`empty`** sagt, was eine 0 bedeutet. Nur wenn nichts wirklich eine gute Nachricht ist, macht `emptyIsGood` es grün.
 - **`null`**, solange gezählt wird: Die Kachel behält ihren Platz, und nichts springt.
+
+## Eine Kachel mit einer Information und ihrem Stand
+
+`InfoTile` liegt auf einem Dashboard, im Arbeitsbereich genauso wie in der Werkbank. Drück die Pfeile: Der zweite scheitert.
+
+<!-- example: info-tile -->
+
+- **`onReload`** setzt die Kurzform von [„Neu laden“](buttons.de.md#neu-laden) oben rechts hinein. Sie holt nur diese Kachel neu; ein Fehler steht in der Kachel.
+- **`asOf`** sagt, von wann die Information ist. Ohne diese Angabe hält man einen alten Wert für den aktuellen.
+- **Mit `href`** führt die Kachel irgendwohin, und der Knopf arbeitet trotzdem für sich.
+- **`busy`** dreht den Pfeil, wenn jemand anderes oder ein Zeitplan die Abfrage gestartet hat.
+- Auf der Übersicht der Werkbank wird eine Karte von selbst dazu: `reload: true` an der Karte und `reload()` an ihrer [Quelle](../../../packages/workbench/README.de.md#übersicht).
+
+Eine Kachel, die nur sagt, wie viele es sind, und dorthin führt, ist eine `Tile`.

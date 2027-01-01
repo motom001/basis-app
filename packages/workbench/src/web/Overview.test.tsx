@@ -126,6 +126,34 @@ describe("Overview", () => {
     expect(screen.getByText("Test restore")).toBeTruthy();
   });
 
+  it("fetches one card again with its own button, and says why it did not work", async () => {
+    const card = (value: number, reload?: true) => ({
+      id: "looks",
+      area: "backup",
+      title: { key: "workbench.backup.card.title" },
+      value,
+      ...(reload ? { reload } : {}),
+    });
+    const api = fakeApi({ cards: [card(1, true)] });
+    const fresh = { ...(await api.load()), cards: [card(2, true)] };
+    const reloadCard = vi
+      .fn()
+      .mockResolvedValueOnce(fresh)
+      .mockRejectedValueOnce(new OverviewLoadError("server"));
+    render(<Page api={{ ...api, reloadCard }} />);
+    const button = await screen.findByRole("button", { name: "Reload: Test restore" });
+    await act(async () => fireEvent.click(button));
+    expect(reloadCard).toHaveBeenCalledWith("backup", "looks");
+    expect(screen.getByText("2")).toBeTruthy();
+    await act(async () => fireEvent.click(button));
+    expect(screen.getByRole("alert").textContent).toBe("That did not work. Try again.");
+    cleanup();
+    // An API without this, or a card without it: no button.
+    render(<Page api={api} />);
+    await screen.findByText("1");
+    expect(screen.queryByRole("button", { name: /Test restore/ })).toBeNull();
+  });
+
   it("shows packages that may fit below the notices, and puts one away on 'Not now' (#311)", async () => {
     const api = fakeApi({
       suggestions: [

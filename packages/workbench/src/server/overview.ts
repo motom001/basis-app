@@ -167,6 +167,40 @@ export function createOverview(options: OverviewOptions) {
       return { checkedAt: now().toISOString(), cards, notices, accepted: visible, suggestions };
     },
 
+    /** The small button of a card: its source fetches again, then the whole overview as it is now. */
+    async reload(
+      request: Request,
+      managed: readonly string[] | null,
+      by: string,
+      input: { readonly area?: unknown; readonly id?: unknown },
+    ): Promise<OverviewAnswer> {
+      const { area, id } = input;
+      if (typeof area !== "string" || typeof id !== "string")
+        throw new OverviewError(400, "invalid");
+      const { cards } = await collect(request, managed);
+      if (!cards.some((card) => card.area === area && card.id === id && card.reload))
+        throw new OverviewError(404, "unknown-card");
+      const able = sources.filter((source) => source.area === area && source.reload);
+      try {
+        for (const source of able)
+          if ((await source.cards?.(request))?.some((card) => card.id === id && card.reload))
+            await source.reload?.(request, id);
+      } catch (error) {
+        logger.warn(
+          "Workbench overview: a card could not be reloaded",
+          { area, card: id, by, error: String(error) },
+          "workbench.log.line.overview-card-failed",
+        );
+        throw new OverviewError(502, "reload-failed");
+      }
+      logger.info(
+        "Overview card reloaded",
+        { area, card: id, by },
+        "workbench.log.line.overview-card-reloaded",
+      );
+      return this.load(request, managed);
+    },
+
     /** "Acknowledge": only a notice the person sees now, never a red one. */
     async accept(
       request: Request,

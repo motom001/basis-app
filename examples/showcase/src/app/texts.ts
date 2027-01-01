@@ -51,6 +51,8 @@ const en = {
   "workbench.area.services.when": "calls to outside services and how they went",
 
   "showcase.card.rooms": "Rooms",
+  "showcase.card.last-check": "Average temperature",
+  "showcase.card.last-check.sub": "in all rooms",
   "showcase.notice.no-sensor": "One room has no temperature sensor.",
   "showcase.notice.no-sensor.open": "Open rooms",
   "showcase.notice.browser-only":
@@ -346,6 +348,8 @@ const de: Record<keyof typeof en, string> = {
   "workbench.area.services.when": "Aufrufe an Dienste draußen und wie sie liefen",
 
   "showcase.card.rooms": "Räume",
+  "showcase.card.last-check": "Mittlere Temperatur",
+  "showcase.card.last-check.sub": "in allen Räumen",
   "showcase.notice.no-sensor": "Ein Raum hat keinen Temperaturfühler.",
   "showcase.notice.no-sensor.open": "Räume öffnen",
   "showcase.notice.browser-only":

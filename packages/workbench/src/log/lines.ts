@@ -64,6 +64,8 @@ export const logLinesEn = {
   "workbench.log.line.languages-set": "Languages set",
   "workbench.log.line.overview-updates-failed": "Workbench overview: update check failed",
   "workbench.log.line.overview-source-failed": "Workbench overview: a source failed",
+  "workbench.log.line.overview-card-reloaded": "Overview card reloaded",
+  "workbench.log.line.overview-card-failed": "Workbench overview: a card could not be reloaded",
   "workbench.log.line.notice-accepted": "Overview notice accepted",
   "workbench.log.line.notice-shown-again": "Accepted overview notice shown again",
   "workbench.log.line.notice-fixed": "Accepted overview notice is fixed, acceptance lifted",
@@ -375,6 +377,9 @@ export const logLinesDe: Record<keyof typeof logLinesEn, string> = {
     "Übersicht der Werkbank: Suche nach Updates fehlgeschlagen",
   "workbench.log.line.overview-source-failed":
     "Übersicht der Werkbank: eine Quelle ist ausgefallen",
+  "workbench.log.line.overview-card-reloaded": "Karte der Übersicht neu geladen",
+  "workbench.log.line.overview-card-failed":
+    "Übersicht der Werkbank: eine Karte ließ sich nicht neu laden",
   "workbench.log.line.notice-accepted": "Hinweis der Übersicht akzeptiert",
   "workbench.log.line.notice-shown-again": "Akzeptierter Hinweis der Übersicht wird wieder gezeigt",
   "workbench.log.line.notice-fixed":

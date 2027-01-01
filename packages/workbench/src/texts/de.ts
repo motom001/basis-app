@@ -71,6 +71,8 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.overview.lead": "Was in dieser Installation gerade zu tun ist.",
   "workbench.overview.reload": "Neu laden",
   "workbench.overview.reload-hint": "Alle Karten und Hinweise neu prüfen",
+  "workbench.overview.reload-card": "Neu laden: {title}",
+  "workbench.overview.as-of": "Stand: {time}",
   "workbench.overview.checking": "Prüfe …",
   "workbench.overview.checked-at": "Zuletzt geprüft um {time}",
   "workbench.overview.loading": "Lade …",

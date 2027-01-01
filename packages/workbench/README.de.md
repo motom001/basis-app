@@ -127,6 +127,9 @@ createWorkbenchServer({
 
 ![Vorschläge unter den Hinweisen](../../docs/screenshots/workbench/overview-suggestions-de.png)
 
+- **Eine Karte allein neu laden:** Eine Karte mit `reload: true` ist eine [`InfoTile`](../ui/README.de.md) mit eigenem kleinen Neu-laden-Knopf. Er ruft `reload(request, cardId)` ihrer Quelle auf und zeigt danach die Übersicht, wie sie jetzt ist; `asOf` (ISO 8601) an der Karte sagt, von wann ihre Information ist. Gib `reload` nur denen, die das auslösen dürfen. Die Ursache eines Fehlers steht im Protokoll, nicht auf der Seite.
+  ![Eine Karte, die für sich neu lädt](../../docs/screenshots/workbench/overview-reload-de.png)
+
 - **Neu laden** prüft jede Karte noch einmal („Prüfe …“) und zeigt, wann zuletzt geprüft wurde. Die Übersicht lädt auch neu, wenn die Person in den Tab zurückkommt.
 
 Im Browser: `const overview = useOverview(overviewApi())`, dann `<Overview state={overview} texts={texts} />` als Inhalt der Übersicht und `notices={overview.notices}` an `<Workbench>` für die gelben Zahlen in der Navigation.

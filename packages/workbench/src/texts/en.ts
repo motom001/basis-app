@@ -70,6 +70,8 @@ export const en = {
   "workbench.overview.lead": "What needs doing in this installation right now.",
   "workbench.overview.reload": "Reload",
   "workbench.overview.reload-hint": "Check every card and notice again",
+  "workbench.overview.reload-card": "Reload: {title}",
+  "workbench.overview.as-of": "As of {time}",
   "workbench.overview.checking": "Checking …",
   "workbench.overview.checked-at": "Last checked at {time}",
   "workbench.overview.loading": "Loading …",
