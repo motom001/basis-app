@@ -83,6 +83,7 @@ export const areas = createAreaList({
       log: "shown",
       errors: "shown",
       "maintenance-mode": "hidden",
+      health: "shown",
       versions: "shown",
     }),
   ],
@@ -234,7 +235,7 @@ Jeder ist ein Serverteil plus eine Seite; nimm, was deine App braucht. Der Absch
 | Fehler              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [README der Werkbank](../../packages/workbench/README.de.md)         |
 | Wartungsmodus       | `createMaintenance`                           | `MaintenancePage`, `MaintenanceBar`                | [Wartungsmodus](../manual/maintenance.de.md#für-entwickler)          |
 | Rundgänge und Tipps | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Rundgänge und Tipps](../manual/tours-and-tips.de.md)                |
-| Systemzustand       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.de.md#systemzustand) |
+| Systemzustand       | `createSystemHealth`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.de.md#systemzustand) |
 | Pakete              | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [README der Pakete](../../packages/packages/README.de.md)            |
 
 ### Der Assistent unten rechts
@@ -310,6 +311,7 @@ Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, 
 | Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden                                                                                          |
 | Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                                                                                                                       |
 | Protokoll mit dem normalen Ablauf       | `createLog({ app, folder })`, `startLog`, `logRequests`, `audit.observe(auditToLog(log))`, der Bereich `LOGGING_AREA` mit `LoggingPage` ([unten](#was-ins-protokoll-gehört))                                                                                                     |
+| Systemzustand                           | `createSystemHealth({ store, folders })` auf dem Server mit seinen `rules`, `overview` und `handle`, `HealthPage` im Browser ([Systemzustand](../../packages/workbench/README.de.md#systemzustand))                                                                              |
 | Projekt unterstützen                    | eine Adresse an zwei Stellen: `sponsorUrl` im `app` von `createWorkbenchServer` für die Werkbank, `support` von `WorkArea` für den Arbeitsbereich; ohne sie gibt es keinen Link                                                                                                  |
 
 ```tsx

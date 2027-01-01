@@ -79,7 +79,8 @@ export function createHealthServer(options: HealthServerOptions): HealthServer {
     }
     return {
       load: options.load.state(),
-      storage: await options.storage.measure(),
+      processes: options.load.processes(),
+      storage: await options.storage.measure(true),
       workers: (await options.workers?.()) ?? [],
       queries,
     };

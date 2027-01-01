@@ -19,6 +19,7 @@ export async function startApp(options: { readonly demo: boolean; readonly versi
     publicUrl,
     logFolder: join(dataDir, "log"),
     ...(logLevel ? { logLevel } : {}),
+    dataDir,
     errorStore: sqliteErrorStore(kept),
     reportStore: sqliteReportStore(kept),
     ...options,

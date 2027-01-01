@@ -3,6 +3,9 @@
  * shared/src/sprachen/de/systemzustand.json (German verbatim where it fits every app).
  */
 export const healthEn = {
+  "workbench.area.health.name": "System health",
+  "workbench.area.health.when": "CPU, memory, network, processes and how full the folders are",
+  "workbench.area.health.also": "Load|Server|Disk|Performance|Slow|Queues",
   "workbench.health.title": "System health",
   "workbench.health.lead":
     "How busy the app is, how full its folders are and what runs in the background. Nothing is guessed: what cannot be measured says so.",
@@ -14,9 +17,9 @@ export const healthEn = {
   "workbench.health.load.title": "Load",
   "workbench.health.load.lead":
     "Measured every minute; the curves show the last hour and are lost on a restart.",
-  "workbench.health.load.now": "now {value}",
-  "workbench.health.load.no-curve": "The curve appears after two minutes.",
-  "workbench.health.load.curve": "{title} of the last {count} minutes, at most {max}",
+  "workbench.health.trend.now": "now {value}",
+  "workbench.health.trend.few": "The curve appears after two minutes.",
+  "workbench.health.trend.summary": "{title}: {count} values, one a minute, from {min} to {max}",
   "workbench.health.cpu.title": "CPU",
   "workbench.health.cpu.cores_one": "Share of {count} allowed core of the container",
   "workbench.health.cpu.cores_other": "Share of {count} allowed cores of the container",
@@ -29,23 +32,39 @@ export const healthEn = {
   "workbench.health.memory.used": "{used} of {limit} used",
   "workbench.health.memory.unlimited":
     "{used} used: no limit set for the container, compared with the whole machine ({limit})",
-  "workbench.health.memory.app": "App",
-  "workbench.health.memory.packages": "Package runner",
-  "workbench.health.memory.packages-off": "not running",
   "workbench.health.network.title": "Network",
   "workbench.health.network.value": "{rx} received · {tx} sent",
   "workbench.health.network.per-second": "{value}/s",
+  "workbench.health.server.title": "The whole server",
+  "workbench.health.server.lead":
+    "What everything on this server uses together, as far as the container can see it.",
+  "workbench.health.server.memory": "{used} of {total} used",
   "workbench.health.warning.cpu": "The CPU has been more than 90 % busy for at least 5 minutes.",
   "workbench.health.warning.memory": "Memory has been more than 90 % full for at least 5 minutes.",
   "workbench.health.warning.text":
     "The app then answers slowly. Typical causes: a package computes a lot, a large export runs, or the container's limit is too tight.",
+  "workbench.health.processes.title": "Processes",
+  "workbench.health.processes.lead":
+    "What runs in the container now. CPU in percent of one core since the last measurement.",
+  "workbench.health.processes.none": "Not readable: nothing is guessed.",
+  "workbench.health.processes.name": "Process",
+  "workbench.health.processes.pid": "Number",
+  "workbench.health.processes.app": "App ({name})",
+  "workbench.health.processes.packages": "Package runner ({name})",
+  "workbench.health.processes.more_one": "{count} more process with less load.",
+  "workbench.health.processes.more_other": "{count} more processes with less load.",
   "workbench.health.storage.title": "Storage",
   "workbench.health.storage.lead":
-    "Used and free space per folder. Below the warning threshold the overview shows a notice; below the limit the app stops taking new data.",
+    "Used and free space per folder. Below the warning threshold of an app folder the overview shows a notice; below its limit the app stops taking new data. Folders you mounted besides are only shown.",
   "workbench.health.storage.ok": "enough space",
   "workbench.health.storage.warning": "getting short",
   "workbench.health.storage.limit": "limit reached",
-  "workbench.health.storage.free": "{free} free of {total}",
+  "workbench.health.storage.used": "{used} used",
+  "workbench.health.storage.of": "{free} free",
+  "workbench.health.storage.total": "of {total}",
+  "workbench.health.storage.warns": "Warning below {free} free",
+  "workbench.health.storage.stops": "Limit below {free} free",
+  "workbench.health.storage.mounted": "mounted folder",
   "workbench.health.storage.percent-used": "{percent} % used",
   "workbench.health.storage.not-measurable":
     "Not measurable: the folder is missing or not readable.",
@@ -99,6 +118,10 @@ export const healthEn = {
 } as const;
 
 export const healthDe: Record<keyof typeof healthEn, string> = {
+  "workbench.area.health.name": "Systemzustand",
+  "workbench.area.health.when":
+    "CPU, Arbeitsspeicher, Netzwerk, Prozesse und wie voll die Ordner sind",
+  "workbench.area.health.also": "Auslastung|Server|Festplatte|Leistung|Langsam|Warteschlangen",
   "workbench.health.title": "Systemzustand",
   "workbench.health.lead":
     "Wie stark die App arbeitet, wie voll ihre Ordner sind und was im Hintergrund läuft. Geschätzt wird nichts: Was sich nicht messen lässt, steht so da.",
@@ -110,9 +133,9 @@ export const healthDe: Record<keyof typeof healthEn, string> = {
   "workbench.health.load.title": "Auslastung",
   "workbench.health.load.lead":
     "Gemessen wird jede Minute; die Kurven zeigen die letzte Stunde und gehen bei einem Neustart verloren.",
-  "workbench.health.load.now": "jetzt {value}",
-  "workbench.health.load.no-curve": "Die Kurve erscheint nach zwei Minuten.",
-  "workbench.health.load.curve": "{title} der letzten {count} Minuten, höchstens {max}",
+  "workbench.health.trend.now": "jetzt {value}",
+  "workbench.health.trend.few": "Die Kurve erscheint nach zwei Minuten.",
+  "workbench.health.trend.summary": "{title}: {count} Werte, einer je Minute, von {min} bis {max}",
   "workbench.health.cpu.title": "CPU",
   "workbench.health.cpu.cores_one": "Anteil an {count} erlaubten Kern des Containers",
   "workbench.health.cpu.cores_other": "Anteil an {count} erlaubten Kernen des Containers",
@@ -126,24 +149,40 @@ export const healthDe: Record<keyof typeof healthEn, string> = {
   "workbench.health.memory.used": "{used} von {limit} belegt",
   "workbench.health.memory.unlimited":
     "{used} belegt: keine Grenze für den Container gesetzt, verglichen mit dem ganzen Rechner ({limit})",
-  "workbench.health.memory.app": "App",
-  "workbench.health.memory.packages": "Paket-Läufer",
-  "workbench.health.memory.packages-off": "läuft nicht",
   "workbench.health.network.title": "Netzwerk",
   "workbench.health.network.value": "{rx} empfangen · {tx} gesendet",
   "workbench.health.network.per-second": "{value}/s",
+  "workbench.health.server.title": "Der ganze Server",
+  "workbench.health.server.lead":
+    "Was alles auf diesem Server zusammen braucht, soweit der Container es sehen kann.",
+  "workbench.health.server.memory": "{used} von {total} belegt",
   "workbench.health.warning.cpu": "Die CPU ist seit mindestens 5 Minuten zu über 90 % ausgelastet.",
   "workbench.health.warning.memory":
     "Der Arbeitsspeicher ist seit mindestens 5 Minuten zu über 90 % belegt.",
   "workbench.health.warning.text":
     "Die App reagiert dann langsam. Typische Ursachen: Ein Paket rechnet viel, ein großer Export läuft, oder die Grenze des Containers ist zu knapp.",
+  "workbench.health.processes.title": "Prozesse",
+  "workbench.health.processes.lead":
+    "Was gerade im Container läuft. CPU in Prozent eines Kerns seit der letzten Messung.",
+  "workbench.health.processes.none": "Nicht lesbar: Geschätzt wird nichts.",
+  "workbench.health.processes.name": "Prozess",
+  "workbench.health.processes.pid": "Nummer",
+  "workbench.health.processes.app": "App ({name})",
+  "workbench.health.processes.packages": "Paket-Läufer ({name})",
+  "workbench.health.processes.more_one": "{count} weiterer Prozess mit weniger Last.",
+  "workbench.health.processes.more_other": "{count} weitere Prozesse mit weniger Last.",
   "workbench.health.storage.title": "Speicherplatz",
   "workbench.health.storage.lead":
-    "Belegt und frei je Ordner. Unter der Warnschwelle zeigt die Übersicht einen Hinweis; unter der Grenze nimmt die App keine neuen Daten mehr an.",
+    "Belegt und frei je Ordner. Unter der Warnschwelle eines App-Ordners zeigt die Übersicht einen Hinweis; unter seiner Grenze nimmt die App keine neuen Daten mehr an. Weitere eingebundene Ordner werden nur angezeigt.",
   "workbench.health.storage.ok": "ausreichend",
   "workbench.health.storage.warning": "wird knapp",
   "workbench.health.storage.limit": "Grenze erreicht",
-  "workbench.health.storage.free": "{free} frei von {total}",
+  "workbench.health.storage.used": "{used} belegt",
+  "workbench.health.storage.of": "{free} frei",
+  "workbench.health.storage.total": "von {total}",
+  "workbench.health.storage.warns": "Warnung unter {free} frei",
+  "workbench.health.storage.stops": "Grenze unter {free} frei",
+  "workbench.health.storage.mounted": "eingebundener Ordner",
   "workbench.health.storage.percent-used": "{percent} % belegt",
   "workbench.health.storage.not-measurable":
     "Nicht messbar: Der Ordner fehlt oder ist nicht lesbar.",
