@@ -33,6 +33,7 @@ export const legal = {
 <p>Thomas Meißner, Anschrift wie oben (§ 18 Abs. 2 Medienstaatsvertrag).</p>
 <h2>Über dieses Angebot</h2>
 <p>basis-app ist ein privat betriebenes, nicht kommerzielles Open-Source-Projekt. Die Seite verkauft nichts und zeigt keine Werbung.</p>
+<p>Dieses Impressum gilt auch für die Seiten unter basis-app.de, die hierher verweisen, zum Beispiel homeassistant.basis-app.de.</p>
 <p>Diese Seite verweist auf andere Seiten, vor allem auf GitHub. Für deren Inhalte sind die jeweiligen Betreiber verantwortlich.</p>`,
       en: `
 <p>Information according to § 5 of the German Digital Services Act (Digitale-Dienste-Gesetz, DDG)</p>
@@ -44,6 +45,7 @@ export const legal = {
 <p>Thomas Meißner, address as above (§ 18(2) of the German Interstate Media Treaty, Medienstaatsvertrag).</p>
 <h2>About this site</h2>
 <p>basis-app is a private, non-commercial open-source project. This site sells nothing and shows no advertising.</p>
+<p>This legal notice also applies to the sites under basis-app.de that link here, for example homeassistant.basis-app.de.</p>
 <p>This site links to other sites, above all to GitHub. Their operators are responsible for their content.</p>
 <p class="quiet">If the two versions differ, the German one applies.</p>`,
     },
@@ -52,7 +54,7 @@ export const legal = {
     file: { de: "datenschutz.html", en: "privacy.html" },
     body: {
       de: `
-<p>Kurz gesagt: Diese Seite setzt <strong>keine Cookies</strong>, nutzt <strong>kein Tracking und keine Statistik</strong> und lädt <strong>nichts von anderen Anbietern</strong>.</p>
+<p>Kurz gesagt: Diese Seite setzt <strong>keine Cookies</strong>, nutzt <strong>kein Tracking und keine Statistik</strong> und lädt <strong>nichts von anderen Anbietern</strong>. Das gilt auch für die Seiten unter basis-app.de, die hierher verweisen, zum Beispiel homeassistant.basis-app.de.</p>
 <h2>Verantwortlich</h2>
 <address>${address("Deutschland")}<br>E-Mail: ${mail(MAIL.privacy)}</address>
 <h2>Wo diese Seite liegt</h2>
@@ -67,7 +69,7 @@ export const legal = {
 <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO). Schreib dafür an ${mail(MAIL.privacy)}. Du kannst dich auch bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der Sächsischen Datenschutz- und Transparenzbeauftragten.</p>
 <p class="quiet">Stand: Dezember 2026</p>`,
       en: `
-<p>In short: this site sets <strong>no cookies</strong>, uses <strong>no tracking and no analytics</strong> and loads <strong>nothing from third parties</strong>.</p>
+<p>In short: this site sets <strong>no cookies</strong>, uses <strong>no tracking and no analytics</strong> and loads <strong>nothing from third parties</strong>. This also applies to the sites under basis-app.de that link here, for example homeassistant.basis-app.de.</p>
 <h2>Controller</h2>
 <address>${address("Germany")}<br>Email: ${mail(MAIL.privacyEn)}</address>
 <h2>Where this site is hosted</h2>
