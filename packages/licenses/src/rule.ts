@@ -9,6 +9,9 @@ export type Group = "allowed" | "beside" | "never" | "unknown" | "none";
 const ALLOWED = [
   "0BSD",
   "Apache-2.0",
+  "Beerware",
+  "Bitstream-Vera",
+  "blessing",
   "BlueOak-1.0.0",
   "BSD-2-Clause",
   "BSD-3-Clause",
@@ -25,6 +28,7 @@ const ALLOWED = [
   "MIT",
   "MIT-0",
   "OFL-1.1",
+  "OLDAP-2.8",
   "PostgreSQL",
   "PSF-2.0",
   "Public-Domain",
