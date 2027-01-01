@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { Questions, QUESTION_TEXTS_EN } from "@basis-app/ui";
 import { createTexts } from "../texts/texts.js";
+import { SetUpNotice } from "./SetUpNotice.js";
 import { SignInProtection } from "./SignInProtection.js";
 
 afterEach(cleanup);
@@ -63,5 +65,45 @@ describe("sign-in protection (#300)", () => {
     // Without passkeys the page does not offer them as a second factor.
     expect(screen.getByText("Zwei-Faktor-Anmeldung (Authenticator-App)")).toBeTruthy();
     expect(screen.queryByText(/oder einen Passkey/u)).toBeNull();
+  });
+
+  it("asks first when somebody requires of admins what they have not set up themselves", async () => {
+    const sent: string[] = [];
+    render(
+      <>
+        <SignInProtection
+          texts={createTexts("en")}
+          fetcher={async (_url, init) => {
+            if (init?.method === "PUT") sent.push(String(init.body));
+            return answer({ requirement: { admin: false, person: false }, own: false });
+          }}
+        />
+        <Questions texts={QUESTION_TEXTS_EN} />
+      </>,
+    );
+    const tick = async (name: string) => {
+      const box = await screen.findByRole("checkbox", { name });
+      await act(async () => {
+        fireEvent.click(box);
+      });
+    };
+    await tick("Require for everyone else");
+    expect(sent).toEqual(['{"person":true}']);
+    await tick("Require for everyone who may administer");
+    expect(sent).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Require it" }));
+    });
+    expect(sent[1]).toBe('{"admin":true}');
+  });
+
+  it("tells people who were signed in before what they still have to set up", () => {
+    const { container, rerender } = render(<SetUpNotice texts={createTexts("de")} needs={null} />);
+    expect(container.textContent).toBe("");
+    rerender(<SetUpNotice texts={createTexts("de")} needs="passkey" />);
+    expect(container.textContent).toContain("einen Passkey");
+    expect(screen.getByRole("link", { name: "Jetzt einrichten" }).getAttribute("href")).toMatch(
+      /^\/signin\/required\?next=/u,
+    );
   });
 });

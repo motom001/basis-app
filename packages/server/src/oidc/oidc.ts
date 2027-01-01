@@ -129,7 +129,8 @@ export interface OidcOptions {
   accounts: Pick<Accounts, "create" | "update">;
   /** The account with this (lower case) e-mail address, for example `store.accounts.findByEmail`. */
   findAccount(email: string): Promise<Account | null>;
-  sessions: Pick<Sessions, "start">;
+  /** `rules` (set by `SignInFlow`) asks for the second factor of the app after the provider. */
+  sessions: Pick<Sessions, "start"> & Partial<Pick<Sessions, "rules">>;
   log?: Pick<AuditLog, "record">;
   fetch?: FetchPort;
   clock?: Clock;
@@ -137,10 +138,15 @@ export interface OidcOptions {
   app?: string;
 }
 
+/** A sign-in through the provider: signed in, or waiting for the second factor of the app. */
+export type ProviderSignIn =
+  | { account: Account; token: string; session: Session; pending?: undefined }
+  | { account: Account; pending: string; token?: undefined; session?: undefined };
+
 /**
  * Sign-in through an OpenID Connect provider (#39): authorization code flow with PKCE (S256), `state` and
  * `nonce`; the server checks the ID token's signature itself against the provider's keys (JWKS). Accounts are
- * matched by verified e-mail address; the app's second factor is not asked, the provider is responsible for it.
+ * matched by verified e-mail address; a second factor set up in the app is asked for after the provider.
  */
 export class Oidc {
   private current: OidcSettings | null = null;
@@ -299,12 +305,10 @@ export class Oidc {
   /**
    * Matches the identity to an account and starts a session. Unknown addresses only when `createAccounts` is
    * on. With an admin group, the admin role follows the group at every sign-in: members get it, who no longer
-   * belongs loses it (the last active admin keeps it). The app's second factor is not asked.
+   * belongs loses it (the last active admin keeps it). Whoever has a second factor in the app is asked for it
+   * here too: then there is no session yet, but the token of the pending second step.
    */
-  async signIn(
-    identity: ProviderIdentity,
-    context: RequestContext,
-  ): Promise<{ account: Account; token: string; session: Session }> {
+  async signIn(identity: ProviderIdentity, context: RequestContext): Promise<ProviderSignIn> {
     const s = await this.ready();
     if (!s) throw new OidcError(404, "notOn", {}, "not-set-up");
     const inGroup = s.adminGroup ? identity.groups.includes(s.adminGroup) : null;
@@ -334,6 +338,8 @@ export class Oidc {
       }
     }
     if (account.locked) throw new OidcError(403, "locked", {}, "locked");
+    const pending = await this.options.sessions.rules?.secondStep(account);
+    if (pending) return { account, pending };
     const started = await this.options.sessions.start(account, context);
     return { account, ...started };
   }
@@ -346,13 +352,7 @@ export class Oidc {
     query: Record<string, string | undefined>,
     binding: string | undefined,
     context: RequestContext,
-  ): Promise<{
-    account: Account;
-    token: string;
-    session: Session;
-    next: string;
-    reauth: boolean;
-  }> {
+  ): Promise<ProviderSignIn & { next: string; reauth: boolean }> {
     let email: string | null = null;
     try {
       const { identity, next, reauth } = await this.callback(query, binding);
@@ -361,7 +361,7 @@ export class Oidc {
       await this.options.log?.record({
         actor: r.account.id,
         via: "session",
-        viaId: r.session.id,
+        viaId: r.session?.id ?? null,
         action: "signin.provider",
         target: r.account.id,
         result: "ok",

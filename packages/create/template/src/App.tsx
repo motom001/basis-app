@@ -33,7 +33,7 @@ import {
   PHONE_UP_TO,
   RegionPage,
   ReportDialog,
-  SignInProtection,
+  SetUpNotice,
   UserDetail,
   UserList,
   UsersLead,
@@ -89,6 +89,8 @@ export interface Me {
   /** Address of the profile picture; null shows the initials. */
   readonly picture?: string | null | undefined;
   readonly adminAreas: readonly string[] | null;
+  /** Required by the sign-in protection and not set up yet. */
+  readonly setUp?: "passkey" | "second-factor" | null;
 }
 
 interface AreaProps {
@@ -197,6 +199,7 @@ export function App({
         }}
         texts={german ? APP_BAR_TEXTS_DE : APP_BAR_TEXTS_EN}
       />
+      <SetUpNotice texts={texts} needs={me.setUp} />
       <main className="app-main">
         {working ? (
           <WorkPage
@@ -470,11 +473,8 @@ function UsersPage({
         onRemoved={() => router.go(href("users"))}
       />
     );
-  return (
-    <UsersLead texts={texts} narrow={narrow}>
-      <SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />
-    </UsersLead>
-  );
+  // Sign-in protection comes along with the users: the Workbench shows its page by itself.
+  return <UsersLead texts={texts} narrow={narrow} />;
 }
 
 function RegionArea({ texts }: AreaProps) {

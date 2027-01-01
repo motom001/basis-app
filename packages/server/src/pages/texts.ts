@@ -21,6 +21,25 @@ const en = {
   "signin.code.submit": "Confirm",
   "signin.code.refused":
     "This code is not right, or the sign-in took too long. Please start again.",
+  "required.title": "One more step for your sign-in",
+  "required.passkey":
+    "{app} requires a passkey for your account. You sign in with your fingerprint, your face or your device's PIN. It takes a minute, then you can go on.",
+  "required.passkey.no-address":
+    "{app} requires a passkey for your account, but a passkey only counts once the app has a fixed address starting with https://. Until then nobody can set one up.",
+  "required.factor":
+    "{app} requires a second step at sign-in for your account: a passkey (fingerprint, face or your device's PIN) or a code from an authenticator app. It takes a minute, then you can go on.",
+  "required.factor.app-only":
+    "{app} requires a second step at sign-in for your account: a code from an authenticator app. It takes a minute, then you can go on.",
+  "required.add-passkey": "Add a passkey",
+  "required.add-app": "Set up an authenticator app",
+  "required.later": "Later",
+  "required.continue": "Continue",
+  "required.back": "Back",
+  "required.ask":
+    "If you cannot set it up, ask whoever looks after the sign-in protection of this app.",
+  "required.release.lead":
+    "You look after the sign-in protection. If this does not work right now, switch the requirement off for everyone who may administer.",
+  "required.release": "Switch the requirement off",
   "signin.foreign": "This form was not sent from this site. Please load the page again.",
   "signin.provider-only":
     "This account signs in through the sign-in provider only. Please use the button below the form.",
@@ -103,6 +122,8 @@ const en = {
   "api.sign-in": "Please sign in.",
   "api.json-only": "Changes are accepted only as JSON.",
   "api.invalid": "This input does not fit.",
+  "api.exceptions":
+    "Please enter IP addresses or networks such as 192.168.0.0/16, separated by commas.",
   "api.not-found": "This does not exist (any more).",
   "api.forbidden": "You may not do this.",
   "api.signed-in-as":
@@ -157,6 +178,25 @@ const de: Record<TextKey, string> = {
   "signin.blocked": "Zu viele Versuche. Bitte versuche es in {minutes} Minuten wieder.",
   "signin.blocked-forever": "Zu viele Versuche. Ein Admin muss diese Anmeldung freigeben.",
   "signin.busy": "Gerade melden sich viele an. Bitte versuche es gleich noch einmal.",
+  "required.title": "Noch ein Schritt für deine Anmeldung",
+  "required.passkey":
+    "{app} verlangt für dein Konto einen Passkey. Damit meldest du dich mit Fingerabdruck, Gesicht oder der PIN deines Geräts an. Es dauert eine Minute, dann geht es weiter.",
+  "required.passkey.no-address":
+    "{app} verlangt für dein Konto einen Passkey. Ein Passkey zählt aber erst, wenn die App eine feste Adresse hat, die mit https:// beginnt. Bis dahin kann niemand einen einrichten.",
+  "required.factor":
+    "{app} verlangt für dein Konto einen zweiten Schritt bei der Anmeldung: einen Passkey (Fingerabdruck, Gesicht oder die PIN deines Geräts) oder einen Code aus einer Authenticator-App. Es dauert eine Minute, dann geht es weiter.",
+  "required.factor.app-only":
+    "{app} verlangt für dein Konto einen zweiten Schritt bei der Anmeldung: einen Code aus einer Authenticator-App. Es dauert eine Minute, dann geht es weiter.",
+  "required.add-passkey": "Passkey hinzufügen",
+  "required.add-app": "Authenticator-App einrichten",
+  "required.later": "Später",
+  "required.continue": "Weiter",
+  "required.back": "Zurück",
+  "required.ask":
+    "Wenn du es nicht einrichten kannst, frag die Person, die sich um den Anmeldeschutz dieser App kümmert.",
+  "required.release.lead":
+    "Du kümmerst dich um den Anmeldeschutz. Wenn es gerade nicht geht, schalte die Pflicht für alle aus, die verwalten dürfen.",
+  "required.release": "Pflicht ausschalten",
   "signin.code.title": "Zweiter Faktor",
   "signin.code.lead":
     "Gib den Code aus deiner Authenticator-App ein oder einen deiner Wiederherstellungscodes.",
@@ -251,6 +291,8 @@ const de: Record<TextKey, string> = {
   "api.sign-in": "Bitte melde dich an.",
   "api.json-only": "Änderungen werden nur als JSON angenommen.",
   "api.invalid": "Diese Eingabe passt nicht.",
+  "api.exceptions":
+    "Bitte gib IP-Adressen oder Netze wie 192.168.0.0/16 ein, getrennt durch Kommas.",
   "api.not-found": "Das gibt es nicht (mehr).",
   "api.forbidden": "Das darfst du nicht.",
   "api.signed-in-as":

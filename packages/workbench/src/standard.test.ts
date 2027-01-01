@@ -37,9 +37,19 @@ describe("standard areas (#727)", () => {
     for (const level of ["start", "household", "business"]) {
       expect(visible(areas, level)).not.toContain("region");
       expect(visible(areas, level)).not.toContain("maintenance-mode");
-      expect(visible(areas, level)).toHaveLength(STANDARD_AREAS.length - 2);
+      expect(visible(areas, level)).toHaveLength(STANDARD_AREAS.length - 1);
     }
-    expect(visible(areas, "all")).toHaveLength(STANDARD_AREAS.length);
+    // One more than named: the users bring the sign-in protection along.
+    expect(visible(areas, "all")).toHaveLength(STANDARD_AREAS.length + 1);
+  });
+
+  it("bring the sign-in protection with the users, shown and hidden alike", () => {
+    const withUsers = (users: StandardShow) =>
+      createAreaList({ areas: standardAreas({ ...all("shown"), users }) });
+    expect(visible(withUsers("shown"), "start")).toContain("sign-in-protection");
+    expect(visible(withUsers("hidden"), "start")).not.toContain("sign-in-protection");
+    expect(visible(withUsers("hidden"), "all")).toContain("sign-in-protection");
+    expect(withUsers("none").get("sign-in-protection")).toBeUndefined();
   });
 
   it("are found by the search and shown by an admin while hidden", () => {

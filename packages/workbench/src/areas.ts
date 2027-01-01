@@ -71,6 +71,11 @@ export interface AreaDefinition {
    * mark it "Gives access to all data" (#174).
    */
   readonly sensitive?: boolean;
+  /**
+   * Areas that always come along, in the same group right after this one (#719): whoever takes "users" gets "sign-in
+   * protection" too. An area of the same path that the app adds itself stays as the app wants it.
+   */
+  readonly brings?: readonly AreaDefinition[];
 }
 
 /** An area as the list holds it, with defaults filled in. */
@@ -201,6 +206,13 @@ export function createAreaList(options: AreaListOptions = {}): AreaList {
       alsoWith: d.alsoWith ?? [],
     };
   };
+  /** Puts the areas that `area` brings right after it, unless the list has them already. */
+  const withBrought = (list: Area[], area: Area): Area[] => {
+    const brought = (area.brings ?? [])
+      .filter((b) => !list.some((a) => a.path === b.path))
+      .map((b) => complete({ ...b, group: area.group, from: b.from ?? area.from }));
+    return list.flatMap((a) => (a.path === area.path ? [a, ...brought] : [a]));
+  };
   const order = (list: Area[]) => groups.flatMap((g) => list.filter((a) => a.group === g));
   const changed = () => {
     changes += 1;
@@ -224,7 +236,7 @@ export function createAreaList(options: AreaListOptions = {}): AreaList {
       const next = [...areas];
       if (at >= 0) next[at] = area;
       else next.push(area);
-      areas = order(next);
+      areas = order(withBrought(next, area));
       changed();
     },
     remove(path) {
@@ -291,7 +303,7 @@ export function createAreaList(options: AreaListOptions = {}): AreaList {
   };
   for (const d of options.areas ?? []) {
     const area = complete(d);
-    areas = order([...areas.filter((a) => a.path !== area.path), area]);
+    areas = order(withBrought([...areas.filter((a) => a.path !== area.path), area], area));
   }
   return list;
 }

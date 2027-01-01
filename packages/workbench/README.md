@@ -686,15 +686,28 @@ A package each person connects in their own account (`code.instances: "user"`) s
 
 ## Sign-in protection
 
-`<SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />` lets admins require a second factor (authenticator app or passkey) for admins and for everyone else, and, with `passkeysApi`, a passkey. Every switch needs a fresh sign-in and applies to sign-ins from then on. It is off by default. Put it below `UsersLead` as its child. The routes are in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`).
+The area **Sign-in protection** comes along with `USERS_AREA`, and the Workbench shows its page `SignInProtectionPage` by itself: no content from the app is needed. It holds
 
-| Desktop                                                                           | Phone                                                                                        |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| ![Sign-in protection](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Sign-in protection in English](../../docs/screenshots/workbench/sign-in-protection-en.png) |
+- **Failed tries:** how many are allowed and how long a lock lasts, per person and address and per address across all people, and the addresses or networks that are never locked,
+- **Two-factor sign-in and passkeys:** whom they are required of, people who administer and everyone else,
+- **Sign-in through a provider** (OpenID Connect), whose fields open with its switch,
+- **Locked sign-ins**, each with "Unlock".
 
-The whole page before a person is chosen, with the password switch below it:
+Whoever requires something of admins that they have not set up themselves is asked first. People who were signed in before see `SetUpNotice` above the app (`needs` is `setUp` of `GET /api/account`); from the next sign-in on the server holds them to it ([server guide](../../docs/guides/server.md)).
 
-![Users with sign-in protection and password](../../docs/screenshots/workbench/users-lead-de.png)
+Loosening the protection, the requirements and the provider need a fresh sign-in; the page says so before somebody starts to type. Saving the provider needs full administration. The routes are in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`, `oidcRoutes`); a part whose routes the app does not serve is left out. Whoever manages the users manages this area too. An app whose routes lie elsewhere, or with a page of its own, returns it as the content of `sign-in-protection`. The parts `SignInProtection` and `SignInProvider` also stand alone.
+
+| Desktop                                                                           | English                                                                                      | Phone                                                                             |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| ![Sign-in protection](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Sign-in protection in English](../../docs/screenshots/workbench/sign-in-protection-en.png) | ![On the phone](../../docs/screenshots/workbench/sign-in-protection-phone-de.png) |
+
+The sign-in through a provider, switched on:
+
+![Sign-in through a provider](../../docs/screenshots/workbench/sign-in-provider-de.png)
+
+The page Users before a person is chosen, with the password switch:
+
+![Users and password](../../docs/screenshots/workbench/users-lead-de.png)
 
 ## Approvals
 

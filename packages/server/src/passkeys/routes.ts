@@ -3,7 +3,7 @@ import { type Actor, SignedInAs, isAdmin } from "../accounts/accounts.js";
 import { NotFresh, Refused } from "../errors.js";
 import type { Handler, RequestInfo } from "../http/node.js";
 import { ASSETS, type Safe, button, html, layout, notice } from "../pages/html.js";
-import { freshSignIn, sessionCookieFor, sessionOf } from "../pages/routes.js";
+import { anySessionOf, freshSignIn, sessionCookieFor } from "../pages/routes.js";
 import { pickLocale } from "../pages/texts.js";
 import type { PasskeyAnswer, SignInFlow, SignInStep } from "../signin/flow.js";
 import { Blocked } from "../signin/guard.js";
@@ -293,6 +293,8 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
     me: { account: Account; actor: Actor; session: Session },
     info: RequestInfo,
     message?: Safe,
+    /** Where to go on once a passkey is there, when a page sent the person here for one. */
+    next = "",
   ): Promise<Response> => {
     const list = await passkeys.list(me.actor, me.account.id, info.origin);
     const rp = passkeys.rp(info.origin);
@@ -361,6 +363,7 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
                 data-verify="${prefix}/register"
                 ${scriptTexts(locale)}
               >
+                ${next ? html`<input type="hidden" name="next" value="${next}" />` : ""}
                 <h2>${t(locale, "account.add")}</h2>
                 <label class="bas-field"
                   >${t(locale, "account.name")}<input
@@ -399,7 +402,7 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
     path: string,
     method: string,
   ): Promise<Response> => {
-    const me = await sessionOf(sessions, req, info);
+    const me = await anySessionOf(sessions, req, info);
     const locale = localeOf(req, me?.account);
     const write = method !== "GET";
     let body: Record<string, unknown> = {};
@@ -438,6 +441,9 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
           signInHeaders(401),
         );
       const { actor, account, session } = me;
+      // Until a required passkey or second factor is there, only one's own passkeys are open.
+      if (me.setUp.state === "missing" && /^\/(?:requirement|accounts)(?:\/|$)/u.test(rest))
+        return json(403, { error: "set-up-first", message: t(locale, "error.set-up-first") });
       if (rest === "" && method === "GET") {
         return json(200, {
           available: passkeys.rp(info.origin) !== null,
@@ -459,14 +465,19 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
         return json(200, {
           passkey: added,
           message: t(locale, "account.added", { name: added.name }),
+          ...(body.next ? { next: localPath(body.next, home) } : {}),
         });
       }
       if (rest === "/requirement") {
-        if (!isAdmin(actor))
+        if (!isAdmin(actor) || !(await flow.managesProtection(actor)))
           return json(403, { error: "forbidden", message: t(locale, "error.forbidden") });
         const address = passkeys.requirementRp()?.origin ?? null;
         if (method === "GET")
-          return json(200, { requirement: await passkeys.requirement(), address });
+          return json(200, {
+            requirement: await passkeys.requirement(),
+            address,
+            own: await passkeys.fulfils(account.id),
+          });
         if (method === "PUT") {
           const change = {
             ...(typeof body.admin === "boolean" ? { admin: body.admin } : {}),
@@ -523,7 +534,7 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
     ];
     if (!pages.includes(path)) return null;
     if (method !== "GET" && method !== "POST") return new Response(null, { status: 405 });
-    const me = await sessionOf(sessions, req, info);
+    const me = await anySessionOf(sessions, req, info);
     const locale = localeOf(req, me?.account);
     if (method === "POST" && !sameOrigin(req, info))
       return show(
@@ -553,7 +564,8 @@ export function passkeyRoutes(options: PasskeyRoutesOptions): Handler {
     }
     // /account/passkeys
     if (!me) return redirect(`${b}/signin?next=${encodeURIComponent(b + path)}`);
-    if (method === "GET") return accountPage(locale, me, info);
+    if (method === "GET")
+      return accountPage(locale, me, info, undefined, localPath(url.searchParams.get("next"), ""));
     const form = await readForm(req);
     const id = form.get("id") ?? "";
     try {
