@@ -121,6 +121,43 @@ describe("one table of rights", () => {
     expect(await decide("docker.images.list")).toBe("allow");
   });
 
+  it("opens a tool locked for API keys with its package, and the table shows what holds", async () => {
+    const KEY: RightsColumn = { kind: "key", id: "k1" };
+    const block = "net.hosts.block";
+    const holds = async (grant: Grant, decision: string) => {
+      const cells = await rights.cells(admin, [KEY, { kind: "key-default" }]);
+      expect(cells["key:k1"]![block]!.has.U).toBe(grant);
+      expect(await decide(block, key("k1"))).toBe(decision);
+      const level = (await rights.matrix(admin, [KEY])).cells["key:k1"]![block]!.effective;
+      expect(["none", "read"].includes(level!)).toBe(grant === "no");
+    };
+    // By default the lock is about AI assistants alone.
+    await holds("yes", "confirm");
+    rights = new Rights(store, log, Date.now, {
+      tools: TOOLS,
+      connectionDefault: "read",
+      lockKeys: true,
+    });
+    // No row says anything: closed, while reading and other changes stay as they are.
+    await holds("no", "deny");
+    expect(await decide("net.hosts.scan", key("k1"))).toBe("allow");
+    expect(await decide("home.scenes.add", key("k1"))).toBe("confirm");
+    // Allowing other rights of the package does not open it, allowing it does, and needs a fresh sign-in.
+    await set(KEY, "net", "R", "yes");
+    await holds("no", "deny");
+    await expect(set(KEY, "net", "CUDX", "ask", stale)).rejects.toBeInstanceOf(NotFresh);
+    await set(KEY, "net", "CUDX", "ask");
+    await holds("ask", "confirm");
+    // Closed in its own row, it opens again with its group.
+    await set(KEY, block, "CUDX", "no");
+    await holds("no", "deny");
+    await set(KEY, "net.hosts", "CUDX", "ask");
+    await holds("ask", "confirm");
+    // An AI assistant still needs the tool's own row.
+    await set(CLAUDE, "net", "CUDX", "ask");
+    expect(await decide(block)).toBe("deny");
+  });
+
   it("opens a locked tool only in its own row, and closes it with its group", async () => {
     await set(CLAUDE, "net", "CRUDX", "ask");
     expect(await decide("net.hosts.list")).toBe("allow");
