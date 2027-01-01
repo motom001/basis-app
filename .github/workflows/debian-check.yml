@@ -1,0 +1,28 @@
+name: Debian tool
+
+# Tries the tool for Debian packages (debian.yml, scripts/debian) with the smallest app there is.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths: &paths
+      - "scripts/debian/**"
+      - ".github/workflows/debian.yml"
+      - ".github/workflows/debian-check.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  example:
+    name: Example
+    uses: ./.github/workflows/debian.yml
+    with:
+      folder: scripts/debian/example

@@ -1,0 +1,43 @@
+#!/bin/sh
+# The user of the service, then the service itself. Every step can be repeated.
+set -e
+
+if [ "$1" = configure ]; then
+  getent group @PACKAGE@ >/dev/null || addgroup --quiet --system @PACKAGE@
+  getent passwd @PACKAGE@ >/dev/null || adduser --quiet --system --ingroup @PACKAGE@ --no-create-home \
+    --home /var/lib/@PACKAGE@ --shell /usr/sbin/nologin --gecos "@NAME@" @PACKAGE@
+  # A password may stand there one day: for the service, not for everybody.
+  chown root:@PACKAGE@ /etc/@PACKAGE@/@PACKAGE@.env
+  chmod 0640 /etc/@PACKAGE@/@PACKAGE@.env
+fi
+
+case "$1" in
+  configure | abort-upgrade | abort-deconfigure | abort-remove)
+    # A service the admin has turned off stays off.
+    if deb-systemd-helper --quiet was-enabled @PACKAGE@.service; then
+      deb-systemd-helper enable @PACKAGE@.service >/dev/null || true
+    else
+      deb-systemd-helper update-state @PACKAGE@.service >/dev/null || true
+    fi
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload || true
+      if [ -n "$2" ]; then
+        deb-systemd-invoke restart @PACKAGE@.service >/dev/null || true
+      else
+        deb-systemd-invoke start @PACKAGE@.service >/dev/null || true
+      fi
+    fi
+    ;;
+esac
+
+if [ "$1" = configure ] && [ -z "$2" ]; then
+  port=$(sed -n 's/^[[:space:]]*@PREFIX@_PORT=\([0-9]*\).*/\1/p' /etc/@PACKAGE@/@PACKAGE@.env | tail -n 1)
+  address="http://$(hostname):${port:-@PORT@}"
+  case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
+    de*) printf '%s\n' "@NAME@ ist installiert. Im Browser öffnen: $address" \
+      "Protokoll: sudo journalctl -u @PACKAGE@" ;;
+    *) printf '%s\n' "@NAME@ is installed. Open it in the browser: $address" \
+      "Log: sudo journalctl -u @PACKAGE@" ;;
+  esac
+fi
+exit 0

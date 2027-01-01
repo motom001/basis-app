@@ -74,6 +74,7 @@ export const parts = [
           guide("new-repository", "Neues Repository", "New repository", "docs/new-repository"),
           guide("ci", "Prüfungen und Versionen", "Checks and releases"),
           guide("container-labels", "Etiketten am Container", "Labels on the container"),
+          guide("debian-package", "Debian-Paket", "Debian package"),
           guide("licenses", "Lizenzen", "Licences"),
           guide("website-and-readme", "Webseite und README", "Website and README"),
           guide("app-audit", "Eine App prüfen", "Audit of an app"),

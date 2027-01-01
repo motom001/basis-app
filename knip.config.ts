@@ -23,6 +23,9 @@ export default {
     ".": {
       entry: [
         "scripts/*.mjs",
+        "scripts/debian/package.mjs",
+        // The app the tool for Debian packages is tried with.
+        "scripts/debian/example/server/main.mjs",
         "website/**/*.test.mjs",
         // Read by website/handbook/examples.mjs, which writes the entries that load them.
         "website/handbook/controls/*.tsx",

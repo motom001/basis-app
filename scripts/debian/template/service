@@ -1,0 +1,46 @@
+# From the package @PACKAGE@. Own settings go into /etc/@PACKAGE@/@PACKAGE@.env, changes to this service into
+# "sudo systemctl edit @PACKAGE@"; both stay on an update.
+[Unit]
+Description=@NAME@
+Documentation=@MANUAL@
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=@PACKAGE@
+Group=@PACKAGE@
+@ENVIRONMENT@
+EnvironmentFile=-/etc/@PACKAGE@/@PACKAGE@.env
+WorkingDirectory=/usr/lib/@PACKAGE@/app
+ExecStart=/usr/lib/@PACKAGE@/node @START@
+# The app ends itself when it wants to start anew.
+Restart=always
+RestartSec=2
+TimeoutStopSec=60
+KillMode=mixed
+# The only folder the app can write to. Another one: ReadWritePaths= with "systemctl edit".
+StateDirectory=@PACKAGE@
+StateDirectoryMode=0700
+UMask=0077
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

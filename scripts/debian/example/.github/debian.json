@@ -1,0 +1,9 @@
+{
+  "package": "debian-example",
+  "name": "Debian example",
+  "prefix": "DEBIAN_EXAMPLE",
+  "port": 8099,
+  "manual": "https://github.com/motom001/basis-app/blob/main/docs/guides/debian-package.md",
+  "files": ["server"],
+  "start": "server/main.mjs"
+}

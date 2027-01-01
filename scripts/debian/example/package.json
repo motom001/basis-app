@@ -1,0 +1,11 @@
+{
+  "name": "debian-example",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The smallest app the Debian tool can pack, to try the tool itself",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "node --check server/main.mjs"
+  }
+}
