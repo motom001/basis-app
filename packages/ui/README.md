@@ -88,10 +88,62 @@ import { AppBar, AdminModeBar, APP_BAR_TEXTS_DE } from "@basis-app/ui";
 - The app names its work area and brings its own search; leave `search` out where an area has none (e.g. the Workbench). "/" jumps into the field, Esc clears it, Enter calls `onEnter`. Up to 600 px only the magnifier shows.
 - `account` is optional: an app without sign-in leaves it out and there is no menu. With `adminMode` the menu offers "Administer {app}" or "End administration" (the admin mode of `@basis-app/server`); `items` adds the app's own entries.
 - `search.scope` shows where the search looks and lets people change it: `label`, `value`, `onChange` and `choices`, the widest first. Backspace in the empty field goes back to the first.
-- With `results` a list stands below the field while something is typed: arrow keys choose, Enter or a click opens the link, Esc and a click beside it put it away.
+- With `results` the results stand below the field while something is typed: a short list (`items`), or with `groups` the wide window of [`SearchResults`](#searchresults). Arrow keys choose, Enter or a click opens the link, Esc and a click beside it put it away.
 - The account shows a small round picture (`picture`) or the initials (`Avatar`, `initials`); with `id` the initials keep their colour when the name changes.
 - `AdminModeBar` goes above the bar while the admin mode runs: red with the reason in the work area, a quiet line with the minutes left (`quiet`) in the Workbench and My account.
 - The bar renders plain links; the app's router decides how they open.
+
+## SearchResults
+
+The window with what a search found: groups with their number, a filter over them, the words marked, and a preview of the chosen one beside the list. `AppBar` shows it when its `results` have `groups`; with `useSearchResults` it goes below a field of your own.
+
+```tsx
+const data = {
+  groups: [
+    {
+      id: "settings",
+      label: "Settings",
+      items: [
+        {
+          id: "zone",
+          label: "Time zone",
+          path: ["Region"],
+          text: "Every time follows this zone.",
+          value: "Europe/Berlin",
+          href: "/workbench/region",
+        },
+      ],
+    },
+    {
+      id: "manual",
+      label: "Manual",
+      items: [{ id: "m1", label: "Region", href: manualUrl, external: true }],
+    },
+  ],
+  words: query, // what to mark
+  status: "2 results", // read out, and shown when nothing was found
+  texts: SEARCH_RESULTS_TEXTS_EN,
+};
+const control = useSearchResults(data); // filter, choice, arrow keys and Enter
+
+<div onKeyDown={control.onKeyDown}>
+  <SearchField
+    label="Search"
+    value={query}
+    onChange={(q) => {
+      setQuery(q);
+      control.reset();
+    }}
+  />
+  <SearchResults data={data} control={control} label="Search" />
+</div>;
+```
+
+- It only shows; what fits and in which order is up to whoever searches, such as `searchList()` or your server.
+- Each group begins with five results and "Show all 12"; with a filter the whole group shows, at most 100.
+- Results are real links, so a middle click opens a new tab. `external` ones open there by themselves and the window stays.
+- `value` stands in the list for everybody who sees it: never give it a password, token or key.
+- On a narrow screen the preview is left out and a tap opens at once.
 
 ## Picker
 
@@ -243,6 +295,7 @@ The building blocks size their text in `rem`, so they follow the font size of `<
 | `Checks`                                                                    | several of a fixed list: check marks for up to eight, a `MultiPicker` beyond                                                                                                                                                               |
 | `MultiPicker`, `CountryPicker`                                              | several of many, what is chosen below; a country by its name in any of its languages (both need `picker.css`)                                                                                                                              |
 | `SearchField`                                                               | search with a magnifier: "×" and Esc clear, own placeholder, Enter and Tab for ways of its own                                                                                                                                             |
+| `SearchResults`, `useSearchResults`                                         | what a wide search found: groups, filter, preview ([above](#searchresults))                                                                                                                                                                |
 | `ColumnHead`, `SectionTitle`, `ButtonRow`, `Card`                           | heads with over-line, small-capital section titles with an action, button rows, quiet cards                                                                                                                                                |
 | `SaveBar`, `useDraft`                                                       | the bar at the foot of every form: "… delete" (`remove`, as data with question and lock), "Unsaved changes", discard, main button naming the item, Esc                                                                                     |
 | `Picker`                                                                    | pick from a long list: search, groups, indentation, symbols, suggestions, "+ Create …" (own `picker.css`, see above)                                                                                                                       |

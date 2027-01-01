@@ -57,6 +57,8 @@ export function useSearchResults(data: SearchResultsData | undefined): SearchRes
       setAt(0);
     },
     onKeyDown: (event) => {
+      // Enter on a filter button or a link of the window is theirs.
+      if (!(event.target instanceof HTMLInputElement)) return false;
       if (count === 0 || event.nativeEvent.isComposing) return false;
       if (event.key === "Enter") {
         // A real click on the link, so the app's router opens it.
@@ -125,9 +127,10 @@ export function SearchResults({
       {name} {count}
     </button>
   );
-  let index = 0;
-  const line = (one: SearchRow) => {
-    const at = index++;
+  /** How many lines stand above a group: the arrow keys count through all of them. */
+  const above = (group: number) =>
+    rowGroups.slice(0, group).reduce((sum, one) => sum + one.rows.length, 0);
+  const line = (one: SearchRow, at: number) => {
     const option = {
       id: control.optionId(at),
       role: "option",
@@ -178,12 +181,12 @@ export function SearchResults({
           <div className="ba-results__middle">
             <div className="ba-results__list">
               <div id={control.listId} role="listbox" aria-label={label}>
-                {rowGroups.map(({ group, rows }) => (
+                {rowGroups.map(({ group, rows }, n) => (
                   <div key={group.id} role="group" aria-label={group.label}>
                     <div className="ba-results__group" aria-hidden="true">
                       {group.label} <span>{group.items.length}</span>
                     </div>
-                    {rows.map(line)}
+                    {rows.map((one, i) => line(one, above(n) + i))}
                   </div>
                 ))}
               </div>

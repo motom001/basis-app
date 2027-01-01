@@ -4315,7 +4315,8 @@ a.ba-sidenav__part[aria-current] {
 }
 
 .ba-results__more {
-  padding: 6px 10px 6px 35px;
+  padding-block: 6px;
+  padding-inline: 35px 10px;
   color: var(--ba-accent);
   font-size: 0.8125rem;
   font-weight: 600;

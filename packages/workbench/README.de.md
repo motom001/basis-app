@@ -130,18 +130,40 @@ Ein Bereich, der umgezogen ist, behält seine alten Links: `createAreaList({ mov
 
 ## Suche
 
-`useWorkbenchSearch({ areas, texts, managed, entries })` liefert das `search` der `AppBar`, solange die Werkbank offen ist: Sie findet Bereiche nach Name, „wann“ und früheren Namen und die Einstellungen auf den Seiten der Standardbereiche, in der Sprache der Person, ohne auf Akzente zu achten, und nur, was die Person öffnen darf. Die App ergänzt Eigenes mit `entries`:
+`useWorkbenchSearch({ areas, texts, managed })` liefert das `search` der `AppBar`, solange die Werkbank offen ist. Sie findet Bereiche, die Einstellungen auf den Seiten der Standardbereiche mit ihren Werten, was die App ergänzt, und Abschnitte des Handbuchs: in Name, Pfad, Erklärung und Wert, in der Sprache der Person, ohne auf Akzente zu achten, und nur, was die Person öffnen darf. Kleine Wörter zählen nicht, „wo finde ich die Sicherung“ geht also auch. Wer eine Einstellung öffnet, landet direkt bei ihr, und sie leuchtet kurz auf.
+
+Der Server bereitet vor, was es zu durchsuchen gibt; der Browser fragt beim ersten Buchstaben danach (`GET /api/workbench/search` und `/search/manual`) und sucht dann beim Tippen selbst.
 
 ```ts
-const entries = [
-  { area: "rooms", title: t("rooms.temperature") }, // a setting on the page of the area
-  { area: "rooms", id: "kitchen", title: "Kitchen", also: ["Sensor 2"] }, // something with its own page
-];
+createWorkbenchServer({
+  …,
+  search: {
+    entries: [
+      { area: "rooms", entries: async () => (await rooms.list()).map((r) => ({
+        id: r.id, // with a page of its own; without `id` it is a setting on the area's page
+        title: r.name, text: r.sensor, value: `${r.temperature} °C`, also: [r.floor] })) },
+    ],
+    manual: manualFolder({ folder: "docs/manual", href: "https://github.com/me/app/blob/main/docs/manual/" }),
+  },
+});
 ```
 
-Eine neue Einstellung auf einer Standardseite trägt ihren Textschlüssel in `STANDARD_SETTINGS` ein (`src/search.ts`). Das Feld links filtert weiterhin nur die Navigation.
+| Das Handbuch kommt aus     | Mit                                                                                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Markdown-Seiten in der App | `manualFolder({ folder, href, leaveOut, path })`: `seite.md` auf Englisch, `seite.de.md` auf Deutsch; der Ordner muss im Image liegen                                                      |
+| Einem Handbuch im Netz     | `manualIndex({ href })`: liest darunter `search/search_index.json`, wie mkdocs es schreibt; `{lang}` und `{version}` werden eingesetzt. Nur wenn jemand sucht, und höchstens einmal am Tag |
+| Einer anderen Quelle       | `{ href, load(language) }` aus der App                                                                                                                                                     |
 
-![Die Suche über die Werkbank, mit einer Einstellung und einem Raum](../../docs/screenshots/workbench/search.png)
+- **Nie ein Geheimnis:** Was `entries` nennt, wird gezeigt. Lass Passwörter, Tokens und Schlüssel weg, auch als `value`.
+- **Ohne `href`** öffnet sich das Handbuch dort, wo das der App liegt (`manualUrl`, `manualOffline`).
+- **Ein Bereich mit einem Fehler** fällt weg und steht im Protokoll; alles andere wird weiter gefunden.
+- Was nur der Browser weiß, kommt in `entries` von `useWorkbenchSearch`.
+
+Eine neue Einstellung auf einer Standardseite trägt ihren Textschlüssel in `STANDARD_SETTINGS` ein (`src/search.ts`) und ihren Wert in `src/server/search.ts`. Das Feld links filtert weiterhin nur die Navigation. Das Fenster selbst ist [`SearchResults`](../ui/README.de.md#searchresults) aus `@basis-app/ui`.
+
+![Die Suche über die Werkbank: Einstellungen, Abschnitte des Handbuchs und eine Vorschau](../../docs/screenshots/workbench/search.png)
+
+![Dasselbe auf dem Handy](../../docs/screenshots/workbench/search-phone-de.png)
 
 ## Werkbank anpassen
 
