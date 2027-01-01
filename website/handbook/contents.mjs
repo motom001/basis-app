@@ -74,6 +74,7 @@ export const parts = [
           guide("ci", "Prüfungen und Versionen", "Checks and releases"),
           guide("container-labels", "Etiketten am Container", "Labels on the container"),
           guide("licenses", "Lizenzen", "Licences"),
+          guide("app-audit", "Eine App prüfen", "Audit of an app"),
         ],
       },
       {
