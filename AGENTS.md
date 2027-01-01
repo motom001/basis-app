@@ -40,6 +40,14 @@ These rules hold in every repository of the family. Each app links here from its
 - **Always tag:** persona, type, size (and severity for bugs), milestone, and the GitHub issue type (`Feature`, `Bug`, `Task`). The family shares one label set (basis-app's `.github/labels.yml`); each app's own file adds its personas and packages. `type`, `size`, `severity` and `status` keep one label each, and a weekly summary issue lists what is missing (`docs/guides/ci.md`, "Labels").
 - **Lifecycle:** GitHub's issue status, not labels: Draft (new, refinement, no pull requests) → Backlog (approved; collaborators, or a thread when Thomas says "approved" there) → Todo (a thread took it over) → In progress (draft pull request with `Closes #n`) → In review (ready for review) → Done (merge) or Not planned. The thread always sets the status itself ([issue lifecycle](docs/guides/issue-lifecycle.md), [CONTRIBUTING.md](CONTRIBUTING.md)).
 
+## Discussions
+
+Every repository has GitHub's discussions on. They hold what is no work yet, so that the issues show only what is to be built:
+
+- **Ideas and concepts** that nobody builds yet go into the category **Ideas**, from people outside as well as from us. Once one is to be built, it becomes an issue that links the discussion, and a comment in the discussion names the issue ([from the idea to the issue](docs/guides/issue-lifecycle.md#before-the-issue-ideas-and-concepts)).
+- **Who uses an app** tells it under **Show and tell**: since when, with which version, what it runs on and how it was installed. Everything there is optional; an app never sends such data by itself.
+- **The same forms everywhere,** in English and German. The defaults for all repositories lie in [motom001/.github](https://github.com/motom001/.github). An app brings its own two forms (`.github/DISCUSSION_TEMPLATE/ideas.yml` and `show-and-tell.yml`, written by the starter) with its name, its personas and the ways it is published, and may ask more.
+
 ## Personas
 
 Every feature and every issue starts from a persona of the app: who needs it, in which situation. Each app keeps its personas in its own docs (Ablago: `motom001/dms-grundlagen/personas`, DomusVox: `docs/concept/02-personas-use-cases.md`).

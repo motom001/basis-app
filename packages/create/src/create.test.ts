@@ -100,6 +100,20 @@ describe("the files of a new app", () => {
       expect(names).toContain(/labels: \["([^"]+)"\]/u.exec(content)?.[1]);
       expect(content).toContain("As <persona> I");
     }
+    const ideas = text(".github/DISCUSSION_TEMPLATE/ideas.yml");
+    expect(
+      [...ideas.matchAll(/^ {8}- (\w+),/gmu)].map((m) => `persona:${m[1]?.toLowerCase()}`),
+    ).toEqual(personas);
+  });
+
+  it("ask in the discussions who uses the app, by its name (#751)", () => {
+    const form = text(".github/DISCUSSION_TEMPLATE/show-and-tell.yml");
+    expect(form).toContain('title: "I use Demo pantry · Ich nutze Demo pantry"');
+    for (const id of ["since", "version-now", "runs-on", "installed"])
+      expect(form).toContain(`id: ${id}\n`);
+    const links = text(".github/ISSUE_TEMPLATE/config.yml");
+    for (const category of ["ideas", "show-and-tell"])
+      expect(links).toContain(`/example/demo-pantry/discussions/new?category=${category}\n`);
   });
 
   it("count their versions from the number they start with (#580)", () => {

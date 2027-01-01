@@ -27,7 +27,7 @@ All names and data below are made up.
 npm create @basis-app
 ```
 
-The starter asks for the app's name, the prefix of its settings (`PANTRY`) and one colour, and writes a running app into a new folder: server with sign-in pages, the setup assistant of the [first start](setup.md), the Workbench with its standard areas, a small work area of its own with made-up notes, My account with passkeys, English and German texts, tests, CI, a Dockerfile with its compose file and the workflow for the image, a [placeholder logo](logo.md), personas, labels and issue forms.
+The starter asks for the app's name, the prefix of its settings (`PANTRY`) and one colour, and writes a running app into a new folder: server with sign-in pages, the setup assistant of the [first start](setup.md), the Workbench with its standard areas, a small work area of its own with made-up notes, My account with passkeys, English and German texts, tests, CI, a Dockerfile with its compose file and the workflow for the image, a [placeholder logo](logo.md), personas, labels and the forms for issues and discussions.
 
 ```sh
 cd demo-pantry
