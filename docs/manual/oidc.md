@@ -25,19 +25,19 @@ Any other OpenID Connect provider works with the address its discovery document 
 
 ## In the app
 
-In the settings of **Sign-in through a provider** you enter:
+Under **Workbench → Sign-in protection → Sign-in through a provider** someone with full administration enters, after a fresh sign-in:
 
-- **Provider's address** (issuer),
+- **Address of the provider** (issuer),
 - **Client ID**,
 - **Client secret** – leave empty for public clients that have no secret; then PKCE alone protects the exchange. If one is already saved, an empty field leaves it unchanged; **Delete secret** removes it,
-- **Button label** on the sign-in page.
+- **Text of the button** on the sign-in page.
 
-Then click **Check connection**: the app fetches the discovery document and the provider's keys. Afterwards turn on the switch **Sign-in with this provider** and save. The client secret is stored encrypted with the server key.
+Turn on **Offer sign-in through this provider**, save, and click **Check connection**: the app fetches the discovery document and the provider's keys. The client secret is stored encrypted with the server key.
 
-- **Matching:** via the e-mail address – only one the provider has **confirmed** (`email_verified`). If no account has it, the app refuses – unless **Create unknown addresses as new users** is on; then an account is created with the role chosen under **Role of new accounts**. Microsoft Entra ID confirms no address; with its preset the sign-in name (UPN) serves as the address.
-- **Group for the admin role** and **Claim with the groups** (usually `groups`): if a group is set, the admin role follows the group at every sign-in: whoever is in the group gets it, whoever no longer belongs loses it. The last active admin keeps it. Empty: the admin role is given only in the app.
-- **Password sign-in only for people with admin rights:** everyone else only signs in via the provider. Admins keep their password as emergency access in case the provider can't be reached.
-- **When signing out, also sign out at the provider:** whoever signed in via the provider is also signed out there (if the provider offers this).
+- **Matching:** via the e-mail address – only one the provider has **confirmed** (`email_verified`). If no account has it, the app refuses – unless **Create an account for people who have none yet** is on; then an account is created with what is chosen under **New accounts**. Microsoft Entra ID confirms no address; with its preset the sign-in name (UPN) serves as the address.
+- **Group that may administer** and **Field with the groups** (usually `groups`): if a group is set, the admin role follows the group at every sign-in: whoever is in the group gets it, whoever no longer belongs loses it. The last active admin keeps it. Empty: the admin role is given only in the app.
+- **Only people who may administer still sign in with a password:** everyone else only signs in via the provider. Admins keep their password as emergency access in case the provider can't be reached.
+- **Signing out here also signs out at the provider:** whoever signed in via the provider is also signed out there (if the provider offers this).
 - **Second factor:** after a sign-in through the provider the app does not ask for its own second factor – the provider is responsible for it. Require a second factor at the provider.
 
 Every sign-in and refusal is in the log (`signin.provider`), new accounts and role changes too. If a sign-in fails, the page shows the reason as a fixed sentence (e.g. "The sign-in provider cannot be reached right now" or "There is no account for this provider account"); the details, such as the provider's message, are only in the log.
@@ -59,12 +59,12 @@ const oidc = new Oidc({
   log,
 });
 const routes = chain(
-  oidcRoutes(oidc, { site, authenticate, session, signOut }),
+  oidcRoutes(oidc, { site, authenticate, adminAreas, session, signOut }),
   pageRoutes({ site, flow, sessions, provider: oidc }),
 );
 ```
 
-With `provider` the server's sign-in pages show the button (linking to `/signin/provider`), refuse the password where **Password sign-in only for people with admin rights** says so (`SignInFlow.withPassword` with `passwordAllowed`), and `/signout` also signs out at the provider when that setting is on. The pages send `Referrer-Policy: same-origin`. Without `provider` the pages behave as before.
+With `provider` the server's sign-in pages show the button (linking to `/signin/provider`), refuse the password where **Only people who may administer still sign in with a password** says so (`SignInFlow.withPassword` with `passwordAllowed`), and `/signout` also signs out at the provider when that setting is on. The pages send `Referrer-Policy: same-origin`. Without `provider` the pages behave as before.
 
 ## What is checked
 

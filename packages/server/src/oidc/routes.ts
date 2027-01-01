@@ -1,5 +1,6 @@
 // From Ablago (motom001/dms), server/src/anmeldung/anmeldung.routen.ts (anbieterRouten, sign-out at the provider).
 import { type Actor, isAdmin } from "../accounts/accounts.js";
+import type { AdminAreas } from "../accounts/admin-areas.js";
 import type { RequestInfo } from "../http/node.js";
 import { html, layout } from "../pages/html.js";
 import type { Session } from "../store/types.js";
@@ -17,6 +18,11 @@ export interface OidcRoutesOptions {
   site: string;
   /** The public address of the app (`https://app.example.org`); default the request's origin. */
   baseUrl?: string;
+  /**
+   * Admin rights per Workbench area: with it, only full administration saves the settings. The provider decides who
+   * signs in as whom and may give the admin role, so saving reaches every account.
+   */
+  adminAreas?: Pick<AdminAreas, "isFull">;
   /** Prefix of the admin routes; default `/api/oidc`. */
   prefix?: string;
   /** The path the sign-in pages are served under (#160), as `PageOptions.base`; default none. */
@@ -84,7 +90,7 @@ function redirect(location: string, cookies: string[] = []): Response {
  *   fixed sentence
  * - `POST /signin/provider/signout`: signs out, and at the provider when switched on
  * - `GET  {prefix}`: settings, redirect URI, post-logout URI and presets (admins)
- * - `PUT  {prefix}`: save settings (admins, JSON)
+ * - `PUT  {prefix}`: save settings (full administration, fresh sign-in, JSON); without a fresh one 403 `not-fresh`
  * - `POST {prefix}/test`: "Test connection" (admins)
  */
 export function oidcRoutes(
@@ -219,6 +225,9 @@ export function oidcRoutes(
       if (method === "GET") return json(await page());
       if (!(request.headers.get("content-type") ?? "").startsWith("application/json"))
         return error(415, "invalidJson", locale);
+      if (options.adminAreas && !(await options.adminAreas.isFull(actor)))
+        return error(403, "fullAdminOnly", locale);
+      if (!actor.account || !actor.fresh) return error(403, "notFresh", locale, {}, "not-fresh");
       let body: unknown;
       try {
         body = JSON.parse(await request.text());
@@ -240,8 +249,12 @@ function error(
   key: TextKey,
   locale: Locale,
   values: Record<string, string | number> = {},
+  code?: string,
 ): Response {
-  return json({ error: key, message: text(locale, key, values) }, status);
+  return json(
+    { error: key, message: text(locale, key, values), ...(code ? { code } : {}) },
+    status,
+  );
 }
 
 /**

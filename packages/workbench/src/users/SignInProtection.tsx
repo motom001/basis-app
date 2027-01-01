@@ -17,6 +17,8 @@ export interface Requirement {
 
 export interface SignInProtectionProps {
   readonly texts: Texts;
+  /** Another heading, for example as a part of `SignInProtectionPage`. */
+  readonly title?: string;
   /** Default `/api/account/second-factor/requirement`. */
   readonly api?: string;
   /** The passkey requirement; without it the page shows only the second factor. */
@@ -31,6 +33,7 @@ type Said = { tone: "good" | "bad" | "warn"; text: string; fresh?: boolean };
 
 export function SignInProtection({
   texts,
+  title,
   api = "/api/account/second-factor/requirement",
   passkeysApi,
   freshHref = "/signin/fresh",
@@ -52,15 +55,17 @@ export function SignInProtection({
           credentials: "same-origin",
           headers: { accept: "application/json" },
         });
+        if (r.status === 404) return null;
         if (!r.ok) throw new Error(String(r.status));
         return (await r.json()) as { requirement: Requirement; address?: string | null };
       };
-      setFactor((await read(api)).requirement);
-      if (passkeysApi) {
-        const p = await read(passkeysApi);
-        setPasskey(p.requirement);
-        setAddress(p.address ?? null);
-      }
+      const f = await read(api);
+      if (!f) throw new Error("404");
+      // Without routes for passkeys (404) the app has none: the page shows only the second factor.
+      const p = passkeysApi ? await read(passkeysApi) : null;
+      setFactor(f.requirement);
+      setPasskey(p?.requirement ?? null);
+      setAddress(p?.address ?? null);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -127,17 +132,15 @@ export function SignInProtection({
 
   return (
     <section className="ba-protection" aria-labelledby={`${id}-title`}>
-      <SectionTitle id={`${id}-title`}>{t("workbench.protection.title")}</SectionTitle>
+      <SectionTitle id={`${id}-title`}>{title ?? t("workbench.protection.title")}</SectionTitle>
       <p className="ba-users__quiet">
-        {t(passkeysApi ? "workbench.protection.lead" : "workbench.protection.lead.app-only")}
+        {t(passkey ? "workbench.protection.lead" : "workbench.protection.lead.app-only")}
       </p>
       {failed && <Notice tone="bad">{t("workbench.protection.load-failed")}</Notice>}
       {factor && (
         <fieldset className="ba-protection__group">
           <legend>
-            {t(
-              passkeysApi ? "workbench.protection.factor" : "workbench.protection.factor.app-only",
-            )}
+            {t(passkey ? "workbench.protection.factor" : "workbench.protection.factor.app-only")}
           </legend>
           {box("factor", factor, "admin")}
           {box("factor", factor, "person")}

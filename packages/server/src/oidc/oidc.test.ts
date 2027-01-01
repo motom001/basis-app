@@ -591,6 +591,29 @@ describe("sign-in through an OpenID Connect provider (#39)", () => {
     who = { account: { ...admin, role: "person" }, via: "session", viaId: "s" };
     expect((await handle(new Request(`${APP}/api/oidc`), info))!.status).toBe(403);
     who = { account: admin, via: "session", viaId: "s" };
+    // Saving decides who signs in as whom: only after a fresh sign-in, and only with full administration.
+    const save = (handler: typeof handle) =>
+      handler(
+        new Request(`${APP}/api/oidc`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ buttonLabel: "Not saved" }),
+        }),
+        info,
+      );
+    const stale = (await save(handle))!;
+    expect(stale.status).toBe(403);
+    expect(await stale.json()).toMatchObject({ code: "not-fresh" });
+    who = { ...who, fresh: true };
+    const part = oidcRoutes(oidc, {
+      authenticate: async () => who,
+      site: "Demo",
+      adminAreas: { isFull: async () => false },
+    });
+    const some = (await save(part))!;
+    expect(some.status).toBe(403);
+    expect(await some.json()).toMatchObject({ error: "fullAdminOnly" });
+    expect((await oidc.view()).buttonLabel).not.toBe("Not saved");
     const got = (await (await handle(
       new Request(`${APP}/api/oidc`, { headers: { "accept-language": "de" } }),
       info,

@@ -103,6 +103,8 @@ const en = {
   "api.sign-in": "Please sign in.",
   "api.json-only": "Changes are accepted only as JSON.",
   "api.invalid": "This input does not fit.",
+  "api.exceptions":
+    "Please enter IP addresses or networks such as 192.168.0.0/16, separated by commas.",
   "api.not-found": "This does not exist (any more).",
   "api.forbidden": "You may not do this.",
   "api.signed-in-as":
@@ -251,6 +253,8 @@ const de: Record<TextKey, string> = {
   "api.sign-in": "Bitte melde dich an.",
   "api.json-only": "Änderungen werden nur als JSON angenommen.",
   "api.invalid": "Diese Eingabe passt nicht.",
+  "api.exceptions":
+    "Bitte gib IP-Adressen oder Netze wie 192.168.0.0/16 ein, getrennt durch Kommas.",
   "api.not-found": "Das gibt es nicht (mehr).",
   "api.forbidden": "Das darfst du nicht.",
   "api.signed-in-as":

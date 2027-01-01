@@ -28,7 +28,6 @@ import {
   Overview,
   PHONE_UP_TO,
   RegionPage,
-  SignInProtection,
   UserDetail,
   UserList,
   UsersLead,
@@ -411,11 +410,8 @@ function UsersPage({
         onRemoved={() => router.go(href("users"))}
       />
     );
-  return (
-    <UsersLead texts={texts} narrow={narrow}>
-      <SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />
-    </UsersLead>
-  );
+  // Sign-in protection comes along with the users: the Workbench shows its page by itself.
+  return <UsersLead texts={texts} narrow={narrow} />;
 }
 
 function RegionArea({ texts }: AreaProps) {

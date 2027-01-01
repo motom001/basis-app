@@ -629,6 +629,7 @@ export {
 export {
   ACTIVE_MINUTES,
   NO_ABSENCE,
+  SIGN_IN_PROTECTION_AREA,
   USERS_AREA,
   UsersProblem,
   activeNow as userActiveNow,
@@ -670,6 +671,14 @@ export {
   type Requirement as SignInRequirement,
   type SignInProtectionProps,
 } from "./users/SignInProtection.js";
+export {
+  SignInProtectionPage,
+  SignInProvider,
+  type LockedSignIn,
+  type SignInProtectionAnswer,
+  type SignInProtectionPageProps,
+  type SignInProviderProps,
+} from "./users/SignInProtectionPage.js";
 export {
   PasswordOffSetting,
   type PasswordOffAnswer,

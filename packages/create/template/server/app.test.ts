@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
 import { APP } from "../shared/app.ts";
+import { areas } from "../shared/areas.ts";
 import { WORK } from "../shared/work.ts";
 import { createApp } from "./app.ts";
 
@@ -115,6 +116,28 @@ describe("the server", () => {
     await signIn();
     expect((await call("/api/passkeys"))?.status).toBe(200);
     expect((await call("/api/passkeys/requirement"))?.status).toBe(200);
+  });
+
+  it("brings the whole sign-in protection with the users", async () => {
+    for (let i = 0; i < 5; i++)
+      await call("/signin", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ email: "lea@example.org", password: "wrong" }).toString(),
+      });
+    await signIn();
+    expect(areas.get("sign-in-protection")).toBeDefined();
+    const path = "/api/account/sign-in-protection";
+    const block = { kind: "pair", email: "lea@example.org", address: "127.0.0.1" };
+    expect(await json(call(path))).toMatchObject({ blocks: [block] });
+    expect(await json(send(`${path}/unlock`, "POST", block))).toMatchObject({ blocks: [] });
+    expect((await call("/api/account/second-factor/requirement"))?.status).toBe(200);
+    // Sign-in through a provider is off until an admin sets it up; then the sign-in page offers it.
+    expect(await (await call("/signin"))?.text()).not.toContain("/signin/provider");
+    const provider = { issuer: "https://login.example.org", clientId: "app", enabled: true };
+    expect((await send("/api/oidc", "PUT", provider))?.status).toBe(200);
+    cookie = "";
+    expect(await (await call("/signin"))?.text()).toContain("/signin/provider");
   });
 
   it("carries the app's own logo and colour", async () => {

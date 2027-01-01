@@ -179,6 +179,21 @@
   border-radius: var(--ba-radius);
 }
 
+.ba-protection__group .ba-users__field,
+.ba-protection__group .ba-entries {
+  margin-block-end: 12px;
+}
+
+.ba-protection__group .ba-users__check + .ba-users__grid,
+.ba-protection__group .ba-users__check + .ba-users__field,
+.ba-protection__group .ba-users__check + .ba-button-row {
+  margin-block-start: 12px;
+}
+
+.ba-protection__who {
+  overflow-wrap: anywhere;
+}
+
 .ba-protection__group legend {
   padding: 0 4px;
   font-weight: 600;

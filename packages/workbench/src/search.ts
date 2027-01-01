@@ -60,13 +60,14 @@ export const STANDARD_SETTINGS: Readonly<Record<string, readonly string[]>> = {
     "designs.wordmark",
     "designs.own-css",
   ],
-  users: [
-    "users.new.title",
-    "users.admin.title",
-    "users.password.title",
-    "protection.title",
+  users: ["users.new.title", "users.admin.title", "users.password.title"],
+  "sign-in-protection": [
+    "protection.tries.title",
+    "protection.never",
     "protection.factor.app-only",
     "protection.passkey",
+    "provider.title",
+    "protection.locked.title",
   ],
   versions: ["versions.check", "versions.components", "versions.packages", "versions.runtime"],
   health: [

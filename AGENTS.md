@@ -107,6 +107,7 @@ People who know one app find their way in the next. These parts are the same eve
 - **The Workbench has its search** in the app bar: areas and the settings on their pages, plus what the app adds (`useWorkbenchSearch`).
 - **The first start is a setup assistant in the browser:** as long as an app has no account, every page leads to it; it asks for the language and the person's own account, plus what the app needs, and signs in at the end (`FirstSetup`). No account made beforehand, no password in the log, no setup code: whoever opens the fresh app first sets it up. The assistant and the manual say so. Thomas has weighed this risk and accepts it on purpose: it is settled, so do not ask him again and do not add a code or another barrier. Once an account exists, the assistant is closed for good. The README and whoever hands over a new app say "open the address and set it up", never "look into the log".
 - **Passkeys** are on wherever people sign in, next to password and second factor.
+- **Sign-in protection comes with the users.** An app that has user accounts also has the area **Sign-in protection** (German **Anmeldeschutz**) next to **Users**, with all its parts: how many failed tries are allowed, what is never locked, a second factor or a passkey required, sign-in through a provider (OpenID Connect), and the locked sign-ins with "Unlock". Emergency access is the app's choice.
 - **The version card** on the overview leads to the area Versions, where the app looks for newer ones.
 
 How to build them: `docs/guides/build-an-app.md`, "What every app has".

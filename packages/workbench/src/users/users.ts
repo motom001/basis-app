@@ -8,7 +8,20 @@ import type { AreaDefinition } from "../areas.js";
 import { browserFetch } from "../web/fetch.js";
 import { withoutSlash } from "../trim.js";
 
+/**
+ * Sign-in protection (#719): failed tries, what is never locked, required second factor and passkeys, sign-in
+ * through a provider, and the locked sign-ins. It comes along with `USERS_AREA`, and the Workbench shows
+ * `SignInProtectionPage` there when the app has no content of its own for it.
+ */
+export const SIGN_IN_PROTECTION_AREA: AreaDefinition = {
+  path: "sign-in-protection",
+  icon: "shield",
+  group: "accounts",
+  alsoWith: ["users"],
+};
+
 export const USERS_AREA: AreaDefinition = {
+  brings: [SIGN_IN_PROTECTION_AREA],
   path: "users",
   icon: "user",
   group: "accounts",
