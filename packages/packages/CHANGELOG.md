@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.1](https://github.com/motom001/basis-app/compare/packages-v0.16.0...packages-v0.16.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* everything can be tapped on a phone ([#799](https://github.com/motom001/basis-app/issues/799)) ([ab1b0d5](https://github.com/motom001/basis-app/commit/ab1b0d5de4daf3995bb885eb89384427e665dcf1)), refs [#797](https://github.com/motom001/basis-app/issues/797)
+
 ## [0.16.0](https://github.com/motom001/basis-app/compare/packages-v0.15.0...packages-v0.16.0) (2027-01-01)
 
 

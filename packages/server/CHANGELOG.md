@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.0.1](https://github.com/motom001/basis-app/compare/server-v2.0.0...server-v2.0.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* notice when notifications fail and try again ([#793](https://github.com/motom001/basis-app/issues/793)) ([a5553d9](https://github.com/motom001/basis-app/commit/a5553d9a7c980fe9b9a940ca5877e49d773ca3e5)), refs [#792](https://github.com/motom001/basis-app/issues/792)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @basis-app/ui bumped from ^0.12.0 to ^0.12.1
+
 ## [2.0.0](https://github.com/motom001/basis-app/compare/server-v1.4.0...server-v2.0.0) (2027-01-01)
 
 

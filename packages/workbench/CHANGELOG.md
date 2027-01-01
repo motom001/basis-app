@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.13.1](https://github.com/motom001/basis-app/compare/workbench-v0.13.0...workbench-v0.13.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* everything can be tapped on a phone ([#799](https://github.com/motom001/basis-app/issues/799)) ([ab1b0d5](https://github.com/motom001/basis-app/commit/ab1b0d5de4daf3995bb885eb89384427e665dcf1)), refs [#797](https://github.com/motom001/basis-app/issues/797)
+* notice when notifications fail and try again ([#793](https://github.com/motom001/basis-app/issues/793)) ([a5553d9](https://github.com/motom001/basis-app/commit/a5553d9a7c980fe9b9a940ca5877e49d773ca3e5)), refs [#792](https://github.com/motom001/basis-app/issues/792)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/packages bumped from ^0.16.0 to ^0.16.1
+    * @basis-app/ui bumped from ^0.12.0 to ^0.12.1
+
 ## [0.13.0](https://github.com/motom001/basis-app/compare/workbench-v0.12.0...workbench-v0.13.0) (2027-01-01)
 
 

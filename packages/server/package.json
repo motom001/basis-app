@@ -1,6 +1,6 @@
 {
   "name": "@basis-app/server",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Accounts, sign-in, OAuth 2.1 for MCP connectors, rights and log shared by Ablago, DomusVox, laserlog and CustosHome",
   "license": "Apache-2.0",
   "type": "module",
@@ -48,7 +48,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@basis-app/ui": "^0.12.0",
+    "@basis-app/ui": "^0.12.1",
     "@modelcontextprotocol/client": "^2.6.0",
     "@modelcontextprotocol/sdk": "^1.32.3"
   }
