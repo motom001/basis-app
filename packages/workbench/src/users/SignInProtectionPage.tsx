@@ -2,8 +2,6 @@ import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useStat
 import {
   Button,
   ButtonRow,
-  EntryList,
-  ListEntry,
   Notice,
   SAVE_BAR_TEXTS_DE,
   SAVE_BAR_TEXTS_EN,
@@ -585,6 +583,30 @@ function ProviderSettings({
     texts: barTexts(texts),
   });
   const set = (change: Partial<ProviderForm>) => setForm((f) => ({ ...f, ...change }));
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = async (address: string) => {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(address);
+    } catch {
+      // Without https the browser gives no clipboard: the address stays to be marked by hand.
+      setCopied(null);
+    }
+  };
+  /** An address to enter at the provider, with "Copy". */
+  const address = (title: string, value: string) => (
+    <div className="ba-protection__copy">
+      <span>{title}</span>
+      <code className="ba-protection__who">{value}</code>
+      <Button
+        small
+        aria-label={`${t("workbench.ai-assistants.copy")}: ${title}`}
+        onClick={() => void copy(value)}
+      >
+        {t(copied === value ? "workbench.ai-assistants.copied" : "workbench.ai-assistants.copy")}
+      </Button>
+    </div>
+  );
   const running = useRef(false);
   const run = async (what: "save" | "test" | "secret", work: () => Promise<string>) => {
     if (running.current) return;
@@ -699,16 +721,10 @@ function ProviderSettings({
               </select>
               {preset && <small>{preset.guide}</small>}
             </label>
-            <EntryList label={t("workbench.provider.addresses")}>
-              <ListEntry
-                title={t("workbench.provider.redirect")}
-                sub={<code className="ba-protection__who">{state.redirectUri}</code>}
-              />
-              <ListEntry
-                title={t("workbench.provider.after-sign-out")}
-                sub={<code className="ba-protection__who">{state.postLogoutUri}</code>}
-              />
-            </EntryList>
+            <div role="group" aria-label={t("workbench.provider.addresses")}>
+              {address(t("workbench.provider.redirect"), state.redirectUri)}
+              {address(t("workbench.provider.after-sign-out"), state.postLogoutUri)}
+            </div>
             <div className="ba-users__grid">
               {text("issuer", {
                 hint: t("workbench.provider.issuer.hint"),

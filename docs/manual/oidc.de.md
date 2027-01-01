@@ -38,7 +38,7 @@ Schalte **Anmeldung über diesen Anbieter anbieten** ein, speichere und klicke a
 - **Gruppe, die verwalten darf** und **Feld mit den Gruppen** (meist `groups`): Ist eine Gruppe gesetzt, folgt die Rolle Admin bei jeder Anmeldung der Gruppe: Wer in der Gruppe ist, bekommt sie, wer nicht mehr dazugehört, verliert sie. Die letzte aktive Person mit Admin-Berechtigungen behält sie. Leer: Die Rolle Admin wird nur in der App vergeben.
 - **Nur wer verwalten darf, meldet sich noch mit Passwort an:** Alle anderen melden sich nur noch über den Anbieter an. Admins behalten ihr Passwort als Notzugang, falls der Anbieter einmal nicht erreichbar ist.
 - **Abmelden hier meldet auch beim Anbieter ab:** Wer sich über den Anbieter angemeldet hat, wird beim Abmelden auch dort abgemeldet (wenn der Anbieter das anbietet).
-- **Zweiter Faktor:** Nach einer Anmeldung über den Anbieter fragt die App ihren eigenen zweiten Faktor nicht ab – dafür ist der Anbieter zuständig. Schreibe den zweiten Faktor beim Anbieter vor.
+- **Zweiter Faktor:** Ein in der App eingerichteter zweiter Faktor wird auch nach dem Anbieter abgefragt, und eine Pflicht der App (Zwei-Faktor-Anmeldung oder Passkey) gilt für diese Anmeldungen ebenso. Verlangt schon der Anbieter einen zweiten Faktor, schreibe ihn in der App für dieselben Personen nicht zusätzlich vor.
 
 Jede Anmeldung und Ablehnung steht im Protokoll (`signin.provider`), neue Konten und Rollenwechsel ebenso. Schlägt eine Anmeldung fehl, zeigt die Seite den Grund als festen Satz (z. B. „Der Anbieter für die Anmeldung ist gerade nicht erreichbar“ oder „Für dieses Konto beim Anbieter gibt es keinen Zugang“); die Einzelheiten, etwa die Meldung des Anbieters, stehen nur im Protokoll.
 

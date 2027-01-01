@@ -28,6 +28,7 @@ import {
   Overview,
   PHONE_UP_TO,
   RegionPage,
+  SetUpNotice,
   UserDetail,
   UserList,
   UsersLead,
@@ -80,6 +81,8 @@ export interface Me {
   /** Address of the profile picture; null shows the initials. */
   readonly picture?: string | null | undefined;
   readonly adminAreas: readonly string[] | null;
+  /** Required by the sign-in protection and not set up yet. */
+  readonly setUp?: "passkey" | "second-factor" | null;
 }
 
 interface AreaProps {
@@ -172,6 +175,7 @@ export function App({
         }}
         texts={german ? APP_BAR_TEXTS_DE : APP_BAR_TEXTS_EN}
       />
+      <SetUpNotice texts={texts} needs={me.setUp} />
       <main className="app-main">
         {working ? (
           <WorkPage

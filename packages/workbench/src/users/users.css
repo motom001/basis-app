@@ -190,6 +190,20 @@
   margin-block-start: 12px;
 }
 
+/* An address to enter at the provider: what it is above, the address and "Copy" below. */
+.ba-protection__copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+  margin-block: 8px 12px;
+}
+
+.ba-protection__copy > span {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
 .ba-protection__who {
   overflow-wrap: anywhere;
 }

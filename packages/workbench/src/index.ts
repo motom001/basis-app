@@ -666,6 +666,7 @@ export {
   type UserListProps,
   type UsersState,
 } from "./users/UsersPage.js";
+export { SetUpNotice, type SetUpNoticeProps } from "./users/SetUpNotice.js";
 export {
   SignInProtection,
   type Requirement as SignInRequirement,

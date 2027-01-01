@@ -4,6 +4,7 @@ import { Forbidden, Refused } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
 import { hashToken, newId, newToken } from "../secrets.js";
 import type { Account, Session, Store } from "../store/types.js";
+import type { RequirementState } from "./role-requirement.js";
 
 export interface SessionOptions {
   /** A session ends this long after it started, whatever the activity. Default 30 days. */
@@ -19,6 +20,21 @@ export interface RequestContext {
   /** The real client address (behind a trusted proxy: from `X-Forwarded-For`). */
   address: string;
   userAgent: string;
+}
+
+/** What a person still has to set up because a requirement covers them. */
+export interface SetUp {
+  /** `missing`: nothing but setting it up is open; `pending`: the session ran before, a notice is enough. */
+  state: RequirementState;
+  /** `passkey` also fulfils a required second factor, so it is named first when both are required. */
+  needs: "passkey" | "second-factor" | null;
+}
+
+/** What `SignInFlow` knows and every session obeys: it enters itself as `Sessions.rules`. */
+export interface SessionRules {
+  toSetUp(account: Account, sessionStartedAt: number): Promise<SetUp>;
+  /** After a first step other than the password (a provider): the token of the pending second step, or null. */
+  secondStep(account: Account): Promise<string | null>;
 }
 
 export const SESSION_PREFIX = "bas_s_";
@@ -58,6 +74,8 @@ export class Sessions {
   private readonly maxAgeMs: number;
   private readonly idleMs: number;
   readonly freshMs: number;
+  /** Requirements and second steps; `SignInFlow` sets it. Without a flow there are none. */
+  rules: SessionRules | null = null;
 
   constructor(
     private readonly store: Store,
@@ -121,6 +139,19 @@ export class Sessions {
       session.lastUsedAt = now;
     }
     return signedInBy ? { session, account, signedInBy } : { session, account };
+  }
+
+  /**
+   * What the person behind a session still has to set up (second factor, passkey). An admin signed in as another
+   * person is not asked: the requirement is the person's own.
+   */
+  async toSetUp(found: {
+    session: Session;
+    account: Account;
+    signedInBy?: SignedInBy | undefined;
+  }): Promise<SetUp> {
+    if (!this.rules || found.signedInBy) return { state: "ok", needs: null };
+    return this.rules.toSetUp(found.account, found.session.createdAt);
   }
 
   /**

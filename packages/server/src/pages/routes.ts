@@ -10,7 +10,7 @@ import { NotFresh, Refused } from "../errors.js";
 import { refusal } from "../account/routes.js";
 import { Blocked } from "../signin/guard.js";
 import { HashBusy } from "../signin/password-hash.js";
-import type { Sessions } from "../signin/sessions.js";
+import type { Sessions, SetUp } from "../signin/sessions.js";
 import type { SignInAs } from "../signin/sign-in-as.js";
 import { hashToken } from "../secrets.js";
 import { WeakPassword } from "../signin/signin.js";
@@ -29,10 +29,11 @@ import {
   notice,
 } from "./html.js";
 import { ACCOUNT_PAGES, type AccountPageServices, accountPages } from "./account-pages.js";
+import { secondFactorPages } from "./second-factor-pages.js";
 import { type Locale, type TextKey, pickLocale, text } from "./texts.js";
 import { text as passkeyText } from "../passkeys/texts.js";
 import type { Oidc } from "../oidc/oidc.js";
-import { START_PATH, afterSignOut } from "../oidc/routes.js";
+import { PENDING_COOKIE, START_PATH, afterSignOut } from "../oidc/routes.js";
 import {
   backCookie,
   backCookieName,
@@ -56,6 +57,9 @@ export { normalBase } from "./respond.js";
  *
  *   GET/POST /signin            password, then the second factor if one is set up
  *   POST     /signin/code       the code from the authenticator app or a recovery code
+ *   GET      /signin/code       the same after a sign-in through a provider
+ *   GET/POST /signin/required   what a requirement still asks for, before anything else opens
+ *   GET/POST /signin/second-factor  sets up the second factor from there
  *   POST     /signout
  *   GET/POST /signin/fresh      password (and code) again before a sensitive action (#42)
  *   GET/POST /oauth/consent     what an app asks for; allow or deny (the target of `/oauth/authorize`)
@@ -126,15 +130,40 @@ export interface PageOptions {
   base?: string;
 }
 
-/** The signed-in person of a request, for the app's own routes too. */
+/** The signed-in person behind a request. */
+export interface SignedIn {
+  session: Session;
+  account: Account;
+  actor: Actor;
+}
+
+/**
+ * The signed-in person of a request, for the app's own routes too. Null also for somebody who still has to set up
+ * a required second factor or passkey: for the app they are not signed in yet, and the sign-in page leads them to
+ * `/signin/required`. So a requirement holds in every app that asks here.
+ */
 export async function sessionOf(
   sessions: Sessions,
   req: Request,
   info: RequestInfo,
-): Promise<{ session: Session; account: Account; actor: Actor } | null> {
+): Promise<SignedIn | null> {
+  const me = await anySessionOf(sessions, req, info);
+  return me && me.setUp.state !== "missing" ? me : null;
+}
+
+/**
+ * Like `sessionOf`, with what the person still has to set up, and also when it is `missing`. Only for the pages
+ * and routes that set it up or sign out; each of them names what stays open.
+ */
+export async function anySessionOf(
+  sessions: Sessions,
+  req: Request,
+  info: RequestInfo,
+): Promise<(SignedIn & { setUp: SetUp }) | null> {
   const found = await sessions.authenticate(readCookie(req, cookieName(info)));
   if (!found) return null;
   return {
+    setUp: await sessions.toSetUp(found),
     session: found.session,
     account: found.account,
     actor: {
@@ -639,6 +668,71 @@ export function pageRoutes(
     );
   };
 
+  const requiredPath = (next: string) => `${b}/signin/required?next=${encodeURIComponent(next)}`;
+  // Built when asked for: the styles alone need no sign-in flow.
+  const secondFactorPage = (...args: Parameters<ReturnType<typeof secondFactorPages>>) =>
+    secondFactorPages({
+      secondFactor: flow.ownSecondFactor,
+      show: (status, locale, title, body) =>
+        page(
+          status,
+          layout(locale, title, site, body, {
+            brand: brand !== null,
+            logo: logo !== null,
+            base: b,
+          }),
+        ),
+    })(...args);
+
+  /** What a requirement still asks for: the way to set it up, and out again. */
+  const requiredPage = async (
+    locale: Locale,
+    me: SignedIn & { setUp: SetUp },
+    next: string,
+    message?: Safe,
+  ): Promise<Response> => {
+    const { state, needs } = me.setUp;
+    const passkey = options.passkeys === true && flow.passkeyCounts();
+    const manages = await flow.managesProtection(me.actor);
+    const lead: TextKey =
+      needs === "passkey"
+        ? passkey
+          ? "required.passkey"
+          : "required.passkey.no-address"
+        : passkey
+          ? "required.factor"
+          : "required.factor.app-only";
+    const link = (href: string, key: TextKey, primary: boolean) =>
+      html`<a class="ba-button${primary ? " ba-button--primary" : ""}" href="${href}"
+        ><span class="ba-button__label">${t(locale, key)}</span></a
+      >`;
+    const setUpPasskey = `${b}/account/passkeys?next=${encodeURIComponent(requiredPath(next))}`;
+    const setUpApp = `${b}/signin/second-factor?next=${encodeURIComponent(next)}`;
+    return show(
+      message ? 403 : 200,
+      locale,
+      "required.title",
+      html`<h1>${t(locale, "required.title")}</h1>
+        ${message}
+        <p>${t(locale, lead, { app: site })}</p>
+        <div class="ba-button-row">
+          ${passkey ? link(setUpPasskey, "required.add-passkey", true) : ""}
+          ${needs === "second-factor" ? link(setUpApp, "required.add-app", !passkey) : ""}
+          ${state === "pending" ? link(next, "required.later", false) : ""}
+        </div>
+        ${
+          manages
+            ? html`<form method="post" action="${b}/signin/required">
+                <input type="hidden" name="next" value="${next}" />
+                <p class="bas-muted">${t(locale, "required.release.lead")}</p>
+                ${button(t(locale, "required.release"), "secondary", "action", "release")}
+              </form>`
+            : html`<p class="bas-muted">${t(locale, "required.ask")}</p>`
+        }
+        <form method="post" action="${b}/signout">${button(t(locale, "signout.submit"))}</form>`,
+    );
+  };
+
   /** One page for every one-time link that sets a password: emergency access, invitation, password link. */
   interface PasswordPage {
     title: TextKey;
@@ -833,6 +927,8 @@ export function pageRoutes(
       "/signin",
       "/signin/code",
       "/signin/fresh",
+      "/signin/required",
+      "/signin/second-factor",
       "/signout",
       "/oauth/consent",
       "/account/apps",
@@ -842,7 +938,7 @@ export function pageRoutes(
     ];
     if (!pages.includes(path)) return null;
     if (method !== "GET" && method !== "POST") return new Response(null, { status: 405 });
-    const me = await sessionOf(sessions, req, info);
+    const me = await anySessionOf(sessions, req, info);
     const locale = localeOf(req, me?.account);
     if (me?.actor.signedInBy) seen.bar = signedInAsBar(locale, me.account.name);
     if (method === "POST" && !sameOrigin(req, info)) {
@@ -859,7 +955,7 @@ export function pageRoutes(
     if (path === "/signin") {
       if (method === "GET") {
         const next = localPath(url.searchParams.get("next"), home);
-        if (me) return redirect(next);
+        if (me) return redirect(me.setUp.state === "missing" ? requiredPath(next) : next);
         const sole = await offAccount();
         if (sole) return show(200, locale, "signin.title", offPage(locale, next, nameOf(sole)));
         return show(200, locale, "signin.title", await signInPage(locale, next));
@@ -896,7 +992,13 @@ export function pageRoutes(
       );
     }
     if (path === "/signin/code") {
-      if (method !== "POST") return redirect(`${b}/signin`);
+      if (method !== "POST") {
+        // After the sign-in through a provider: the app's own second factor.
+        const pending = readCookie(req, PENDING_COOKIE);
+        if (!pending) return redirect(`${b}/signin`);
+        const next = localPath(url.searchParams.get("next"), home);
+        return show(200, locale, "signin.code.title", codeForm(locale, pending, next));
+      }
       const form = await readForm(req);
       const next = localPath(form.get("next"), home);
       return step(
@@ -956,6 +1058,45 @@ export function pageRoutes(
     if (!me) {
       return redirect(`${b}/signin?next=${encodeURIComponent(b + path + url.search)}`);
     }
+    if (path === "/signin/required") {
+      const form = method === "POST" ? await readForm(req) : null;
+      const next = localPath(form ? form.get("next") : url.searchParams.get("next"), home);
+      if (form?.get("action") === "release") {
+        try {
+          await flow.releaseAdmins(me.actor);
+        } catch (error) {
+          if (error instanceof NotFresh) return freshSignIn(requiredPath(next), b);
+          if (!(error instanceof Refused)) throw error;
+          return requiredPage(locale, me, next, notice("bad", t(locale, refusal(error)[1])));
+        }
+        return redirect(requiredPath(next));
+      }
+      return me.setUp.state === "ok" ? redirect(next) : requiredPage(locale, me, next);
+    }
+    if (path === "/signin/second-factor") {
+      // An admin signed in as another person never sets up the person's second factor (#347).
+      if (me.actor.signedInBy) return redirect(home);
+      const next = localPath(url.searchParams.get("next"), home);
+      const query = `?next=${encodeURIComponent(next)}`;
+      const here = `${b}/signin/second-factor${query}`;
+      return secondFactorPage(locale, me, method === "POST" ? await readForm(req) : null, {
+        path: here,
+        fresh: `${b}/signin/fresh?next=${encodeURIComponent(here)}`,
+        done: requiredPath(next),
+        doneLabel: t(locale, "required.continue"),
+        back: html`<p class="bas-noprint">
+          <a href="${requiredPath(next)}">${t(locale, "required.back")}</a>
+        </p>`,
+      });
+    }
+    // Everything else waits until the required second factor or passkey is there; only confirming it is you,
+    // which setting it up asks for, and the page that does it stay open.
+    if (
+      me.setUp.state === "missing" &&
+      path !== "/signin/fresh" &&
+      path !== "/account/second-factor"
+    )
+      return redirect(requiredPath(method === "GET" ? b + path + url.search : home));
     if (path === "/signin/as" && signInAs) {
       if (method !== "POST") return redirect(home);
       const form = await readForm(req);

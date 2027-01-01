@@ -38,7 +38,7 @@ Turn on **Offer sign-in through this provider**, save, and click **Check connect
 - **Group that may administer** and **Field with the groups** (usually `groups`): if a group is set, the admin role follows the group at every sign-in: whoever is in the group gets it, whoever no longer belongs loses it. The last active admin keeps it. Empty: the admin role is given only in the app.
 - **Only people who may administer still sign in with a password:** everyone else only signs in via the provider. Admins keep their password as emergency access in case the provider can't be reached.
 - **Signing out here also signs out at the provider:** whoever signed in via the provider is also signed out there (if the provider offers this).
-- **Second factor:** after a sign-in through the provider the app does not ask for its own second factor – the provider is responsible for it. Require a second factor at the provider.
+- **Second factor:** a second factor set up in the app is asked for after the provider too, and a requirement of the app (two-factor sign-in or passkey) holds for these sign-ins as well. If the provider already asks for a second factor, do not require another one in the app for the same people.
 
 Every sign-in and refusal is in the log (`signin.provider`), new accounts and role changes too. If a sign-in fails, the page shows the reason as a fixed sentence (e.g. "The sign-in provider cannot be reached right now" or "There is no account for this provider account"); the details, such as the provider's message, are only in the log.
 

@@ -620,6 +620,8 @@ Der Bereich **Anmeldeschutz** kommt mit `USERS_AREA` mit, und die Werkbank zeigt
 - **Anmeldung über einen Anbieter** (OpenID Connect), deren Felder mit dem Schalter aufgehen,
 - **Gesperrte Anmeldungen**, jede mit „Freigeben“.
 
+Wer von Admins etwas verlangt, das er oder sie selbst noch nicht eingerichtet hat, wird vorher gefragt. Wer schon angemeldet war, sieht `SetUpNotice` über der App (`needs` ist `setUp` aus `GET /api/account`); ab der nächsten Anmeldung setzt der Server die Pflicht durch ([Server-Anleitung](../../docs/guides/server.de.md)).
+
 Den Schutz lockern, etwas zur Pflicht machen und den Anbieter ändern braucht eine frische Anmeldung; die Seite sagt das, bevor jemand zu tippen beginnt. Den Anbieter speichert nur, wer die gesamte Verwaltung hat. Die Routen sind in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`, `oidcRoutes`); ein Teil, dessen Routen die App nicht anbietet, fehlt. Wer die Benutzer verwaltet, verwaltet auch diesen Bereich. Eine App, deren Routen woanders liegen oder die eine eigene Seite hat, gibt sie als Inhalt von `sign-in-protection` zurück. Die Teile `SignInProtection` und `SignInProvider` gibt es auch einzeln.
 
 | Auf Deutsch                                                                  | Auf Englisch                                                                              | Auf dem Handy                                                                      |

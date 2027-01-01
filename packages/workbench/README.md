@@ -609,6 +609,8 @@ The area **Sign-in protection** comes along with `USERS_AREA`, and the Workbench
 - **Sign-in through a provider** (OpenID Connect), whose fields open with its switch,
 - **Locked sign-ins**, each with "Unlock".
 
+Whoever requires something of admins that they have not set up themselves is asked first. People who were signed in before see `SetUpNotice` above the app (`needs` is `setUp` of `GET /api/account`); from the next sign-in on the server holds them to it ([server guide](../../docs/guides/server.md)).
+
 Loosening the protection, the requirements and the provider need a fresh sign-in; the page says so before somebody starts to type. Saving the provider needs full administration. The routes are in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`, `oidcRoutes`); a part whose routes the app does not serve is left out. Whoever manages the users manages this area too. An app whose routes lie elsewhere, or with a page of its own, returns it as the content of `sign-in-protection`. The parts `SignInProtection` and `SignInProvider` also stand alone.
 
 | Desktop                                                                           | English                                                                                      | Phone                                                                             |

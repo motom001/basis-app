@@ -26,7 +26,7 @@ Good to know:
 
 - The tunnel gets a **new address on every start**. After `docker compose restart` or a reboot, add the connector in claude.ai again with the new address.
 - **Your own reverse proxy instead of the tunnel:** point the proxy over https at port 3000 of the host and start only the demo: `PUBLIC_URL=https://demo.example.org docker compose up -d demo` (use your address, or put `PUBLIC_URL=…` into a `.env` file next to the compose file). `DEMO_PORT` changes the port on the host.
-- Forgot the password? `docker compose exec demo sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'`; half a minute later `docker compose exec demo cat /data/RESCUE` shows the one-time link.
+- Forgot the password? `docker compose exec --user node demo sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'`; half a minute later `docker compose exec --user node demo cat /data/RESCUE` shows the one-time link.
 - Start over: `docker compose down -v` deletes the account, the pantry and the key.
 - GitHub rebuilds the image `ghcr.io/motom001/basis-app-demo:next` on every change to the demo; `docker compose pull` fetches the newest one.
 

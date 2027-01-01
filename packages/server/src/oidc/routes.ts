@@ -39,6 +39,8 @@ export interface OidcRoutesOptions {
 export const START_PATH = "/signin/provider";
 export const CALLBACK_PATH = "/signin/provider/callback";
 export const SIGNOUT_PATH = "/signin/provider/signout";
+/** Carries a pending second step from the provider to `/signin/code`. */
+export const PENDING_COOKIE = "bas_pending";
 const BINDING_COOKIE = "bas_oidc";
 const MARKER_COOKIE = "bas_oidc_signed_in";
 const CSP =
@@ -86,8 +88,8 @@ function redirect(location: string, cookies: string[] = []): Response {
  *
  * - `GET  /signin/provider?next=/path`: start, redirects to the provider; with `&fresh=1` the provider must ask
  *   again (fresh sign-in, #42), and the new session replaces the request's session
- * - `GET  /signin/provider/callback`: back from the provider; session cookie and redirect, or a page with a
- *   fixed sentence
+ * - `GET  /signin/provider/callback`: back from the provider; session cookie and redirect, the app's second
+ *   factor for whoever has one (`/signin/code`), or a page with a fixed sentence
  * - `POST /signin/provider/signout`: signs out, and at the provider when switched on
  * - `GET  {prefix}`: settings, redirect URI, post-logout URI and presets (admins)
  * - `PUT  {prefix}`: save settings (full administration, fresh sign-in, JSON); without a fresh one 403 `not-fresh`
@@ -165,8 +167,15 @@ export function oidcRoutes(
         // A fresh sign-in starts a new (fresh) session: the one it replaces ends.
         if (r.reauth && options.session && options.signOut) {
           const old = await options.session(request);
-          if (old && old.id !== r.session.id) await options.signOut(old);
+          if (old && old.id !== r.session?.id) await options.signOut(old);
         }
+        // The second factor of the app comes next, on the page that asks for it after a password too.
+        if (r.pending !== undefined)
+          return redirect(`${mount}/signin/code?next=${encodeURIComponent(r.next)}`, [
+            clear,
+            cookie(PENDING_COOKIE, r.pending, `${mount}/signin`, 300, https),
+            cookie(MARKER_COOKIE, "1", "/", maxAge, https),
+          ]);
         return redirect(r.next, [
           clear,
           sessionCookie(r.token, maxAge),

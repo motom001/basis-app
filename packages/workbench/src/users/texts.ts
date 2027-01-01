@@ -195,7 +195,7 @@ export const usersEn = {
   "workbench.provider.load-failed": "The sign-in through a provider could not be loaded.",
   "workbench.provider.enabled": "Offer sign-in through this provider",
   "workbench.provider.enabled.hint":
-    "The sign-in page then shows a button for it. The provider is responsible for the second factor.",
+    "The sign-in page then shows a button for it. Whoever has a second factor in this app is asked for it here too; if the provider already asks for one, do not require another above.",
   "workbench.provider.at-provider": "Provider",
   "workbench.provider.preset": "Which provider?",
   "workbench.provider.preset.other": "Another one (OpenID Connect)",
@@ -248,6 +248,16 @@ export const usersEn = {
     "Passkeys can only be required once the app has a fixed public address starting with https://.",
   "workbench.protection.applies":
     "A requirement applies to sign-ins from now on: whoever still lacks it sets it up at the next sign-in. People already signed in get a notice.",
+  "workbench.protection.factor.ask":
+    "Require it although you have no second factor yourself yet? You then set it up at your next sign-in, before you can go on.",
+  "workbench.protection.passkey.ask":
+    "Require it although you have no passkey yourself yet? You then add one at your next sign-in, before you can go on.",
+  "workbench.protection.ask-yes": "Require it",
+  "workbench.set-up.passkey":
+    "This app now requires a passkey for your account. From your next sign-in on you cannot go on without one.",
+  "workbench.set-up.second-factor":
+    "This app now requires a second step at sign-in for your account. From your next sign-in on you cannot go on without one.",
+  "workbench.set-up.now": "Set it up now",
   "workbench.protection.saved": "Saved.",
   "workbench.protection.failed": "That did not work. Please try again.",
   "workbench.protection.load-failed": "The sign-in protection could not be loaded.",
@@ -478,7 +488,7 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.provider.load-failed": "Die Anmeldung über einen Anbieter ließ sich nicht laden.",
   "workbench.provider.enabled": "Anmeldung über diesen Anbieter anbieten",
   "workbench.provider.enabled.hint":
-    "Die Anmeldeseite zeigt dann einen Knopf dafür. Für den zweiten Faktor ist der Anbieter zuständig.",
+    "Die Anmeldeseite zeigt dann einen Knopf dafür. Wer in dieser App einen zweiten Faktor hat, wird auch hier danach gefragt; verlangt schon der Anbieter einen, schreibe oben nicht noch einen vor.",
   "workbench.provider.at-provider": "Anbieter",
   "workbench.provider.preset": "Welcher Anbieter?",
   "workbench.provider.preset.other": "Ein anderer (OpenID Connect)",
@@ -532,6 +542,16 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
     "Passkeys lassen sich erst verlangen, wenn die App eine feste öffentliche Adresse mit https:// hat.",
   "workbench.protection.applies":
     "Eine Pflicht gilt für Anmeldungen ab jetzt: Wer sie noch nicht erfüllt, richtet sie bei der nächsten Anmeldung ein. Wer schon angemeldet ist, bekommt einen Hinweis.",
+  "workbench.protection.factor.ask":
+    "Verlangen, obwohl du selbst noch keinen zweiten Faktor hast? Du richtest ihn dann bei deiner nächsten Anmeldung ein, bevor es weitergeht.",
+  "workbench.protection.passkey.ask":
+    "Verlangen, obwohl du selbst noch keinen Passkey hast? Du fügst dann bei deiner nächsten Anmeldung einen hinzu, bevor es weitergeht.",
+  "workbench.protection.ask-yes": "Verlangen",
+  "workbench.set-up.passkey":
+    "Diese App verlangt für dein Konto jetzt einen Passkey. Ab deiner nächsten Anmeldung geht es ohne ihn nicht weiter.",
+  "workbench.set-up.second-factor":
+    "Diese App verlangt für dein Konto jetzt einen zweiten Schritt bei der Anmeldung. Ab deiner nächsten Anmeldung geht es ohne ihn nicht weiter.",
+  "workbench.set-up.now": "Jetzt einrichten",
   "workbench.protection.saved": "Gespeichert.",
   "workbench.protection.failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
   "workbench.protection.load-failed": "Der Anmeldeschutz ließ sich nicht laden.",

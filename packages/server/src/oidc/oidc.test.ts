@@ -535,6 +535,35 @@ describe("sign-in through an OpenID Connect provider (#39)", () => {
     expect(await sessions.authenticate(token)).toBeNull();
   });
 
+  it("asks for the second factor of the app after the provider, without a session before", async () => {
+    const t = 1_800_000_000_000;
+    const p = provider({
+      keys: [keyPair("rsa", "k1")],
+      now: () => t,
+      claims: { email: "admin@example.org" },
+    });
+    const { oidc, sessions } = await world(p, () => t);
+    sessions.rules = {
+      toSetUp: async () => ({ state: "ok", needs: null }),
+      secondStep: async () => "bas_p_made-up",
+    };
+    const handle = oidcRoutes(oidc, { authenticate: async () => null, site: "Demo" });
+    const info = { address: "192.0.2.17", origin: APP, https: true };
+    const start = (await handle(new Request(`${APP}/signin/provider?next=/list`), info))!;
+    const binding = /bas_oidc=([^;]+)/u.exec(start.headers.get("set-cookie")!)![1]!;
+    const back = p.approve(start.headers.get("location")!);
+    const cb = (await handle(
+      new Request(`${REDIRECT}?code=${back.code}&state=${back.state}`, {
+        headers: { cookie: `bas_oidc=${binding}` },
+      }),
+      info,
+    ))!;
+    expect(cb.headers.get("location")).toBe("/signin/code?next=%2Flist");
+    const cookies = cb.headers.getSetCookie().join("\n");
+    expect(cookies).toMatch(/bas_pending=bas_p_made-up; Path=\/signin; HttpOnly; .*Secure/u);
+    expect(cookies).not.toContain("bas_session=");
+  });
+
   it("fresh sign-in (#42): the provider must ask again, and the new session replaces the old", async () => {
     const t = 1_800_000_000_000;
     const claims: Record<string, unknown> = { email: "admin@example.org" };

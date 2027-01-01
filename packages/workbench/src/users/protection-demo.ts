@@ -98,6 +98,7 @@ export function demoSignInProtectionHandler(
       if (change) required[key] = { ...required[key], ...(await body()) };
       return json({
         requirement: required[key],
+        own: false,
         ...(key === "passkey" ? { address: origin } : {}),
       });
     }

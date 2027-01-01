@@ -19,15 +19,16 @@
  * - `POST   {prefix}/second-factor/confirm`     `{ code }` → `{ recoveryCodes }`, shown only now
  * - `POST   {prefix}/second-factor/recovery-codes`  new codes (fresh sign-in)
  * - `DELETE {prefix}/second-factor`             remove (fresh sign-in)
- * - `GET    {prefix}/second-factor/requirement`  `{ requirement: { admin, person } }` (admins, #300)
- * - `PUT    {prefix}/second-factor/requirement`  `{ admin?, person? }` (admins, fresh sign-in); a passkey fulfils it
+ * - `GET    {prefix}/second-factor/requirement`  `{ requirement: { admin, person }, own }` (#300); `own`: who asks
+ *                                               fulfils it already
+ * - `PUT    {prefix}/second-factor/requirement`  `{ admin?, person? }` (fresh sign-in); a passkey fulfils it
  * - `GET    {prefix}/sign-in-protection`        `{ settings: { account, address, exceptions }, blocks, address, fresh }`:
  *                                               failed tries allowed, what is never blocked, the blocks that
  *                                               apply now, the address of who asks, and whether their sign-in
  *                                               is fresh (#719)
  * - `PUT    {prefix}/sign-in-protection`        `{ account?, address?, exceptions? }`; weakening needs a fresh sign-in
  * - `POST   {prefix}/sign-in-protection/unlock` `{ kind, email?, address? }` lifts one block
- *                                               (these three: full administration or the area
+ *                                               (these five: full administration or the area
  *                                               `sign-in-protection` or `users`)
  * - `GET    {prefix}/apps`, `DELETE {prefix}/apps/:id`   connected apps (#24)
  * - `GET    {prefix}/absence`, `PUT {prefix}/absence`   `{ on, from, to, deputyId }` (with `absences`)
@@ -274,6 +275,8 @@ export function accountRoutes(
           notices: links && own ? await links.unseen(me.id) : [],
           fresh: actor.fresh === true,
           adminAreas: await areasOf(me),
+          // Required, but this session ran before: the page shows a notice with the way to set it up.
+          setUp: session && own ? (await sessions.toSetUp({ session, account: me })).needs : null,
           ...(passwordOff
             ? {
                 passwordHint: await passwordOff.hint(me.id),
@@ -362,8 +365,12 @@ export function accountRoutes(
     }
     // Whom a second factor is required of (#300): admins only. A passkey fulfils it too.
     if (rest === "/second-factor/requirement") {
-      if (!isAdmin(actor)) throw new Forbidden();
-      if (m === "GET") return json({ requirement: await secondFactor.requirement() });
+      await requireProtection(actor);
+      if (m === "GET")
+        return json({
+          requirement: await secondFactor.requirement(),
+          own: await secondFactor.fulfils(me.id),
+        });
       if (m === "PUT") {
         const b = await body(request);
         const change = {

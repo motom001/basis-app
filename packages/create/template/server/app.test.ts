@@ -118,6 +118,21 @@ describe("the server", () => {
     expect((await call("/api/passkeys/requirement"))?.status).toBe(200);
   });
 
+  it("opens nothing until a required second factor is set up", async () => {
+    await signIn();
+    const required = "/api/account/second-factor/requirement";
+    expect((await send(required, "PUT", { admin: true }))?.status).toBe(200);
+    // Who was signed in before goes on, with a notice.
+    expect(await json(call("/api/account"))).toMatchObject({ setUp: "second-factor" });
+    await new Promise((done) => setTimeout(done, 5));
+    await signIn();
+    for (const path of ["/api/notes", "/api/account", "/api/workbench/frame", "/api/oidc"])
+      expect((await call(path))?.status, path).toBe(401);
+    expect((await call(WORK))?.headers.get("location")).toMatch(/^\/signin\?next=/u);
+    expect((await call("/signin"))?.headers.get("location")).toMatch(/^\/signin\/required/u);
+    expect(await (await call("/signin/required"))?.text()).toContain("/signin/second-factor");
+  });
+
   it("brings the whole sign-in protection with the users", async () => {
     for (let i = 0; i < 5; i++)
       await call("/signin", {
