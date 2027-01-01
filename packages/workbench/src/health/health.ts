@@ -7,6 +7,16 @@
  * available". Used in the browser and on the server alike: no Node here.
  */
 
+import type { AreaDefinition } from "../areas.js";
+
+/** The Workbench area for system health; the app adds it to its areas. */
+export const HEALTH_AREA: AreaDefinition = {
+  path: "health",
+  icon: "activity",
+  group: "maintenance",
+  onTheGo: 2,
+};
+
 /** One sample (every minute). Shares in percent (0–100), network in bytes per second. */
 export interface Sample {
   readonly time: string;
@@ -14,12 +24,9 @@ export interface Sample {
   readonly memory: number | null;
   readonly rx: number | null;
   readonly tx: number | null;
-}
-
-/** Shares of the memory in bytes (Pss): the app's own process and the package runner. */
-export interface MemoryShares {
-  readonly app: number | null;
-  readonly packages: number | null;
+  /** Of the whole server, as far as the container sees it. */
+  readonly serverCpu: number | null;
+  readonly serverMemory: number | null;
 }
 
 /** What the load warns about: CPU or memory high for long. */
@@ -38,7 +45,8 @@ export interface LoadState {
     readonly limit: number | null;
     readonly unlimited: boolean;
   };
-  readonly shares: MemoryShares;
+  /** Memory of the whole server in bytes; `null` when it cannot be read. */
+  readonly serverMemory: { readonly used: number; readonly total: number } | null;
   /** Load of the machine (1, 5, 15 minutes) and its cores. */
   readonly loadAverage: readonly [number, number, number];
   readonly hostCores: number;
@@ -64,6 +72,26 @@ export function sustainedHigh(
   );
 }
 
+/* ---------- Processes ---------- */
+
+/** A process in the container. Only its name: a whole command can hold secrets. */
+export interface ProcessState {
+  readonly pid: number;
+  readonly name: string;
+  /** The app itself or its package runner. */
+  readonly role?: "app" | "packages";
+  /** In bytes. */
+  readonly memory: number | null;
+  /** Percent of one core since the last sample; `null` for one that has just started. */
+  readonly cpu: number | null;
+}
+export interface ProcessList {
+  /** The busiest first. */
+  readonly processes: readonly ProcessState[];
+  /** How many more run than are listed. */
+  readonly more: number;
+}
+
 /* ---------- Storage ---------- */
 
 export type Unit = "percent" | "gb";
@@ -85,8 +113,10 @@ export type StorageLevel = "ok" | "warning" | "limit";
 
 export interface FolderState {
   readonly id: string;
-  /** Text key of the folder's name, e.g. "workbench.health.folder.data". */
+  /** Text key of the folder's name, e.g. "workbench.health.folder.data"; the path of a mounted one. */
   readonly label: string;
+  /** Mounted into the container, not named by the app: it is shown, but never stops the app. */
+  readonly mounted?: boolean;
   readonly path: string;
   /** Size of the disk, free and used, in bytes; `null` when it cannot be measured. */
   readonly total: number | null;
@@ -100,6 +130,7 @@ export interface FolderState {
 }
 
 export interface StorageState {
+  /** Of the folders the app keeps its data in. */
   readonly level: StorageLevel;
   readonly measured: string;
   readonly folders: readonly FolderState[];
@@ -173,6 +204,8 @@ export interface SlowQuery {
 /** What `GET <api>/health` answers. */
 export interface HealthAnswer {
   readonly load: LoadState;
+  /** `null` when they cannot be read. */
+  readonly processes: ProcessList | null;
   readonly storage: StorageState;
   readonly workers: readonly WorkerState[];
   /** `null`: the store cannot measure, the page hides the section. */

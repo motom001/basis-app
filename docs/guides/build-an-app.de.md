@@ -230,7 +230,7 @@ Jeder ist ein Serverteil plus eine Seite; nimm, was deine App braucht. Der Absch
 | Versionen           | `createVersionsServer`                        | `VersionsPage`                                     | [README der Werkbank](../../packages/workbench/README.de.md)         |
 | Fehler              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [README der Werkbank](../../packages/workbench/README.de.md)         |
 | Rundgänge und Tipps | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Rundgänge und Tipps](../manual/tours-and-tips.de.md)                |
-| Systemzustand       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.de.md#systemzustand) |
+| Systemzustand       | `createSystemHealth`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.de.md#systemzustand) |
 | Pakete              | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [README der Pakete](../../packages/packages/README.de.md)            |
 
 ### Der Assistent unten rechts
@@ -292,16 +292,17 @@ Weil die Serverteile nur Ports sehen, laufen sie auch in einem Browser-Tab. Gena
 
 Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, die man in jeder App findet. Der Starter schreibt sie; in einer App, die es schon gibt, kommen sie so dazu:
 
-| Teil                                    | Wie                                                                                                                                                                                     |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Arbeitsbereich neben der Werkbank       | `AppBar` mit zwei `areas`: deiner, benannt wie es passt, und „Werkbank“ nur für Leute, die etwas verwalten                                                                              |
-| Mindestens zwei Spalten                 | `WorkArea` mit `list`, besser auch mit `views`                                                                                                                                          |
-| Mein Konto als Fenster                  | `usePageBelow` und `MyAccountDialog`; `accountHref` der Kopfleiste führt zu seiner Adresse                                                                                              |
-| Bild beim Namen                         | `picture` und `id` im `account` der Kopfleiste, aus `GET /api/account`; `onAccount` von `MyAccountDialog` bringt ein neues                                                              |
-| Suche über die Werkbank                 | `useWorkbenchSearch({ areas, texts, managed, entries })`, solange die Werkbank offen ist als `search` an die Kopfleiste; `entries` ergänzt Einstellungen deiner eigenen Bereiche        |
-| Einrichtungsassistent beim ersten Start | `firstSetupRoutes` als Erstes in der `chain` des Servers, `FirstSetup` unter `/setup` im Browser ([Der erste Start](setup.de.md))                                                       |
-| Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden |
-| Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                              |
+| Teil                                    | Wie                                                                                                                                                                                                                                |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arbeitsbereich neben der Werkbank       | `AppBar` mit zwei `areas`: deiner, benannt wie es passt, und „Werkbank“ nur für Leute, die etwas verwalten                                                                                                                         |
+| Mindestens zwei Spalten                 | `WorkArea` mit `list`, besser auch mit `views`                                                                                                                                                                                     |
+| Mein Konto als Fenster                  | `usePageBelow` und `MyAccountDialog`; `accountHref` der Kopfleiste führt zu seiner Adresse                                                                                                                                         |
+| Bild beim Namen                         | `picture` und `id` im `account` der Kopfleiste, aus `GET /api/account`; `onAccount` von `MyAccountDialog` bringt ein neues                                                                                                         |
+| Suche über die Werkbank                 | `useWorkbenchSearch({ areas, texts, managed, entries })`, solange die Werkbank offen ist als `search` an die Kopfleiste; `entries` ergänzt Einstellungen deiner eigenen Bereiche                                                   |
+| Einrichtungsassistent beim ersten Start | `firstSetupRoutes` als Erstes in der `chain` des Servers, `FirstSetup` unter `/setup` im Browser ([Der erste Start](setup.de.md))                                                                                                  |
+| Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden                                            |
+| Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                                                                         |
+| Systemzustand                           | `HEALTH_AREA` in deiner Liste, `createSystemHealth({ store, folders })` auf dem Server mit seinen `rules`, `overview` und `handle`, `HealthPage` im Browser ([Systemzustand](../../packages/workbench/README.de.md#systemzustand)) |
 
 ```tsx
 import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";

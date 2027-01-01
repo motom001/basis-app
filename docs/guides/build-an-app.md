@@ -230,7 +230,7 @@ Each is a server part plus a page; add what your app needs. The README section e
 | Versions            | `createVersionsServer`                        | `VersionsPage`                                     | [Workbench README](../../packages/workbench/README.md)            |
 | Errors              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [Workbench README](../../packages/workbench/README.md)            |
 | Tours and tips      | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Tours and tips](../manual/tours-and-tips.md)                     |
-| System health       | `createHealthServer`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health) |
+| System health       | `createSystemHealth`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.md#system-health) |
 | Packages            | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [Packages README](../../packages/packages/README.md)              |
 
 ### The assistant at the bottom right
@@ -292,16 +292,17 @@ Because the server parts only see ports, they also run in a browser tab. The sho
 
 The [rules of the family](../../AGENTS.md#what-every-app-has) name the parts people find in every app. The starter writes them; in an app that exists already, add them like this:
 
-| Part                               | How                                                                                                                                                                        |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Work area next to the Workbench    | `AppBar` with two `areas`: yours, named as it fits, and "Workbench" only for people who manage something                                                                   |
-| At least two columns               | `WorkArea` with `list`, better with `views` too                                                                                                                            |
-| My account as a window             | `usePageBelow` and `MyAccountDialog`; `accountHref` of the app bar leads to its address                                                                                    |
-| Picture beside the name            | `picture` and `id` of the app bar's `account`, from `GET /api/account`; `onAccount` of `MyAccountDialog` brings a new one                                                  |
-| Search over the Workbench          | `useWorkbenchSearch({ areas, texts, managed, entries })`, passed to the app bar as `search` while the Workbench is open; `entries` adds settings of your own areas         |
-| Setup assistant on the first start | `firstSetupRoutes` first in the server's `chain`, `FirstSetup` at `/setup` in the browser ([The first start](setup.md))                                                    |
-| Passkeys                           | on the server `new Passkeys(…).attach(flow)`, `passkeyRoutes` and `passkeys: true` for the sign-in pages ([server guide](server.md)); do not hide `passkeys` in My account |
-| Version card leads to the versions | the area `versions` in your list; the card links to it by itself                                                                                                           |
+| Part                               | How                                                                                                                                                                                                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Work area next to the Workbench    | `AppBar` with two `areas`: yours, named as it fits, and "Workbench" only for people who manage something                                                                                                                      |
+| At least two columns               | `WorkArea` with `list`, better with `views` too                                                                                                                                                                               |
+| My account as a window             | `usePageBelow` and `MyAccountDialog`; `accountHref` of the app bar leads to its address                                                                                                                                       |
+| Picture beside the name            | `picture` and `id` of the app bar's `account`, from `GET /api/account`; `onAccount` of `MyAccountDialog` brings a new one                                                                                                     |
+| Search over the Workbench          | `useWorkbenchSearch({ areas, texts, managed, entries })`, passed to the app bar as `search` while the Workbench is open; `entries` adds settings of your own areas                                                            |
+| Setup assistant on the first start | `firstSetupRoutes` first in the server's `chain`, `FirstSetup` at `/setup` in the browser ([The first start](setup.md))                                                                                                       |
+| Passkeys                           | on the server `new Passkeys(…).attach(flow)`, `passkeyRoutes` and `passkeys: true` for the sign-in pages ([server guide](server.md)); do not hide `passkeys` in My account                                                    |
+| Version card leads to the versions | the area `versions` in your list; the card links to it by itself                                                                                                                                                              |
+| System health                      | `HEALTH_AREA` in your list, `createSystemHealth({ store, folders })` on the server with its `rules`, `overview` and `handle`, `HealthPage` in the browser ([System health](../../packages/workbench/README.md#system-health)) |
 
 ```tsx
 import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";

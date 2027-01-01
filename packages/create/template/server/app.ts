@@ -32,6 +32,7 @@ import {
   createErrorsServer,
   createLog,
   createLogServer,
+  createSystemHealth,
   createVersionsServer,
   createWorkbenchServer,
   OVERVIEW,
@@ -55,6 +56,8 @@ export interface AppOptions {
   readonly store: Store;
   readonly key: ServerKey;
   readonly publicUrl: string;
+  /** Where the app keeps its data; System health shows how full it is. */
+  readonly dataDir: string;
   /** Start with made-up notes. */
   readonly demo?: boolean;
   /** Of this build (`version.ts`); default the last release. */
@@ -69,6 +72,7 @@ export function createApp({
   store,
   key,
   publicUrl,
+  dataDir,
   demo = false,
   version = released,
   out,
@@ -165,6 +169,12 @@ export function createApp({
     ),
     logger: log.module("workbench"),
   });
+  // CPU, memory, network, processes and folders. Folders mounted besides come by themselves.
+  const health = createSystemHealth({
+    store: settings,
+    folders: [{ id: "data", path: dataDir }],
+    logger: log.module("workbench"),
+  });
   const logServer = createLogServer({ log, store: settings, actor });
   const workbench = createWorkbenchServer({
     areas,
@@ -201,9 +211,10 @@ export function createApp({
         ],
       },
       errors.overview,
+      health.overview,
     ],
     // Every route of the Workbench belongs to an area; without a rule only full admins get in.
-    rules: [...errors.rules, ...versions.rules, ...logServer.rules],
+    rules: [...errors.rules, ...versions.rules, ...health.rules, ...logServer.rules],
     languages: { texts: TEXTS.de },
   });
 
@@ -230,6 +241,7 @@ export function createApp({
         (await logServer.handle(request)) ??
         (await errors.handle(request)) ??
         (await versions.handle(request)) ??
+        (await health.handle(request)) ??
         json({ error: "not-found" }, 404)
       );
     } catch (error) {

@@ -110,6 +110,7 @@ Wer eine App kennt, findet sich in der nächsten zurecht. Diese Teile sind über
 - **Der erste Start ist ein Einrichtungsassistent im Browser:** Solange eine App kein Konto hat, führt jede Seite dorthin; er fragt nach der Sprache und dem eigenen Konto, dazu, was die App braucht, und meldet am Ende an (`FirstSetup`). Kein vorab angelegtes Konto, kein Passwort im Protokoll, kein Einrichtungscode: Wer die frische App zuerst öffnet, richtet sie ein. Das sagen der Assistent und das Handbuch. Thomas hat dieses Risiko abgewogen und nimmt es bewusst in Kauf: Das ist entschieden, also frag ihn nicht erneut danach und bau keinen Code und keine andere Hürde ein. Gibt es ein Konto, ist der Assistent für immer geschlossen. Die README und wer eine neue App übergibt, sagen „Adresse öffnen und einrichten“, nie „schau ins Protokoll“.
 - **Passkeys** sind überall dabei, wo sich Leute anmelden, neben Passwort und zweitem Faktor.
 - **Die Kachel „Version“** in der Übersicht führt zum Bereich Versionen, wo die App nach neueren sucht.
+- **Systemzustand in der Werkbank:** CPU, Arbeitsspeicher und Netzwerk des Containers mit der letzten Stunde, der ganze Server, soweit der Container ihn sieht, die laufenden Prozesse und wie voll die Ordner der App und die eingebundenen sind (`HEALTH_AREA`, `createSystemHealth`, `HealthPage`).
 
 So baut man sie: `docs/guides/build-an-app.de.md`, „Was jede App hat“.
 

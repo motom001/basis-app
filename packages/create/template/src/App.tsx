@@ -20,6 +20,7 @@ import {
   ErrorDetail,
   ErrorList,
   ErrorsLead,
+  HealthPage,
   HiddenNote,
   LanguagesPage,
   LogDetail,
@@ -352,6 +353,8 @@ function WorkbenchPage({
             <ErrorsLead texts={texts} narrow={narrow} />
           ),
         };
+      case "health":
+        return { page: <HealthPage texts={texts} narrow={narrow} /> };
       case "versions":
         return { page: <VersionsPage texts={texts} narrow={narrow} /> };
       default:

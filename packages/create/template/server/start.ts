@@ -9,7 +9,7 @@ export async function startApp(options: { readonly demo: boolean; readonly versi
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   const store = sqliteStore({ path: join(dataDir, "app.db") });
   const key = loadServerKey(join(dataDir, "server.key"));
-  const app = createApp({ store, key, publicUrl, ...options });
+  const app = createApp({ store, key, publicUrl, dataDir, ...options });
   // No account and no password here: whoever opens the fresh app sets it up in the browser.
   const hint = (await app.waiting())
     ? "Open it in the browser now and set it up."

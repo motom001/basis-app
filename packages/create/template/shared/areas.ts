@@ -6,6 +6,7 @@
 import {
   createAreaList,
   DESIGNS_AREA,
+  HEALTH_AREA,
   LANGUAGES_AREA,
   REGION_AREA,
   USERS_AREA,
@@ -18,6 +19,7 @@ export const areas = createAreaList({
     REGION_AREA,
     LANGUAGES_AREA,
     DESIGNS_AREA,
+    HEALTH_AREA,
     { path: "log", group: "maintenance", middle: true },
     { path: "errors", group: "maintenance", middle: true, counter: "errors" },
     { path: "versions", group: "maintenance" },

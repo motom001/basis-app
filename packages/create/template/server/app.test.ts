@@ -45,6 +45,7 @@ describe("the server", () => {
       store: memoryStore(),
       key: randomBytes(32),
       publicUrl: ORIGIN,
+      dataDir: ".",
       demo: true,
       out: () => {},
     });
@@ -62,6 +63,7 @@ describe("the server", () => {
       store: memoryStore(),
       key: randomBytes(32),
       publicUrl: ORIGIN,
+      dataDir: ".",
       out: () => {},
     });
     const open = (from: typeof app, path: string) =>
@@ -95,6 +97,10 @@ describe("the server", () => {
     for (const path of ["frame", "overview", "designs", "region", "languages", "log", "errors"])
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(200);
     expect((await call("/api/workbench/versions"))?.status).toBe(200);
+    const health = await json<{ storage: { folders: { id: string }[] } }>(
+      call("/api/workbench/health"),
+    );
+    expect(health.storage.folders[0]?.id).toBe("data");
     expect((await call("/api/accounts"))?.status).toBe(200);
   });
 
@@ -152,7 +158,7 @@ describe("the server", () => {
     await signIn("lea@example.org");
     expect((await call("/api/notes"))?.status).toBe(200);
     expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
-    for (const path of ["log", "errors", "versions", "designs"])
+    for (const path of ["log", "errors", "versions", "health", "designs"])
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(403);
   });
 });

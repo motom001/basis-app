@@ -73,6 +73,8 @@ export const STANDARD_SETTINGS: Readonly<Record<string, readonly string[]>> = {
     "health.cpu.title",
     "health.memory.title",
     "health.network.title",
+    "health.server.title",
+    "health.processes.title",
     "health.storage.title",
     "health.queries.title",
     "health.workers.title",

@@ -6,9 +6,10 @@
  * `memory.current`, `memory.max`) or v1 (`cpuacct.usage`, `cpu.cfs_quota_us`,
  * `memory.usage_in_bytes`, `memory.limit_in_bytes`), `/proc/net/dev` and
  * `/proc/<pid>/smaps_rollup`. What cannot be read stays `null` and shows as "not available":
- * nothing is guessed. One sample a minute, the last 60 in memory only.
+ * nothing is guessed. One sample a minute, the last 60 in memory only. CPU and memory of the whole server
+ * come from `/proc/stat` and `/proc/meminfo`, which a container sees as they are on the server.
  *
- * Left out from Ablago: several processes, PostgreSQL in the same container, the load test.
+ * Left out from Ablago: PostgreSQL in the same container, the load test.
  */
 import { readFileSync } from "node:fs";
 import { availableParallelism, cpus, loadavg, totalmem } from "node:os";
@@ -17,9 +18,10 @@ import {
   sustainedHigh,
   type LoadState,
   type LoadWarning,
-  type MemoryShares,
+  type ProcessList,
   type Sample,
 } from "./health.js";
+import { listPids, processList, takeSnapshot, type ProcessSnapshot } from "./processes.js";
 
 /** Reads a file as text; `null` when it is missing or cannot be read. */
 export type Reader = (path: string) => string | null;
@@ -120,10 +122,36 @@ export function readPss(read: Reader, pid: number): number | null {
   return kb ? Number(kb) * KB : null;
 }
 
+/** CPU time of the whole server so far, all cores together: busy and in total. */
+export function readServerCpu(text: string | null): { busy: number; total: number } | null {
+  // user nice system idle iowait irq softirq steal; guest time is in user already.
+  const fields = text
+    ?.match(/^cpu\s+(.+)$/mu)?.[1]
+    ?.trim()
+    .split(/\s+/u)
+    .slice(0, 8)
+    .map(Number);
+  if (!fields || fields.length < 4 || !fields.every(Number.isFinite)) return null;
+  const total = fields.reduce((sum, one) => sum + one, 0);
+  return { total, busy: total - (fields[3] ?? 0) - (fields[4] ?? 0) };
+}
+
+/** Memory of the whole server in bytes. What the system could give back at once does not count as used. */
+export function readServerMemory(text: string | null): { used: number; total: number } | null {
+  const value = (name: string) =>
+    number(text?.match(new RegExp(`^${name}:\\s+(\\d+)\\s+kB`, "mu"))?.[1]);
+  const total = value("MemTotal");
+  const free = value("MemAvailable");
+  return total && free !== null
+    ? { used: Math.max(0, total - free) * KB, total: total * KB }
+    : null;
+}
+
 interface Raw {
   readonly t: number;
   readonly cpuUs: number | null;
   readonly network: { rx: number; tx: number } | null;
+  readonly server: { busy: number; total: number } | null;
 }
 
 export interface LoadOptions {
@@ -131,6 +159,8 @@ export interface LoadOptions {
   readonly cgroupRoot?: string;
   /** Pid of the package runner, when it runs. */
   readonly runner?: () => number | null;
+  /** The ids of every process; default the folders of `/proc`. */
+  readonly pids?: () => readonly number[];
   readonly clock?: () => number;
   /** The machine; tests pass fixed values. */
   readonly machine?: {
@@ -157,6 +187,8 @@ export interface LoadSampler {
   sample(): Sample | null;
   warnings(): LoadWarning[];
   state(): LoadState;
+  /** What runs now; `null` when it cannot be read. */
+  processes(): ProcessList | null;
 }
 
 export function createLoadSampler(options: LoadOptions = {}): LoadSampler {
@@ -166,13 +198,16 @@ export function createLoadSampler(options: LoadOptions = {}): LoadSampler {
   const cgroup = () => readCgroup(read, options.cgroupRoot);
   let history: Sample[] = [];
   let last: Raw | null = null;
+  let seen: ProcessSnapshot | null = null;
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const raw = (): Raw => ({
     t: clock(),
     cpuUs: cgroup().cpuUs,
     network: readNetwork(read("/proc/net/dev")),
+    server: readServerCpu(read("/proc/stat")),
   });
+  const look = () => takeSnapshot(read, options.pids ?? listPids, clock());
   const cores = (c: Cgroup) => c.cores ?? machine.cores();
   const round = (x: number | null) => (x === null ? null : Math.round(x * 10) / 10);
 
@@ -192,12 +227,20 @@ export function createLoadSampler(options: LoadOptions = {}): LoadSampler {
             tx: Math.max(0, (to.network.tx - from.network.tx) / seconds),
           }
         : null;
+    const ticks = from.server && to.server ? to.server.total - from.server.total : 0;
+    const serverCpu =
+      from.server && to.server && ticks > 0
+        ? Math.min(100, Math.max(0, ((to.server.busy - from.server.busy) / ticks) * 100))
+        : null;
+    const serverMemory = readServerMemory(read("/proc/meminfo"));
     return {
       time: new Date(to.t).toISOString(),
       cpu: round(cpu),
       memory: round(memory),
       rx: net ? Math.round(net.rx) : null,
       tx: net ? Math.round(net.tx) : null,
+      serverCpu: round(serverCpu),
+      serverMemory: round(serverMemory && (serverMemory.used / serverMemory.total) * 100),
     };
   };
 
@@ -205,6 +248,7 @@ export function createLoadSampler(options: LoadOptions = {}): LoadSampler {
     start(intervalMs = 60_000) {
       if (timer) return;
       last = raw();
+      seen = look();
       timer = setInterval(() => sampler.sample(), intervalMs);
       (timer as { unref?: () => void }).unref?.();
     },
@@ -216,6 +260,7 @@ export function createLoadSampler(options: LoadOptions = {}): LoadSampler {
       const fresh = raw();
       const before = last;
       last = fresh;
+      seen = look();
       if (!before) return null;
       const point = between(before, fresh);
       history = [...history, point].slice(-HISTORY_MINUTES);
@@ -235,12 +280,9 @@ export function createLoadSampler(options: LoadOptions = {}): LoadSampler {
               memory: null,
               rx: null,
               tx: null,
+              serverCpu: null,
+              serverMemory: null,
             });
-      const runner = options.runner?.() ?? null;
-      const shares: MemoryShares = {
-        app: readPss(read, machine.pid),
-        packages: runner ? readPss(read, runner) : null,
-      };
       const average = machine.loadAverage().map((x) => Math.round(x * 100) / 100);
       return {
         now,
@@ -253,13 +295,18 @@ export function createLoadSampler(options: LoadOptions = {}): LoadSampler {
           limit: c.limit ?? (c.memory !== null ? machine.memory() : null),
           unlimited: c.limit === null,
         },
-        shares,
+        serverMemory: readServerMemory(read("/proc/meminfo")),
         loadAverage: [average[0] ?? 0, average[1] ?? 0, average[2] ?? 0],
         hostCores: machine.hostCores(),
         network: fresh.network !== null,
         warnings: sampler.warnings(),
       };
     },
+    processes: () =>
+      processList(read, seen, look(), {
+        app: machine.pid,
+        packages: options.runner?.() ?? null,
+      }),
   };
   return sampler;
 }

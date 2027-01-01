@@ -330,29 +330,31 @@ Every Workbench route is bound to an area; a route without one is open only to f
 
 ## System health
 
-Load (CPU, memory, network from cgroup v2 / v1 and `/proc`, one sample a minute, the last hour in memory), storage per folder with a warning threshold and a limit, the queues running in the background and, when the store can measure it, slow queries. What cannot be measured says so; nothing is guessed.
+How the app and its server are doing, in one page:
+
+- **Load:** CPU, memory and network of the container (cgroup v2 / v1 and `/proc`), one sample a minute, the last hour in memory.
+- **The whole server:** CPU and memory of the computer, as far as the container sees them.
+- **Processes:** what runs in the container, with CPU and memory. Only the name of a program is read, never its arguments, because those can hold passwords.
+- **Storage:** how full each folder is, with a warning threshold and a limit. Folders mounted into the container come by themselves; they are shown, but only the folders the app names give a notice or stop it.
+- **In the background:** the queues of the app and of packages and, when the store can measure it, slow queries.
+
+What cannot be measured says so; nothing is guessed.
 
 ```ts
-import {
-  createHealthServer,
-  createLoadSampler,
-  createStorageWatch,
-  createWorkerBoard,
-} from "@basis-app/workbench/server";
+import { createSystemHealth, createWorkerBoard } from "@basis-app/workbench/server";
 
-const load = createLoadSampler({ runner: () => packageRunner.pid ?? null });
-load.start();
 const workers = createWorkerBoard(); // workers.queue("export", { name: "Export", limit: 2 }).run(work)
-const health = createHealthServer({
-  load,
-  storage: createStorageWatch({ folders: [{ id: "data", path: "/data" }], store: store.settings }),
-  workers: workers.list,
+const health = createSystemHealth({
+  store: store.settings, // keeps the thresholds
+  folders: [{ id: "data", path: dataDir }],
+  runner: () => packageRunner.pid ?? null, // optional, names the package runner among the processes
+  workers: workers.list, // optional
   queries: store.slowQueries, // optional; without it the section is hidden
 });
 // rules: [...health.rules], overview: [health.overview], and `health.handle(request)` behind the guard
 ```
 
-In the browser `<HealthPage texts={texts} />` with `@basis-app/workbench/health.css`.
+In the browser `HEALTH_AREA` in the list of areas and `<HealthPage texts={texts} />` with `@basis-app/workbench/health.css`. The curves, tables and bars are [controls of `@basis-app/ui`](../../website/handbook/pages/measures.md) that take data of your own too. An app that measures in another way puts `createLoadSampler`, `createStorageWatch` and `createHealthServer` together itself.
 
 | Desktop                                                          | Phone                                                                               |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
