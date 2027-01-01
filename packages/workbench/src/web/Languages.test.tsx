@@ -80,7 +80,12 @@ describe("languages in the browser", () => {
     render(<Page api={api} ask={ask} />);
     fireEvent.click(await screen.findByRole("checkbox", { name: /French/u }));
     fireEvent.click(screen.getByRole("button", { name: /Save languages/iu }));
-    await waitFor(() => expect(ask).toHaveBeenCalledWith(expect.stringContaining("French (2)")));
+    await waitFor(() =>
+      expect(ask).toHaveBeenCalledWith(expect.stringContaining("French (2)"), {
+        yes: "Save anyway",
+        danger: true,
+      }),
+    );
     await waitFor(() =>
       expect(api.save).toHaveBeenLastCalledWith(
         { installation: "de", allowed: ["de", "en"] },

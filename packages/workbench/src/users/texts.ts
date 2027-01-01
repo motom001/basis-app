@@ -56,7 +56,6 @@ export const usersEn = {
   "workbench.users.absence.text":
     "While someone is away, new tasks go to the deputy. With dates the absence holds from–to (both inclusive) and ends by itself; without dates until it is switched off.",
   "workbench.users.absence.on": "Away",
-  "workbench.users.absence.off": "Off",
   "workbench.users.absence.from": "From",
   "workbench.users.absence.to": "To",
   "workbench.users.absence.deputy": "Deputy",
@@ -256,7 +255,6 @@ export const usersDe: Record<keyof typeof usersEn, string> = {
   "workbench.users.absence.text":
     "Solange jemand abwesend ist, gehen neue Aufgaben an den Vertreter. Mit Zeitraum wirkt sie nur von–bis (jeweils einschließlich) und endet danach von selbst; ohne Datum, bis sie ausgeschaltet wird.",
   "workbench.users.absence.on": "Abwesend",
-  "workbench.users.absence.off": "Aus",
   "workbench.users.absence.from": "Von",
   "workbench.users.absence.to": "Bis",
   "workbench.users.absence.deputy": "Vertreter",

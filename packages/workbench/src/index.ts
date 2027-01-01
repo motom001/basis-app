@@ -431,6 +431,7 @@ export {
   type LanguageApi,
   type AskRemove,
 } from "./web/Languages.js";
+export type { AskButton, AskFirst } from "./web/ask.js";
 export {
   ReportProblem,
   MyReports,

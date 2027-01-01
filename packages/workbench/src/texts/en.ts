@@ -142,8 +142,6 @@ export const en = {
   "workbench.customise.areas": "Areas",
   "workbench.customise.everyone": "for everyone",
   "workbench.customise.me": "only for me",
-  "workbench.customise.on": "On",
-  "workbench.customise.off": "Off",
   "workbench.customise.show-for-everyone": "Show {name} for everyone",
   "workbench.customise.show-for-me": "Show {name} only for me",
   "workbench.customise.but-hidden": "{what}, but hidden",
@@ -347,7 +345,8 @@ export const en = {
   "workbench.languages.pack.line": "{name} {version}, made for version {madeFor}",
   "workbench.languages.chosen-by": "{name} ({count})",
   "workbench.languages.remove.ask":
-    "Some people chose a language you take away: {list}. They will see the language of the installation; their choice is kept. Go ahead?",
+    "Save anyway? Some people chose a language you take away: {list}. They will see the language of the installation; their choice is kept.",
+  "workbench.languages.remove.yes": "Save anyway",
   "workbench.languages.item": "languages",
   "workbench.languages.saved": "Saved.",
   "workbench.languages.save-failed": "Could not save. Try again.",

@@ -12,6 +12,7 @@ import {
 } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
+import { askFirst } from "../web/ask.js";
 import {
   OWN,
   localise,
@@ -333,7 +334,9 @@ function TipForm({
   };
   const reset = async () => {
     if (!tip) return;
-    if (!other && !window.confirm(t("workbench.discover.remove.ask"))) return;
+    const yes = t("workbench.discover.remove");
+    if (!other && !(await askFirst(t("workbench.discover.remove.ask"), { yes, danger: true })))
+      return;
     const response = await call(
       fetcher,
       `${api}/tips/item?key=${encodeURIComponent(tip.key)}`,

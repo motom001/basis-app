@@ -253,6 +253,7 @@ export const backupEn = {
     "The app first creates a backup “before a restore”. This lets you go back to the current state; you will find it afterwards in the list above.",
   "workbench.backup.restore.without-ask":
     "Restore without a backup? Without a backup you can no longer get the current state back.",
+  "workbench.backup.restore.without-yes": "Without a backup",
   "workbench.backup.restore.understood":
     "I understand: the current state will be replaced by the backup. Changes since the backup will then only exist in the backup of the current state.",
   "workbench.backup.restore.start": "Restore",
@@ -636,6 +637,7 @@ export const backupDe: Record<keyof typeof backupEn, string> = {
     "Die App legt zuerst eine Sicherung „vor einer Wiederherstellung“ an. So kannst du zum jetzigen Stand zurück; du findest sie danach in der Liste oben.",
   "workbench.backup.restore.without-ask":
     "Ohne Sicherung wiederherstellen? Ohne Sicherung kannst du den jetzigen Stand nicht mehr zurückholen.",
+  "workbench.backup.restore.without-yes": "Ohne Sicherung",
   "workbench.backup.restore.understood":
     "Mir ist klar: Der jetzige Stand wird durch die Sicherung ersetzt. Änderungen seit der Sicherung sind danach nur noch in der Sicherung des jetzigen Stands.",
   "workbench.backup.restore.start": "Wiederherstellen",

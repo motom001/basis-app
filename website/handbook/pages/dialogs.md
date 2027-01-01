@@ -26,4 +26,4 @@ Load `@basis-app/ui/dialog.css` for it. When a window fits and when it does not,
 - **`instead`** offers a milder way, such as "Switch off" instead of "Delete".
 - **`tell()`** only says something, with a single button.
 
-Do not ask about what can be undone: then a way back is better than a question. `useDraft` and the menu ask through the same window. Without `<Questions />` in the page the browser asks.
+Do not ask about what can be undone: then a way back is better than a question. `useDraft` and the menu ask through the same window. The Workbench brings its own `<Questions />`. Where none stands in the page, the browser asks.

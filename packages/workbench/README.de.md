@@ -292,6 +292,8 @@ const frame = useFrame(fetchFrame()); // rights and counts in one request
 - `PageHead`: Oberzeile, Titel mit „?“ ins Handbuch, die Einleitung auf dem Handy auf eine Zeile gekürzt.
 - Formulare enden mit der `SaveBar` von `@basis-app/ui`.
 
+Bevor etwas verloren geht, fragen die Seiten im eigenen Fenster der App, mit einem Knopf, der sagt, was passiert („Löschen“). `<Workbench>` bringt dafür `<Questions />` aus `@basis-app/ui` mit. Eine App, die eine Seite außerhalb des Rahmens zeigt, setzt eins nahe an ihre Wurzel; sonst fragt der Browser. Seiten mit `ask` nehmen eine eigene Rückfrage der App: `ask(question, { yes, danger })`.
+
 ## Auf dem Server
 
 ```ts

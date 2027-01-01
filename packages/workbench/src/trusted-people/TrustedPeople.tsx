@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { Button, Notice, SectionTitle, Tag } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
+import { askFirst, type AskFirst } from "../web/ask.js";
 import { browserFetch } from "../web/fetch.js";
 
 /**
@@ -33,8 +34,8 @@ export interface TrustedPeopleProps {
   /** Where a fresh sign-in starts; `next` is added. Default `/signin/fresh`. */
   readonly freshHref?: string;
   readonly fetcher?: typeof fetch;
-  /** Asks before removing; default `window.confirm`. */
-  readonly ask?: (question: string) => boolean;
+  /** Asks before removing; default the app's own window. */
+  readonly ask?: AskFirst;
 }
 
 type Said = { tone: "good" | "bad" | "warn"; text: string; fresh?: boolean };
@@ -53,7 +54,7 @@ export function TrustedPeople({
   sheetHref = "/api/encryption/sheet",
   freshHref = "/signin/fresh",
   fetcher = browserFetch,
-  ask = (q) => window.confirm(q),
+  ask = askFirst,
 }: TrustedPeopleProps) {
   const t = texts.t;
   const id = useId();
@@ -126,7 +127,8 @@ export function TrustedPeople({
   };
 
   const remove = async (person: TrustedPersonView) => {
-    if (!ask(t("workbench.trusted.ask-remove", { name: person.name }))) return;
+    const question = t("workbench.trusted.ask-remove", { name: person.name });
+    if (!(await ask(question, { yes: t("workbench.trusted.remove"), danger: true }))) return;
     const answer = await send("DELETE", `${api}/${encodeURIComponent(person.id)}`);
     if (!answer) return;
     const key =

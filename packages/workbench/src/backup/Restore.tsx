@@ -124,7 +124,8 @@ export function Restore({
     if (!name) return;
     const entry = answer.list.find((x) => x.name === name);
     const time = entry ? labelOf(entry, texts) : name;
-    if (!(await ask(t("workbench.backup.restore.ask", { time })))) return;
+    const yes = t("workbench.backup.restore.start");
+    if (!(await ask(t("workbench.backup.restore.ask", { time }), { yes, danger: true }))) return;
     setWorking(true);
     setProblem(null);
     setBeforeFailed(null);
@@ -269,7 +270,9 @@ export function Restore({
                   return;
                 }
                 void (async () => {
-                  if (await ask(t("workbench.backup.restore.without-ask"))) setFirst(false);
+                  const yes = t("workbench.backup.restore.without-yes");
+                  if (await ask(t("workbench.backup.restore.without-ask"), { yes, danger: true }))
+                    setFirst(false);
                 })();
               }}
             />

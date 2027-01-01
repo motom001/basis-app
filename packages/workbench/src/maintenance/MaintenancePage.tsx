@@ -14,6 +14,7 @@ import {
 } from "@basis-app/ui";
 import { deviceName } from "../account/account.js";
 import type { Texts } from "../texts/texts.js";
+import { askFirst, type AskFirst } from "../web/ask.js";
 import { browserFetch } from "../web/fetch.js";
 import { PageHead } from "../web/PageHead.js";
 import {
@@ -32,8 +33,8 @@ export interface MaintenancePageProps {
   readonly narrow?: boolean;
   /** Tests and demos pass their own; default `fetch`. Keep it the same function between renders. */
   readonly fetcher?: typeof fetch;
-  /** Asks before everyone is signed out; default `window.confirm`. */
-  readonly ask?: (question: string) => boolean | Promise<boolean>;
+  /** Asks before everyone is signed out; default the app's own window. */
+  readonly ask?: AskFirst;
   /** The state is read again every … ms; default 10 seconds, 0: only once. */
   readonly every?: number;
 }
@@ -98,7 +99,7 @@ export function MaintenancePage({
   help,
   narrow = false,
   fetcher = browserFetch,
-  ask = (question) => window.confirm(question),
+  ask = askFirst,
   every = 10_000,
 }: MaintenancePageProps) {
   const t = texts.t;
@@ -302,7 +303,8 @@ export function MaintenancePage({
                     const question = others
                       ? t("workbench.maintenance.now.ask-count", { count: others })
                       : t("workbench.maintenance.now.ask");
-                    if (await ask(question)) await run(t("workbench.maintenance.now.done"), "now");
+                    if (await ask(question, { yes: t("workbench.maintenance.now"), danger: true }))
+                      await run(t("workbench.maintenance.now.done"), "now");
                   }}
                 >
                   {t("workbench.maintenance.now")}
@@ -325,7 +327,8 @@ export function MaintenancePage({
               icon={<Icon name="lock" />}
               disabled={busy}
               onClick={async () => {
-                if (await ask(t("workbench.maintenance.lock.ask")))
+                const yes = t("workbench.maintenance.lock");
+                if (await ask(t("workbench.maintenance.lock.ask"), { yes, danger: true }))
                   await run(t("workbench.maintenance.locked"), "on", { ...input(), lockNow: true });
               }}
             >

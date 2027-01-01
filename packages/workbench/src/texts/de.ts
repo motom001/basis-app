@@ -149,8 +149,6 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.customise.areas": "Bereiche",
   "workbench.customise.everyone": "für alle",
   "workbench.customise.me": "nur für mich",
-  "workbench.customise.on": "An",
-  "workbench.customise.off": "Aus",
   "workbench.customise.show-for-everyone": "{name} für alle zeigen",
   "workbench.customise.show-for-me": "{name} nur für mich zeigen",
   "workbench.customise.but-hidden": "{what}, aber ausgeblendet",
@@ -358,7 +356,8 @@ export const de: Record<keyof typeof en, string> = {
   "workbench.languages.pack.line": "{name} {version}, gemacht für Version {madeFor}",
   "workbench.languages.chosen-by": "{name} ({count})",
   "workbench.languages.remove.ask":
-    "Einige Personen haben eine Sprache gewählt, die du herausnimmst: {list}. Sie sehen dann die Sprache der Installation; ihre Wahl bleibt gespeichert. Trotzdem speichern?",
+    "Trotzdem speichern? Einige Personen haben eine Sprache gewählt, die du herausnimmst: {list}. Sie sehen dann die Sprache der Installation; ihre Wahl bleibt gespeichert.",
+  "workbench.languages.remove.yes": "Trotzdem speichern",
   "workbench.languages.item": "Sprachen",
   "workbench.languages.saved": "Gespeichert.",
   "workbench.languages.save-failed": "Speichern ging nicht. Versuch es noch einmal.",

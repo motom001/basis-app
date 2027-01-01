@@ -15,6 +15,10 @@ import {
   MAINTENANCE_BAR_TEXTS_DE,
   MAINTENANCE_BAR_TEXTS_EN,
   MaintenanceBar,
+  QUESTION_TEXTS_DE,
+  QUESTION_TEXTS_EN,
+  Questions,
+  ask,
   type Reachability,
 } from "@basis-app/ui";
 import {
@@ -177,7 +181,7 @@ export function App({
   );
   const t = texts.t;
   const manual = useMemo(() => showcaseManual(language), [language]);
-  const ask = useMemo(() => showcaseAsk(language, manual), [language, manual]);
+  const askManual = useMemo(() => showcaseAsk(language, manual), [language, manual]);
   const frame = useFrame(fetchFrame());
   // The rooms of the demo house stand in the Workbench's search beside its areas and settings (#577).
   const { rooms } = useRooms();
@@ -661,8 +665,11 @@ export function App({
           <button
             type="button"
             className="showcase-bar__restart"
-            onClick={() => {
-              if (window.confirm(t("showcase.bar.restart.ask"))) restart();
+            onClick={async () => {
+              const yes = t("showcase.bar.restart");
+              const title = t("showcase.bar.restart.title");
+              const text = t("showcase.bar.restart.ask");
+              if (await ask({ title, text, yes, danger: true })) restart();
             }}
           >
             {t("showcase.bar.restart")}
@@ -783,13 +790,14 @@ export function App({
           about={{ name: t("showcase.name"), version, licence: "Apache-2.0", source: SOURCE }}
         />
       )}
+      <Questions texts={language === "de" ? QUESTION_TEXTS_DE : QUESTION_TEXTS_EN} />
       <TourPlayer discover={discover} texts={texts} />
       <Assistant
         texts={texts}
         discover={discover}
         allTipsHref={href("tours")}
         manual={manual}
-        ask={ask}
+        ask={askManual}
       />
     </div>
   );

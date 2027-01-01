@@ -26,4 +26,4 @@ Dazu gehört `@basis-app/ui/dialog.css`. Wann ein Fenster passt und wann nicht, 
 - **`instead`** bietet einen milderen Weg an, etwa „Abschalten“ statt „Löschen“.
 - **`tell()`** sagt nur etwas, mit einer einzigen Schaltfläche.
 
-Frag nicht bei Dingen, die man rückgängig machen kann: Dann ist ein Weg zurück besser als eine Frage. `useDraft` und das Menü fragen über dasselbe Fenster. Ohne `<Questions />` auf der Seite fragt der Browser.
+Frag nicht bei Dingen, die man rückgängig machen kann: Dann ist ein Weg zurück besser als eine Frage. `useDraft` und das Menü fragen über dasselbe Fenster. Die Werkbank bringt ihr eigenes `<Questions />` mit. Steht keins auf der Seite, fragt der Browser.

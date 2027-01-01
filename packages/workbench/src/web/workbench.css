@@ -397,56 +397,6 @@
   white-space: nowrap;
 }
 
-/* One navigation for everyone: a switch per area instead of a box to tick. */
-.ba-wb-customise__switches label:has(.ba-wb-switch) {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.ba-wb-switch {
-  appearance: none;
-  position: relative;
-  width: 40px;
-  height: 24px;
-  margin: 0;
-  vertical-align: middle;
-  background: var(--ba-line-strong);
-  border-radius: 12px;
-  cursor: pointer;
-}
-
-.ba-wb-switch::after {
-  position: absolute;
-  inset-block-start: 3px;
-  inset-inline-start: 3px;
-  width: 18px;
-  height: 18px;
-  background: var(--ba-surface);
-  border-radius: 50%;
-  content: "";
-  transition: inset-inline-start 0.15s;
-}
-
-.ba-wb-switch:checked {
-  background: var(--ba-accent);
-}
-
-.ba-wb-switch:checked::after {
-  inset-inline-start: 19px;
-}
-
-.ba-wb-switch:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ba-wb-switch::after {
-    transition: none;
-  }
-}
-
 /* The button fills the narrow navigation and may wrap; the count of set-up areas on its own line. */
 .ba-wb-hidden .ba-button {
   justify-content: flex-start;
