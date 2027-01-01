@@ -48,6 +48,7 @@ export {
 } from "./versions/demo.js";
 export { createDemoRights, type DemoRights } from "./rights/demo.js";
 export { demoUsersHandler } from "./users/demo.js";
+export { demoSignInProtectionHandler } from "./users/protection-demo.js";
 // backup page (#200)
 export {
   DEMO_BACKUP,

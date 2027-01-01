@@ -221,19 +221,20 @@ Vorführung: [`Rooms.tsx`](../../examples/showcase/src/app/Rooms.tsx), alle Baus
 
 Jeder ist ein Serverteil plus eine Seite; nimm, was deine App braucht. Der Abschnitt der README erklärt die Optionen.
 
-| Bereich             | Server                                        | Browser                                            | Abschnitt der README                                                 |
-| ------------------- | --------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
-| Übersicht, Anpassen | `createWorkbenchServer` (`overview`, `setUp`) | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.de.md#übersicht)          |
-| Designs             | eingebaut (`DESIGNS_AREA`)                    | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.de.md#designs)             |
-| Region              | eingebaut (`REGION_AREA`)                     | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.de.md#region)               |
-| Sprachen            | eingebaut (`LANGUAGES_AREA`)                  | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.de.md#sprachen)          |
-| Protokoll           | `createLog`, `createLogServer`                | `useLog`, `LogList`, `LogDetail`                   | [README der Werkbank](../../packages/workbench/README.de.md)         |
-| Versionen           | `createVersionsServer`                        | `VersionsPage`                                     | [README der Werkbank](../../packages/workbench/README.de.md)         |
-| Fehler              | `createErrorsServer`                          | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [README der Werkbank](../../packages/workbench/README.de.md)         |
-| Wartungsmodus       | `createMaintenance`                           | `MaintenancePage`, `MaintenanceBar`                | [Wartungsmodus](../manual/maintenance.de.md#für-entwickler)          |
-| Rundgänge und Tipps | `createDiscoverServer`                        | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Rundgänge und Tipps](../manual/tours-and-tips.de.md)                |
-| Systemzustand       | `createSystemHealth`                          | `HealthPage`                                       | [System health](../../packages/workbench/README.de.md#systemzustand) |
-| Pakete              | `createPackagesServer`                        | `usePackages`, `PackageList`, `PackagePage`        | [README der Pakete](../../packages/packages/README.de.md)            |
+| Bereich             | Server                                         | Browser                                            | Abschnitt der README                                                 |
+| ------------------- | ---------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
+| Übersicht, Anpassen | `createWorkbenchServer` (`overview`, `setUp`)  | `Overview`, `CustomisePage`, `HiddenNote`          | [Overview](../../packages/workbench/README.de.md#übersicht)          |
+| Anmeldeschutz       | `accountRoutes`, `passkeyRoutes`, `oidcRoutes` | `SignInProtectionPage` (von selbst), `SetUpNotice` | [Anmeldeschutz](../../packages/workbench/README.de.md#anmeldeschutz) |
+| Designs             | eingebaut (`DESIGNS_AREA`)                     | `useLook`, `DesignList`, `DesignEditor`            | [Designs](../../packages/workbench/README.de.md#designs)             |
+| Region              | eingebaut (`REGION_AREA`)                      | `RegionPage`, `useRegionFormat`                    | [Region](../../packages/workbench/README.de.md#region)               |
+| Sprachen            | eingebaut (`LANGUAGES_AREA`)                   | `LanguagesPage`, `useLanguage`                     | [Languages](../../packages/workbench/README.de.md#sprachen)          |
+| Protokoll           | `createLog`, `createLogServer`                 | `useLog`, `LogList`, `LogDetail`                   | [README der Werkbank](../../packages/workbench/README.de.md)         |
+| Versionen           | `createVersionsServer`                         | `VersionsPage`                                     | [README der Werkbank](../../packages/workbench/README.de.md)         |
+| Fehler              | `createErrorsServer`                           | `installErrorReporter`, `ErrorList`, `ErrorDetail` | [README der Werkbank](../../packages/workbench/README.de.md)         |
+| Wartungsmodus       | `createMaintenance`                            | `MaintenancePage`, `MaintenanceBar`                | [Wartungsmodus](../manual/maintenance.de.md#für-entwickler)          |
+| Rundgänge und Tipps | `createDiscoverServer`                         | `createDiscover`, `TourPlayer`, `TipOfTheDay`      | [Rundgänge und Tipps](../manual/tours-and-tips.de.md)                |
+| Systemzustand       | `createSystemHealth`                           | `HealthPage`                                       | [System health](../../packages/workbench/README.de.md#systemzustand) |
+| Pakete              | `createPackagesServer`                         | `usePackages`, `PackageList`, `PackagePage`        | [README der Pakete](../../packages/packages/README.de.md)            |
 
 ### Der Assistent unten rechts
 
@@ -306,6 +307,7 @@ Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, 
 | Suche über die Werkbank                 | `useWorkbenchSearch({ areas, texts, managed })`, solange die Werkbank offen ist als `search` an die Kopfleiste; auf dem Server nennt `search` von `createWorkbenchServer` deine Einträge und dein Handbuch ([Suche](../../packages/workbench/README.de.md#suche))                |
 | Einrichtungsassistent beim ersten Start | `firstSetupRoutes` als Erstes in der `chain` des Servers, `FirstSetup` unter `/setup` im Browser ([Der erste Start](setup.de.md))                                                                                                                                                |
 | Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden                                                                                          |
+| Anmeldeschutz neben den Benutzern       | `USERS_AREA` bringt den Bereich mit, und die Werkbank zeigt seine Seite von selbst; auf dem Server `accountRoutes`, `passkeyRoutes` und für die Anmeldung über einen Anbieter `Oidc` mit `oidcRoutes` und `provider` für die Anmeldeseiten ([Server-Anleitung](server.de.md))    |
 | Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                                                                                                                       |
 | Systemzustand                           | `createSystemHealth({ store, folders })` auf dem Server mit seinen `rules`, `overview` und `handle`, `HealthPage` im Browser ([Systemzustand](../../packages/workbench/README.de.md#systemzustand))                                                                              |
 | Projekt unterstützen                    | eine Adresse an zwei Stellen: `sponsorUrl` im `app` von `createWorkbenchServer` für die Werkbank, `support` von `WorkArea` für den Arbeitsbereich; ohne sie gibt es keinen Link                                                                                                  |

@@ -132,7 +132,14 @@ describe("the server", () => {
     await signIn();
     const { installation } = await json<ViewAnswer>(call("/api/workbench/view"));
     const shown = areas.all().filter((a) => forEveryone(areas, installation, a.path));
-    expect(shown.map((a) => a.path)).toEqual(["users", "log", "errors", "health", "versions"]);
+    expect(shown.map((a) => a.path)).toEqual([
+      "users",
+      "sign-in-protection",
+      "log",
+      "errors",
+      "health",
+      "versions",
+    ]);
     for (const path of STANDARD_AREAS) expect(areas.get(path), path).toBeDefined();
   });
 
@@ -166,6 +173,46 @@ describe("the server", () => {
     await signIn();
     expect((await call("/api/passkeys"))?.status).toBe(200);
     expect((await call("/api/passkeys/requirement"))?.status).toBe(200);
+  });
+
+  it("opens nothing until a required second factor is set up", async () => {
+    // A sign-in in the same millisecond as the change already counts as later.
+    const nextMoment = () => new Promise((done) => setTimeout(done, 5));
+    await signIn();
+    await nextMoment();
+    const required = "/api/account/second-factor/requirement";
+    expect((await send(required, "PUT", { admin: true }))?.status).toBe(200);
+    // Who was signed in before goes on, with a notice.
+    expect(await json(call("/api/account"))).toMatchObject({ setUp: "second-factor" });
+    await nextMoment();
+    await signIn();
+    for (const path of ["/api/notes", "/api/account", "/api/workbench/frame", "/api/oidc"])
+      expect((await call(path))?.status, path).toBe(401);
+    expect((await call(WORK))?.headers.get("location")).toMatch(/^\/signin\?next=/u);
+    expect((await call("/signin"))?.headers.get("location")).toMatch(/^\/signin\/required/u);
+    expect(await (await call("/signin/required"))?.text()).toContain("/signin/second-factor");
+  });
+
+  it("brings the whole sign-in protection with the users", async () => {
+    for (let i = 0; i < 5; i++)
+      await call("/signin", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ email: "lea@example.org", password: "wrong" }).toString(),
+      });
+    await signIn();
+    expect(areas.get("sign-in-protection")).toBeDefined();
+    const path = "/api/account/sign-in-protection";
+    const block = { kind: "pair", email: "lea@example.org", address: "127.0.0.1" };
+    expect(await json(call(path))).toMatchObject({ blocks: [block] });
+    expect(await json(send(`${path}/unlock`, "POST", block))).toMatchObject({ blocks: [] });
+    expect((await call("/api/account/second-factor/requirement"))?.status).toBe(200);
+    // Sign-in through a provider is off until an admin sets it up; then the sign-in page offers it.
+    expect(await (await call("/signin"))?.text()).not.toContain("/signin/provider");
+    const provider = { issuer: "https://login.example.org", clientId: "app", enabled: true };
+    expect((await send("/api/oidc", "PUT", provider))?.status).toBe(200);
+    cookie = "";
+    expect(await (await call("/signin"))?.text()).toContain("/signin/provider");
   });
 
   it("carries the app's own logo and colour", async () => {

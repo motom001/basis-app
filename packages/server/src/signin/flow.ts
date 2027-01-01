@@ -1,11 +1,15 @@
+import type { Actor } from "../accounts/accounts.js";
+import { AdminAreas } from "../accounts/admin-areas.js";
 import type { Clock } from "../clock.js";
+import { Forbidden } from "../errors.js";
 import type { AuditLog } from "../log/audit.js";
 import { hashToken, newToken } from "../secrets.js";
 import type { Account, Session, Store } from "../store/types.js";
 import type { SignInGuard } from "./guard.js";
 import { HashBusy } from "./password-hash.js";
+import type { Requirement, RequirementState } from "./role-requirement.js";
 import type { SecondFactor } from "./second-factor.js";
-import type { RequestContext, Sessions } from "./sessions.js";
+import type { RequestContext, Sessions, SetUp } from "./sessions.js";
 import { shortenAddress } from "./sessions.js";
 import type { PasswordOff } from "./password-off.js";
 import type { PasswordSignIn } from "./signin.js";
@@ -42,7 +46,11 @@ export interface PasswordStepOptions {
 /** What the sign-in form asks for besides the password (#184). */
 export type SignInIdentifier = "email" | "username" | "none";
 
+/** Workbench areas whose right opens the sign-in protection (`SIGN_IN_PROTECTION_AREA`, `USERS_AREA`). */
+const PROTECTION_AREAS: readonly string[] = ["sign-in-protection", "users"];
+
 export class SignInFlow {
+  private readonly adminAreas: AdminAreas;
   /** Passkeys (#44): second step after the password and fresh sign-in. Set by the app; null = none. */
   passkeys: PasskeyStep | null = null;
   /**
@@ -59,7 +67,55 @@ export class SignInFlow {
     private readonly secondFactor: SecondFactor,
     private readonly sessions: Sessions,
     private readonly guard: SignInGuard,
-  ) {}
+  ) {
+    // Every session of the app obeys the requirements, without the app doing anything for it.
+    sessions.rules = {
+      toSetUp: (account, startedAt) => this.toSetUp(account, startedAt),
+      secondStep: (account) => this.secondStep(account),
+    };
+    this.adminAreas = new AdminAreas(store, log, clock);
+  }
+
+  /** What this person still has to set up, for a session that started at `startedAt`. */
+  async toSetUp(account: Account, startedAt: number): Promise<SetUp> {
+    const passkey = (await this.passkeys?.state?.(account, startedAt)) ?? "ok";
+    const factor = await this.secondFactor.state(account, startedAt);
+    // Whoever needs both only hears of the passkey: it counts for both.
+    if (passkey === "missing" || (passkey === "pending" && factor !== "missing"))
+      return { state: passkey, needs: "passkey" };
+    return { state: factor, needs: factor === "ok" ? null : "second-factor" };
+  }
+
+  /** Does a passkey count for a requirement? Only with a fixed https address. */
+  passkeyCounts(): boolean {
+    return (this.passkeys?.requirementRp?.() ?? null) !== null;
+  }
+
+  /** Who looks after the sign-in protection: full administration, or the right to its area or to Users. */
+  async managesProtection(actor: Actor): Promise<boolean> {
+    if (actor.signedInBy) return false;
+    const managed = await this.adminAreas.managedAreas(actor);
+    return (
+      managed === null || (managed !== false && managed.some((a) => PROTECTION_AREAS.includes(a)))
+    );
+  }
+
+  /**
+   * Switches off what is required of everyone who may administer, so that whoever looks after the sign-in
+   * protection is never shut out by it. Needs a fresh sign-in.
+   */
+  async releaseAdmins(actor: Actor): Promise<void> {
+    if (!(await this.managesProtection(actor))) throw new Forbidden();
+    if ((await this.passkeys?.requirement?.())?.admin)
+      await this.passkeys?.setRequirement?.(actor, { admin: false });
+    if ((await this.secondFactor.requirement()).admin)
+      await this.secondFactor.setRequirement(actor, { admin: false });
+  }
+
+  /** One's own second factor, for the page that sets it up. */
+  get ownSecondFactor(): SecondFactor {
+    return this.secondFactor;
+  }
 
   /**
    * The e-mail address a sign-in form means (#184). `email`: what was typed. `username`: an e-mail address, or a
@@ -173,20 +229,25 @@ export class SignInFlow {
 
   /** After the password (or without one): the second factor if one is set up, else the session. */
   private async afterFirstStep(account: Account, context: RequestContext): Promise<SignInStep> {
+    const pending = await this.secondStep(account);
+    return pending ? { status: "second-factor", pending } : this.finish(account, context);
+  }
+
+  /** The token of a pending second step when this account has one, else null. */
+  private async secondStep(account: Account): Promise<string | null> {
     if (
-      (await this.secondFactor.enabled(account.id)) ||
-      (this.passkeys && (await this.passkeys.secondStep(account)))
-    ) {
-      const pending = newToken(PENDING_PREFIX);
-      await this.store.pending.create({
-        tokenHash: hashToken(pending),
-        accountId: account.id,
-        expiresAt: this.clock() + PENDING_MS,
-        failures: 0,
-      });
-      return { status: "second-factor", pending };
-    }
-    return this.finish(account, context);
+      !(await this.secondFactor.enabled(account.id)) &&
+      !(this.passkeys && (await this.passkeys.secondStep(account)))
+    )
+      return null;
+    const pending = newToken(PENDING_PREFIX);
+    await this.store.pending.create({
+      tokenHash: hashToken(pending),
+      accountId: account.id,
+      expiresAt: this.clock() + PENDING_MS,
+      failures: 0,
+    });
+    return pending;
   }
 
   async withSecondFactor(
@@ -351,6 +412,12 @@ export type PasskeyPurpose = "signin" | "second-step" | "fresh";
 export interface PasskeyStep {
   /** After the password: is a passkey a second step for this account? */
   secondStep(account: Account): Promise<boolean>;
+  /** Must this person still add one, and who is it required of? `Passkeys` has all four. */
+  state?(account: Account, sessionStartedAt?: number): Promise<RequirementState>;
+  requirement?(): Promise<Requirement>;
+  setRequirement?(actor: Actor, change: Partial<Requirement>): Promise<Requirement>;
+  /** Null without a fixed https address: then no passkey counts for a requirement. */
+  requirementRp?(): unknown;
   /** Does `answer` fit a challenge for this account, purpose and binding? Uses the challenge up; counts nothing. */
   verify(
     accountId: string,

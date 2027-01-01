@@ -3,7 +3,7 @@ import type { Handler } from "../http/node.js";
 import type { AuditLog } from "../log/audit.js";
 import { ASSETS, html, layout, notice } from "../pages/html.js";
 import { normalBase, page } from "../pages/respond.js";
-import { sessionOf } from "../pages/routes.js";
+import { anySessionOf } from "../pages/routes.js";
 import { pickLocale } from "../pages/texts.js";
 import type { Sessions } from "../signin/sessions.js";
 import type { Store } from "../store/types.js";
@@ -109,7 +109,7 @@ export function createMaintenance(options: MaintenanceServiceOptions): Maintenan
     await readZone();
     const closed = maintenance.checkRequest(request, null);
     if (closed) return closed;
-    const me = await sessionOf(sessions, request, info);
+    const me = await anySessionOf(sessions, request, info);
     if (!me || !maintenance.blocksSignIn(me.account)) return null;
     const { since } = maintenance.state;
     const before = since !== null && me.session.createdAt < Date.parse(since);
@@ -133,7 +133,7 @@ export function createMaintenance(options: MaintenanceServiceOptions): Maintenan
 
   const routes: Handler = async (request, info) => {
     if (new URL(request.url).pathname === maintenance.statusPath) return null;
-    const me = await sessionOf(sessions, request, info);
+    const me = await anySessionOf(sessions, request, info);
     const answer = await maintenanceRoutes(maintenance, {
       authenticate: async () => me?.account ?? null,
       sessionId: () => me?.session.id ?? null,

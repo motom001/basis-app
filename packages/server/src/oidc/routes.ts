@@ -1,5 +1,6 @@
 // From Ablago (motom001/dms), server/src/anmeldung/anmeldung.routen.ts (anbieterRouten, sign-out at the provider).
 import { type Actor, isAdmin } from "../accounts/accounts.js";
+import type { AdminAreas } from "../accounts/admin-areas.js";
 import type { RequestInfo } from "../http/node.js";
 import { html, layout } from "../pages/html.js";
 import type { Session } from "../store/types.js";
@@ -17,6 +18,11 @@ export interface OidcRoutesOptions {
   site: string;
   /** The public address of the app (`https://app.example.org`); default the request's origin. */
   baseUrl?: string;
+  /**
+   * Admin rights per Workbench area: with it, only full administration saves the settings. The provider decides who
+   * signs in as whom and may give the admin role, so saving reaches every account.
+   */
+  adminAreas?: Pick<AdminAreas, "isFull">;
   /** Prefix of the admin routes; default `/api/oidc`. */
   prefix?: string;
   /** The path the sign-in pages are served under (#160), as `PageOptions.base`; default none. */
@@ -33,6 +39,8 @@ export interface OidcRoutesOptions {
 export const START_PATH = "/signin/provider";
 export const CALLBACK_PATH = "/signin/provider/callback";
 export const SIGNOUT_PATH = "/signin/provider/signout";
+/** Carries a pending second step from the provider to `/signin/code`. */
+export const PENDING_COOKIE = "bas_pending";
 const BINDING_COOKIE = "bas_oidc";
 const MARKER_COOKIE = "bas_oidc_signed_in";
 const CSP =
@@ -80,11 +88,11 @@ function redirect(location: string, cookies: string[] = []): Response {
  *
  * - `GET  /signin/provider?next=/path`: start, redirects to the provider; with `&fresh=1` the provider must ask
  *   again (fresh sign-in, #42), and the new session replaces the request's session
- * - `GET  /signin/provider/callback`: back from the provider; session cookie and redirect, or a page with a
- *   fixed sentence
+ * - `GET  /signin/provider/callback`: back from the provider; session cookie and redirect, the app's second
+ *   factor for whoever has one (`/signin/code`), or a page with a fixed sentence
  * - `POST /signin/provider/signout`: signs out, and at the provider when switched on
  * - `GET  {prefix}`: settings, redirect URI, post-logout URI and presets (admins)
- * - `PUT  {prefix}`: save settings (admins, JSON)
+ * - `PUT  {prefix}`: save settings (full administration, fresh sign-in, JSON); without a fresh one 403 `not-fresh`
  * - `POST {prefix}/test`: "Test connection" (admins)
  */
 export function oidcRoutes(
@@ -159,8 +167,15 @@ export function oidcRoutes(
         // A fresh sign-in starts a new (fresh) session: the one it replaces ends.
         if (r.reauth && options.session && options.signOut) {
           const old = await options.session(request);
-          if (old && old.id !== r.session.id) await options.signOut(old);
+          if (old && old.id !== r.session?.id) await options.signOut(old);
         }
+        // The second factor of the app comes next, on the page that asks for it after a password too.
+        if (r.pending !== undefined)
+          return redirect(`${mount}/signin/code?next=${encodeURIComponent(r.next)}`, [
+            clear,
+            cookie(PENDING_COOKIE, r.pending, `${mount}/signin`, 300, https),
+            cookie(MARKER_COOKIE, "1", "/", maxAge, https),
+          ]);
         return redirect(r.next, [
           clear,
           sessionCookie(r.token, maxAge),
@@ -219,6 +234,9 @@ export function oidcRoutes(
       if (method === "GET") return json(await page());
       if (!(request.headers.get("content-type") ?? "").startsWith("application/json"))
         return error(415, "invalidJson", locale);
+      if (options.adminAreas && !(await options.adminAreas.isFull(actor)))
+        return error(403, "fullAdminOnly", locale);
+      if (!actor.account || !actor.fresh) return error(403, "notFresh", locale, {}, "not-fresh");
       let body: unknown;
       try {
         body = JSON.parse(await request.text());
@@ -240,8 +258,12 @@ function error(
   key: TextKey,
   locale: Locale,
   values: Record<string, string | number> = {},
+  code?: string,
 ): Response {
-  return json({ error: key, message: text(locale, key, values) }, status);
+  return json(
+    { error: key, message: text(locale, key, values), ...(code ? { code } : {}) },
+    status,
+  );
 }
 
 /**

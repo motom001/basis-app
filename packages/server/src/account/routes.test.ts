@@ -195,6 +195,7 @@ describe("account and log routes (#28, #27)", () => {
     const adaToken = await signIn(ada);
     expect(await (await handle(path, { as: adaToken })).json()).toEqual({
       requirement: { admin: false, person: false },
+      own: false,
     });
     const on = await handle(path, { as: adaToken, ...send("PUT", { admin: true }) });
     expect(await on.json()).toEqual({ requirement: { admin: true, person: false } });

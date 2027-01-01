@@ -210,12 +210,14 @@ export class SecondFactor {
 
   /** See `RequirementState`. Without a session start every requirement counts as `missing`. */
   async state(account: Account, sessionStartedAt?: number): Promise<RequirementState> {
-    return this.rule.state(
-      groupOf(account),
-      sessionStartedAt,
-      async () =>
-        (await this.enabled(account.id)) ||
-        (this.alternative !== null && (await this.alternative(account.id))),
+    return this.rule.state(groupOf(account), sessionStartedAt, () => this.fulfils(account.id));
+  }
+
+  /** Does this account have what the requirement asks for: a code app or a passkey that counts? */
+  async fulfils(accountId: string): Promise<boolean> {
+    return (
+      (await this.enabled(accountId)) ||
+      (this.alternative !== null && (await this.alternative(accountId)))
     );
   }
 

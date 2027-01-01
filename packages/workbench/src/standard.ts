@@ -31,6 +31,7 @@ export const VERSIONS_AREA: AreaDefinition = {
 
 /** In the order of the navigation. A new one goes here; every app is then asked for it by its type check. */
 const STANDARD = {
+  // Brings the sign-in protection along, shown or hidden with it: no app has the one without the other.
   users: USERS_AREA,
   region: REGION_AREA,
   languages: LANGUAGES_AREA,

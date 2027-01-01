@@ -31,6 +31,7 @@ const en = {
   "error.blocked-forever": "Too many attempts. An admin has to unlock this sign-in.",
   "error.not-fresh": "Please confirm it is you first.",
   "error.forbidden": "This is not allowed.",
+  "error.set-up-first": "Please set up your sign-in first.",
   "error.signed-in-as":
     "Not while you are signed in as another person. Go back to your own account first.",
   "error.foreign": "This request was not sent from this site. Please load the page again.",
@@ -140,6 +141,7 @@ const de: Record<TextKey, string> = {
   "error.blocked-forever": "Zu viele Versuche. Ein Admin muss diese Anmeldung freigeben.",
   "error.not-fresh": "Bitte bestätige zuerst, dass du es bist.",
   "error.forbidden": "Das ist nicht erlaubt.",
+  "error.set-up-first": "Bitte richte zuerst deine Anmeldung fertig ein.",
   "error.signed-in-as":
     "Nicht, solange du als eine andere Person angemeldet bist. Geh zuerst zurück zum eigenen Konto.",
   "error.foreign": "Diese Anfrage kam nicht von dieser Seite. Bitte lade die Seite noch einmal.",

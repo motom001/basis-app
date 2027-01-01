@@ -145,7 +145,7 @@ app.addHook("onRequest", async (request, reply) => {
 
 `TRUST_PROXY` legt fest, wessen `X-Forwarded-For` der Server glaubt: `auto` (private Netze, nie das Gateway des eigenen Docker-Netzes), `false`, `true` oder eine Liste wie `172.18.0.0/16`. Die Client-Adresse nutzen Anmeldeschutz, Sitzungen und Protokoll.
 
-In deinen eigenen Routen liefert `sessionOf(sessions, req, info)` die angemeldete Person und einen `actor` für die Dienste.
+In deinen eigenen Routen liefert `sessionOf(sessions, req, info)` die angemeldete Person und einen `actor` für die Dienste. `null` kommt auch für eine Person, die einen vorgeschriebenen zweiten Faktor oder Passkey noch einrichten muss. Frag deshalb immer `sessionOf` und lies die Sitzung nie selbst (`sessions.authenticate` kennt keine Pflicht).
 
 **Frische Anmeldung.** Heikle Schritte brauchen eine Anmeldung aus den letzten 10 Minuten: einen zweiten Faktor einrichten oder entfernen, neue Wiederherstellungscodes, Admin-Berechtigungen geben oder nehmen, Anmelde-Einstellungen und einer App Schreibrechte geben. Die Dienste prüfen das selbst und werfen `NotFresh`; antworte dann mit `freshSignIn(next)`. Das schickt die Person zu `/signin/fresh` (Passwort und, falls eingerichtet, ein Code) und danach zurück zu `next`. Ändern sich Passwort, zweiter Faktor oder Admin-Berechtigungen, gelten die anderen Sitzungen des Kontos nicht mehr als frisch. Ein Konto ohne Passwort, oder eines, das sich nur über den Anbieter anmelden darf, bestätigt stattdessen beim Anbieter: Die Seite zeigt dessen Knopf, der den Anbieter um eine neue Anmeldung bittet (`prompt=login`) und die Sitzung durch eine frische ersetzt.
 
@@ -403,7 +403,24 @@ Jeder Dienst schreibt ins Protokoll: Anmeldungen, Kontoänderungen, Berechtigung
 
 **Status, Verwaltungsbereiche und Abwesenheit.** Mit `adminAreas: new AdminAreas(store, log, clock)` und `absences: new Absences(store, log, clock)` tragen die Zeilen von `/api/accounts` auch `lastActiveAt`, `activeNow` (aktiv in den letzten `ACTIVE_MINUTES`, 15 Minuten), `adminAreas` und `absence`. `adminAreas` ist `null` für die gesamte Verwaltung (Vorgabe für Admins), eine Liste von Workbench-Bereichen oder `[]` für Personen, die nichts verwalten; `adminAreas.managedAreas(actor)` passt auf den `Rights`-Anschluss der Workbench. Lesen dürfen alle Admins; Verwaltungsrechte vergeben und das Konto eines anderen Admins ändern braucht die gesamte Verwaltung und eine frische Anmeldung (sonst 403 `full-admin`). `DELETE /api/accounts/:id/sessions/:sessionId` meldet ein Gerät ab. Eine Abwesenheit ist `{ on, from, to, deputyId }` mit Tagen als `YYYY-MM-DD`; Personen setzen ihre eigene mit `PUT /api/account/absence`, Admins mit `PATCH /api/accounts/:id`, und `absences.deputyFor(accountId, day)` sagt der App, wer vertritt (höchstens drei Schritte entlang einer Kette). Ohne `absences` tragen die Zeilen kein `absence`, und die Benutzerseite der Workbench lässt den Abschnitt „Vertretung“ weg (eine App ohne Aufgaben zum Weitergeben, etwa CustosHome).
 
-**Anmeldeschutz.** Admins legen fest, von wem ein zweiter Faktor verlangt wird: `GET /api/account/second-factor/requirement` gibt `{ requirement: { admin, person } }`, und `PUT` mit `{ admin?, person? }` schaltet um (frische Anmeldung, im Protokoll als `second-factor.requirement`). Standardmäßig ist die Pflicht aus. Ein Passkey erfüllt sie auch. Sie gilt für Anmeldungen ab dann: Wer noch keinen zweiten Faktor hat, richtet ihn bei der nächsten Anmeldung ein, und laufende Sitzungen bekommen einen Hinweis. Die Passkey-Pflicht hat ihre eigene Route, `/api/passkeys/requirement` (`passkeyRoutes`). In der Workbench zeigt `<SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />` beides, etwa als Kind von `UsersLead`.
+**Anmeldeschutz.** Admins legen fest, von wem ein zweiter Faktor verlangt wird: `GET /api/account/second-factor/requirement` gibt `{ requirement: { admin, person } }`, und `PUT` mit `{ admin?, person? }` schaltet um (frische Anmeldung, im Protokoll als `second-factor.requirement`). Standardmäßig ist die Pflicht aus. Ein Passkey erfüllt sie auch. Sie gilt für Anmeldungen ab dann: Wer noch keinen zweiten Faktor hat, richtet ihn bei der nächsten Anmeldung ein, und laufende Sitzungen bekommen einen Hinweis. Die Passkey-Pflicht hat ihre eigene Route, `/api/passkeys/requirement` (`passkeyRoutes`). Beide stehen der gesamten Verwaltung und den Bereichen `sign-in-protection` und `users` offen; `own` in der Antwort sagt, ob die anfragende Person es selbst schon eingerichtet hat.
+
+**Was eine Pflicht schließt.** Die App tut dafür nichts: `SignInFlow` sagt es den Sitzungen, und für `sessionOf` ist eine Person, der das Vorgeschriebene noch fehlt, nicht angemeldet. Jede Seite führt dann über `/signin` zu `/signin/required`. Dort steht, was fehlt, und man richtet einen Passkey oder die Authenticator-App ein; danach geht es dort weiter, wo die Person hinwollte.
+
+![Was eine Pflicht noch verlangt, bevor die App aufgeht](../screenshots/server/required.de.png)
+
+- Bis dahin ist nur offen, was hier genannt ist: diese Seite, das Einrichten des zweiten Faktors (`/signin/second-factor`), die eigenen Passkeys, die Bestätigung, dass man es ist, und das Abmelden. Die Konten anderer, die Pflicht selbst und die Anmeldung als andere Person bleiben zu.
+- Wer sich um den Anmeldeschutz kümmert, kann auf dieser Seite die Pflicht für Admins mit einer frischen Anmeldung ausschalten. So sperrt sich niemand damit aus.
+- Eine Sitzung, die schon vorher lief, geht weiter. `setUp` in `GET /api/account` ist dann `passkey` oder `second-factor`, und `SetUpNotice` aus `@basis-app/workbench` zeigt den Hinweis mit dem Weg dorthin.
+- Ein Passkey zählt für beide Pflichten nur mit der festen https-Adresse (`publicUrl`). Ohne sie bietet die Seite ihn nicht an.
+- Ein Admin, der als andere Person angemeldet ist, wird nicht aufgehalten, wenn dieser Person etwas fehlt.
+- Nach einer Anmeldung über einen Anbieter fragt die App auch ihren eigenen zweiten Faktor ab, wenn die Person einen hat, und eine Pflicht gilt dort ebenso. API-Schlüssel und verbundene Apps laufen weiter.
+
+`GET /api/account/sign-in-protection` gibt `{ settings: { account, address, exceptions }, blocks, address, fresh }`: die erlaubten Fehlversuche und die Minuten einer Sperre, was nie gesperrt wird, die Sperren, die gerade gelten, und die Adresse der anfragenden Person (gib dafür `info` der Anfrage mit: `accountApi(request, info)`). `PUT` speichert `account`, `address` und `exceptions`; Lockern braucht eine frische Anmeldung. `POST …/unlock` mit `{ kind, email, address }` hebt eine Sperre auf. Alle drei stehen der gesamten Verwaltung und den Bereichen `sign-in-protection` und `users` offen. `accountRoutes` bietet sie immer an, mit einem `SignInGuard` auf demselben Speicher; einen mit eigenen `options` gibst du als `guard` mit.
+
+`oidcRoutes` bietet die Einstellungen der Anmeldung über einen Anbieter unter `/api/oidc` an. Speichern braucht eine frische Anmeldung und mit `adminAreas` die gesamte Verwaltung, denn der Anbieter bestimmt, wer sich als wer anmeldet.
+
+In der Werkbank ist das alles der Bereich **Anmeldeschutz**. Er kommt mit `USERS_AREA` mit, und die Werkbank zeigt dort `SignInProtectionPage` ohne Inhalt von der App. Teile, deren Routen die App nicht anbietet, fehlen. Eine App mit eigener Seite gibt sie als Inhalt von `sign-in-protection` zurück.
 
 **Aufbewahrung.** `new LogRetention(store, log, clock)` behält alles, bis ein Admin die Tage festlegt (30 bis 3650, frische Anmeldung). `retention.start()` kürzt alle sechs Stunden ältere Einträge; die Änderung und jedes Kürzen stehen im Protokoll.
 
@@ -486,13 +503,17 @@ pageRoutes({ site: "Demo pantry", flow, sessions, oauth, rescue });
 Was die Person tut, die den Server betreibt, zum Beispiel mit Docker:
 
 ```sh
+# als Besitzer des Datenordners
+owner=$(docker exec pantry stat -c %u:%g /data)
 # ein neuer Admin „Emergency admin <Datum>“ ohne Passwort
-docker exec pantry sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'
+docker exec --user "$owner" pantry sh -c 'echo EMERGENCY_ACCESS > /data/RESCUE'
 # oder: ein neues Passwort für einen bestehenden Admin
-docker exec pantry sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
+docker exec --user "$owner" pantry sh -c 'echo "EMERGENCY_ACCESS admin@example.org" > /data/RESCUE'
 # eine halbe Minute später steht der Einmal-Link in der Datei
-docker exec pantry cat /data/RESCUE
+docker exec --user "$owner" pantry cat /data/RESCUE
 ```
+
+Der Befehl läuft als Besitzer des Datenordners: Ohne `--user` wäre es root, und mit `cap_drop: [ALL]` darf root nicht in einen Ordner schreiben, der jemand anderem gehört.
 
 - Der Link gilt **einmal** und **15 Minuten** lang; danach löscht sich die Datei selbst. Er führt zu einer Seite, auf der man ein neues Passwort festlegt. Ein Passwort steht nie auf der Platte.
 - Bei einem bestehenden Admin beendet der Link außerdem alle seine Sitzungen und entfernt seinen zweiten Faktor.

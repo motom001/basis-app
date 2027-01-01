@@ -674,17 +674,30 @@ Ein Paket, das jede Person in ihrem eigenen Konto verbindet (`code.instances: "u
 | ----------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | ![Pakete](../../docs/screenshots/workbench/packages-de.png) | ![Vorschau](../../docs/screenshots/workbench/packages-preview-de.png) | ![Verfügbare Pakete auf dem Handy](../../docs/screenshots/workbench/packages-phone-en.png) |
 
-## Schutz der Anmeldung
+## Anmeldeschutz
 
-`<SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />` lässt Admins einen zweiten Faktor (Authenticator-App oder Passkey) verlangen, für Admins und für alle anderen, und mit `passkeysApi` auch einen Passkey. Jeder Schalter braucht eine frische Anmeldung und gilt für Anmeldungen ab dann. Zunächst ist alles aus. Setze es als Kind unter `UsersLead`. Die Routen sind in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`).
+Der Bereich **Anmeldeschutz** kommt mit `USERS_AREA` mit, und die Werkbank zeigt seine Seite `SignInProtectionPage` von selbst: Die App muss dafür keinen Inhalt liefern. Er enthält
 
-| Auf Deutsch                                                                         | Auf Englisch                                                                                     |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| ![Schutz der Anmeldung](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Schutz der Anmeldung auf Englisch](../../docs/screenshots/workbench/sign-in-protection-en.png) |
+- **Fehlversuche:** wie viele erlaubt sind und wie lange eine Sperre dauert, je Person und Adresse und je Adresse über alle Personen, dazu die Adressen oder Netze, die nie gesperrt werden,
+- **Zwei-Faktor-Anmeldung und Passkeys:** von wem sie verlangt werden, von allen, die verwalten dürfen, und von allen anderen,
+- **Anmeldung über einen Anbieter** (OpenID Connect), deren Felder mit dem Schalter aufgehen,
+- **Gesperrte Anmeldungen**, jede mit „Freigeben“.
 
-Die ganze Seite, bevor eine Person gewählt ist, mit dem Schalter für Passwörter darunter:
+Wer von Admins etwas verlangt, das er oder sie selbst noch nicht eingerichtet hat, wird vorher gefragt. Wer schon angemeldet war, sieht `SetUpNotice` über der App (`needs` ist `setUp` aus `GET /api/account`); ab der nächsten Anmeldung setzt der Server die Pflicht durch ([Server-Anleitung](../../docs/guides/server.de.md)).
 
-![Benutzer mit Schutz der Anmeldung und Passwort](../../docs/screenshots/workbench/users-lead-de.png)
+Den Schutz lockern, etwas zur Pflicht machen und den Anbieter ändern braucht eine frische Anmeldung; die Seite sagt das, bevor jemand zu tippen beginnt. Den Anbieter speichert nur, wer die gesamte Verwaltung hat. Die Routen sind in `@basis-app/server` (`accountRoutes`, `passkeyRoutes`, `oidcRoutes`); ein Teil, dessen Routen die App nicht anbietet, fehlt. Wer die Benutzer verwaltet, verwaltet auch diesen Bereich. Eine App, deren Routen woanders liegen oder die eine eigene Seite hat, gibt sie als Inhalt von `sign-in-protection` zurück. Die Teile `SignInProtection` und `SignInProvider` gibt es auch einzeln.
+
+| Auf Deutsch                                                                  | Auf Englisch                                                                              | Auf dem Handy                                                                      |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| ![Anmeldeschutz](../../docs/screenshots/workbench/sign-in-protection-de.png) | ![Anmeldeschutz auf Englisch](../../docs/screenshots/workbench/sign-in-protection-en.png) | ![Auf dem Handy](../../docs/screenshots/workbench/sign-in-protection-phone-de.png) |
+
+Die Anmeldung über einen Anbieter, eingeschaltet:
+
+![Anmeldung über einen Anbieter](../../docs/screenshots/workbench/sign-in-provider-de.png)
+
+Die Seite Benutzer, bevor eine Person gewählt ist, mit dem Schalter für das Passwort:
+
+![Benutzer und Passwort](../../docs/screenshots/workbench/users-lead-de.png)
 
 ## Freigaben
 
