@@ -21,6 +21,8 @@ Every issue carries GitHub's **issue status** (the field at the top of the issue
 
 So every pull request is opened **as a draft** first, with `Closes #n` in its description. CI refuses a pull request whose issue is still in Draft, and the heavy jobs start only with "Ready for review".
 
+A draft is not to be merged, and **a comment on it says why it is a draft and what it waits for**. "Ready for review" means complete: it may be merged as soon as CI is green. Whoever still wants to add something puts it back to draft first ([state of a pull request](docs/guides/issue-lifecycle.md#state-of-a-pull-request)).
+
 Through the API (for tools and agents): `gh api -X PATCH repos/<owner>/<repo>/issues/<n> -f status="Todo"`; allowed names from `gh api repos/<owner>/<repo>/planning-statuses`; read with `gh api repos/<owner>/<repo>/issues/<n> --jq .status`.
 
 Details: [issue lifecycle](docs/guides/issue-lifecycle.md).

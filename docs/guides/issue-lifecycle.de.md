@@ -23,6 +23,25 @@ GitHub verschiebt den Status bei Pull Requests, die über die API angelegt werde
 - Ein Issue, das ein zusammengeführter Pull Request nur zum Teil erledigt, bleibt offen und In progress, und der Pull Request sagt, was noch fehlt.
 - Zwei Labels sagen, warum ein freigegebenes Issue noch wartet: `status:needs-decision` (eine Frage an den Maintainer, als Kommentar) und `status:deferred` (bewusst zurückgestellt).
 
+## Zustand eines Pull Requests
+
+Wer einen Pull Request ansieht, ob Mensch oder Thread eines anderen Projekts, muss ohne Nachfrage sehen, ob er gemergt werden darf. Wer ihn geöffnet hat, hält den Zustand die ganze Zeit aktuell:
+
+| Zustand          | Bedeutung                                                              | Status des Issues |
+| ---------------- | ---------------------------------------------------------------------- | ----------------- |
+| Entwurf (Draft)  | Nicht mergen: Es wird noch daran gearbeitet, oder er wartet auf etwas. | In progress       |
+| Ready for review | Vollständig. Wer mergen darf, darf es tun, sobald die CI grün ist.     | In review         |
+
+- **Jeder Entwurf hat einen Kommentar mit der Begründung,** geschrieben beim Öffnen oder beim Zurückstellen: warum er ein Entwurf ist, worauf er wartet (mit Link auf das Issue, den Pull Request oder die Frage) und wer weitermacht. Die Beschreibung reicht dafür nicht, denn sie sagt, was die Änderung tut.
+- **Ändert sich der Grund,** sagt es ein neuer Kommentar. Es gilt immer der neueste.
+- **Es soll noch etwas dazukommen oder abgewartet werden?** Dann zuerst den Pull Request auf Entwurf und sein Issue auf In progress zurückstellen, auch wenn die CI grün und der Code fertig ist.
+- **Vor „Ready for review“** ist nichts mehr offen, was in den Kommentaren steht.
+- **Vor dem Mergen eines fremden Pull Requests** die Kommentare lesen. Ein Entwurf wird nie gemergt; fehlt die Begründung, dort nachfragen.
+
+Ein Kommentar darf so kurz sein (auf GitHub auf Englisch):
+
+> Draft: the code is finished, but the package needs one more field for the port. Waits for #n (the port in the manifest). The thread of CustosHome goes on with it.
+
 ## CI
 
 Der wiederverwendbare `node-ci.yml` beginnt mit einem leichten Job **Issues**: Er liest die mit `Closes #n` verknüpften Issues. Steht eines noch auf Draft, stellt er den Pull Request auf Entwurf zurück, sagt in einem Kommentar warum und schlägt fehl. Alle anderen Jobs warten auf ihn. Mit `checks-on-draft: false` (Basis-App und CustosHome) laufen die schweren Jobs bei Entwurfs-Pull-Requests gar nicht; sie starten erst bei „Ready for review“, so entstehen keine sinnlosen Läufe. Der Aufrufer gibt dafür `issues: read` und `pull-requests: write` (Vorlage im Kopf von `node-ci.yml`).
