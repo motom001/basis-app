@@ -17,6 +17,7 @@ wird ein CI-Fix einmal in der basis-app gemacht und erreicht jede App. Die Regel
 | `motom001/basis-app/.github/workflows/labels-sync.yml`      | Gleicht die gemeinsamen Labels der Familie und die eigenen der App mit GitHub ab                           | keine                          |
 | `motom001/basis-app/.github/workflows/labels-exclusive.yml` | Lässt an einem Issue nur ein Label je exklusiver Gruppe (type, size, severity, status …)                   | keine                          |
 | `motom001/basis-app/.github/workflows/labels-report.yml`    | Wöchentlich: ein Sammel-Issue mit allen offenen Issues ohne Persona, Art, Umfang oder Meilenstein          | keine                          |
+| `motom001/basis-app/.github/workflows/cla.yml`              | Bittet neue Mitwirkende einmalig um die Zustimmung zum CLA (Abschnitt unten)                               | keine; zählt in `CI / Gate`    |
 | `motom001/basis-app/.github/workflows/confirmation.yml`     | Fragt bei Issues von außen nach, ob es gelöst ist, erinnert und schließt                                   | keine                          |
 
 ## Angeheftete Workflows
@@ -395,6 +396,26 @@ Drei wiederverwendbare Workflows nutzen die Dateien; keiner gehört zum Gate:
   Aufrufer nutzt `pull_request`, weil GitHub `pull_request_target` in öffentlichen Repositories sperrt, und lässt
   Pull Requests aus Forks aus, deren Token keine Labels ändern darf. Aufrufer
   `.github/workflows/exclusive.yml`, Vorlage im Kopf von `labels-exclusive.yml`.
+
+## Contributor License Agreement
+
+Wer zum ersten Mal beiträgt, stimmt einmalig dem [Contributor License Agreement](../cla.de.md) zu, mit einem Satz
+als Kommentar. Zwei Teile arbeiten zusammen:
+
+- **`cla.yml` fragt.** Der Workflow schreibt den Kommentar, legt die Zustimmung im Zweig `cla-signatures` des
+  Repositorys ab und startet das Gate noch einmal. Er läuft mit Schreibrechten und fasst deshalb nie Code aus dem
+  Pull Request an. Das Ende der Titel-Prüfung startet ihn, weil GitHub `pull_request_target` in öffentlichen
+  Repositories sperrt. Der Aufrufer ist `.github/workflows/agreement.yml`, Vorlage im Kopf von `cla.yml`.
+- **Das Gate wartet.** Mit `cla: true` schlägt der letzte Schritt von `CI / Gate` fehl, solange der Autor des Pull
+  Requests oder eines Commits nicht zugestimmt hat. Er liest nur. Eine weitere Pflichtprüfung braucht es nicht, und
+  ein Pull Request von Dependabot besteht.
+
+Beide lesen die Zustimmungen aus jedem Repository, das in `.github/cla.json` der basis-app steht, darum reicht
+einmal. Ein neues Repository wird dort eingetragen. In derselben Datei steht die Version: Ändert sich der Sinn des
+CLA, steigt sie, und alle werden neu gefragt; ein verbesserter Tippfehler ändert nichts.
+
+Die Läufe für neue Mitwirkende aus einem Fork hält GitHub zurück, bis der Maintainer sie freigibt. Der Kommentar
+erscheint also erst dann.
 
 ## Beim Ersteller nachfragen
 

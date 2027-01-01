@@ -1,0 +1,34 @@
+{
+  "version": "1.0",
+  "document": "https://github.com/motom001/basis-app/blob/main/docs/cla.md",
+  "branch": "cla-signatures",
+  "file": "signatures.json",
+  "exempt": {
+    "accounts": [9497035],
+    "bots": ["dependabot[bot]", "github-actions[bot]"]
+  },
+  "repositories": [
+    "motom001/basis-app",
+    "motom001/basis-app-licenses",
+    "motom001/custoshome",
+    "motom001/custoshome-registry",
+    "motom001/custoshome-website",
+    "motom001/dms",
+    "motom001/dms-appstore",
+    "motom001/dms-clients",
+    "motom001/dms-clients-homeassistant",
+    "motom001/dms-grundlagen",
+    "motom001/dms-registry",
+    "motom001/dms-website",
+    "motom001/domusarca",
+    "motom001/domuspagina",
+    "motom001/domusvigil",
+    "motom001/domusvox",
+    "motom001/domusvox-clients",
+    "motom001/domusvox-clients-homeassistant",
+    "motom001/domusvox-registry",
+    "motom001/domusvox-website",
+    "motom001/homeassistant-apps",
+    "motom001/laserlog"
+  ]
+}

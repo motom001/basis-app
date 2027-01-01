@@ -1,0 +1,30 @@
+name: CLA
+
+# basis-app's own contributors agree once to the Contributor License Agreement, through the reusable workflow
+# the apps call (cla.yml). The end of the title check starts it, because GitHub blocks pull_request_target in public
+# repositories. A pull request of the maintainer or of Dependabot needs no run.
+on:
+  workflow_run:
+    workflows: [Title]
+    types: [completed]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+# No concurrency here: cla.yml sets it on its job, so that skipped runs replace none that waits.
+jobs:
+  cla:
+    name: CLA
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login != github.repository_owner &&
+      github.event.workflow_run.actor.login != 'dependabot[bot]') ||
+      (github.event.issue.pull_request && (contains(github.event.comment.body, 'CLA') ||
+      github.event.comment.body == 'recheck'))
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/cla.yml
