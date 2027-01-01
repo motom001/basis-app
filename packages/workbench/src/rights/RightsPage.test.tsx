@@ -72,6 +72,19 @@ describe("marks of the table of rights (#481)", () => {
     expect(of("key-default", "omada", "R")).toMatchObject({ on: 2 });
   });
 
+  it("allows a locked tool with its group where the app says so", () => {
+    const column = answer.columns.find((c) => c.key === "connection-default")!;
+    const rows = answer.rows.map((r) =>
+      r.assistant ? { ...r, opensWithGroup: true as const } : r,
+    );
+    const omada = rows.find((r) => r.name === "omada")!;
+    expect(markOf({ ...answer, rows }, column, omada, "R")!.click).toMatchObject({
+      kind: "give",
+      gives: [{ name: "omada.clients.scan" }],
+      locked: [],
+    });
+  });
+
   it("lets a right be allowed beside one the person allows less of", () => {
     const column = answer.columns.find((c) => c.key === "connection:demo-claude")!;
     const row = answer.rows.find((r) => r.name === "omada.clients.change")!;

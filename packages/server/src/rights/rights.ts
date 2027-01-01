@@ -144,6 +144,11 @@ export interface RightsOptions {
    * without any row leaves it closed. Default false: a key is not affected.
    */
   lockKeys?: boolean;
+  /**
+   * Allowing a group or package for an AI assistant opens the tools below it that lock themselves (`assistant`) too, as
+   * for every other tool. What no row allows stays locked. Default false: only the tool's own row lifts the lock.
+   */
+  groupsOpenLocked?: boolean;
   /** The highest level a connection with these scopes may use. Default: `mcp:write` → write, `mcp:read` → read. */
   scopeCap?: (scopes: readonly string[]) => Level;
 }
@@ -261,6 +266,8 @@ export interface MatrixRow {
   default?: Level;
   /** The tool's default for AI assistants, where it locks itself (#344). */
   assistant?: Level;
+  /** With `assistant`: a group above it that is allowed opens it too (`groupsOpenLocked`). */
+  opensWithGroup?: true;
 }
 
 export interface MatrixCell {
@@ -391,6 +398,7 @@ export class Rights {
   readonly connectionDefault: Level;
   readonly hideByRules: boolean;
   private readonly lockKeys: boolean;
+  private readonly groupsOpenLocked: boolean;
   /** Changes of the stored columns run one after the other, so none is lost. */
   private tail: Promise<unknown> = Promise.resolve();
 
@@ -406,6 +414,7 @@ export class Rights {
     this.connectionDefault = options.connectionDefault ?? "write";
     this.hideByRules = options.hideByRules ?? false;
     this.lockKeys = options.lockKeys ?? false;
+    this.groupsOpenLocked = options.groupsOpenLocked ?? false;
   }
 
   /** Adds a tool; registering the same name again replaces it. */
@@ -506,18 +515,23 @@ export class Rights {
     };
   }
 
-  /** The most a key may do with a tool that no row of its column allows (`lockKeys`); undefined: no lock. */
-  private keyLock(column: RightsColumn, name: string): Level | undefined {
+  /**
+   * The most a column allows of a tool while no row says anything, where any row lifts the lock (`lockKeys`,
+   * `groupsOpenLocked`); undefined: no such lock.
+   */
+  private openLock(column: RightsColumn, name: string): Level | undefined {
+    const tool = this.tools.get(name);
+    if (column.kind === "connection" || column.kind === "connection-default")
+      return this.groupsOpenLocked ? tool?.assistant : undefined;
     if (!this.lockKeys || (column.kind !== "key" && column.kind !== "key-default"))
       return undefined;
-    const tool = this.tools.get(name);
     return tool?.kind === "write" ? tool.assistant : undefined;
   }
 
   /**
    * What an app's column gives a row, before person, scopes and rules. A tool locked for AI assistants (#344) caps
    * what it inherits; only its own row lifts that, here or (for an app that follows it) in the column of new ones.
-   * In the column of a key a row above it lifts the lock as well.
+   * With `lockKeys` and `groupsOpenLocked` a row above it lifts the lock as well.
    */
   private grantsIn(
     column: RightsColumn,
@@ -526,11 +540,16 @@ export class Rights {
     name: string,
     locked = true,
   ): AllGrants {
-    const keyLock = locked ? this.keyLock(column, name) : undefined;
-    if (keyLock) {
+    const openLock = locked ? this.openLock(column, name) : undefined;
+    if (openLock) {
       const { [ROOT]: start, ...rows } = own;
+      const { [ROOT]: _start, ...rowsOfNew } = defaults;
       const without = { ...grantsOfLevel(this.baseOf(column)), ...grantsOfRow(start) };
-      return { ...lowerGrants(without, grantsOfLevel(keyLock)), ...rowGrants(rows, name) };
+      return {
+        ...lowerGrants(without, grantsOfLevel(openLock)),
+        ...rowGrants(rowsOfNew, name),
+        ...rowGrants(rows, name),
+      };
     }
     const base = grantsOfLevel(this.baseOf(column));
     const assistant = column.kind === "connection" || column.kind === "connection-default";
@@ -1079,6 +1098,7 @@ export class Rights {
                 : {}),
               default: tool.level ?? (tool.kind === "read" ? "read" : "confirm"),
               ...(tool.assistant ? { assistant: tool.assistant } : {}),
+              ...(tool.assistant && this.groupsOpenLocked ? { opensWithGroup: true as const } : {}),
             }
           : {}),
       };
@@ -1120,7 +1140,7 @@ export class Rights {
         // (for a connection that says nothing on it) in the column of new ones.
         const lifted =
           column.kind === "connection" && !moved && !lookUp(own, row.name) && !!defaults[row.name];
-        const held = this.keyLock(column, row.name)
+        const held = this.openLock(column, row.name)
           ? levelOfGrants(await this.appGrants(column, row.name))
           : app && !set && !lifted
             ? row.assistant
@@ -1202,7 +1222,8 @@ export class Rights {
 
   /**
    * Sets some rights of a row at once (ADR 0006). It holds for everything below: rows there lose what they set for
-   * these rights. In the column of an AI assistant a locked tool (#344) keeps its own row when a group is allowed. Allowing more
+   * these rights. In the column of an AI assistant a locked tool (#344) keeps its own row when a group is allowed
+   * (not with `groupsOpenLocked`). Allowing more
    * needs a fresh sign-in, taking away does not. Where a group is allowed several rights at once, reading that is asked
    * there or below stays asked (#592): the change is about the other rights. Returns the change, or null when nothing changed. Admins only,
    * never their own person.
@@ -1221,7 +1242,9 @@ export class Rights {
       if (!(await this.store.accounts.get(column.id))) throw new Refused("not-found");
     }
     await this.takeNeeds();
-    const assistant = column.kind === "connection" || column.kind === "connection-default";
+    const ownRowOnly =
+      !this.groupsOpenLocked &&
+      (column.kind === "connection" || column.kind === "connection-default");
     return this.inTurn(async () => {
       const old = await this.rowsOf(column);
       const next: RightsTable = { ...old };
@@ -1232,7 +1255,7 @@ export class Rights {
       next[row] = own;
       for (const below of Object.keys(old)) {
         if (!below.startsWith(`${row}.`)) continue;
-        if (grant !== "no" && assistant && this.tools.get(below)?.assistant) continue;
+        if (grant !== "no" && ownRowOnly && this.tools.get(below)?.assistant) continue;
         const rest = { ...grantsOfRow(old[below]) };
         for (const r of rights) if (!(beside && r === "R" && rest.R === "ask")) delete rest[r];
         if (Object.keys(rest).length) next[below] = rest;
