@@ -169,12 +169,15 @@ describe("the server", () => {
   });
 
   it("opens nothing until a required second factor is set up", async () => {
+    // A sign-in in the same millisecond as the change already counts as later.
+    const nextMoment = () => new Promise((done) => setTimeout(done, 5));
     await signIn();
+    await nextMoment();
     const required = "/api/account/second-factor/requirement";
     expect((await send(required, "PUT", { admin: true }))?.status).toBe(200);
     // Who was signed in before goes on, with a notice.
     expect(await json(call("/api/account"))).toMatchObject({ setUp: "second-factor" });
-    await new Promise((done) => setTimeout(done, 5));
+    await nextMoment();
     await signIn();
     for (const path of ["/api/notes", "/api/account", "/api/workbench/frame", "/api/oidc"])
       expect((await call(path))?.status, path).toBe(401);
