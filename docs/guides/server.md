@@ -540,6 +540,32 @@ The same explanation works during the app's own start: `startup.fail(error)` rec
 
 In the compose file: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Started without root (`docker run --user`, outside a container) only the write test runs.
 
+### Settings from Home Assistant
+
+Home Assistant shows the options of an app as a form and writes the answers to `/data/options.json` before every start. `takeHomeAssistantOptions` fills in what the environment does not say, with the app's prefix: `public_url` becomes `DOMUSPAGINA_PUBLIC_URL`. Call it first in the start file, before any module that reads a setting is loaded; that is why `settings.js` is imported after it:
+
+```ts
+import { startContainer, takeHomeAssistantOptions } from "@basis-app/server";
+
+takeHomeAssistantOptions({ prefix: "DOMUSPAGINA" });
+const { dataDir, port } = await import("./settings.js");
+await startContainer({ app: "DomusPagina", dir: dataDir, port });
+await import("./main.js");
+```
+
+- A variable that is set wins over the option. An empty variable or option counts as not set.
+- Yes and no become `1` and `0`, a list becomes text with commas. Groups of options are left out.
+- The log names the variables, never their values. Without the file, that is outside Home Assistant, nothing happens.
+- Offer only what differs from home to home, such as the public address. The port and the data folder are fixed inside the container.
+
+Which options the form shows stands in the app's `config.yaml` in [homeassistant-apps](https://github.com/motom001/homeassistant-apps/blob/main/docs/add-an-app.md):
+
+```yaml
+options: {}
+schema:
+  public_url: url?
+```
+
 ## 12. The first start
 
 As long as nobody has set up the app, every page leads to its setup assistant. Whoever goes through it becomes the admin and is signed in; no password and no code stand in the log.

@@ -539,6 +539,32 @@ Dieselbe Erklärung gilt im eigenen Start der App: `startup.fail(error)` erkennt
 
 In der Compose-Datei: `cap_drop: [ALL]`, `cap_add: [SETUID, SETGID, CHOWN]`, `security_opt: ["no-new-privileges:true"]`. Ohne root gestartet (`docker run --user`, außerhalb eines Containers) läuft nur die Schreibprobe.
 
+### Einstellungen aus Home Assistant
+
+Home Assistant zeigt die Optionen einer App als Formular und schreibt die Antworten vor jedem Start nach `/data/options.json`. `takeHomeAssistantOptions` ergänzt, was die Umgebung nicht sagt, mit dem Präfix der App: Aus `public_url` wird `DOMUSPAGINA_PUBLIC_URL`. Rufe es in der Startdatei als Erstes auf, bevor ein Modul geladen wird, das eine Einstellung liest; deshalb wird `settings.js` erst danach geladen:
+
+```ts
+import { startContainer, takeHomeAssistantOptions } from "@basis-app/server";
+
+takeHomeAssistantOptions({ prefix: "DOMUSPAGINA" });
+const { dataDir, port } = await import("./settings.js");
+await startContainer({ app: "DomusPagina", dir: dataDir, port });
+await import("./main.js");
+```
+
+- Eine gesetzte Variable gewinnt gegen die Option. Eine leere Variable oder Option gilt als nicht gesetzt.
+- Ja und Nein werden zu `1` und `0`, eine Liste zu Text mit Kommas. Gruppen von Optionen bleiben außen vor.
+- Das Protokoll nennt die Variablen, nie ihre Werte. Ohne die Datei, also außerhalb von Home Assistant, passiert nichts.
+- Biete nur an, was von Haus zu Haus anders ist, etwa die öffentliche Adresse. Port und Datenordner stehen im Container fest.
+
+Welche Optionen das Formular zeigt, steht in der `config.yaml` der App in [homeassistant-apps](https://github.com/motom001/homeassistant-apps/blob/main/docs/add-an-app.de.md):
+
+```yaml
+options: {}
+schema:
+  public_url: url?
+```
+
 ## 12. Der erste Start
 
 Solange niemand die App eingerichtet hat, führt jede Seite zu ihrem Einrichtungsassistenten. Wer ihn durchgeht, wird Admin und ist angemeldet; im Protokoll steht kein Passwort und kein Code.
