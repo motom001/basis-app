@@ -3,7 +3,8 @@ import { createAreaList } from "./areas.js";
 import { DESIGNS_AREA } from "./designs.js";
 import { LANGUAGES_AREA } from "./languages.js";
 import { REGION_AREA } from "./region.js";
-import { STANDARD_SETTINGS, searchWorkbench } from "./search.js";
+import { manualFromMarkdown } from "./assistant/manual.js";
+import { STANDARD_SETTINGS, searchedWords, searchWorkbench } from "./search.js";
 import { createTexts } from "./texts/texts.js";
 
 const areas = createAreaList({
@@ -49,7 +50,8 @@ describe("search over the Workbench (#577)", () => {
 
   it("needs every word; the area's name helps but does not bring all its settings", () => {
     expect(names("region zone")).toEqual(["Region › Time zone"]);
-    expect(names("region")).toEqual(["Region"]);
+    expect(names("region")[0]).toBe("Region");
+    expect(names("region")).not.toContain("Region › Time zone");
     expect(names("zone colours")).toEqual([]);
     expect(names("  ")).toEqual([]);
   });
@@ -71,11 +73,57 @@ describe("search over the Workbench (#577)", () => {
       {
         id: "users/a 1/Lea Muster",
         label: "Lea Muster",
+        group: "entries",
+        area: "users",
         path: createTexts("en").t("workbench.area.users.name"),
         sub: "User",
         href: "/workbench/users/a%201",
       },
     ]);
+  });
+
+  it("looks into explanation and value too, names first", () => {
+    const values = { "region.time-zone": "Europe/Berlin", "region.country": "Germany" };
+    const hits = searchWorkbench({
+      areas,
+      texts: createTexts("en"),
+      managed: null,
+      query: "berlin",
+      values,
+    });
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toMatchObject({
+      group: "settings",
+      label: "Time zone",
+      value: "Europe/Berlin",
+      text: "“Today” and every time follow this zone.",
+      mark: "Time zone",
+    });
+    const entries = [
+      { area: "users", id: "1", title: "Kim", text: "looks after the backup" },
+      { area: "users", id: "2", title: "Backup robot" },
+    ];
+    expect(
+      names("backup", { entries: entries as never }).filter((n) => /Kim|robot/.test(n)),
+    ).toEqual(["Users › Backup robot", "Users › Kim"]);
+  });
+
+  it("finds sections of the manual by a whole sentence, pages first", () => {
+    const manual = manualFromMarkdown([
+      { path: "start.md", markdown: "# First steps\n\nLater you can restore a backup." },
+      {
+        path: "backup.md",
+        markdown: "# Backup\n\nIntro.\n\n## Restore a backup\n\nStop the app first.",
+      },
+    ]);
+    const hits = (query: string) =>
+      searchWorkbench({ areas, texts: createTexts("en"), managed: null, query, manual })
+        .filter((h) => h.group === "manual")
+        .map((h) => h.href);
+    expect(hits("How do I restore a backup?")).toEqual(["backup.md#restore-a-backup", "start.md"]);
+    expect(hits("backup")[0]).toBe("backup.md");
+    expect(searchedWords("how do I", createTexts("en"))).toBe("how do I");
+    expect(searchedWords("Wo finde ich die Sicherung?", createTexts("de"))).toBe("Sicherung");
   });
 
   it("names every standard setting in both languages", () => {

@@ -58,6 +58,15 @@ export type {
   Acceptance,
   Level,
 } from "./overview.js";
+export type {
+  ManualSource,
+  SearchAnswer,
+  SearchManualAnswer,
+  WorkbenchSearch,
+  WorkbenchSearchSource,
+} from "./server/search.js";
+export type { SearchEntry } from "./search.js";
+export { manualFolder, manualIndex } from "./server/manual.js";
 export { createViews, ViewError } from "./server/customise.js";
 export type { InstallationView, OwnView, ViewAnswer } from "./customise.js";
 export { manualHref, safeLink, type HelpInfo, type HelpMode } from "./help.js";
