@@ -5,6 +5,9 @@ import { RowCheck, type Selection } from "./selection.js";
  * Table (after Ablago's Tabelle, #622): each row leads to a page. Where it has little room, on a phone or in
  * a narrow column, it is a list with the first two columns.
  *
+ * Rows without `href` are only to read, such as measured values. A table of them has no page behind it
+ * that could show the rest, so with little room it keeps every column, each with its title.
+ *
  * The link stands in the first column, for keyboard and screen readers; a click anywhere in the row follows
  * it. No sorting, no sums and no editing in the row: that is up to the page behind it.
  */
@@ -17,7 +20,8 @@ export interface TableColumn {
 
 export interface TableRow {
   readonly key: string;
-  readonly href: string;
+  /** Where the row leads; left out when it is only to read. */
+  readonly href?: string | undefined;
   /** What the row is about, for its check mark: "Floor lamp". */
   readonly name: string;
   /** What stands in each column (`TableColumn.key`); the first shows `name` when it is left out. */
@@ -76,6 +80,7 @@ export function Table({
   texts = TABLE_TEXTS_EN,
   className,
 }: TableProps) {
+  const plain = rows.every((row) => row.href === undefined);
   const look = (column: TableColumn) => (column.end ? "ba-table__end" : undefined);
   // The roles stay, also where the stylesheet turns the table into a list.
   return (
@@ -83,7 +88,12 @@ export function Table({
       {rows.length === 0 ? (
         <p className="ba-table__empty">{empty}</p>
       ) : (
-        <table role="table" aria-label={label} data-wide={columns.length > 4 ? "" : undefined}>
+        <table
+          role="table"
+          aria-label={label}
+          data-wide={columns.length > 4 ? "" : undefined}
+          data-plain={plain ? "" : undefined}
+        >
           <thead role="rowgroup">
             <tr role="row">
               {selection && (
@@ -110,7 +120,8 @@ export function Table({
                 key={row.key}
                 role="row"
                 data-chosen={selection?.has(row.key) ? "" : undefined}
-                onClick={follow}
+                data-leads={row.href === undefined ? undefined : ""}
+                onClick={row.href === undefined ? undefined : follow}
               >
                 {selection && (
                   <td role="cell" className="ba-table__check">
@@ -122,9 +133,16 @@ export function Table({
                   </td>
                 )}
                 {columns.map((column, index) => (
-                  <td key={column.key} role="cell" className={look(column)}>
-                    {index === 0 ? (
+                  <td
+                    key={column.key}
+                    role="cell"
+                    className={look(column)}
+                    data-title={plain && index > 0 ? column.title : undefined}
+                  >
+                    {index === 0 && row.href !== undefined ? (
                       <a href={row.href}>{row.cells[column.key] ?? row.name}</a>
+                    ) : index === 0 ? (
+                      (row.cells[column.key] ?? row.name)
                     ) : (
                       row.cells[column.key]
                     )}

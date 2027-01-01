@@ -3199,11 +3199,11 @@ a.ba-sidenav__part[aria-current] {
   white-space: nowrap;
 }
 
-.ba-table tbody tr {
+.ba-table tbody tr[data-leads] {
   cursor: pointer;
 }
 
-.ba-table tbody tr:hover {
+.ba-table tbody tr[data-leads]:hover {
   background: var(--ba-sunken);
 }
 
@@ -3395,6 +3395,25 @@ a.ba-sidenav__part[aria-current] {
   .ba-table table td:has(> a) + td ~ td {
     display: none;
   }
+
+  /* Only to read: no page behind the row shows the rest, so every column stays, with its title. */
+  .ba-table table[data-plain] td:not(.ba-table__check) {
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .ba-table table[data-plain] td[data-title] {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    text-align: end;
+  }
+
+  .ba-table table[data-plain] td[data-title]::before {
+    flex: none;
+    color: var(--ba-muted);
+    content: attr(data-title);
+  }
 }
 
 @container (max-width: 639px) {
@@ -3450,6 +3469,218 @@ a.ba-sidenav__part[aria-current] {
 
   .ba-table table[data-wide] td:has(> a) + td ~ td {
     display: none;
+  }
+
+  /* Only to read: no page behind the row shows the rest, so every column stays, with its title. */
+  .ba-table table[data-wide][data-plain] td:not(.ba-table__check) {
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .ba-table table[data-wide][data-plain] td[data-title] {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    text-align: end;
+  }
+
+  .ba-table table[data-wide][data-plain] td[data-title]::before {
+    flex: none;
+    color: var(--ba-muted);
+    content: attr(data-title);
+  }
+}
+
+/* Trend: a value with a small curve of the time before (after Ablago's Kurve, #723). */
+.ba-trends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 20px 28px;
+}
+
+.ba-trend {
+  min-width: 0;
+  color: var(--ba-ink);
+  font-size: calc(0.875rem * var(--ba-scale, 1));
+}
+
+.ba-trend__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.ba-trend__head h3 {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.ba-trend__now {
+  font-variant-numeric: tabular-nums;
+}
+
+.ba-trend__now[data-missing],
+.ba-trend__few,
+.ba-trend__more {
+  color: var(--ba-muted);
+}
+
+.ba-trend__few {
+  margin: 6px 0;
+}
+
+.ba-trend__more {
+  font-size: calc(0.8125rem * var(--ba-scale, 1));
+}
+
+.ba-trend__more > p {
+  margin: 4px 0 0;
+}
+
+.ba-trend__plot {
+  margin: 6px 0;
+  border-radius: 2px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.ba-trend__plot:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 3px;
+}
+
+.ba-trend__plot svg {
+  display: block;
+  width: 100%;
+  height: 44px;
+  overflow: visible;
+}
+
+.ba-trend__plot :is(line, polyline) {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.ba-trend__plot polyline {
+  stroke: var(--ba-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ba-trend__ground {
+  stroke: var(--ba-line);
+}
+
+.ba-trend__here {
+  stroke: var(--ba-muted);
+}
+
+/* Fill level: how full something is, with marks for warning and limit (after Ablago's Platzbalken, #723). */
+.ba-fill {
+  min-width: 0;
+  color: var(--ba-ink);
+  font-size: calc(0.875rem * var(--ba-scale, 1));
+}
+
+.ba-fill + .ba-fill {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ba-line);
+}
+
+.ba-fill__head {
+  display: flex;
+  gap: 4px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.ba-fill__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ba-fill__name > strong {
+  font-weight: 600;
+}
+
+.ba-fill__name > span,
+.ba-fill__more {
+  color: var(--ba-muted);
+}
+
+.ba-fill__state {
+  flex: none;
+}
+
+.ba-fill__bar {
+  position: relative;
+  height: 10px;
+  margin: 8px 0 6px;
+  background: var(--ba-line);
+  border-radius: 5px;
+}
+
+.ba-fill__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ba-fill, var(--ba-accent));
+  border-radius: 5px;
+}
+
+.ba-fill__bar[data-tone="good"] {
+  --ba-fill: var(--ba-good);
+}
+
+.ba-fill__bar[data-tone="warn"] {
+  --ba-fill: var(--ba-warn);
+}
+
+.ba-fill__bar[data-tone="bad"] {
+  --ba-fill: var(--ba-bad);
+}
+
+/* The edge in the colour of the page keeps a mark visible on the filled part too. */
+.ba-fill__bar > i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-inline-start: -1px;
+  background: var(--ba-warn);
+  box-shadow: 0 0 0 1px var(--ba-surface);
+}
+
+.ba-fill__bar > i[data-tone="bad"] {
+  background: var(--ba-bad);
+}
+
+.ba-fill__more {
+  font-size: calc(0.8125rem * var(--ba-scale, 1));
+}
+
+.ba-fill__more strong {
+  color: var(--ba-ink);
+}
+
+@media (forced-colors: active) {
+  .ba-fill__bar {
+    border: 1px solid CanvasText;
+  }
+
+  .ba-fill__bar > span {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .ba-fill__bar > i {
+    background: CanvasText;
+    forced-color-adjust: none;
   }
 }
 
