@@ -4,6 +4,8 @@ Die gemeinsame Grundlage von [Ablago](https://github.com/motom001/dms), [CustosH
 
 [English](README.md) · **Deutsch**
 
+[![Projekt unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
+
 ## Warum
 
 Jede App hat dieselben Dinge für sich gelöst: verschiebbare Spalten, Knöpfe, Farben, Designs, Rundgänge, Sicherung, Anmeldung. Eine Fehlerbehebung in einer App kam bei den anderen nicht an. Hier gibt es jedes Teil nur einmal, als Paket. Eine App holt die neue Version, und die Korrektur ist da.

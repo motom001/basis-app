@@ -58,6 +58,38 @@ Code, der im Browser und auf dem Server gleichermaßen läuft, importiert die Li
 
 Texte kommen aus dem Port `Texts`: `createTexts(language, dictionaries)`. Für ihre eigenen Wörter bringt die Werkbank Deutsch und Englisch mit; die App ergänzt `workbench.area.<path>.name`, `.short`, `.when`, `.also` (frühere Namen, mit `|` getrennt) und `workbench.group.<id>`. Fehlt ein Text, gilt erst die Sprache der Person, dann Englisch, dann Deutsch.
 
+### Standardbereiche
+
+Benutzer, Region, Sprachen, Designs, Protokoll, Fehler, Wartungsmodus und Versionen gehören in jede App. `standardAreas` bringt sie mit Symbol, Name, Beschreibung und Suchwörtern mit; die App sagt zu jedem, ob er zu sehen ist:
+
+```ts
+import { createAreaList, standardAreas } from "@basis-app/workbench";
+
+export const areas = createAreaList({
+  areas: [
+    ...standardAreas({
+      users: "shown",
+      region: "hidden",
+      languages: "hidden",
+      designs: "hidden",
+      log: "shown",
+      errors: "shown",
+      "maintenance-mode": "hidden",
+      versions: "shown",
+    }),
+  ],
+});
+// Server: eine Stufe unter der letzten, denn die letzte zeigt alles
+createWorkbenchServer({ …, areas, defaultLevel: "household" });
+```
+
+![Eine neue App, ausgeblendete Bereiche kursiv gezeigt](../../docs/screenshots/workbench/standard-areas-de.png)
+
+- `hidden`: nicht in der Navigation, aber da. Suche und Links erreichen ihn, „Ausgeblendete Bereiche anzeigen“ zeigt ihn für den Moment, [Werkbank anpassen](#werkbank-anpassen) dauerhaft.
+- `none`: nur, wenn der Bereich in der App nicht funktionieren kann, etwa Benutzer in einer App ohne Konten.
+- Jeder Bereich muss genannt werden. Bringt ein Update einen neuen mit, fragt die Typprüfung danach, und die App ergänzt seine Seite.
+- Hat die App eigene `levels`, übergibt sie diese als zweites Argument.
+
 ## Übersicht
 
 ![Übersicht mit Karten und Hinweisen](../../docs/screenshots/workbench/overview-de.png)
@@ -212,7 +244,7 @@ createWorkbenchServer({ …, app: { name: "Demo", version: "1.2.0",
   save={async (mode) => { const help = await helpApi()(mode); frame.setHelp?.(help); return help; }} />
 ```
 
-`navFoot` an `<Workbench>` ersetzt den Fuß.
+`navFoot` an `<Workbench>` ersetzt den Fuß. `<SupportLink href texts>` ist der Link allein, für einen eigenen Fuß.
 
 ## Designs
 
@@ -671,9 +703,11 @@ Die Seite eines fehlgeschlagenen Aufrufs sagt in den Worten des Pakets, warum er
 
 ## Arbeitsbereich
 
-`WorkArea` ist der Ort neben der Werkbank, an dem Menschen jeden Tag arbeiten: `views` links, `list` in der Mitte, `page` rechts. Ohne `views` steht die Liste links (zwei Spalten); eine einzelne Spalte ist nicht möglich. Die App gibt ihm seinen Namen (`name`), die Breiten gelten je Person und Gerät, und auf dem Handy geht es Schritt für Schritt mit dem Weg zurück darüber (`open`, `home`).
+`WorkArea` ist der Ort neben der Werkbank, an dem Menschen jeden Tag arbeiten: `views` links, `list` in der Mitte, `page` rechts. Ohne `views` steht die Liste links (zwei Spalten); eine einzelne Spalte ist nicht möglich. Die App gibt ihm seinen Namen (`name`), die Breiten gelten je Person und Gerät, und auf dem Handy geht es Schritt für Schritt mit dem Weg zurück darüber (`open`, `home`). Mit `support` (einer Adresse) steht „Projekt unterstützen“ links unten, auf dem Handy unter der Liste; nimm dieselbe Adresse wie für `sponsorUrl`.
 
 ![Der Arbeitsbereich des Schaufensters: Stockwerke, Räume, ein Raum](../../docs/screenshots/workbench/work-area.png)
+
+![Der Arbeitsbereich auf dem Handy, „Projekt unterstützen“ unter der Liste](../../docs/screenshots/workbench/work-area-phone-en.png)
 
 ## Mein Konto
 

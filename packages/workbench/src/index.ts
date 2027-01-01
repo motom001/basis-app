@@ -21,6 +21,15 @@ export {
   type OverviewCount,
 } from "./areas.js";
 export {
+  ERRORS_AREA,
+  LOG_AREA,
+  STANDARD_AREAS,
+  standardAreas,
+  VERSIONS_AREA,
+  type StandardArea,
+  type StandardShow,
+} from "./standard.js";
+export {
   parseLocation,
   phoneStep,
   phoneBack,
@@ -122,7 +131,7 @@ export {
   type ViewState,
 } from "./web/Customise.js";
 export { manualHref, safeLink, type HelpInfo, type HelpMode } from "./help.js";
-export { WorkbenchFoot, HelpSetting, helpApi } from "./web/Foot.js";
+export { SupportLink, WorkbenchFoot, HelpSetting, helpApi } from "./web/Foot.js";
 export {
   BASES,
   BRAND,

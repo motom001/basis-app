@@ -118,6 +118,11 @@ export interface PageOptions {
    */
   signIn?: { identifier?: SignInIdentifier; account?: string };
   /**
+   * A notice above the sign-in form, e.g. that the app is being maintained (`createMaintenance(…).notice`);
+   * null = none. Asked anew for every page.
+   */
+  notice?: (locale: Locale) => string | null;
+  /**
    * Serve the pages under a path, e.g. `/auth` (#160): `/auth/signin`, `/auth/account`, `/auth/_basis/…`.
    * Every link, form and redirect of the pages follows it; `next` and `home` stay paths of the whole site.
    * Give the same `base` to `oidcRoutes` and `passkeyRoutes`, `consentPath: "<base>/oauth/consent"` to the
@@ -316,6 +321,10 @@ export function pageRoutes(
               required
               autofocus
           /></label>`;
+  const appNotice = (locale: Locale) => {
+    const message = options.notice?.(locale);
+    return message ? notice("warn", message) : "";
+  };
   const signInForm = (
     locale: Locale,
     next: string,
@@ -325,7 +334,7 @@ export function pageRoutes(
   ) =>
     html`<h1>${t(locale, "signin.title")}</h1>
       <p class="bas-muted">${t(locale, "signin.lead", { app: site })}</p>
-      ${message}
+      ${appNotice(locale)} ${message}
       <form method="post" action="${b}/signin">
         <input type="hidden" name="next" value="${next}" />
         ${who}
@@ -354,7 +363,8 @@ export function pageRoutes(
   /** While the password is switched off (#348): one button signs in the one account. */
   const offPage = (locale: Locale, next: string, name: string, message?: Safe) =>
     html`<h1>${t(locale, "signin.title")}</h1>
-      ${notice("bad", t(locale, "signin.off.lead", { app: site, name }))} ${message}
+      ${notice("bad", t(locale, "signin.off.lead", { app: site, name }))} ${appNotice(locale)}
+      ${message}
       <form method="post" action="${b}/signin">
         <input type="hidden" name="next" value="${next}" />
         <div class="ba-button-row">

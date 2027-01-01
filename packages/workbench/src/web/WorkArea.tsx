@@ -5,8 +5,10 @@ import {
   ThreeColumns,
   type ThreeColumnsProps,
 } from "@basis-app/ui";
+import { safeLink } from "../help.js";
 import { PHONE_UP_TO } from "../location.js";
 import type { Texts } from "../texts/texts.js";
+import { SupportLink } from "./Foot.js";
 import { useNarrow } from "./narrow.js";
 
 /**
@@ -17,6 +19,8 @@ import { useNarrow } from "./narrow.js";
  *
  * It has three columns or two, never one: leave out `views` or `list`, not both. On a phone (up to 767 px)
  * one step at a time: views and list, then the chosen item with the way back above it.
+ *
+ * "Support the project" stands at the bottom left, on a phone below the list.
  */
 interface WorkAreaBase {
   /** What the app calls it, such as "Rooms". */
@@ -33,6 +37,8 @@ interface WorkAreaBase {
   readonly person?: string;
   readonly storagePrefix?: string;
   readonly usualColumns?: ThreeColumnsProps["usual"];
+  /** Where "Support the project" leads, the same address as `sponsorUrl` of the server; without it no link. */
+  readonly support?: string | undefined;
 }
 
 export type WorkAreaProps = WorkAreaBase &
@@ -56,14 +62,23 @@ export function WorkArea({
   person,
   storagePrefix,
   usualColumns,
+  support,
 }: WorkAreaProps) {
   const narrow = useNarrow(PHONE_UP_TO);
   const words = texts.language.startsWith("de") ? THREE_COLUMNS_TEXTS_DE : THREE_COLUMNS_TEXTS_EN;
   const three = views !== undefined && list !== undefined;
   const usual = usualColumns ?? (views === undefined ? () => LIST_LEFT : undefined);
+  const foot = safeLink(support) && (
+    <div className="ba-wb-foot ba-work__foot">
+      <SupportLink href={support} texts={texts} />
+    </div>
+  );
+  // On a phone views and list stand below each other: the foot belongs under the last of them.
+  const last = narrow && three ? "list" : views === undefined ? "list" : "views";
   const column = (label: string, side: string, content: ReactNode) => (
     <section className={`ba-work__${side}`} aria-label={label}>
       {content}
+      {side === last && foot}
     </section>
   );
   return (

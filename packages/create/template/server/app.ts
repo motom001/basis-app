@@ -17,6 +17,7 @@ import {
   SignInGuard,
   accountRoutes,
   chain,
+  createMaintenance,
   firstSetupRoutes,
   pageRoutes,
   passkeyRoutes,
@@ -37,11 +38,12 @@ import {
   OVERVIEW,
   installedVersion,
   manualFolder,
+  rule,
 } from "@basis-app/workbench/server";
 import { isAccountPage } from "../shared/account.ts";
 import { APP } from "../shared/app.ts";
 import { SETUP } from "../shared/setup.ts";
-import { areas } from "../shared/areas.ts";
+import { areas, START_LEVEL } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
 import { createNotes } from "./notes.ts";
@@ -106,6 +108,18 @@ export function createApp({
   accounts.onAccessEnded((id) => sessions.endAccount(id));
   accounts.onAccessEnded((id) => links.end(id));
 
+  // Maintenance mode: only admins get in, everyone else sees why.
+  const maintenance = createMaintenance({
+    store,
+    sessions,
+    log: audit,
+    clock,
+    site: APP.name,
+    brand: true,
+    version,
+    timeZone: async () => (await workbench.region()).timeZone,
+  });
+
   // Who is behind a request, looked up once.
   const people = new WeakMap<Request, Promise<Session>>();
   const session = async (request: Request) => (await people.get(request)) ?? null;
@@ -120,6 +134,7 @@ export function createApp({
     links,
     home: WORK,
     passkeys: true,
+    notice: maintenance.notice,
     account: { accounts, passwords, secondFactor },
     brand: {
       accent: APP.colour,
@@ -182,7 +197,12 @@ export function createApp({
       actor,
       person,
     },
-    app: { name: APP.name, version, repository: `https://github.com/${repository}` },
+    app: {
+      name: APP.name,
+      version,
+      repository: `https://github.com/${repository}`,
+      sponsorUrl: APP.sponsor,
+    },
     brand: { primary: APP.colour, logo: read("../public/logo.svg") },
     counters: {
       errors: () => errors.counter(),
@@ -225,7 +245,13 @@ export function createApp({
       }),
     },
     // Every route of the Workbench belongs to an area; without a rule only full admins get in.
-    rules: [...errors.rules, ...versions.rules, ...logServer.rules],
+    rules: [
+      ...errors.rules,
+      ...versions.rules,
+      ...logServer.rules,
+      rule("*", "/api/maintenance*", "maintenance-mode"),
+    ],
+    defaultLevel: START_LEVEL,
     languages: { texts: TEXTS.de },
   });
 
@@ -236,10 +262,9 @@ export function createApp({
     });
 
   /** The JSON routes, for signed-in people only. */
-  const api: Handler = async (request) => {
+  const api: Handler = async (request, info) => {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return null;
-    if (url.pathname === "/api/status") return json({ state: "running", version });
     if (!(await session(request))) return json({ error: "not-signed-in" }, 401);
     try {
       return (
@@ -252,6 +277,7 @@ export function createApp({
         (await logServer.handle(request)) ??
         (await errors.handle(request)) ??
         (await versions.handle(request)) ??
+        (await maintenance.routes(request, info)) ??
         json({ error: "not-found" }, 404)
       );
     } catch (error) {
@@ -273,6 +299,9 @@ export function createApp({
   };
 
   const handler: Handler = async (request, info: RequestInfo) => {
+    // Answers `/api/status` too.
+    const closed = await maintenance.gate(request, info);
+    if (closed) return closed;
     people.set(request, sessionOf(sessions, request, info));
     // "My account" is a page in the browser; `pages` would answer with its plain one.
     if (request.method === "GET" && isAccountPage(new URL(request.url).pathname))
@@ -284,6 +313,8 @@ export function createApp({
     handler,
     rules: workbench.rules,
     log,
+    /** Before the port opens: a maintenance from before a restart still holds. */
+    start: () => maintenance.start(),
     /** Is the app still waiting for somebody to set it up? */
     waiting: () => setup.open(),
   };

@@ -445,8 +445,11 @@
   text-decoration: underline;
 }
 
+.ba-wb-foot .ba-wb-foot__support {
+  color: var(--ba-muted);
+}
+
 .ba-wb-foot__support svg {
-  color: var(--ba-bad);
   vertical-align: -2px;
 }
 
@@ -643,6 +646,29 @@
 
 .ba-work .ba-three--wide .ba-work__page {
   min-height: 100%;
+}
+
+/* "Support the project" stands at the bottom of the column, also below a short list. */
+.ba-work__views:has(> .ba-work__foot),
+.ba-work__list:has(> .ba-work__foot) {
+  display: flex;
+  flex-direction: column;
+}
+
+.ba-work .ba-three--wide .ba-work__views:has(> .ba-work__foot),
+.ba-work .ba-three--wide .ba-work__list:has(> .ba-work__foot) {
+  min-height: 100%;
+}
+
+.ba-work__foot {
+  margin-top: auto;
+  padding: 12px 10px 0;
+  font-size: calc(0.82rem * var(--ba-scale, 1));
+}
+
+.ba-work__foot::before {
+  content: "";
+  border-top: 1px solid var(--ba-line);
 }
 
 .ba-work__page:has(.ba-savebar) {

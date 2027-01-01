@@ -9,6 +9,8 @@ export const APP = {
   colourInk: "{{colourInk}}",
   colourDark: "{{colourDark}}",
   colourDarkInk: "{{colourDarkInk}}",
+  /** Where "Support the project" leads, at the bottom left of both places; empty shows no link. */
+  sponsor: "{{sponsor}}",
 } as const;
 
 /** What the page keeps in the browser (column widths, font size) starts with this. */

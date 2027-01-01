@@ -106,10 +106,12 @@ People who know one app find their way in the next. These parts are the same eve
 - **The work area has at least two columns,** better three: views, list, the chosen item (`WorkArea`).
 - **My account is a window** over the page the person was on, with all its groups (`MyAccountDialog`), opened from the name at the top right. No page of the app's own for it.
 - **A small round picture beside the name** at the top right: the one the person chose in My account, otherwise their initials.
+- **The Workbench brings the standard areas:** users, region, languages, designs, log, errors, maintenance mode and versions (`standardAreas`). The app says for each whether it shows from the start or is hidden. Hide what few people need, do not leave it out: a hidden area is found by the search and shown with one click. Only an area that cannot work in the app is left out, such as users in an app without accounts.
 - **The Workbench has its search** in the app bar, at the top in the middle: areas, the settings on their pages with their values, what the app adds, and **the manual** (`useWorkbenchSearch`; the server prepares it with `search` of `createWorkbenchServer`).
 - **The first start is a setup assistant in the browser:** as long as an app has no account, every page leads to it; it asks for the language and the person's own account, plus what the app needs, and signs in at the end (`FirstSetup`). No account made beforehand, no password in the log, no setup code: whoever opens the fresh app first sets it up. The assistant and the manual say so. Thomas has weighed this risk and accepts it on purpose: it is settled, so do not ask him again and do not add a code or another barrier. Once an account exists, the assistant is closed for good. The README and whoever hands over a new app say "open the address and set it up", never "look into the log".
 - **Passkeys** are on wherever people sign in, next to password and second factor.
 - **The version card** on the overview leads to the area Versions, where the app looks for newer ones.
+- **"Support the project"** stands at the bottom left, in the work area and in the Workbench: a quiet link, no question and no reminder. In the apps of the family it leads to `https://github.com/sponsors/motom001`. Their repositories show it too, whether app, registry or website: `.github/FUNDING.yml` and a badge in the README.
 
 How to build them: `docs/guides/build-an-app.md`, "What every app has".
 
