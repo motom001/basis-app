@@ -6,18 +6,19 @@ basis-app provides reusable workflows. An app calls them instead of copying them
 in basis-app and reaches every app. The rules behind them are in `AGENTS.md`, section "CI". An app calls them
 pinned to a release, never `@main` (see "Pinned workflows").
 
-| Workflow                                                     | What it does                                                                                   | Required check                 |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------ |
-| `motom001/basis-app/.github/workflows/node-ci.yml`           | Finds out what changed, runs fast and slow checks, reports one gate                            | `CI / Gate`                    |
-| `motom001/basis-app/.github/workflows/pr-title.yml`          | Checks the pull request title against Conventional Commits                                     | `Title / Conventional Commits` |
-| `motom001/basis-app/.github/workflows/registry.yml`          | Checks, builds, signs and publishes a package registry (see its comments)                      | none                           |
-| `motom001/basis-app/.github/workflows/image.yml`             | Builds and scans the app's container image; on main pushes it to ghcr.io as `next`             | none                           |
-| `motom001/basis-app/.github/workflows/codeql-scan.yml`       | Code scanning with CodeQL (JavaScript/TypeScript and workflows); call template in its comments | none                           |
-| `motom001/basis-app/.github/workflows/labels-sync.yml`       | Syncs the family's shared labels and the app's own to GitHub                                   | none                           |
-| `motom001/basis-app/.github/workflows/labels-exclusive.yml`  | Keeps one label per exclusive group (type, size, severity, status …) on an issue               | none                           |
-| `motom001/basis-app/.github/workflows/labels-report.yml`     | Weekly: one summary issue listing open issues without persona, type, size or milestone         | none                           |
-| `motom001/basis-app/.github/workflows/contributor-terms.yml` | Asks first-time contributors to agree once to the contributor terms (section below)            | none; counts in `CI / Gate`    |
-| `motom001/basis-app/.github/workflows/confirmation.yml`      | Asks the reporter of an issue from outside whether it is solved, reminds and closes            | none                           |
+| Workflow                                                     | What it does                                                                                                 | Required check                 |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| `motom001/basis-app/.github/workflows/node-ci.yml`           | Finds out what changed, runs fast and slow checks, reports one gate                                          | `CI / Gate`                    |
+| `motom001/basis-app/.github/workflows/pr-title.yml`          | Checks the pull request title against Conventional Commits                                                   | `Title / Conventional Commits` |
+| `motom001/basis-app/.github/workflows/registry.yml`          | Checks, builds, signs and publishes a package registry (see its comments)                                    | none                           |
+| `motom001/basis-app/.github/workflows/image.yml`             | Builds and scans the app's container image; on main pushes it to ghcr.io as `next`                           | none                           |
+| `motom001/basis-app/.github/workflows/debian.yml`            | Builds the app's [Debian package](debian-package.md), tries it on fresh computers and puts it on the release | none                           |
+| `motom001/basis-app/.github/workflows/codeql-scan.yml`       | Code scanning with CodeQL (JavaScript/TypeScript and workflows); call template in its comments               | none                           |
+| `motom001/basis-app/.github/workflows/labels-sync.yml`       | Syncs the family's shared labels and the app's own to GitHub                                                 | none                           |
+| `motom001/basis-app/.github/workflows/labels-exclusive.yml`  | Keeps one label per exclusive group (type, size, severity, status …) on an issue                             | none                           |
+| `motom001/basis-app/.github/workflows/labels-report.yml`     | Weekly: one summary issue listing open issues without persona, type, size or milestone                       | none                           |
+| `motom001/basis-app/.github/workflows/contributor-terms.yml` | Asks first-time contributors to agree once to the contributor terms (section below)                          | none; counts in `CI / Gate`    |
+| `motom001/basis-app/.github/workflows/confirmation.yml`      | Asks the reporter of an issue from outside whether it is solved, reminds and closes                          | none                           |
 
 ## Pinned workflows
 

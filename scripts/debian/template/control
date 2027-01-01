@@ -1,0 +1,12 @@
+Package: @PACKAGE@
+Version: @VERSION@
+Architecture: @ARCHITECTURE@
+Maintainer: motom001 <motom001@users.noreply.github.com>
+Installed-Size: @SIZE@
+Depends: adduser, init-system-helpers (>= 1.54), libc6 (>= 2.28), libstdc++6, libgcc-s1, libatomic1@DEPENDS@
+Section: web
+Priority: optional
+Homepage: @MANUAL@
+Description: @SUMMARY@
+ @NAME@ runs as a service with a Node.js of its own. After the installation
+ it is open in the browser at http://<this computer>:@PORT@
