@@ -23,7 +23,9 @@ These rules hold in every repository of the family. Each app links here from its
 - **Squash merge** with a message written for the purpose: a short summary, exactly **one** `Co-Authored-By` line at the very end, no chained single commits, no duplicate co-author lines.
 - Pull requests of the development perspective (Claude) **may be merged after green CI** when these rules are met.
 - **Branch names** start with the number(s) of the issue(s) they work on, then a few words: `50-workbench-frame`, `33-34-backup-recycle-bin`. A branch without an issue names its topic (`docs-branch-names`). No generated names such as `claude/project-thread-…`.
-- Open a pull request as a **draft** while still pushing to it; mark it ready when it is done. Put small changes on the same topic into one pull request.
+- **The state of a pull request is always true,** like the status of an issue. **Draft:** not to be merged yet, because it is still being worked on or waits for something. **Ready for review:** complete, may be merged as soon as CI is green. Whoever wants to add something or wait puts it back to draft first.
+- **Every draft says why in a comment:** why it is a draft, what it waits for (with a link) and who goes on with it. When that changes, a new comment says so ([state of a pull request](docs/guides/issue-lifecycle.md#state-of-a-pull-request)).
+- Put small changes on the same topic into one pull request.
 - Pull requests that change a screen show screenshots, made with the demo data.
 
 ## Issues

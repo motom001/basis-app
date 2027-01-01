@@ -21,6 +21,8 @@ Jedes Issue trägt den **Status** von GitHub (Feld oben am Issue), kein Label:
 
 Deshalb wird jeder Pull Request **zuerst als Entwurf** geöffnet, mit `Closes #n` in der Beschreibung. Die CI weist einen Pull Request zurück, dessen Issue noch auf Draft steht, und die schweren Jobs starten erst bei „Ready for review“.
 
+Ein Entwurf wird nicht gemergt, und **ein Kommentar darunter sagt, warum er ein Entwurf ist und worauf er wartet**. „Ready for review“ heißt vollständig: Er darf gemergt werden, sobald die CI grün ist. Wer noch etwas ergänzen will, stellt ihn zuerst auf Entwurf zurück ([Zustand eines Pull Requests](docs/guides/issue-lifecycle.de.md#zustand-eines-pull-requests)).
+
 Per API (für Werkzeuge und Agenten): `gh api -X PATCH repos/<owner>/<repo>/issues/<n> -f status="Todo"`; erlaubte Namen aus `gh api repos/<owner>/<repo>/planning-statuses`; gelesen mit `gh api repos/<owner>/<repo>/issues/<n> --jq .status`.
 
 Einzelheiten: [Lebenslauf eines Issues](docs/guides/issue-lifecycle.de.md).

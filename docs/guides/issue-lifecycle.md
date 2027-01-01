@@ -23,6 +23,25 @@ GitHub does not reliably move the status by itself for pull requests made throug
 - An issue that a merged pull request does only in part stays open and In progress, and the pull request says what is left.
 - Two labels say why an approved issue still waits: `status:needs-decision` (a question for the maintainer, written in a comment) and `status:deferred` (put back on purpose).
 
+## State of a pull request
+
+Whoever looks at a pull request, a person or a thread of another project, must see without asking whether it may be merged. Its author keeps the state true the whole time:
+
+| State            | Means                                                               | Issue status |
+| ---------------- | ------------------------------------------------------------------- | ------------ |
+| Draft            | Not to be merged: still being worked on, or it waits for something. | In progress  |
+| Ready for review | Complete. Whoever may merge it may do so as soon as CI is green.    | In review    |
+
+- **Every draft has a comment with the reason,** written when it is opened or put back to draft: why it is a draft, what it waits for (link the issue, the pull request or the question) and who goes on with it. The description is not enough, because it says what the change does.
+- **When the reason changes,** a new comment says so. The newest one always holds.
+- **Something is still to be added or waited for?** Put the pull request back to draft first and its issue back to In progress, even when CI is green and the code is finished.
+- **Before "Ready for review",** nothing named in the comments is open any more.
+- **Before merging the pull request of somebody else,** read its comments. A draft is never merged; if its reason is missing, ask there.
+
+A comment can be this short:
+
+> Draft: the code is finished, but the package needs one more field for the port. Waits for #n (the port in the manifest). The thread of CustosHome goes on with it.
+
 ## CI
 
 The reusable `node-ci.yml` starts with a light job **Issues**: it reads the issues linked with `Closes #n`. If one is still in Draft, it puts the pull request back to draft, says why in a comment and fails. All other jobs wait for it. With `checks-on-draft: false` (basis-app and CustosHome) the heavy jobs do not run on draft pull requests at all; they start with "Ready for review", so no run is wasted. The caller grants `issues: read` and `pull-requests: write` for this (template in the header of `node-ci.yml`).
