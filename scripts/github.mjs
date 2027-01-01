@@ -1,4 +1,4 @@
-// A small client for the GitHub REST API, for the label scripts. No dependencies.
+// A small client for the GitHub REST API, for the scripts on labels and issues. No dependencies.
 export function github(token, repo) {
   async function api(method, path, body) {
     const url = path.startsWith("/repos/") ? path : `/repos/${repo}${path}`;
@@ -26,7 +26,19 @@ export function github(token, repo) {
       if (batch.length < 100) return items;
     }
   }
-  return { api, all };
+  /** One query to the GraphQL API, for what REST does not tell. */
+  async function graphql(query, variables) {
+    const res = await fetch("https://api.github.com/graphql", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "user-agent": "basis-app-labels" },
+      body: JSON.stringify({ query, variables }),
+    });
+    if (!res.ok) throw new Error(`GraphQL: ${res.status} ${await res.text()}`);
+    const { data, errors } = await res.json();
+    if (errors) throw new Error(`GraphQL: ${errors[0].message}`);
+    return data;
+  }
+  return { api, all, graphql };
 }
 
 /** Reads GITHUB_TOKEN and GITHUB_REPOSITORY, or stops with a clear message. */

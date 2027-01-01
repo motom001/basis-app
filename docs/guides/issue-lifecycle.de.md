@@ -4,15 +4,15 @@
 
 Jedes Issue in jedem Repository der Familie trägt den eigenen **Issue-Status** von GitHub, das Feld oben am Issue (keine Labels). So sieht jeder auf einen Blick, was noch ausgearbeitet wird, was freigegeben ist, was gerade gebaut wird und was nur noch angesehen werden muss.
 
-| Status      | Bedeutung                                                       | Wer setzt ihn                                                                                                     |
-| ----------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Draft       | Neu, wird noch ausgearbeitet (Refinement). Keine Pull Requests. | Jedes neue Issue startet hier.                                                                                    |
-| Backlog     | Freigegeben und umsetzbar.                                      | Nur Collaborators. Sagt Thomas in einem Thread „freigegeben“, „umsetzen“ oder „ins Backlog“, setzt der Thread es. |
-| Todo        | Ein Thread hat das Issue übernommen und plant.                  | Der Thread beim Übernehmen.                                                                                       |
-| In progress | Wird gebaut.                                                    | Der Thread, wenn er den Pull Request als Entwurf mit `Closes #n` öffnet.                                          |
-| In review   | Fertig, wartet auf CI oder Review.                              | Der Thread, wenn er den Pull Request auf „Ready for review“ stellt.                                               |
-| Done        | Zusammengeführt.                                                | GitHub beim Merge.                                                                                                |
-| Not planned | Verworfen.                                                      | Der Maintainer beim Schließen.                                                                                    |
+| Status      | Bedeutung                                                          | Wer setzt ihn                                                                                                     |
+| ----------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Draft       | Neu, wird noch ausgearbeitet (Refinement). Keine Pull Requests.    | Jedes neue Issue startet hier.                                                                                    |
+| Backlog     | Freigegeben und umsetzbar.                                         | Nur Collaborators. Sagt Thomas in einem Thread „freigegeben“, „umsetzen“ oder „ins Backlog“, setzt der Thread es. |
+| Todo        | Ein Thread hat das Issue übernommen und plant.                     | Der Thread beim Übernehmen.                                                                                       |
+| In progress | Wird gebaut.                                                       | Der Thread, wenn er den Pull Request als Entwurf mit `Closes #n` öffnet.                                          |
+| In review   | Fertig, wartet auf CI, Review oder die Bestätigung des Erstellers. | Der Thread, wenn er den Pull Request auf „Ready for review“ stellt.                                               |
+| Done        | Zusammengeführt.                                                   | GitHub beim Merge.                                                                                                |
+| Not planned | Verworfen.                                                         | Der Maintainer beim Schließen.                                                                                    |
 
 GitHub verschiebt den Status bei Pull Requests, die über die API angelegt werden, nicht zuverlässig selbst, deshalb setzt ihn immer der Thread.
 
@@ -41,6 +41,19 @@ Wer einen Pull Request ansieht, ob Mensch oder Thread eines anderen Projekts, mu
 Ein Kommentar darf so kurz sein (auf GitHub auf Englisch):
 
 > Draft: the code is finished, but the package needs one more field for the port. Waits for #n (the port in the manifest). The thread of CustosHome goes on with it.
+
+## Issues von außen
+
+Hat jemand außerhalb des Teams das Issue gemeldet, heißt ein Merge: Es ist **gebaut**, aber noch nicht **erledigt**. Erledigt ist es, wenn es beim Ersteller funktioniert. Danach fragt der Workflow `confirmation.yml` ([CI-Anleitung](ci.de.md#beim-ersteller-nachfragen)).
+
+1. Der Pull Request trägt wie immer `Closes #n`. Nach dem Merge öffnet der Workflow das Issue wieder: In review, Label `confirmation:open`.
+2. Ist die Version dort angekommen, wo der Ersteller sie bekommt (zum Beispiel in einem App-Katalog, nicht schon beim Release), setzt der Maintainer das Label `confirmation:asked`. Der Bot fragt den Ersteller und nennt die erste Version, deren Release-Notiz das Issue erwähnt. Erst ab da läuft die Frist.
+3. Der Ersteller antwortet mit einer Zahl: **1** gelöst, **2** gelöst und etwas Neues aufgefallen, **3** nicht gelöst oder Folgeprobleme. Bei 1 und 2 schließt der Bot das Issue, bei 3 geht es zurück ins Backlog. Jede andere Antwort hält die Frist an, und der Maintainer entscheidet.
+4. Ohne Antwort erinnert der Bot nach **11 Tagen** und schließt nach **14 Tagen**.
+
+**Sprache:** Der Bot schreibt Deutsch, wenn das Label `language:german` gesetzt ist, sonst Englisch. Wer ein deutsches Issue zuerst ansieht, setzt das Label.
+
+Wird ein solches Issue von Hand oder als Not planned geschlossen, gilt das: Der Bot fragt nicht nach.
 
 ## CI
 
