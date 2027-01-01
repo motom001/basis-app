@@ -190,7 +190,7 @@ createWorkbenchServer({ …, app: { name: "Demo", version: "1.2.0",
   save={async (mode) => { const help = await helpApi()(mode); frame.setHelp?.(help); return help; }} />
 ```
 
-`navFoot` an `<Workbench>` ersetzt den Fuß.
+`navFoot` an `<Workbench>` ersetzt den Fuß. `<SupportLink href texts>` ist der Link allein, für einen eigenen Fuß.
 
 ## Designs
 
@@ -651,9 +651,11 @@ Die Seite eines fehlgeschlagenen Aufrufs sagt in den Worten des Pakets, warum er
 
 ## Arbeitsbereich
 
-`WorkArea` ist der Ort neben der Werkbank, an dem Menschen jeden Tag arbeiten: `views` links, `list` in der Mitte, `page` rechts. Ohne `views` steht die Liste links (zwei Spalten); eine einzelne Spalte ist nicht möglich. Die App gibt ihm seinen Namen (`name`), die Breiten gelten je Person und Gerät, und auf dem Handy geht es Schritt für Schritt mit dem Weg zurück darüber (`open`, `home`).
+`WorkArea` ist der Ort neben der Werkbank, an dem Menschen jeden Tag arbeiten: `views` links, `list` in der Mitte, `page` rechts. Ohne `views` steht die Liste links (zwei Spalten); eine einzelne Spalte ist nicht möglich. Die App gibt ihm seinen Namen (`name`), die Breiten gelten je Person und Gerät, und auf dem Handy geht es Schritt für Schritt mit dem Weg zurück darüber (`open`, `home`). Mit `support` (einer Adresse) steht „Projekt unterstützen“ links unten, auf dem Handy unter der Liste; nimm dieselbe Adresse wie für `sponsorUrl`.
 
 ![Der Arbeitsbereich des Schaufensters: Stockwerke, Räume, ein Raum](../../docs/screenshots/workbench/work-area.png)
+
+![Der Arbeitsbereich auf dem Handy, „Projekt unterstützen“ unter der Liste](../../docs/screenshots/workbench/work-area-phone-en.png)
 
 ## Mein Konto
 

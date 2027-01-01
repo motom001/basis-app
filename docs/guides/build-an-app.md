@@ -303,6 +303,7 @@ The [rules of the family](../../AGENTS.md#what-every-app-has) name the parts peo
 | Passkeys                           | on the server `new Passkeys(…).attach(flow)`, `passkeyRoutes` and `passkeys: true` for the sign-in pages ([server guide](server.md)); do not hide `passkeys` in My account                                                    |
 | Version card leads to the versions | the area `versions` in your list; the card links to it by itself                                                                                                                                                              |
 | System health                      | `HEALTH_AREA` in your list, `createSystemHealth({ store, folders })` on the server with its `rules`, `overview` and `handle`, `HealthPage` in the browser ([System health](../../packages/workbench/README.md#system-health)) |
+| Support the project                | one address in two places: `sponsorUrl` in the `app` of `createWorkbenchServer` for the Workbench, `support` of `WorkArea` for the work area; without it there is no link                                                     |
 
 ```tsx
 import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";
@@ -318,6 +319,7 @@ const page = usePageBelow(router, (path) => path.startsWith("/account"), "/rooms
   page={<RoomPage id={id} />}
   open={id}
   home="/rooms"
+  support="https://sponsor.example.invalid/" // leave it out for no link
 />;
 
 {

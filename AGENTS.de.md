@@ -111,6 +111,7 @@ Wer eine App kennt, findet sich in der nächsten zurecht. Diese Teile sind über
 - **Passkeys** sind überall dabei, wo sich Leute anmelden, neben Passwort und zweitem Faktor.
 - **Die Kachel „Version“** in der Übersicht führt zum Bereich Versionen, wo die App nach neueren sucht.
 - **Systemzustand in der Werkbank:** CPU, Arbeitsspeicher und Netzwerk des Containers mit der letzten Stunde, der ganze Server, soweit der Container ihn sieht, die laufenden Prozesse und wie voll die Ordner der App und die eingebundenen sind (`HEALTH_AREA`, `createSystemHealth`, `HealthPage`).
+- **„Projekt unterstützen“** steht links unten, im Arbeitsbereich und in der Werkbank: ein ruhiger Link, keine Nachfrage und keine Erinnerung. In den Apps der Familie führt er zu `https://github.com/sponsors/motom001`. Auch ihre Repositories zeigen das, ob App, Registry oder Webseite: `.github/FUNDING.yml` und ein Abzeichen in der README.
 
 So baut man sie: `docs/guides/build-an-app.de.md`, „Was jede App hat“.
 
