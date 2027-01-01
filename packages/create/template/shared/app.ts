@@ -9,7 +9,7 @@ export const APP = {
   colourInk: "{{colourInk}}",
   colourDark: "{{colourDark}}",
   colourDarkInk: "{{colourDarkInk}}",
-  /** Where "Support the project" leads, at the bottom left of both places; empty shows no link. */
+  /** Where "Support the project" leads, at the bottom left of both places and in "About"; empty shows no link. */
   sponsor: "{{sponsor}}",
 } as const;
 

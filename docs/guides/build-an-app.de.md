@@ -306,7 +306,7 @@ Die [Regeln der Familie](../../AGENTS.de.md#was-jede-app-hat) nennen die Teile, 
 | Einrichtungsassistent beim ersten Start | `firstSetupRoutes` als Erstes in der `chain` des Servers, `FirstSetup` unter `/setup` im Browser ([Der erste Start](setup.de.md))                                                                                                                                                |
 | Passkeys                                | auf dem Server `new Passkeys(…).attach(flow)`, `passkeyRoutes` und `passkeys: true` für die Anmeldeseiten ([Server-Anleitung](server.de.md)); `passkeys` in Mein Konto nicht ausblenden                                                                                          |
 | Kachel „Version“ führt zu den Versionen | der Bereich `versions` in deiner Liste; die Kachel verlinkt ihn von selbst                                                                                                                                                                                                       |
-| Projekt unterstützen                    | eine Adresse an zwei Stellen: `sponsorUrl` im `app` von `createWorkbenchServer` für die Werkbank, `support` von `WorkArea` für den Arbeitsbereich; ohne sie gibt es keinen Link                                                                                                  |
+| Projekt unterstützen                    | eine Adresse an drei Stellen: `sponsorUrl` im `app` von `createWorkbenchServer` für die Werkbank, `support` von `WorkArea` für den Arbeitsbereich, `support` in `about` für „Über“; ohne sie gibt es keinen Link                                                                 |
 
 ```tsx
 import { MyAccountDialog, WorkArea, usePageBelow } from "@basis-app/workbench";

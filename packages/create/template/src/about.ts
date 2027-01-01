@@ -13,4 +13,5 @@ export const ABOUT: AboutApp = {
   licence: "Apache-2.0",
   source,
   releases: `${source}/releases`,
+  support: APP.sponsor,
 };

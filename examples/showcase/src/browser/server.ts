@@ -61,6 +61,7 @@ import { SHOWCASE_TEXTS } from "../app/texts.js";
 import { showcaseTours } from "../app/tours.js";
 import { createRooms } from "./rooms.js";
 import { SYSTEM_PACKAGES } from "../app/system-packages.js";
+import { SUPPORT } from "../support.js";
 
 /** What the build tells about itself (`vite.config.ts`). */
 export interface ShowcaseBuild {
@@ -245,7 +246,7 @@ export function createShowcaseServer(options: ShowcaseServerOptions): ShowcaseSe
       version: build.version,
       repository: "https://github.com/motom001/basis-app",
       manualUrl: "https://github.com/motom001/basis-app/blob/main/docs/guides/build-an-app.md",
-      sponsorUrl: "https://github.com/sponsors/motom001",
+      sponsorUrl: SUPPORT,
       latestVersion: async () => null,
     },
     counters: {
