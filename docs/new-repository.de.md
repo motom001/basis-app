@@ -66,7 +66,7 @@ Der Starter hat Workflows, Labels, Issue-Formulare und das Gerüst der Personas 
 
 - [ ] `ci.yml` und die Titel-Prüfung rufen die wiederverwendbaren Workflows von basis-app auf, wie in der [CI-Anleitung](guides/ci.de.md); reine Doku-Änderungen überspringen die Code-Prüfungen, das Gate meldet sich trotzdem.
 - [ ] `.github/labels.yml` nur mit den `persona:*`- und `package:*`-Labels der App (die gemeinsamen Gruppen kommen aus basis-app) und die Aufrufer `labels.yml` und `exclusive.yml` der wiederverwendbaren Label-Workflows ([CI-Anleitung](guides/ci.de.md#labels)).
-- [ ] Wer zum ersten Mal beiträgt, wird um die [Zustimmung zum CLA](cla.de.md) gebeten: `agreement.yml` ruft `cla.yml` auf, `ci.yml` setzt `cla: true`, und das Repository steht in `.github/cla.json` der basis-app ([CI-Anleitung](guides/ci.de.md#contributor-license-agreement)).
+- [ ] Wer zum ersten Mal beiträgt, wird um die [Zustimmung zu den Bedingungen für Beiträge](contributor-terms.de.md) gebeten: `first-contribution.yml` ruft `contributor-terms.yml` auf, `ci.yml` setzt `contributor-terms: true`, und das Repository steht in `.github/contributor-terms.json` der basis-app ([CI-Anleitung](guides/ci.de.md#bedingungen-für-beiträge)).
 - [ ] Personas in der Doku der App (`docs/personas.md` und die deutsche Fassung), ihre Labels und die beiden Issue-Formulare (`.github/ISSUE_TEMPLATE/`) nennen dieselben Leute.
 - [ ] Labels auf GitHub angelegt: Actions → Labels → Run workflow.
 - [ ] Ersten Meilenstein angelegt.

@@ -15,12 +15,12 @@ Everything written about basis-app, in short, so you find the right page quickly
 
 ## Pages at the top
 
-| Page                                    | In short                                                                                                                                                                                           |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Glossary](glossary.md)                 | One word per thing for every app, German and English, with meaning and how plain it is. Written from [`glossary.yml`](glossary.yml) by `node scripts/glossary.mjs`; change the YAML, not the page. |
-| [Personas](personas.md)                 | Who every issue starts from: Dana (app developer), Sam (admin of an app), Lea (a person with an account), the AI assistant, Mo (maintainer). Each has a `persona:` label.                          |
-| [New repository](new-repository.md)     | Checklist for setting up a new repository of the family: create, first commit, settings, protect `main`, security, Actions, workflows and labels, check.                                           |
-| [Contributor License Agreement](cla.md) | What you agree to once with your first pull request, in plain words, and the binding text.                                                                                                         |
+| Page                                      | In short                                                                                                                                                                                           |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Glossary](glossary.md)                   | One word per thing for every app, German and English, with meaning and how plain it is. Written from [`glossary.yml`](glossary.yml) by `node scripts/glossary.mjs`; change the YAML, not the page. |
+| [Personas](personas.md)                   | Who every issue starts from: Dana (app developer), Sam (admin of an app), Lea (a person with an account), the AI assistant, Mo (maintainer). Each has a `persona:` label.                          |
+| [New repository](new-repository.md)       | Checklist for setting up a new repository of the family: create, first commit, settings, protect `main`, security, Actions, workflows and labels, check.                                           |
+| [Contributor terms](contributor-terms.md) | What you confirm once with your first pull request: Apache License 2.0 and Developer Certificate of Origin.                                                                                        |
 
 ## Where to start
 

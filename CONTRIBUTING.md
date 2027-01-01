@@ -8,7 +8,7 @@ The working rules of the family are in [AGENTS.md](AGENTS.md). In short, for iss
 
 ## Licence of your contribution
 
-Your contribution is published under the [Apache License 2.0](LICENSE). With your **first pull request** you agree once to the [Contributor License Agreement](docs/cla.md): a comment asks for it, and you answer with one sentence. It holds for every repository of the family.
+Your contribution is published under the [Apache License 2.0](LICENSE). With your **first pull request** you agree once to the [contributor terms](docs/contributor-terms.md) (Apache License 2.0 and Developer Certificate of Origin): a comment asks for it, and you answer with one sentence. It holds for every repository of the family.
 
 ## Where an issue stands
 

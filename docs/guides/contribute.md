@@ -79,4 +79,4 @@ The handbook is made from the Markdown files of this repository. Which file stan
 
 ## The rules in full
 
-This guide is the short version. The [working rules](../../AGENTS.md) of the family hold for every repository, also for contributions made with an AI assistant: the author of a commit is always a human, the assistant appears as co-author. Your change is published under the [Apache License 2.0](../../LICENSE); with your first pull request you agree to that once, with one sentence as a comment ([Contributor License Agreement](../cla.md)).
+This guide is the short version. The [working rules](../../AGENTS.md) of the family hold for every repository, also for contributions made with an AI assistant: the author of a commit is always a human, the assistant appears as co-author. Your change is published under the [Apache License 2.0](../../LICENSE); with your first pull request you agree to that once, with one sentence as a comment ([contributor terms](../contributor-terms.md)).
