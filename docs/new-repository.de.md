@@ -7,7 +7,10 @@ Jedes Repository der Familie (Ablago, CustosHome, DomusArca, DomusPagina, DomusV
 ## 1. Anlegen
 
 - [ ] **Öffentlich**, damit die Minuten für GitHub Actions kostenlos bleiben.
-- [ ] Beschreibung, Webseite und Themen ausgefüllt.
+- [ ] **About** ausgefüllt (das Zahnrad neben „About“ auf der Startseite des Repositorys) und gepflegt, wenn sich etwas ändert:
+  - **Beschreibung (Description):** ein Satz auf Englisch, der sagt, was es ist und für wen.
+  - **Webseite (Website):** die Adresse der Webseite der App; ohne eigene die Seite auf [basis-app.de](https://basis-app.de/), die das Repository erklärt.
+  - **Themen (Topics):** die Wörter, nach denen Leute suchen, etwa was es tut, `self-hosted` oder `docker`.
 - [ ] Zum Claude-Projekt hinzugefügt, das daran arbeitet.
 
 ## 2. Erster Commit
@@ -85,7 +88,7 @@ Der Starter hat Workflows, Labels, Issue-Formulare und das Gerüst der Personas 
 
 - [ ] Bei einer App: Sie hat alles aus „[Was jede App hat](../AGENTS.de.md#was-jede-app-hat)“.
 - [ ] Bei einer App: Die Seite `docs/run-safely.de.md` sagt dem Admin, was die App darf, wo die Daten liegen und wohin sie gehen und wie man sie absichert ([Regel](../AGENTS.de.md#betrieb-und-sicherheit)).
-- [ ] Bei einer App: Webseite und Handbuch sind veröffentlicht, und die Beschreibung des Repositorys nennt die Adresse ([Regel](../AGENTS.de.md#dokumentation)).
+- [ ] Bei einer App: Webseite und Handbuch sind veröffentlicht, und die Webseite unter „About“ führt dorthin ([Regel](../AGENTS.de.md#dokumentation)).
 - [ ] Bei einer App, vor ihrer ersten Veröffentlichung: die [Prüfung](guides/app-audit.de.md).
 - [ ] Ein Test-Pull-Request: CI läuft, nur „Squash and merge“ wird angeboten, der Branch ist nach dem Merge weg.
 - [ ] Ein direkter Push auf `main` wird abgelehnt.

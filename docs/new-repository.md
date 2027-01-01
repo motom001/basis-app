@@ -7,7 +7,10 @@ Every repository of the family (Ablago, CustosHome, DomusArca, DomusPagina, Domu
 ## 1. Create
 
 - [ ] **Public**, so GitHub Actions minutes stay free.
-- [ ] Description, website and topics filled in.
+- [ ] **About** filled in (the gear beside "About" on the start page of the repository), and kept true when something changes:
+  - **Description:** one sentence in English that says what it is and for whom.
+  - **Website:** the address of the app's website; without one of its own, the page on [basis-app.de](https://basis-app.de/) that explains the repository.
+  - **Topics:** the words people search for, such as what it does, `self-hosted` or `docker`.
 - [ ] Added to the Claude project that works on it.
 
 ## 2. First commit
@@ -85,7 +88,7 @@ The starter has written the workflows, labels, issue forms and the skeleton of t
 
 - [ ] For an app: it has everything from "[What every app has](../AGENTS.md#what-every-app-has)".
 - [ ] For an app: the page `docs/run-safely.md` tells the admin what the app may do, where its data lies and goes, and how to secure it ([rule](../AGENTS.md#operations-and-security)).
-- [ ] For an app: website and manual are published, and the repository's description names the address ([rule](../AGENTS.md#documentation)).
+- [ ] For an app: website and manual are published, and the website under About leads there ([rule](../AGENTS.md#documentation)).
 - [ ] For an app, before its first release: the [audit](guides/app-audit.md).
 - [ ] A test pull request: CI runs, only "Squash and merge" is offered, the branch is gone after the merge.
 - [ ] A direct push to `main` is refused.
