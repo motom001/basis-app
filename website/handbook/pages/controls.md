@@ -60,6 +60,7 @@ The [README of the package](../../../packages/ui/README.md) lists all of them wi
 - **Colours only through variables.** A control never brings a colour of its own, so light, dark and the design of an app work everywhere ([Colours and type](colours.md)).
 - **Words come from the app.** Where a control speaks itself, it has ready texts in German and English, such as `SAVE_BAR_TEXTS_DE` and `SAVE_BAR_TEXTS_EN`.
 - **Mouse, keyboard, finger and screen reader** all work. You do not have to add anything for it, only give names (`label`) where the control asks for them.
+- **On a phone** everything to tap is at least 44 × 44 pixels, and every page works from a width of 320 pixels ([Small screens](small-screens.md)).
 - **React or Preact.** Preact apps use them through `preact/compat`.
 
 Is something missing? Before you build it in your app, look at [how to contribute](../../../docs/guides/contribute.md): what a second app needs too belongs here.

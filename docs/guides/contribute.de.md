@@ -65,7 +65,7 @@ Die Vorführung läuft mit ausgedachten Daten im Browser und braucht keinen Serv
 
 1. **Erst schauen:** Gibt es eines, das es mit einer Einstellung mehr könnte? Der [Überblick der Bedienelemente](../../website/handbook/pages/controls.de.md) und das [README von `@basis-app/ui`](../../packages/ui/README.de.md) nennen alle.
 2. **In `packages/ui/src` bauen:** eine React-Komponente ohne eigene Bibliothek, Farben nur aus `tokens.css`, Klassennamen mit `ba-` am Anfang. In `src/index.ts` exportieren.
-3. **Es geht ohne Maus:** mit Tab erreichbar, mit der Tastatur bedienbar, mit einem Namen für Bildschirmleser, hell und dunkel lesbar, auf dem Handy mindestens 44 Pixel hoch.
+3. **Es geht ohne Maus:** mit Tab erreichbar, mit der Tastatur bedienbar, mit einem Namen für Bildschirmleser, hell und dunkel lesbar, auf dem Handy mindestens 44 × 44 Pixel zum Antippen ([kleine Bildschirme](../../website/handbook/pages/small-screens.de.md)).
 4. **Testen,** direkt neben der Komponente (`….test.tsx`), vor allem die Tastatur.
 5. **Zeigen:** im README des Pakets beschreiben (`README.md` und `README.de.md`), in der Vorführung auf die Seite mit den Bausteinen setzen und ein Beispiel in dieses Handbuch legen: eine Datei in `website/handbook/controls/` und die Zeile `<!-- example: name -->` auf einer Seite in `website/handbook/pages/`. Der Code neben dem Beispiel entsteht aus der Datei.
 

@@ -41,6 +41,7 @@ export const parts = [
           own("automations", "Automatisierungen", "Automations"),
           own("logs", "Protokolle", "Logs"),
           own("frame", "Der Rahmen einer App", "The frame of an app"),
+          own("small-screens", "Kleine Bildschirme", "Small screens"),
           own("colours", "Farben und Schrift", "Colours and type"),
           own("icons", "Symbole", "Icons"),
         ],

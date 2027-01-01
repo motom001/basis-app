@@ -127,6 +127,7 @@ Wer eine App kennt, findet sich in der nächsten zurecht. Diese Teile sind über
 
 - **Zwei Orte: Arbeitsbereich und Werkbank.** Im Arbeitsbereich arbeiten die Leute jeden Tag; die App nennt ihn, wie es passt (Ablago: Ablage; anderswo Dashboard, Räume …). In der Werkbank wird die App betrieben, und sie heißt in jeder App **Werkbank** (englisch **Workbench**). Beide stehen nebeneinander in der Kopfleiste; wer nichts verwaltet, sieht nur den Arbeitsbereich. Eine App hat nie nur eine Werkbank.
 - **Der Arbeitsbereich hat mindestens zwei Spalten,** besser drei: Ansichten, Liste, das Gewählte (`WorkArea`).
+- **Alles geht auch auf dem Handy:** ab 320 Pixeln Breite, mit mindestens 44 × 44 Pixeln für alles zum Antippen und ohne etwas, das nur beim Darüberfahren erscheint ([kleine Bildschirme](website/handbook/pages/small-screens.de.md)).
 - **Mein Konto ist ein Fenster** über der Seite, auf der man gerade war, mit allen Gruppen (`MyAccountDialog`), geöffnet über den Namen oben rechts. Keine eigene Seite der App dafür.
 - **Ein kleines rundes Bild beim Namen** oben rechts: das, was man in Mein Konto gewählt hat, sonst die Initialen.
 - **Ein eigenes Logo,** nicht der Platzhalter der Startvorlage: in der App, auf der Anmeldeseite, im Browser-Tab, auf der Webseite und in der README, dazu als Datei im Repository ([Logo](docs/guides/logo.de.md)).
