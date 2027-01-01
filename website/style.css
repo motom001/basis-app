@@ -153,12 +153,6 @@ html {
   height: 34px;
 }
 
-.draft {
-  color: var(--ba-muted);
-  font-size: 0.9375rem;
-  font-weight: 400;
-}
-
 .head ul {
   display: flex;
   margin: 0;

@@ -1,6 +1,6 @@
 # Die Webseite der Familie
 
-Eine Seite, die zeigt, was zur Familie der basis-app gehört und wie alles zusammenhängt: die Apps und die Pakete, auf denen sie stehen, wie sie zusammenarbeiten und wie eine Änderung bei ihnen ankommt. Deutsch unter `/`, Englisch unter `/en/`. Vorerst ein Entwurf, veröffentlicht auf GitHub Pages: <https://basis-app.de/>. Was noch fehlt, bis sie kein Entwurf mehr ist: [#599](https://github.com/motom001/basis-app/issues/599).
+Eine Seite, die zeigt, was zur Familie der basis-app gehört und wie alles zusammenhängt: die Apps und die Pakete, auf denen sie stehen, wie sie zusammenarbeiten und wie eine Änderung bei ihnen ankommt. Deutsch unter `/`, Englisch unter `/en/`. Veröffentlicht auf GitHub Pages: <https://basis-app.de/>.
 
 [English](README.md) · **Deutsch**
 
@@ -28,4 +28,4 @@ npm ci                        # einmal, für das Handbuch
 node website/build.mjs        # nach website/dist, dann index.html öffnen
 ```
 
-Die Startseite kommt ohne Skripte aus. Das Handbuch hat zwei: seine Suche, die im Browser läuft und keinen Server fragt, und die Beispiele, das sind die echten Komponenten aus `@basis-app/ui`. Ein Link, der ins Leere führt, und ein Repository, das nicht als öffentlich bekannt ist (`PUBLIC` in [`contents.mjs`](handbook/contents.mjs)), halten den Bau an. `npm test` prüft, dass beide Sprachen vollständig sind, jedes Paket vorkommt und kein Link innerhalb der Seite ins Leere führt. [`website.yml`](../.github/workflows/website.yml) veröffentlicht sie von `main`, mit der Vorführung unter `showcase/` ([`pages.mjs`](pages.mjs)). Die Seite funktioniert unter jeder Adresse; nach einem Wechsel der Domain diesen Workflow einmal starten, damit die Vorführung für die neue gebaut wird.
+Die Startseite kommt ohne Skripte aus. Das Handbuch hat zwei: seine Suche, die im Browser läuft und keinen Server fragt, und die Beispiele, das sind die echten Komponenten aus `@basis-app/ui`. Ein Link, der ins Leere führt, und ein Repository, das nicht als öffentlich bekannt ist (`PUBLIC` in [`contents.mjs`](handbook/contents.mjs)), halten den Bau an. `npm test` prüft, dass beide Sprachen vollständig sind, jedes Paket vorkommt und kein Link innerhalb der Seite ins Leere führt. [`website.yml`](../.github/workflows/website.yml) veröffentlicht sie von `main`, mit der Vorführung unter `showcase/` ([`pages.mjs`](pages.mjs)). Die Seite funktioniert unter jeder Adresse und nennt Suchmaschinen immer ihre eine auf basis-app.de (`SITE` in [`build.mjs`](build.mjs)), dazu dieselbe Seite in der anderen Sprache; nach einem Wechsel der Domain diesen Workflow einmal starten, damit die Vorführung für die neue gebaut wird.

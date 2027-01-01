@@ -1,6 +1,6 @@
 # The website of the family
 
-A page that shows what belongs to the basis-app family and how it hangs together: the apps and the packages they stand on, how they work together, and how a change reaches them. German at `/`, English at `/en/`. A draft for now, published on GitHub Pages: <https://basis-app.de/>. What is left before it stops being a draft: [#599](https://github.com/motom001/basis-app/issues/599).
+A page that shows what belongs to the basis-app family and how it hangs together: the apps and the packages they stand on, how they work together, and how a change reaches them. German at `/`, English at `/en/`. Published on GitHub Pages: <https://basis-app.de/>.
 
 **English** · [Deutsch](README.de.md)
 
@@ -28,4 +28,4 @@ npm ci                        # once, for the handbook
 node website/build.mjs        # into website/dist, then open index.html
 ```
 
-The start page has no scripts. The handbook has two: its search, which runs in the browser and asks no server, and the examples, which are the real components of `@basis-app/ui`. A link that leads nowhere and a repository not known to be public (`PUBLIC` in [`contents.mjs`](handbook/contents.mjs)) stop the build. `npm test` checks that both languages are complete, that every package appears and that no link inside the page leads nowhere. [`website.yml`](../.github/workflows/website.yml) publishes it from `main`, with the showcase under `showcase/` ([`pages.mjs`](pages.mjs)). The page works under any address; after a change of domain run that workflow once, so the showcase is built for the new one.
+The start page has no scripts. The handbook has two: its search, which runs in the browser and asks no server, and the examples, which are the real components of `@basis-app/ui`. A link that leads nowhere and a repository not known to be public (`PUBLIC` in [`contents.mjs`](handbook/contents.mjs)) stop the build. `npm test` checks that both languages are complete, that every package appears and that no link inside the page leads nowhere. [`website.yml`](../.github/workflows/website.yml) publishes it from `main`, with the showcase under `showcase/` ([`pages.mjs`](pages.mjs)). The page works under any address, and always names its one on basis-app.de to search engines (`SITE` in [`build.mjs`](build.mjs)), with the same page in the other language; after a change of domain run that workflow once, so the showcase is built for the new one.

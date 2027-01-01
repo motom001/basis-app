@@ -210,6 +210,7 @@ export async function buildHandbook(folder, shell) {
     const write = (id, title, description, content, scripts = []) => {
       const html = shell(lang, {
         root,
+        path: `${place}/${id === "index" ? "" : `${id}.html`}`,
         twin: other + (id === "index" ? "" : `${id}.html`),
         current: "handbook",
         title,

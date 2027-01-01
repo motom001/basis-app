@@ -13,7 +13,7 @@ Das ist kein Template-Repository. Nichts wird kopiert; jede App hängt von den P
 ## Anschauen, dann darauf bauen
 
 - **Vorführung:** eine App auf basis-app, die ganz in deinem Browser läuft, mit ausgedachten Daten: <https://basis-app.de/showcase/>. Als Docker-Image mit echter Anmeldung und Benutzern: `docker run --rm -p 8080:8080 -v showcase-data:/data ghcr.io/motom001/basis-app-showcase:next`. Mehr in [`examples/showcase`](examples/showcase/README.de.md).
-- **Die Familie auf einen Blick (Entwurf):** welche Apps auf basis-app stehen und wie alles zusammenhängt: <https://basis-app.de/>. Entsteht aus [`website/`](website/README.de.md).
+- **Die Familie auf einen Blick:** welche Apps auf basis-app stehen und wie alles zusammenhängt: <https://basis-app.de/>. Entsteht aus [`website/`](website/README.de.md).
 - **Handbuch:** [Eine App auf basis-app bauen](docs/guides/build-an-app.de.md), Schritt für Schritt von einer leeren App zur Werkbank, eigenen Bereichen und den Standardbereichen.
 - **Alle Dokumente im Überblick:** [`docs/`](docs/README.de.md), mit einer kurzen Übersicht je Ordner (Entscheidungen, Anleitungen, Handbuch, Bildschirmfotos).
 - **Mit Konten und KI-Konnektor:** die [Demo-Vorratskammer](examples/demo/README.de.md), auch als Docker-Image.

@@ -5,7 +5,6 @@ export const texts = {
     description:
       "Was zur Familie der basis-app gehört und wie alles zusammenhängt: sechs Apps, die gemeinsamen Pakete und der Weg einer Änderung.",
     skip: "Zum Inhalt",
-    draft: "Entwurf",
     nav: {
       apps: "Apps",
       together: "Zusammenspiel",
@@ -91,14 +90,13 @@ export const texts = {
     footMore: "Zum Nachlesen",
     docs: "Dokumentation",
     licence: "Lizenz: Apache 2.0",
-    checked: (date) => `Entwurf. Apps zuletzt mit ihrem Quellcode abgeglichen am ${date}.`,
+    checked: (date) => `Apps zuletzt mit ihrem Quellcode abgeglichen am ${date}.`,
   },
   en: {
     title: "basis-app: one foundation, six apps",
     description:
       "What belongs to the basis-app family and how it all hangs together: six apps, the shared packages and the way of a change.",
     skip: "Skip to content",
-    draft: "Draft",
     nav: {
       apps: "Apps",
       together: "Together",
@@ -178,6 +176,6 @@ export const texts = {
     footMore: "Read more",
     docs: "Documentation",
     licence: "Licence: Apache 2.0",
-    checked: (date) => `Draft. Apps last compared with their source code on ${date}.`,
+    checked: (date) => `Apps last compared with their source code on ${date}.`,
   },
 };
