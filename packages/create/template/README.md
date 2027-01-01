@@ -73,4 +73,4 @@ The notes are an example of the **work area**, the place next to the Workbench w
 
 ## Licence
 
-[Apache-2.0](LICENSE)
+[Apache-2.0](LICENSE){{supportEn}}

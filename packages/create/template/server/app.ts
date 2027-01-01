@@ -181,7 +181,12 @@ export function createApp({
       actor,
       person,
     },
-    app: { name: APP.name, version, repository: `https://github.com/${repository}` },
+    app: {
+      name: APP.name,
+      version,
+      repository: `https://github.com/${repository}`,
+      sponsorUrl: APP.sponsor,
+    },
     brand: { primary: APP.colour, logo: read("../public/logo.svg") },
     counters: {
       errors: () => errors.counter(),
