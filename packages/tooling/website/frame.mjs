@@ -130,7 +130,7 @@ export function website({
     const to = from(where);
     return `<footer class="ba-site-footer"><div class="ba-site-wrap">
 <div><p class="ba-site-brand"><img src="${escape(to(logo))}" alt="" width="34" height="34">${name}</p><p>${whole ? t.belongs : t.family(name)}</p>${extra ? `<p>${extra}</p>` : ""}</div>
-<div><h2>${t.app}</h2>${list([anchor(to, home[lang], t.start), anchor(to, manual[lang], t.manual), ...links(lang).map((l) => anchor(to, l.href, l.text))])}</div>
+<div><h2>${whole ? name : t.app}</h2>${list([anchor(to, home[lang], t.start), anchor(to, manual[lang], t.manual), ...links(lang).map((l) => anchor(to, l.href, l.text))])}</div>
 <div><h2>${t.project}</h2>${list([anchor(to, repository, t.source), anchor(to, `${repository}/blob/main/LICENSE`, `${t.licence}: ${licence}`), anchor(to, SUPPORT, t.support)])}</div>
 <div><h2>${t.legal}</h2>${list([anchor(to, legal.notice[lang], t.notice), anchor(to, legal.privacy[lang], t.privacy)])}</div>
 </div></footer>`;

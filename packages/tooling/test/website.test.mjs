@@ -292,6 +292,7 @@ describe("header and footer", () => {
     expect(html).toContain('<a href="./">Overview</a>');
     expect(html).toContain('<a href="list.html" aria-current="page">List</a>');
     expect(html).toContain("This page belongs to the");
+    expect(html).toContain("<h2>Pantry</h2>");
   });
 
   it("names the legal pages of basis-app.de", () => {
