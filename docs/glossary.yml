@@ -270,11 +270,11 @@ terms:
     area: packages
     en:
       term: Choose from a list
-      meaning: The button under a setting that holds several entries, such as the repositories of a GitHub connection. The app asks the package what there is and shows it with check marks and a search. Entries can still be typed by hand.
+      meaning: The button under a setting that holds several entries, such as the repositories of a GitHub connection. The app asks the package what there is and shows it as a table with check marks, search and filters. Entries can still be typed by hand.
       others: [picker, lookup]
     de:
       term: Aus einer Liste auswählen
-      meaning: Der Knopf unter einer Einstellung mit mehreren Einträgen, etwa den Repositorys einer GitHub-Verbindung. Die App fragt das Paket, was es gibt, und zeigt es mit Häkchen und einer Suche. Von Hand eintragen geht weiterhin.
+      meaning: Der Knopf unter einer Einstellung mit mehreren Einträgen, etwa den Repositorys einer GitHub-Verbindung. Die App fragt das Paket, was es gibt, und zeigt es als Tabelle mit Häkchen, Suche und Filtern. Von Hand eintragen geht weiterhin.
       others: [Auswahlliste]
     plain: everyday
     meets: [sam]

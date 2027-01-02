@@ -13,6 +13,19 @@ export interface LookupEntry {
   noteDe?: string;
   /** Another way the same entry may be written by hand, like its web address. */
   also?: string;
+  /** What stands in each column, in their order, when the answer names `columns`. */
+  cells?: string[];
+  cellsDe?: string[];
+}
+
+/** A column of the table the form shows. */
+export interface LookupColumn {
+  name: string;
+  nameDe?: string;
+  /** The form offers its values as a filter. */
+  filter?: true;
+  /** Short words shown as tags, like the type of a record; a comma parts several. */
+  tags?: true;
 }
 
 /** What the package answered to the form. */
@@ -22,6 +35,8 @@ export interface LookupResult {
   error?: string;
   errorDe?: string;
   entries: LookupEntry[];
+  /** The columns of the table; without them each entry shows its value and its note. */
+  columns?: LookupColumn[];
   /** There are more entries than the list holds. */
   more?: true;
   /** At most so many may be chosen. */
@@ -35,11 +50,52 @@ export interface LookupResult {
 export const LOOKUP_MAX = 2000;
 const VALUE_MAX = 300;
 const NOTE_MAX = 80;
+const COLUMNS_MAX = 6;
+const COLUMN_MAX = 40;
 const HINT_MAX = 500;
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/** A column with the German words for its cells, like "private": "privat". */
+type ReadColumn = LookupColumn & { words: ReadonlyMap<string, string> };
+
+function readColumns(raw: unknown): ReadColumn[] {
+  if (!Array.isArray(raw) || raw.length > COLUMNS_MAX) return [];
+  const columns = raw.map((c): ReadColumn => {
+    const o = isObj(c) ? c : {};
+    const de = isObj(o.de) ? o.de : {};
+    const nameDe = text(de.name, COLUMN_MAX);
+    const words = isObj(de.words) ? Object.entries(de.words) : [];
+    return {
+      name: text(o.name, COLUMN_MAX),
+      ...(nameDe ? { nameDe } : {}),
+      ...(o.filter === true ? { filter: true as const } : {}),
+      ...(o.tags === true ? { tags: true as const } : {}),
+      words: new Map(words.map(([word, german]) => [word, text(german, COLUMN_MAX) || word])),
+    };
+  });
+  // The cells go by their place, so one column nobody can read drops them all.
+  return columns.every((c) => c.name) ? columns : [];
+}
+
+/** The cells of an entry; an empty first one stands for its value, so that a long list stays short on the way. */
+function readCells(raw: unknown, columns: readonly ReadColumn[], value: string) {
+  if (!columns.length || !Array.isArray(raw) || raw.length !== columns.length) return null;
+  const cells = raw.map((c, i) => text(c, VALUE_MAX) || (i === 0 ? value : ""));
+  const german = (word: string, { words }: ReadColumn) => words.get(word) ?? word;
+  const cellsDe = cells.map((cell, i) => {
+    const column = columns[i]!;
+    return column.tags
+      ? cell
+          .split(",")
+          .map((word) => german(word.trim(), column))
+          .join(", ")
+      : german(cell, column);
+  });
+  return { cells, ...(cellsDe.some((c, i) => c !== cells[i]) ? { cellsDe } : {}) };
+}
 
 /** Reads the answer of the module. Entries that are empty, too long, twice or more than one line are left out. */
 export function readLookup(result: string): LookupResult {
@@ -60,6 +116,7 @@ export function readLookup(result: string): LookupResult {
       entries: [],
     };
   }
+  const columns = readColumns(o.columns);
   const entries = new Map<string, LookupEntry>();
   let more = o.more === true;
   for (const e of o.entries) {
@@ -80,6 +137,7 @@ export function readLookup(result: string): LookupResult {
       ...(note ? { note } : {}),
       ...(noteDe ? { noteDe } : {}),
       ...(also ? { also } : {}),
+      ...readCells(e.cells, columns, value),
     });
   }
   const hint = text(o.hint, HINT_MAX);
@@ -87,6 +145,7 @@ export function readLookup(result: string): LookupResult {
   return {
     ok: true,
     entries: [...entries.values()],
+    ...(columns.length ? { columns: columns.map(({ words: _, ...column }) => column) } : {}),
     ...(more ? { more: true as const } : {}),
     ...(Number.isInteger(o.max) && (o.max as number) > 0 ? { max: o.max as number } : {}),
     ...(hint ? { hint } : {}),
