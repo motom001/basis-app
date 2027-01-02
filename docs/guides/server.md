@@ -125,6 +125,8 @@ createServer(nodeListener(handler, { trust })).listen(3000);
 
 `siteFiles({ folder: "dist" })` as the last link of the chain serves the built page: its files, and `index.html` for every other path, because the router in the browser takes over there.
 
+**Only the app itself shows its pages in a frame.** `siteFiles` and the sign-in pages say so to the browser (`frame-ancestors`, `X-Frame-Options`). For a page your app answers itself, add `frameHeaders()` to the headers. Where another address is meant to show the app, such as a dashboard, name it: `siteFiles({ folder: "dist", framedBy: ["https://home.example"] })`.
+
 **Fastify:** answer before Fastify reads the body, and let Fastify handle the rest.
 
 ```ts

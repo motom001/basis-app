@@ -22,15 +22,38 @@ export interface SiteFilesOptions {
   folder: string;
   /** Paths that are never a page and stay without an answer here; default `/api/`. */
   notPages?: readonly string[];
+  /** Other addresses that may show the page in a frame (`frameHeaders`); default none. */
+  framedBy?: readonly string[];
+}
+
+/**
+ * The headers that say who may show a page in a frame: the app itself, and the addresses in `framedBy`
+ * (`https://home.example`). For the pages an app answers itself; `siteFiles` sets them already. Throws
+ * when an address is none of http or https.
+ */
+export function frameHeaders(framedBy: readonly string[] = []): Record<string, string> {
+  const others = framedBy.map((address) => {
+    const { origin, protocol } = new URL(address);
+    if (protocol !== "https:" && protocol !== "http:")
+      throw new Error(`No web address: ${address}`);
+    return origin;
+  });
+  return {
+    "content-security-policy": ["frame-ancestors 'self'", ...others].join(" "),
+    // This older header knows no list, so with other addresses only the policy counts.
+    ...(others.length ? {} : { "x-frame-options": "SAMEORIGIN" }),
+  };
 }
 
 /**
  * The built page of an app: files as they are, every other path gets `index.html`, because the router in
  * the browser takes over there. Files below `/assets/` carry their hash in the name and are kept for a year.
+ * Only the app itself may show them in a frame, unless `framedBy` names others.
  */
 export function siteFiles(options: SiteFilesOptions): Handler {
   const root = resolve(options.folder);
   const notPages = options.notPages ?? ["/api/"];
+  const frames = frameHeaders(options.framedBy);
   return async (request) => {
     if (request.method !== "GET" && request.method !== "HEAD") return null;
     let path: string;
@@ -52,6 +75,7 @@ export function siteFiles(options: SiteFilesOptions): Handler {
         "cache-control":
           found && path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache",
         "x-content-type-options": "nosniff",
+        ...frames,
       },
     });
   };
