@@ -32,7 +32,7 @@ import { sqliteStore } from "@basis-app/server";
 const store = sqliteStore({ path: "/data/accounts.db" });
 ```
 
-`sqliteStore` hält alles in einer SQLite-Datei über `node:sqlite` (Node ab 22.13, nichts zu kompilieren) und führt beim Öffnen fehlende Migrationen aus. `memoryStore()` ist für Tests. Eine andere Datenbank passt hinter die Schnittstelle `Store`.
+`sqliteStore` hält alles in einer SQLite-Datei über `node:sqlite` (Node ab 22.13, nichts zu kompilieren) und führt beim Öffnen fehlende Migrationen aus. `memoryStore()` ist für Tests. Eine andere Datenbank passt hinter die Schnittstelle `Store`. Mit einer Sicherung öffnest du sie über `reopenableStore`, damit eine Wiederherstellung die Datei austauschen kann, während die App läuft ([Handbuch](../../docs/manual/backup.de.md#für-app-entwickler)).
 
 ## Fassungen der Einträge einer App
 
