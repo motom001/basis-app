@@ -9,7 +9,7 @@ Man soll immer sehen, ob etwas gespeichert ist. Darum endet jedes Formular mit d
 <!-- example: save-bar -->
 
 - **`useDraft`** vergleicht das Gespeicherte mit dem, was im Formular steht. Du musst es nicht selbst nachhalten.
-- **Weggehen mit offenen Änderungen** fragt erst nach. Das Beispiel schaltet das mit `leaveGuard: false` ab, ein echtes Formular lässt es an.
+- **Weggehen mit offenen Änderungen** fragt erst nach: bei einem Link, bei der Zurück-Taste und beim Schließen der Seite. Das Beispiel schaltet das mit `leaveGuard: false` ab, ein echtes Formular lässt es an.
 - **`item`** nennt die Sache auf der Schaltfläche: „Raum speichern“ statt „Speichern“.
 - **`remove`** gibt dem Löschen seinen festen Platz links, weit weg vom Speichern.
 

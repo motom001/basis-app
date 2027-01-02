@@ -5,8 +5,10 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { ask as askInWindow } from "../question/ask.js";
+import { guardLeaving, isLeaving } from "./leave.js";
 import { ActionButton, type ActionButtonProps, type ActionButtonTexts } from "./ActionButton.js";
 
 /**
@@ -22,7 +24,7 @@ import { ActionButton, type ActionButtonProps, type ActionButtonTexts } from "./
  *   </form>
  *
  * The button "Discard" acts without asking (its name says what it does); Esc in the form asks as
- * soon as something would be lost. With unsaved changes the browser asks before leaving the page.
+ * soon as something would be lost. With unsaved changes a link, the back button and closing the page ask too.
  */
 export interface SaveBarTexts {
   readonly save: string;
@@ -45,6 +47,8 @@ export interface SaveBarTexts {
   readonly askDiscardDraft: string;
   readonly askChangesText: string;
   readonly askDraftText: string;
+  /** What leaving the page means; without it `askChangesText` and `askDraftText`. */
+  readonly askLeaveText?: string;
   readonly askYes: string;
   readonly askNo: string;
 }
@@ -66,6 +70,7 @@ export const SAVE_BAR_TEXTS_EN: SaveBarTexts = {
   askDiscardDraft: "Discard draft?",
   askChangesText: "The fields go back to the saved state.",
   askDraftText: "What you entered will not be created.",
+  askLeaveText: "You are leaving the page. What you entered is not saved yet.",
   askYes: "Discard",
   askNo: "Keep editing",
 };
@@ -87,6 +92,7 @@ export const SAVE_BAR_TEXTS_DE: SaveBarTexts = {
   askDiscardDraft: "Entwurf verwerfen?",
   askChangesText: "Die Felder gehen auf den gespeicherten Stand zurück.",
   askDraftText: "Was du eingegeben hast, wird nicht angelegt.",
+  askLeaveText: "Du verlässt die Seite. Was du eingegeben hast, ist noch nicht gespeichert.",
   askYes: "Verwerfen",
   askNo: "Weiter bearbeiten",
 };
@@ -109,6 +115,8 @@ export interface Draft {
   discard(trigger?: "button" | "esc"): Promise<void>;
   /** For `onKeyDown` of the form: Esc discards. */
   onKeyDown(event: KeyboardEvent): void;
+  /** Set by the SaveBar: where the form stands on the page. */
+  readonly placeRef?: RefObject<HTMLElement | null>;
 }
 
 /** Same state, whatever the order of keys in objects. */
@@ -153,26 +161,29 @@ export function useDraft<T>(
     readonly texts?: SaveBarTexts;
     /** Off: the form counts as unchanged (e.g. read only). */
     readonly off?: boolean;
-    /** Off: the app has a guard of its own; the browser does not ask through this one. */
+    /** Off: the app has a guard of its own; leaving the page does not ask through this one. */
     readonly leaveGuard?: boolean;
   },
 ): Draft {
   const isNew = options.isNew === true;
   const changed = options.off !== true && !sameState(saved, current);
-  useLeaveGuard(changed && options.leaveGuard !== false);
   const texts = options.texts ?? SAVE_BAR_TEXTS_EN;
+  const placeRef = useRef<HTMLElement>(null);
+  const askDiscard = (why?: string) =>
+    (options.ask ?? askInWindow)({
+      title: isNew ? texts.askDiscardDraft : texts.askDiscardChanges,
+      text: why ?? (isNew ? texts.askDraftText : texts.askChangesText),
+      yes: texts.askYes,
+      no: texts.askNo,
+    });
+  useLeaveGuard(changed && options.leaveGuard !== false, {
+    ask: () => askDiscard(texts.askLeaveText),
+    placeRef,
+  });
   async function discard(trigger: "button" | "esc" = "button") {
     const { step, ask } = discardStep({ isNew, changed }, trigger);
     if (step === "nothing") return;
-    if (ask) {
-      const agreed = await (options.ask ?? askInWindow)({
-        title: isNew ? texts.askDiscardDraft : texts.askDiscardChanges,
-        text: isNew ? texts.askDraftText : texts.askChangesText,
-        yes: texts.askYes,
-        no: texts.askNo,
-      });
-      if (!agreed) return;
-    }
+    if (ask && !(await askDiscard())) return;
     if (step === "close" && options.close) options.close();
     else options.reset();
   }
@@ -184,25 +195,45 @@ export function useDraft<T>(
     event.preventDefault();
     void discard("esc");
   }
-  return { isNew, changed, discard, onKeyDown };
+  return { isNew, changed, discard, onKeyDown, placeRef };
 }
 
-/** With unsaved changes the browser asks before the page is closed or reloaded. */
-export function useLeaveGuard(changed: boolean): void {
+/**
+ * With unsaved changes the browser asks before the page is closed or reloaded. With `inApp` a link and the
+ * back button within the app ask too.
+ */
+export function useLeaveGuard(
+  changed: boolean,
+  inApp?: {
+    readonly ask: () => boolean | Promise<boolean>;
+    /** Something inside the form. */
+    readonly placeRef?: RefObject<HTMLElement | null>;
+  },
+): void {
   const ref = useRef(changed);
   ref.current = changed;
+  const latest = useRef(inApp);
+  latest.current = inApp;
+  const asks = inApp !== undefined;
   useEffect(() => {
     if (!changed || typeof window === "undefined") return;
     const guard = (event: BeforeUnloadEvent) => {
-      if (!ref.current) return;
+      if (!ref.current || isLeaving()) return;
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", guard);
+    const stop = asks
+      ? guardLeaving({
+          ask: () => latest.current?.ask() ?? true,
+          place: () => latest.current?.placeRef?.current,
+        })
+      : undefined;
     return () => {
       window.removeEventListener("beforeunload", guard);
+      stop?.();
     };
-  }, [changed]);
+  }, [changed, asks]);
 }
 
 /**
@@ -344,6 +375,14 @@ export function SaveBar<Answer = unknown>({
   );
   const bar = useRef<HTMLDivElement>(null);
   const atEdge = useAtWindowEdge(bar);
+  const { placeRef } = draft;
+  useEffect(() => {
+    if (!placeRef) return;
+    placeRef.current = bar.current;
+    return () => {
+      placeRef.current = null;
+    };
+  }, [placeRef]);
   return (
     <div
       ref={bar}

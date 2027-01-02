@@ -9,7 +9,7 @@ Change the name and watch the bar.
 <!-- example: save-bar -->
 
 - **`useDraft`** compares what is saved with what stands in the form. You do not track it yourself.
-- **Leaving with unsaved changes** asks first. The example switches that off with `leaveGuard: false`, a real form leaves it on.
+- **Leaving with unsaved changes** asks first: on a link, on the back button and on closing the page. The example switches that off with `leaveGuard: false`, a real form leaves it on.
 - **`item`** names the thing on the button: "Save room" instead of "Save".
 - **`remove`** gives deleting its fixed place on the left, away from saving.
 

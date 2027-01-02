@@ -157,8 +157,10 @@ function RoomForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isNew = room === undefined;
+  const barTexts = texts.language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN;
   const draft = useDraft(saved, form, {
     isNew,
+    texts: barTexts,
     reset: () => setForm(saved),
     close: () => go(null),
   });
@@ -250,7 +252,7 @@ function RoomForm({
       <SaveBar
         draft={draft}
         item={isNew ? t("showcase.rooms.new") : room.name}
-        texts={texts.language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN}
+        texts={barTexts}
         busy={busy}
         invalid={!form.name.trim()}
         remove={
