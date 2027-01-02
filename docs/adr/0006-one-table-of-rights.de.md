@@ -64,6 +64,12 @@ Die App merkt sich, was ein Werkzeug nach ihrem Stand braucht. Sagt eine neue Ve
 
 **Warum:** Sonst könnte ein Paket mit einer neuen Version aus „Löschen“ ein „Ändern“ machen und dürfte damit löschen.
 
+### 9. „Ohne Rückfrage“ in der Spalte einer App gilt auch
+
+Eine App bekommt nie mehr als ihre Person. Dass eine Änderung einer Person bestätigt wird, ist aber nur die Vorgabe des Werkzeugs; niemand hat es gewählt. Erlaubt ein Admin einer App etwas ohne Rückfrage, weicht diese Vorgabe, nur für diese App. Sagt eine Zeile der Person oder ihrer Rolle „mit Rückfrage“, bleibt es dabei, und was die Person gar nicht darf, bleibt zu.
+
+**Warum:** Ein Skript, das nachts läuft, kann niemanden fragen. Zählte die Vorgabe mehr als der Klick, zeigte die Tabelle eine Wahl, die nichts bewirkt.
+
 ## Was verworfen wurde
 
 - **Regeln von oben nach unten** ([ADR 0003](0003-rights-from-rules.de.md)): Sie sind gut bei Bedingungen, aber neben einer Tabelle heißen sie, an zwei Stellen nachzusehen. „Alle außer Claude“ als ein lebendiger Satz fehlt hier; es braucht einen Klick je Spalte.

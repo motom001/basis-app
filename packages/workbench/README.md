@@ -849,7 +849,7 @@ applyFontSize(readFontSize()); // once at start, on every page
 
 `RightsPage` is one table of who may do what ([why one table](../../docs/adr/0006-one-table-of-rights.md), `rightsRoutes` of `@basis-app/server` under `/api/rights`). Columns are the AI assistants, the API keys, the start of new ones and, on request, the people; rows are the packages with their connections, groups and tools, all folded at first, with sticky heads on both axes. Each cell has five marks: C create, R read, U update, D delete, X execute.
 
-- `C` is allowed (an assistant asks first, except for reading), `C!` allowed without asking, a dashed `C 1/2` partly, `−C` not allowed.
+- `C` is allowed (an assistant asks first, except for reading), `C!` allowed without asking, a dashed `C 1/2` partly, `−C` not allowed. A dotted line under it: allowed here, but less holds in the end.
 - A click is in effect at once and for everything below the row. Taking away and reading need no question; allowing a change asks once, names the tools, and offers "asks before each call" or "without asking". There is no save button.
 - Every change is listed under "Last changes" and can be taken back.
 - A tool that needs several rights at once (it does not say which it uses) has them together. A tool its package locks for AI assistants is allowed only on its own row.

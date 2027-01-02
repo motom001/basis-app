@@ -196,6 +196,8 @@ export interface Mark {
   readonly asked: number;
   /** One of them would be allowed here, but the person, the sign-in or the key allows less. */
   readonly limited: boolean;
+  /** One of them asks only because nobody said for this column that it may go without. */
+  readonly asksByDefault: boolean;
   /** What a click does. */
   readonly click: Click;
 }
@@ -259,6 +261,7 @@ export function markOf(
     free: right !== "R" && allowed.some((t) => grant(t) === "yes"),
     asked: right === "R" ? allowed.filter((t) => grant(t) === "ask").length : 0,
     limited: tools.some((t) => limits(cell(t), right)),
+    asksByDefault: allowed.some((t) => grant(t) === "ask" && limits(cell(t), right)),
     click,
   };
 }

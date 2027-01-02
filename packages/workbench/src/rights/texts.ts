@@ -30,11 +30,15 @@ export const rightsEn = {
   "workbench.rights.legend.asked": "reading allowed; the assistant asks first",
   "workbench.rights.legend.part": "partly allowed",
   "workbench.rights.legend.off": "not allowed",
+  "workbench.rights.legend.limited":
+    "allowed here, but less holds in the end, for example only after asking",
   "workbench.rights.mark": "{row}, {column}, {right}: {on} of {count} allowed",
   "workbench.rights.mark.free": "without asking",
   "workbench.rights.mark.asked": "asks first",
   "workbench.rights.mark.asked-part": "partly asks first",
   "workbench.rights.mark.limited": "the person, the sign-in or the key allows less",
+  "workbench.rights.mark.asks-by-default":
+    "still asks first; to end that, take it away and allow it again without asking",
   "workbench.rights.column.connection-default": "New AI assistants",
   "workbench.rights.column.connection-default.help": "The start of every AI assistant to come",
   "workbench.rights.column.key-default": "New API keys",
@@ -149,11 +153,15 @@ export const rightsDe: Record<keyof typeof rightsEn, string> = {
   "workbench.rights.legend.asked": "Lesen erlaubt; der Assistent fragt vorher",
   "workbench.rights.legend.part": "teilweise erlaubt",
   "workbench.rights.legend.off": "nicht erlaubt",
+  "workbench.rights.legend.limited":
+    "hier erlaubt, am Ende gilt aber weniger, zum Beispiel nur mit Rückfrage",
   "workbench.rights.mark": "{row}, {column}, {right}: {on} von {count} erlaubt",
   "workbench.rights.mark.free": "ohne Rückfrage",
   "workbench.rights.mark.asked": "mit Rückfrage",
   "workbench.rights.mark.asked-part": "teilweise mit Rückfrage",
   "workbench.rights.mark.limited": "die Person, die Anmeldung oder der Schlüssel erlaubt weniger",
+  "workbench.rights.mark.asks-by-default":
+    "fragt weiter nach; damit das aufhört, nimm es weg und erlaube es neu ohne Rückfrage",
   "workbench.rights.column.connection-default": "Neue KI-Assistenten",
   "workbench.rights.column.connection-default.help": "Vorlage für jeden künftigen KI-Assistenten",
   "workbench.rights.column.key-default": "Neue API-Schlüssel",

@@ -16,8 +16,11 @@ export type AllGrants = Record<Right, Grant>;
 /** Levels, lowest first (#197). */
 export type Level = "none" | "read" | "confirm" | "write";
 
-/** What a row of a stored column holds: a level, or the rights it sets. */
-export type TableRow = Level | Grants;
+/**
+ * What a row of a stored column holds: a level, or the rights it sets. `unasked`: those of them an admin allowed without
+ * asking, by name. Only these run unasked where a change of the person is asked by default.
+ */
+export type TableRow = Level | (Grants & { unasked?: readonly Right[] });
 export type RightsTable = Record<string, TableRow>;
 
 /**
@@ -40,6 +43,10 @@ export const grantsOfLevel = (level: Level): AllGrants => OF_LEVEL[level];
 
 export const grantsOfRow = (row: TableRow | undefined): Grants =>
   row === undefined ? {} : typeof row === "string" ? OF_LEVEL[row] : row;
+
+/** The rights a row allows without asking because an admin said so. */
+export const unaskedOfRow = (row: TableRow | undefined): readonly Right[] =>
+  row === undefined || typeof row === "string" ? [] : (row.unasked ?? []);
 
 export const lowerGrant = (a: Grant, b: Grant): Grant =>
   GRANTS.indexOf(a) <= GRANTS.indexOf(b) ? a : b;

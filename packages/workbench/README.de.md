@@ -866,7 +866,7 @@ applyFontSize(readFontSize()); // once at start, on every page
 
 `RightsPage` ist eine einzige Tabelle, wer was darf ([warum eine Tabelle](../../docs/adr/0006-one-table-of-rights.de.md), `rightsRoutes` aus `@basis-app/server` unter `/api/rights`). Spalten sind die KI-Assistenten, die API-Schlüssel, der Anfang für neue und auf Wunsch die Personen; Zeilen sind die Pakete mit ihren Verbindungen, Gruppen und Werkzeugen, zuerst alle zugeklappt, mit Köpfen, die in beiden Richtungen stehen bleiben. Jede Zelle hat fünf Zeichen: C anlegen, R lesen, U ändern, D löschen, X ausführen.
 
-- `C` ist erlaubt (ein KI-Assistent fragt erst nach, außer beim Lesen), `C!` ohne Rückfrage erlaubt, ein gestricheltes `C 1/2` teilweise, `−C` nicht erlaubt.
+- `C` ist erlaubt (ein KI-Assistent fragt erst nach, außer beim Lesen), `C!` ohne Rückfrage erlaubt, ein gestricheltes `C 1/2` teilweise, `−C` nicht erlaubt. Eine gepunktete Linie darunter: hier erlaubt, am Ende gilt aber weniger.
 - Ein Klick gilt sofort und für alles unter der Zeile. Wegnehmen und Lesen brauchen keine Frage; wer eine Änderung erlaubt, wird einmal gefragt, mit den Namen der Werkzeuge und der Wahl zwischen „fragt vor jedem Aufruf“ und „ohne Rückfrage“. Eine Schaltfläche zum Speichern gibt es nicht.
 - Jede Änderung steht unter „Letzte Änderungen“ und lässt sich zurücknehmen.
 - Ein Werkzeug, das mehrere Rechte auf einmal braucht (es sagt nicht, welches es benutzt), hat sie gemeinsam. Ein Werkzeug, das sein Paket für KI-Assistenten sperrt, wird nur in seiner eigenen Zeile erlaubt.

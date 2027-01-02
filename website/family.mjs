@@ -191,8 +191,8 @@ export const apps = [
     home: { de: `${pages}custoshome-website/de/`, en: `${pages}custoshome-website/en/` },
     what: { de: "Zugang für KI-Assistenten", en: "Gateway for AI assistants" },
     text: {
-      de: "Ein gesicherter Zugang zwischen dem KI-Assistenten und den Systemen im Haus. Einmal verbinden, und nichts ändert sich ohne Rückfrage.",
-      en: "One secured gateway between the AI assistant and the systems of the home. Connect once, and nothing changes without being asked.",
+      de: "Ein gesicherter Zugang zwischen dem KI-Assistenten und den Systemen im Haus. Einmal verbinden, und vor jeder Änderung wirst du gefragt, außer du erlaubst etwas ohne Rückfrage.",
+      en: "One secured gateway between the AI assistant and the systems of the home. Connect once, and you are asked before every change, unless you allow one without asking.",
     },
     state: {
       de: "Steht ganz auf basis-app und ist noch jung.",
