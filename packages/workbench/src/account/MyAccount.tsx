@@ -359,7 +359,12 @@ export function MyAccount(props: MyAccountProps) {
   );
 
   return (
-    <div className="ba-acc" data-step={narrow ? step : undefined}>
+    <div
+      className="ba-acc"
+      data-step={narrow ? step : undefined}
+      // A window over the page: its links do not ask about unsaved changes below (@basis-app/ui).
+      data-ba-keeps-page={props.inDialog ? "" : undefined}
+    >
       <ThreeColumns
         place="account"
         {...(props.person === undefined ? {} : { person: props.person })}

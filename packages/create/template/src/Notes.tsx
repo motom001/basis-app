@@ -112,8 +112,10 @@ function NoteForm({ note, texts, narrow, go }: PageProps & { readonly note?: Not
   const [form, setForm] = useState(saved);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const barTexts = texts.language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN;
   const draft = useDraft(saved, form, {
     isNew: !note,
+    texts: barTexts,
     reset: () => setForm(saved),
     close: () => go(null),
   });
@@ -185,7 +187,7 @@ function NoteForm({ note, texts, narrow, go }: PageProps & { readonly note?: Not
       <SaveBar
         draft={draft}
         item={note ? saved.title : t("notes.item")}
-        texts={texts.language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN}
+        texts={barTexts}
         busy={busy}
         invalid={!form.title.trim()}
         remove={

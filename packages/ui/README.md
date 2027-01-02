@@ -355,6 +355,16 @@ if (!(await ask({ title: "Delete room?", yes: "Delete room", danger: true }))) r
 - Several questions come one after the other. Where no `<Questions />` stands in the page, the browser asks.
 - `useDraft` asks through it, `ActionButton` with `confirm={() => ask({ … })}`, and `Menu` for each entry with `danger`.
 
+### Unsaved changes
+
+`useDraft` asks before something unsaved is lost: on Esc, on closing or reloading the page, on a click on a link of the app, and on the browser's back button. It is the same question everywhere, in the words of the save bar.
+
+- **After saving** the app goes on with its router as usual. Only links and the back button are held up.
+- **A button that leads away** is no link, so it asks itself: `if (await mayLeave()) router.go("/rooms")`.
+- **What opens over the page** loses nothing. "My account" does not ask; give a link of your own the attribute `data-ba-keeps-page`.
+- **The back button** needs a browser with the Navigation API. In others it leads back without a question.
+- **An app with a guard of its own** switches this one off with `leaveGuard: false`. `useLeaveGuard(changed, { ask })` is the same guard for a form without `useDraft`.
+
 ### Menu
 
 ```tsx

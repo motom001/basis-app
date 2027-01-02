@@ -110,6 +110,7 @@ export {
   type Ask,
   type DiscardStep,
 } from "./parts/SaveBar.js";
+export { mayLeave } from "./parts/leave.js";
 // connection bar and new-version hint (#153, #154)
 export {
   BACK_MS as REACHABILITY_BACK_MS,

@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Avatar } from "../parts/Avatar.js";
 import { Icon } from "../parts/Icon.js";
+import { KEEPS_PAGE } from "../parts/leave.js";
 import type { SearchResultsData } from "../search/results.js";
 import { SearchResults, useSearchResults } from "../search/SearchResults.js";
 
@@ -655,7 +656,14 @@ function AccountMenu({
   );
   const entry = (item: AccountMenuItem) =>
     item.href ? (
-      <a key={item.id} className="ba-appbar__entry" href={item.href} onClick={then(item.onSelect)}>
+      <a
+        key={item.id}
+        className="ba-appbar__entry"
+        href={item.href}
+        onClick={then(item.onSelect)}
+        // "My account" opens as a window over the page.
+        {...(item.id === "account" ? { [KEEPS_PAGE]: "" } : {})}
+      >
         {label(item)}
       </a>
     ) : (

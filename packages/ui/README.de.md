@@ -355,6 +355,16 @@ if (!(await ask({ title: "Delete room?", yes: "Delete room", danger: true }))) r
 - Mehrere Fragen kommen nacheinander. Steht kein `<Questions />` in der Seite, fragt der Browser.
 - `useDraft` fragt darüber, `ActionButton` mit `confirm={() => ask({ … })}` und `Menu` bei jedem Eintrag mit `danger`.
 
+### Ungespeicherte Änderungen
+
+`useDraft` fragt, bevor etwas Ungespeichertes verloren geht: bei Esc, beim Schließen oder Neuladen der Seite, beim Klick auf einen Link der App und bei der Zurück-Taste des Browsers. Es ist überall dieselbe Frage, mit den Worten der Speicherleiste.
+
+- **Nach dem Speichern** geht die App wie gewohnt mit ihrem Router weiter. Aufgehalten werden nur Links und die Zurück-Taste.
+- **Eine Schaltfläche, die wegführt,** ist kein Link und fragt deshalb selbst: `if (await mayLeave()) router.go("/rooms")`.
+- **Was sich über der Seite öffnet,** nimmt ihr nichts weg. „Mein Konto“ fragt nicht; gib einem eigenen Link dafür das Attribut `data-ba-keeps-page`.
+- **Die Zurück-Taste** braucht einen Browser mit der Navigation API. In anderen führt sie ohne Frage zurück.
+- **Eine App mit eigener Rückfrage** schaltet diese mit `leaveGuard: false` ab. `useLeaveGuard(changed, { ask })` ist dieselbe Rückfrage für ein Formular ohne `useDraft`.
+
 ### Menu
 
 ```tsx

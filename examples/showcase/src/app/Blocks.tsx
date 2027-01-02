@@ -333,7 +333,10 @@ function HouseName({ texts, de }: { readonly texts: Texts; readonly de: boolean 
   const [saved, setSaved] = useState(() => localStorage.getItem(HOUSE) ?? "Demo house");
   const [name, setName] = useState(saved);
   const [done, setDone] = useState(false);
-  const draft = useDraft(saved, name, { reset: () => setName(saved) });
+  const draft = useDraft(saved, name, {
+    reset: () => setName(saved),
+    texts: de ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN,
+  });
   return (
     <form
       className="showcase-form"
