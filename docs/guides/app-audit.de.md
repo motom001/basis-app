@@ -13,7 +13,7 @@ Die Regeln selbst stehen in [AGENTS.de.md](../../AGENTS.de.md) und den Anleitung
 3. **Sicherheit nur an dieser eigenen Kopie ausprobieren.** Nie an einer App, die jemand benutzt, nie mit echten Konten und ohne Lasttests; eine Person mit den Einträgen eines großen Haushalts (RUN-12) ist keiner.
 4. **Jeder Zeile ein Ergebnis geben** aus der Tabelle unten, mit der Stelle, die es zeigt: Datei und Zeile, eine Seite oder ein Bildschirmfoto.
 5. **Den Bericht schreiben** und die Funde übergeben.
-6. **Die Rückmeldung einholen.** Eine Prüfung ist erst abgeschlossen, wenn die App zu jeder Abweichung geantwortet hat. Die Rückmeldung liegt beim Bericht.
+6. **Die Rückmeldung einholen.** Eine Prüfung ist erst abgeschlossen, wenn die App zu jeder Abweichung geantwortet hat. Sie steht im selben Dokument wie der Bericht.
 
 | Ergebnis        | Bedeutung                                                                                |
 | --------------- | ---------------------------------------------------------------------------------------- |
@@ -32,13 +32,34 @@ Die Regeln selbst stehen in [AGENTS.de.md](../../AGENTS.de.md) und den Anleitung
 
 ### Der Bericht
 
-Ein Abschnitt je App: Version und Commit, die Abweichungen mit ihren Kennungen, die schwersten zuerst, was begründet ist, was nicht geprüft wurde und was sich seit der letzten Prüfung geändert hat. Erfüllte Zeilen werden nur gezählt. Die Kennungen bleiben von Prüfung zu Prüfung gleich; eine gestrichene Zeile nimmt ihre Kennung mit, und keine andere bekommt sie.
+Der Bericht ist **ein Dokument für beide Seiten:** Die Prüfung schreibt ihre Funde hinein und die App ihre Antworten. Es ist ein privates Claude Doc des Maintainers, der den Link an das Projekt der App weitergibt. In Issues, Pull Requests und Code kommt der Link nicht.
+
+Jede Abweichung ist eine Zeile mit Platz für die Antwort:
+
+| Kennung  | Stufe   | Befund                                                  | Wo                            | Antwort der App |
+| -------- | ------- | ------------------------------------------------------- | ----------------------------- | --------------- |
+| **UI-3** | niedrig | Beim Löschen einer Liste fragt ein Fenster des Browsers | `src/lists.tsx:42`, die Liste |                 |
+
+Die App füllt nur die letzte Spalte. Um diese Tabelle herum steht, in dieser Reihenfolge:
+
+1. **Ergebnis:** Version und Commit und die Zahlen.
+2. **Abweichungen,** die Tabelle oben, die schwersten zuerst.
+3. **Schon bekannt:** was die App oder der Maintainer früher entschieden hat, mit dem Grund und dem, was die Prüfung heute gesehen hat. So sieht es nicht wie ein neuer Fund aus.
+4. **Die letzte Rückmeldung,** noch einmal nachgesehen, und **was nicht geprüft wurde,** mit dem Grund.
+5. **Der Auftrag an die App,** siehe unten.
+6. **Rückmeldung der App:** zuerst leer, für das, was zu keiner einzelnen Zeile gehört.
+
+**Darin stehen nur Tatsachen.** Jeder Fund nennt die Stelle, die ihn zeigt, und was dort zu sehen war. Was niemand gesehen hat, ist „nicht geprüft“; keine Ursache, Zahl oder Folge wird geschätzt. Dasselbe gilt für die Antwort: „Umgesetzt“ hat eine Version oder einen Pull Request, und was nicht ausprobiert wurde, heißt auch so.
+
+Die nächste Prüfung schreibt ein eigenes Dokument und verlinkt dieses.
+
+Jede App hat ihr eigenes Dokument. Erfüllte Zeilen werden nur gezählt. Die Kennungen bleiben von Prüfung zu Prüfung gleich; eine gestrichene Zeile nimmt ihre Kennung mit, und keine andere bekommt sie.
 
 ### Die Rückmeldung der App
 
 Der Bericht endet mit dem Auftrag an die App, und an dessen Ende steht dieser Text:
 
-> **Rückmeldung an Basis-App:** Geh den Bericht zuerst mit dem Maintainer durch und setz ihn danach um. Schick anschließend eine Rückmeldung, in der jede Abweichung mit ihrer Kennung und einem dieser Ergebnisse vorkommt:
+> **Rückmeldung an Basis-App:** Bevor du etwas änderst, geh den ganzen Bericht mit dem Maintainer durch. Sag offen, wo er aus deiner Sicht nicht stimmt oder nicht zu dieser App passt, und zeig, worauf du dich stützt. Der Maintainer entscheidet, was gemacht wird; setz es danach um. Schreib anschließend deine Antwort in dieses Dokument, zu jeder Abweichung mit einem dieser Ergebnisse:
 >
 > - **Umgesetzt:** in welcher Version und mit welchem Pull Request.
 > - **Zum Teil umgesetzt:** was noch fehlt und warum.
@@ -46,8 +67,11 @@ Der Bericht endet mit dem Auftrag an die App, und an dessen Ende steht dieser Te
 > - **Nicht umgesetzt:** der Grund und wer das entschieden hat.
 > - **Weitergegeben:** an wen und mit welchem Issue.
 >
-> Nenne außerdem, was der Maintainer entschieden hat, wo der Bericht einer früheren Absprache widerspricht, was nicht ausprobiert wurde und was Basis-App ändern sollte. Sicherheitspunkte stehen nur als „geschlossen“ oder „offen“ darin, ohne Einzelheiten.
+> Nenne unter „Rückmeldung der App“ außerdem, was der Maintainer entschieden hat, wo der Bericht einer früheren Absprache widerspricht, was nicht ausprobiert wurde und was Basis-App ändern sollte. Sicherheitspunkte stehen nur als „geschlossen“ oder „offen“ darin, ohne Einzelheiten.
+>
+> Schreib nur Tatsachen: was du nachgesehen hast, mit der Stelle, und nie eine Schätzung. Was du nicht weißt oder nicht ausprobiert hast, sag so. Füll nur die Plätze für die Antwort aus und lass die Funde, wie sie sind; siehst du einen anders, gehört das in die Antwort. Kannst du das Dokument nicht öffnen oder ändern, schreib die Antwort als eigenes Dokument mit denselben Kennungen oder als Text in den Chat und gib sie dem Maintainer.
 
+- **Eine Antwort, die anders ankam,** überträgt, wer geprüft hat, in das Dokument, damit am Ende beides zusammensteht.
 - **„Umgesetzt“ ist das Wort der App.** Die nächste Prüfung sieht noch einmal nach, bevor es als erfüllt zählt.
 - **Was Basis-App ändern sollte,** wird hier ein Issue, oder ein Satz als Antwort sagt, warum nicht.
 - **Eine Entscheidung, die bleibt,** gehört in die `AGENTS.md` der App, nicht nur in die Rückmeldung. Sonst findet die nächste Prüfung dieselbe Abweichung wieder.
