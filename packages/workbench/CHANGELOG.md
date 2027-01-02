@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.14.2](https://github.com/motom001/basis-app/compare/workbench-v0.14.1...workbench-v0.14.2) (2027-01-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/ui bumped from ^0.13.0 to ^0.14.0
+
 ## [0.14.1](https://github.com/motom001/basis-app/compare/workbench-v0.14.0...workbench-v0.14.1) (2027-01-02)
 
 

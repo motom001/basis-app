@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/motom001/basis-app/compare/tooling-v1.2.0...tooling-v1.3.0) (2027-01-02)
+
+
+### Features
+
+* **tooling:** one template for the manuals of all apps ([#843](https://github.com/motom001/basis-app/issues/843)) ([f6cbb55](https://github.com/motom001/basis-app/commit/f6cbb555f92059f84684ba16232c9eda8220807f))
+
 ## [1.2.0](https://github.com/motom001/basis-app/compare/tooling-v1.1.1...tooling-v1.2.0) (2027-01-02)
 
 

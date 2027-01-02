@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.1.2](https://github.com/motom001/basis-app/compare/server-v2.1.1...server-v2.1.2) (2027-01-02)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @basis-app/ui bumped from ^0.13.0 to ^0.14.0
+
 ## [2.1.1](https://github.com/motom001/basis-app/compare/server-v2.1.0...server-v2.1.1) (2027-01-02)
 
 
