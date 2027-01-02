@@ -13,7 +13,7 @@ The rules themselves stand in [AGENTS.md](../../AGENTS.md) and the guides. This 
 3. **Try security only on that copy of your own.** Never on an app somebody uses, never with real accounts, and without load tests; one person with the entries of a large household (RUN-12) is none.
 4. **Give every line a result** from the table below, with the place that shows it: a file and line, a page or a screenshot.
 5. **Write the report** and hand the findings over.
-6. **Get the answer.** An audit is finished only when the app has answered every gap. The answer is kept beside the report.
+6. **Get the answer.** An audit is finished only when the app has answered every gap. It stands in the same document as the report.
 
 | Result         | Means                                                                            |
 | -------------- | -------------------------------------------------------------------------------- |
@@ -32,13 +32,23 @@ The rules themselves stand in [AGENTS.md](../../AGENTS.md) and the guides. This 
 
 ### The report
 
-One section per app: version and commit, the gaps with their ids, most serious first, what is explained, what was not checked, and what has changed since the last audit. Lines that are met are only counted. The ids stay the same from audit to audit; a line that is dropped takes its id with it, and no other line gets it.
+The report is **one document for both sides:** the audit writes its findings into it, and the app its answers. It is a private Claude Doc of the maintainer, who hands the link to the project of the app. The link does not go into issues, pull requests or code.
+
+Every gap is a row with a place for the answer:
+
+| Id       | Gap                                             | Severity | Answer    | What happened | Version and proof |
+| -------- | ----------------------------------------------- | -------- | --------- | ------------- | ----------------- |
+| **UI-3** | Deleting a list asks in a window of the browser | low      | _the app_ | _the app_     | _the app_         |
+
+Below the gaps an empty section "Answer of the app" waits for what belongs to no single row. The next audit writes a document of its own and links this one.
+
+Each app has its own document. It names version and commit, the gaps with their ids, most serious first, what is explained, what was not checked, and what has changed since the last audit. Lines that are met are only counted. The ids stay the same from audit to audit; a line that is dropped takes its id with it, and no other line gets it.
 
 ### The answer of the app
 
 The report ends with the task for the app, and this text stands at its end:
 
-> **Answer to basis-app:** first go through the report with the maintainer, then carry it out. Send an answer afterwards that names every gap with its id and one of these results:
+> **Answer to basis-app:** first go through the report with the maintainer, then carry it out. Afterwards write your answer into this document, at every gap, with one of these results:
 >
 > - **Done:** in which version and with which pull request.
 > - **Partly done:** what is still missing, and why.
@@ -46,8 +56,11 @@ The report ends with the task for the app, and this text stands at its end:
 > - **Not done:** the reason, and who decided it.
 > - **Passed on:** to whom, and with which issue.
 >
-> Name as well what the maintainer decided, where the report goes against an earlier agreement, what was not tried out, and what basis-app should change. Security points appear only as "closed" or "open", without details.
+> Under "Answer of the app" name as well what the maintainer decided, where the report goes against an earlier agreement, what was not tried out, and what basis-app should change. Security points appear only as "closed" or "open", without details.
+>
+> Fill in only the places for the answer and leave the findings as they are, also where you see them differently: that belongs into the answer. If you cannot open or change the document, write the answer as a document of your own with the same ids, or as text in the chat, and give it to the maintainer.
 
+- **An answer that came another way** is copied into the document by whoever audited, so that both stand together in the end.
 - **"Done" is the word of the app.** The next audit looks at it again before it counts as met.
 - **What basis-app should change** becomes an issue here, or a sentence in reply says why not.
 - **A decision that lasts** belongs into the app's `AGENTS.md`, not only into the answer. Otherwise the next audit finds the same gap again.
