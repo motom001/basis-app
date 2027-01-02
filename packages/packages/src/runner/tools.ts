@@ -48,6 +48,8 @@ export interface PackageTool {
   titleDe: string;
   /** For the assistant: what the tool does and when to use it (English). */
   description: string;
+  /** The same in German, for people who look through the tools or try one out. */
+  descriptionDe?: string;
   kind: "read" | "write";
   /** Default level when no role or person sets one. */
   level?: ToolLevel;
@@ -180,6 +182,7 @@ export function readTools(x: unknown, problems: CodeProblem[]): PackageTool[] {
     const title = text(o.title, 80);
     const titleDe = text(de.title, 80);
     const description = text(o.description, 2000);
+    const descriptionDe = text(de.description, 2000);
     if (!title || !titleDe || !description) {
       fail("code.toolTexts");
       continue;
@@ -227,6 +230,7 @@ export function readTools(x: unknown, problems: CodeProblem[]): PackageTool[] {
       title,
       titleDe,
       description,
+      ...(descriptionDe ? { descriptionDe } : {}),
       kind,
       ...(level !== undefined ? { level: level as ToolLevel } : {}),
       ...(assistant !== undefined ? { assistant: assistant as AssistantLevel } : {}),

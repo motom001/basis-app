@@ -83,10 +83,9 @@ export const packagesEn = {
   "workbench.connections.state.disabled": "disabled",
   "workbench.connections.state.disabled-at":
     "Disabled by {by} ({time}). Nothing reaches it until you enable it again; its settings and rights stay.",
-  "workbench.connections.disable": "Disable",
-  "workbench.connections.enable": "Enable again",
+  "workbench.connections.active": "Active",
   "workbench.connections.remove.disable":
-    "Only for a while? “Disable” at the top keeps everything and brings it back with one click.",
+    "Only for a while? The switch “Active” at the top keeps everything and brings it back with one click.",
   "workbench.connections.state.ok-at": "The last call worked ({time}).",
   "workbench.connections.state.missing": "Settings still missing: {fields}.",
   "workbench.connections.state.untested":
@@ -613,10 +612,9 @@ export const packagesDe: Record<keyof typeof packagesEn, string> = {
   "workbench.connections.state.disabled": "deaktiviert",
   "workbench.connections.state.disabled-at":
     "Deaktiviert von {by} ({time}). Nichts erreicht sie, bis du sie wieder aktivierst; Einstellungen und Berechtigungen bleiben.",
-  "workbench.connections.disable": "Deaktivieren",
-  "workbench.connections.enable": "Wieder aktivieren",
+  "workbench.connections.active": "Aktiv",
   "workbench.connections.remove.disable":
-    "Nur vorübergehend? „Deaktivieren“ oben behält alles und holt sie mit einem Klick zurück.",
+    "Nur vorübergehend? Der Schalter „Aktiv“ oben behält alles und holt sie mit einem Klick zurück.",
   "workbench.connections.state.ok-at": "Der letzte Aufruf hat geklappt ({time}).",
   "workbench.connections.state.missing": "Es fehlen noch Angaben: {fields}.",
   "workbench.connections.state.untested":

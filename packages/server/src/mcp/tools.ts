@@ -61,6 +61,8 @@ export interface McpTool<I extends Record<string, unknown> = Record<string, unkn
   title: { en: string; de: string };
   /** For the assistant: what the tool does and when to use it. */
   description: string;
+  /** The same in German, for people: the REST API describes the tool with it (`?lang=de`). Assistants read English. */
+  descriptionDe?: string;
   /** A read tool only needs `read`; a write tool runs with `write` and asks with `confirm`. */
   kind: "read" | "write";
   /** Level when neither role nor person has one. Default: `read` for read tools, `confirm` for write tools. */

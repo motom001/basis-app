@@ -41,6 +41,7 @@ describe("restRoutes", () => {
         name: "shelf.list",
         title: { en: "See the shelf", de: "Regal ansehen" },
         description: "Lists the shelf.",
+        descriptionDe: "Listet das Regal.",
         kind: "read",
         inputSchema: {
           type: "object",
@@ -385,6 +386,9 @@ describe("restRoutes", () => {
     asBrowser(ada);
     const doc = await spec("/rest/v1/openapi.json?lang=de");
     expect(doc.paths["/shelf/list"]!.get!.summary).toBe("Regal ansehen");
+    expect(doc.paths["/shelf/list"]!.get!.description).toBe("Listet das Regal.");
+    // Without a German text the English one stands there.
+    expect(String(doc.paths["/shelf/add"]!.post!.description)).toContain("Puts an item");
     const r = await send("/rest/v1/nothing", { headers: { "accept-language": "de-DE" } });
     expect(((await r.json()) as { error: string }).error).toContain("gibt es nicht");
   });

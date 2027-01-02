@@ -110,3 +110,17 @@
   color: var(--ba-muted);
   font-size: 0.9rem;
 }
+
+/* "Test" on the page of a connection. */
+.ba-tools-try {
+  max-width: 720px;
+}
+
+.ba-tools-try select {
+  width: 100%;
+  min-width: 0;
+}
+
+.ba-tools-try .ba-tools-field {
+  grid-template-columns: minmax(0, 1fr);
+}

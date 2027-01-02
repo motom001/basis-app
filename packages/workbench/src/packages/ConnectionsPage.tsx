@@ -28,6 +28,7 @@ import {
   Section,
   SectionJumps,
   SectionTitle,
+  Switch,
   Segments,
   Tag,
   searchList,
@@ -37,6 +38,9 @@ import type { AreaDefinition } from "../areas.js";
 import type { Texts } from "../texts/texts.js";
 import { countsChangedOnChange } from "../web/changed.js";
 import type { NavigationParts } from "../web/Navigation.js";
+import { ConnectionTools } from "../tools/ToolsPage.js";
+import type { ToolsView } from "../tools/tools.js";
+import { switchTexts } from "../web/switch-texts.js";
 import { PageHead } from "../web/PageHead.js";
 import { ConnectionMark, connectionReason } from "./ConnectionMark.js";
 export { ConnectionMark } from "./ConnectionMark.js";
@@ -72,8 +76,15 @@ export {
   suggestedConnectionName,
 } from "./connections.js";
 
-type ConnectionKey = "help" | "name" | "settings" | "calls" | "remove";
-const CONNECTION_KEYS: readonly ConnectionKey[] = ["help", "name", "settings", "calls", "remove"];
+type ConnectionKey = "help" | "name" | "settings" | "calls" | "try" | "remove";
+const CONNECTION_KEYS: readonly ConnectionKey[] = [
+  "help",
+  "name",
+  "settings",
+  "calls",
+  "try",
+  "remove",
+];
 
 /**
  * The steps to set a package up, from its README in the person's language (#331): the section whose heading says
@@ -331,6 +342,7 @@ export function ConnectionPage({
   entry,
   hrefOf,
   packageHref,
+  tools,
   go,
   preset,
 }: {
@@ -342,6 +354,8 @@ export function ConnectionPage({
   readonly hrefOf: (entry?: string) => string;
   /** Where a package is shown. */
   readonly packageHref: (id: string) => string;
+  /** The tools (`useTools`), to try out those of the connection; without them the section is missing. */
+  readonly tools?: ToolsView;
   readonly go: (href: string) => void;
   /** For the entry `new`: what a finding fills in (`connectionPresetOf(location.search)`). */
   readonly preset?: ConnectionPreset | null | undefined;
@@ -385,6 +399,7 @@ export function ConnectionPage({
       instance={instance}
       hrefOf={hrefOf}
       packageHref={packageHref}
+      {...(tools ? { tools } : {})}
       go={go}
     />
   );
@@ -547,6 +562,7 @@ function Connection({
   instance,
   hrefOf,
   packageHref,
+  tools,
   go,
 }: {
   readonly view: PackagesView;
@@ -557,6 +573,7 @@ function Connection({
   readonly instance: InstancesAnswer["packages"][number]["instances"][number];
   readonly hrefOf: (entry?: string) => string;
   readonly packageHref: (id: string) => string;
+  readonly tools?: ToolsView;
   readonly go: (href: string) => void;
 }) {
   const t = texts.t;
@@ -570,7 +587,10 @@ function Connection({
   const [name, setName] = useState(instance.name);
   const [asking, setAsking] = useState(false);
   // Sections that fold like on Users (#331); the help starts folded.
-  const sections = useSections(CONNECTION_KEYS, ["name", "settings", "calls", "remove"]);
+  const sections = useSections(
+    tools ? CONNECTION_KEYS : CONNECTION_KEYS.filter((k) => k !== "try"),
+    ["name", "settings", "calls", "try", "remove"],
+  );
   // Counts emptied settings, so the form loads them anew.
   const [cleared, setCleared] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -617,6 +637,7 @@ function Connection({
     name: t("workbench.connections.name"),
     settings: t("workbench.packages.tab.settings"),
     calls: t("workbench.connections.calls"),
+    try: t("workbench.tools.try"),
     remove: t("workbench.connections.remove"),
   };
   const last = calls[0];
@@ -627,6 +648,13 @@ function Connection({
       await call(`${at}/${enabled ? "enable" : "disable"}`, { method: "POST" });
       await connections.reload();
     });
+  const switchOn = () =>
+    step("switch-on", async () => {
+      await call(many ? `${base}/switch-on` : `/item/${encodeURIComponent(pkg.id)}/switch-on`, {
+        method: "POST",
+      });
+      await connections.reload();
+    });
   return (
     <div className="ba-pk-page ba-users-page">
       <PageHead
@@ -635,7 +663,7 @@ function Connection({
         texts={texts}
         narrow={narrow}
       >
-        <dl className="ba-users__facts">
+        <dl className="ba-users__facts ba-pk-facts">
           <div>
             <dt>{t("workbench.connections.package")}</dt>
             <dd>
@@ -646,17 +674,19 @@ function Connection({
             <dt>{t("workbench.connections.state")}</dt>
             <dd>
               <ConnectionMark state={instance.state} texts={texts} />
-              {instance.state && !disabled && (
-                // Right beside its state (#653): back with one click, so no question first.
-                <>
-                  {" "}
-                  <Button small busy={busy === "disable"} onClick={() => void enable(false)}>
-                    {t("workbench.connections.disable")}
-                  </Button>
-                </>
-              )}
             </dd>
           </div>
+          {instance.state && (
+            // Right beside its state (#653): back with one click, so no question first.
+            <div>
+              <Switch
+                label={t("workbench.connections.active")}
+                checked={!disabled && instance.state.kind !== "off"}
+                onChange={(on) => (on && instance.state?.kind === "off" ? switchOn() : enable(on))}
+                texts={switchTexts(texts.language)}
+              />
+            </div>
+          )}
           <div>
             <dt>{t("workbench.connections.last-call")}</dt>
             <dd>{last ? new Date(last.at).toLocaleString(texts.language) : "–"}</dd>
@@ -677,19 +707,7 @@ function Connection({
         // Switched itself off after its device refused it again and again (#325): no tools until switched on.
         <Notice tone="bad">
           {connectionReason(instance.state, texts)}{" "}
-          <Button
-            small
-            busy={busy === "switch-on"}
-            onClick={() =>
-              void step("switch-on", async () => {
-                await call(
-                  many ? `${base}/switch-on` : `/item/${encodeURIComponent(pkg.id)}/switch-on`,
-                  { method: "POST" },
-                );
-                await connections.reload();
-              })
-            }
-          >
+          <Button small busy={busy === "switch-on"} onClick={() => void switchOn()}>
             {t("workbench.connections.switch-on")}
           </Button>
         </Notice>
@@ -697,12 +715,7 @@ function Connection({
 
       {disabled && instance.state && (
         // Disabled by a person for a while (#653): on purpose, so no fault, and the way back stands here.
-        <Notice tone="info">
-          {connectionReason(instance.state, texts)}{" "}
-          <Button small busy={busy === "enable"} onClick={() => void enable(true)}>
-            {t("workbench.connections.enable")}
-          </Button>
-        </Notice>
+        <Notice tone="info">{connectionReason(instance.state, texts)}</Notice>
       )}
 
       {/* Help first, folded (#331): the package's own steps, e.g. where a token comes from. */}
@@ -832,6 +845,31 @@ function Connection({
           {t("workbench.connections.rights", { path: pathOf(pkg, instance.id) })}
         </p>
       </Section>
+
+      {tools && (
+        <Section
+          id="try"
+          state={sections}
+          title={names.try}
+          summary={t("workbench.tools.try.summary")}
+        >
+          {instance.state && (disabled || instance.state.kind === "off") ? (
+            <p className="ba-pk__quiet">{connectionReason(instance.state, texts)}</p>
+          ) : (
+            <ConnectionTools
+              view={tools}
+              texts={texts}
+              system={pkg.id}
+              {...(many ? { instance: instance.id } : {})}
+              state={`${instance.name} ${instance.state?.kind ?? ""}`}
+              onCalled={() => {
+                void connections.reload();
+                void loadItem();
+              }}
+            />
+          )}
+        </Section>
+      )}
 
       <Section
         id="remove"

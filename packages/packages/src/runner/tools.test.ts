@@ -45,6 +45,13 @@ describe("tools in the manifest", () => {
     expect(tools[1]!.input?.required).toEqual(["name"]);
   });
 
+  it("takes the German description for people, and does without it", () => {
+    const german = { ...LIST, de: { ...LIST.de, description: "Listet die Container." } };
+    const { tools, problems } = read([german, RESTART]);
+    expect(problems).toEqual([]);
+    expect(tools.map((t) => t.descriptionDe)).toEqual(["Listet die Container.", undefined]);
+  });
+
   it("reads a default level for AI assistants and shows it in the preview (#344)", () => {
     const scan = { ...LIST, name: "network.scan", assistant: "none" };
     const { tools, problems } = read([scan, LIST]);

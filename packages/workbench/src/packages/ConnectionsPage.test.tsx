@@ -14,9 +14,32 @@ import {
 } from "./ConnectionsPage.js";
 import { usePackages } from "./PackagesPage.js";
 import { suggestedConnectionName } from "./connections.js";
+import { DEMO_OPENAPI } from "../tools/demo.js";
+import { useTools } from "../tools/tools.js";
 import type { ConnectionState, InstancesAnswer } from "./packages.js";
 
 afterEach(cleanup);
+
+/** The page of Garage with its tools, as an app passes them. */
+function WithTools({ fetcher, language }: { fetcher: typeof fetch; language: string }) {
+  const texts = createTexts(language);
+  const view = usePackages({ fetcher });
+  const connections = useConnections(view);
+  const tools = useTools({ fetcher, language });
+  return (
+    <ConnectionPage
+      view={view}
+      connections={connections}
+      texts={texts}
+      narrow={false}
+      entry="wallbox:garage"
+      hrefOf={(x) => `/workbench/connections/${x ?? ""}`}
+      packageHref={(id) => `/workbench/packages/${id}`}
+      tools={tools}
+      go={() => undefined}
+    />
+  );
+}
 
 /** Connections (ADR 0004) on the demo wallbox with the instances Garage and Carport. */
 function Area({
@@ -94,6 +117,41 @@ describe("connections", () => {
     expect(link.getAttribute("href")).toBe("https://garage.home.example/settings/access");
   });
 
+  it("tries out a tool of this connection on its page", async () => {
+    const calls: string[] = [];
+    const packages = demoPackagesFetcher();
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+    render(
+      <WithTools
+        language="de"
+        fetcher={async (url, init) => {
+          const at = String(url);
+          if (!at.startsWith("/rest/v1")) return packages(url, init);
+          calls.push(at);
+          if (at.includes("openapi.json")) return json(DEMO_OPENAPI);
+          if (at.endsWith("/viewers")) return json({ people: [], assistants: [] });
+          return json({ text: "Garage: idle, 11 kW ready." });
+        }}
+      />,
+    );
+    // Only what this connection offers: neither the shelf nor the carport.
+    const pick = await screen.findByLabelText<HTMLSelectElement>("Werkzeug");
+    expect([...pick.options].map((o) => o.text)).toEqual(["Wählen …", "Wallbox status"]);
+    fireEvent.change(pick, { target: { value: "wallbox.@garage.status" } });
+    fireEvent.click(screen.getByRole("button", { name: "Aufrufen" }));
+    expect(await screen.findByText("Garage: idle, 11 kW ready.")).toBeTruthy();
+    expect(calls).toContain("/rest/v1/wallbox/%40garage/status");
+  });
+
+  it("has no section for trying out in an app without tools", async () => {
+    render(
+      <Area texts={createTexts("de")} entry="wallbox:garage" fetcher={demoPackagesFetcher()} />,
+    );
+    await screen.findByRole("switch");
+    expect(screen.queryByText("Testen")).toBeNull();
+  });
+
   it("disables a connection and enables it again (#653)", async () => {
     const calls: string[] = [];
     render(
@@ -103,16 +161,16 @@ describe("connections", () => {
         fetcher={demoPackagesFetcher(calls)}
       />,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Deaktivieren" }));
-    const back = await screen.findByRole("button", { name: "Wieder aktivieren" });
+    const active = (on: boolean) => screen.findByRole("switch", { name: /Aktiv/u, checked: on });
+    fireEvent.click(await active(true));
+    const back = await active(false);
     expect(calls).toContain("POST /api/workbench/packages/item/wallbox/instances/garage/disable");
-    expect(screen.queryByRole("button", { name: "Deaktivieren" })).toBeNull();
     // In the list and on its page; its settings stay, but there is nothing to test.
     expect(screen.getAllByText("deaktiviert").length).toBeGreaterThan(1);
     expect(await screen.findByDisplayValue("https://garage.home.example")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Verbindung testen" })).toBeNull();
     fireEvent.click(back);
-    expect(await screen.findByRole("button", { name: "Deaktivieren" })).toBeTruthy();
+    expect(await active(true)).toBeTruthy();
     expect(screen.queryByText("deaktiviert")).toBeNull();
   });
 
