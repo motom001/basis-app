@@ -47,7 +47,7 @@ export async function plan({ apps, get, only, say = () => {} }) {
       continue;
     }
     say(`${id}: ${online?.version ?? "nothing"} is online, ${release.version} is out`);
-    due.push({ id, repository, folder, ref: release.tag, version: release.version });
+    due.push({ id, repository, folder, tag: release.tag, version: release.version });
   }
   return due;
 }

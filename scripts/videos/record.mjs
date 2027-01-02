@@ -62,7 +62,7 @@ async function play(language) {
       await prepare?.(before.play);
     } catch (error) {
       await before.picture(join(raw, "prepare-failed.png")).catch(() => {});
-      throw error;
+      throw new Error(`prepare: ${words(error)}`, { cause: error });
     }
     let state = await before.state();
     await before.close();

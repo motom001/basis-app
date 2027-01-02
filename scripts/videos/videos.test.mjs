@@ -149,7 +149,7 @@ describe("Which apps are due", () => {
 
   it("an app with a newer release, or without videos so far", async () => {
     for (const online of [undefined, { version: "1.0.0" }])
-      expect(await plan({ apps, get: answers(online) })).toMatchObject([{ ref: "v1.1.0" }]);
+      expect(await plan({ apps, get: answers(online) })).toMatchObject([{ tag: "v1.1.0" }]);
   });
 
   it("not one whose videos are up to date, unless it is asked for", async () => {

@@ -54,7 +54,7 @@ jobs:
     uses: ./.github/workflows/videos.yml
     with:
       repository: ${{ matrix.app.repository }}
-      ref: ${{ matrix.app.ref }}
+      tag: ${{ matrix.app.tag }}
       version: ${{ matrix.app.version }}
       folder: ${{ matrix.app.folder }}
       name: ${{ matrix.app.id }}

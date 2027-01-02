@@ -90,6 +90,7 @@ Eine App darf kurze Videos haben. Sie sind eine zusätzliche Hilfe: Keine App br
 - **Im Handbuch** steht ein Video dort, wo es hilft: ein Bild, das zur Datei führt, `[![Was es zeigt](vorschau.webp)](https://…/film.mp4)`. Auf GitHub bleibt es ein Bild mit Link. Mit der Seite lädt nur die Vorschau, das Video erst, wenn jemand es startet.
 - **Mehrere Videos** bekommen eine eigene Übersicht, die als **Videos** in der Navigation steht. Das Vorbild ist [cdn.ablago.app](https://cdn.ablago.app/).
 - **Sie liegen auf eigenem Webspace,** nicht im Repository und nicht auf einer Plattform, die Besucher beobachtet. Wie Screenshots zeigen sie Demo-Daten und entstehen neu, wenn sich die App ändert.
+- **Die App bringt das Skript mit, basis-app nimmt auf und lädt hoch,** mit jeder Version, in Deutsch und Englisch ([Videos](videos.de.md)). Ablago hat eigenen Webspace und eine eigene Aufnahme.
 
 ### Fußzeile
 
