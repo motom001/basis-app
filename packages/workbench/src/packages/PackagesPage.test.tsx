@@ -16,11 +16,13 @@ function Area({
   id,
   fetcher,
   connectionHref,
+  cataloguePageHref,
 }: {
   texts: Texts;
   id?: string;
   fetcher?: typeof fetch;
   connectionHref?: (entry: string, search?: string) => string;
+  cataloguePageHref?: (id: string, language: string) => string;
 }) {
   // No fetcher: the browser's fetch, as an app that passes none (CustosHome).
   const view = usePackages(fetcher ? { fetcher } : {});
@@ -34,6 +36,7 @@ function Area({
         hrefOf={hrefOf}
         {...(id ? { id } : {})}
         {...(connectionHref ? { connectionHref } : {})}
+        {...(cataloguePageHref ? { cataloguePageHref } : {})}
       />
     </>
   );
@@ -565,6 +568,53 @@ describe("package pages", () => {
     await click("Description and changes");
     expect(screen.getByRole("heading", { level: 4, name: "Setting up" })).toBeTruthy();
     expect(screen.queryByText("Einrichten")).toBeNull();
+  });
+
+  it("links to the package's page in the official catalogue, only when the app says where it is (#810)", async () => {
+    const page = (id: string, language: string) => `https://catalogue.example/${language}/${id}`;
+    const at = (id: string, known: boolean) => (
+      <Area
+        texts={createTexts("de")}
+        id={id}
+        fetcher={demoPackagesFetcher()}
+        {...(known ? { cataloguePageHref: page } : {})}
+      />
+    );
+    const name = /Im Paketkatalog ansehen/u;
+    const { unmount } = render(at("weather", true));
+    await screen.findByRole("heading", { name: "Wettervorhersage" });
+    await click("Katalog abrufen");
+    const link = screen.getByRole("link", { name });
+    expect(link.getAttribute("href")).toBe("https://catalogue.example/de/weather");
+    expect(link.getAttribute("target")).toBe("_blank");
+    unmount();
+    render(at("weather", false));
+    await screen.findByRole("heading", { name: "Wettervorhersage" });
+    await click("Katalog abrufen");
+    expect(screen.queryByRole("link", { name })).toBeNull();
+  });
+
+  it("links no package of another catalogue, which may have no website (#810)", async () => {
+    const demo = demoPackagesFetcher();
+    const fetcher: typeof fetch = async (input, init) => {
+      const answer = await demo(input, init);
+      if (!String(input).includes("/catalogues")) return answer;
+      const body = (await answer.json()) as { catalogues: { official: boolean }[] };
+      body.catalogues = body.catalogues.map((c) => ({ ...c, official: false }));
+      return new Response(JSON.stringify(body), { headers: answer.headers });
+    };
+    render(
+      <Area
+        texts={createTexts("en")}
+        id="weather"
+        fetcher={fetcher}
+        cataloguePageHref={(id) => `https://catalogue.example/${id}`}
+      />,
+    );
+    await screen.findByRole("heading", { name: "Weather forecast" });
+    await click("Fetch catalogue");
+    expect(screen.getByRole("button", { name: "Description and changes" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /View in the package catalogue/u })).toBeNull();
   });
 
   it("shows no Test tab for a package without code.test", async () => {

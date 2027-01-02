@@ -668,7 +668,18 @@
   font-family: var(--ba-mono);
 }
 
+.ba-pk-catalogue-page {
+  color: var(--ba-accent);
+}
+
 @media (pointer: coarse) {
+  .ba-pk-catalogue-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: 44px;
+  }
+
   .ba-pk-lookup__choice label,
   .ba-pk-lookup__list label {
     min-height: 44px;
