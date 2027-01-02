@@ -46,7 +46,10 @@ const between = (html, tag) =>
 const anchors = (html, page) =>
   [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gu)].map(([, attributes, inner]) => ({
     href: new URL(/\bhref="([^"]*)"/u.exec(attributes)?.[1] ?? "", page).href,
-    text: inner.replace(/<[^>]*>/gu, "").trim(),
+    // Only what stands outside the tags.
+    text: Array.from(inner.matchAll(/(?:^|>)([^<]*)/gu), ([, text]) => text)
+      .join("")
+      .trim(),
     current: attributes.includes('aria-current="page"'),
     brand: attributes.includes("ba-site-brand"),
   }));
