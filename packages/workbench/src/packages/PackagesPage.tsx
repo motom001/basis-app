@@ -19,6 +19,7 @@ import {
   Tag,
   type Tone,
   ListHead,
+  sameState,
 } from "@basis-app/ui";
 import { countsChangedOnChange } from "../web/changed.js";
 import { PageHead } from "../web/PageHead.js";
@@ -70,6 +71,7 @@ import { browserFetch } from "../web/fetch.js";
 import { checkRange, rangeEntries } from "@basis-app/packages/ranges";
 import { NEW_CONNECTION, connectionEntry, connectionPresetQuery } from "./connections.js";
 import { ConnectionMark } from "./ConnectionMark.js";
+import { useUnsavedSettings } from "./unsaved.js";
 
 /**
  * Workbench → Build → Packages (#54 to #58). After Ablago (motom001/dms), paths
@@ -915,6 +917,7 @@ function PackageDetail({
   const [tab, setTab] = usePackageTab();
   // The unsaved settings (#176) stay while switching between Settings and Test, as in Ablago.
   const [draft, setDraft] = useState<Draft | null>(null);
+  useUnsavedSettings(draft !== null, texts);
   const ids = useId();
   const { call } = view;
   const installed = row?.installed ?? item?.installed ?? null;
@@ -2472,7 +2475,9 @@ export function PackageSettingsTab({
     setChecked(null);
     // What was wrong with this field was said about its old value.
     setFieldErrors(({ [key]: _gone, ...rest }) => rest);
-    setDraft({ ...form, [key]: value });
+    const next = { ...form, [key]: value };
+    // Back to what is saved: nothing is left to save or to lose.
+    setDraft(!flow && sameState(next, data.values) ? null : next);
   };
   const save = async () => {
     setSaving(true);

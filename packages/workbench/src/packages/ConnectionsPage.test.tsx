@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTexts, type Texts } from "../texts/texts.js";
 import { demoPackagesFetcher } from "./demo.js";
 import { useState } from "react";
+import { Questions } from "@basis-app/ui";
 import {
   ConnectionList,
   ConnectionPage,
@@ -150,6 +151,27 @@ describe("connections", () => {
     );
     await screen.findByRole("switch");
     expect(screen.queryByText("Testen")).toBeNull();
+  });
+
+  it("asks before unsaved settings are lost, and not once they are back or saved", async () => {
+    render(
+      <>
+        <Area texts={createTexts("de")} entry="wallbox:garage" fetcher={demoPackagesFetcher([])} />
+        <Questions />
+      </>,
+    );
+    const field = await screen.findByDisplayValue<HTMLInputElement>("https://garage.home.example");
+    const saved = field.value;
+    const leave = () => fireEvent.click(screen.getByText("Carport").closest("a")!);
+    fireEvent.change(field, { target: { value: "http://192.0.2.9" } });
+    expect(leave()).toBe(false);
+    expect(await screen.findByText("Änderungen verwerfen?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Weiter bearbeiten" }));
+    await waitFor(() => expect(screen.queryByText("Änderungen verwerfen?")).toBeNull());
+    expect(field.value).toBe("http://192.0.2.9");
+    fireEvent.change(field, { target: { value: saved } });
+    leave();
+    expect(screen.queryByText("Änderungen verwerfen?")).toBeNull();
   });
 
   it("disables a connection and enables it again (#653)", async () => {
