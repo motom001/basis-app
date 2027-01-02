@@ -127,6 +127,37 @@ describe("node adapter", () => {
     expect(data.origin).toMatch(/^https:\/\/127\.0\.0\.1:\d+$/u);
   });
 
+  it("gives every handler the same address: the app's own, with the path resolved once", async () => {
+    await start(
+      nodeListener(async (req, info) => Response.json([req.url, info.origin]), { trust: false }),
+    );
+    // A browser and `fetch` resolve a path before they send it, so the line is written by hand.
+    const ask = (path: string) =>
+      new Promise<string[]>((done, fail) => {
+        const { port } = server.address() as AddressInfo;
+        const client = connect(port, "127.0.0.1", () =>
+          client.write(`GET ${path} HTTP/1.0\r\nHost: app.example\r\n\r\n`),
+        );
+        let text = "";
+        client.on("data", (part) => (text += String(part)));
+        client.on("error", fail);
+        client.on("end", () => done(JSON.parse(text.split("\r\n\r\n")[1]!) as string[]));
+      });
+    const own = "http://app.example";
+    for (const [sent, seen] of [
+      ["/api/notes?a=1", "/api/notes?a=1"],
+      ["/x/../api/notes", "/api/notes"],
+      ["/x/%2e%2e/api/notes", "/api/notes"],
+      ["/x/..%2fapi/notes", "/x/..%2fapi/notes"],
+      ["//other.example/api/notes", "//other.example/api/notes"],
+      ["/\\other.example/api/notes", "//other.example/api/notes"],
+      ["http://other.example/api/notes?a=1", "/api/notes?a=1"],
+      ["//", "//"],
+      ["*", "/"],
+    ] as const)
+      expect(await ask(sent)).toEqual([own + seen, own]);
+  });
+
   it("answers 404 for unknown paths and 500 without details when a handler throws", async () => {
     const seen: unknown[] = [];
     await start(

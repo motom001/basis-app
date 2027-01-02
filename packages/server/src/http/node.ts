@@ -37,6 +37,17 @@ export function chain(...handlers: Handler[]): Handler {
   };
 }
 
+/**
+ * The address of a request: always the app's own `origin`, with the path as it was sent. A path such as
+ * `//name/page` stays a path; `new URL(path, origin)` would read a host in it.
+ */
+function addressOf(sent: string, origin: string): URL {
+  if (sent.startsWith("/")) return new URL(origin + sent);
+  // A client that takes the app for a proxy sends a whole address; its path counts.
+  const whole = URL.canParse(sent) ? new URL(sent) : null;
+  return new URL(origin + (whole?.pathname.startsWith("/") ? whole.pathname + whole.search : "/"));
+}
+
 /** The Web `Request` and its info for a Node request. */
 export function fromNode(
   req: IncomingMessage,
@@ -63,7 +74,7 @@ export function fromNode(
     init.body = Readable.toWeb(req) as ReadableStream<Uint8Array>;
     init.duplex = "half";
   }
-  const request = new Request(new URL(req.url ?? "/", origin), init);
+  const request = new Request(addressOf(req.url ?? "/", origin), init);
   const address = clientAddress(remote, headers.get("x-forwarded-for"), trust);
   return { request, info: { address, origin, https } };
 }
