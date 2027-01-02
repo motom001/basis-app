@@ -98,24 +98,28 @@ export function pages({ apps, files, mail }) {
       const count = videos.filter((video) => !app || video.app === app).length;
       return `<button type="button" data-pick="${app?.id ?? ""}" aria-pressed="${!app}">${app ? logo({ app }) : ""}${escape(app?.name ?? t.all)} <small>${count}</small></button>`;
     };
-    const first = videos.filter((video) => video.area === "start").slice(0, 4);
-    const row = `<section id="first"><h2>${t.first}</h2><div class="v-row">${first.map(card).join("")}</div></section>`;
-    const main = `<div class="v-top"><div class="ba-site-wrap"><h1>${t.videos}</h1><p>${t.lead}</p>
-<div class="v-js" hidden><div class="v-find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg><input id="q" type="search" placeholder="${t.search}" aria-label="${t.search}"></div>
-<div class="v-apps" role="group" aria-label="Apps">${[undefined, ...apps].map(button).join("")}</div></div></div></div>
-<div class="ba-site-wrap"><div class="v-js v-tools" hidden>${choice("area", used("area", t.areas))}${choice("device", used("device", t.devices))}${choice(
-      "tag",
-      tags.map((tag) => [tag, tag]),
-    )}${choice("sort", Object.entries(t.sorts), false)}<label data-app-only>${t.version}<input id="version" inputmode="decimal" placeholder="1.2.0"></label><label data-app-only>${t.mode}<select id="mode">${[
+    const modes = [
       ["has", t.has],
       ["newer", t.newer],
-    ]
-      .map(option)
-      .join(
-        "",
-      )}</select></label><button class="v-reset" id="reset" type="button">${t.reset}</button></div>
-${videos.length > 8 && first.length ? row : ""}
-<h2 id="count" role="status" data-every="${t.every}" data-one="${t.one}" data-many="${t.many}">${t.every}</h2><div class="v-grid" id="list">${videos.map(card).join("")}</div><p class="v-none" id="none" hidden>${t.none}</p></div>`;
+    ];
+    const filters = [
+      choice("area", used("area", t.areas)),
+      choice("device", used("device", t.devices)),
+      choice(
+        "tag",
+        tags.map((tag) => [tag, tag]),
+      ),
+      choice("sort", Object.entries(t.sorts), false),
+      `<label data-app-only>${t.version}<input id="version" inputmode="decimal" placeholder="1.2.0"></label>`,
+      `<label data-app-only>${t.mode}<select id="mode">${modes.map(option).join("")}</select></label>`,
+    ];
+    // The videos come first: search, apps and filters share one line, and everything else stands below them.
+    const main = `<div class="ba-site-wrap v-wide"><h1 class="v-unseen">${t.title}</h1>
+<div class="v-js v-bar" hidden><div class="v-find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg><input id="q" type="search" placeholder="${t.search}" aria-label="${t.search}"></div>
+<div class="v-apps" role="group" aria-label="Apps">${[undefined, ...apps].map(button).join("")}</div>
+<button class="v-filter" id="filter" type="button" aria-expanded="false" aria-controls="filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>${t.filter}</button></div>
+<div class="v-tools" id="filters" hidden>${filters.join("")}</div>
+<div class="v-found" role="status"><span id="count" data-one="${t.one}" data-many="${t.many}"></span><button class="v-reset" id="reset" type="button" hidden>${t.reset}</button></div><div class="v-grid" id="list">${videos.map(card).join("")}</div><p class="v-none" id="none" hidden>${t.none}</p><p class="v-lead">${t.lead}</p></div>`;
     return site.page({
       ...{ lang, path, main, title: t.title, description: t.lead, part: t.videos },
       ...{ current: "videos", extra: t.cc, scripts: [files["site.js"]] },
@@ -145,7 +149,7 @@ ${videos.length > 8 && first.length ? row : ""}
       `${t.since} ${escape(video.since)}${words.version ? `, ${t.recorded} ${escape(words.version)}` : ""}`,
       ...[t.devices[video.device], pack(video)],
     ];
-    const main = `<div class="ba-site-wrap"><a class="v-back" href="${to(root(lang)) || "./"}">${t.back}</a><div class="v-watch"><div class="v-film">
+    const main = `<div class="ba-site-wrap v-wide"><a class="v-back" href="${to(root(lang)) || "./"}">${t.back}</a><div class="v-watch"><div class="v-film">
 <div class="v-screen${tall(video)}"><video id="film" controls playsinline preload="none" poster="${media(video, "picture")}" src="${media(video, "file")}" aria-label="${title}"></video></div>
 <h1>${title}</h1><div class="v-meta"><a href="${to(root(lang))}?app=${app.id}">${logo(video)}${escape(app.name)}</a>${facts
       .filter(Boolean)

@@ -35,12 +35,11 @@
       for (const card of cards) card.hidden = !fits(card);
       const count = cards.filter((card) => !card.hidden).length;
       const filtered = app !== "" || fields.some((id) => $(id).value.trim() !== "");
-      const { every, one, many } = $("count").dataset;
+      const { one, many } = $("count").dataset;
       const text = count === 1 ? one : many.replace("{n}", count);
-      $("count").textContent = filtered ? text : every;
+      $("count").textContent = filtered ? text : "";
       $("none").hidden = count > 0;
       $("reset").hidden = !filtered;
-      if ($("first")) $("first").hidden = filtered;
       for (const field of document.querySelectorAll("[data-app-only]")) field.hidden = !app;
       for (const button of document.querySelectorAll("[data-pick]"))
         button.setAttribute("aria-pressed", button.dataset.pick === app);
@@ -57,6 +56,11 @@
         $("version").value = "";
         show();
       });
+    const unfold = (open) => {
+      $("filters").hidden = !open;
+      $("filter").setAttribute("aria-expanded", open);
+    };
+    $("filter").addEventListener("click", () => unfold($("filters").hidden));
     $("reset").addEventListener("click", () => {
       app = "";
       for (const id of fields) $(id).value = "";
@@ -69,6 +73,7 @@
     if (query.has("tag")) $("tag").value = query.get("tag");
     // Nothing chosen after an unknown keyword would be an empty field.
     if ($("tag").selectedIndex < 0) $("tag").value = "";
+    if ($("tag").value) unfold(true);
     show();
   }
 
