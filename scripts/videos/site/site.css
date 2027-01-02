@@ -37,7 +37,7 @@ select {
   align-items: center;
   gap: 10px;
   box-sizing: border-box;
-  max-width: 460px;
+  max-width: 620px;
   min-width: 0;
   padding: 0 14px;
   background: var(--ba-surface);
@@ -65,48 +65,81 @@ select {
   outline: 3px solid var(--ba-accent);
   outline-offset: 1px;
 }
-.v-apps {
-  display: flex;
-  flex: 1 1 auto;
-  gap: 8px;
-  min-width: 0;
-  overflow-x: auto;
-  padding: 4px;
-  scrollbar-width: none;
+.v-library {
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  grid-template-areas: "nav bar" "nav list";
+  grid-template-rows: auto 1fr;
+  gap: 0 28px;
 }
-.v-apps button,
+.v-bar {
+  grid-area: bar;
+  justify-content: space-between;
+}
+.v-list {
+  grid-area: list;
+  min-width: 0;
+}
+.v-nav {
+  grid-area: nav;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: grid;
+  gap: 18px;
+  max-height: 100vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px 4px;
+}
+.v-nav h2 {
+  margin: 0 0 4px;
+  padding-left: 12px;
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.v-nav button,
 .v-filter {
   display: flex;
-  flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-height: 44px;
-  padding: 0 14px 0 8px;
-  border: 1px solid var(--ba-line-strong);
-  border-radius: 12px;
-  background: var(--ba-surface);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
   cursor: pointer;
 }
-.v-apps button:first-child,
-.v-filter {
-  padding-left: 14px;
+.v-nav button {
+  width: 100%;
 }
-.v-apps img {
+.v-nav img {
   width: 26px;
   height: 26px;
   border-radius: 7px;
 }
-.v-apps small {
+.v-nav small {
+  margin-left: auto;
   color: var(--ba-muted);
 }
-.v-apps button[aria-pressed="true"] {
-  background: var(--ba-accent);
-  border-color: var(--ba-accent);
-  color: var(--ba-accent-ink);
+.v-nav button:hover {
+  background: var(--ba-sunken);
+}
+/* Quiet, so that the videos stay what catches the eye. */
+.v-nav button[aria-pressed="true"] {
+  background: var(--ba-accent-soft);
+  color: var(--ba-accent);
   font-weight: 650;
 }
-.v-apps button[aria-pressed="true"] small {
+.v-nav button[aria-pressed="true"] small {
   color: inherit;
+}
+.v-filter {
+  flex: none;
+  border-color: var(--ba-line-strong);
+  background: var(--ba-surface);
 }
 .v-filter[aria-expanded="true"] {
   background: var(--ba-accent-soft);
@@ -179,7 +212,7 @@ select {
 }
 .v-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 28px 22px;
   padding-bottom: 56px;
 }
@@ -490,7 +523,41 @@ dialog textarea {
   gap: 10px;
   margin-top: 14px;
 }
+@media (min-width: 961px) {
+  /* The topics stand at the side there. */
+  .v-tools label:has(#area) {
+    display: none;
+  }
+}
 @media (max-width: 960px) {
+  .v-library {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "bar" "nav" "list";
+    grid-template-rows: auto;
+  }
+  .v-nav {
+    position: static;
+    padding: 8px 0 0;
+  }
+  .v-nav > div {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px;
+    scrollbar-width: none;
+  }
+  .v-nav h2,
+  .v-nav > .v-areas {
+    display: none;
+  }
+  .v-nav button {
+    flex: none;
+    width: auto;
+    border-color: var(--ba-line-strong);
+  }
+  .v-nav button[aria-pressed="false"] {
+    background: var(--ba-surface);
+  }
   .v-watch {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "film" "side" "more";
@@ -504,17 +571,12 @@ dialog textarea {
 }
 @media (max-width: 600px) {
   .v-bar {
-    flex-wrap: wrap;
     gap: 8px;
     padding-top: 12px;
   }
   .v-find {
     flex: 1 1 0;
     max-width: none;
-  }
-  .v-apps {
-    flex: 1 0 100%;
-    order: 1;
   }
   .v-tools {
     display: grid;

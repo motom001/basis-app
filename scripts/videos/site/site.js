@@ -43,6 +43,15 @@
       for (const field of document.querySelectorAll("[data-app-only]")) field.hidden = !app;
       for (const button of document.querySelectorAll("[data-pick]"))
         button.setAttribute("aria-pressed", button.dataset.pick === app);
+      for (const button of document.querySelectorAll("[data-area][aria-pressed]")) {
+        const { area } = button.dataset;
+        const some = cards.filter(
+          ({ dataset: d }) => (!app || d.app === app) && (!area || d.area === area),
+        );
+        button.setAttribute("aria-pressed", area === $("area").value);
+        button.lastElementChild.textContent = some.length;
+        button.hidden = !some.length;
+      }
       // The address holds app and keyword, so that the way back leads to the same list.
       const query = new URLSearchParams();
       if (app) query.set("app", app);
@@ -54,6 +63,14 @@
       button.addEventListener("click", () => {
         app = button.dataset.pick;
         $("version").value = "";
+        // A topic the app has nothing about would leave the page empty.
+        const has = ({ dataset: d }) => d.app === app && d.area === $("area").value;
+        if (app && !cards.some(has)) $("area").value = "";
+        show();
+      });
+    for (const button of document.querySelectorAll("[data-area][aria-pressed]"))
+      button.addEventListener("click", () => {
+        $("area").value = button.dataset.area;
         show();
       });
     const unfold = (open) => {

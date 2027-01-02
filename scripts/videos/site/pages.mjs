@@ -113,13 +113,14 @@ export function pages({ apps, files, mail }) {
       `<label data-app-only>${t.version}<input id="version" inputmode="decimal" placeholder="1.2.0"></label>`,
       `<label data-app-only>${t.mode}<select id="mode">${modes.map(option).join("")}</select></label>`,
     ];
-    // The videos come first: search, apps and filters share one line, and everything else stands below them.
+    // The videos come first: apps and topics stand beside them, and only one line with search and filters above.
     const main = `<div class="ba-site-wrap v-wide"><h1 class="v-unseen">${t.title}</h1>
+<div class="v-library"><nav class="v-js v-nav" aria-label="${t.videos}" hidden><div><h2>${t.apps}</h2>${[undefined, ...apps].map(button).join("")}</div>
+<div class="v-areas"><h2>${t.area}</h2>${[["", t.any], ...used("area", t.areas)].map(([key, text]) => `<button type="button" data-area="${key}" aria-pressed="${!key}">${text} <small></small></button>`).join("")}</div></nav>
 <div class="v-js v-bar" hidden><div class="v-find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg><input id="q" type="search" placeholder="${t.search}" aria-label="${t.search}"></div>
-<div class="v-apps" role="group" aria-label="Apps">${[undefined, ...apps].map(button).join("")}</div>
 <button class="v-filter" id="filter" type="button" aria-expanded="false" aria-controls="filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>${t.filter}</button></div>
-<div class="v-tools" id="filters" hidden>${filters.join("")}</div>
-<div class="v-found" role="status"><span id="count" data-one="${t.one}" data-many="${t.many}"></span><button class="v-reset" id="reset" type="button" hidden>${t.reset}</button></div><div class="v-grid" id="list">${videos.map(card).join("")}</div><p class="v-none" id="none" hidden>${t.none}</p><p class="v-lead">${t.lead}</p></div>`;
+<div class="v-list"><div class="v-tools" id="filters" hidden>${filters.join("")}</div>
+<div class="v-found" role="status"><span id="count" data-one="${t.one}" data-many="${t.many}"></span><button class="v-reset" id="reset" type="button" hidden>${t.reset}</button></div><div class="v-grid" id="list">${videos.map(card).join("")}</div><p class="v-none" id="none" hidden>${t.none}</p><p class="v-lead">${t.lead}</p></div></div></div>`;
     return site.page({
       ...{ lang, path, main, title: t.title, description: t.lead, part: t.videos },
       ...{ current: "videos", extra: t.cc, scripts: [files["site.js"]] },
