@@ -104,14 +104,9 @@ function finish(out, id, steps) {
 }
 
 /** A finished file: at most Full HD and without what a camera writes into it, such as the place. */
-async function take(folder, { file, times }, out, id) {
-  let source = join(folder, file);
-  if (file.startsWith("https://")) {
-    const response = await fetch(file, { signal: AbortSignal.timeout(120_000) });
-    if (!response.ok) throw new Error(`${file}: ${response.status}`);
-    source = join(out, `${id}.part`);
-    writeFileSync(source, Buffer.from(await response.arrayBuffer()));
-  }
+function take(folder, { file, times }, out, id) {
+  // ffmpeg fetches it itself; script.mjs allows only files at a release of our own repositories.
+  const source = file.startsWith("https://") ? file : join(folder, file);
   const fit = "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':-2";
   run("ffmpeg", [
     ...[
@@ -129,10 +124,8 @@ async function take(folder, { file, times }, out, id) {
     ],
     ...["-vf", fit, ...MP4, "-c:a", "aac", "-movflags", "+faststart", join(out, `${id}.mp4`)],
   ]);
-  if (file.startsWith("https://")) rmSync(source);
-  const last = times.at(-1);
   const made = finish(out, id, times);
-  if (last >= made.seconds) throw new Error(`${id}: the last step begins after the end`);
+  if (times.at(-1) >= made.seconds) throw new Error(`${id}: the last step begins after the end`);
   return made;
 }
 
@@ -161,7 +154,7 @@ function make(raw, out, id) {
   return finish(out, id, begins);
 }
 
-export async function cutAll(folder, app) {
+export function cutAll(folder, app) {
   const recorded = {};
   let failed = 0;
   for (const lang of LANGUAGES) {
@@ -174,13 +167,12 @@ export async function cutAll(folder, app) {
       // Without its times the recording was broken off or never begun.
       if (!file && !existsSync(join(raw, `${id}.json`))) continue;
       try {
-        const made = file ? await take(app, video[lang], out, id) : make(raw, out, id);
+        const made = file ? take(app, video[lang], out, id) : make(raw, out, id);
         (recorded[id] ??= {})[lang] = made;
         console.log(`${lang}/${id}: ${made.seconds} s, ${made.width} × ${made.height}`);
       } catch (error) {
         failed++;
-        for (const end of ["mp4", "webp", "part"])
-          rmSync(join(out, `${id}.${end}`), { force: true });
+        for (const end of ["mp4", "webp"]) rmSync(join(out, `${id}.${end}`), { force: true });
         console.error(`::error title=Videos::${error.message.replaceAll("\n", "%0A")}`);
       }
     }
@@ -190,4 +182,4 @@ export async function cutAll(folder, app) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href)
-  process.exitCode = (await cutAll(process.argv[2], process.argv[3])) ? 1 : 0;
+  process.exitCode = cutAll(process.argv[2], process.argv[3]) ? 1 : 0;

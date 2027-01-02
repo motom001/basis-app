@@ -27,9 +27,11 @@ const base = given ?? `http://localhost:${PORT}`;
 
 const videos = readScript(folder);
 if (only && !videos.some((v) => v.id === only)) throw new Error(`There is no video ${only}`);
-const { films, prepare } = await import(pathToFileURL(join(folder, "script.mjs")));
-// A finished file is not recorded; cut.mjs takes it as it is.
+// A finished file is not recorded; cut.mjs takes it as it is. An app with such files only needs no script.
 const played = videos.filter((video) => !video.de.file);
+const { films, prepare } = played.length
+  ? await import(pathToFileURL(join(folder, "script.mjs")))
+  : {};
 for (const { id } of played)
   if (typeof films?.[id] !== "function") throw new Error(`script.mjs: films["${id}"] is missing`);
 
