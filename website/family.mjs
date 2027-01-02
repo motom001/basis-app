@@ -179,8 +179,8 @@ export const apps = [
       en: "Checks whether the devices and services of a home are running and up to date. When something fails, it names the cause and the next step.",
     },
     state: {
-      de: "Steht ganz auf basis-app. Es ist die erste Version: Meldungen aufs Handy und Updates auf Knopfdruck fehlen noch.",
-      en: "Stands on basis-app completely. This is the first version: messages on your phone and updates at the press of a button are still missing.",
+      de: "Steht ganz auf basis-app. Container aktualisiert es auf Knopfdruck, und Meldungen aufs Handy kommen über MQTT und Home Assistant.",
+      en: "Stands on basis-app completely. It updates containers at the press of a button, and messages on your phone come through MQTT and Home Assistant.",
     },
     uses: ["ui", "workbench", "server", "tooling"],
   },
@@ -281,8 +281,8 @@ export const relations = [
     now: true,
     map: { de: ["Läuft alles?", "Ist es aktuell?"], en: ["Is it running?", "Is it up to date?"] },
     text: {
-      de: "DomusVigil fragt über CustosHome, wie es Geräten und Diensten geht, und ändert nichts. Auch Ablago, DomusVox und DomusPagina erkennt es dabei. Erprobt ist die Verbindung bisher nur mit ausgedachten Daten.",
-      en: "DomusVigil asks through CustosHome how devices and services are doing, and changes nothing. It recognises Ablago, DomusVox and DomusPagina too. So far the connection has only been tried with made-up data.",
+      de: "DomusVigil fragt über CustosHome, wie es Geräten und Diensten geht. Es ändert nur etwas, wenn ein Mensch einen Container aktualisiert oder ungenutzte Images entfernt. Auch Ablago, DomusVox und DomusPagina erkennt es dabei. Erprobt ist die Verbindung bisher nur mit ausgedachten Daten.",
+      en: "DomusVigil asks through CustosHome how devices and services are doing. It changes something only when a person updates a container or removes unused images. It recognises Ablago, DomusVox and DomusPagina too. So far the connection has only been tried with made-up data.",
     },
   },
   {
