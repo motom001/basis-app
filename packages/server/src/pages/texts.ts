@@ -54,6 +54,8 @@ const en = {
   "fresh.refused": "The password or the code is not right.",
   "fresh.lead-provider":
     "This step changes how your account is protected. Please sign in again where you usually sign in.",
+  "fresh.done.title": "Confirmed",
+  "fresh.done.lead": "You can close this window. The page you came from goes on by itself.",
   "fresh.provider-only": "This account signs in through its provider. Please confirm there.",
   "fresh.none": "This account has no way to confirm here. Please ask an admin for a password link.",
   "consent.title": "Connect an app",
@@ -218,6 +220,9 @@ const de: Record<TextKey, string> = {
   "fresh.refused": "Das Passwort oder der Code stimmt nicht.",
   "fresh.lead-provider":
     "Dieser Schritt ändert, wie dein Konto geschützt ist. Bitte melde dich noch einmal dort an, wo du dich sonst anmeldest.",
+  "fresh.done.title": "Bestätigt",
+  "fresh.done.lead":
+    "Du kannst dieses Fenster schließen. Die Seite, von der du kommst, macht von selbst weiter.",
   "fresh.provider-only": "Dieses Konto meldet sich über seinen Anbieter an. Bitte bestätige dort.",
   "fresh.none":
     "Dieses Konto kann hier nicht bestätigen. Bitte frag einen Admin nach einem Passwort-Link.",

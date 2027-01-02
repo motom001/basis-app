@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
+  ConfirmLink,
   Button,
   ButtonRow,
   Notice,
@@ -128,27 +129,37 @@ const saidOf = (error: unknown, texts: Texts): Said =>
 const barTexts = (texts: Texts) =>
   texts.language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN;
 
-function FreshLink({ texts, href }: { texts: Texts; href: string }) {
+function FreshLink({
+  texts,
+  href,
+  onConfirmed,
+}: {
+  texts: Texts;
+  href: string;
+  onConfirmed: () => void;
+}) {
   const here =
     typeof location === "undefined"
       ? "/"
       : `${location.pathname}${location.search}${location.hash}`;
   return (
-    <a href={`${href}?next=${encodeURIComponent(here)}`}>
+    <ConfirmLink href={`${href}?next=${encodeURIComponent(here)}`} onConfirmed={onConfirmed}>
       {texts.t("workbench.protection.fresh-link")}
-    </a>
+    </ConfirmLink>
   );
 }
 
 function SaidNote({ said, texts, href }: { said: Said | null; texts: Texts; href: string }) {
-  if (!said) return null;
+  // Confirmed after this refusal: it holds no longer.
+  const [over, setOver] = useState<Said | null>(null);
+  if (!said || said === over) return null;
   return (
     <Notice tone={said.tone}>
       {said.text}
       {said.fresh && (
         <>
           {" "}
-          <FreshLink texts={texts} href={href} />
+          <FreshLink texts={texts} href={href} onConfirmed={() => setOver(said)} />
         </>
       )}
     </Notice>
@@ -195,7 +206,8 @@ export function SignInProtectionPage({
       {failed && <Notice tone="bad">{t("workbench.protection.load-failed")}</Notice>}
       {state && !state.fresh && (
         <Notice tone="info">
-          {t("workbench.protection.fresh-first")} <FreshLink texts={texts} href={freshHref} />
+          {t("workbench.protection.fresh-first")}{" "}
+          <FreshLink texts={texts} href={freshHref} onConfirmed={() => void load()} />
         </Notice>
       )}
       {locked > 0 && (

@@ -161,6 +161,25 @@ try {
 }
 ```
 
+**In einem Fenster über der Seite.** Eine Seite, die im Browser entsteht, wird dafür nicht verlassen: `ConfirmIdentity` (`@basis-app/ui`) fragt in einem Fenster, und die abgelehnte Anfrage geht noch einmal hinaus. Alles, was auf der Seite eingestellt und eingegeben ist, bleibt stehen. Die Werkbank bringt das Fenster mit, und ihre Seiten nutzen es; das ergänzt eine App:
+
+```tsx
+import { ConfirmIdentity, IDENTITY_TEXTS_DE, confirmingFetch } from "@basis-app/ui";
+import "@basis-app/ui/dialog.css";
+
+window.fetch = confirmingFetch(window.fetch.bind(window)); // für eigene Anfragen der App; `signInFetch` macht es auch
+<ConfirmIdentity texts={IDENTITY_TEXTS_DE} />; // einmal nahe der Wurzel, nur für Seiten außerhalb der Werkbank
+```
+
+- Es öffnet sich bei 403 `not-fresh` und bei „nicht angemeldet“ (Abschnitt 4a). Was eine Bestätigung braucht, entscheidet nur der Server; eine abgelehnte Anfrage hat nichts geändert, das zweite Senden macht also nichts doppelt. Ein Inhalt als Datenstrom lässt sich nicht noch einmal senden und bleibt außen vor.
+- Das Fenster fragt `GET /signin/fresh` mit `Accept: application/json` nach den Wegen des Kontos (`FreshWays`): Passwort und Code, ein Passkey, ein Klick, solange das Passwort ausgeschaltet ist. Die Antwort geht als JSON an dieselbe Adresse. Ein Anbieter öffnet sich in einem eigenen kleinen Fenster.
+- `ConfirmLink` ist der Link dorthin auf einer Seite, `confirmIdentity()` fragt aus dem Code.
+- Ohne das Fenster zeigt die Seite ihren Link zu `/signin/fresh` und kommt zu `next` zurück.
+- Unter einem Pfad: `<Workbench identity={{ signInPath: "/app/signin" }} />` oder `signInPath` von `ConfirmIdentity`.
+
+![Ein Schritt fragt über der Tabelle der Rechte nach einer Bestätigung](../screenshots/server/signin-window-confirm.de.png)
+![Die Anmeldung ist abgelaufen: Die Seite bleibt unter dem Fenster stehen](../screenshots/server/signin-window-ran-out.de.png)
+
 ## 4a. Die Anmeldeseite und Abmelden mitten in der Arbeit
 
 **Aussehen.** Eine schmale Spalte auf dem Hintergrund der App: der Name der App, die Überschrift „Anmelden“, ein kurzer Satz, die Felder, ein Hauptknopf, darunter der Passkey-Link und der Knopf des Anmeldedienstes, wenn sie an sind. Auf dem Server gerendert, ohne Skript, mit strengen Headern, auf Deutsch und Englisch nach Konto oder Browser, Farben aus `brand`.
@@ -180,6 +199,7 @@ In jeder Variante findet ein Passwortmanager weiter einen Benutzernamen (bei `no
 - `GET /signin?next=/pfad` zeigt die Seite; wer schon angemeldet ist, kommt gleich zu `next`. Nach der Anmeldung landet die Person auf `next` (nur ein Pfad dieser Seite), sonst auf `home`.
 - Jede JSON-Route des Pakets antwortet auf „nicht angemeldet“ mit 401 und dem Header `X-Sign-In: /signin` (`SIGN_IN_HEADER`). Ein falsches Passwort, ein abgelehnter API-Schlüssel oder ein fehlendes MCP-Token tragen keinen solchen Header.
 - Im Browser einmal das `fetch` der Seite umhüllen: `const api = signInFetch(watchedFetch(reachability))` (`@basis-app/ui`). Beim Kennzeichen geht es zu `/signin?next=<aktuelle Adresse>`, einmal, und nie von der Anmeldeseite selbst. Keine Verbindung und 502/503/504 bleiben bei der Verbindungsleiste (`docs/guides/status.de.md`): Wer offline ist, wird nie zur Anmeldung geschickt.
+- Wo `ConfirmIdentity` eingebaut ist, wie in der Werkbank, wird die Seite nicht verlassen: Das Fenster sagt, dass die Anmeldung abgelaufen ist, und öffnet die Anmeldeseite in einem kleinen Fenster. Danach geht die Seite weiter, und das Eingegebene steht noch da. Wer „Jetzt nicht“ wählt, bleibt auf der Seite, und erst die nächste Änderung fragt wieder. Meldet sich ein anderes Konto an, wird nichts noch einmal gesendet und die Seite lädt neu.
 - Für die eigenen HTML-Seiten der App eine Anfrage ohne Sitzung mit `signInRedirect(request)` beantworten: ein 303 auf `/signin?next=…`.
 - `POST /signout` beendet die Sitzung (und beim Anmeldedienst, wenn eingerichtet) und zeigt die Anmeldeseite.
 

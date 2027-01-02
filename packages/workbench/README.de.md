@@ -797,7 +797,7 @@ Eine Seite, die in jeder App gleich aussieht, auf den JSON-Routen von `@basis-ap
 - **Anzeige:** Schriftgröße je Gerät, das Design der App, Tipps, Spalten zurücksetzen.
 - Die eigenen Gruppen der App (eine Seite, oder `items` mit einer Mitte) und **Über** (eine Seite).
 
-Unter der Liste von „Sicherheit“ steht „1 aktiver API-Schlüssel und 1 verbundene App dürfen in deinem Namen handeln“ mit einem Link zu den Schnittstellen. Auf dem Handy eine Spalte nach der anderen, mit dem Weg zurück darüber. `hrefOf` macht Gruppen und Einträge zu Links (sie öffnen sich, ohne die Seite neu zu laden), `onSection(group, item)` hält die Wahl in der Adresse, `back` setzt einen Weg zurück über „Mein Konto“, `hide` lässt Einträge weg, die die App nicht anbietet (etwa `["passkeys", "keys"]`). Ein Schritt, der eine frische Anmeldung braucht (`code: "not-fresh"`), führt zu `/signin/fresh?next=…` und zurück.
+Unter der Liste von „Sicherheit“ steht „1 aktiver API-Schlüssel und 1 verbundene App dürfen in deinem Namen handeln“ mit einem Link zu den Schnittstellen. Auf dem Handy eine Spalte nach der anderen, mit dem Weg zurück darüber. `hrefOf` macht Gruppen und Einträge zu Links (sie öffnen sich, ohne die Seite neu zu laden), `onSection(group, item)` hält die Wahl in der Adresse, `back` setzt einen Weg zurück über „Mein Konto“, `hide` lässt Einträge weg, die die App nicht anbietet (etwa `["passkeys", "keys"]`). Ein Schritt, der eine frische Anmeldung braucht (`code: "not-fresh"`), wird in einem Fenster über der Seite bestätigt (`ConfirmIdentity`), ohne es unter `/signin/fresh?next=…` und zurück.
 
 Pakete, die jede Person für sich verbindet (`code.instances: "user"`, etwa der eigene Kalender), stehen unter „Schnittstellen“, jedes als ein Eintrag, mit dem Formular des Pakets, „Verbinden“, „Speichern“ und „Trennen“; die Angaben sieht nur diese Person. Die Routen dazu liefert `accountPackagesRoutes` (`hide: ["packages"]` lässt sie weg):
 
@@ -871,7 +871,7 @@ applyFontSize(readFontSize()); // once at start, on every page
 - Jede Änderung steht unter „Letzte Änderungen“ und lässt sich zurücknehmen.
 - Ein Werkzeug, das mehrere Rechte auf einmal braucht (es sagt nicht, welches es benutzt), hat sie gemeinsam. Ein Werkzeug, das sein Paket für KI-Assistenten sperrt, wird nur in seiner eigenen Zeile erlaubt.
 - Ändert die neue Version eines Pakets, was ein Werkzeug braucht, zeigt seine Zeile je Aktion Alt und Neu, mit „Übernehmen“.
-- Mehr zu erlauben braucht eine frische Anmeldung; die Seite führt dann dorthin.
+- Mehr zu erlauben braucht eine frische Anmeldung; ein Fenster über der Tabelle fragt danach, und die Änderung gilt dann.
 
 `RIGHTS_AREA` setzt die Seite unter „settings“, `createDemoRights()` (aus `@basis-app/workbench/demo`) ist ein ausgedachtes Zuhause mit Gedächtnis, und die Stile stehen in `rights.css`. `moveToTable` auf dem Server übernimmt frühere Leseregeln und Stufen in die Tabelle. `BlockCall` ändert dieselbe Tabelle.
 

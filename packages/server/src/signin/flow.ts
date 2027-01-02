@@ -412,6 +412,8 @@ export type PasskeyPurpose = "signin" | "second-step" | "fresh";
 export interface PasskeyStep {
   /** After the password: is a passkey a second step for this account? */
   secondStep(account: Account): Promise<boolean>;
+  /** Does the account have a passkey that works at this address? */
+  usable?(accountId: string, origin: string): Promise<boolean>;
   /** Must this person still add one, and who is it required of? `Passkeys` has all four. */
   state?(account: Account, sessionStartedAt?: number): Promise<RequirementState>;
   requirement?(): Promise<Requirement>;

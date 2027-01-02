@@ -16,6 +16,7 @@ import { SOURCE_LANGUAGE, type LanguageSetting } from "../languages.js";
 import type { LanguageLook, LanguagesAnswer, PackTexts } from "../server/languages.js";
 import type { Dictionary, Texts } from "../texts/texts.js";
 import { askFirst, type AskFirst } from "./ask.js";
+import { browserFetch } from "./fetch.js";
 
 export class LanguageRequestError extends Error {
   constructor(
@@ -28,7 +29,7 @@ export class LanguageRequestError extends Error {
 }
 
 const send = async <T,>(url: string, init: RequestInit = {}): Promise<T> => {
-  const response = await fetch(url, {
+  const response = await browserFetch(url, {
     credentials: "same-origin",
     ...init,
     headers: { accept: "application/json", "content-type": "application/json" },

@@ -65,7 +65,7 @@ let leaving: { key: string; timer: ReturnType<typeof setTimeout> } | null = null
 const MARK = "baDialog";
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'a[href], button:not([disabled]), input:not([disabled], [hidden], [type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** The next element for Tab at the edge of the dialog, or null when Tab may go on by itself. */
 export function wrapFocus(

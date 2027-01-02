@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
-import { Button, Notice, SectionTitle, TabPanel, Tabs, Tag } from "@basis-app/ui";
+import { ConfirmLink, Button, Notice, SectionTitle, TabPanel, Tabs, Tag } from "@basis-app/ui";
 import { PageHead } from "../web/PageHead.js";
 import type { Texts } from "../texts/texts.js";
 import { browserFetch } from "../web/fetch.js";
@@ -248,6 +248,8 @@ export function useAiAssistants({
     pairingSaid,
     load,
     pair,
+    /** The person confirmed it is them: the hint to do so goes. */
+    confirmed: () => setPairingSaid(null),
     disconnect,
   };
 }
@@ -275,7 +277,7 @@ export function AiAssistantsPage({
   const [copied, setCopied] = useState<string | null>(null);
   const own = useAiAssistants({ api, fetcher, now, texts, enabled: !view });
   const ai = view ?? own;
-  const { state, failed, said, busy, until, left, pairingSaid, pair, disconnect } = ai;
+  const { state, failed, said, busy, until, left, pairingSaid, pair, confirmed, disconnect } = ai;
   const here =
     typeof location === "undefined"
       ? "/"
@@ -402,9 +404,12 @@ export function AiAssistantsPage({
           {pairingSaid === "fresh" && (
             <Notice tone="warn">
               {t("workbench.ai-assistants.pairing.fresh")}{" "}
-              <a href={`${freshHref}?next=${encodeURIComponent(here)}`}>
+              <ConfirmLink
+                href={`${freshHref}?next=${encodeURIComponent(here)}`}
+                onConfirmed={confirmed}
+              >
                 {t("workbench.ai-assistants.pairing.fresh-link")}
-              </a>
+              </ConfirmLink>
             </Notice>
           )}
           {pairingSaid === "failed" && (

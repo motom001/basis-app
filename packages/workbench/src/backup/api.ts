@@ -15,6 +15,7 @@ import type {
   ServerText,
   TestPlan,
 } from "./backup.js";
+import { confirmIdentity } from "@basis-app/ui";
 import { browserFetch } from "../web/fetch.js";
 
 /** A refusal of the server, with its text and whatever else it said (e.g. `problems`). */
@@ -121,7 +122,11 @@ export function backupApi(
         credentials: "same-origin",
         headers: { "accept-language": language },
       }).catch(() => null);
-      if (response?.status === 403)
+      if (response?.status !== 403) return;
+      // `HEAD` has no body to read the reason from; here 403 always means this one.
+      const answer = await confirmIdentity();
+      if (answer === "cancelled") return false;
+      if (answer === "unavailable")
         throw new BackupRequestError(403, "error.freshSignIn", {}, "error.freshSignIn");
     },
     load: () => call<BackupAnswer>(base),

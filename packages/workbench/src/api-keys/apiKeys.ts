@@ -29,6 +29,8 @@ export interface ApiKeysView {
   readonly said: "done" | "fresh" | "failed" | null;
   reload(): Promise<void>;
   revoke(id: string): Promise<boolean>;
+  /** Takes away what the last revoke said. */
+  clear?(): void;
 }
 
 /** Ended: its end lies in the past. */
@@ -117,6 +119,7 @@ export function useApiKeys(
     },
     [api, fetcher, reload],
   );
+  const clear = useCallback(() => setSaid(null), []);
   useEffect(() => {
     if (visible) void reload();
   }, [visible, reload]);
@@ -129,5 +132,6 @@ export function useApiKeys(
     said,
     reload,
     revoke,
+    clear,
   };
 }

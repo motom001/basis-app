@@ -259,3 +259,11 @@ dialog.ba-dialog::backdrop {
     animation: none;
   }
 }
+/* Confirm it is you, and signing in again (ConfirmIdentity). */
+.ba-identity__ways {
+  display: grid;
+  gap: 16px;
+}
+.ba-identity__ways > p {
+  margin: 0;
+}

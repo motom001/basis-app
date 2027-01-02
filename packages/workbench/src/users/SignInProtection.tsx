@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from "react";
-import { Notice, SectionTitle } from "@basis-app/ui";
+import { ConfirmLink, Notice, SectionTitle } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
 import { askFirst } from "../web/ask.js";
 import { browserFetch } from "../web/fetch.js";
@@ -181,9 +181,12 @@ export function SignInProtection({
           {said.fresh && (
             <>
               {" "}
-              <a href={`${freshHref}?next=${encodeURIComponent(here)}`}>
+              <ConfirmLink
+                href={`${freshHref}?next=${encodeURIComponent(here)}`}
+                onConfirmed={() => setSaid(null)}
+              >
                 {t("workbench.protection.fresh-link")}
-              </a>
+              </ConfirmLink>
             </>
           )}
         </Notice>

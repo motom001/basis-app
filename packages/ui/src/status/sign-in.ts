@@ -4,6 +4,8 @@
  * any request of the page and goes to the sign-in page with the current address as `next`; after signing in
  * the person is back where they were. Every other answer passes through unchanged.
  *
+ * Where the window `ConfirmIdentity` is mounted (#866), the person signs in there instead and the page stays.
+ *
  * It does not touch outages: no connection, 502/503/504 and the start page stay with `watchedFetch` and the
  * connection bar (#153), so being offline never looks like being signed out. Use both:
  *
@@ -11,7 +13,10 @@
  *
  * Only the logic is here; where to go and how comes from outside (testable without a browser).
  */
-export const SIGN_IN_HEADER = "X-Sign-In";
+import { confirmingFetch, identitySettled } from "../identity/identity.js";
+import { SIGN_IN_HEADER } from "./sign-in-header.js";
+
+export { SIGN_IN_HEADER };
 
 export interface SignInFetchOptions {
   /** The sign-in page when the server's pages are mounted under a path (#160), e.g. `/auth/signin`. */
@@ -52,8 +57,11 @@ export function signInFetch(
   const here = options.here ?? (() => `${location.pathname}${location.search}${location.hash}`);
   const go = options.go ?? ((url: string) => location.assign(url));
   let leaving = false;
+  const asking = confirmingFetch(base);
   return async (input, init) => {
-    const response = await base(input, init);
+    const response = await asking(input, init);
+    // Asked in the window: also whoever closed it stays on the page.
+    if (identitySettled(response)) return response;
     const marked = signInTarget(response);
     const path = marked && (options.signInPath ?? marked);
     if (path && !leaving) {

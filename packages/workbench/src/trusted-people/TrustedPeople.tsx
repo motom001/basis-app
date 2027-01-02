@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
-import { Button, Notice, SectionTitle, Tag } from "@basis-app/ui";
+import { ConfirmLink, Button, Notice, SectionTitle, Tag } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
 import { askFirst, type AskFirst } from "../web/ask.js";
 import { browserFetch } from "../web/fetch.js";
@@ -182,9 +182,12 @@ export function TrustedPeople({
           {said.fresh && (
             <>
               {" "}
-              <a href={`${freshHref}?next=${encodeURIComponent(here)}`}>
+              <ConfirmLink
+                href={`${freshHref}?next=${encodeURIComponent(here)}`}
+                onConfirmed={() => setSaid(null)}
+              >
                 {t("workbench.trusted.fresh-link")}
-              </a>
+              </ConfirmLink>
             </>
           )}
         </Notice>

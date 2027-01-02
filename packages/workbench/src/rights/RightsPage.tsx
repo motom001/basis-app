@@ -1,5 +1,6 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import {
+  ConfirmLink,
   Button,
   Dialog,
   DIALOG_TEXTS_DE,
@@ -473,9 +474,12 @@ export function RightsPage({
         {message?.kind === "not-fresh" && (
           <div className="ba-rights__toast ba-rights__toast--bad">
             <span>{t("workbench.rights.not-fresh")}</span>
-            <a href={freshSignIn.replace("{next}", encodeURIComponent(here))}>
+            <ConfirmLink
+              href={freshSignIn.replace("{next}", encodeURIComponent(here))}
+              onConfirmed={() => setMessage(null)}
+            >
               {t("workbench.rights.not-fresh.link")}
-            </a>
+            </ConfirmLink>
           </div>
         )}
       </div>

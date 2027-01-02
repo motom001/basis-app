@@ -1,8 +1,12 @@
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import {
+  ConfirmIdentity,
+  IDENTITY_TEXTS_DE,
+  IDENTITY_TEXTS_EN,
   THREE_COLUMNS_TEXTS_DE,
   THREE_COLUMNS_TEXTS_EN,
   ThreeColumns,
+  type ConfirmIdentityProps,
   type SideNavSearch,
   type ThreeColumnsProps,
   QUESTION_TEXTS_DE,
@@ -86,6 +90,8 @@ export interface WorkbenchProps {
   readonly storagePrefix?: string;
   /** Other usual widths, or the areas folded at first, e.g. on a tablet held upright (`ThreeColumns`). */
   readonly usualColumns?: ThreeColumnsProps["usual"];
+  /** Where signing in again in a window asks, when the server's pages lie under a path. */
+  readonly identity?: Pick<ConfirmIdentityProps, "signInPath" | "passkeys"> | undefined;
 }
 
 /** Areas that come along by themselves and need no content from the app. */
@@ -113,6 +119,7 @@ export function Workbench({
   person,
   storagePrefix,
   usualColumns,
+  identity,
 }: WorkbenchProps) {
   // Packages add and remove areas at run time: the frame follows.
   useSyncExternalStore(areas.subscribe, areas.version, areas.version);
@@ -233,6 +240,10 @@ export function Workbench({
         </ThreeColumns>
       </div>
       <Questions texts={texts.language.startsWith("de") ? QUESTION_TEXTS_DE : QUESTION_TEXTS_EN} />
+      <ConfirmIdentity
+        {...identity}
+        texts={texts.language.startsWith("de") ? IDENTITY_TEXTS_DE : IDENTITY_TEXTS_EN}
+      />
     </WorkbenchContext.Provider>
   );
 }

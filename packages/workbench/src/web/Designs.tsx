@@ -30,6 +30,7 @@ import {
 } from "../designs.js";
 import type { Texts } from "../texts/texts.js";
 import { askFirst } from "./ask.js";
+import { browserFetch } from "./fetch.js";
 
 /* ---------- Applying a design ---------- */
 
@@ -79,7 +80,7 @@ export interface LookApi {
 }
 
 const send = async <T,>(url: string, init: RequestInit = {}): Promise<T> => {
-  const response = await fetch(url, {
+  const response = await browserFetch(url, {
     credentials: "same-origin",
     ...init,
     headers: { accept: "application/json", ...init.headers },
