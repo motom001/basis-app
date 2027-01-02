@@ -1,7 +1,7 @@
 {
   "name": "@basis-app/tooling",
   "version": "1.1.1",
-  "description": "The family's shared configuration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser and gitleaks, and the baseline of existing findings",
+  "description": "The family's shared configuration: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser and gitleaks, the baseline of existing findings, and the builder for websites",
   "license": "Apache-2.0",
   "type": "module",
   "repository": {
@@ -18,7 +18,8 @@
     "knip.json",
     "dependency-cruiser.cjs",
     "gitleaks.toml",
-    "baseline.mjs"
+    "baseline.mjs",
+    "website"
   ],
   "bin": {
     "basis-baseline": "./baseline.mjs"
@@ -34,7 +35,17 @@
     "./knip.json": "./knip.json",
     "./dependency-cruiser": "./dependency-cruiser.cjs",
     "./gitleaks.toml": "./gitleaks.toml",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./website": {
+      "types": "./website/index.d.mts",
+      "default": "./website/index.mjs"
+    },
+    "./website/manual.css": "./website/manual.css"
   },
-  "sideEffects": false
+  "sideEffects": [
+    "*.css"
+  ],
+  "dependencies": {
+    "marked": "^18.4.5"
+  }
 }
