@@ -100,6 +100,7 @@ for (const { path, content } of files) write(path, content);
 - **Eine selbst zusammengesetzte Seite** bekommt dieselbe Leiste und Navigation von `manualLayout`, so wie das Handbuch von basis-app.de.
 - **Startseite der Webseite:** dein eigenes HTML als `main` von `site.page`; `sections` zeigt ihre Abschnitte unter der Kopfzeile.
 - **Mehr in Kopf- und Fußzeile:** `navigation` (`videos`, `packages`, `demo`, in dieser Reihenfolge, egal was du zuerst schreibst) und `links`.
+- **Eine Webseite, die Teil einer anderen ist,** etwa ein Paketarchiv unter eigener Adresse: `part` ist der Chip hinter dem Namen auf jeder Seite, `home` und `manual` sind ganze Adressen der anderen Webseite, und `sections` mit `href` zeigt ihre eigenen Seiten in der zweiten Zeile.
 - **`404.html` und der Paketkatalog** nehmen `base`, eine ganze Adresse vor jedem Pfad; `site.header` und `site.footer` geben die beiden einzeln.
 - **Ein Bild mit einer Breite** schreibst du als `<img src="a.png" width="300" alt="…">`. Anderes HTML erscheint als Text, außer `html` übernimmt es.
 

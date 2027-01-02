@@ -31,7 +31,8 @@ const T = {
     manual: "Handbuch",
     source: "Quellcode",
     language: "Sprache",
-    family: (name) => `${name} gehört zur <a href="${FAMILY.de}">basis-app-Familie</a>.`,
+    family: (name) => `${name} gehört zur <a href="${FAMILY.de}">Basis-App-Familie</a>.`,
+    belongs: `Diese Seite gehört zur <a href="${FAMILY.de}">Basis-App-Familie</a>.`,
     app: "Die App",
     project: "Das Projekt",
     licence: "Lizenz",
@@ -49,6 +50,7 @@ const T = {
     source: "Source code",
     language: "Language",
     family: (name) => `${name} belongs to the <a href="${FAMILY.en}">basis-app family</a>.`,
+    belongs: `This page belongs to the <a href="${FAMILY.en}">basis-app family</a>.`,
     app: "The app",
     project: "The project",
     licence: "Licence",
@@ -87,6 +89,7 @@ export function website({
   links = () => [],
   licence = "Apache-2.0",
   legal = LEGAL,
+  part: whole,
 }) {
   const name = escape(app.name);
   const anchor = (to, href, text, more = "") =>
@@ -98,7 +101,7 @@ export function website({
 
   function header({ lang, current, languages, sections = [], ...where }) {
     const t = T[lang];
-    const part = where.part ?? (current === "manual" ? t.manual : undefined);
+    const part = where.part ?? whole?.[lang] ?? (current === "manual" ? t.manual : undefined);
     const to = from(where);
     const pages = [
       { id: "start", href: home[lang], text: t.start },
@@ -119,15 +122,15 @@ export function website({
 <a class="ba-site-brand" href="${escape(to(home[lang]))}"><img src="${escape(to(logo))}" alt="" width="34" height="34">${name}${part ? `<span class="ba-site-brand__part">${escape(part)}</span>` : ""}</a>
 <nav class="ba-site-nav" aria-label="${t.navigation}">${pages.map((p) => anchor(to, p.href, p.text, p.id === current ? ' aria-current="page"' : "")).join("")}</nav>
 <div class="ba-site-header__end"><div class="ba-site-language" role="group" aria-label="${t.language}">${LANGUAGES.map(one).join("")}</div></div>
-</div>${sections.length ? `\n<nav class="ba-site-wrap ba-site-sections" aria-label="${t.sections}">${sections.map((s) => anchor(to, `#${s.id}`, s.text)).join("")}</nav>` : ""}</header>`;
+</div>${sections.length ? `\n<nav class="ba-site-wrap ba-site-sections" aria-label="${t.sections}"><div>${sections.map((s) => anchor(to, s.href ?? `#${s.id}`, s.text, s.current ? ' aria-current="page"' : "")).join("")}</div></nav>` : ""}</header>`;
   }
 
   function footer({ lang, extra = "", ...where }) {
     const t = T[lang];
     const to = from(where);
     return `<footer class="ba-site-footer"><div class="ba-site-wrap">
-<div><p class="ba-site-brand"><img src="${escape(to(logo))}" alt="" width="34" height="34">${name}</p><p>${t.family(name)}</p>${extra ? `<p>${extra}</p>` : ""}</div>
-<div><h2>${t.app}</h2>${list([anchor(to, home[lang], t.start), anchor(to, manual[lang], t.manual), ...links(lang).map((l) => anchor(to, l.href, l.text))])}</div>
+<div><p class="ba-site-brand"><img src="${escape(to(logo))}" alt="" width="34" height="34">${name}</p><p>${whole ? t.belongs : t.family(name)}</p>${extra ? `<p>${extra}</p>` : ""}</div>
+<div><h2>${whole ? name : t.app}</h2>${list([anchor(to, home[lang], t.start), anchor(to, manual[lang], t.manual), ...links(lang).map((l) => anchor(to, l.href, l.text))])}</div>
 <div><h2>${t.project}</h2>${list([anchor(to, repository, t.source), anchor(to, `${repository}/blob/main/LICENSE`, `${t.licence}: ${licence}`), anchor(to, SUPPORT, t.support)])}</div>
 <div><h2>${t.legal}</h2>${list([anchor(to, legal.notice[lang], t.notice), anchor(to, legal.privacy[lang], t.privacy)])}</div>
 </div></footer>`;
