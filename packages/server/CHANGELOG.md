@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.1.0](https://github.com/motom001/basis-app/compare/server-v2.0.1...server-v2.1.0) (2027-01-02)
+
+
+### Features
+
+* **server:** a restore can exchange the database of a running app ([#822](https://github.com/motom001/basis-app/issues/822)) ([6ed7b99](https://github.com/motom001/basis-app/commit/6ed7b99662e73ca3bfe1e4f31ff390068a8c5590)), refs [#818](https://github.com/motom001/basis-app/issues/818)
+* **workbench:** test the tools of a connection on its page ([#812](https://github.com/motom001/basis-app/issues/812)) ([669606c](https://github.com/motom001/basis-app/commit/669606c660e283d9fda2bb73bc0611274dcbeb0e)), refs [#813](https://github.com/motom001/basis-app/issues/813)
+
+
+### Bug Fixes
+
+* **server:** take changes only from pages of the app ([#832](https://github.com/motom001/basis-app/issues/832)) ([6703108](https://github.com/motom001/basis-app/commit/67031088252b652eb6ea5fd459b3a7eb9be3c411))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @basis-app/ui bumped from ^0.12.1 to ^0.13.0
+
 ## [2.0.1](https://github.com/motom001/basis-app/compare/server-v2.0.0...server-v2.0.1) (2027-01-01)
 
 

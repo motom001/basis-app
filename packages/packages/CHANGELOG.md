@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.17.0](https://github.com/motom001/basis-app/compare/packages-v0.16.1...packages-v0.17.0) (2027-01-02)
+
+
+### Features
+
+* entries of a setting can be chosen from a list ([#807](https://github.com/motom001/basis-app/issues/807)) ([08e916c](https://github.com/motom001/basis-app/commit/08e916c63b2e66b2791e3177a2687b0407698bdf)), refs [#805](https://github.com/motom001/basis-app/issues/805)
+* **packages:** a package can hold a connection open during a call ([#827](https://github.com/motom001/basis-app/issues/827)) ([2c092da](https://github.com/motom001/basis-app/commit/2c092da9cbdaf818bebb5af51ae3fd5b33bae5d3)), refs [#826](https://github.com/motom001/basis-app/issues/826)
+* the list of a setting is a table to sort and filter ([#817](https://github.com/motom001/basis-app/issues/817)) ([3767f0d](https://github.com/motom001/basis-app/commit/3767f0d5e95011b74469fdd0ea34746be6234d0d)), refs [#814](https://github.com/motom001/basis-app/issues/814)
+* **workbench:** test the tools of a connection on its page ([#812](https://github.com/motom001/basis-app/issues/812)) ([669606c](https://github.com/motom001/basis-app/commit/669606c660e283d9fda2bb73bc0611274dcbeb0e)), refs [#813](https://github.com/motom001/basis-app/issues/813)
+
 ## [0.16.1](https://github.com/motom001/basis-app/compare/packages-v0.16.0...packages-v0.16.1) (2027-01-01)
 
 

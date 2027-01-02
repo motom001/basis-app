@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/motom001/basis-app/compare/tooling-v1.1.1...tooling-v1.2.0) (2027-01-02)
+
+
+### Features
+
+* **tooling:** build the website of an app with its manual ([#825](https://github.com/motom001/basis-app/issues/825)) ([fc2f2a9](https://github.com/motom001/basis-app/commit/fc2f2a98acb14467691fb2c7190722c530c7eba9)), refs [#819](https://github.com/motom001/basis-app/issues/819)
+
 ## [1.1.1](https://github.com/motom001/basis-app/compare/tooling-v1.1.0...tooling-v1.1.1) (2027-01-01)
 
 

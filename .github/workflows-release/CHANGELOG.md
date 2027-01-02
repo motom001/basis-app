@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.3.0](https://github.com/motom001/basis-app/compare/workflows/v2.2.1...workflows/v2.3.0) (2027-01-02)
+
+
+### Features
+
+* one picture for shared links to every app of the family ([#804](https://github.com/motom001/basis-app/issues/804)) ([f77345d](https://github.com/motom001/basis-app/commit/f77345d544cb23d6a66fe8494052348d04842bf4)), refs [#803](https://github.com/motom001/basis-app/issues/803)
+* **tooling:** build the website of an app with its manual ([#825](https://github.com/motom001/basis-app/issues/825)) ([fc2f2a9](https://github.com/motom001/basis-app/commit/fc2f2a98acb14467691fb2c7190722c530c7eba9)), refs [#819](https://github.com/motom001/basis-app/issues/819)
+
+
+### Bug Fixes
+
+* **ui:** ask before unsaved changes are lost within the app ([#831](https://github.com/motom001/basis-app/issues/831)) ([995db93](https://github.com/motom001/basis-app/commit/995db931d0d8c5b3404ce423a9cf82c9935a7e5d)), refs [#830](https://github.com/motom001/basis-app/issues/830)
+
 ## [2.2.1](https://github.com/motom001/basis-app/compare/workflows/v2.2.0...workflows/v2.2.1) (2027-01-01)
 
 

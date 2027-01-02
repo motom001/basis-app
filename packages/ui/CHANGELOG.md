@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.13.0](https://github.com/motom001/basis-app/compare/ui-v0.12.1...ui-v0.13.0) (2027-01-02)
+
+
+### Features
+
+* **tooling:** build the website of an app with its manual ([#825](https://github.com/motom001/basis-app/issues/825)) ([fc2f2a9](https://github.com/motom001/basis-app/commit/fc2f2a98acb14467691fb2c7190722c530c7eba9)), refs [#819](https://github.com/motom001/basis-app/issues/819)
+
+
+### Bug Fixes
+
+* **ui:** ask before unsaved changes are lost within the app ([#831](https://github.com/motom001/basis-app/issues/831)) ([995db93](https://github.com/motom001/basis-app/commit/995db931d0d8c5b3404ce423a9cf82c9935a7e5d)), refs [#830](https://github.com/motom001/basis-app/issues/830)
+* **workbench:** the way back takes a finger on a phone ([#829](https://github.com/motom001/basis-app/issues/829)) ([49055e4](https://github.com/motom001/basis-app/commit/49055e4746a758aa54dcb71832f1d120241ad5c0)), refs [#828](https://github.com/motom001/basis-app/issues/828)
+
 ## [0.12.1](https://github.com/motom001/basis-app/compare/ui-v0.12.0...ui-v0.12.1) (2027-01-01)
 
 
