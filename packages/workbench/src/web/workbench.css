@@ -115,6 +115,21 @@
   text-align: right;
 }
 
+/* The line is the area to tap: the link grows into the space around it. */
+@media (pointer: coarse) {
+  .ba-wb-phonehead {
+    margin: -12px 0 0;
+  }
+
+  .ba-wb-phonehead a {
+    display: inline-flex;
+    gap: 0.3em;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 .ba-wb-phonehead__hint {
   margin: 4px 0 0;
   color: var(--ba-muted);
