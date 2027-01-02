@@ -40,6 +40,7 @@ import { createServer } from "node:http";
  *   PUBLIC_URL   the address people use; default http://localhost:PORT
  *   TRUST_PROXY  default auto (see @basis-app/server)
  *   SITE_DIR     the built page; default ../dist
+ *   DEMO_PASSWORD  password of the made-up admin, for recording videos; default a random one
  *
  * On the first start it creates the made-up admin demo@example.org and prints its password once,
  * plus two made-up people and a few system accounts, so the list is not empty.
@@ -149,7 +150,7 @@ if ((await store.accounts.list()).length === 0) {
     name: "Demo Admin",
     role: "admin",
   });
-  created = randomBytes(12).toString("base64url");
+  created = process.env.DEMO_PASSWORD || randomBytes(12).toString("base64url");
   await passwords.setPassword(system, admin.id, created);
   await accounts.create(system, { email: "mo@example.org", name: "Mo Beispiel" });
   await accounts.create(system, { email: "sam@example.org", name: "Sam Muster" });

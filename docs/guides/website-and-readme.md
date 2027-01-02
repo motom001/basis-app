@@ -92,8 +92,9 @@ A manual shows the app. Every page that explains something on a screen has at le
 An app may have short videos. They are a help on top: no app needs them, and nothing stands only in a video.
 
 - **In the manual** a video stands where it helps: a picture that leads to the file, `[![What it shows](preview.webp)](https://…/film.mp4)`. On GitHub it stays a picture with a link. Only the preview is loaded with the page, the video when somebody starts it.
-- **Several videos** get an overview of their own, which stands as **Videos** in the navigation. The model is [cdn.ablago.app](https://cdn.ablago.app/en/).
+- **The overview of all videos** is [cdn.basis-app.de](https://cdn.basis-app.de/en/). An app with videos there puts **Videos** into its navigation, with a link to `https://cdn.basis-app.de/en/?app=<id>`.
 - **They lie on webspace of ours,** not in the repository and not on a platform that watches visitors. Like screenshots they show demo data and are made anew when the app changes.
+- **The app brings the script, basis-app records and uploads them** with every release, in German and English ([videos](videos.md)). Ablago has a web space and a recording of its own.
 
 ### Footer
 

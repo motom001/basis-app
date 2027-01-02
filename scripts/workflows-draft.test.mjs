@@ -65,6 +65,7 @@ describe("node-ci.yml: a run made for a draft (#635)", () => {
 describe.each([
   ["image.yml", "image"],
   ["debian.yml", "package"],
+  ["videos.yml", "record"],
   ["codeql-scan.yml", "analyze"],
   ["website.yml", "site"],
   ["runner-modules.yml", "modules"],

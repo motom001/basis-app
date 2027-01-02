@@ -1,0 +1,20 @@
+# The showcase for its videos (docs/guides/videos.md): made-up data only, and a password that holds only for the recording.
+services:
+  app:
+    build:
+      context: ../../..
+      dockerfile: examples/showcase/Dockerfile
+    ports: ["${PORT}:8080"]
+    environment:
+      DEMO_PASSWORD: only-for-the-videos
+    tmpfs: ["/data:uid=1000,gid=1000"]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:8080/signin').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 2s
+      retries: 30
