@@ -177,7 +177,7 @@ A package **without code** may bring settings too, as a top-level `settings` lis
 
 ### Choosing from a list
 
-A setting of type `multiline` that holds one entry per line says `lookup: true` when the package can say which entries there are: the repositories a token reaches, the shares of a NAS. The form then offers "Choose from a list": check marks with a search, and typing by hand stays possible. What is entered but not in the list stays visible.
+A setting of type `multiline` that holds one entry per line says `lookup: true` when the package can say which entries there are: the repositories a token reaches, the shares of a NAS. The form then offers "Choose from a list": a table with check marks, search and filters, and typing by hand stays possible. Nothing is ticked by itself. What is entered but not in the list stays visible.
 
 ```yaml
 settings:
@@ -185,12 +185,22 @@ settings:
   - { key: repos, name: Repositories, type: multiline, required: true, lookup: true }
 ```
 
-**Everything by default:** when an empty value means all the package can reach, `lookup` names that choice, and the setting is not `required`. The form then offers two choices, "All repositories of the token" (saved as the empty value) and "Only chosen ones". The package itself finds out what "all" is with each call.
+**Everything by default:** when an empty value means all the package can reach, `lookup` names that choice, and the setting is not `required`. The form then shows that name as a switch above the table; on, it saves the empty value. The package itself finds out what "all" is with each call.
 
 ```yaml
 lookup:
   all: All repositories of the token
   de: { all: Alle Repositorys des Tokens }
+```
+
+**Everything as a clear choice:** when an empty value means nothing, for example because each entry is a permission, `lookupAll` beside `lookup: true` names the line that means everything. The same switch then saves that line, and the module has to understand it. `lookupAll` is a key of its own, so that an app that does not know it never shows "all" for an empty value.
+
+```yaml
+lookup: true
+lookupAll:
+  value: "*"
+  name: All records, also future ones
+  de: { name: "Alle Einträge, auch künftige" }
 ```
 
 The module gets the action `lookup`, with the values as they stand in the form, also before the first save. A secret left empty is the stored one; required settings may still be missing:
@@ -219,6 +229,20 @@ It answers with `result`:
 ```
 
 - `value` is the line as the setting holds it, without commas, semicolons and line breaks, which part entries. `also` is another way to write the same entry by hand. `note` stands behind it, `hint` under the list.
+- `columns` (up to 6) names the columns of the table, and every entry then brings as many `cells`. The first column names the entry. `filter: true` offers the values of the column as a filter; `tags: true` shows short words as tags, several parted by a comma. Cells that read differently in German stand in `de.cells`. Without `columns` the table shows `value` and `note`; keep `note` also with them, because an app that does not know columns shows it.
+
+  ```json
+  {
+    "columns": [
+      { "name": "Name" },
+      { "name": "Type", "de": { "name": "Art" }, "filter": true, "tags": true }
+    ],
+    "entries": [
+      { "value": "A home.example.org", "note": "192.0.2.20", "cells": ["home.example.org", "A"] }
+    ]
+  }
+  ```
+
 - `max`: at most so many may be chosen. `more: true`: there are more than the list holds (at most 2,000).
 - No list: `{ "text": "The token is not accepted.", "failed": true, "de": { "text": "…" } }`; the form shows the text.
 

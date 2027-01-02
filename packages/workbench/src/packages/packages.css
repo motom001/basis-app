@@ -588,63 +588,166 @@
   outline-offset: 2px;
 }
 
-/* A setting whose entries the package lists (#805): check marks in a box that scrolls. */
+/* A setting whose entries the package lists (#805): a table with check marks, in a frame that scrolls. */
+.ba-pk-settings:has(.ba-pk-lookup) {
+  max-width: 46rem;
+}
+
+.ba-pk-settings:has(.ba-pk-lookup) > :not(:has(.ba-pk-lookup)) {
+  max-width: 34rem;
+}
+
 .ba-pk-lookup {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
-.ba-pk-lookup__choice {
-  display: grid;
-  gap: 4px;
-}
-
-.ba-pk-lookup__choice label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  cursor: pointer;
+.ba-pk-lookup__every {
+  padding: 10px 12px;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: 8px;
 }
 
 .ba-pk-lookup textarea {
   width: 100%;
 }
 
-.ba-pk-lookup__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.ba-pk-lookup__list {
-  max-height: 20rem;
-  margin: 0;
-  padding: 4px 0;
+.ba-pk-lookup__table {
+  max-height: 27rem;
   overflow-y: auto;
-  list-style: none;
   background: var(--ba-surface);
-  border: 1px solid var(--ba-input-border);
-  border-radius: 6px;
+  border: 1px solid var(--ba-line);
+  border-radius: 8px;
 }
 
-.ba-pk-lookup__list label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 5px 10px;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.ba-pk-lookup__list label:hover {
+.ba-pk-lookup__table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   background: var(--ba-sunken);
 }
 
-.ba-pk-lookup__list input {
-  flex: none;
+.ba-pk-lookup__sort {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ba-pk-lookup__sort:hover,
+[aria-sort] > .ba-pk-lookup__sort {
+  color: var(--ba-ink);
+}
+
+.ba-pk-lookup__sort:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
+}
+
+.ba-pk-lookup__table .ba-pk-lookup__sort-small {
+  display: none;
+}
+
+.ba-pk-lookup__table tbody tr {
+  cursor: pointer;
+}
+
+.ba-pk-lookup__table tbody tr:not([data-chosen]):hover {
+  background: var(--ba-sunken);
+}
+
+.ba-pk-lookup__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ba-pk-lookup__table td {
+  color: var(--ba-muted);
+  overflow-wrap: anywhere;
+}
+
+/* What is filtered by is short and the same in many rows; the other columns give way. */
+@container (min-width: 480px) {
+  .ba-pk-lookup__table td[data-part="filter"] {
+    white-space: nowrap;
+  }
+}
+
+.ba-pk-lookup__table td[data-part="name"] {
+  color: var(--ba-ink);
+  font-weight: 600;
+}
+
+.ba-pk-lookup__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.ba-pk-lookup__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+/* With little room a row is the name with its tags, and below it what is left. A filter column says what the name
+   mostly says already, and the filter still reaches it. */
+@container (max-width: 479px) {
+  .ba-pk-lookup__table.ba-table table tr {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-block: 8px;
+    padding-inline: 0 6px;
+  }
+
+  .ba-pk-lookup__table.ba-table table thead tr {
+    padding: 0;
+  }
+
+  .ba-pk-lookup__table.ba-table table tbody {
+    border: 0;
+  }
+
+  .ba-pk-lookup__table.ba-table table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .ba-pk-lookup__table.ba-table table td[data-part="name"] {
+    grid-row: 1;
+    color: var(--ba-ink);
+    font-size: inherit;
+  }
+
+  .ba-pk-lookup__table.ba-table table td[data-part="tags"] {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .ba-pk-lookup__table.ba-table
+    table
+    tr:not(:has(td[data-part="more"]:not(:empty)))
+    .ba-table__check {
+    grid-row: 1;
+  }
+
+  .ba-pk-lookup__table.ba-table table td:is([data-part="filter"], :empty) {
+    display: none;
+  }
+
+  .ba-pk-lookup__table.ba-table table thead th.ba-pk-lookup__sort-small {
+    position: static;
+    display: block;
+    grid-row: 1;
+    grid-column: 2;
+    width: auto;
+    height: auto;
+    padding: 6px 4px;
+    clip-path: none;
+  }
 }
 
 /* What "Test connection" did: tool, input, answer, log. */
@@ -680,8 +783,9 @@
     min-height: 44px;
   }
 
-  .ba-pk-lookup__choice label,
-  .ba-pk-lookup__list label {
+  .ba-pk-lookup__sort,
+  .ba-pk-lookup select {
+    min-width: 44px;
     min-height: 44px;
   }
 

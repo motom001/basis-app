@@ -2518,6 +2518,7 @@ export function PackageSettingsTab({
           labelId={`${fid}-label`}
           value={typeof value === "string" ? value : ""}
           all={de && f.lookupAllDe ? f.lookupAllDe : f.lookupAll}
+          allValue={f.lookupAllValue}
           texts={texts}
           load={() =>
             call<LookupResult>(`${settingsPath(id, instance)}/lookup/${f.key}`, {

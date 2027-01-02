@@ -73,6 +73,11 @@ export interface SettingField {
    */
   lookupAll?: string;
   lookupAllDe?: string;
+  /**
+   * The line that means everything, like `*`, for a setting whose empty value means nothing. Without it the empty
+   * value means everything.
+   */
+  lookupAllValue?: string;
 }
 
 /** A value of a setting as stored; secrets are sealed by the app before they are stored. */
@@ -215,6 +220,18 @@ export function readSettings(raw: unknown, problems: SettingProblem[]): SettingF
       }
       field.lookup = true;
       if (all) Object.assign(field, { lookupAll: all, lookupAllDe: allDe });
+      if (f.lookupAll !== undefined) {
+        // A key of its own: an app that does not know it shows the plain list, never "all" for an empty value.
+        const a = isObj(f.lookupAll) ? f.lookupAll : {};
+        const line = str(a.value, 100);
+        const name = str(a.name, 100);
+        const nameDe = isObj(a.de) ? str(a.de.name, 100) : "";
+        if (all || !line || /[\r\n,;]/u.test(line) || !name || !nameDe) {
+          problems.push({ key: "settings.lookupAll", values: { setting: key } });
+          continue;
+        }
+        Object.assign(field, { lookupAll: name, lookupAllDe: nameDe, lookupAllValue: line });
+      }
     }
     if (f.link !== undefined) {
       const link = str(f.link, 300);

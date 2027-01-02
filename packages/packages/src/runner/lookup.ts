@@ -13,6 +13,19 @@ export interface LookupEntry {
   noteDe?: string;
   /** Another way the same entry may be written by hand, like its web address. */
   also?: string;
+  /** What stands in each column, in their order, when the answer names `columns`. */
+  cells?: string[];
+  cellsDe?: string[];
+}
+
+/** A column of the table the form shows. */
+export interface LookupColumn {
+  name: string;
+  nameDe?: string;
+  /** The form offers its values as a filter. */
+  filter?: true;
+  /** Short words shown as tags, like the type of a record; a comma parts several. */
+  tags?: true;
 }
 
 /** What the package answered to the form. */
@@ -22,6 +35,8 @@ export interface LookupResult {
   error?: string;
   errorDe?: string;
   entries: LookupEntry[];
+  /** The columns of the table; without them each entry shows its value and its note. */
+  columns?: LookupColumn[];
   /** There are more entries than the list holds. */
   more?: true;
   /** At most so many may be chosen. */
@@ -35,11 +50,34 @@ export interface LookupResult {
 export const LOOKUP_MAX = 2000;
 const VALUE_MAX = 300;
 const NOTE_MAX = 80;
+const COLUMNS_MAX = 6;
+const COLUMN_MAX = 40;
 const HINT_MAX = 500;
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+function readColumns(raw: unknown): LookupColumn[] {
+  if (!Array.isArray(raw) || raw.length > COLUMNS_MAX) return [];
+  const columns = raw.map((c): LookupColumn => {
+    const o = isObj(c) ? c : {};
+    const nameDe = isObj(o.de) ? text(o.de.name, COLUMN_MAX) : "";
+    return {
+      name: text(o.name, COLUMN_MAX),
+      ...(nameDe ? { nameDe } : {}),
+      ...(o.filter === true ? { filter: true as const } : {}),
+      ...(o.tags === true ? { tags: true as const } : {}),
+    };
+  });
+  // The cells go by their place, so one column nobody can read drops them all.
+  return columns.every((c) => c.name) ? columns : [];
+}
+
+const readCells = (raw: unknown, count: number): string[] | null =>
+  count > 0 && Array.isArray(raw) && raw.length === count
+    ? raw.map((c) => text(c, VALUE_MAX))
+    : null;
 
 /** Reads the answer of the module. Entries that are empty, too long, twice or more than one line are left out. */
 export function readLookup(result: string): LookupResult {
@@ -60,6 +98,7 @@ export function readLookup(result: string): LookupResult {
       entries: [],
     };
   }
+  const columns = readColumns(o.columns);
   const entries = new Map<string, LookupEntry>();
   let more = o.more === true;
   for (const e of o.entries) {
@@ -75,11 +114,15 @@ export function readLookup(result: string): LookupResult {
     const note = text(e.note, NOTE_MAX);
     const noteDe = isObj(e.de) ? text(e.de.note, NOTE_MAX) : "";
     const also = text(e.also, VALUE_MAX);
+    const cells = readCells(e.cells, columns.length);
+    const cellsDe = cells && isObj(e.de) ? readCells(e.de.cells, columns.length) : null;
     entries.set(value, {
       value,
       ...(note ? { note } : {}),
       ...(noteDe ? { noteDe } : {}),
       ...(also ? { also } : {}),
+      ...(cells ? { cells } : {}),
+      ...(cellsDe ? { cellsDe } : {}),
     });
   }
   const hint = text(o.hint, HINT_MAX);
@@ -87,6 +130,7 @@ export function readLookup(result: string): LookupResult {
   return {
     ok: true,
     entries: [...entries.values()],
+    ...(columns.length ? { columns } : {}),
     ...(more ? { more: true as const } : {}),
     ...(Number.isInteger(o.max) && (o.max as number) > 0 ? { max: o.max as number } : {}),
     ...(hint ? { hint } : {}),

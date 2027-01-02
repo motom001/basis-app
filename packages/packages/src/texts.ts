@@ -111,6 +111,8 @@ export const TEXTS_EN: Record<string, string> = {
   "settings.addressMissing": "code.addresses: {setting} must be a setting of type address.",
   "settings.scope":
     "code.settings/{setting}: scope is public, and only for a setting of type address.",
+  "settings.lookupAll":
+    "code.settings/{setting}: lookupAll needs `value`, one line without commas and semicolons, and `name` in English and German, and does not go together with `all` of lookup.",
   "settings.lookup":
     "code.settings/{setting}: lookup is true or names `all` in English and German (then not required), and only for a setting of type multiline of a package with code.",
   "settings.publicOnlyUser":
@@ -414,6 +416,8 @@ export const TEXTS_DE: Record<string, string> = {
     "code.addresses: {setting} muss eine Einstellung vom Typ address sein.",
   "settings.scope":
     "code.settings/{setting}: scope ist public und nur für eine Einstellung vom Typ address.",
+  "settings.lookupAll":
+    "code.settings/{setting}: lookupAll braucht `value`, eine Zeile ohne Komma und Semikolon, und `name` auf Englisch und Deutsch und geht nicht zusammen mit `all` von lookup.",
   "settings.lookup":
     "code.settings/{setting}: lookup ist true oder nennt `all` auf Englisch und Deutsch (dann ohne required) und nur für eine Einstellung vom Typ multiline eines Pakets mit Code.",
   "settings.publicOnlyUser":

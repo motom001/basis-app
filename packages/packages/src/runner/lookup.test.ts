@@ -34,6 +34,53 @@ describe("the list of a setting (#805)", () => {
     });
   });
 
+  it("reads columns, and leaves out cells that do not fit them", () => {
+    const columns = [
+      { name: "Name" },
+      { name: "Type", de: { name: "Art" }, filter: true, tags: true },
+    ];
+    const entries = [
+      { value: "A x", cells: ["x", "A"], de: { cells: ["x", "A"] } },
+      { value: "A y", cells: ["y"] },
+      { value: "A z", cells: "z" },
+    ];
+    expect(readLookup(JSON.stringify({ columns, entries }))).toEqual({
+      ok: true,
+      columns: [{ name: "Name" }, { name: "Type", nameDe: "Art", filter: true, tags: true }],
+      entries: [
+        { value: "A x", cells: ["x", "A"], cellsDe: ["x", "A"] },
+        { value: "A y" },
+        { value: "A z" },
+      ],
+    });
+    const bad = readLookup(JSON.stringify({ columns: [{ name: "Name" }, {}], entries }));
+    expect(bad.columns).toBeUndefined();
+    expect(bad.entries[0]).toEqual({ value: "A x" });
+  });
+
+  it("names the line that means everything where the empty value means nothing", () => {
+    const problems: SettingProblem[] = [];
+    const named = { value: "*", name: "All records", de: { name: "Alle Einträge" } };
+    const fields = readSettings(
+      [
+        { key: "records", type: "multiline", lookup: true, lookupAll: named },
+        { key: "comma", type: "multiline", lookup: true, lookupAll: { ...named, value: "a,b" } },
+        { key: "english", type: "multiline", lookup: true, lookupAll: { value: "*", name: "All" } },
+        {
+          key: "both",
+          type: "multiline",
+          lookup: { all: "All", de: { all: "Alle" } },
+          lookupAll: named,
+        },
+      ],
+      problems,
+    );
+    expect(fields).toMatchObject([
+      { lookup: true, lookupAll: "All records", lookupAllDe: "Alle Einträge", lookupAllValue: "*" },
+    ]);
+    expect(problems.map((p) => p.values.setting)).toEqual(["comma", "english", "both"]);
+  });
+
   it("says that there are more than it offers", () => {
     const entries = Array.from({ length: LOOKUP_MAX + 1 }, (_, i) => ({ value: `e${i}` }));
     const r = readLookup(JSON.stringify({ entries }));
