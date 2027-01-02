@@ -14,12 +14,20 @@ export const escape = (text) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
+/** Without drawings: cut by hand, because a pattern for it takes very long on a file with many open tags. */
+function withoutDrawings(html) {
+  const [first, ...rest] = html.split("<svg");
+  return rest.reduce((text, part) => {
+    const end = part.indexOf("</svg>");
+    return `${text} ${end < 0 ? "" : part.slice(end + "</svg>".length)}`;
+  }, first);
+}
+
 /** The words of a piece of HTML. */
 export const plain = (html) =>
-  html
-    .replace(/<svg.*?<\/svg>/gsu, " ")
-    .replace(/<\/?(?:a|b|code|em|kbd|span|strong)\b[^>]*>/gu, "")
-    .replace(/<[^>]*>/gu, " ")
+  withoutDrawings(html)
+    .replace(/<\/?(?:a|b|code|em|kbd|span|strong)\b[^<>]*>/gu, "")
+    .replace(/<[^<>]*>/gu, " ")
     .replaceAll("&lt;", "<")
     .replaceAll("&gt;", ">")
     .replaceAll("&quot;", '"')
@@ -151,7 +159,7 @@ export function render(
         seen.set(base, count + 1);
         const id = count ? `${base}-${count}` : base;
         headings.push({ id, text, depth });
-        return `<h${depth} id="${id}"><a class="ba-site-anchor" href="#${id}">${inner.replace(/<\/?a\b[^>]*>/gu, "")}</a></h${depth}>\n`;
+        return `<h${depth} id="${id}"><a class="ba-site-anchor" href="#${id}">${inner.replace(/<\/?a\b[^<>]*>/gu, "")}</a></h${depth}>\n`;
       },
       link({ href, tokens }) {
         return `<a href="${escape(target(href))}">${this.parser.parseInline(tokens)}</a>`;

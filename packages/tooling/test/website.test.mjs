@@ -6,6 +6,7 @@ import {
   anchorOf,
   buildManual,
   codeBlock,
+  plain,
   render,
   sizeOf,
   way,
@@ -104,6 +105,14 @@ describe("the manual", () => {
     expect(anchorOf("2. Areas & texts: über `x`")).toBe("2-areas--texts-über-x");
     const { headings } = render("# A\n\n## B\n\n## B", { lang: "en", file: "a.md", github: "" });
     expect(headings.map((h) => h.id)).toEqual(["b", "b-1"]);
+  });
+
+  it("takes the words of HTML without its drawings, quickly also when a tag stays open", () => {
+    expect(plain('a <svg><path d="M0"/><text>x</text></svg><b>b</b> &amp; <br>c')).toBe("a b & c");
+    const start = performance.now();
+    plain("<svg".repeat(100_000));
+    plain("<a".repeat(100_000));
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 
   it("marks comments and texts in code", () => {

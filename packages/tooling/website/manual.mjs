@@ -30,7 +30,7 @@ const T = {
 export function sizeOf(file) {
   const data = readFileSync(file);
   if (file.endsWith(".svg")) {
-    const tag = /<svg\b[^>]*>/u.exec(data.toString("utf8"))?.[0] ?? "";
+    const tag = /<svg\b[^<>]*>/u.exec(data.toString("utf8"))?.[0] ?? "";
     const [width, height] = ["width", "height"].map((n) =>
       Number(new RegExp(`\\s${n}="([\\d.]+)(?:px)?"`, "u").exec(tag)?.[1]),
     );
@@ -92,7 +92,7 @@ export function buildManual({ root, repository, pages, images = "images/", html,
     if (!made.title) throw new Error(`${file}: the page needs a title`);
     for (const [, hash] of made.html.matchAll(/<a href="#([^"]*)">/gu))
       wanted.push({ file, to: file, hash });
-    const intro = plain(/<p>(.*?)<\/p>/su.exec(made.html)?.[1] ?? "") || made.title;
+    const intro = plain((made.html.split("<p>")[1] ?? "").split("</p>")[0]) || made.title;
     return {
       ...made,
       id: page.id,
