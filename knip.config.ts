@@ -24,6 +24,7 @@ export default {
       entry: [
         "scripts/*.mjs",
         "scripts/debian/package.mjs",
+        "scripts/videos/{record,cut,feed,plan}.mjs",
         // The app the tool for Debian packages is tried with.
         "scripts/debian/example/server/main.mjs",
         "website/**/*.test.mjs",
@@ -31,6 +32,8 @@ export default {
         "website/handbook/controls/*.tsx",
       ],
       project: ["scripts/**/*.mjs", "website/**/*.{mjs,ts,tsx}"],
+      // Has a lock file of its own in scripts/videos, so that nobody else downloads it.
+      ignoreDependencies: ["playwright"],
     },
     "packages/create": {
       entry: ["src/cli.ts", "src/logo/{index,cli}.ts", tests],
@@ -91,6 +94,8 @@ export default {
       entry: [
         "src/main.tsx",
         "server/main.ts",
+        // Loaded by scripts/videos/record.mjs.
+        "videos/script.mjs",
         // The stand-in for node:*, set as an alias in vite.config.ts.
         "src/browser/node.ts",
         "**/*.test.{ts,tsx}",

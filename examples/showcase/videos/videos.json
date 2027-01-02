@@ -1,0 +1,55 @@
+[
+  {
+    "id": "add-a-room",
+    "area": "start",
+    "since": "0.14.0",
+    "manual": {
+      "de": "https://basis-app.de/handbuch/build-an-app.html",
+      "en": "https://basis-app.de/en/handbook/build-an-app.html"
+    },
+    "de": {
+      "title": "Einen Raum anlegen",
+      "short": "Ein Raum kommt in die Liste der Werkbank.",
+      "text": "So fühlt sich eine App der Familie an: links die Bereiche, in der Mitte die Liste, rechts das Gewählte. Gespeichert wird immer unten in der Leiste.",
+      "tags": ["Werkbank", "Speichern"],
+      "steps": [
+        "Links den Bereich „Räume“ öffnen",
+        "Einen neuen Raum anlegen",
+        "Name und Stockwerk eintragen",
+        "Unten speichern: Der Raum steht in der Liste"
+      ]
+    },
+    "en": {
+      "title": "Add a room",
+      "short": "A room gets into the list of the Workbench.",
+      "text": "This is how an app of the family feels: the areas on the left, the list in the middle, the chosen item on the right. Saving is always in the bar at the bottom.",
+      "tags": ["Workbench", "Saving"],
+      "steps": [
+        "Open the area “Rooms” on the left",
+        "Add a new room",
+        "Enter name and floor",
+        "Save at the bottom: the room is in the list"
+      ]
+    }
+  },
+  {
+    "id": "change-on-the-phone",
+    "area": "use",
+    "device": "phone",
+    "since": "0.14.0",
+    "de": {
+      "title": "Unterwegs am Handy ändern",
+      "short": "Die Wunschtemperatur der Küche, mit dem Daumen erledigt.",
+      "text": "Auf dem Handy steht immer eine Spalte im Bild. Du öffnest den Raum, änderst die Temperatur und speicherst unten.",
+      "tags": ["Handy", "Werkbank"],
+      "steps": ["Den Raum in der Liste öffnen", "Die Temperatur ändern", "Unten speichern"]
+    },
+    "en": {
+      "title": "Change it on the phone",
+      "short": "The temperature of the kitchen, done with your thumb.",
+      "text": "On the phone one column fills the screen. You open the room, change the temperature and save at the bottom.",
+      "tags": ["Phone", "Workbench"],
+      "steps": ["Open the room in the list", "Change the temperature", "Save at the bottom"]
+    }
+  }
+]

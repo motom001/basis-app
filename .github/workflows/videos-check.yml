@@ -1,0 +1,27 @@
+name: Videos tool
+
+# Tries the recording of videos (videos.yml, scripts/videos) with the showcase. Nothing is uploaded.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths:
+      - "scripts/videos/**"
+      - "examples/showcase/videos/**"
+      - ".github/workflows/videos.yml"
+      - ".github/workflows/videos-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  showcase:
+    name: Showcase
+    uses: ./.github/workflows/videos.yml
+    with:
+      folder: examples/showcase/videos
+      build: true

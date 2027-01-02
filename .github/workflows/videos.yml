@@ -1,0 +1,143 @@
+name: Videos
+
+# Reusable workflow that records the videos of an app (docs/guides/videos.md). The app brings a folder with its
+# script, its demo data and a compose file, and calls this from a workflow of its own for pull requests:
+#
+#   jobs:
+#     videos:
+#       uses: motom001/basis-app/.github/workflows/videos.yml@<commit> # workflows/v2.5.0
+#       with:
+#         build: true          # builds the app of the pull request instead of taking the image of the release
+#       permissions:
+#         contents: read
+#
+# Nothing is uploaded here: the videos lie at the run for a week, to be looked at. What people see is recorded from
+# the release, by videos-publish.yml in basis-app. This job runs the app and its script, so it gets no secret.
+
+on:
+  workflow_call:
+    inputs:
+      folder:
+        description: Folder with videos.json, script.mjs and compose.yml.
+        type: string
+        default: docs/videos
+      build:
+        description: Build the app from its sources instead of taking the image the compose file names.
+        type: boolean
+        default: false
+      repository:
+        description: Repository of the app. Empty means the one that calls.
+        type: string
+        default: ""
+      ref:
+        description: Tag to record. Empty means the commit of the run.
+        type: string
+        default: ""
+      version:
+        description: Version to record; the compose file finds it in VERSION.
+        type: string
+        default: ""
+      name:
+        description: Ending of the name the videos get at the run.
+        type: string
+        default: app
+
+jobs:
+  # Only for a draft: asks whether it still is one, as in image.yml.
+  draft:
+    name: Still a draft?
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.draft &&
+      !contains(github.event.pull_request.labels.*.name, 'preview')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      draft: ${{ steps.draft.outputs.draft }}
+    steps:
+      - name: Still a draft?
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          draft=$(gh api "repos/$REPO/pulls/$PR" --jq .draft) || draft=""
+          case "$draft" in
+            true | false) echo "Draft: $draft" ;;
+            *) echo "::warning::GitHub did not say whether the pull request is a draft, so this runs."; draft=false ;;
+          esac
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+
+  record:
+    name: Record
+    needs: draft
+    if: ${{ !cancelled() && needs.draft.outputs.draft != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      # From the commit this workflow was called with, not from main (docs/guides/ci.md, "Pinned workflows").
+      - name: The tool
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: tool
+          persist-credentials: false
+          sparse-checkout: scripts/videos
+      - name: The app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - name: Browser and ffmpeg
+        working-directory: tool/scripts/videos
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+      # What was recorded is kept, even when one video failed: then the others are still made anew.
+      - name: Record
+        id: record
+        continue-on-error: true
+        env:
+          FOLDER: app/${{ inputs.folder }}
+          BUILD: ${{ inputs.build }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          build=()
+          if [ "$BUILD" = true ]; then build=(--build); fi
+          node tool/scripts/videos/record.mjs "$FOLDER" videos "${build[@]}"
+      - name: Cut
+        id: cut
+        continue-on-error: true
+        env:
+          FOLDER: app/${{ inputs.folder }}
+        run: node tool/scripts/videos/cut.mjs videos "$FOLDER" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: videos-${{ inputs.name }}
+          path: videos/out
+          retention-days: 7
+          if-no-files-found: error
+      - name: Pictures of what failed
+        if: steps.record.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-${{ inputs.name }}
+          path: videos/raw/*/*-failed.png
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Everything recorded?
+        if: steps.record.outcome == 'failure' || steps.cut.outcome == 'failure'
+        run: |
+          echo "::error::Not every video could be recorded. What failed stands in the steps Record and Cut."
+          exit 1

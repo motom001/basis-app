@@ -1,0 +1,15 @@
+[
+  {
+    "id": "basis-app",
+    "name": "basis-app",
+    "repository": "motom001/basis-app",
+    "tag": "ui-v",
+    "folder": "examples/showcase/videos",
+    "logo": "website/logo.svg",
+    "home": { "de": "https://basis-app.de/", "en": "https://basis-app.de/en/" },
+    "manual": {
+      "de": "https://basis-app.de/handbuch/",
+      "en": "https://basis-app.de/en/handbook/"
+    }
+  }
+]
