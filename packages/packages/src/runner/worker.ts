@@ -44,6 +44,10 @@ export type HostRequest =
   | { kind: "net_ws"; json: string; body?: Uint8Array }
   /** A TLS snapshot: open, send the body once, collect bytes until quiet, close. */
   | { kind: "net_tls"; json: string; body?: Uint8Array }
+  /** The one connection of a call, for protocols in which both sides take turns: open, send, receive. */
+  | { kind: "net_open"; json: string }
+  | { kind: "net_send"; body: Uint8Array }
+  | { kind: "net_receive"; ms: number }
   | { kind: "file"; name: string }
   | { kind: "store_read"; key: string }
   | { kind: "store_write"; key: string; value: Uint8Array };
@@ -315,6 +319,17 @@ export function runCall(d: WorkerData): void {
       keep(
         ask({ kind: "net_tls", json: text(p!, l!), ...(bl! > 0 ? { body: copy(bp!, bl!) } : {}) }),
       ),
+    // A connection that stays open: 200 when it stands; net_send 0 when the bytes are out; net_receive the length of
+    // what came (0 = nothing yet, < 0 = over), readable with answer_read.
+    net_open: (p, l) => keep(ask({ kind: "net_open", json: text(p!, l!) })),
+    net_send: (p, l) => {
+      const status = keep(ask({ kind: "net_send", body: copy(p!, l!) }));
+      return status === 200 ? 0 : status;
+    },
+    net_receive: (ms) => {
+      const status = keep(ask({ kind: "net_receive", ms: ms! }));
+      return status === 200 ? answer.length : status;
+    },
     // A part of the answer for the app (e.g. to show while writing); the result stays what counts.
     part: (p, l) => {
       const t = text(p!, Math.min(l!, PART_MAX * 4)).slice(0, PART_MAX);

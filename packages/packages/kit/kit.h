@@ -141,6 +141,9 @@ KIT_HOST("net_ws", "")
 int32_t basis_net_ws(const char *json, size_t len, const void *body, size_t body_len);
 KIT_HOST("net_tls", "")
 int32_t basis_net_tls(const char *json, size_t len, const void *body, size_t body_len);
+KIT_HOST("net_open", "") int32_t basis_net_open(const char *json, size_t len);
+KIT_HOST("net_send", "") int32_t basis_net_send(const void *bytes, size_t len);
+KIT_HOST("net_receive", "") int32_t basis_net_receive(int32_t ms);
 #endif
 
 /*

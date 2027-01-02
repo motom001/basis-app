@@ -6,7 +6,7 @@
  * traced call also takes its requests raw (#411), masked and cut, for the request log to keep when it is set to.
  * From Ablago (motom001/dms), path server/src/laeufer/prozess.ts (netz, netzWeiter, netzZiel, netzSammler).
  */
-import { isIP } from "node:net";
+import { type Socket, connect as tcpConnect, isIP } from "node:net";
 import { type PeerCertificate, type TLSSocket, connect as tlsConnect } from "node:tls";
 import {
   AddressBlocked,
@@ -615,6 +615,20 @@ interface Stream {
   raw?: NetRaw;
 }
 
+/** The open connection of a call (`net_open`). */
+interface Connection {
+  socket: Socket;
+  entry: NetLogEntry;
+  /** What came and was not read yet, and how many bytes that is. */
+  pieces: Buffer[];
+  waiting: number;
+  /** Bytes received in all. */
+  read: number;
+  /** Why it is over; null while it stands. */
+  ended: HostAnswer | null;
+  wake: (() => void) | null;
+}
+
 export interface NetworkOptions {
   grant: NetworkGrant;
   /** Paused packages get no network at all (a second safeguard). */
@@ -644,6 +658,7 @@ export function packageNetwork(o: NetworkOptions) {
   const cookies = cookieJar();
   const masker = o.raw ? rawMasker(o.raw.secrets) : null;
   let stream: Stream | null = null;
+  let connection: Connection | null = null;
   /** Headers of the last answer; a new call or a failed one forgets them. */
   let lastHeaders: Headers | null = null;
 
@@ -998,6 +1013,229 @@ export function packageNetwork(o: NetworkOptions) {
     });
   }
 
+  const within = (v: unknown, d: number, lo: number, hi: number) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+
+  function socketRequest(json: string): (Record<string, unknown> & { url: string }) | null {
+    try {
+      const a = JSON.parse(json) as Record<string, unknown> | null;
+      return a && typeof a === "object" ? { ...a, url: String(a.url ?? "") } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Checks the address of a socket and says how to open it. `tls://host:port` is checked like `https://host:port`,
+   * `tcp://host:port` like `http://host:port`: the same host and port without HTTP, so plain TCP reaches only
+   * addresses the admin confirmed. `open` calls `ready` once the connection stands and its certificate is accepted,
+   * and `ended` when it did not open, broke or was closed.
+   */
+  function socketTarget(method: "TCP" | "TLS", url: string, certificate: unknown) {
+    const scheme = method.toLowerCase();
+    const no = (answer: HostAnswer) => ({ no: answer });
+    if (!new RegExp(`^${scheme}://[^/?#]+:\\d+/?$`, "i").test(url))
+      return no(refused(method, url, `not a ${scheme}://host:port address`));
+    const asHttps = url.replace(/^[a-z]+/i, method === "TLS" ? "https" : "http");
+    const target = o.paused ? null : netTarget(asHttps, o.grant);
+    if (!target)
+      return no(
+        refused(
+          method,
+          url,
+          `network refused: ${netHost(asHttps)} is neither in the manifest nor confirmed`,
+        ),
+      );
+    const home = homeOf(target);
+    if (certificate !== undefined && certificate !== "any")
+      return no(fail(-1, 'certificate is "any" or not given'));
+    const any = certificate === "any";
+    if (any && target !== "confirmed")
+      return no(
+        refused(method, url, "network refused: any certificate only for confirmed addresses"),
+      );
+    const blocked = `network refused: ${netHost(asHttps)} is not a public address`;
+    if (hostIpBlocked(asHttps, home)) return no(refused(method, url, blocked));
+    const accepted =
+      target === "confirmed" ? acceptedAt(asHttps, o.grant) : { pins: [], authority: true };
+    const pinned = accepted.pins.length ? new Set(accepted.pins) : null;
+    const u = new URL(asHttps);
+    // URL leaves out the usual port of http and https.
+    const port = Number(u.port || (method === "TLS" ? 443 : 80));
+    if (port < 1) return no(fail(-1, "not a valid port"));
+    const host = u.hostname.replace(/^\[|\]$/g, "");
+    const lookup = checkingLookup(home, o.resolve ?? dnsAll) as never;
+    const open = (ready: () => void, ended: (r: HostAnswer, refusal?: boolean) => void): Socket => {
+      if (method === "TCP") {
+        const plain = tcpConnect({ host, port, lookup });
+        plain.once("connect", ready);
+        return watch(plain, ended);
+      }
+      const socket = tlsConnect({
+        host,
+        port,
+        ...(isIP(host) ? {} : { servername: host }),
+        rejectUnauthorized: !any && !pinned,
+        lookup,
+      });
+      socket.once("secureConnect", () => {
+        if (pinned) {
+          const seen = normalFingerprint(socket.getPeerCertificate().fingerprint256) ?? "?";
+          if (!pinned.has(seen) && !(accepted.authority && socket.authorized))
+            return ended(
+              fail(
+                -2,
+                `network refused: the certificate of ${netHost(asHttps)} changed (now ${seen}); an admin must confirm it`,
+              ),
+              true,
+            );
+        }
+        ready();
+      });
+      return watch(socket, ended);
+    };
+    const watch = <S extends Socket>(
+      socket: S,
+      ended: (r: HostAnswer, refusal?: boolean) => void,
+    ): S => {
+      socket.once("close", () => ended(fail(-4, "network error: the connection is closed")));
+      // Stays on: an error after the first one must not end the process.
+      socket.on("error", (e: Error) =>
+        e instanceof AddressBlocked
+          ? ended(fail(-2, blocked), true)
+          : ended(fail(-4, `network error: ${errorText(e)}`)),
+      );
+      return socket;
+    };
+    return { asHttps, open };
+  }
+
+  /**
+   * Opens the one connection of a call (`net_open`) for a protocol in which both sides take turns: `send` writes,
+   * `receive` waits for what comes. A new one closes the one before; the end of the call closes it, too.
+   */
+  async function open(json: string): Promise<HostAnswer> {
+    const a = socketRequest(json);
+    if (!a) return fail(-1, "request is not JSON");
+    closeConnection();
+    const method = /^tls:/i.test(a.url) ? "TLS" : "TCP";
+    const t = socketTarget(method, a.url, a.certificate);
+    if ("no" in t) return t.no;
+    const maxMs = within(a.max_ms, TLS_MS, 100, Math.min(TLS_MAX_MS, o.callMs));
+    return new Promise<HostAnswer>((done) => {
+      let c: Connection | null = null;
+      let answered = false;
+      const answer = (r: HostAnswer, refusal = false) => {
+        if (answered) return;
+        answered = true;
+        clearTimeout(clock);
+        if (!c) {
+          socket.destroy();
+          log.add({
+            method,
+            url: t.asHttps,
+            status: null,
+            sent: 0,
+            received: 0,
+            ...(refusal ? { refused: true as const } : {}),
+          });
+        }
+        done(r);
+      };
+      const clock = setTimeout(() => answer(fail(-4, "network error: time limit reached")), maxMs);
+      const socket = t.open(
+        () => {
+          if (answered) return;
+          const entry = log.add({ method, url: t.asHttps, status: 200, sent: 0, received: 0 });
+          const now: Connection = {
+            socket,
+            entry,
+            pieces: [],
+            waiting: 0,
+            read: 0,
+            ended: null,
+            wake: null,
+          };
+          c = connection = now;
+          socket.on("data", (d: Buffer) => {
+            now.read += d.length;
+            entry.received += d.length;
+            if (now.read > NET_MAX) {
+              now.ended ??= fail(-3, "answer too large");
+              socket.destroy();
+            } else {
+              now.pieces.push(d);
+              now.waiting += d.length;
+            }
+            now.wake?.();
+          });
+          answer({ status: 200, body: new Uint8Array(0) });
+        },
+        (r, refusal) => {
+          if (c) {
+            c.ended ??= r;
+            c.wake?.();
+          } else answer(r, refusal);
+        },
+      );
+    });
+  }
+
+  /** Sends bytes over the open connection (`net_send`); 200 once they have left for the network. */
+  async function send(body: Uint8Array): Promise<HostAnswer> {
+    const c = connection;
+    if (!c) return fail(-1, "no connection; call net_open first");
+    if (c.ended) return c.ended;
+    if (!body.length) return { status: 200, body: new Uint8Array(0) };
+    return new Promise<HostAnswer>((done) => {
+      const clock = setTimeout(() => {
+        c.ended ??= fail(-4, "network error: time limit reached");
+        c.socket.destroy();
+        done(c.ended);
+      }, NET_MS);
+      c.socket.write(body, (e) => {
+        clearTimeout(clock);
+        if (e) return done(c.ended ?? fail(-4, `network error: ${errorText(e)}`));
+        c.entry.sent += body.length;
+        done({ status: 200, body: new Uint8Array(0) });
+      });
+    });
+  }
+
+  /**
+   * What has come since the last call (`net_receive`), or the first bytes that come within `ms`: 200 with the bytes,
+   * 0 when nothing came. After the end of the connection: first what is left, then -4.
+   */
+  async function receive(ms: number): Promise<HostAnswer> {
+    const c = connection;
+    if (!c) return fail(-1, "no connection; call net_open first");
+    if (!c.waiting && !c.ended && ms > 0)
+      await new Promise<void>((done) => {
+        const clock = setTimeout(done, Math.min(ms, NET_MS));
+        c.wake = () => {
+          clearTimeout(clock);
+          done();
+        };
+      });
+    c.wake = null;
+    if (c.waiting && c.ended?.status !== -3) {
+      const body = new Uint8Array(Buffer.concat(c.pieces));
+      c.pieces = [];
+      c.waiting = 0;
+      return { status: 200, body };
+    }
+    return c.ended ?? { status: 0, body: new Uint8Array(0) };
+  }
+
+  /** Ends the connection: what was sent still goes out, then it is gone within a second. */
+  function closeConnection() {
+    const c = connection;
+    connection = null;
+    if (!c || c.socket.destroyed) return;
+    c.socket.end();
+    setTimeout(() => c.socket.destroy(), 1000).unref();
+  }
+
   /**
    * A TLS snapshot for home services that speak a binary protocol over TLS (Google Cast on port 8009, for
    * example): opens `tls://host:port` (checked like `https://host:port`), sends the body once, collects the bytes
@@ -1007,43 +1245,13 @@ export function packageNetwork(o: NetworkOptions) {
    * whose self-signed certificate changes by itself, such as Cast devices).
    */
   async function tls(json: string, body: Uint8Array | undefined): Promise<HostAnswer> {
-    let a: { url?: unknown; certificate?: unknown; quiet_ms?: unknown; max_ms?: unknown };
-    try {
-      a = JSON.parse(json) as typeof a;
-    } catch {
-      return fail(-1, "request is not JSON");
-    }
-    const url = String(a.url ?? "");
-    if (!/^tls:\/\/[^/?#]+:\d+\/?$/i.test(url))
-      return refused("TLS", url, "not a tls://host:port address");
-    // The grant names https addresses; tls is the same host and port without HTTP.
-    const asHttps = url.replace(/^tls:\/\//i, "https://");
-    const target = o.paused ? null : netTarget(asHttps, o.grant);
-    if (!target)
-      return refused(
-        "TLS",
-        url,
-        `network refused: ${netHost(asHttps)} is neither in the manifest nor confirmed`,
-      );
-    const home = homeOf(target);
-    if (a.certificate !== undefined && a.certificate !== "any")
-      return fail(-1, 'certificate is "any" or not given');
-    const any = a.certificate === "any";
-    if (any && target !== "confirmed")
-      return refused("TLS", url, "network refused: any certificate only for confirmed addresses");
-    if (hostIpBlocked(asHttps, home))
-      return refused("TLS", url, `network refused: ${netHost(asHttps)} is not a public address`);
-    const accepted =
-      target === "confirmed" ? acceptedAt(asHttps, o.grant) : { pins: [], authority: true };
-    const pinned = accepted.pins.length ? new Set(accepted.pins) : null;
-    const u = new URL(asHttps);
-    const port = Number(u.port);
-    if (!(port > 0 && port < 65536)) return fail(-1, "not a valid port");
-    const host = u.hostname.replace(/^\[|\]$/g, "");
-    const ms = (v: unknown, d: number, lo: number, hi: number) =>
-      typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
-    const maxMs = ms(a.max_ms, TLS_MS, 100, Math.min(TLS_MAX_MS, o.callMs));
-    const quietMs = ms(a.quiet_ms, TLS_QUIET_MS, 50, maxMs);
+    const a = socketRequest(json);
+    if (!a) return fail(-1, "request is not JSON");
+    const t = socketTarget("TLS", a.url, a.certificate);
+    if ("no" in t) return t.no;
+    const { asHttps, open } = t;
+    const maxMs = within(a.max_ms, TLS_MS, 100, Math.min(TLS_MAX_MS, o.callMs));
+    const quietMs = within(a.quiet_ms, TLS_QUIET_MS, 50, maxMs);
     return new Promise<HostAnswer>((done) => {
       const pieces: Buffer[] = [];
       let received = 0;
@@ -1076,31 +1284,14 @@ export function packageNetwork(o: NetworkOptions) {
         () => (opened ? snapshot() : finish(fail(-4, "network error: time limit reached"))),
         maxMs,
       );
-      const socket = tlsConnect({
-        host,
-        port,
-        ...(isIP(host) ? {} : { servername: host }),
-        rejectUnauthorized: !any && !pinned,
-        lookup: checkingLookup(home, o.resolve ?? dnsAll) as never,
-      });
-      socket.once("secureConnect", () => {
-        if (pinned) {
-          const seen = normalFingerprint(socket.getPeerCertificate().fingerprint256) ?? "?";
-          if (!pinned.has(seen) && !(accepted.authority && socket.authorized)) {
-            finish(
-              fail(
-                -2,
-                `network refused: the certificate of ${netHost(asHttps)} changed (now ${seen}); an admin must confirm it`,
-              ),
-              true,
-            );
-            return;
-          }
-        }
-        opened = true;
-        if (body?.length) socket.write(body);
-        wait();
-      });
+      const socket = open(
+        () => {
+          opened = true;
+          if (body?.length) socket.write(body);
+          wait();
+        },
+        (r, refusal) => (opened ? snapshot() : finish(r, refusal)),
+      );
       socket.on("data", (d: Buffer) => {
         if (!opened) return;
         received += d.length;
@@ -1109,18 +1300,6 @@ export function packageNetwork(o: NetworkOptions) {
         wait();
       });
       socket.once("end", () => (opened ? snapshot() : undefined));
-      socket.once("close", () =>
-        opened ? snapshot() : finish(fail(-4, "network error: the connection did not open")),
-      );
-      socket.once("error", (e: Error) => {
-        if (opened) return snapshot();
-        if (e instanceof AddressBlocked)
-          return finish(
-            fail(-2, `network refused: ${netHost(asHttps)} is not a public address`),
-            true,
-          );
-        finish(fail(-4, `network error: ${e.message}`));
-      });
     });
   }
 
@@ -1131,10 +1310,14 @@ export function packageNetwork(o: NetworkOptions) {
     log,
     ws,
     tls,
-    /** Ends an open stream at the end of the call. */
+    open,
+    send,
+    receive,
+    /** Ends an open stream and an open connection at the end of the call. */
     close() {
       stream?.end.abort();
       stream = null;
+      closeConnection();
     },
   };
 }

@@ -161,4 +161,24 @@ describe("TLS snapshots", () => {
     expect(r.status).toBe(200);
     expect(Date.now() - started).toBeLessThan(2000);
   });
+
+  it("holds a TLS connection open, with the same rules for its certificate", async () => {
+    const n = net({ manifest: [], confirmed: [origin], pinned: { [origin]: tv.fingerprint } });
+    expect((await n.open(ask({ url: address }))).status).toBe(200);
+    await n.send(body("one"));
+    expect(bytes((await n.receive(2000)).body)).toMatch(/^echo one;/);
+    n.close();
+    const wrong = net({
+      manifest: [],
+      confirmed: [origin],
+      pinned: { [origin]: other.fingerprint },
+    });
+    const no = await wrong.open(ask({ url: address }));
+    expect(no.status).toBe(-2);
+    expect(bytes(no.body)).toMatch(/certificate .* changed/);
+    expect(wrong.log.list()).toMatchObject([{ method: "TLS", refused: true }]);
+    expect(
+      (await net({ manifest: [], confirmed: [origin] }).open(ask({ url: address }))).status,
+    ).toBe(-4);
+  });
 });
