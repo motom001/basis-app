@@ -125,6 +125,8 @@ createServer(nodeListener(handler, { trust })).listen(3000);
 
 `siteFiles({ folder: "dist" })` als letztes Glied der Kette liefert die gebaute Seite: ihre Dateien, und für jeden anderen Pfad `index.html`, weil dort der Router im Browser übernimmt.
 
+**Nur die App selbst zeigt ihre Seiten in einem Rahmen.** `siteFiles` und die Anmeldeseiten sagen das dem Browser (`frame-ancestors`, `X-Frame-Options`). Für eine Seite, die deine App selbst ausliefert, nimm `frameHeaders()` in die Kopfzeilen auf. Soll eine andere Adresse die App zeigen, etwa ein Dashboard, nenne sie: `siteFiles({ folder: "dist", framedBy: ["https://home.example"] })`.
+
 **Fastify:** antworten, bevor Fastify den Body liest, und den Rest Fastify überlassen.
 
 ```ts

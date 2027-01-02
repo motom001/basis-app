@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { siteFiles } from "./site-files.js";
+import { frameHeaders, siteFiles } from "./site-files.js";
 
 describe("the built page of an app", () => {
   const parent = mkdtempSync(join(tmpdir(), "site-"));
@@ -38,6 +38,32 @@ describe("the built page of an app", () => {
     expect(await get("/assets/app-old.js")).toBeNull();
     expect(await get("/", "POST")).toBeNull();
     expect(await get("/%E0%A4%A")).toBeNull();
+  });
+
+  it("lets only the app itself show its pages in a frame", async () => {
+    for (const path of ["/", "/workbench/log", "/assets/app-1a2b.js"]) {
+      const { headers } = (await get(path))!;
+      expect(headers.get("content-security-policy")).toBe("frame-ancestors 'self'");
+      expect(headers.get("x-frame-options")).toBe("SAMEORIGIN");
+    }
+  });
+
+  it("lets other addresses show them when the app names these", async () => {
+    const framed = siteFiles({
+      folder,
+      framedBy: ["https://home.example/lovelace", "http://a:8123"],
+    });
+    const { headers } = (await framed(new Request("http://app.invalid/"), {
+      address: "127.0.0.1",
+      origin: "http://app.invalid",
+      https: false,
+    }))!;
+    expect(headers.get("content-security-policy")).toBe(
+      "frame-ancestors 'self' https://home.example http://a:8123",
+    );
+    expect(headers.get("x-frame-options")).toBeNull();
+    for (const wrong of ["*", "home.example", "data:text/html,x"])
+      expect(() => frameHeaders([wrong])).toThrow();
   });
 
   it("never leaves its folder", async () => {
