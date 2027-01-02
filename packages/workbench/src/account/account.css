@@ -257,6 +257,26 @@
   }
 }
 
+@media (pointer: coarse) {
+  .ba-acc__group {
+    min-height: 44px;
+  }
+
+  .ba-about__links a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* A link in a text gets its area to tap without pushing the lines apart. */
+  .ba-about dd a {
+    display: inline-block;
+    padding-block: 13px;
+    margin-block: -13px;
+  }
+}
+
 @media print {
   .ba-acc .ba-col--left,
   .ba-acc .ba-col--middle,

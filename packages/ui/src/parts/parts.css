@@ -3881,6 +3881,13 @@ a.ba-sidenav__part[aria-current] {
     content: "";
   }
 
+  /* A link in a notice gets its area to tap without pushing the lines apart. */
+  .ba-notice a:not(.ba-button) {
+    display: inline-block;
+    margin-block: -14px;
+    padding-block: 14px;
+  }
+
   .ba-star.ba-star {
     width: 44px;
     height: 44px;

@@ -14,6 +14,15 @@
   font-size: 0.9rem;
 }
 
+@media (pointer: coarse) {
+  /* A link in a text gets its area to tap without pushing the lines apart. */
+  .ba-log__quiet a {
+    display: inline-block;
+    padding-block: 14px;
+    margin-block: -14px;
+  }
+}
+
 .ba-log__hidden {
   position: absolute;
   width: 1px;

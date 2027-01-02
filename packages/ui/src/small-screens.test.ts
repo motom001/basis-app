@@ -40,4 +40,21 @@ describe("small screens", () => {
     expect(link).toMatch(/min-width: 44px/u);
     expect(link).toMatch(/min-height: 44px/u);
   });
+
+  it.each([
+    ["workbench/src/account/account.css", ".ba-acc__group", "min-height: 44px"],
+    ["workbench/src/account/account.css", ".ba-about__links a", "min-height: 44px"],
+    ["workbench/src/packages/packages.css", ".ba-pk-ranges__chip", "min-height: 44px"],
+    ["workbench/src/log/log.css", ".ba-log__quiet a", "padding-block: 14px"],
+    ["ui/src/parts/parts.css", ".ba-notice a:not(.ba-button)", "padding-block: 14px"],
+    ["workbench/src/web/workbench.css", ".ba-wb-help::after", "inset: calc((100% - 46px) / 2)"],
+  ])("%s: %s takes a finger", (file, selector, style) => {
+    const touch = readFileSync(join(packages, file), "utf8")
+      .split("@media (pointer: coarse)")
+      .slice(1)
+      .join("");
+    const start = touch.indexOf(`  ${selector} {`);
+    expect(start).toBeGreaterThan(-1);
+    expect(touch.slice(start, touch.indexOf("}", start))).toContain(style);
+  });
 });
