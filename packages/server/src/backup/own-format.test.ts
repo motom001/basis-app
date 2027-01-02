@@ -179,6 +179,21 @@ describe("a file format of the app's own", () => {
     await t.backups.setReason(name, "", ADMIN);
     expect(JSON.parse(await readFile(file, "utf8"))).not.toHaveProperty("why");
   });
+
+  it("the metadata of an earlier version names nobody after the next start", async () => {
+    const t = await setup({ format: NOTEBOOK });
+    const m = await t.make("Old");
+    const name = t.backups.nameOf(m.file);
+    const file = join(t.backups.folder, `${name}.json`);
+    const json = JSON.parse(await readFile(file, "utf8")) as { m: object };
+    await writeFile(
+      file,
+      JSON.stringify({ ...json, m: { ...json.m, startedBy: "sam@example.org" }, before: 1 }),
+    );
+    await t.backups.removeLeftovers();
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual({ ...json, before: 1 });
+    expect((await t.backups.check(name, ADMIN).finished)?.ok).toBe(true);
+  });
 });
 
 describe("a backup as a ZIP with instructions", () => {

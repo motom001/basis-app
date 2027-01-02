@@ -46,6 +46,7 @@ export interface Metadata {
   /** Versions of the app and the platform at the time of the backup. */
   versions: Record<string, string>;
   kind: Kind;
+  /** "person" or "schedule", never who: the file is readable without the key. Who it was is in the log. */
   startedBy: string;
   start: string;
   end: string;
