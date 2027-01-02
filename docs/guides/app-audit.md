@@ -25,14 +25,14 @@ The rules themselves stand in [AGENTS.md](../../AGENTS.md) and the guides. This 
 
 ### Where findings go
 
-- **A security hole never goes into a public issue, pull request or report.** It goes through "Report a vulnerability" of the app's repository ([security policy](../../SECURITY.md#report-a-vulnerability)). The report only says that something was reported privately. The fix goes the [way of a security fix](issue-lifecycle.md#a-security-fix).
+- **A security hole stands in the confidential report,** as a gap like any other: what is open, where, how it shows and how serious it is. **It never goes into a public issue, pull request or commit** before the fix is out; on GitHub its place is "Report a vulnerability" of the app's repository ([security policy](../../SECURITY.md#report-a-vulnerability)). The fix goes the [way of a security fix](issue-lifecycle.md#a-security-fix).
 - **Every other gap** becomes an issue in the app's own repository, with persona and labels ([rules](../../AGENTS.md#issues)). Who may not write there puts the gaps into one overview issue in basis-app, by app.
 - **A gap that several apps share** is often a gap of basis-app: a part is missing, hard to find or badly explained. Then the issue belongs here.
 - **Order by harm,** with the `severity` labels: first what endangers data or sign-in, then what does not work, then what only looks different.
 
 ### The report
 
-The report is **one document for both sides:** the audit writes its findings into it, and the app its answers. It is a private Claude Doc of the maintainer, who hands the link to the project of the app. The link does not go into issues, pull requests or code.
+The report is **one document for both sides:** the audit writes its findings into it, and the app its answers. It is a private Claude Doc of the maintainer, who hands the link to the project of the app and to nobody else. Its first line says **"Internal report, confidential"**, because it names security holes too. Neither the link nor what it says about them goes into issues, pull requests, commits or code. Passwords, keys and real personal data do not stand in it either.
 
 Every gap is a row with a place for the answer:
 
@@ -67,7 +67,9 @@ The report ends with the task for the app, and this text stands at its end:
 > - **Not done:** the reason, and who decided it.
 > - **Passed on:** to whom, and with which issue.
 >
-> Under "Answer of the app" name as well what the maintainer decided, where the report goes against an earlier agreement, what was not tried out, and what basis-app should change. Security points appear only as "closed" or "open", without details.
+> Under "Answer of the app" name as well what the maintainer decided, where the report goes against an earlier agreement, what was not tried out, and what basis-app should change.
+>
+> This report is internal and confidential. Answer the security holes in it too, at their rows like every other gap. Keep them out of public issues, pull requests and commits until the fix is out, and fix them on the way of a security fix. The link to this document never goes there.
 >
 > Write only facts: what you looked at, with its place, and never a guess. What you do not know or did not try, say so. Fill in only the places for the answer and leave the findings as they are; where you see one differently, that belongs into the answer. If you cannot open or change the document, write the answer as a document of your own with the same ids, or as text in the chat, and give it to the maintainer.
 
