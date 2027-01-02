@@ -36,19 +36,30 @@ Der Bericht ist **ein Dokument für beide Seiten:** Die Prüfung schreibt ihre F
 
 Jede Abweichung ist eine Zeile mit Platz für die Antwort:
 
-| Kennung  | Abweichung                                              | Schwere | Antwort   | Was geschehen ist | Version und Nachweis |
-| -------- | ------------------------------------------------------- | ------- | --------- | ----------------- | -------------------- |
-| **UI-3** | Beim Löschen einer Liste fragt ein Fenster des Browsers | niedrig | _die App_ | _die App_         | _die App_            |
+| Kennung  | Stufe   | Befund                                                  | Wo                            | Antwort der App |
+| -------- | ------- | ------------------------------------------------------- | ----------------------------- | --------------- |
+| **UI-3** | niedrig | Beim Löschen einer Liste fragt ein Fenster des Browsers | `src/lists.tsx:42`, die Liste |                 |
 
-Unter den Abweichungen wartet ein leerer Abschnitt „Rückmeldung der App“ auf das, was zu keiner einzelnen Zeile gehört. Die nächste Prüfung schreibt ein eigenes Dokument und verlinkt dieses.
+Die App füllt nur die letzte Spalte. Um diese Tabelle herum steht, in dieser Reihenfolge:
 
-Jede App hat ihr eigenes Dokument. Es nennt Version und Commit, die Abweichungen mit ihren Kennungen, die schwersten zuerst, was begründet ist, was nicht geprüft wurde und was sich seit der letzten Prüfung geändert hat. Erfüllte Zeilen werden nur gezählt. Die Kennungen bleiben von Prüfung zu Prüfung gleich; eine gestrichene Zeile nimmt ihre Kennung mit, und keine andere bekommt sie.
+1. **Ergebnis:** Version und Commit und die Zahlen.
+2. **Abweichungen,** die Tabelle oben, die schwersten zuerst.
+3. **Schon bekannt:** was die App oder der Maintainer früher entschieden hat, mit dem Grund und dem, was die Prüfung heute gesehen hat. So sieht es nicht wie ein neuer Fund aus.
+4. **Die letzte Rückmeldung,** noch einmal nachgesehen, und **was nicht geprüft wurde,** mit dem Grund.
+5. **Der Auftrag an die App,** siehe unten.
+6. **Rückmeldung der App:** zuerst leer, für das, was zu keiner einzelnen Zeile gehört.
+
+**Darin stehen nur Tatsachen.** Jeder Fund nennt die Stelle, die ihn zeigt, und was dort zu sehen war. Was niemand gesehen hat, ist „nicht geprüft“; keine Ursache, Zahl oder Folge wird geschätzt. Dasselbe gilt für die Antwort: „Umgesetzt“ hat eine Version oder einen Pull Request, und was nicht ausprobiert wurde, heißt auch so.
+
+Die nächste Prüfung schreibt ein eigenes Dokument und verlinkt dieses.
+
+Jede App hat ihr eigenes Dokument. Erfüllte Zeilen werden nur gezählt. Die Kennungen bleiben von Prüfung zu Prüfung gleich; eine gestrichene Zeile nimmt ihre Kennung mit, und keine andere bekommt sie.
 
 ### Die Rückmeldung der App
 
 Der Bericht endet mit dem Auftrag an die App, und an dessen Ende steht dieser Text:
 
-> **Rückmeldung an Basis-App:** Geh den Bericht zuerst mit dem Maintainer durch und setz ihn danach um. Schreib anschließend deine Antwort in dieses Dokument, zu jeder Abweichung mit einem dieser Ergebnisse:
+> **Rückmeldung an Basis-App:** Bevor du etwas änderst, geh den ganzen Bericht mit dem Maintainer durch. Sag offen, wo er aus deiner Sicht nicht stimmt oder nicht zu dieser App passt, und zeig, worauf du dich stützt. Der Maintainer entscheidet, was gemacht wird; setz es danach um. Schreib anschließend deine Antwort in dieses Dokument, zu jeder Abweichung mit einem dieser Ergebnisse:
 >
 > - **Umgesetzt:** in welcher Version und mit welchem Pull Request.
 > - **Zum Teil umgesetzt:** was noch fehlt und warum.
@@ -58,7 +69,7 @@ Der Bericht endet mit dem Auftrag an die App, und an dessen Ende steht dieser Te
 >
 > Nenne unter „Rückmeldung der App“ außerdem, was der Maintainer entschieden hat, wo der Bericht einer früheren Absprache widerspricht, was nicht ausprobiert wurde und was Basis-App ändern sollte. Sicherheitspunkte stehen nur als „geschlossen“ oder „offen“ darin, ohne Einzelheiten.
 >
-> Füll nur die Plätze für die Antwort aus und lass die Funde, wie sie sind, auch wenn du sie anders siehst: Das gehört in die Antwort. Kannst du das Dokument nicht öffnen oder ändern, schreib die Antwort als eigenes Dokument mit denselben Kennungen oder als Text in den Chat und gib sie dem Maintainer.
+> Schreib nur Tatsachen: was du nachgesehen hast, mit der Stelle, und nie eine Schätzung. Was du nicht weißt oder nicht ausprobiert hast, sag so. Füll nur die Plätze für die Antwort aus und lass die Funde, wie sie sind; siehst du einen anders, gehört das in die Antwort. Kannst du das Dokument nicht öffnen oder ändern, schreib die Antwort als eigenes Dokument mit denselben Kennungen oder als Text in den Chat und gib sie dem Maintainer.
 
 - **Eine Antwort, die anders ankam,** überträgt, wer geprüft hat, in das Dokument, damit am Ende beides zusammensteht.
 - **„Umgesetzt“ ist das Wort der App.** Die nächste Prüfung sieht noch einmal nach, bevor es als erfüllt zählt.
