@@ -44,6 +44,20 @@ terms:
     code: ["@basis-app/workbench"]
     related: [area]
 
+  - id: manual
+    area: basics
+    en:
+      term: Manual
+      meaning: The pages on the website of an app that explain it, from getting to know it to running it, with a search. Its name is the same in every app.
+      avoid: [Help (for the manual), Handbook, Docs]
+    de:
+      term: Handbuch
+      meaning: Die Seiten auf der Webseite einer App, die sie erklären, vom Kennenlernen bis zum Betrieb, mit einer Suche. Es heißt in jeder App gleich.
+      avoid: [Hilfe (für das Handbuch), Dokumentation]
+    plain: everyday
+    meets: [sam, lea, dana, mo]
+    related: [assistant]
+
   - id: work-area
     area: basics
     en:

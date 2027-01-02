@@ -16,7 +16,7 @@ export const texts = {
       label: "Seiten von basis-app",
       home: "Webseite",
       showcase: "Vorführung",
-      source: "GitHub",
+      source: "Quellcode",
     },
     language: "Sprache",
     legal: { notice: "Impressum", privacy: "Datenschutz" },
@@ -106,7 +106,12 @@ export const texts = {
       changes: "Updates",
       start: "Your own app",
     },
-    site: { label: "Pages of basis-app", home: "Website", showcase: "Showcase", source: "GitHub" },
+    site: {
+      label: "Pages of basis-app",
+      home: "Website",
+      showcase: "Showcase",
+      source: "Source code",
+    },
     language: "Language",
     legal: { notice: "Legal notice", privacy: "Privacy policy" },
     navLabel: "Sections",
@@ -134,9 +139,9 @@ export const texts = {
     packagesHeading: "What the foundation is made of",
     packagesLead:
       "Eight packages, each with its own version. An app takes what it needs. Shared checks on GitHub and the working rules of the family come with them.",
-    inHandbook: "Read it in the handbook",
+    inHandbook: "Read it in the manual",
     packagesNote:
-      "What is in a package, what it is for and when you need it is on its page in the handbook.",
+      "What is in a package, what it is for and when you need it is on its page in the manual.",
     rules: "Read the working rules",
     sameHeading: "Know one app, know the next",
     sameLead:
@@ -147,7 +152,7 @@ export const texts = {
       "Sign-in with passkey, password and second factor",
       "German and English, both complete",
     ],
-    everyApp: "All shared parts, in the handbook",
+    everyApp: "All shared parts, in the manual",
     controls: "See the controls",
     showcase: "Open the showcase",
     showcaseText: "Runs entirely in your browser, with made-up data.",

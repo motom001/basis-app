@@ -1,4 +1,4 @@
-/** The search of the handbook without the page around it. An entry is [page, anchor, heading, text]. */
+/** The search of a manual without the page around it. An entry is [page, anchor, heading, text]. */
 
 /** Case and accents do not matter. Same length as the text, so places in it can be marked. */
 export const fold = (text) =>

@@ -53,7 +53,7 @@ Beim Installieren läuft kein Code.
 
 `buildManual` macht aus den Markdown-Dateien des Handbuchs Seiten, auf Deutsch und Englisch (`setup.de.md` und `setup.md`). Überschriften bekommen die Sprungmarken von GitHub, Links zu anderen Dateien führen zu GitHub, Tabellen lassen sich auf dem Handy schieben, und eine fehlende Seite, Überschrift oder Datei, ein Link ins Leere oder ein fehlendes Bild hält den Bau an. `website` setzt Kopf- und Fußzeile um eine Seite, wie es der [Leitfaden für Webseiten](../../docs/guides/website-and-readme.de.md) verlangt. Dateien schreiben und kopieren bleibt bei deinem Skript:
 
-![Das Handbuch einer App am Rechner](../../docs/screenshots/website/manual.png)
+![Das Handbuch einer App am Rechner](../../docs/screenshots/website/manual-de.png)
 
 ```ts
 import { buildManual, website } from "@basis-app/tooling/website";
@@ -67,21 +67,39 @@ const site = website({
   manual: { de: "de/manual/", en: "en/manual/" },
   styles: ["tokens.css", "web.css", "manual.css", "site.css"],
 });
-const { pages, pictures } = buildManual({
+const page = (id, source, area) => ({
+  id,
+  source,
+  area,
+  path: { de: `de/manual/${id}/`, en: `en/manual/${id}/` },
+});
+const { pages, pictures, files } = buildManual({
   root: process.cwd(),
   repository,
-  pages: [
-    { id: "start", source: "docs/manual/README", path: { de: "de/manual/", en: "en/manual/" } },
-    { id: "setup", source: "docs/setup", path: { de: "de/manual/setup/", en: "en/manual/setup/" } },
-  ],
+  start: {
+    path: { de: "de/manual/", en: "en/manual/" },
+    title: { de: "Handbuch für Pantry", en: "Manual of Pantry" },
+    lead: {
+      de: "Vom ersten Glas bis zum vollen Regal.",
+      en: "From the first jar to a full shelf.",
+    },
+    example: { de: "Vorrat, Docker", en: "stock, Docker" },
+  },
+  pages: [page("setup", "docs/setup", "install"), page("stock", "docs/stock", "use")],
 });
 for (const page of pages) write(page.path, site.page({ ...page, current: "manual" }));
 for (const { from, to } of pictures) copy(from, to);
+for (const { path, content } of files) write(path, content);
 ```
 
 - **Stile:** `tokens.css` und `web.css` aus `@basis-app/ui`, `manual.css` aus `@basis-app/tooling/website/manual.css`, danach deine eigenen mit den Farben der App.
-- **Startseite:** dein eigenes HTML als `main` von `site.page`; `sections` zeigt ihre Abschnitte unter der Kopfzeile.
-- **Mehr in Kopf- und Fußzeile:** `navigation` (Pakete, Vorführung) und `links`.
+- **Startseite des Handbuchs:** `start` macht sie, mit der Suche und einer Kachel je Bereich. Ohne sie ist die erste Seite von `pages` der Anfang.
+- **Bereiche:** `area` jeder Seite ist `learn`, `install`, `use`, `manage`, `help` oder `contribute` ([was sie bedeuten](../../docs/guides/website-and-readme.de.md#handbuch)); `group` setzt in einem großen Bereich eine Überschrift über Seiten. `areas` ersetzt sie, für ein Handbuch für Entwickler.
+- **Suche:** `files` enthält ihr Skript und einen Index je Sprache, im Ordner `manual/`. Ohne sie funktioniert die Seite, nur das Suchfeld bleibt weg.
+- **Videos:** Aus einem Bild, das zu einer `.mp4` oder `.webm` führt, wird ein Player, der vor dem Start nichts lädt.
+- **Eine selbst zusammengesetzte Seite** bekommt dieselbe Leiste und Navigation von `manualLayout`, so wie das Handbuch von basis-app.de.
+- **Startseite der Webseite:** dein eigenes HTML als `main` von `site.page`; `sections` zeigt ihre Abschnitte unter der Kopfzeile.
+- **Mehr in Kopf- und Fußzeile:** `navigation` (`videos`, `packages`, `demo`, in dieser Reihenfolge, egal was du zuerst schreibst) und `links`.
 - **`404.html` und der Paketkatalog** nehmen `base`, eine ganze Adresse vor jedem Pfad; `site.header` und `site.footer` geben die beiden einzeln.
 - **Ein Bild mit einer Breite** schreibst du als `<img src="a.png" width="300" alt="…">`. Anderes HTML erscheint als Text, außer `html` übernimmt es.
 

@@ -29,7 +29,6 @@ export default {
         "website/**/*.test.mjs",
         // Read by website/handbook/examples.mjs, which writes the entries that load them.
         "website/handbook/controls/*.tsx",
-        "website/handbook/browser/start.mjs",
       ],
       project: ["scripts/**/*.mjs", "website/**/*.{mjs,ts,tsx}"],
     },
@@ -69,7 +68,8 @@ export default {
       ignoreDependencies: ["@basis-app/ui"],
     },
     "packages/tooling": {
-      entry: ["*.{js,cjs,mjs}", "test/**/*.test.mjs"],
+      // start.mjs is read as text by website/layout.mjs, which writes it beside the manual.
+      entry: ["*.{js,cjs,mjs}", "website/browser/start.mjs", "test/**/*.test.mjs"],
       project: ["**/*.{js,cjs,mjs}"],
       // Only named in a type comment; an app that uses the rules brings the tool itself.
       ignoreDependencies: ["dependency-cruiser"],

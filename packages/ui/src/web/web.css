@@ -95,8 +95,9 @@
 
 .ba-site-nav {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   flex-wrap: wrap;
+  margin-inline-start: auto;
   gap: 4px 22px;
 }
 
@@ -752,6 +753,9 @@ a.ba-site-card:focus-visible {
   .ba-site-nav {
     order: 3;
     flex: 1 1 100%;
+    column-gap: 12px;
+    margin-inline-start: 0;
+    font-size: 0.875rem;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;

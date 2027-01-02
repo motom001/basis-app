@@ -5,26 +5,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { LANGUAGES, way } from "./frame.mjs";
-import { escape, plain, render } from "./markdown.mjs";
-
-const T = {
-  de: {
-    pages: "Seiten des Handbuchs",
-    inside: "Auf dieser Seite",
-    steps: "Zurück und weiter",
-    before: "Zurück",
-    next: "Weiter",
-    edit: "Diese Seite auf GitHub bearbeiten",
-  },
-  en: {
-    pages: "Pages of the manual",
-    inside: "On this page",
-    steps: "Back and next",
-    before: "Back",
-    next: "Next",
-    edit: "Edit this page on GitHub",
-  },
-};
+import { manualLayout, manualScript } from "./layout.mjs";
+import { plain, render } from "./markdown.mjs";
 
 /** Width and height of a PNG, WebP or SVG, so the page does not jump while its pictures load; {} when unknown. */
 export function sizeOf(file) {
@@ -55,7 +37,17 @@ export function sizeOf(file) {
 
 const sourceOf = (page, lang) => `${page.source}${lang === "de" ? ".de" : ""}.md`;
 
-export function buildManual({ root, repository, pages, images = "images/", html, link }) {
+export function buildManual({
+  root,
+  repository,
+  pages,
+  start,
+  areas,
+  images = "images/",
+  files = "manual/",
+  html,
+  link,
+}) {
   const pictures = new Map();
   const byFile = new Map(
     pages.flatMap((page) => LANGUAGES.map((lang) => [sourceOf(page, lang), { page, lang }])),
@@ -101,6 +93,8 @@ export function buildManual({ root, repository, pages, images = "images/", html,
       path,
       languages: page.path,
       name: page.name?.[lang] ?? made.title,
+      area: page.area,
+      group: page.group?.[lang],
       description: intro.length > 160 ? `${intro.slice(0, 159)}…` : intro,
     };
   };
@@ -119,35 +113,43 @@ export function buildManual({ root, repository, pages, images = "images/", html,
     if (!anchors.get(to).has(decodeURIComponent(hash)))
       throw new Error(`${file}: ${to} has no heading #${hash}`);
 
+  const script = manualScript(files);
+  const scripts = [script.path];
+  const made = [];
+  const written = [script];
+  for (const lang of LANGUAGES) {
+    const own = all.filter((page) => page.lang === lang);
+    const first = start && {
+      id: "start",
+      lang,
+      path: start.path[lang],
+      languages: start.path,
+      title: start.title[lang],
+      name: start.title[lang],
+      description: start.lead[lang],
+      lead: start.lead[lang],
+      example: start.example?.[lang],
+      headings: [],
+      html: "",
+      scripts,
+    };
+    const twice = own.find((page) => page.path === first?.path);
+    if (twice) throw new Error(`${twice.file}: the start page of the manual has the same address`);
+    const layout = manualLayout({ lang, pages: own, areas, start: first, files });
+    if (first) made.push({ ...first, main: layout.start() });
+    for (const page of own)
+      made.push({
+        ...page,
+        ...layout.page(page, { ...page, edit: `${repository}/edit/main/${page.file}` }),
+        scripts,
+      });
+    written.push(layout.index(own.map((page) => ({ page, title: page.title, html: page.html }))));
+  }
   return {
-    pages: all.map((page) => ({ ...page, main: article(page, all, repository) })),
+    pages: made,
     /** Where each picture goes below the website, and where it lies in the repository. */
     pictures: [...pictures].map(([to, from]) => ({ from, to })),
+    /** The search: written as they are. */
+    files: written,
   };
-}
-
-/** Navigation, text and the ways on, for `main` of the page; the look is in manual.css. */
-function article(page, all, repository) {
-  const t = T[page.lang];
-  const own = all.filter((p) => p.lang === page.lang);
-  const at = own.indexOf(page);
-  const step = (to, rel, word) =>
-    to
-      ? `<a rel="${rel}" href="${escape(way(page.path, to.path))}"><small>${word}</small>${escape(to.name)}</a>`
-      : "";
-  const inside = page.headings.filter((h) => h.depth === 2);
-  const list = own
-    .map(
-      (p) =>
-        `<li><a href="${escape(way(page.path, p.path))}"${p === page ? ' aria-current="page"' : ""}>${escape(p.name)}</a></li>`,
-    )
-    .join("");
-  return `<div class="ba-site-wrap ba-site-manual">
-<nav class="ba-site-manual__pages" aria-label="${t.pages}"><details><summary>${t.pages}</summary><ul>${list}</ul></details><ul>${list}</ul></nav>
-<article class="ba-site-text">
-<h1>${escape(page.title)}</h1>
-${page.html}<nav class="ba-site-manual__steps" aria-label="${t.steps}">${step(own[at - 1], "prev", t.before)}${step(own[at + 1], "next", t.next)}</nav>
-<p class="ba-site-manual__edit"><a href="${repository}/edit/main/${page.file}">${t.edit}</a></p>
-</article>
-${inside.length > 1 ? `<nav class="ba-site-manual__inside" aria-label="${t.inside}"><p>${t.inside}</p><ul>${inside.map((h) => `<li><a href="#${h.id}">${escape(h.text)}</a></li>`).join("")}</ul></nav>\n` : ""}</div>`;
 }

@@ -265,6 +265,7 @@ export function shell(
     description,
     path,
     twin,
+    bar = "",
     main,
     sections = false,
     current,
@@ -301,7 +302,7 @@ ${shared(lang, { title, description, path })}
 <body class="ba-site">
 <a class="ba-site-skip" href="#content">${escape(t.skip)}</a>
 <header class="ba-site-header"><nav class="ba-site-wrap head${sections ? " head--sections" : ""}" aria-label="${escape(t.site.label)}">
-  <a class="ba-site-brand" href="${home}"><img src="${root}logo.svg" alt="" width="34" height="34">basis-app</a>
+  <a class="ba-site-brand" href="${home}"><img src="${root}logo.svg" alt="" width="34" height="34">basis-app${current === "handbook" ? `<span class="ba-site-brand__part">${escape(words[lang].name)}</span>` : ""}</a>
   <ul class="head__links">
     <li class="head__home"><a href="${home}"${sections ? ' aria-current="page"' : ""}>${escape(t.site.home)}</a>${below}</li>
     <li><a href="${root}${PLACE[lang].folder}/"${current === "handbook" ? ' aria-current="page"' : ""}>${escape(words[lang].name)}</a></li>
@@ -309,7 +310,7 @@ ${shared(lang, { title, description, path })}
     <li><a href="${links.repository}">${escape(t.site.source)}</a></li>
   </ul>
   ${language(lang, twin, t)}
-</nav></header>
+</nav></header>${bar}
 <main id="content">
 ${main}
 </main>

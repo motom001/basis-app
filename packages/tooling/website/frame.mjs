@@ -59,6 +59,10 @@ const T = {
   },
 };
 
+/** More entries of the header in the order of the family; what it does not know comes last. */
+const ORDER = ["videos", "packages", "demo"];
+const rank = ({ id }) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
+
 const WHOLE = /^(?:[a-z][a-z\d+.-]*:|#|\{\{)/iu;
 const folderOf = (path) => (path.endsWith("/") ? path.slice(0, -1) : posix.dirname(path));
 
@@ -92,13 +96,14 @@ export function website({
   const from = ({ path = "", base }) =>
     base === undefined ? (to) => way(path, to) : (to) => (WHOLE.test(to) ? to : base + to);
 
-  function header({ lang, current, languages, part, sections = [], ...where }) {
+  function header({ lang, current, languages, sections = [], ...where }) {
     const t = T[lang];
+    const part = where.part ?? (current === "manual" ? t.manual : undefined);
     const to = from(where);
     const pages = [
       { id: "start", href: home[lang], text: t.start },
       { id: "manual", href: manual[lang], text: t.manual },
-      ...navigation(lang),
+      ...navigation(lang).toSorted((a, b) => rank(a) - rank(b)),
       { id: "source", href: repository, text: t.source },
     ];
     const one = (l) =>
@@ -158,7 +163,7 @@ ${[...styles, ...(options.styles ?? [])].map((href) => `<link rel="stylesheet" h
 ${head}</head>
 <body class="ba-site">
 <a class="ba-site-skip" href="#content">${T[lang].skip}</a>
-${header(options)}
+${header(options)}${options.bar ? `\n${options.bar}` : ""}
 <main id="content">
 ${main}
 </main>
