@@ -591,24 +591,29 @@ export class Rights {
   }
 
   /**
-   * Whether `setGrant` with `yes` in the column of this app would end the questions before such a call: false when a row
-   * of the person or the role asks, or when the sign-in or the key allows less.
+   * The rights that `setGrant` with `yes` in the column of this app has to allow so that such a call runs without asking;
+   * null when that would not end the questions: a row of the person or the role asks, or the sign-in or the key allows
+   * less.
    */
-  async canRunUnasked(input: {
+  async neededUnasked(input: {
     account: Account;
     tool: string;
     through: Through;
     args?: unknown;
-  }): Promise<boolean> {
+  }): Promise<readonly Right[] | null> {
     const tool = this.tool(input.tool);
     const { account, through } = input;
-    if (!columnOfApp(through) || (await this.authorize(input)) === "deny") return false;
+    if (!columnOfApp(through) || (await this.authorize(input)) === "deny") return null;
     const most = grantsOfLevel(through.cap ?? this.scopeCap(through.scopes));
     const person = await this.personGrants(account, tool, true);
     const chosen = await this.chosenFor(account, tool.name);
-    return neededFor((await this.needsNow())(tool), input.args).every(
+    // What counts once the change is made: `setGrant` first takes over what the tools say.
+    const needs = neededFor((await this.needsShown()).of(tool), input.args);
+    return needs.every(
       (r) => most[r] === "yes" && (person[r] === "yes" || (person[r] === "ask" && !chosen[r])),
-    );
+    )
+      ? needs
+      : null;
   }
 
   /**
@@ -793,9 +798,14 @@ export class Rights {
         calls.some((args) =>
           higher(grantFor(grants, neededFor(now, args)), grantFor(grants, neededFor(both, args))),
         );
-      let wider = tables.some(({ column, own, defaults }) =>
-        more(this.grantsIn(column, own, defaults, tool.name)),
-      );
+      let wider = tables.some(({ column, own, defaults }) => {
+        const grants = this.grantsIn(column, own, defaults, tool.name);
+        // Where the person is asked by default, only what was allowed without asking by name runs unasked.
+        const unasked = unaskedIn(own, tool.name);
+        const asked = { ...grants };
+        for (const r of RIGHTS) if (!unasked.includes(r)) asked[r] = lowerGrant(asked[r], "ask");
+        return more(grants) || more(asked);
+      });
       for (const account of accounts)
         wider ||=
           more(await this.personGrants(account, tool, false)) ||

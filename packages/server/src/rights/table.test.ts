@@ -266,14 +266,26 @@ describe("one table of rights", () => {
       expect(await decide(restart, key("k3"))).toBe("confirm");
     });
 
+    it("does not let an update of the tool end the questions", async () => {
+      const edit = (r: Right) => tool("docker.containers.edit", "write", { rights: [r] });
+      rights.register(edit("D"));
+      await set({ kind: "key-default" }, "docker.containers.edit", "U", "yes");
+      expect(await decide("docker.containers.edit", key("k9"))).toBe("confirm");
+      rights.register(edit("U"));
+      await set(X, "home.scenes.add", "C", "ask");
+      expect(await decide("docker.containers.edit", key("k9"))).toBe("confirm");
+      await rights.acceptNeeds(admin, "docker.containers.edit", ["U"]);
+      expect(await decide("docker.containers.edit", key("k9"))).toBe("allow");
+    });
+
     it("says whether it would end the questions", async () => {
       const ask = (through: Through) =>
-        rights.canRunUnasked({ account: lea, tool: restart, through, args: {} });
-      expect(await ask(key("k1"))).toBe(true);
-      expect(await ask({ ...key("k1"), cap: "confirm" })).toBe(false);
-      expect(await ask({ scopes: [], cap: "write" })).toBe(false);
+        rights.neededUnasked({ account: lea, tool: restart, through, args: {} });
+      expect(await ask(key("k1"))).toEqual(["X"]);
+      expect(await ask({ ...key("k1"), cap: "confirm" })).toBeNull();
+      expect(await ask({ scopes: [], cap: "write" })).toBeNull();
       await rights.setForPerson(admin, lea.id, "docker", "confirm");
-      expect(await ask(key("k1"))).toBe(false);
+      expect(await ask(key("k1"))).toBeNull();
     });
   });
 
