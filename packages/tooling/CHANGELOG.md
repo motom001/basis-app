@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/motom001/basis-app/compare/tooling-v1.3.0...tooling-v1.4.0) (2027-01-02)
+
+
+### Features
+
+* **tooling:** header and footer for a website that is a part of another ([#850](https://github.com/motom001/basis-app/issues/850)) ([5dda19e](https://github.com/motom001/basis-app/commit/5dda19ecc0af47c125b90bb0c6091c8a3d01cffb))
+
 ## [1.3.0](https://github.com/motom001/basis-app/compare/tooling-v1.2.0...tooling-v1.3.0) (2027-01-02)
 
 

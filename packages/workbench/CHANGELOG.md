@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.15.0](https://github.com/motom001/basis-app/compare/workbench-v0.14.2...workbench-v0.15.0) (2027-01-02)
+
+
+### Features
+
+* sign in again in a window, without losing what was entered ([#868](https://github.com/motom001/basis-app/issues/868)) ([f52b627](https://github.com/motom001/basis-app/commit/f52b6279f6e9602e5a0ac791ad7eef308f45802a)), refs [#866](https://github.com/motom001/basis-app/issues/866)
+
+
+### Bug Fixes
+
+* the last small controls of My account, logging and packages take a finger ([#848](https://github.com/motom001/basis-app/issues/848)) ([4766069](https://github.com/motom001/basis-app/commit/47660696d035194c7bbad2a8be322db0a67423bf)), refs [#845](https://github.com/motom001/basis-app/issues/845)
+* **workbench:** ask before unsaved settings of a connection are lost ([#867](https://github.com/motom001/basis-app/issues/867)) ([10344ac](https://github.com/motom001/basis-app/commit/10344ac1244304bccdafcc786c386b76d48ae647))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/ui bumped from ^0.14.0 to ^0.15.0
+
 ## [0.14.2](https://github.com/motom001/basis-app/compare/workbench-v0.14.1...workbench-v0.14.2) (2027-01-02)
 
 

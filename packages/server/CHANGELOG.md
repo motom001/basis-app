@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.2.0](https://github.com/motom001/basis-app/compare/server-v2.1.2...server-v2.2.0) (2027-01-02)
+
+
+### Features
+
+* sign in again in a window, without losing what was entered ([#868](https://github.com/motom001/basis-app/issues/868)) ([f52b627](https://github.com/motom001/basis-app/commit/f52b6279f6e9602e5a0ac791ad7eef308f45802a)), refs [#866](https://github.com/motom001/basis-app/issues/866)
+
+
+### Bug Fixes
+
+* **server:** only the app shows its pages in a frame ([#869](https://github.com/motom001/basis-app/issues/869)) ([5db466d](https://github.com/motom001/basis-app/commit/5db466d4b9d218ebd58a741be68487c028f01122))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @basis-app/ui bumped from ^0.14.0 to ^0.15.0
+
 ## [2.1.2](https://github.com/motom001/basis-app/compare/server-v2.1.1...server-v2.1.2) (2027-01-02)
 
 

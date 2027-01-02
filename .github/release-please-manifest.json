@@ -1,12 +1,12 @@
 {
-  "packages/create": "1.1.4",
+  "packages/create": "1.1.5",
   "packages/licenses": "1.0.0",
   "packages/packages": "0.17.0",
   "packages/postgres": "1.1.0",
   "packages/rules": "1.1.1",
-  "packages/server": "2.1.2",
-  "packages/tooling": "1.3.0",
-  "packages/ui": "0.14.0",
-  "packages/workbench": "0.14.2",
-  ".": "2.4.0"
+  "packages/server": "2.2.0",
+  "packages/tooling": "1.4.0",
+  "packages/ui": "0.15.0",
+  "packages/workbench": "0.15.0",
+  ".": "2.5.0"
 }
