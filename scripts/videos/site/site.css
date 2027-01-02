@@ -82,12 +82,13 @@ select {
 }
 .v-nav {
   grid-area: nav;
+  /* Below the header, which stays as well. */
   position: sticky;
-  top: 0;
+  top: 65px;
   align-self: start;
   display: grid;
   gap: 18px;
-  max-height: 100vh;
+  max-height: calc(100vh - 65px);
   overflow-y: auto;
   box-sizing: border-box;
   padding: 16px 4px;
