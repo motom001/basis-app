@@ -30,4 +30,14 @@ describe("small screens", () => {
     );
     expect(others.filter((other) => !(other in REASONS))).toEqual([]);
   });
+
+  it("the way back above a page of the Workbench takes a finger", () => {
+    const css = readFileSync(join(packages, "workbench/src/web/workbench.css"), "utf8");
+    const touch = css.split("@media (pointer: coarse)").slice(1);
+    const link = touch
+      .map((part) => /\.ba-wb-phonehead a \{([^}]*)\}/u.exec(part)?.[1])
+      .find(Boolean);
+    expect(link).toMatch(/min-width: 44px/u);
+    expect(link).toMatch(/min-height: 44px/u);
+  });
 });
