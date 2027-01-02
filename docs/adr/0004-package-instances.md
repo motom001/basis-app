@@ -52,7 +52,8 @@ The area **Connections** of the Workbench lists them over all packages: first wh
 
 - **A mark says how it is:** works, to do, failed, disabled. It comes from the settings and the last call.
 - **Test connection** calls a tool that only reads.
-- **Disable** puts a connection aside: nothing reaches the device, but settings, rights and history stay.
+- **Test** calls any tool of the connection on its page and shows what comes back; a change shows its preview first.
+- **The switch "Active"** puts a connection aside: nothing reaches the device, but settings, rights and history stay.
 - **Nothing stands there that nobody made.** A package that needs settings has no connection until a person adds one, and the last can be removed. A package that works without settings has its one connection from the start.
 
 **Why:** whoever looks for a fault asks "what does not work?", not "which package was that?". A connection nobody made, with the mark "works", would be a lie.

@@ -52,7 +52,8 @@ Der Bereich **Verbindungen** der Werkbank listet sie über alle Pakete hinweg: z
 
 - **Ein Zeichen sagt, wie es steht:** läuft, offen, Fehler, deaktiviert. Es ergibt sich aus den Einstellungen und dem letzten Aufruf.
 - **Verbindung testen** ruft ein Werkzeug auf, das nur liest.
-- **Deaktivieren** legt eine Verbindung beiseite: Nichts erreicht das Gerät, aber Einstellungen, Berechtigungen und Verlauf bleiben.
+- **Testen** ruft ein beliebiges Werkzeug der Verbindung auf ihrer Seite auf und zeigt, was zurückkommt; eine Änderung zeigt zuerst ihre Vorschau.
+- **Der Schalter „Aktiv“** legt eine Verbindung beiseite: Nichts erreicht das Gerät, aber Einstellungen, Berechtigungen und Verlauf bleiben.
 - **Da steht nichts, was niemand angelegt hat.** Ein Paket, das Einstellungen braucht, hat keine Verbindung, bis jemand eine hinzufügt, und auch die letzte lässt sich entfernen. Ein Paket, das ohne Einstellungen arbeitet, hat seine eine Verbindung von Anfang an.
 
 **Warum:** Wer einen Fehler sucht, fragt „Was funktioniert nicht?“ und nicht „Welches Paket war das?“. Eine Verbindung, die niemand angelegt hat, mit dem Zeichen „läuft“, wäre gelogen.

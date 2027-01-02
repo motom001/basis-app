@@ -226,7 +226,7 @@ export function openApiDocument(input: {
     const confirm = op.decision === "confirm" && !asked;
     const reads = op.tool.kind === "read";
     const description = [
-      op.tool.description,
+      (lang === "de" ? op.tool.descriptionDe : undefined) ?? op.tool.description,
       ...(op.instance ? [say.instance(op.instance.name)] : []),
       ...(confirm ? [reads ? say.confirmReadNote : say.confirmNote] : []),
       ...(asked ? [reads ? say.askReadNote : say.askNote] : []),

@@ -190,6 +190,8 @@ export interface ToolsView {
   readonly reload: () => Promise<void>;
   /** The prefix of the REST API, `/rest/v1`. */
   readonly api: string;
+  /** What the calls go through; missing: the browser's fetch. */
+  readonly fetcher?: typeof fetch;
 }
 
 /** Loads the description for the person signed in, or, with `as`, as another person sees it. */
@@ -245,5 +247,6 @@ export function useTools(
     setAs,
     reload,
     api,
+    fetcher,
   };
 }

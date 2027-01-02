@@ -314,6 +314,264 @@ function Field({
   );
 }
 
+/**
+ * The input of one tool, "Call", the preview to confirm and the answer. Give it a `key` per tool, so that what was
+ * typed and answered belongs to one. `brief` leaves out what only programs need: the request and the terminal.
+ */
+function ToolCall({
+  view,
+  texts,
+  op,
+  fetcher,
+  brief = false,
+  onCalled,
+}: {
+  readonly view: ToolsView;
+  readonly texts: Texts;
+  readonly op: ToolOperation;
+  readonly fetcher: typeof fetch;
+  readonly brief?: boolean;
+  readonly onCalled?: () => void;
+}) {
+  const t = texts.t;
+  const id = useId();
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const origin = typeof location === "undefined" ? "" : location.origin;
+  const asName = view.as ? viewName(view.viewers, view.as) : null;
+  let values: Record<string, unknown> | null = null;
+  try {
+    values = valuesOf(op.fields, typed);
+  } catch {
+    values = null;
+  }
+  const url = callUrl(view.api, op, values ?? {});
+
+  const send = async (confirmation?: string) => {
+    let body: Record<string, unknown>;
+    try {
+      body = valuesOf(op.fields, typed);
+    } catch {
+      setProblem(t("workbench.tools.call.json"));
+      return;
+    }
+    setProblem(null);
+    setBusy(true);
+    const target = callUrl(view.api, op, body);
+    const method = op.method.toUpperCase();
+    try {
+      const response = await fetcher(target, {
+        method,
+        credentials: "same-origin",
+        headers: {
+          accept: "application/json",
+          "accept-language": texts.language,
+          ...(op.method === "post" ? { "content-type": "application/json" } : {}),
+          ...(confirmation ? { confirmation } : {}),
+          ...(view.as ? { "view-as": view.as } : {}),
+        },
+        ...(op.method === "post" ? { body: JSON.stringify(body) } : {}),
+      });
+      const text = await response.text();
+      let parsed: unknown = text;
+      try {
+        parsed = JSON.parse(text) as unknown;
+      } catch {
+        // Not JSON: shown as it came.
+      }
+      setAnswer({ status: response.status, body: parsed, url: target, method });
+      if (response.status !== 202) onCalled?.();
+    } catch {
+      setProblem(t("workbench.tools.call.failed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const preview =
+    answer?.status === 202 && answer.body && typeof answer.body === "object"
+      ? (answer.body as { preview?: string; confirmation?: string })
+      : null;
+  const result =
+    answer?.status === 200 && answer.body && typeof answer.body === "object"
+      ? (answer.body as { text?: string; data?: unknown; failed?: boolean })
+      : null;
+
+  return (
+    <>
+      <form
+        className="ba-tools-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+      >
+        {op.fields.length === 0 && (
+          <p className="ba-tools__quiet">{t("workbench.tools.call.no-input")}</p>
+        )}
+        {op.fields.map((f) => (
+          <Field
+            key={f.name}
+            id={`${id}-f-${f.name}`}
+            field={f}
+            value={typed[f.name] ?? ""}
+            onChange={(v) => setTyped((s) => ({ ...s, [f.name]: v }))}
+            texts={texts}
+          />
+        ))}
+        {!brief && (
+          <pre className="ba-tools-code" aria-label={t("workbench.tools.call.request")}>
+            {op.method.toUpperCase()} {url}
+            {op.method === "post" && values ? `\n\n${JSON.stringify(values, null, 2)}` : ""}
+          </pre>
+        )}
+        {asName && op.method !== "get" && (
+          <Notice tone="info">{t("workbench.tools.call.as-write")}</Notice>
+        )}
+        <div className="ba-tools-buttons">
+          <Button
+            kind="primary"
+            type="submit"
+            busy={busy}
+            disabled={asName !== null && op.method !== "get"}
+          >
+            {op.method === "get"
+              ? t("workbench.tools.call.send-read")
+              : t("workbench.tools.call.send-write")}
+          </Button>
+        </div>
+      </form>
+      {problem && <Notice tone="bad">{problem}</Notice>}
+      {preview && (
+        <div className="ba-tools-preview">
+          <Notice tone="warn">
+            {t(
+              answer?.method === "GET"
+                ? "workbench.tools.call.preview-read"
+                : "workbench.tools.call.preview",
+            )}
+          </Notice>
+          <pre className="ba-tools-code">{preview.preview}</pre>
+          <Button kind="primary" busy={busy} onClick={() => void send(preview.confirmation)}>
+            {t("workbench.tools.call.confirm")}
+          </Button>
+        </div>
+      )}
+      {answer && (
+        <div className="ba-tools-answer" aria-live="polite">
+          {(!brief || answer.status >= 300) && (
+            <p>
+              <Tag tone={answer.status < 300 ? "good" : "bad"} small>
+                {String(answer.status)}
+              </Tag>{" "}
+              {!brief && (
+                <span className="ba-tools__quiet">
+                  {answer.method} {answer.url}
+                </span>
+              )}
+            </p>
+          )}
+          {result?.failed && <Notice tone="bad">{t("workbench.tools.call.says-failed")}</Notice>}
+          {result?.text && <pre className="ba-tools-code ba-tools-code--text">{result.text}</pre>}
+          <details open={!result}>
+            <summary>{t("workbench.tools.call.answer")}</summary>
+            <pre className="ba-tools-code">{JSON.stringify(answer.body, null, 2)}</pre>
+          </details>
+        </div>
+      )}
+      {!brief && (
+        <details className="ba-tools-curl">
+          <summary>{t("workbench.tools.call.curl")}</summary>
+          <pre className="ba-tools-code">{curlOf(origin, view.api, op, values ?? {})}</pre>
+        </details>
+      )}
+    </>
+  );
+}
+
+/**
+ * The section "Test" on the page of a connection: one of its tools, what it does, and the call with its answer,
+ * without leaving the page. Tools that only read come first.
+ */
+export function ConnectionTools({
+  view,
+  texts,
+  system,
+  instance,
+  state,
+  onCalled,
+}: {
+  readonly view: ToolsView;
+  readonly texts: Texts;
+  /** The package, and the connection where it allows several. */
+  readonly system: string;
+  readonly instance?: string;
+  /** Changes when the connection does: its tools then load again. */
+  readonly state?: string;
+  readonly onCalled?: () => void;
+}) {
+  const t = texts.t;
+  const id = useId();
+  const [picked, setPicked] = useState("");
+  const { reload } = view;
+  useEffect(() => void reload(), [reload, state]);
+  const all = (view.operations ?? []).filter(
+    (op) => op.system === system && (!instance || op.instance?.id === instance),
+  );
+  const groups = [
+    { name: t("workbench.tools.reads"), ops: all.filter((op) => op.method === "get") },
+    { name: t("workbench.tools.changes"), ops: all.filter((op) => op.method !== "get") },
+  ].filter((g) => g.ops.length > 0);
+  const op = all.find((o) => o.id === picked);
+  // An app may put the name of the package before each title: on the page of its connection it says nothing.
+  const titleOf = (o: ToolOperation) => {
+    const own = `${o.systemTitle}: `;
+    return o.title.startsWith(own) ? o.title.slice(own.length) : o.title;
+  };
+  if (view.failed) return <Notice tone="bad">{t("workbench.tools.failed")}</Notice>;
+  if (!view.operations) return <p className="ba-tools__quiet">{t("workbench.tools.loading")}</p>;
+  if (all.length === 0)
+    return <p className="ba-tools__quiet">{t("workbench.tools.none-connection")}</p>;
+  return (
+    <div className="ba-tools-try">
+      <div className="ba-tools-field">
+        <label htmlFor={`${id}-tool`}>{t("workbench.tools.pick")}</label>
+        <select id={`${id}-tool`} value={op?.id ?? ""} onChange={(e) => setPicked(e.target.value)}>
+          <option value="">{t("workbench.tools.choose")}</option>
+          {groups.map((g) => (
+            <optgroup key={g.name} label={g.name}>
+              {g.ops.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {titleOf(o)}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+      {op && (
+        <>
+          <p>
+            <LevelTag op={op} texts={texts} />
+          </p>
+          <Markdown source={op.description} />
+          <ToolCall
+            key={op.id}
+            view={view}
+            texts={texts}
+            op={op}
+            fetcher={view.fetcher ?? browserFetch}
+            brief
+            {...(onCalled ? { onCalled } : {})}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 export function ToolPage({
   view,
   texts,
@@ -335,20 +593,8 @@ export function ToolPage({
   const t = texts.t;
   const id = useId();
   const op = view.operations?.find((o) => o.id === entry);
-  const [typed, setTyped] = useState<Record<string, string>>({});
-  const [answer, setAnswer] = useState<Answer | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    setTyped({});
-    setAnswer(null);
-    setProblem(null);
-  }, [entry]);
   const origin = typeof location === "undefined" ? "" : location.origin;
   const asName = view.as ? viewName(view.viewers, view.as) : null;
-  useEffect(() => {
-    setAnswer(null);
-  }, [view.as]);
 
   if (!entry || !op)
     return (
@@ -400,63 +646,6 @@ export function ToolPage({
     );
 
   const level = levelOf(op);
-  let values: Record<string, unknown> | null = null;
-  try {
-    values = valuesOf(op.fields, typed);
-  } catch {
-    values = null;
-  }
-  const url = callUrl(view.api, op, values ?? {});
-
-  const send = async (confirmation?: string) => {
-    let body: Record<string, unknown>;
-    try {
-      body = valuesOf(op.fields, typed);
-    } catch {
-      setProblem(t("workbench.tools.call.json"));
-      return;
-    }
-    setProblem(null);
-    setBusy(true);
-    const target = callUrl(view.api, op, body);
-    const method = op.method.toUpperCase();
-    try {
-      const response = await fetcher(target, {
-        method,
-        credentials: "same-origin",
-        headers: {
-          accept: "application/json",
-          "accept-language": texts.language,
-          ...(op.method === "post" ? { "content-type": "application/json" } : {}),
-          ...(confirmation ? { confirmation } : {}),
-          ...(view.as ? { "view-as": view.as } : {}),
-        },
-        ...(op.method === "post" ? { body: JSON.stringify(body) } : {}),
-      });
-      const text = await response.text();
-      let parsed: unknown = text;
-      try {
-        parsed = JSON.parse(text) as unknown;
-      } catch {
-        // Not JSON: shown as it came.
-      }
-      setAnswer({ status: response.status, body: parsed, url: target, method });
-    } catch {
-      setProblem(t("workbench.tools.call.failed"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const preview =
-    answer?.status === 202 && answer.body && typeof answer.body === "object"
-      ? (answer.body as { preview?: string; confirmation?: string })
-      : null;
-  const result =
-    answer?.status === 200 && answer.body && typeof answer.body === "object"
-      ? (answer.body as { text?: string; data?: unknown; failed?: boolean })
-      : null;
-
   return (
     <div className="ba-wb-page ba-tools">
       <PageHead
@@ -510,84 +699,13 @@ export function ToolPage({
         <p>
           {op.method === "get" ? t("workbench.tools.call.read") : t("workbench.tools.call.write")}
         </p>
-        <form
-          className="ba-tools-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send();
-          }}
-        >
-          {op.fields.length === 0 && (
-            <p className="ba-tools__quiet">{t("workbench.tools.call.no-input")}</p>
-          )}
-          {op.fields.map((f) => (
-            <Field
-              key={f.name}
-              id={`${id}-f-${f.name}`}
-              field={f}
-              value={typed[f.name] ?? ""}
-              onChange={(v) => setTyped((s) => ({ ...s, [f.name]: v }))}
-              texts={texts}
-            />
-          ))}
-          <pre className="ba-tools-code" aria-label={t("workbench.tools.call.request")}>
-            {op.method.toUpperCase()} {url}
-            {op.method === "post" && values ? `\n\n${JSON.stringify(values, null, 2)}` : ""}
-          </pre>
-          {asName && op.method !== "get" && (
-            <Notice tone="info">{t("workbench.tools.call.as-write")}</Notice>
-          )}
-          <div className="ba-tools-buttons">
-            <Button
-              kind="primary"
-              type="submit"
-              busy={busy}
-              disabled={asName !== null && op.method !== "get"}
-            >
-              {op.method === "get"
-                ? t("workbench.tools.call.send-read")
-                : t("workbench.tools.call.send-write")}
-            </Button>
-          </div>
-        </form>
-        {problem && <Notice tone="bad">{problem}</Notice>}
-        {preview && (
-          <div className="ba-tools-preview">
-            <Notice tone="warn">
-              {t(
-                answer?.method === "GET"
-                  ? "workbench.tools.call.preview-read"
-                  : "workbench.tools.call.preview",
-              )}
-            </Notice>
-            <pre className="ba-tools-code">{preview.preview}</pre>
-            <Button kind="primary" busy={busy} onClick={() => void send(preview.confirmation)}>
-              {t("workbench.tools.call.confirm")}
-            </Button>
-          </div>
-        )}
-        {answer && (
-          <div className="ba-tools-answer" aria-live="polite">
-            <p>
-              <Tag tone={answer.status < 300 ? "good" : "bad"} small>
-                {String(answer.status)}
-              </Tag>{" "}
-              <span className="ba-tools__quiet">
-                {answer.method} {answer.url}
-              </span>
-            </p>
-            {result?.failed && <Notice tone="bad">{t("workbench.tools.call.says-failed")}</Notice>}
-            {result?.text && <pre className="ba-tools-code ba-tools-code--text">{result.text}</pre>}
-            <details open={!result}>
-              <summary>{t("workbench.tools.call.answer")}</summary>
-              <pre className="ba-tools-code">{JSON.stringify(answer.body, null, 2)}</pre>
-            </details>
-          </div>
-        )}
-        <details className="ba-tools-curl">
-          <summary>{t("workbench.tools.call.curl")}</summary>
-          <pre className="ba-tools-code">{curlOf(origin, view.api, op, values ?? {})}</pre>
-        </details>
+        <ToolCall
+          key={`${op.id} ${view.as ?? ""}`}
+          view={view}
+          texts={texts}
+          op={op}
+          fetcher={fetcher}
+        />
       </section>
     </div>
   );

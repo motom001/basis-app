@@ -74,6 +74,12 @@ export const toolsEn = {
   "workbench.tools.call.as-write":
     "In someone else's view you can only call read tools. Choose “Myself” to change something.",
   "workbench.tools.required": "required",
+  "workbench.tools.try": "Test",
+  "workbench.tools.try.summary": "Pick a tool of this connection and see what comes back",
+  "workbench.tools.pick": "Tool",
+  "workbench.tools.reads": "Only reads",
+  "workbench.tools.changes": "Changes something",
+  "workbench.tools.none-connection": "This connection offers no tools yet.",
   "workbench.tools.choose": "Choose …",
   "workbench.tools.yes": "yes",
   "workbench.tools.no": "no",
@@ -153,6 +159,13 @@ export const toolsDe: Record<keyof typeof toolsEn, string> = {
   "workbench.tools.call.as-write":
     "In der Sicht eines anderen kannst du nur lesende Werkzeuge aufrufen. Wähle „Ich selbst“, um etwas zu ändern.",
   "workbench.tools.required": "Pflicht",
+  "workbench.tools.try": "Testen",
+  "workbench.tools.try.summary":
+    "Ein Werkzeug dieser Verbindung auswählen und sehen, was zurückkommt",
+  "workbench.tools.pick": "Werkzeug",
+  "workbench.tools.reads": "Liest nur",
+  "workbench.tools.changes": "Ändert etwas",
+  "workbench.tools.none-connection": "Diese Verbindung bietet noch keine Werkzeuge.",
   "workbench.tools.choose": "Wählen …",
   "workbench.tools.yes": "ja",
   "workbench.tools.no": "nein",

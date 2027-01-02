@@ -735,3 +735,9 @@
     min-height: 44px;
   }
 }
+
+/* The switch in the head of a connection stands on one line with the words beside it. */
+.ba-pk-facts,
+.ba-pk-facts > div {
+  align-items: center;
+}
