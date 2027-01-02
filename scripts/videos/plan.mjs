@@ -5,8 +5,8 @@
  *
  * With an id that app is taken even when nothing is new. Prints the list for the matrix of videos-publish.yml.
  */
-import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import family from "./apps.json" with { type: "json" };
 
 export const CDN = "https://cdn.basis-app.de/videos/";
 
@@ -66,7 +66,11 @@ async function get(address) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const apps = JSON.parse(readFileSync(new URL("apps.json", import.meta.url), "utf8"));
-  const due = await plan({ apps, get, only: process.argv[2], say: (line) => console.error(line) });
+  const due = await plan({
+    apps: family,
+    get,
+    only: process.argv[2],
+    say: (line) => console.error(line),
+  });
   console.log(JSON.stringify(due));
 }

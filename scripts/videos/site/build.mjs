@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import family from "../apps.json" with { type: "json" };
 import { CDN } from "../plan.mjs";
 import { fromAblago } from "./ablago.mjs";
 import { ADDRESS, pages } from "./pages.mjs";
@@ -81,7 +82,7 @@ export function build(folder, apps) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const folder = process.argv[2];
-  const apps = await collect(folder, read(at("scripts/videos/apps.json")));
+  const apps = await collect(folder, family);
   if (!apps.length) throw new Error("No app has a video");
   const count = build(folder, apps);
   const said = apps.map((app) => `${app.id}: ${app.videos.length}`).join(", ");
