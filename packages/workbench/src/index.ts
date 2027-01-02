@@ -345,6 +345,7 @@ export {
   type ConnectionPreset,
   type ConnectionsView,
 } from "./packages/ConnectionsPage.js";
+export { ConnectionWizard, type ConnectionWizardProps } from "./packages/ConnectionWizard.js";
 export {
   PACKAGE_PAGES,
   isPackagePage,
