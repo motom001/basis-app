@@ -1878,7 +1878,7 @@ const filled = (d: Draft): Record<string, SettingValue> =>
  * exactly that certificate, for devices at home with a self-signed one.
  */
 /** Where the settings of a package live, or those of one of its instances (ADR 0004). */
-const settingsPath = (id: string, instance?: string) =>
+export const settingsPath = (id: string, instance?: string) =>
   instance
     ? `/item/${encodeURIComponent(id)}/instances/${encodeURIComponent(instance)}/settings`
     : `/item/${encodeURIComponent(id)}/settings`;
@@ -2367,6 +2367,19 @@ export function settingLink(
   }
 }
 
+/** The settings form as a step of a window whose foot has the buttons. */
+export interface SettingsFlow {
+  /** The id of the form, for the submit button in the foot. */
+  readonly formId: string;
+  /** What to say at which field when the form opens, e.g. after a test the device refused. */
+  readonly marks: Record<string, string>;
+  /** Saved, by the form or by pairing. */
+  readonly onSaved: (settings: PackageSettings) => void;
+  readonly onBusy: (busy: boolean) => void;
+  /** False while the key still has to be fetched by the button on the device. */
+  readonly onReady: (ready: boolean) => void;
+}
+
 export function PackageSettingsTab({
   view,
   texts,
@@ -2377,6 +2390,7 @@ export function PackageSettingsTab({
   quiet = false,
   bare = false,
   disabled = false,
+  flow,
   onChange,
 }: {
   view: PackagesView;
@@ -2392,6 +2406,8 @@ export function PackageSettingsTab({
   bare?: boolean;
   /** The connection is disabled (#653): its settings can be changed, but nothing tests it. */
   disabled?: boolean;
+  /** One step of a window (`ConnectionWizard`): the window has the buttons and tests by itself. */
+  flow?: SettingsFlow | undefined;
   /** After a save or a connection test, e.g. to update the marks in the connections list. */
   onChange?: () => void;
 }) {
@@ -2403,9 +2419,10 @@ export function PackageSettingsTab({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>(flow?.marks ?? {});
   const [paired, setPaired] = useState(false);
   const [handOpen, setHandOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const [checking, setChecking] = useState(false);
   const [checked, setChecked] = useState<ConnectionCheck | null>(null);
   const { call } = view;
@@ -2421,9 +2438,24 @@ export function PackageSettingsTab({
     );
     // A new answer of the list (e.g. after the server is back) loads the settings again.
   }, [call, id, instance, view.answer]);
+  // With pairing, the marked address or key stands folded: it opens, and the first marked field gets the focus.
+  const loaded = data !== null;
+  const byHandMarked =
+    !!data?.pairing && (data.pairing.address in fieldErrors || data.pairing.key in fieldErrors);
+  useEffect(() => {
+    if (byHandMarked) setHandOpen(true);
+  }, [byHandMarked]);
+  const marked = !!flow && Object.keys(flow.marks).length > 0;
+  useEffect(() => {
+    if (loaded && marked)
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [loaded, marked]);
+  const ready = loaded && (!data.pairing || data.secretsSet.includes(data.pairing.key) || handOpen);
+  const onReady = flow?.onReady;
+  useEffect(() => onReady?.(ready), [onReady, ready]);
   if (failed) return quiet || view.failed ? null : <LoadFailed texts={texts} failure={failed} />;
   if (!data) return <p className="ba-pk__quiet">{t("workbench.packages.loading")}</p>;
-  if (!data.fields.length)
+  if (!data.fields.length && !flow)
     return bare ? (
       <p className="ba-pk__quiet">{t("workbench.packages.settings-none")}</p>
     ) : (
@@ -2432,15 +2464,19 @@ export function PackageSettingsTab({
         <p className="ba-pk__quiet">{t("workbench.packages.settings-none")}</p>
       </section>
     );
-  const form: Draft = draft ?? data.values;
+  // The values of a finding fill in only some fields; the others keep what is saved, or their default.
+  const form: Draft = { ...data.values, ...draft };
   const set = (key: string, value: SettingValue | undefined) => {
     setSaved(false);
     setPaired(false);
     setChecked(null);
+    // What was wrong with this field was said about its old value.
+    setFieldErrors(({ [key]: _gone, ...rest }) => rest);
     setDraft({ ...form, [key]: value });
   };
   const save = async () => {
     setSaving(true);
+    flow?.onBusy(true);
     setProblem(null);
     setFieldErrors({});
     try {
@@ -2450,15 +2486,17 @@ export function PackageSettingsTab({
       });
       setData(next);
       setDraft(null);
-      setSaved(true);
+      setSaved(!flow);
       setChecked(null);
       onChange?.();
+      flow?.onSaved(next);
     } catch (e) {
       setProblem((e as Error).message);
       const fields = e instanceof PackageRequestError ? e.details.fields : undefined;
       if (fields && typeof fields === "object") setFieldErrors(fields as Record<string, string>);
     } finally {
       setSaving(false);
+      flow?.onBusy(false);
     }
   };
   // "Test connection" (with the saved settings): the package calls its first read tool, logged like any call.
@@ -2689,7 +2727,7 @@ export function PackageSettingsTab({
   const editing = others.length > 0 || handOpen;
   const body = (
     <>
-      {data.saved && (
+      {data.saved && !flow && (
         <p className="ba-pk__quiet">
           {t("workbench.packages.settings.saved-by", {
             time: dateTime(data.saved, texts.language),
@@ -2711,6 +2749,7 @@ export function PackageSettingsTab({
             setDraft(null);
             setFieldErrors({});
             setProblem(null);
+            if (flow) return flow.onSaved(next);
             setPaired(true);
             // The proof that it works: the first read tool of the package, as "Test connection".
             if (view.answer?.canRun) void check();
@@ -2720,6 +2759,8 @@ export function PackageSettingsTab({
       )}
       {paired && <Notice tone="good">{t("workbench.packages.pairing.done")}</Notice>}
       <form
+        ref={formRef}
+        {...(flow ? { id: flow.formId } : {})}
         className="ba-pk-settings"
         noValidate
         onSubmit={(e) => {
@@ -2731,6 +2772,7 @@ export function PackageSettingsTab({
         {byHand.length > 0 && (
           <details
             className="ba-pk-pairing__by-hand"
+            open={handOpen}
             onToggle={(e) => {
               setHandOpen(e.currentTarget.open);
             }}
@@ -2739,36 +2781,38 @@ export function PackageSettingsTab({
             {data.fields.filter((f) => byHand.includes(f.key)).map(renderField)}
           </details>
         )}
-        <ButtonRow>
-          {editing && (
-            <Button type="submit" kind="primary" busy={saving} disabled={!draft}>
-              {t("workbench.packages.settings.save")}
-            </Button>
-          )}
-          {editing && draft && (
-            <Button
-              onClick={() => {
-                setDraft(null);
-                setFieldErrors({});
-                setProblem(null);
-              }}
-            >
-              {t("workbench.packages.settings.discard")}
-            </Button>
-          )}
-          {canCheck && (
-            <Button
-              busy={checking}
-              disabled={!!draft}
-              onClick={() => {
-                void check();
-              }}
-            >
-              {t("workbench.packages.connection-test")}
-            </Button>
-          )}
-        </ButtonRow>
-        {editing && draft && (
+        {!flow && (
+          <ButtonRow>
+            {editing && (
+              <Button type="submit" kind="primary" busy={saving} disabled={!draft}>
+                {t("workbench.packages.settings.save")}
+              </Button>
+            )}
+            {editing && draft && (
+              <Button
+                onClick={() => {
+                  setDraft(null);
+                  setFieldErrors({});
+                  setProblem(null);
+                }}
+              >
+                {t("workbench.packages.settings.discard")}
+              </Button>
+            )}
+            {canCheck && (
+              <Button
+                busy={checking}
+                disabled={!!draft}
+                onClick={() => {
+                  void check();
+                }}
+              >
+                {t("workbench.packages.connection-test")}
+              </Button>
+            )}
+          </ButtonRow>
+        )}
+        {editing && draft && !flow && (
           <p className="ba-pk__quiet">{t("workbench.packages.settings.unsaved")}</p>
         )}
         {checked &&
@@ -3582,6 +3626,138 @@ function MayDo({ texts, code }: { texts: Texts; code: PlanCode }) {
   );
 }
 
+/** What only a person can confirm before an install: a doubtful origin or a newly named publisher (#261). */
+export function PlanConfirmations({
+  plan,
+  texts,
+  given,
+  onGive,
+}: {
+  plan: InstallPlan;
+  texts: Texts;
+  given: Record<string, boolean>;
+  onGive: (given: Record<string, boolean>) => void;
+}) {
+  const t = texts.t;
+  const needed = confirmationsOf(plan);
+  if (needed.length === 0) return null;
+  return (
+    <DialogSteps>
+      {needed.map((k, i) => (
+        <DialogStep
+          key={k}
+          state="ask"
+          nr={i + 1}
+          title={t(`workbench.packages.confirm.${k}`, { ids: plan.confirm[k].join(", ") })}
+        >
+          <p>{t(`workbench.packages.confirm.${k}-why`)}</p>
+          <label className="ba-pk-check">
+            <input
+              type="checkbox"
+              checked={given[k] === true}
+              onChange={(e) => {
+                onGive({ ...given, [k]: e.currentTarget.checked });
+              }}
+            />{" "}
+            {t("workbench.packages.preview.agree")}
+          </label>
+        </DialogStep>
+      ))}
+    </DialogSteps>
+  );
+}
+
+/** One package of an install plan: where it comes from, what it brings and what it may do. */
+export function PlanItem({ item, texts }: { item: InstallPlan["items"][number]; texts: Texts }) {
+  const t = texts.t;
+  const lang = texts.language;
+  return (
+    <section className="ba-pk-item" aria-label={item.name}>
+      <h2 className="ba-pk-item__title">
+        {localName(item, lang).name}{" "}
+        <Tag small tone={item.action === "install" ? "info" : "warn"}>
+          {item.installed
+            ? t("workbench.packages.preview.from-to", {
+                from: item.installed,
+                to: item.version,
+              })
+            : item.version}
+        </Tag>{" "}
+        {!item.chosen && (
+          <Tag small tone="muted">
+            {t("workbench.packages.comes-along")}
+          </Tag>
+        )}
+      </h2>
+      <Facts
+        rows={[
+          {
+            label: t("workbench.packages.fact.origin"),
+            value: (
+              <Tag small tone={ORIGIN_TONE[originKey(item.check)] ?? "muted"}>
+                {t(`workbench.packages.check.${originKey(item.check)}`)}
+              </Tag>
+            ),
+          },
+          {
+            label: t("workbench.packages.fact.publisher"),
+            value: item.publisher ? (
+              <>
+                <code>{item.publisher}</code>{" "}
+                {!item.publisherChecked && (
+                  <span className="ba-pk__quiet">
+                    {t("workbench.packages.publisher-unchecked")}
+                  </span>
+                )}
+              </>
+            ) : (
+              t("workbench.packages.publisher-none")
+            ),
+          },
+          { label: t("workbench.packages.fact.licence"), value: item.licence },
+          { label: t("workbench.packages.fact.size"), value: size(item.size, lang) },
+        ]}
+      />
+      {item.contents.length > 0 && (
+        <ul className="ba-pk-contents">
+          {item.contents.map((c) => (
+            <li key={c.kind}>
+              <strong>{kindName(c.kind, texts, c.label)}</strong>
+              {c.added.length > 0 &&
+                ` · ${t("workbench.packages.preview.added")}: ${c.added.join(", ")}`}
+              {c.changed.length > 0 &&
+                ` · ${t("workbench.packages.preview.changed")}: ${c.changed.join(", ")}`}
+              {c.removed.length > 0 &&
+                ` · ${t("workbench.packages.preview.removed")}: ${c.removed.join(", ")}`}
+            </li>
+          ))}
+        </ul>
+      )}
+      {item.code && <MayDo texts={texts} code={item.code} />}
+      {item.dependencies.length > 0 && (
+        <p className="ba-pk__quiet">
+          {t("workbench.packages.needs")}:{" "}
+          {item.dependencies
+            .map((d) => `${d.id} ${d.range}${d.installed ? ` (${d.installed})` : ""}`)
+            .join(", ")}
+        </p>
+      )}
+      {item.missingLanguages && item.missingLanguages.length > 0 && (
+        <Notice tone="warn">
+          {t("workbench.packages.preview.language-missing", {
+            languages: languageNames(item.missingLanguages, lang),
+          })}
+        </Notice>
+      )}
+      {item.notes.map((n) => (
+        <Notice key={n} tone="info">
+          {n}
+        </Notice>
+      ))}
+    </section>
+  );
+}
+
 /**
  * The window of a package flow (#416, after the dialog of #413): the preview of installing, updating or removing,
  * then the run, then what came of it, all in one window over the page. Only what the app's own settings do not
@@ -3709,116 +3885,11 @@ function PackageFlow({ view, texts }: { view: PackagesView; texts: Texts }) {
           {t("workbench.packages.preview.keep-data")}
         </label>
       )}
-      {needed.length > 0 && plan.kind === "install" && (
-        <DialogSteps>
-          {needed.map((k, i) => (
-            <DialogStep
-              key={k}
-              state="ask"
-              nr={i + 1}
-              title={t(`workbench.packages.confirm.${k}`, { ids: plan.confirm[k].join(", ") })}
-            >
-              <p>{t(`workbench.packages.confirm.${k}-why`)}</p>
-              <label className="ba-pk-check">
-                <input
-                  type="checkbox"
-                  checked={given[k] === true}
-                  onChange={(e) => {
-                    setGiven({ ...given, [k]: e.currentTarget.checked });
-                  }}
-                />{" "}
-                {t("workbench.packages.preview.agree")}
-              </label>
-            </DialogStep>
-          ))}
-        </DialogSteps>
+      {plan.kind === "install" && (
+        <PlanConfirmations plan={plan} texts={texts} given={given} onGive={setGiven} />
       )}
       {plan.kind === "install"
-        ? plan.items.map((item) => (
-            <section key={item.id} className="ba-pk-item" aria-label={item.name}>
-              <h2 className="ba-pk-item__title">
-                {localName(item, lang).name}{" "}
-                <Tag small tone={item.action === "install" ? "info" : "warn"}>
-                  {item.installed
-                    ? t("workbench.packages.preview.from-to", {
-                        from: item.installed,
-                        to: item.version,
-                      })
-                    : item.version}
-                </Tag>{" "}
-                {!item.chosen && (
-                  <Tag small tone="muted">
-                    {t("workbench.packages.comes-along")}
-                  </Tag>
-                )}
-              </h2>
-              <Facts
-                rows={[
-                  {
-                    label: t("workbench.packages.fact.origin"),
-                    value: (
-                      <Tag small tone={ORIGIN_TONE[originKey(item.check)] ?? "muted"}>
-                        {t(`workbench.packages.check.${originKey(item.check)}`)}
-                      </Tag>
-                    ),
-                  },
-                  {
-                    label: t("workbench.packages.fact.publisher"),
-                    value: item.publisher ? (
-                      <>
-                        <code>{item.publisher}</code>{" "}
-                        {!item.publisherChecked && (
-                          <span className="ba-pk__quiet">
-                            {t("workbench.packages.publisher-unchecked")}
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      t("workbench.packages.publisher-none")
-                    ),
-                  },
-                  { label: t("workbench.packages.fact.licence"), value: item.licence },
-                  { label: t("workbench.packages.fact.size"), value: size(item.size, lang) },
-                ]}
-              />
-              {item.contents.length > 0 && (
-                <ul className="ba-pk-contents">
-                  {item.contents.map((c) => (
-                    <li key={c.kind}>
-                      <strong>{kindName(c.kind, texts, c.label)}</strong>
-                      {c.added.length > 0 &&
-                        ` · ${t("workbench.packages.preview.added")}: ${c.added.join(", ")}`}
-                      {c.changed.length > 0 &&
-                        ` · ${t("workbench.packages.preview.changed")}: ${c.changed.join(", ")}`}
-                      {c.removed.length > 0 &&
-                        ` · ${t("workbench.packages.preview.removed")}: ${c.removed.join(", ")}`}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {item.code && <MayDo texts={texts} code={item.code} />}
-              {item.dependencies.length > 0 && (
-                <p className="ba-pk__quiet">
-                  {t("workbench.packages.needs")}:{" "}
-                  {item.dependencies
-                    .map((d) => `${d.id} ${d.range}${d.installed ? ` (${d.installed})` : ""}`)
-                    .join(", ")}
-                </p>
-              )}
-              {item.missingLanguages && item.missingLanguages.length > 0 && (
-                <Notice tone="warn">
-                  {t("workbench.packages.preview.language-missing", {
-                    languages: languageNames(item.missingLanguages, lang),
-                  })}
-                </Notice>
-              )}
-              {item.notes.map((n) => (
-                <Notice key={n} tone="info">
-                  {n}
-                </Notice>
-              ))}
-            </section>
-          ))
+        ? plan.items.map((item) => <PlanItem key={item.id} item={item} texts={texts} />)
         : plan.items.map((item) => (
             <section key={item.id} className="ba-pk-item" aria-label={item.name}>
               <h2 className="ba-pk-item__title">

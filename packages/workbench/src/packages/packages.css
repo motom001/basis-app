@@ -436,8 +436,38 @@
   border-radius: 6px;
 }
 
-.ba-pk-settings [aria-invalid="true"] {
+/* As specific as the rule above, or a wrong field would look like any other. */
+.ba-pk-settings
+  :is(input:not([type="checkbox"], [type="radio"]), select, textarea)[aria-invalid="true"] {
+  background: var(--ba-bad-soft);
   border-color: var(--ba-bad);
+  box-shadow: inset 0 0 0 1px var(--ba-bad);
+}
+
+/* The ring of the focus stands apart from the red border, so both show. */
+.ba-pk-settings [aria-invalid="true"]:focus-visible {
+  outline-offset: 2px;
+}
+
+/* A connection set up in a window, step by step (ConnectionWizard). */
+.ba-pk-wizard {
+  display: grid;
+  gap: 16px;
+}
+
+.ba-pk-wizard > *,
+.ba-pk-wizard__step > * {
+  margin: 0;
+}
+
+.ba-pk-wizard__step {
+  display: grid;
+  gap: 16px;
+  outline: none;
+}
+
+.ba-pk-wizard .ba-pk-settings {
+  max-width: none;
 }
 
 .ba-pk-settings__choices {
