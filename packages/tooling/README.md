@@ -72,21 +72,39 @@ const site = website({
   manual: { de: "de/manual/", en: "en/manual/" },
   styles: ["tokens.css", "web.css", "manual.css", "site.css"],
 });
-const { pages, pictures } = buildManual({
+const page = (id, source, area) => ({
+  id,
+  source,
+  area,
+  path: { de: `de/manual/${id}/`, en: `en/manual/${id}/` },
+});
+const { pages, pictures, files } = buildManual({
   root: process.cwd(),
   repository,
-  pages: [
-    { id: "start", source: "docs/manual/README", path: { de: "de/manual/", en: "en/manual/" } },
-    { id: "setup", source: "docs/setup", path: { de: "de/manual/setup/", en: "en/manual/setup/" } },
-  ],
+  start: {
+    path: { de: "de/manual/", en: "en/manual/" },
+    title: { de: "Handbuch für Pantry", en: "Manual of Pantry" },
+    lead: {
+      de: "Vom ersten Glas bis zum vollen Regal.",
+      en: "From the first jar to a full shelf.",
+    },
+    example: { de: "Vorrat, Docker", en: "stock, Docker" },
+  },
+  pages: [page("setup", "docs/setup", "install"), page("stock", "docs/stock", "use")],
 });
 for (const page of pages) write(page.path, site.page({ ...page, current: "manual" }));
 for (const { from, to } of pictures) copy(from, to);
+for (const { path, content } of files) write(path, content);
 ```
 
 - **Styles:** `tokens.css` and `web.css` from `@basis-app/ui`, `manual.css` from `@basis-app/tooling/website/manual.css`, then your own with the colours of the app.
-- **Start page:** your own HTML as `main` of `site.page`; `sections` shows its parts below the header.
-- **More in header and footer:** `navigation` (packages, demo) and `links`.
+- **Start page of the manual:** `start` makes it, with the search and a tile for each area. Without it the first page of `pages` is the start.
+- **Areas:** `area` of each page is `learn`, `install`, `use`, `manage`, `help` or `contribute` ([what they mean](../../docs/guides/website-and-readme.md#manual)); `group` puts a heading above pages of a large area. `areas` replaces them, for a manual for developers.
+- **Search:** `files` holds its script and one index for each language, in the folder `manual/`. Without them the page works, only the search field stays away.
+- **Videos:** a picture that leads to an `.mp4` or `.webm` becomes a player that loads nothing before it is started.
+- **A page put together by yourself** gets the same bar and navigation from `manualLayout`, as the manual of basis-app.de does.
+- **Start page of the website:** your own HTML as `main` of `site.page`; `sections` shows its parts below the header.
+- **More in header and footer:** `navigation` (`videos`, `packages`, `demo`, in this order whatever you write first) and `links`.
 - **`404.html` and the package catalogue** take `base`, a whole address before every path; `site.header` and `site.footer` give the two alone.
 - **A picture with a width** is written as `<img src="a.png" width="300" alt="…">`. Other HTML is shown as text unless `html` takes it over.
 

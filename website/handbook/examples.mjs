@@ -74,14 +74,6 @@ export const writeExamples = (file) =>
     { file, format: "iife", minify: true },
   );
 
-/** The search and the marks of the navigation. */
-export const writeSearch = (file) =>
-  bundle(
-    `import ${JSON.stringify(at("browser/start.mjs"))};`,
-    { platform: "browser" },
-    { file, format: "iife", minify: true },
-  );
-
 /** draw(name, lang): the HTML of an example. */
 export async function drawer() {
   const folder = mkdtempSync(join(tmpdir(), "handbook-"));

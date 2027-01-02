@@ -55,10 +55,41 @@ Die Gestaltung kommt aus `web.css` von `@basis-app/ui` ([Klassen](../../packages
 
 ### Kopfzeile
 
-- **Links das Logo mit dem Namen der App,** als Link zur Startseite. Zeigt die Seite nur einen Teil davon, sagt ein Chip hinter dem Namen, welchen: „Handbuch“, „Pakete“, „Lizenzen“ (`ba-site-brand`, `ba-site-brand__part`).
-- **Dann die Navigation,** auf jeder Seite dieselbe, mit Kennzeichnung der aktuellen Seite. Das **Handbuch** steht immer darin; **Pakete,** wenn die App einen Katalog hat, **Demo,** wenn es eine gibt (gewünscht, aber keine Pflicht), und der Weg zum Quellcode.
+- **Links das Logo mit dem Namen der App,** als Link zur Startseite. Zeigt die Seite nur einen Teil davon, sagt ein Chip hinter dem Namen, welchen, damit man weiß, wo man ist: „Handbuch“, „Pakete“, „Lizenzen“ (`ba-site-brand`, `ba-site-brand__part`).
+- **Rechts die Navigation,** auf jeder Seite dieselbe, mit Kennzeichnung der aktuellen Seite und in jeder App in dieser Reihenfolge: **Webseite**, **Handbuch**, **Videos**, **Pakete**, **Demo**, **Quellcode**. Webseite, Handbuch und Quellcode stehen immer darin, die anderen, wenn die App sie hat; eine Demo ist gewünscht, aber keine Pflicht.
 - **Eine Unternavigation** sieht dort, wo eine Seite lang ist oder Teile hat, aus wie die unter „Webseite“ auf basis-app.de.
-- **Am Ende `DE | EN`** (`ba-site-language`): Die aktuelle Sprache ist hervorgehoben, die andere führt zur selben Seite, nicht zur Startseite.
+- **Am Ende, neben der Navigation, `DE | EN`** (`ba-site-language`): Die aktuelle Sprache ist hervorgehoben, die andere führt zur selben Seite, nicht zur Startseite.
+
+### Handbuch
+
+Wer das Handbuch einer App kennt, findet sich im nächsten zurecht. `buildManual` macht das alles; die App sagt nur, welche Seite zu welchem Bereich gehört.
+
+![Eine Seite des Handbuchs](../screenshots/website/manual-de.png)
+
+![Die Startseite eines Handbuchs](../screenshots/website/manual-start-de.png)
+
+- **Es heißt Handbuch,** auf Englisch „Manual“, an jeder Stelle. Nicht „Hilfe“, und nicht in der Navigation anders als auf der Seite.
+- **Die Bereiche heißen überall gleich,** in dieser Reihenfolge: **Kennenlernen**, **Installieren**, **Benutzen**, **Verwalten**, **Wenn etwas klemmt**, **Mitmachen**. Eine App lässt weg, wofür sie keine Seite hat, und fügt keine eigenen hinzu. Ein Handbuch für Entwickler darf andere Bereiche haben, so wie das von basis-app.de.
+- **Die Startseite** hat eine große Suche und für jeden Bereich eine Kachel mit seinen wichtigsten Seiten. Am Handy zeigt eine Kachel nur den Bereich.
+- **Eine Leiste bleibt auf jeder anderen Seite oben stehen:** die Bereiche und die Suche. Links stehen die Seiten des offenen Bereichs, bei einem Handbuch mit bis zu 20 Seiten die aller Bereiche, und rechts „Auf dieser Seite“ mit den Überschriften. Am Handy treten „Inhalt“ und die Suche an die Stelle der Leiste.
+- **Jedes Thema hat seine eigene Seite,** nicht eine lange Seite für alles. Der Text nutzt die Breite des Bildschirms, und ein Bild steht daneben.
+- **Die Suche** findet Seiten, Überschriften und Text, ordnet die Treffer nach Bereichen und führt genau an die Stelle. Die Taste <kbd>/</kbd> springt ins Suchfeld. Nichts Getipptes verlässt den Browser.
+
+#### Screenshots
+
+Ein Handbuch zeigt die App. Jede Seite, die etwas auf dem Bildschirm erklärt, hat mindestens einen Screenshot davon; eine Seite über Befehle oder Gedanken braucht keinen.
+
+- **Mit den Demo-Daten gemacht,** nie mit Daten echter Menschen, und mit der Version, die die Seite beschreibt. Ändert sich der Bildschirm, ändert sich das Bild im selben Pull Request.
+- **In der Sprache der Seite:** Die deutsche Seite zeigt die deutsche Oberfläche.
+- **Mit einer Beschreibung** (`![…](…)`), die sagt, was zu sehen ist. Ein Klick öffnet das Bild groß.
+
+#### Videos
+
+Eine App darf kurze Videos haben. Sie sind eine zusätzliche Hilfe: Keine App braucht sie, und nichts steht nur in einem Video.
+
+- **Im Handbuch** steht ein Video dort, wo es hilft: ein Bild, das zur Datei führt, `[![Was es zeigt](vorschau.webp)](https://…/film.mp4)`. Auf GitHub bleibt es ein Bild mit Link. Mit der Seite lädt nur die Vorschau, das Video erst, wenn jemand es startet.
+- **Mehrere Videos** bekommen eine eigene Übersicht, die als **Videos** in der Navigation steht. Das Vorbild ist [cdn.ablago.app](https://cdn.ablago.app/).
+- **Sie liegen auf eigenem Webspace,** nicht im Repository und nicht auf einer Plattform, die Besucher beobachtet. Wie Screenshots zeigen sie Demo-Daten und entstehen neu, wenn sich die App ändert.
 
 ### Fußzeile
 

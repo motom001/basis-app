@@ -16,6 +16,7 @@ const readme = (id) => ({
 export const parts = [
   {
     id: "controls",
+    icon: "idea",
     title: { de: "Unsere Bedienelemente", en: "Our controls" },
     text: {
       de: "So sehen sie aus, zum Ausprobieren, mit dem Code daneben und dem Hinweis, wann welches passt.",
@@ -50,6 +51,7 @@ export const parts = [
   },
   {
     id: "build",
+    icon: "tool",
     title: { de: "Mit basis-app arbeiten", en: "Working with basis-app" },
     text: {
       de: "Von der leeren App bis zur Veröffentlichung: Anleitungen, die Pakete mit ihrer Schnittstelle und die Entscheidungen dahinter.",
@@ -118,6 +120,7 @@ export const parts = [
   },
   {
     id: "contribute",
+    icon: "code",
     title: { de: "Etwas beitragen", en: "Contributing" },
     text: {
       de: "Einen Fehler melden, eine Idee einbringen oder selbst etwas ändern: der Weg bis zur übernommenen Änderung.",
@@ -138,7 +141,9 @@ export const parts = [
 ];
 
 export const pages = parts.flatMap((part) =>
-  part.groups.flatMap((group) => group.pages.map((page) => ({ ...page, part: part.id }))),
+  part.groups.flatMap((group) =>
+    group.pages.map((page) => ({ ...page, part: part.id, group: group.title })),
+  ),
 );
 
 /** Public repositories the handbook may name. Anything else stops the build: it could be a private one. */
@@ -165,17 +170,7 @@ export const words = {
     lead: "Wie die Bedienelemente der basis-app aussehen, wie du damit eine App baust und wie du selbst etwas beiträgst.",
     description:
       "Das Handbuch der basis-app für Entwickler: Bedienelemente zum Ausprobieren, Anleitungen, Pakete und der Weg zur eigenen Änderung.",
-    contents: "Inhalt",
-    onPage: "Auf dieser Seite",
-    search: "Handbuch durchsuchen",
-    placeholder: "Suchen, zum Beispiel „Passkey“ oder „SaveBar“",
-    none: "Nichts gefunden. Versuch es mit einem anderen oder kürzeren Wort.",
-    found: "{count} Treffer",
-    foundOne: "1 Treffer",
-    failed: "Die Suche konnte nicht geladen werden.",
-    edit: "Diese Seite auf GitHub verbessern",
-    before: "Zurück",
-    after: "Weiter",
+    example: "Passkey, SaveBar",
     code: "Code",
     table: "Tabelle, seitlich verschiebbar",
     drawing: "Grafik, seitlich verschiebbar",
@@ -185,22 +180,12 @@ export const words = {
     token: "Variable",
   },
   en: {
-    name: "Handbook",
-    title: "Handbook for developers",
+    name: "Manual",
+    title: "Manual for developers",
     lead: "What the controls of basis-app look like, how to build an app with them and how to contribute something yourself.",
     description:
-      "The handbook of basis-app for developers: controls to try out, guides, packages and the way to a change of your own.",
-    contents: "Contents",
-    onPage: "On this page",
-    search: "Search the handbook",
-    placeholder: "Search, for example “passkey” or “SaveBar”",
-    none: "Nothing found. Try another or a shorter word.",
-    found: "{count} results",
-    foundOne: "1 result",
-    failed: "The search could not be loaded.",
-    edit: "Improve this page on GitHub",
-    before: "Back",
-    after: "Next",
+      "The manual of basis-app for developers: controls to try out, guides, packages and the way to a change of your own.",
+    example: "passkey, SaveBar",
     code: "Code",
     table: "Table, scrolls sideways",
     drawing: "Drawing, scrolls sideways",

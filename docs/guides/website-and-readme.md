@@ -55,10 +55,41 @@ The styles are `web.css` of `@basis-app/ui` ([classes](../../packages/ui/README.
 
 ### Header
 
-- **On the left the logo with the app's name**, a link to the start page. Where the page shows only a part of it, a chip behind the name says which: "Manual", "Packages", "Licences" (`ba-site-brand`, `ba-site-brand__part`).
-- **Then the navigation**, the same on every page, with the current page marked. **Manual** always stands in it; **Packages** when the app has a catalogue, **Demo** when there is one (wished for, not required), and the way to the source code.
+- **On the left the logo with the app's name**, a link to the start page. Where the page shows only a part of it, a chip behind the name says which, so that people know where they are: "Manual", "Packages", "Licences" (`ba-site-brand`, `ba-site-brand__part`).
+- **On the right the navigation**, the same on every page, with the current page marked, and in every app in this order: **Website**, **Manual**, **Videos**, **Packages**, **Demo**, **Source code**. Website, manual and source code always stand in it, the others when the app has them; a demo is wished for, not required.
 - **A sub-navigation**, where a page is long or has parts, looks like the one below "Website" on basis-app.de.
-- **At the end `DE | EN`** (`ba-site-language`): the current language stands out, the other one leads to the same page, not to the start page.
+- **At the end, beside the navigation, `DE | EN`** (`ba-site-language`): the current language stands out, the other one leads to the same page, not to the start page.
+
+### Manual
+
+Whoever knows the manual of one app finds their way in the next. `buildManual` makes all of this; the app only says which page belongs to which area.
+
+![A page of the manual](../screenshots/website/manual.png)
+
+![The start page of a manual](../screenshots/website/manual-start.png)
+
+- **It is called Manual,** in German "Handbuch", in every place. Not "Help", and not one word in the navigation and another on the page.
+- **The areas have the same names everywhere,** in this order: **Getting to know**, **Install**, **Use**, **Manage**, **When something goes wrong**, **Contribute**. An app leaves out what it has no page for and adds none of its own. A manual for developers may have other areas, as that of basis-app.de has.
+- **The start page** has a large search and a tile for each area with its most important pages. On a phone a tile shows only the area.
+- **A bar stays at the top of every other page:** the areas and the search. On the left stand the pages of the open area, in a manual of up to 20 pages those of all areas, and on the right "On this page" with the headings. On a phone "Contents" and the search take the place of the bar.
+- **Each topic has its own page,** not one long page for everything. The text uses the width of the screen, and a picture stands beside it.
+- **The search** finds pages, headings and text, groups what it found by area, and leads to the exact place. The key <kbd>/</kbd> goes to it. Nothing that is typed leaves the browser.
+
+#### Screenshots
+
+A manual shows the app. Every page that explains something on a screen has at least one screenshot of it; a page about commands or ideas needs none.
+
+- **Made with the demo data,** never with data of real people, and with the version the page describes. When the screen changes, the picture changes in the same pull request.
+- **In the language of the page:** the German page shows the German interface.
+- **With a description** (`![…](…)`) that says what is to be seen. A click opens the picture large.
+
+#### Videos
+
+An app may have short videos. They are a help on top: no app needs them, and nothing stands only in a video.
+
+- **In the manual** a video stands where it helps: a picture that leads to the file, `[![What it shows](preview.webp)](https://…/film.mp4)`. On GitHub it stays a picture with a link. Only the preview is loaded with the page, the video when somebody starts it.
+- **Several videos** get an overview of their own, which stands as **Videos** in the navigation. The model is [cdn.ablago.app](https://cdn.ablago.app/en/).
+- **They lie on webspace of ours,** not in the repository and not on a platform that watches visitors. Like screenshots they show demo data and are made anew when the app changes.
 
 ### Footer
 

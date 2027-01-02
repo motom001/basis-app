@@ -29,7 +29,7 @@ export interface WebsiteOptions {
   readonly logo?: string;
   /** Style sheets of every page, in order: tokens.css, web.css, manual.css, then the app's own. */
   readonly styles?: readonly string[];
-  /** More pages in the header, between manual and source code, such as packages or a demo. */
+  /** More pages in the header, between manual and source code: `videos`, `packages`, `demo`, always in this order. */
   readonly navigation?: (lang: Language) => readonly (Link & { readonly id: string })[];
   /** More links in the footer, below the name of the app. */
   readonly links?: (lang: Language) => readonly Link[];
@@ -51,7 +51,7 @@ export interface HeaderOptions extends Where {
   readonly languages: Both;
   /** The marked page of the header: "start", "manual" or an `id` of `navigation`. */
   readonly current?: string;
-  /** A chip behind the name, for a part such as "Manual". */
+  /** A chip behind the name, for a part of the website. Default on pages of the manual: "Manual". */
   readonly part?: string;
   /** Parts of a long page, as a second row below the header. */
   readonly sections?: readonly { readonly id: string; readonly text: string }[];
@@ -66,6 +66,8 @@ export interface PageOptions extends HeaderOptions, FooterOptions {
   readonly description: string;
   /** The content, as HTML. */
   readonly main: string;
+  /** Between header and content: the bar of the manual. */
+  readonly bar?: string;
   readonly styles?: readonly string[];
   readonly scripts?: readonly string[];
   /** More for the head, as HTML. */
@@ -93,7 +95,20 @@ export interface ManualPage {
   readonly path: Both;
   /** A shorter name for the navigation. Default: the title. */
   readonly name?: Both;
+  /** One of `areas`; either every page has one or none. */
+  readonly area?: string;
+  /** A heading above this page and the others of its group, within the area. */
+  readonly group?: Both;
 }
+
+export interface Area {
+  readonly id: string;
+  readonly icon: "idea" | "download" | "book" | "tool" | "question" | "code";
+  readonly title: Both;
+  readonly text: Both;
+}
+/** The areas of a manual: learn, install, use, manage, help, contribute. */
+export declare const AREAS: readonly Area[];
 
 export interface ManualOptions {
   /** The folder of the repository. */
@@ -102,6 +117,18 @@ export interface ManualOptions {
   readonly repository: string;
   /** In the order people read them. */
   readonly pages: readonly ManualPage[];
+  /** The start page with the search and a tile for each area. */
+  readonly start?: {
+    readonly path: Both;
+    readonly title: Both;
+    readonly lead: Both;
+    /** What one could search for, shown in the field. */
+    readonly example?: Both;
+  };
+  /** Only for a manual for developers. Default `AREAS`. */
+  readonly areas?: readonly Area[];
+  /** Where script and index of the search go, default "manual/". */
+  readonly files?: string;
   /** Where the pictures go, default "images/". */
   readonly images?: string;
   /** Takes over a piece of HTML in the Markdown; undefined leaves it to the default, which shows it as text. */
@@ -113,7 +140,8 @@ export interface ManualOptions {
 export interface BuiltPage {
   readonly id: string;
   readonly lang: Language;
-  readonly file: string;
+  /** The Markdown file; missing on the start page. */
+  readonly file?: string;
   readonly path: string;
   readonly languages: Both;
   readonly title: string;
@@ -124,13 +152,72 @@ export interface BuiltPage {
   readonly html: string;
   /** The text with navigation and the ways on, for `main` of `page`. */
   readonly main: string;
+  /** The bar with areas and search, for `bar` of `page`; missing on the start page. */
+  readonly bar?: string;
+  readonly scripts: readonly string[];
+}
+
+export interface WrittenFile {
+  readonly path: string;
+  readonly content: string;
 }
 
 /** Throws when a page, link, heading or picture does not exist. Writes nothing. */
 export declare function buildManual(options: ManualOptions): {
   readonly pages: readonly BuiltPage[];
   readonly pictures: readonly { readonly from: string; readonly to: string }[];
+  /** Script and index of the search, to be written as they are. */
+  readonly files: readonly WrittenFile[];
 };
+
+/** A page in the navigation, in one language. */
+export interface LayoutPage {
+  readonly path: string;
+  readonly name: string;
+  readonly area?: string;
+  readonly group?: string;
+}
+/** Bar, navigation, start page and search for a website that puts its pages together itself. */
+export declare function manualLayout<Page extends LayoutPage>(options: {
+  readonly lang: Language;
+  readonly pages: readonly Page[];
+  readonly areas?: readonly Area[];
+  readonly start?: {
+    readonly path: string;
+    readonly title: string;
+    readonly lead: string;
+    readonly example?: string;
+  };
+  readonly files: string;
+}): {
+  /** The pages in the order of their areas. */
+  readonly order: readonly Page[];
+  page(
+    page: Page,
+    text: {
+      readonly title: string;
+      readonly html: string;
+      readonly headings: readonly Heading[];
+      /** Where the page can be edited. */
+      readonly edit?: string;
+      /** When the text is in another language than the manual. */
+      readonly lang?: Language;
+      /** HTML below the title. */
+      readonly note?: string;
+    },
+  ): { bar: string; main: string };
+  start(): string;
+  index(
+    texts: readonly { readonly page: Page; readonly title: string; readonly html: string }[],
+  ): WrittenFile;
+};
+/** The script every page of the manual loads. */
+export declare function manualScript(files: string): WrittenFile;
+/** The entries of the search for one page: [place of the page, anchor, heading, text]. */
+export declare function entriesOf(
+  html: string,
+  place: number,
+): [place: number, anchor: string, heading: string, text: string][];
 
 /** Width and height of a PNG, WebP or SVG; empty when the file does not say. */
 export declare function sizeOf(file: string): { width?: number; height?: number };

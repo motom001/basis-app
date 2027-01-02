@@ -144,6 +144,12 @@ export function render(
     return picture(src, alt, /^\d+$/u.test(width ?? "") ? width : undefined);
   };
 
+  const film = (href, { href: poster, text }) => {
+    const { src, width, height } = image(posix.join(posix.dirname(file), poster));
+    const size = width && height ? ` width="${width}" height="${height}"` : "";
+    return `<video class="ba-site-film" controls preload="none" playsinline src="${escape(href)}" poster="${escape(src)}" aria-label="${escape(text)}"${size}></video>`;
+  };
+
   const marked = new Marked({
     gfm: true,
     renderer: {
@@ -162,6 +168,9 @@ export function render(
         return `<h${depth} id="${id}"><a class="ba-site-anchor" href="#${id}">${inner.replace(/<\/?a\b[^<>]*>/gu, "")}</a></h${depth}>\n`;
       },
       link({ href, tokens }) {
+        // A picture that leads to a film is the film. Nothing of it is loaded before somebody starts it.
+        if (/\.(?:mp4|webm)$/iu.test(href) && tokens.length === 1 && tokens[0].type === "image")
+          return film(href, tokens[0]);
         return `<a href="${escape(target(href))}">${this.parser.parseInline(tokens)}</a>`;
       },
       image: ({ href, text }) => picture(href, text),

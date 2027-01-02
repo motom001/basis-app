@@ -3,8 +3,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { build } from "../build.mjs";
-import { excerpt, find, pieces, wordsOf } from "./browser/search.mjs";
-import { colours, entriesOf, PLACE, sourceOf, unknownRepositories } from "./build.mjs";
+import { excerpt, find, pieces, wordsOf } from "../../packages/tooling/website/browser/search.mjs";
+import { entriesOf } from "@basis-app/tooling/website";
+import { colours, PLACE, sourceOf, unknownRepositories } from "./build.mjs";
 import { pages, words } from "./contents.mjs";
 import { codeOf, exampleNames } from "./examples.mjs";
 
@@ -25,7 +26,7 @@ function proseOf(path) {
 const read = (path) => readFileSync(join(folder, path), "utf8");
 const idsOf = (html) => [...html.matchAll(/ id="([^"]+)"/gu)].map((match) => match[1]);
 const indexOf = (lang) =>
-  JSON.parse(read(`handbook/index-${lang}.js`).slice("window.handbookIndex=".length, -2));
+  JSON.parse(read(`handbook/index-${lang}.js`).slice("window.manualIndex=".length, -2));
 
 describe("the handbook", () => {
   it("has every page in German and English", () => {
@@ -112,9 +113,9 @@ describe("the handbook", () => {
 describe("the search", () => {
   it("finds pages, headings and words in the text, in both languages", () => {
     const first = (lang, query) => find(indexOf(lang), query).hits[0];
-    expect(first("de", "schaltflachen").page.file).toBe("buttons.html");
-    expect(first("en", "buttons").page.file).toBe("buttons.html");
-    expect(first("de", "worterbuch").page.file).toBe("glossary.html");
+    expect(first("de", "schaltflachen").page.path).toMatch(/\/buttons\.html$/u);
+    expect(first("en", "buttons").page.path).toMatch(/\/buttons\.html$/u);
+    expect(first("de", "worterbuch").page.path).toMatch(/\/glossary\.html$/u);
     expect(find(indexOf("de"), "SaveBar").count).toBeGreaterThan(1);
     expect(find(indexOf("de"), "passkey").count).toBeGreaterThan(1);
   });

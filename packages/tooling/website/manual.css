@@ -1,6 +1,6 @@
 /*
- * The manual on the website of an app, after tokens.css and web.css of @basis-app/ui: text from Markdown, its
- * navigation, and the row with the parts of a long page below the header.
+ * The manual on the website of an app, after tokens.css and web.css of @basis-app/ui: start page, bar with areas and
+ * search, navigation, text from Markdown, and the row with the parts of a long page below the header.
  */
 .ba-site-sections {
   display: flex;
@@ -21,34 +21,391 @@
   text-decoration: underline;
 }
 
+/* A page of the manual uses the width, and header, bar, text and footer begin at the same edge. */
+.ba-site:has(.ba-site-manual, .ba-site-manual-start) .ba-site-wrap {
+  max-width: 1760px;
+}
+
+/* The bar of the manual stays at the top in place of the header. */
+.ba-site:has(.ba-site-manual-bar) .ba-site-header {
+  position: static;
+  box-shadow: none;
+}
+
+.ba-site-manual-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--ba-layer-header);
+  background: var(--ba-sunken);
+  border-bottom: 1px solid var(--ba-line-strong);
+}
+
+.ba-site-manual-bar > .ba-site-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 56px;
+}
+
+.ba-site-manual-bar__areas {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ba-site .ba-site-manual-bar__areas a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--ba-muted);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--ba-radius);
+}
+
+.ba-site .ba-site-manual-bar__areas a:hover {
+  color: var(--ba-ink);
+}
+
+.ba-site .ba-site-manual-bar__areas a:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: -2px;
+}
+
+.ba-site .ba-site-manual-bar__areas a[aria-current] {
+  color: var(--ba-accent);
+  font-weight: 600;
+  background: var(--ba-accent-soft);
+}
+
+.ba-site .ba-site-manual-bar__areas a:first-child:not([aria-current]) {
+  margin-inline-start: -14px;
+}
+
+/* All pages, for a screen without the left side. */
+.ba-site-manual-bar__contents {
+  display: none;
+}
+
+.ba-site-manual-bar__contents > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 600;
+  list-style: none;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line-strong);
+  border-radius: var(--ba-radius);
+  cursor: pointer;
+}
+
+.ba-site-manual-bar__contents > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ba-site-manual-bar__contents > nav {
+  position: absolute;
+  inset: 100% 0 auto;
+  box-sizing: border-box;
+  max-height: calc(100vh - 56px);
+  max-height: calc(100dvh - 56px);
+  padding: 8px 16px 32px;
+  overflow-y: auto;
+  background: var(--ba-ground);
+  border-bottom: 1px solid var(--ba-line-strong);
+  box-shadow: 0 12px 32px var(--ba-shadow);
+}
+
+:is(.ba-site-manual-bar, .ba-site-find, .ba-site-tile) svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Search */
+.ba-site-find {
+  position: relative;
+  z-index: var(--ba-layer-dropdown);
+  flex: 0 1 380px;
+  min-width: 0;
+}
+
+.ba-site-find svg {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  color: var(--ba-muted);
+  pointer-events: none;
+}
+
+.ba-site-find__field {
+  position: relative;
+}
+
+.ba-site-find input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 44px 0 40px;
+  color: var(--ba-ink);
+  font: inherit;
+  text-overflow: ellipsis;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+}
+
+.ba-site-find input::placeholder {
+  color: var(--ba-muted);
+  opacity: 1;
+}
+
+.ba-site-find input:focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 1px;
+}
+
+.ba-site-find kbd {
+  position: absolute;
+  inset-block-start: 11px;
+  inset-inline-end: 11px;
+  min-width: 20px;
+  color: var(--ba-muted);
+  font: 600 0.8125rem/20px var(--ba-font);
+  text-align: center;
+  pointer-events: none;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 5px;
+}
+
+.ba-site-find input:focus ~ kbd {
+  display: none;
+}
+
+.ba-site-find__found {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(70vh, 660px);
+  padding: 8px;
+  overflow-y: auto;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line-strong);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px var(--ba-shadow);
+}
+
+.ba-site-find:not(.is-open) .ba-site-find__found {
+  visibility: hidden;
+}
+
+.ba-site .ba-site-find__found p {
+  margin: 0;
+  padding: 4px 10px;
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+}
+
+.ba-site .ba-site-find__found [role="group"] > p {
+  padding-top: 12px;
+  font-weight: 600;
+}
+
+.ba-site .ba-site-find__found a {
+  display: block;
+  padding: 9px 10px;
+  color: var(--ba-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border-radius: var(--ba-radius);
+}
+
+.ba-site .ba-site-find__found a:is(:hover, [aria-selected="true"]) {
+  background: var(--ba-accent-soft);
+}
+
+.ba-site-find__found a > strong {
+  display: block;
+  font-weight: 600;
+}
+
+.ba-site-find__found a > span {
+  display: block;
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+}
+
+.ba-site-find__found mark {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+}
+
+.ba-site-find--large {
+  max-width: 680px;
+  margin: 24px 0 36px;
+}
+
+.ba-site-find--large input {
+  height: 58px;
+  padding-inline: 50px;
+  font-size: 1.125rem;
+  border-width: 2px;
+  border-radius: 12px;
+}
+
+.ba-site-find--large svg {
+  inset-block-start: 19px;
+  inset-inline-start: 18px;
+}
+
+.ba-site-find--large kbd {
+  inset-block-start: 18px;
+  inset-inline-end: 18px;
+}
+
+.ba-site-find--large .ba-site-find__found {
+  width: 100%;
+}
+
+/* Start page: a tile for each area. */
+.ba-site-manual-start {
+  padding-block: clamp(28px, 4vw, 56px) 88px;
+}
+
+.ba-site-manual-start h1 {
+  margin: 0 0 10px;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.ba-site-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.ba-site-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: 14px;
+}
+
+.ba-site-tile__head {
+  display: flex;
+  gap: 14px;
+}
+
+.ba-site-tile__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ba-accent);
+  background: var(--ba-accent-soft);
+  border-radius: 10px;
+}
+
+.ba-site-tile h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.ba-site .ba-site-tile h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ba-site .ba-site-tile h2 a:hover {
+  text-decoration: underline;
+}
+
+.ba-site .ba-site-tile__head p {
+  margin: 2px 0 0;
+  color: var(--ba-muted);
+}
+
+.ba-site-tile ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-site-tile li a {
+  display: block;
+  padding: 6px 0;
+}
+
+.ba-site .ba-site-tile__all {
+  margin: auto 0 0;
+  padding-top: 8px;
+}
+
+.ba-site .ba-site-tile__all a {
+  display: inline-block;
+  padding: 6px 0;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ba-site .ba-site-tile__all a:hover {
+  text-decoration: underline;
+}
+
+/* A page: the pages on the left, the text, and what stands on this page on the right. */
 .ba-site-manual {
   display: grid;
-  grid-template-columns: 230px minmax(0, 1fr) 190px;
+  grid-template-columns: 250px minmax(0, 1fr) 220px;
   gap: 0 48px;
-  max-width: 1360px;
   padding-block: 32px 80px;
+}
+
+.ba-site-manual > article {
+  grid-column: 2;
 }
 
 .ba-site-manual__pages,
 .ba-site-manual__inside {
   position: sticky;
-  top: 88px;
+  top: 80px;
   align-self: start;
-  max-height: calc(100vh - 110px);
+  max-height: calc(100vh - 100px);
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 
-.ba-site-manual__pages details {
-  display: none;
-}
-
-.ba-site-manual :is(.ba-site-manual__pages, .ba-site-manual__inside) ul {
-  margin: 0;
+:is(.ba-site-manual__list, .ba-site-manual__inside, .ba-site-manual__short) ul {
+  margin: 0 0 10px;
   padding: 0;
   list-style: none;
 }
 
-.ba-site .ba-site-manual__pages a,
+.ba-site .ba-site-manual__list a,
 .ba-site .ba-site-manual__inside a {
   display: block;
   padding: 7px 10px;
@@ -61,26 +418,70 @@
 }
 
 .ba-site .ba-site-manual__inside a {
-  padding: 5px 4px;
+  padding-block: 6px;
   color: var(--ba-muted);
+}
+
+.ba-site .ba-site-manual__inside .ba-site-manual__deep {
+  padding-inline-start: 24px;
   font-size: 0.875rem;
 }
 
-.ba-site .ba-site-manual a:is(:hover, :focus-visible) {
+.ba-site :is(.ba-site-manual__list, .ba-site-manual__inside) a:is(:hover, :focus-visible) {
   text-decoration: underline;
 }
 
-.ba-site .ba-site-manual__pages a[aria-current="page"] {
+.ba-site :is(.ba-site-manual__list, .ba-site-manual__inside) a[aria-current] {
   color: var(--ba-accent);
   font-weight: 600;
   background: var(--ba-accent-soft);
 }
 
-.ba-site-manual__inside p {
-  margin: 6px 4px;
+.ba-site :is(.ba-site-manual__list, .ba-site-manual__inside) p {
+  margin: 14px 10px 4px;
   color: var(--ba-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
+}
+
+.ba-site :is(.ba-site-manual__list, .ba-site-manual__inside) > p:first-child {
+  margin-top: 0;
+}
+
+.ba-site-manual__list summary {
+  padding: 12px 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ba-site-manual__list details + details {
+  border-top: 1px solid var(--ba-line);
+}
+
+.ba-site .ba-site-manual__trail {
+  margin: 0 0 8px;
+  color: var(--ba-muted);
+  font-size: 0.9375rem;
+}
+
+.ba-site-manual__short {
+  display: none;
+  margin-bottom: 20px;
+  padding: 0 16px;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: 10px;
+}
+
+.ba-site-manual__short summary {
+  padding: 12px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ba-site-manual__short a {
+  display: block;
+  padding: 10px 0;
 }
 
 .ba-site-manual__steps {
@@ -124,12 +525,12 @@
 }
 
 .ba-site-text > :is(p, ul, ol, h1, h2, h3, h4) {
-  max-width: 46rem;
+  max-width: 54rem;
 }
 
 .ba-site-text :is(h1, h2, h3, h4) {
   line-height: 1.25;
-  scroll-margin-top: 88px;
+  scroll-margin-top: 80px;
 }
 
 .ba-site-text h1 {
@@ -164,6 +565,34 @@
   height: auto;
   border: 1px solid var(--ba-line);
   border-radius: 10px;
+}
+
+.ba-site-film {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--ba-sunken);
+  border: 1px solid var(--ba-line);
+  border-radius: 10px;
+}
+
+/* Room for both: the picture stands beside the text, and what needs the whole width begins below it. */
+@media (min-width: 1280px) {
+  .ba-site .ba-site-text > :is(.ba-site-picture--wide, .ba-site-picture--tall) {
+    float: inline-end;
+    clear: inline-end;
+    width: min(50%, 620px);
+    margin: 6px 0 20px 36px;
+  }
+
+  .ba-site .ba-site-text > .ba-site-picture--tall {
+    width: auto;
+    max-width: 300px;
+  }
+
+  .ba-site-text > :not(p, ul, ol, h1, h2, h3, h4) {
+    clear: both;
+  }
 }
 
 .ba-site-text :not(pre) > code {
@@ -244,11 +673,24 @@
 
 @media (max-width: 1200px) {
   .ba-site-manual {
-    grid-template-columns: 230px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 0 36px;
+  }
+
+  .ba-site-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ba-site-manual-bar .ba-site-find {
+    flex-basis: 250px;
   }
 
   .ba-site-manual__inside {
     display: none;
+  }
+
+  .ba-site-manual__short {
+    display: block;
   }
 }
 
@@ -258,37 +700,77 @@
     padding-top: 20px;
   }
 
-  .ba-site-manual__pages {
-    position: static;
-    max-height: none;
-    margin-bottom: 28px;
-    border-block: 1px solid var(--ba-line-strong);
-  }
-
-  .ba-site-manual__pages > ul {
+  .ba-site-manual__pages,
+  .ba-site-manual-bar__areas,
+  .ba-site-find kbd {
     display: none;
   }
 
-  .ba-site-manual__pages details {
+  .ba-site-manual-bar > .ba-site-wrap {
+    gap: 10px;
+  }
+
+  .ba-site-manual-bar__contents {
     display: block;
+    flex: none;
   }
 
-  .ba-site-manual__pages summary {
-    padding: 12px 4px;
-    font-weight: 600;
-    cursor: pointer;
+  .ba-site .ba-site-manual-bar__contents a {
+    padding-block: 12px;
   }
 
-  .ba-site .ba-site-manual__pages a {
-    padding-block: 11px;
+  .ba-site-manual-bar .ba-site-find {
+    flex: 1;
+  }
+
+  .ba-site-find input {
+    padding-inline-end: 12px;
+    font-size: 1rem;
+  }
+
+  /* As wide as the screen, whatever stands beside the field. */
+  .ba-site-manual-bar .ba-site-find {
+    position: static;
+  }
+
+  .ba-site-manual-bar .ba-site-find__found {
+    inset-inline: 8px;
+    width: auto;
+  }
+
+  /* On a phone a tile is one thing to tap; its pages stand in the contents. */
+  .ba-site-tiles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .ba-site-tile {
+    padding: 16px;
+  }
+
+  .ba-site-tile :is(ul, .ba-site-tile__all) {
+    display: none;
+  }
+
+  .ba-site-tile h2 a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
   }
 }
 
 @media (pointer: coarse) {
   .ba-site .ba-site-sections a,
-  .ba-site .ba-site-manual__edit a {
+  .ba-site .ba-site-manual__edit a,
+  .ba-site .ba-site-manual__trail a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+
+  .ba-site .ba-site-tile :is(li, .ba-site-tile__all) a,
+  .ba-site .ba-site-manual__list a,
+  .ba-site .ba-site-manual__inside a {
+    padding-block: 12px;
   }
 }

@@ -5,8 +5,9 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { manualLayout, manualScript } from "@basis-app/tooling/website";
 import { PUBLIC, pages, parts, words } from "./contents.mjs";
-import { codeOf, drawer, writeExamples, writeSearch } from "./examples.mjs";
+import { codeOf, drawer, writeExamples } from "./examples.mjs";
 import { codeBlock, escape, plain, render } from "./markdown.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -111,85 +112,6 @@ async function fill(html, lang, t, draw) {
   return result;
 }
 
-const nameOf = (page, lang) => page.short[lang];
-
-function navigation(lang, t, current) {
-  const link = (page) =>
-    `<li><a href="${page.id}.html"${page.id === current ? ' aria-current="page"' : ""}>${escape(nameOf(page, lang))}</a></li>`;
-  const list = parts
-    .map(
-      (
-        part,
-      ) => `<details${part.groups.some((g) => g.pages.some((p) => p.id === current)) || !current ? " open" : ""}>
-<summary>${escape(part.title[lang])}</summary>
-${part.groups.map((group) => `${group.title ? `<p>${escape(group.title[lang])}</p>` : ""}<ul>${group.pages.map(link).join("")}</ul>`).join("\n")}
-</details>`,
-    )
-    .join("\n");
-  return `<nav class="contents" aria-label="${escape(t.contents)}">${list}</nav>`;
-}
-
-function search(lang, t, placeholder = t.search) {
-  const said = { none: t.none, found: t.found, foundOne: t.foundOne, failed: t.failed };
-  return `<div class="search" data-search="${PLACE[lang].root}handbook/index-${lang}.js" data-words="${escape(JSON.stringify(said))}" hidden>
-  <input type="search" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="${escape(t.search)}" placeholder="${escape(placeholder)}" autocomplete="off" spellcheck="false">
-  <div class="search__found"><p role="status"></p><div id="hits" role="listbox" aria-label="${escape(t.search)}"></div></div>
-</div>`;
-}
-
-function article(page, made, lang, t) {
-  const place = pages.findIndex((one) => one.id === page.id);
-  const step = (to, rel, word) =>
-    to
-      ? `<a rel="${rel}" href="${to.id}.html"><small>${escape(word)}</small>${escape(nameOf(to, lang))}</a>`
-      : "<span></span>";
-  const inEnglish = made.lang !== lang;
-  const jumps = made.headings.filter((one) => one.depth === 2);
-  return `<article${inEnglish ? ' lang="en"' : ""}>
-<p class="part">${escape(parts.find((part) => part.id === page.part).title[lang])}</p>
-<h1>${escape(made.title)}</h1>
-${inEnglish ? `<p class="english" lang="${lang}">${escape(t.english)}</p>` : ""}
-${made.html}
-<footer lang="${lang}">
-  <p><a href="https://github.com/motom001/basis-app/edit/main/${made.file}">${escape(t.edit)}</a></p>
-  <nav aria-label="${escape(`${t.before}, ${t.after}`)}">${step(pages[place - 1], "prev", t.before)}${step(pages[place + 1], "next", t.after)}</nav>
-</footer>
-</article>
-${
-  jumps.length > 1
-    ? `<nav class="jumps" aria-label="${escape(t.onPage)}"><p>${escape(t.onPage)}</p><ul${inEnglish ? ' lang="en"' : ""}>${jumps.map((one) => `<li><a href="#${one.id}">${escape(one.text)}</a></li>`).join("")}</ul></nav>`
-    : ""
-}`;
-}
-
-function start(lang, t) {
-  return `<div class="start">
-<h1 class="ba-site-title">${escape(t.title)}</h1>
-<p class="ba-site-lead">${escape(t.lead)}</p>
-${search(lang, t, t.placeholder)}
-<div class="start__parts">${parts
-    .map(
-      (
-        part,
-      ) => `<section><h2><a href="${part.groups[0].pages[0].id}.html">${escape(part.title[lang])}</a></h2><p>${escape(part.text[lang])}</p>
-${part.groups.map((group) => `${group.title ? `<h3>${escape(group.title[lang])}</h3>` : ""}<ul>${group.pages.map((page) => `<li><a href="${page.id}.html">${escape(nameOf(page, lang))}</a></li>`).join("")}</ul>`).join("\n")}</section>`,
-    )
-    .join("\n")}</div>
-</div>`;
-}
-
-/** The entries of the search: one for each page and one for each heading down to the third level. */
-export function entriesOf(html, place) {
-  // Titles inside an example carry a class: they are no places of the page.
-  const [intro, ...sections] = html.split(/(?=<h[23] id="[^"]*">)/u);
-  const entries = [[place, "", "", plain(intro)]];
-  for (const section of sections) {
-    const [, id, heading, text] = /^<h[23] id="([^"]*)">(.*?)<\/h[23]>(.*)$/su.exec(section);
-    entries.push([place, id, plain(heading), plain(text)]);
-  }
-  return entries;
-}
-
 /** `shell` puts header and footer of the website around a page (website/build.mjs). */
 export async function buildHandbook(folder, shell) {
   const files = join(folder, "handbook");
@@ -205,9 +127,28 @@ export async function buildHandbook(folder, shell) {
   for (const lang of Object.keys(PLACE)) {
     const t = words[lang];
     const { folder: place, root, other } = PLACE[lang];
-    const index = { pages: [], entries: [] };
     mkdirSync(join(folder, place), { recursive: true });
-    const write = (id, title, description, content, scripts = []) => {
+    const entries = pages.map((page) => ({
+      id: page.id,
+      path: `${place}/${page.id}.html`,
+      name: page.short[lang],
+      area: page.part,
+      group: page.group?.[lang],
+    }));
+    const layout = manualLayout({
+      lang,
+      pages: entries,
+      areas: parts.map((part) => ({
+        id: part.id,
+        icon: part.icon,
+        title: part.title,
+        text: part.text,
+      })),
+      start: { path: `${place}/`, title: t.title, lead: t.lead, example: t.example },
+      files: "handbook/",
+    });
+    const texts = [];
+    const write = (id, title, description, { bar = "", main }, scripts = []) => {
       const html = shell(lang, {
         root,
         path: `${place}/${id === "index" ? "" : `${id}.html`}`,
@@ -218,7 +159,8 @@ export async function buildHandbook(folder, shell) {
         styles: ["parts", "dialog", "picker", "app-bar", "cards", "manual", "handbook"].map(
           (name) => `${root}handbook/${name}.css`,
         ),
-        main: `${content}\n${["search", ...scripts].map((name) => `<script src="${root}handbook/${name}.js" defer></script>`).join("\n")}`,
+        bar,
+        main: `${main}\n${["manual", ...scripts].map((name) => `<script src="${root}handbook/${name}.js" defer></script>`).join("\n")}`,
       });
       const unknown = unknownRepositories(html);
       if (unknown.length > 0)
@@ -228,8 +170,8 @@ export async function buildHandbook(folder, shell) {
       writeFileSync(join(folder, place, `${id}.html`), html);
     };
 
-    write("index", `${t.title} · basis-app`, t.description, start(lang, t));
-    for (const page of pages) {
+    write("index", `${t.title} · basis-app`, t.description, { main: layout.start() });
+    for (const [number, page] of pages.entries()) {
       const from = sourceOf(page, lang);
       const made = render(readFileSync(join(repository, from.file), "utf8"), {
         repository,
@@ -240,32 +182,31 @@ export async function buildHandbook(folder, shell) {
         pageAt: pageIn(lang),
         image: image(root),
       });
-      const full = { ...from, ...made, html: await fill(made.html, lang, t, draw) };
-      index.entries.push(...entriesOf(full.html, index.pages.length));
-      index.pages.push({
-        file: `${page.id}.html`,
-        title: made.title,
-        part: parts.find((part) => part.id === page.part).title[lang],
-      });
+      const html = await fill(made.html, lang, t, draw);
+      texts.push({ page: entries[number], title: made.title, html });
+      const text = {
+        ...made,
+        html,
+        lang: from.lang,
+        edit: `https://github.com/motom001/basis-app/edit/main/${from.file}`,
+        note:
+          from.lang === lang
+            ? ""
+            : `<p class="ba-site-manual__english" lang="${lang}">${escape(t.english)}</p>\n`,
+      };
       const intro = plain(/<p>(.*?)<\/p>/su.exec(made.html)?.[1] ?? t.description);
       write(
         page.id,
         `${made.title} · ${t.name} · basis-app`,
         intro.length > 160 ? `${intro.slice(0, 159)}…` : intro,
-        `<div class="handbook">
-<div class="side">${search(lang, t)}
-<details class="side__contents"><summary>${escape(t.contents)}</summary>${navigation(lang, t, page.id)}</details>
-${navigation(lang, t, page.id)}</div>
-${article(page, full, lang, t)}
-</div>`,
-        full.html.includes("data-example") ? ["examples"] : [],
+        layout.page(entries[number], text),
+        html.includes("data-example") ? ["examples"] : [],
       );
     }
-    writeFileSync(
-      join(files, `index-${lang}.js`),
-      `window.handbookIndex=${JSON.stringify(index)};\n`,
-    );
+    writeFileSync(join(folder, layout.index(texts).path), layout.index(texts).content);
   }
+  const script = manualScript("handbook/");
+  writeFileSync(join(folder, script.path), script.content);
 
   copyFileSync(at("handbook.css"), join(files, "handbook.css"));
   copyFileSync(at("../../packages/tooling/website/manual.css"), join(files, "manual.css"));
@@ -277,6 +218,5 @@ ${article(page, full, lang, t)}
     "cards/cards.css",
   ])
     copyFileSync(ui(path), join(files, basename(path)));
-  await writeSearch(join(files, "search.js"));
   await writeExamples(join(files, "examples.js"));
 }
