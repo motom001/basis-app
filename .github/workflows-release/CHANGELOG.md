@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.5.0](https://github.com/motom001/basis-app/compare/workflows/v2.4.0...workflows/v2.5.0) (2027-01-02)
+
+
+### Features
+
+* check our own published pages every day ([#854](https://github.com/motom001/basis-app/issues/854)) ([d146d14](https://github.com/motom001/basis-app/commit/d146d14d2ef2492bc2ed833b3f6257fe2aaa8ecf))
+* record the videos of the apps in one place ([#847](https://github.com/motom001/basis-app/issues/847)) ([7990e4b](https://github.com/motom001/basis-app/commit/7990e4b12ab8e0271a95cb2a7153602069deb32a))
+* **tooling:** header and footer for a website that is a part of another ([#850](https://github.com/motom001/basis-app/issues/850)) ([5dda19e](https://github.com/motom001/basis-app/commit/5dda19ecc0af47c125b90bb0c6091c8a3d01cffb))
+
+
+### Bug Fixes
+
+* connect before the videos are uploaded ([#860](https://github.com/motom001/basis-app/issues/860)) ([121ac22](https://github.com/motom001/basis-app/commit/121ac224e82b466dfd36e28e63b3d5e53bf02552))
+* try the upload of the videos again when the server does not answer ([#862](https://github.com/motom001/basis-app/issues/862)) ([6daf963](https://github.com/motom001/basis-app/commit/6daf963a75b1da59536ff8d6657c59e1698a5309))
+
 ## [2.4.0](https://github.com/motom001/basis-app/compare/workflows/v2.3.0...workflows/v2.4.0) (2027-01-02)
 
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.0](https://github.com/motom001/basis-app/compare/ui-v0.14.0...ui-v0.15.0) (2027-01-02)
+
+
+### Features
+
+* sign in again in a window, without losing what was entered ([#868](https://github.com/motom001/basis-app/issues/868)) ([f52b627](https://github.com/motom001/basis-app/commit/f52b6279f6e9602e5a0ac791ad7eef308f45802a)), refs [#866](https://github.com/motom001/basis-app/issues/866)
+
+
+### Bug Fixes
+
+* the last small controls of My account, logging and packages take a finger ([#848](https://github.com/motom001/basis-app/issues/848)) ([4766069](https://github.com/motom001/basis-app/commit/47660696d035194c7bbad2a8be322db0a67423bf)), refs [#845](https://github.com/motom001/basis-app/issues/845)
+
 ## [0.14.0](https://github.com/motom001/basis-app/compare/ui-v0.13.0...ui-v0.14.0) (2027-01-02)
 
 
