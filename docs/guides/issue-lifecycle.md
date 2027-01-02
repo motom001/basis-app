@@ -52,6 +52,18 @@ A comment can be this short:
 
 > Draft: the code is finished, but the package needs one more field for the port. Waits for #n (the port in the manifest). The thread of CustosHome goes on with it.
 
+## A security fix
+
+A hole that is known before its fix is out helps the wrong people. So it does not go the usual way:
+
+1. **Only in private.** It is reported through "Report a vulnerability" ([security policy](../../SECURITY.md#report-a-vulnerability)). Who may not do that tells the maintainer directly. There is no issue, and nothing of it in a comment, a branch name or a report.
+2. **Write the fix and its test locally,** and run all checks there. Nothing is pushed before it is finished.
+3. **The maintainer chooses the way out:**
+   - **A private draft:** a draft advisory with its temporary private fork. It fits when several people work on the fix or it takes days. CI does not run there, so the checks of step 2 count, and only an admin of the repository can merge it.
+   - **A short public pull request:** when the fix is complete and can be released at once. This is also the way when the access at hand may not make a private draft; nobody widens an access for it. Title, description, commits and test say truthfully what the code does now, not which hole there was or how to use it. It is opened ready for review, without an issue, merged as soon as CI is green and released right away: from the push on, the change can be read.
+   - **A critical hole with no complete fix yet** waits for the private draft. Nothing half finished goes public.
+4. **Afterwards say it openly.** Once the release is out, its notes name the hole and the version to update to, and the maintainer publishes the advisory if there is one.
+
 ## Issues from outside
 
 When somebody outside the team reported the issue, a merge means it is **built**, not yet **done**: done is when it works for the reporter. The workflow `confirmation.yml` asks them ([CI guide](ci.md#ask-the-reporter)).

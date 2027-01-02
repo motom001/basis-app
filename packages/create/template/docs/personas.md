@@ -6,6 +6,16 @@ Every issue and every feature of {{name}} starts from one of these personas: who
 
 **This is a skeleton.** Replace every "…" with what is true for your app, and rename, add or drop personas until they fit. Three or four are enough. Change the labels, the forms and the German page along with them.
 
+## Usual use
+
+How much {{name}} holds and who uses it, so that everybody builds and checks for the same size. With the large case the app still answers within about a second.
+
+|                                     | Ordinary | Large |
+| ----------------------------------- | -------- | ----- |
+| Entries of the main kind (_which?_) | …        | …     |
+| People with an account              | …        | …     |
+| Open at the same time               | …        | …     |
+
 ## Alex, uses the app · `persona:alex`
 
 Alex uses {{name}} every day, on the phone and on a laptop. _Who is Alex, and in which situation does Alex open the app?_ …
