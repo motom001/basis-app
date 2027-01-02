@@ -2,14 +2,20 @@
   {
     "id": "basis-app",
     "name": "basis-app",
+    "color": "#1f4e79",
     "repository": "motom001/basis-app",
     "tag": "ui-v",
     "folder": "examples/showcase/videos",
     "logo": "website/logo.svg",
-    "home": { "de": "https://basis-app.de/", "en": "https://basis-app.de/en/" },
-    "manual": {
-      "de": "https://basis-app.de/handbuch/",
-      "en": "https://basis-app.de/en/handbook/"
-    }
+    "home": { "de": "https://basis-app.de/", "en": "https://basis-app.de/en/" }
+  },
+  {
+    "id": "ablago",
+    "name": "Ablago",
+    "color": "#1f4e79",
+    "repository": "motom001/dms",
+    "online": "https://cdn.ablago.app/",
+    "logo": "website/social/logos/ablago.svg",
+    "home": { "de": "https://ablago.app/", "en": "https://ablago.app/en/" }
   }
 ]

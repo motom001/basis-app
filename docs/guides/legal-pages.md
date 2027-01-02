@@ -19,7 +19,7 @@ The links are called "Legal notice" and "Privacy policy" (German "Impressum" and
 
 - It is hosted by GitHub Pages.
 - It sets no cookies and has no analytics.
-- It loads nothing from elsewhere: no fonts, scripts, pictures, videos or numbers from an interface, not even from GitHub.
+- It loads nothing from elsewhere: no fonts, scripts, pictures or numbers from an interface, not even from GitHub. Only a video may come from `cdn.basis-app.de` or `cdn.ablago.app`, and only once somebody starts it.
 - What people enter, in a demo for example, stays in their browser.
 
 If one of these is not so, change the website first; most of it can be had from your own pages. Only if it has to stay, the website needs a privacy policy of its own.

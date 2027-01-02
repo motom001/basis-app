@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](videos.de.md)
 
-Short videos show how something is done in an app. The app says what is to be seen, and basis-app records it, in German and English, and puts it on `https://cdn.basis-app.de`. This guide is for Dana, whose app, or a package of it, is to be shown. No app needs videos, and [nothing stands only in a video](website-and-readme.md#videos).
+Short videos show how something is done in an app. The app says what is to be seen, and basis-app records it, in German and English, and puts it on [cdn.basis-app.de](https://cdn.basis-app.de/en/), where all apps are found together. This guide is for Dana, whose app, or a package of it, is to be shown. No app needs videos, and [nothing stands only in a video](website-and-readme.md#videos).
 
 ## How it works
 
@@ -172,6 +172,19 @@ Add the app to [`scripts/videos/apps.json`](../../scripts/videos/apps.json) in b
 If it is urgent, somebody who may write in basis-app starts [Publish videos](https://github.com/motom001/basis-app/actions/workflows/videos-publish.yml) by hand with the id of the app.
 
 A video that leaves the list also leaves the overview. Its file stays on the web space, so that a link in an older manual keeps working.
+
+## The page
+
+[cdn.basis-app.de](https://cdn.basis-app.de/en/) is made from the lists of all apps, in German and English ([`scripts/videos/site`](../../scripts/videos/site)):
+
+![The page of a video, with its steps on the right](../screenshots/videos/page-en.png)
+
+- **Overview** with a search through titles, texts and steps, and filters for app, topic, device, keyword and the version somebody uses.
+- **A page for each video**, `https://cdn.basis-app.de/en/<app>/<id>/`: steps to jump to, sharing from the current moment, a file to download, the way to the manual and a report that already names the video and the moment.
+- **For other websites** the same address with `embed/` at the end, only the video in a frame.
+- **Everybody may use the videos** under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with the name of the app and a link to its website. So a video shows nothing that belongs to somebody else.
+
+Ablago records for itself and keeps its videos at [cdn.ablago.app](https://cdn.ablago.app/en/). Once a week the page takes over their list and shows them from there.
 
 ## The web space
 

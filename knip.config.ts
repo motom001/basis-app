@@ -25,13 +25,14 @@ export default {
         "scripts/*.mjs",
         "scripts/debian/package.mjs",
         "scripts/videos/{record,cut,feed,plan}.mjs",
+        "scripts/videos/site/{build.mjs,site.js}",
         // The app the tool for Debian packages is tried with.
         "scripts/debian/example/server/main.mjs",
         "website/**/*.test.mjs",
         // Read by website/handbook/examples.mjs, which writes the entries that load them.
         "website/handbook/controls/*.tsx",
       ],
-      project: ["scripts/**/*.mjs", "website/**/*.{mjs,ts,tsx}"],
+      project: ["scripts/**/*.{js,mjs}", "website/**/*.{mjs,ts,tsx}"],
       // Has a lock file of its own in scripts/videos, so that nobody else downloads it.
       ignoreDependencies: ["playwright"],
     },

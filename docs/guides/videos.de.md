@@ -2,7 +2,7 @@
 
 [English](videos.md) · **Deutsch**
 
-Kurze Videos zeigen, wie etwas in einer App geht. Die App sagt, was zu sehen sein soll, und basis-app nimmt es auf, in Deutsch und Englisch, und legt es auf `https://cdn.basis-app.de`. Diese Anleitung ist für Dana, wenn die eigene App oder ein Paket davon gezeigt werden soll. Keine App braucht Videos, und [nichts steht nur in einem Video](website-and-readme.de.md#videos).
+Kurze Videos zeigen, wie etwas in einer App geht. Die App sagt, was zu sehen sein soll, und basis-app nimmt es auf, in Deutsch und Englisch, und legt es auf [cdn.basis-app.de](https://cdn.basis-app.de/), wo die Videos aller Apps zusammen zu finden sind. Diese Anleitung ist für Dana, wenn die eigene App oder ein Paket davon gezeigt werden soll. Keine App braucht Videos, und [nichts steht nur in einem Video](website-and-readme.de.md#videos).
 
 ## So läuft es
 
@@ -172,6 +172,19 @@ Trag die App in basis-app in [`scripts/videos/apps.json`](../../scripts/videos/a
 Wenn es eilt, startet jemand mit Schreibrecht in basis-app [Publish videos](https://github.com/motom001/basis-app/actions/workflows/videos-publish.yml) von Hand, mit der ID der App.
 
 Ein Video, das aus der Liste verschwindet, verschwindet auch aus der Übersicht. Seine Datei bleibt auf dem Webspace, damit ein Link in einem älteren Handbuch weiter funktioniert.
+
+## Die Seite
+
+[cdn.basis-app.de](https://cdn.basis-app.de/) entsteht aus den Listen aller Apps, in Deutsch und Englisch ([`scripts/videos/site`](../../scripts/videos/site)):
+
+![Die Seite eines Videos, rechts seine Schritte](../screenshots/videos/page-de.png)
+
+- **Übersicht** mit einer Suche in Titeln, Texten und Schritten und mit Filtern für App, Thema, Gerät, Stichwort und die Version, die jemand benutzt.
+- **Eine Seite für jedes Video**, `https://cdn.basis-app.de/<app>/<id>/`: Schritte zum Anspringen, Teilen ab der aktuellen Stelle, die Datei zum Herunterladen, der Weg ins Handbuch und eine Meldung, die Video und Stelle schon nennt.
+- **Für andere Webseiten** dieselbe Adresse mit `embed/` am Ende, nur das Video in einem Rahmen.
+- **Alle dürfen die Videos verwenden,** unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), mit dem Namen der App und einem Link auf ihre Webseite. Deshalb zeigt ein Video nichts, was jemand anderem gehört.
+
+Ablago nimmt selbst auf und hat seine Videos auf [cdn.ablago.app](https://cdn.ablago.app/). Einmal in der Woche übernimmt die Seite deren Liste und zeigt sie von dort.
 
 ## Der Webspace
 

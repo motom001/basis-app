@@ -59,23 +59,26 @@ jobs:
       folder: ${{ matrix.app.folder }}
       name: ${{ matrix.app.id }}
 
-  # Here is the password, so only the code of this repository runs, and only files of known kinds go on.
-  upload:
-    name: Upload
+  # Runs every week, so that the page also shows what is new at Ablago, which records for itself.
+  ready:
+    name: Lists and pages
     needs: [plan, record]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.due != '[]' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: scripts/videos
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: videos-*
           path: recorded
-      - name: Get the files ready
+      - name: Lists
         env:
           DUE: ${{ needs.plan.outputs.due }}
         run: |
@@ -93,21 +96,48 @@ jobs:
             esac
             node scripts/videos/feed.mjs "$from" ready "$id" "$version" "$id.json"
           done < <(jq -r '.[] | [.id, .version] | @tsv' <<< "$DUE")
+      - name: Pages
+        run: node scripts/videos/site/build.mjs ready | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ready
+          path: ready
+          retention-days: 7
+          if-no-files-found: error
+
+  # Here is the password, so nothing runs but the script that uploads.
+  upload:
+    name: Upload
+    needs: ready
+    if: ${{ !cancelled() && needs.ready.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/videos
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ready
+          path: ready
+      - name: lftp
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp > /dev/null
       - name: Upload
         env:
           CDN_HOST: ${{ vars.CDN_HOST || secrets.CDN_HOST }}
           CDN_USER: ${{ vars.CDN_USER || secrets.CDN_USER }}
           LFTP_PASSWORD: ${{ secrets.CDN_PASSWORD }}
-        run: |
-          if [ -z "$(ls ready/list)" ]; then echo "There is nothing to upload."; exit 0; fi
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq lftp > /dev/null
-          scripts/videos/upload.sh ready
+        run: scripts/videos/upload.sh ready
       - name: Is it there?
         run: |
+          same() { curl -fsS --max-time 30 --retry 3 "https://cdn.basis-app.de/$1?$GITHUB_RUN_ID" | cmp - "$2"; }
+          same "" ready/pages/index.html
           for list in ready/list/*/videos.json; do
             [ -f "$list" ] || continue
-            id=$(basename "$(dirname "$list")")
-            curl -fsS --max-time 30 --retry 3 "https://cdn.basis-app.de/videos/$id/videos.json?$GITHUB_RUN_ID" | cmp - "$list"
-            echo "https://cdn.basis-app.de/videos/$id/videos.json" >> "$GITHUB_STEP_SUMMARY"
+            same "videos/$(basename "$(dirname "$list")")/videos.json" "$list"
           done
+          echo "https://cdn.basis-app.de/" >> "$GITHUB_STEP_SUMMARY"

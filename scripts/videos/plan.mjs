@@ -25,10 +25,12 @@ export function newest(releases, prefix = "v") {
 
 /** `get(address)` gives the parsed answer, or undefined when there is nothing; everything else it throws. */
 export async function plan({ apps, get, only, say = () => {} }) {
-  if (only && !apps.some((app) => app.id === only)) throw new Error(`There is no app ${only}`);
+  if (only && !apps.some((app) => app.id === only && !app.online))
+    throw new Error(`There is no app ${only}`);
   const due = [];
-  for (const { id, repository, tag, folder = "docs/videos" } of apps) {
-    if (only && id !== only) continue;
+  for (const { id, repository, tag, folder = "docs/videos", online: own } of apps) {
+    // An app with `online` records for itself; its videos are only shown (site/ablago.mjs).
+    if (own || (only && id !== only)) continue;
     const api = `https://api.github.com/repos/${repository}`;
     const release = newest((await get(`${api}/releases?per_page=100`)) ?? [], tag);
     if (!release) {
