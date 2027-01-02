@@ -116,4 +116,61 @@ describe("server pages under a path (#160)", () => {
     expect(() => normalBase("auth")).toThrow();
     expect(() => normalBase("/a b")).toThrow();
   });
+
+  it("answers a page that asks in a window of its own, as JSON (#866)", async () => {
+    const signIn = (await post("/auth/signin", {
+      email: "ada@example.org",
+      password: "demo-password-ada",
+    }))!;
+    const cookie = signIn.headers.get("set-cookie")!.split(";")[0]!;
+    const ask = (body?: unknown, headers: Record<string, string> = { cookie }) =>
+      handle(
+        new Request(`${SITE}/auth/signin/fresh`, {
+          method: body ? "POST" : "GET",
+          headers: {
+            accept: "application/json",
+            origin: SITE,
+            ...(body ? { "content-type": "application/json" } : {}),
+            ...headers,
+          },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        }),
+      ).then(async (r) => ({ status: r!.status, body: (await r!.json()) as unknown }));
+
+    expect(await ask()).toMatchObject({ status: 200, body: { fresh: true } });
+    now += 11 * MIN;
+    expect(await ask()).toMatchObject({
+      status: 200,
+      body: {
+        fresh: false,
+        user: "ada@example.org",
+        password: true,
+        code: false,
+        click: false,
+        passkey: false,
+        provider: null,
+      },
+    });
+    expect(await ask({ password: "wrong" })).toMatchObject({
+      status: 401,
+      body: { error: "refused", message: "The password or the code is not right." },
+    });
+    expect(await ask()).toMatchObject({ body: { fresh: false } });
+    expect(
+      await ask({ password: "demo-password-ada" }, { cookie, origin: "https://x.example" }),
+    ).toMatchObject({ status: 403, body: { error: "foreign" } });
+    expect(await ask({ password: "demo-password-ada" })).toEqual({
+      status: 200,
+      body: { fresh: true },
+    });
+    expect(await ask()).toMatchObject({ body: { fresh: true } });
+    expect(await ask(undefined, {})).toMatchObject({ status: 401, body: { error: "signed-out" } });
+
+    // A browser that opens the address still gets the page, and the small window its last one.
+    const page = (path: string, c = cookie) =>
+      handle(new Request(SITE + path, { headers: { cookie: c, accept: "text/html,*/*" } }));
+    expect((await page("/auth/signin/fresh"))!.headers.get("content-type")).toContain("text/html");
+    expect(await (await page("/auth/signin/fresh/done"))!.text()).toContain("close this window");
+    expect((await page("/auth/signin/fresh/done", ""))!.status).toBe(303);
+  });
 });

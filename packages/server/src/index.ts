@@ -356,6 +356,7 @@ export {
   pageAssets,
   pageRoutes,
   sessionOf,
+  type FreshWays,
   type PageOptions,
 } from "./pages/routes.js";
 // The look of the server's pages for an app's own simple pages, such as a setup page (#243).

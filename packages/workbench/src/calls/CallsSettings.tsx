@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  ConfirmLink,
   Button,
   Checks,
   CheckField,
@@ -256,9 +257,12 @@ export function CallsSettingsPage({
     fresh === at && (
       <Notice tone="warn">
         {t("workbench.calls.settings.fresh")}{" "}
-        <a href={`${freshHref}?next=${encodeURIComponent(here ?? "/")}`}>
+        <ConfirmLink
+          href={`${freshHref}?next=${encodeURIComponent(here ?? "/")}`}
+          onConfirmed={() => setFresh(null)}
+        >
           {t("workbench.calls.settings.fresh-link")}
-        </a>
+        </ConfirmLink>
       </Notice>
     );
 

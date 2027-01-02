@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Notice } from "@basis-app/ui";
 import { manualHref, safeLink, type HelpInfo, type HelpMode } from "../help.js";
 import type { Texts } from "../texts/texts.js";
+import { browserFetch } from "./fetch.js";
 
 /**
  * "Support the project": a quiet link, the same in the work area and the Workbench. The app says where it
@@ -117,7 +118,7 @@ export function HelpSetting({
 export const helpApi =
   (api = "/api/workbench") =>
   async (mode: HelpMode): Promise<HelpInfo | null> => {
-    const response = await fetch(`${api}/help`, {
+    const response = await browserFetch(`${api}/help`, {
       method: "PUT",
       credentials: "same-origin",
       headers: { "content-type": "application/json", accept: "application/json" },

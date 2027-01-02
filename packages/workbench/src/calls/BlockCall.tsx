@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, ButtonRow, Notice, SectionTitle } from "@basis-app/ui";
+import { ConfirmLink, Button, ButtonRow, Notice, SectionTitle } from "@basis-app/ui";
 import { browserFetch } from "../web/fetch.js";
 import type { Texts } from "../texts/texts.js";
 import { RIGHTS, type TableChange } from "../rights/matrix.js";
@@ -129,9 +129,12 @@ export function BlockCall({
       {state.kind === "fresh" && (
         <Notice tone="warn">
           {t("workbench.calls.block.fresh")}{" "}
-          <a href={`${freshHref}?next=${encodeURIComponent(here ?? "/")}`}>
+          <ConfirmLink
+            href={`${freshHref}?next=${encodeURIComponent(here ?? "/")}`}
+            onConfirmed={() => setState({ kind: "idle" })}
+          >
             {t("workbench.calls.settings.fresh-link")}
-          </a>
+          </ConfirmLink>
         </Notice>
       )}
       {state.kind === "failed" && (

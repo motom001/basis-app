@@ -28,6 +28,7 @@ import {
 import type { HolidayRules } from "../holidays.js";
 import type { RegionAnswer } from "../server/region.js";
 import type { Texts } from "../texts/texts.js";
+import { browserFetch } from "./fetch.js";
 
 export interface RegionApi {
   load(): Promise<RegionAnswer>;
@@ -44,7 +45,7 @@ class RegionRequestError extends Error {
 export const regionApi = (api = "/api/workbench", language = "de"): RegionApi => {
   const url = `${api}/region?lang=${encodeURIComponent(language)}`;
   const send = async (init: RequestInit = {}) => {
-    const response = await fetch(url, {
+    const response = await browserFetch(url, {
       credentials: "same-origin",
       ...init,
       headers: { accept: "application/json", "content-type": "application/json" },
@@ -93,7 +94,7 @@ export function useRegionFormat(
   const [region, setRegion] = useState<Region>(DEFAULT_REGION);
   useEffect(() => {
     let live = true;
-    void fetch(url, { credentials: "same-origin", headers: { accept: "application/json" } })
+    void browserFetch(url, { credentials: "same-origin", headers: { accept: "application/json" } })
       .then(async (r) => (r.ok ? ((await r.json()) as Region) : null))
       .then((r) => {
         if (live && r) setRegion(r);

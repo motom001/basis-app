@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  ConfirmLink,
   Button,
   ButtonRow,
   EntryList,
@@ -126,9 +127,12 @@ export function ApiKeyPage({
       {view.said === "fresh" && (
         <Notice tone="warn">
           {t("workbench.api-keys.fresh")}{" "}
-          <a href={`${freshHref}?next=${encodeURIComponent(here ?? "/")}`}>
+          <ConfirmLink
+            href={`${freshHref}?next=${encodeURIComponent(here ?? "/")}`}
+            onConfirmed={view.clear}
+          >
             {t("workbench.api-keys.fresh-link")}
-          </a>
+          </ConfirmLink>
         </Notice>
       )}
     </>

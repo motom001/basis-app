@@ -398,6 +398,10 @@ if (!(await ask({ title: "Delete room?", yes: "Delete room", danger: true }))) r
 
 When to use it and when not: [the dialog guide](../../docs/guides/dialog.md).
 
+## Signing in again
+
+`ConfirmIdentity` asks in a window over the page when a step needs a fresh sign-in or the sign-in has run out. `confirmingFetch` notices it on any request and sends the refused one again, so nothing set or typed on the page is lost. The Workbench brings the window along; how the server and the app play together stands in the [server guide](../../docs/guides/server.md#4-mount-the-routes).
+
 ## Setup
 
 `import "@basis-app/ui/setup.css";` (after `tokens.css` and `parts.css`)

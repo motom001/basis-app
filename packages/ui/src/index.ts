@@ -152,6 +152,21 @@ export {
   useReachability,
   type ConnectionBarTexts,
 } from "./status/ConnectionBar.js";
+// signing in again in a window over the page (#866)
+export {
+  ConfirmIdentity,
+  ConfirmLink,
+  IDENTITY_TEXTS_DE,
+  IDENTITY_TEXTS_EN,
+  type ConfirmIdentityProps,
+  type IdentityTexts,
+} from "./identity/ConfirmIdentity.js";
+export {
+  confirmIdentity,
+  confirmingFetch,
+  type IdentityAnswer,
+  type IdentityNeed,
+} from "./identity/identity.js";
 // notice bar of maintenance mode (#557)
 export {
   MAINTENANCE_ASK_MS,

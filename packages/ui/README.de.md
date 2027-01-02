@@ -398,6 +398,10 @@ if (!(await ask({ title: "Delete room?", yes: "Delete room", danger: true }))) r
 
 Wann es passt und wann nicht: [die Anleitung zum Fenster](../../docs/guides/dialog.de.md).
 
+## Erneut anmelden
+
+`ConfirmIdentity` fragt in einem Fenster über der Seite, wenn ein Schritt eine frische Anmeldung braucht oder die Anmeldung abgelaufen ist. `confirmingFetch` bemerkt es bei jeder Anfrage und sendet die abgelehnte noch einmal, damit nichts verloren geht, was auf der Seite eingestellt oder eingegeben ist. Die Werkbank bringt das Fenster mit; wie Server und App zusammenspielen, steht in der [Server-Anleitung](../../docs/guides/server.de.md#4-routen-einhängen).
+
 ## Erster Start
 
 `import "@basis-app/ui/setup.css";` (nach `tokens.css` und `parts.css`)

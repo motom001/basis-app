@@ -5,6 +5,7 @@ import type { FrameAnswer } from "../server/handler.js";
 import type { CountValue } from "../server/counts.js";
 import type { HelpInfo } from "../help.js";
 import { COUNTS_CHANGED } from "./changed.js";
+import { browserFetch } from "./fetch.js";
 
 /**
  * The person's rights and the counts, fetched once on entering the Workbench (one request), so the
@@ -31,7 +32,7 @@ export interface FrameState {
 export const fetchFrame =
   (api = "/api/workbench") =>
   async (): Promise<FrameAnswer> => {
-    const response = await fetch(`${api}/frame`, {
+    const response = await browserFetch(`${api}/frame`, {
       credentials: "same-origin",
       headers: { accept: "application/json" },
     });

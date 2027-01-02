@@ -61,7 +61,8 @@ export { normalBase } from "./respond.js";
  *   GET/POST /signin/required   what a requirement still asks for, before anything else opens
  *   GET/POST /signin/second-factor  sets up the second factor from there
  *   POST     /signout
- *   GET/POST /signin/fresh      password (and code) again before a sensitive action (#42)
+ *   GET/POST /signin/fresh      password (and code) again before a sensitive action (#42); as JSON `FreshWays`
+ *   GET      /signin/fresh/done where the window of a sign-in provider ends after confirming
  *   GET/POST /oauth/consent     what an app asks for; allow or deny (the target of `/oauth/authorize`)
  *   GET      /account/apps      connected apps
  *   POST     /account/apps      disconnect one
@@ -189,6 +190,66 @@ export async function anySessionOf(
  */
 export function freshSignIn(next: string, base = ""): Response {
   return redirect(`${base}/signin/fresh?next=${encodeURIComponent(localPath(next, "/"))}`);
+}
+
+/** Where the window of a sign-in provider ends after confirming; the page that opened it goes on by itself. */
+const FRESH_DONE_PATH = "/signin/fresh/done";
+
+/**
+ * How the person behind a session can confirm it is them: `GET /signin/fresh` with `Accept: application/json`. A page
+ * asks with it in a window of its own (`ConfirmIdentity` of `@basis-app/workbench`) instead of being left. The
+ * answer goes back as JSON, `POST /signin/fresh` with `{ password?, code? }` → `{ fresh: true }`, or
+ * `{ error, message }`.
+ */
+export interface FreshWays {
+  /** The session counts as fresh already. */
+  fresh: boolean;
+  account: string;
+  /** For password managers. */
+  user: string;
+  password: boolean;
+  /** A code from the authenticator app goes with the password. */
+  code: boolean;
+  /** The password is switched off: one click confirms. */
+  click: boolean;
+  /** The account has a passkey that works at this address. */
+  passkey: boolean;
+  /** Opens in a window of its own. */
+  provider: { label: string; href: string } | null;
+}
+
+/** A script asks, not a browser that opens a page. */
+const wantsJson = (req: Request) =>
+  (req.headers.get("accept") ?? "").includes("application/json") &&
+  !(req.headers.get("accept") ?? "").includes("text/html");
+
+const freshAnswer = (status: number, body: object, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      ...headers,
+    },
+  });
+
+/** The fields of a JSON body, as a form has them; anything else is an empty form. */
+async function readJsonForm(req: Request): Promise<URLSearchParams> {
+  const form = new URLSearchParams();
+  if (!(req.headers.get("content-type") ?? "").startsWith("application/json")) return form;
+  const text = await req.text();
+  if (text.length > 16_384) return form;
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return form;
+  }
+  if (body && typeof body === "object")
+    for (const [key, value] of Object.entries(body))
+      if (typeof value === "string") form.set(key, value);
+  return form;
 }
 
 /** How a page names an account: its name, else its e-mail address. */
@@ -937,6 +998,7 @@ export function pageRoutes(
       "/signin",
       "/signin/code",
       "/signin/fresh",
+      FRESH_DONE_PATH,
       "/signin/required",
       "/signin/second-factor",
       "/signout",
@@ -952,6 +1014,8 @@ export function pageRoutes(
     const locale = localeOf(req, me?.account);
     if (me?.actor.signedInBy) seen.bar = signedInAsBar(locale, me.account.name);
     if (method === "POST" && !sameOrigin(req, info)) {
+      if (path === "/signin/fresh" && wantsJson(req))
+        return freshAnswer(403, { error: "foreign", message: t(locale, "signin.foreign") });
       return show(
         403,
         locale,
@@ -1066,6 +1130,11 @@ export function pageRoutes(
     }
 
     if (!me) {
+      if (path === "/signin/fresh" && wantsJson(req))
+        return freshAnswer(401, {
+          error: "signed-out",
+          message: t(locale, "signin.lead", { app: site }),
+        });
       return redirect(`${b}/signin?next=${encodeURIComponent(b + path + url.search)}`);
     }
     if (path === "/signin/required") {
@@ -1104,6 +1173,7 @@ export function pageRoutes(
     if (
       me.setUp.state === "missing" &&
       path !== "/signin/fresh" &&
+      path !== FRESH_DONE_PATH &&
       path !== "/account/second-factor"
     )
       return redirect(requiredPath(method === "GET" ? b + path + url.search : home));
@@ -1135,8 +1205,19 @@ export function pageRoutes(
       }
     }
     if (account && ACCOUNT_PAGES.includes(path)) return account(req, info, path, me, locale);
+    if (path === FRESH_DONE_PATH)
+      return show(
+        200,
+        locale,
+        "fresh.done.title",
+        html`<h1>${t(locale, "fresh.done.title")}</h1>
+          ${notice("good", t(locale, "fresh.done.lead"))}`,
+      );
     if (path === "/signin/fresh") {
+      const asJson = wantsJson(req);
       // A session that signs in as another person is never fresh (#347).
+      if (me.actor.signedInBy && asJson)
+        return freshAnswer(403, { error: "signed-in-as", message: t(locale, "api.signed-in-as") });
       if (me.actor.signedInBy)
         return show(
           403,
@@ -1145,7 +1226,7 @@ export function pageRoutes(
           html`<h1>${t(locale, "fresh.title")}</h1>
             ${notice("bad", t(locale, "api.signed-in-as"))}`,
         );
-      const form = method === "POST" ? await readForm(req) : null;
+      const form = method === "POST" ? await (asJson ? readJsonForm(req) : readForm(req)) : null;
       const next = localPath(form ? form.get("next") : url.searchParams.get("next"), home);
       const via = provider ? await provider.button(locale) : null;
       const ways = {
@@ -1155,9 +1236,30 @@ export function pageRoutes(
         code: await flow.needsCode(me.account.id),
         via,
       };
+      const off = (await offAccount())?.id === me.account.id;
+      if (asJson && !form)
+        return freshAnswer(200, {
+          fresh: sessions.isFresh(me.session),
+          account: me.account.id,
+          user: me.account.email,
+          password: !off && ways.password,
+          code: !off && ways.password && ways.code,
+          click: off,
+          passkey:
+            !off &&
+            options.passkeys === true &&
+            (await flow.passkeys?.usable?.(me.account.id, info.origin)) === true,
+          provider: via && {
+            label: via.label,
+            href: `${b}${START_PATH}?next=${encodeURIComponent(b + FRESH_DONE_PATH)}&fresh=1`,
+          },
+        } satisfies FreshWays);
+      const confirmed = () => (asJson ? freshAnswer(200, { fresh: true }) : redirect(next));
       // The password is switched off (#348): one click confirms.
-      if ((await offAccount())?.id === me.account.id) {
-        if (form && (await flow.confirmWithoutPassword(me.session, context))) return redirect(next);
+      if (off) {
+        if (form && (await flow.confirmWithoutPassword(me.session, context))) return confirmed();
+        if (asJson)
+          return freshAnswer(403, { error: "refused", message: t(locale, "fresh.off.lead") });
         return show(
           200,
           locale,
@@ -1172,13 +1274,15 @@ export function pageRoutes(
       }
       if (!form) return show(200, locale, "fresh.title", freshForm(locale, next, ways));
       const again = (status: number, key: TextKey, vars?: Record<string, number>, headers = {}) =>
-        show(
-          status,
-          locale,
-          "fresh.title",
-          freshForm(locale, next, ways, notice("bad", t(locale, key, vars))),
-          headers,
-        );
+        asJson
+          ? freshAnswer(status, { error: "refused", message: t(locale, key, vars) }, headers)
+          : show(
+              status,
+              locale,
+              "fresh.title",
+              freshForm(locale, next, ways, notice("bad", t(locale, key, vars))),
+              headers,
+            );
       // An account that may sign in only through the provider confirms there, never with a password.
       if (!ways.password) return again(403, "fresh.provider-only");
       try {
@@ -1188,7 +1292,7 @@ export function pageRoutes(
           form.get("code") ?? "",
           context,
         );
-        return ok ? redirect(next) : again(401, "fresh.refused");
+        return ok ? confirmed() : again(401, "fresh.refused");
       } catch (error) {
         if (error instanceof Blocked)
           return error.minutes === null

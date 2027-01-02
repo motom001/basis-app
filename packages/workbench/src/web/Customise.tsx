@@ -40,6 +40,7 @@ import {
 import type { Texts } from "../texts/texts.js";
 import { PageHead } from "./PageHead.js";
 import { switchTexts } from "./switch-texts.js";
+import { browserFetch } from "./fetch.js";
 
 /**
  * "Customise Workbench" and the note at the foot of the navigation. From Ablago (motom001/dms),
@@ -55,7 +56,7 @@ export interface ViewApi {
 
 export function viewApi(api = "/api/workbench"): ViewApi {
   const call = async (body?: unknown): Promise<ViewAnswer> => {
-    const response = await fetch(`${api}/view`, {
+    const response = await browserFetch(`${api}/view`, {
       method: body === undefined ? "GET" : "PUT",
       credentials: "same-origin",
       headers: {

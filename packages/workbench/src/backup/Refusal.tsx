@@ -1,4 +1,5 @@
-import { Notice } from "@basis-app/ui";
+import { useState } from "react";
+import { ConfirmLink, Notice } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
 import { BackupRequestError } from "./api.js";
 
@@ -17,12 +18,15 @@ export function Refusal({
   /** The address of the fresh sign-in, coming back here. */
   readonly fresh: () => string;
 }) {
-  if (!error) return null;
+  const [confirmed, setConfirmed] = useState<Error | null>(null);
+  if (!error || error === confirmed) return null;
   if (error instanceof BackupRequestError && error.notFresh)
     return (
       <Notice tone="warn">
         {texts.t("workbench.backup.fresh")}{" "}
-        <a href={fresh()}>{texts.t("workbench.backup.fresh-link")}</a>
+        <ConfirmLink href={fresh()} onConfirmed={() => setConfirmed(error)}>
+          {texts.t("workbench.backup.fresh-link")}
+        </ConfirmLink>
       </Notice>
     );
   return <Notice tone="bad">{error.message}</Notice>;

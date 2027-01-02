@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useId, useState } from "react";
-import { Button, Notice, SectionTitle } from "@basis-app/ui";
+import { ConfirmLink, Button, Notice, SectionTitle } from "@basis-app/ui";
 import type { Texts } from "../texts/texts.js";
 import { browserFetch } from "../web/fetch.js";
 
@@ -195,9 +195,12 @@ export function PasswordOffSetting({
           {said.fresh && (
             <>
               {" "}
-              <a href={`${freshHref}?next=${encodeURIComponent(here)}`}>
+              <ConfirmLink
+                href={`${freshHref}?next=${encodeURIComponent(here)}`}
+                onConfirmed={() => setSaid(null)}
+              >
                 {t("workbench.password-off.fresh-link")}
-              </a>
+              </ConfirmLink>
             </>
           )}
         </Notice>

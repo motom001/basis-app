@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  ConfirmLink,
   Avatar,
   Button,
   ButtonRow,
@@ -28,6 +29,7 @@ import {
 } from "@basis-app/ui";
 import { PHONE_UP_TO } from "../location.js";
 import { useNarrow } from "../web/narrow.js";
+import { browserFetch } from "../web/fetch.js";
 import type { Texts } from "../texts/texts.js";
 import type { Discover } from "../discover/state.js";
 import {
@@ -217,7 +219,7 @@ export function MyAccount(props: MyAccountProps) {
   const { texts } = props;
   const t = texts.t;
   const api = useMemo(() => ({ ...DEFAULT_ACCOUNT_API, ...props.api }), [props.api]);
-  const fetcher = useMemo(() => props.fetcher ?? ((...a) => fetch(...a)), [props.fetcher]);
+  const fetcher = useMemo(() => props.fetcher ?? browserFetch, [props.fetcher]);
   const call = useCall(fetcher);
   const narrow = useNarrow(PHONE_UP_TO);
   const start = placeOf(props.section, props.item);
@@ -348,9 +350,12 @@ export function MyAccount(props: MyAccountProps) {
       {fresh && (
         <Notice tone="warn">
           {t("workbench.account.fresh")}{" "}
-          <a href={`${api.fresh}?next=${encodeURIComponent(here())}`}>
+          <ConfirmLink
+            href={`${api.fresh}?next=${encodeURIComponent(here())}`}
+            onConfirmed={() => setFresh(false)}
+          >
             {t("workbench.account.fresh-link")}
-          </a>
+          </ConfirmLink>
         </Notice>
       )}
       {failed && <Notice tone="bad">{t("workbench.account.failed")}</Notice>}

@@ -161,6 +161,25 @@ try {
 }
 ```
 
+**In a window over the page.** A page built in the browser does not leave for it: `ConfirmIdentity` (`@basis-app/ui`) asks in a window, and the refused request goes out once more. Everything set and typed on the page stays. The Workbench brings the window along, and its pages use it; what an app adds:
+
+```tsx
+import { ConfirmIdentity, IDENTITY_TEXTS_EN, confirmingFetch } from "@basis-app/ui";
+import "@basis-app/ui/dialog.css";
+
+window.fetch = confirmingFetch(window.fetch.bind(window)); // for the app's own requests; `signInFetch` does it too
+<ConfirmIdentity texts={IDENTITY_TEXTS_EN} />; // once near the root, only for pages outside the Workbench
+```
+
+- It opens on 403 `not-fresh` and on "not signed in" (section 4a). Only the server decides what needs it; a request it refused has changed nothing, so sending it again does nothing twice. A streamed body cannot be sent again and is left alone.
+- The window asks `GET /signin/fresh` with `Accept: application/json` for the ways the account has (`FreshWays`): password and code, a passkey, one click while the password is switched off. The answer goes back as JSON to the same address. A provider opens in a small window of its own.
+- `ConfirmLink` is the link to it on a page, `confirmIdentity()` asks from code.
+- Without the window the page shows its link to `/signin/fresh` and comes back to `next`.
+- Under a path: `<Workbench identity={{ signInPath: "/app/signin" }} />`, or `signInPath` of `ConfirmIdentity`.
+
+![A step asks to confirm it is you, over the table of rights](../screenshots/server/signin-window-confirm.png)
+![The sign-in has run out: the page stays under the window](../screenshots/server/signin-window-ran-out.png)
+
 ## 4a. The sign-in page and signing out mid-work
 
 **Look.** One narrow column on the app's background: the app's name, the heading "Sign in", a short lead, the fields, one primary button, then the passkey link and the provider's button when they are on. Server-rendered, no script, strict headers, in English and German after the account or the browser, colours from `brand`.
@@ -180,6 +199,7 @@ In every variant a password manager still finds a user name (with `none` a hidde
 - `GET /signin?next=/path` shows the page; signed in already, it goes straight to `next`. After signing in the person lands on `next` (a path on this site only), else on `home`.
 - Every JSON route of the package answers "not signed in" with 401 and the header `X-Sign-In: /signin` (`SIGN_IN_HEADER`). A wrong password, a refused API key or a missing MCP token carry no such header.
 - In the browser, wrap the page's `fetch` once: `const api = signInFetch(watchedFetch(reachability))` (`@basis-app/ui`). On the marker it goes to `/signin?next=<current address>`, once, and never from the sign-in page itself. No connection and 502/503/504 stay with the connection bar (`docs/guides/status.md`): being offline never sends anyone to sign in.
+- Where `ConfirmIdentity` is mounted, as in the Workbench, the page is not left: the window says that the sign-in has run out and opens the sign-in page in a small window. Afterwards the page goes on with what was typed still there. Whoever chooses "Not now" stays on the page, and only the next change asks again. When another account signs in, nothing is sent again and the page loads anew.
 - For the app's own HTML pages, answer a request without a session with `signInRedirect(request)`: a 303 to `/signin?next=…`.
 - `POST /signout` ends the session (and at the provider, when set up) and shows the sign-in page.
 
