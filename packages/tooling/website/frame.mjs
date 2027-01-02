@@ -122,7 +122,7 @@ export function website({
 <a class="ba-site-brand" href="${escape(to(home[lang]))}"><img src="${escape(to(logo))}" alt="" width="34" height="34">${name}${part ? `<span class="ba-site-brand__part">${escape(part)}</span>` : ""}</a>
 <nav class="ba-site-nav" aria-label="${t.navigation}">${pages.map((p) => anchor(to, p.href, p.text, p.id === current ? ' aria-current="page"' : "")).join("")}</nav>
 <div class="ba-site-header__end"><div class="ba-site-language" role="group" aria-label="${t.language}">${LANGUAGES.map(one).join("")}</div></div>
-</div>${sections.length ? `\n<nav class="ba-site-wrap ba-site-sections" aria-label="${t.sections}">${sections.map((s) => anchor(to, s.href ?? `#${s.id}`, s.text, s.current ? ' aria-current="page"' : "")).join("")}</nav>` : ""}</header>`;
+</div>${sections.length ? `\n<nav class="ba-site-wrap ba-site-sections" aria-label="${t.sections}"><div>${sections.map((s) => anchor(to, s.href ?? `#${s.id}`, s.text, s.current ? ' aria-current="page"' : "")).join("")}</div></nav>` : ""}</header>`;
   }
 
   function footer({ lang, extra = "", ...where }) {

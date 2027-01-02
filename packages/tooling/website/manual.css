@@ -2,15 +2,40 @@
  * The manual on the website of an app, after tokens.css and web.css of @basis-app/ui: start page, bar with areas and
  * search, navigation, text from Markdown, and the row with the parts of a long page below the header.
  */
+
+/* A box below the navigation, as on basis-app.de. */
 .ba-site-sections {
   display: flex;
+  justify-content: flex-end;
+  padding-block-end: 12px;
+}
+
+.ba-site-sections > div {
+  display: flex;
   gap: 4px 20px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-inline: 16px;
   overflow-x: auto;
   white-space: nowrap;
+  border: 1px solid var(--ba-line);
+  border-radius: 8px;
+}
+
+@media (max-width: 860px) {
+  /* It scrolls away: that many rows are too much of a small screen. */
+  .ba-site-header:has(.ba-site-sections) {
+    position: static;
+  }
+
+  .ba-site-sections {
+    justify-content: flex-start;
+  }
 }
 
 .ba-site .ba-site-sections a {
-  padding: 10px 0;
+  box-sizing: border-box;
+  padding: 5px 0 7px;
   color: var(--ba-muted);
   font-size: 0.9375rem;
   text-decoration: none;
