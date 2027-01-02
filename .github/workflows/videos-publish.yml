@@ -1,0 +1,143 @@
+name: Publish videos
+
+# Once a week the videos of every app with a new release are made anew and put on https://cdn.basis-app.de
+# (docs/guides/videos.md). By hand it takes one app at once, also without a new release. When a video fails, the old
+# one stays, the run turns red and the next week tries again.
+on:
+  schedule:
+    - cron: "17 3 * * 2"
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Id of one app from scripts/videos/apps.json. Empty takes all with a new release.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# An upload is never broken off.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: New releases
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      due: ${{ steps.plan.outputs.due }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/videos
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP: ${{ inputs.app }}
+        run: |
+          due=$(node scripts/videos/plan.mjs ${APP:+"$APP"})
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+
+  record:
+    name: ${{ matrix.app.id }}
+    needs: plan
+    if: needs.plan.outputs.due != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.due) }}
+    uses: ./.github/workflows/videos.yml
+    with:
+      repository: ${{ matrix.app.repository }}
+      tag: ${{ matrix.app.tag }}
+      version: ${{ matrix.app.version }}
+      folder: ${{ matrix.app.folder }}
+      name: ${{ matrix.app.id }}
+
+  # Runs every week, so that the page also shows what is new at Ablago, which records for itself.
+  ready:
+    name: Lists and pages
+    needs: [plan, record]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: videos-*
+          path: recorded
+      - name: Lists
+        env:
+          DUE: ${{ needs.plan.outputs.due }}
+        run: |
+          mkdir -p ready/media ready/list
+          while IFS=$'\t' read -r id version; do
+            from="recorded/videos-$id"
+            # With a single artifact the action makes no folder for it.
+            if [ ! -d "$from" ] && [ -f recorded/videos.json ]; then from=recorded; fi
+            if [ ! -d "$from" ]; then echo "::warning::$id: nothing was recorded, the old videos stay."; continue; fi
+            status=$(curl -sS --max-time 30 --retry 3 -o "$id.json" -w '%{http_code}' "https://cdn.basis-app.de/videos/$id/videos.json")
+            case "$status" in
+              200) ;;
+              404) rm -f "$id.json" ;;
+              *) echo "::error::The list of $id could not be read ($status)."; exit 1 ;;
+            esac
+            node scripts/videos/feed.mjs "$from" ready "$id" "$version" "$id.json"
+          done < <(jq -r '.[] | [.id, .version] | @tsv' <<< "$DUE")
+      - name: Pages
+        run: node scripts/videos/site/build.mjs ready | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ready
+          path: ready
+          retention-days: 7
+          if-no-files-found: error
+
+  # Here is the password, so nothing runs but the script that uploads.
+  upload:
+    name: Upload
+    needs: ready
+    if: ${{ !cancelled() && needs.ready.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/videos
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ready
+          path: ready
+      - name: lftp
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp > /dev/null
+      - name: Upload
+        env:
+          CDN_HOST: ${{ vars.CDN_HOST || secrets.CDN_HOST }}
+          CDN_USER: ${{ vars.CDN_USER || secrets.CDN_USER }}
+          LFTP_PASSWORD: ${{ secrets.CDN_PASSWORD }}
+        run: scripts/videos/upload.sh ready
+      - name: Is it there?
+        run: |
+          same() { curl -fsS --max-time 30 --retry 3 "https://cdn.basis-app.de/$1?$GITHUB_RUN_ID" | cmp - "$2"; }
+          same "" ready/pages/index.html
+          for list in ready/list/*/videos.json; do
+            [ -f "$list" ] || continue
+            same "videos/$(basename "$(dirname "$list")")/videos.json" "$list"
+          done
+          echo "https://cdn.basis-app.de/" >> "$GITHUB_STEP_SUMMARY"

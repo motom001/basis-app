@@ -19,7 +19,7 @@ Die Links heißen „Impressum“ und „Datenschutz“ (englisch „Legal notic
 
 - Sie liegt bei GitHub Pages.
 - Sie setzt keine Cookies und hat keine Statistik.
-- Sie lädt nichts von anderswo: keine Schriften, Skripte, Bilder, Videos oder Zahlen aus einer Schnittstelle, auch nicht von GitHub.
+- Sie lädt nichts von anderswo: keine Schriften, Skripte, Bilder oder Zahlen aus einer Schnittstelle, auch nicht von GitHub. Nur ein Video darf von `cdn.basis-app.de` oder `cdn.ablago.app` kommen, und erst, wenn jemand es startet.
 - Was Leute eingeben, etwa in einer Demo, bleibt in ihrem Browser.
 
 Trifft etwas davon nicht zu, ändere zuerst die Webseite; das meiste lässt sich von den eigenen Seiten laden. Nur wenn es bleiben muss, braucht die Webseite eine eigene Datenschutzerklärung.

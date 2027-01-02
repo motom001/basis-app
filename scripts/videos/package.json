@@ -1,0 +1,10 @@
+{
+  "name": "basis-app-videos",
+  "private": true,
+  "description": "What the recording of the videos needs on the runner (docs/guides/videos.md)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}

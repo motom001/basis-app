@@ -3,7 +3,10 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    # The second folder is the tool that records the videos; it has a lock file of its own.
+    directories:
+      - /
+      - /scripts/videos
     schedule:
       interval: weekly
     cooldown:
