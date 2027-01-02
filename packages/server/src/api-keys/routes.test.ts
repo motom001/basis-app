@@ -45,6 +45,15 @@ describe("API key routes", () => {
     return res ? { status: res.status, body: res.status === 204 ? null : await res.json() } : null;
   };
 
+  it("takes only a body that says it is JSON", async () => {
+    const body = JSON.stringify({ name: "Scanner", level: "read" });
+    const res = await routes.handle(
+      new Request("https://example.org/api/keys", { method: "POST", body }),
+    );
+    expect(res?.status).toBe(415);
+    expect((await call("GET", "/api/keys"))?.body).toMatchObject({ keys: [] });
+  });
+
   it("is not in charge of other paths and needs a sign-in", async () => {
     expect(await call("GET", "/api/other")).toBeNull();
     actor = null;
