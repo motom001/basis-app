@@ -37,6 +37,8 @@ export interface WebsiteOptions {
   readonly licence?: string;
   /** Only for a website that needs legal pages of its own. */
   readonly legal?: Readonly<Record<"notice" | "privacy", Both>>;
+  /** For a website that is a part of another, such as its package archive: the chip behind the name on every page. */
+  readonly part?: Both;
 }
 
 interface Where {
@@ -53,8 +55,10 @@ export interface HeaderOptions extends Where {
   readonly current?: string;
   /** A chip behind the name, for a part of the website. Default on pages of the manual: "Manual". */
   readonly part?: string;
-  /** Parts of a long page, as a second row below the header. */
-  readonly sections?: readonly { readonly id: string; readonly text: string }[];
+  /** Parts of a long page (`id`) or pages of their own (`href`), as a second row below the header. */
+  readonly sections?: readonly (
+    { readonly id: string; readonly text: string } | (Link & { readonly current?: boolean })
+  )[];
 }
 export interface FooterOptions extends Where {
   /** HTML of the page's own, such as the licence of its icons. */

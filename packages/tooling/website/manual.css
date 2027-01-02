@@ -21,6 +21,11 @@
   text-decoration: underline;
 }
 
+.ba-site .ba-site-sections a[aria-current] {
+  color: var(--ba-ink);
+  font-weight: 600;
+}
+
 /* A page of the manual uses the width, and header, bar, text and footer begin at the same edge. */
 .ba-site:has(.ba-site-manual, .ba-site-manual-start) .ba-site-wrap {
   max-width: 1760px;

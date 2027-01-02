@@ -105,6 +105,7 @@ for (const { path, content } of files) write(path, content);
 - **A page put together by yourself** gets the same bar and navigation from `manualLayout`, as the manual of basis-app.de does.
 - **Start page of the website:** your own HTML as `main` of `site.page`; `sections` shows its parts below the header.
 - **More in header and footer:** `navigation` (`videos`, `packages`, `demo`, in this order whatever you write first) and `links`.
+- **A website that is a part of another,** such as a package archive at its own address: `part` is the chip behind the name on every page, `home` and `manual` are whole addresses of the other website, and `sections` with `href` shows its own pages in the second row.
 - **`404.html` and the package catalogue** take `base`, a whole address before every path; `site.header` and `site.footer` give the two alone.
 - **A picture with a width** is written as `<img src="a.png" width="300" alt="…">`. Other HTML is shown as text unless `html` takes it over.
 

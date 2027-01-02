@@ -268,6 +268,32 @@ describe("header and footer", () => {
     );
   });
 
+  it("makes a part of another website: its chip, its pages below, and the way back", () => {
+    const part = website({
+      app: { id: "pantry-packages", name: "Pantry" },
+      address: "https://packages.pantry.example/",
+      repository,
+      home: { de: "https://pantry.example/", en: "https://pantry.example/en/" },
+      manual: { de: "https://pantry.example/manual/", en: "https://pantry.example/en/manual/" },
+      part: { de: "Pakete", en: "Packages" },
+    });
+    const html = part.page({
+      ...options,
+      lang: "en",
+      path: "en/list.html",
+      current: undefined,
+      sections: [
+        { href: "en/", text: "Overview" },
+        { href: "en/list.html", text: "List", current: true },
+      ],
+    });
+    expect(html).toContain('<span class="ba-site-brand__part">Packages</span>');
+    expect(html).toContain('class="ba-site-brand" href="https://pantry.example/en/"');
+    expect(html).toContain('<a href="./">Overview</a>');
+    expect(html).toContain('<a href="list.html" aria-current="page">List</a>');
+    expect(html).toContain("This page belongs to the");
+  });
+
   it("names the legal pages of basis-app.de", () => {
     const file = new URL("../../../website/legal.json", import.meta.url);
     expect(LEGAL).toEqual(JSON.parse(readFileSync(file, "utf8")).pages);
