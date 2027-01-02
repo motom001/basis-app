@@ -12,7 +12,7 @@ describe("@basis-app/tooling", () => {
     for (const target of Object.values(pkg.exports)) {
       for (const file of typeof target === "string" ? [target] : Object.values(target)) {
         expect(existsSync(here(`../${file}`)), file).toBe(true);
-        if (file !== "./package.json") expect(pkg.files, file).toContain(file.slice(2));
+        if (file !== "./package.json") expect(pkg.files, file).toContain(file.split("/")[1]);
       }
     }
   });

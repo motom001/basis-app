@@ -2,11 +2,13 @@
 
 [English](README.de.md) · **Deutsch**
 
-Die gemeinsamen Einstellungen für die Werkzeuge, die den Code der Familie prüfen.
+Die gemeinsamen Einstellungen für die Werkzeuge, die den Code der Familie prüfen, und der Baukasten für die Webseiten ihrer Apps.
 
 ## Was steckt drin?
 
 Einstellungen für die Werkzeuge, die den Code einer App prüfen: oxlint, Prettier, TypeScript, Vitest, knip, dependency-cruiser und gitleaks. Dazu der Befehl `basis-baseline`, der eine Liste alter Funde führt.
+
+Der Teil `website` baut die Webseite einer App: das Handbuch aus Markdown sowie Kopf- und Fußzeile der Familie.
 
 ## Wofür ist es?
 
@@ -16,6 +18,7 @@ Der Code aller Apps folgt denselben Regeln, und niemand kopiert Einstellungen vo
 
 - **In jedem Repository der Familie,** als Abhängigkeit für die Entwicklung. Eine App vom Starter hat es schon.
 - **`basis-baseline` nur,** wenn ein älteres Repository eine neue Regel nicht sofort erfüllen kann.
+- **`website`,** wenn deine App eine Webseite mit Handbuch hat; dann baust du nur die Startseite selbst.
 - **Nie, während die App läuft:** In der fertigen App steckt es nicht.
 
 ## Installieren und benutzen
@@ -45,3 +48,41 @@ npm install --save-dev @basis-app/tooling
 Der Befehl `basis-baseline` führt die Liste der Funde, die ein Repository schon hatte, als eine strengere Regel kam (`.github/findings-baseline.json`): Für neuen Code gilt alles streng, und die Liste darf nur kürzer werden. Mehr dazu: [Bestand alter Funde](../../docs/guides/ci.de.md#bestand-alter-funde).
 
 Beim Installieren läuft kein Code.
+
+## Webseite mit Handbuch
+
+`buildManual` macht aus den Markdown-Dateien des Handbuchs Seiten, auf Deutsch und Englisch (`setup.de.md` und `setup.md`). Überschriften bekommen die Sprungmarken von GitHub, Links zu anderen Dateien führen zu GitHub, Tabellen lassen sich auf dem Handy schieben, und eine fehlende Seite, Überschrift oder Datei, ein Link ins Leere oder ein fehlendes Bild hält den Bau an. `website` setzt Kopf- und Fußzeile um eine Seite, wie es der [Leitfaden für Webseiten](../../docs/guides/website-and-readme.de.md) verlangt. Dateien schreiben und kopieren bleibt bei deinem Skript:
+
+![Das Handbuch einer App am Rechner](../../docs/screenshots/website/manual.png)
+
+```ts
+import { buildManual, website } from "@basis-app/tooling/website";
+
+const repository = "https://github.com/OWNER/REPO";
+const site = website({
+  app: { id: "pantry", name: "Pantry" },
+  address: "https://pantry.example.org/",
+  repository,
+  home: { de: "de/", en: "en/" },
+  manual: { de: "de/manual/", en: "en/manual/" },
+  styles: ["tokens.css", "web.css", "manual.css", "site.css"],
+});
+const { pages, pictures } = buildManual({
+  root: process.cwd(),
+  repository,
+  pages: [
+    { id: "start", source: "docs/manual/README", path: { de: "de/manual/", en: "en/manual/" } },
+    { id: "setup", source: "docs/setup", path: { de: "de/manual/setup/", en: "en/manual/setup/" } },
+  ],
+});
+for (const page of pages) write(page.path, site.page({ ...page, current: "manual" }));
+for (const { from, to } of pictures) copy(from, to);
+```
+
+- **Stile:** `tokens.css` und `web.css` aus `@basis-app/ui`, `manual.css` aus `@basis-app/tooling/website/manual.css`, danach deine eigenen mit den Farben der App.
+- **Startseite:** dein eigenes HTML als `main` von `site.page`; `sections` zeigt ihre Abschnitte unter der Kopfzeile.
+- **Mehr in Kopf- und Fußzeile:** `navigation` (Pakete, Vorführung) und `links`.
+- **`404.html` und der Paketkatalog** nehmen `base`, eine ganze Adresse vor jedem Pfad; `site.header` und `site.footer` geben die beiden einzeln.
+- **Ein Bild mit einer Breite** schreibst du als `<img src="a.png" width="300" alt="…">`. Anderes HTML erscheint als Text, außer `html` übernimmt es.
+
+Bei der Installation läuft kein Code.

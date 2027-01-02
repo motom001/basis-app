@@ -51,6 +51,8 @@ Jede App hat beides, und beide haben verschiedene Aufgaben. Diese Seite sagt, wa
 
 Die Gestaltung kommt aus `web.css` von `@basis-app/ui` ([Klassen](../../packages/ui/README.de.md)); das Vorbild ist [basis-app.de](https://basis-app.de/).
 
+**Kopfzeile, Fußzeile und Handbuch gibt es fertig:** `@basis-app/tooling/website` baut sie aus den Markdown-Dateien der App und hält an, wenn ein Link ins Leere führt ([so geht es](../../packages/tooling/README.de.md#webseite-mit-handbuch)). Nur die Startseite gehört der App allein.
+
 ### Kopfzeile
 
 - **Links das Logo mit dem Namen der App,** als Link zur Startseite. Zeigt die Seite nur einen Teil davon, sagt ein Chip hinter dem Namen, welchen: „Handbuch“, „Pakete“, „Lizenzen“ (`ba-site-brand`, `ba-site-brand__part`).

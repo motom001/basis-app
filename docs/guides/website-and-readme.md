@@ -51,6 +51,8 @@ The same three everywhere, in this order:
 
 The styles are `web.css` of `@basis-app/ui` ([classes](../../packages/ui/README.md#web-pages)); the model is [basis-app.de](https://basis-app.de/).
 
+**Header, footer and manual are ready to use:** `@basis-app/tooling/website` builds them from the Markdown files of the app, and stops when a link leads nowhere ([how](../../packages/tooling/README.md#website-with-manual)). Only the start page is the app's own.
+
 ### Header
 
 - **On the left the logo with the app's name**, a link to the start page. Where the page shows only a part of it, a chip behind the name says which: "Manual", "Packages", "Licences" (`ba-site-brand`, `ba-site-brand__part`).

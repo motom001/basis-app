@@ -700,6 +700,43 @@ a.ba-site-card:focus-visible {
   color: var(--ba-deep-ink);
 }
 
+.ba-site-footer p:not(.ba-site-brand) {
+  font-size: 0.875rem;
+}
+
+.ba-site .ba-site-footer p a {
+  text-decoration: underline;
+}
+
+/* For a finger: at least 44 pixels to tap in header and footer. */
+@media (pointer: coarse) {
+  .ba-site-brand,
+  .ba-site .ba-site-nav a,
+  .ba-site .ba-site-footer li a {
+    min-height: 44px;
+  }
+
+  .ba-site .ba-site-nav a,
+  .ba-site .ba-site-footer li a {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+  }
+
+  .ba-site .ba-site-language > * {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .ba-site-footer ul {
+    gap: 0;
+  }
+}
+
 /* Phones: the header stays one brand row and one row of links that scrolls sideways. */
 @media (max-width: 767px) {
   .ba-site-header__bar {

@@ -7,7 +7,6 @@ import { excerpt, find, pieces, wordsOf } from "./browser/search.mjs";
 import { colours, entriesOf, PLACE, sourceOf, unknownRepositories } from "./build.mjs";
 import { pages, words } from "./contents.mjs";
 import { codeOf, exampleNames } from "./examples.mjs";
-import { anchorOf, highlight } from "./markdown.mjs";
 
 const folder = mkdtempSync(join(tmpdir(), "handbook-test-"));
 beforeAll(() => build(folder), 60_000);
@@ -107,13 +106,6 @@ describe("the handbook", () => {
 
   it("reads the colours in light and dark", () => {
     expect(colours()).toContainEqual({ name: "--ba-surface", light: "#ffffff", dark: "#1a2029" });
-  });
-
-  it("gives headings the anchors of GitHub", () => {
-    expect(anchorOf("2. Areas & texts: über `x`")).toBe("2-areas--texts-über-x");
-    expect(highlight('a = "<b>"; // c', "ts")).toBe(
-      'a = <span class="code-text">&quot;&lt;b&gt;&quot;</span>; <span class="code-comment">// c</span>',
-    );
   });
 });
 

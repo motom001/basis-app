@@ -1,0 +1,294 @@
+/*
+ * The manual on the website of an app, after tokens.css and web.css of @basis-app/ui: text from Markdown, its
+ * navigation, and the row with the parts of a long page below the header.
+ */
+.ba-site-sections {
+  display: flex;
+  gap: 4px 20px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.ba-site .ba-site-sections a {
+  padding: 10px 0;
+  color: var(--ba-muted);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.ba-site .ba-site-sections a:hover {
+  color: var(--ba-ink);
+  text-decoration: underline;
+}
+
+.ba-site-manual {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 190px;
+  gap: 0 48px;
+  max-width: 1360px;
+  padding-block: 32px 80px;
+}
+
+.ba-site-manual__pages,
+.ba-site-manual__inside {
+  position: sticky;
+  top: 88px;
+  align-self: start;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+}
+
+.ba-site-manual__pages details {
+  display: none;
+}
+
+.ba-site-manual :is(.ba-site-manual__pages, .ba-site-manual__inside) ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-site .ba-site-manual__pages a,
+.ba-site .ba-site-manual__inside a {
+  display: block;
+  padding: 7px 10px;
+  color: var(--ba-ink);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+}
+
+.ba-site .ba-site-manual__inside a {
+  padding: 5px 4px;
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+}
+
+.ba-site .ba-site-manual a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+.ba-site .ba-site-manual__pages a[aria-current="page"] {
+  color: var(--ba-accent);
+  font-weight: 600;
+  background: var(--ba-accent-soft);
+}
+
+.ba-site-manual__inside p {
+  margin: 6px 4px;
+  color: var(--ba-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ba-site-manual__steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 64px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ba-line-strong);
+}
+
+.ba-site-manual__steps a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.ba-site-manual__steps a[rel="next"] {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.ba-site-manual__steps small {
+  color: var(--ba-muted);
+  font-weight: 400;
+}
+
+.ba-site-manual__edit {
+  margin-top: 24px;
+  font-size: 0.875rem;
+}
+
+/* Text */
+.ba-site-text {
+  min-width: 0;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+
+.ba-site-text > :is(p, ul, ol, h1, h2, h3, h4) {
+  max-width: 46rem;
+}
+
+.ba-site-text :is(h1, h2, h3, h4) {
+  line-height: 1.25;
+  scroll-margin-top: 88px;
+}
+
+.ba-site-text h1 {
+  margin: 0 0 24px;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  letter-spacing: -0.02em;
+}
+
+.ba-site-text h2 {
+  margin: 48px 0 14px;
+  font-size: 1.5rem;
+}
+
+.ba-site-text h3 {
+  margin: 32px 0 10px;
+  font-size: 1.1875rem;
+}
+
+.ba-site-text li {
+  margin: 6px 0;
+}
+
+.ba-site-text li:has(> .ba-site-tick, > p > .ba-site-tick) {
+  margin-inline-start: -20px;
+  list-style: none;
+}
+
+.ba-site-text img {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--ba-line);
+  border-radius: 10px;
+}
+
+.ba-site-text :not(pre) > code {
+  padding: 1px 5px;
+  font-family: var(--ba-mono);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: 5px;
+}
+
+.ba-site .ba-site-anchor {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ba-site .ba-site-anchor:hover {
+  text-decoration: underline;
+}
+
+.ba-site-pre {
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-line);
+  border-radius: 10px;
+}
+
+.ba-site-pre__comment {
+  color: var(--ba-muted);
+}
+
+.ba-site-pre__text {
+  color: var(--ba-good);
+}
+
+:is(.ba-site-pre, .ba-site-table, .ba-site-drawing):focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
+}
+
+.ba-site-drawing {
+  display: block;
+  overflow-x: auto;
+}
+
+.ba-site-drawing img {
+  min-width: 720px;
+  border: 0;
+}
+
+.ba-site-table {
+  margin: 0 0 22px;
+  overflow-x: auto;
+}
+
+.ba-site-table table {
+  width: 100%;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  border-collapse: collapse;
+}
+
+.ba-site-table :is(th, td) {
+  min-width: 110px;
+  padding: 10px 16px 10px 0;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ba-line-strong);
+}
+
+.ba-site-table img {
+  min-width: 220px;
+}
+
+@media (max-width: 1200px) {
+  .ba-site-manual {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+
+  .ba-site-manual__inside {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .ba-site-manual {
+    display: block;
+    padding-top: 20px;
+  }
+
+  .ba-site-manual__pages {
+    position: static;
+    max-height: none;
+    margin-bottom: 28px;
+    border-block: 1px solid var(--ba-line-strong);
+  }
+
+  .ba-site-manual__pages > ul {
+    display: none;
+  }
+
+  .ba-site-manual__pages details {
+    display: block;
+  }
+
+  .ba-site-manual__pages summary {
+    padding: 12px 4px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ba-site .ba-site-manual__pages a {
+    padding-block: 11px;
+  }
+}
+
+@media (pointer: coarse) {
+  .ba-site .ba-site-sections a,
+  .ba-site .ba-site-manual__edit a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

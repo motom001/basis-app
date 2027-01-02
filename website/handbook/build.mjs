@@ -91,7 +91,7 @@ export function colours() {
 function colourTable(t) {
   const cell = (value) =>
     `<td><span class="swatch" style="background:${value}"></span><code>${escape(value)}</code></td>`;
-  return `<div class="table" tabindex="0" role="region" aria-label="${escape(t.table)}"><table><thead><tr><th scope="col">${escape(t.token)}</th><th scope="col">${escape(t.light)}</th><th scope="col">${escape(t.dark)}</th></tr></thead><tbody>${colours()
+  return `<div class="ba-site-table" tabindex="0" role="region" aria-label="${escape(t.table)}"><table><thead><tr><th scope="col">${escape(t.token)}</th><th scope="col">${escape(t.light)}</th><th scope="col">${escape(t.dark)}</th></tr></thead><tbody>${colours()
     .map((one) => `<tr><td><code>${one.name}</code></td>${cell(one.light)}${cell(one.dark)}</tr>`)
     .join("")}</tbody></table></div>`;
 }
@@ -215,7 +215,7 @@ export async function buildHandbook(folder, shell) {
         current: "handbook",
         title,
         description,
-        styles: ["parts", "dialog", "picker", "app-bar", "cards", "handbook"].map(
+        styles: ["parts", "dialog", "picker", "app-bar", "cards", "manual", "handbook"].map(
           (name) => `${root}handbook/${name}.css`,
         ),
         main: `${content}\n${["search", ...scripts].map((name) => `<script src="${root}handbook/${name}.js" defer></script>`).join("\n")}`,
@@ -268,6 +268,7 @@ ${article(page, full, lang, t)}
   }
 
   copyFileSync(at("handbook.css"), join(files, "handbook.css"));
+  copyFileSync(at("../../packages/tooling/website/manual.css"), join(files, "manual.css"));
   for (const path of [
     "parts/parts.css",
     "dialog/dialog.css",
