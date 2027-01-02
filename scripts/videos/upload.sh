@@ -12,11 +12,14 @@ done
 # An empty artifact loses its folders on the way.
 mkdir -p media list pages
 # One connection and long pauses: the server turns away whoever comes too often.
-# The commands begin right after the quote: lftp does not connect when a new line stands first.
-lftp --env-password -e "set cmd:fail-exit true;
-  set ftp:ssl-force true; set ssl:verify-certificate true; set ftp:passive-mode true;
-  set net:timeout 30; set net:max-retries 3; set net:reconnect-interval-base 20;
-  mirror -R --verbose=1 --parallel=1 media videos;
-  mirror -R --verbose=1 --parallel=1 list videos;
-  mirror -R --verbose=1 --parallel=1 pages .;
-  bye" "ftp://$CDN_USER@$CDN_HOST"
+# All commands stand on one line: with a new line between them lftp runs them before it connects.
+commands=(
+  "set cmd:fail-exit true"
+  "set ftp:ssl-force true" "set ssl:verify-certificate true" "set ftp:passive-mode true"
+  "set net:timeout 30" "set net:max-retries 3" "set net:reconnect-interval-base 20"
+  "mirror -R --verbose=1 --parallel=1 media videos"
+  "mirror -R --verbose=1 --parallel=1 list videos"
+  "mirror -R --verbose=1 --parallel=1 pages ."
+  "bye"
+)
+lftp --env-password -e "$(printf '%s; ' "${commands[@]}")" "ftp://$CDN_USER@$CDN_HOST"
