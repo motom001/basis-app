@@ -832,6 +832,30 @@
     min-height: 44px;
   }
 
+  .ba-pk-ranges__chips {
+    gap: 8px;
+  }
+
+  .ba-pk-ranges__chip {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* A link in a text gets its area to tap without pushing the lines apart. */
+  .ba-pk__quiet a {
+    display: inline-block;
+    padding-block: 14px;
+    margin-block: -14px;
+  }
+
+  /* Other controls follow right below, so these take real room. */
+  .ba-pk-only a,
+  .ba-pk-facts dd a {
+    display: inline-block;
+    margin-block: 0;
+    padding-block: 14px;
+  }
+
   .ba-pk-more a {
     display: inline-flex;
     align-items: center;
