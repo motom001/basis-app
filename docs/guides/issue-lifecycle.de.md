@@ -56,7 +56,7 @@ Ein Kommentar darf so kurz sein (auf GitHub auf Englisch):
 
 Eine Lücke, die vor ihrer Korrektur bekannt wird, hilft den Falschen. Sie geht deshalb nicht den üblichen Weg:
 
-1. **Nur vertraulich.** Sie wird über „Report a vulnerability“ gemeldet ([Sicherheitsrichtlinie](../../SECURITY.de.md#eine-sicherheitslücke-melden)). Wer das nicht darf, sagt es dem Maintainer direkt. Es gibt kein Issue, und nichts davon steht in einem Kommentar, einem Branch-Namen oder einem Bericht.
+1. **Nur vertraulich.** Sie wird über „Report a vulnerability“ gemeldet ([Sicherheitsrichtlinie](../../SECURITY.de.md#eine-sicherheitslücke-melden)). Wer das nicht darf, sagt es dem Maintainer direkt. Es gibt kein Issue, und nichts davon steht in einem Kommentar oder einem Branch-Namen. Nur der vertrauliche Bericht einer [App-Prüfung](app-audit.de.md#der-bericht) nennt sie.
 2. **Die Korrektur und ihren Test lokal schreiben** und dort alle Prüfungen laufen lassen. Gepusht wird erst, wenn sie fertig ist.
 3. **Der Maintainer wählt den Weg nach draußen:**
    - **Ein privater Entwurf:** ein Advisory im Entwurf mit seinem temporären privaten Fork. Er passt, wenn mehrere an der Korrektur arbeiten oder sie Tage braucht. Dort läuft keine CI, es zählen also die Prüfungen aus Schritt 2, und mergen kann nur ein Admin des Repositorys.

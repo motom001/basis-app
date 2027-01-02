@@ -56,7 +56,7 @@ A comment can be this short:
 
 A hole that is known before its fix is out helps the wrong people. So it does not go the usual way:
 
-1. **Only in private.** It is reported through "Report a vulnerability" ([security policy](../../SECURITY.md#report-a-vulnerability)). Who may not do that tells the maintainer directly. There is no issue, and nothing of it in a comment, a branch name or a report.
+1. **Only in private.** It is reported through "Report a vulnerability" ([security policy](../../SECURITY.md#report-a-vulnerability)). Who may not do that tells the maintainer directly. There is no issue, and nothing of it in a comment or a branch name. Only the confidential report of an [audit](app-audit.md#the-report) names it.
 2. **Write the fix and its test locally,** and run all checks there. Nothing is pushed before it is finished.
 3. **The maintainer chooses the way out:**
    - **A private draft:** a draft advisory with its temporary private fork. It fits when several people work on the fix or it takes days. CI does not run there, so the checks of step 2 count, and only an admin of the repository can merge it.

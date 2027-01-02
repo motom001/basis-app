@@ -25,14 +25,14 @@ Die Regeln selbst stehen in [AGENTS.de.md](../../AGENTS.de.md) und den Anleitung
 
 ### Wohin die Funde kommen
 
-- **Eine Sicherheitslücke kommt nie in ein öffentliches Issue, einen Pull Request oder einen Bericht.** Sie geht über „Report a vulnerability“ im Repository der App ([Sicherheitsrichtlinie](../../SECURITY.de.md)). Der Bericht sagt nur, dass etwas vertraulich gemeldet wurde. Die Korrektur geht den [Weg einer Sicherheitskorrektur](issue-lifecycle.de.md#eine-sicherheitskorrektur).
+- **Eine Sicherheitslücke steht im vertraulichen Bericht,** als Abweichung wie jede andere: was offen ist, wo, woran man es sieht und wie schwer es wiegt. **In ein öffentliches Issue, einen Pull Request oder einen Commit kommt sie nie,** bevor die Korrektur heraus ist; auf GitHub ist ihr Platz „Report a vulnerability“ im Repository der App ([Sicherheitsrichtlinie](../../SECURITY.de.md)). Die Korrektur geht den [Weg einer Sicherheitskorrektur](issue-lifecycle.de.md#eine-sicherheitskorrektur).
 - **Jede andere Abweichung** wird ein Issue im eigenen Repository der App, mit Persona und Labels ([Regeln](../../AGENTS.de.md#issues)). Wer dort nicht schreiben darf, sammelt die Abweichungen nach Apps in einem Übersichts-Issue in basis-app.
 - **Eine Abweichung, die mehrere Apps gemeinsam haben,** ist oft eine Lücke von basis-app: Ein Teil fehlt, ist schwer zu finden oder schlecht erklärt. Dann gehört das Issue hierher.
 - **Geordnet wird nach Schaden,** mit den `severity`-Labels: erst was Daten oder Anmeldung gefährdet, dann was nicht funktioniert, dann was nur anders aussieht.
 
 ### Der Bericht
 
-Der Bericht ist **ein Dokument für beide Seiten:** Die Prüfung schreibt ihre Funde hinein und die App ihre Antworten. Es ist ein privates Claude Doc des Maintainers, der den Link an das Projekt der App weitergibt. In Issues, Pull Requests und Code kommt der Link nicht.
+Der Bericht ist **ein Dokument für beide Seiten:** Die Prüfung schreibt ihre Funde hinein und die App ihre Antworten. Es ist ein privates Claude Doc des Maintainers, der den Link an das Projekt der App weitergibt und an niemanden sonst. Seine erste Zeile lautet **„Interner Bericht, vertraulich“**, denn er nennt auch Sicherheitslücken. Weder der Link noch das, was dort über sie steht, kommt in Issues, Pull Requests, Commits oder Code. Passwörter, Schlüssel und echte persönliche Daten stehen auch im Bericht nicht.
 
 Jede Abweichung ist eine Zeile mit Platz für die Antwort:
 
@@ -67,7 +67,9 @@ Der Bericht endet mit dem Auftrag an die App, und an dessen Ende steht dieser Te
 > - **Nicht umgesetzt:** der Grund und wer das entschieden hat.
 > - **Weitergegeben:** an wen und mit welchem Issue.
 >
-> Nenne unter „Rückmeldung der App“ außerdem, was der Maintainer entschieden hat, wo der Bericht einer früheren Absprache widerspricht, was nicht ausprobiert wurde und was Basis-App ändern sollte. Sicherheitspunkte stehen nur als „geschlossen“ oder „offen“ darin, ohne Einzelheiten.
+> Nenne unter „Rückmeldung der App“ außerdem, was der Maintainer entschieden hat, wo der Bericht einer früheren Absprache widerspricht, was nicht ausprobiert wurde und was Basis-App ändern sollte.
+>
+> Dieser Bericht ist intern und vertraulich. Nimm auch zu den Sicherheitslücken darin Stellung, in ihrer Zeile wie bei jeder anderen Abweichung. Schreib sie in kein öffentliches Issue, keinen Pull Request und keinen Commit, bevor die Korrektur heraus ist, und behebe sie auf dem Weg einer Sicherheitskorrektur. Der Link zu diesem Dokument kommt nie dorthin.
 >
 > Schreib nur Tatsachen: was du nachgesehen hast, mit der Stelle, und nie eine Schätzung. Was du nicht weißt oder nicht ausprobiert hast, sag so. Füll nur die Plätze für die Antwort aus und lass die Funde, wie sie sind; siehst du einen anders, gehört das in die Antwort. Kannst du das Dokument nicht öffnen oder ändern, schreib die Antwort als eigenes Dokument mit denselben Kennungen oder als Text in den Chat und gib sie dem Maintainer.
 
