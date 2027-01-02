@@ -43,6 +43,7 @@ import type { ToolsView } from "../tools/tools.js";
 import { switchTexts } from "../web/switch-texts.js";
 import { PageHead } from "../web/PageHead.js";
 import { ConnectionMark, connectionReason } from "./ConnectionMark.js";
+import { useUnsavedSettings } from "./unsaved.js";
 export { ConnectionMark } from "./ConnectionMark.js";
 import { type Draft, PackageSettingsTab, type PackagesView } from "./PackagesPage.js";
 import type {
@@ -585,6 +586,7 @@ function Connection({
     return values ?? null;
   });
   const [name, setName] = useState(instance.name);
+  useUnsavedSettings(draft !== null || name.trim() !== instance.name, texts);
   const [asking, setAsking] = useState(false);
   // Sections that fold like on Users (#331); the help starts folded.
   const sections = useSections(
@@ -912,6 +914,9 @@ function Connection({
                     return;
                   }
                   await call(base, { method: "DELETE" });
+                  // What was entered goes with the connection: nothing to ask about on the way out.
+                  setDraft(null);
+                  setName(instance.name);
                   await connections.reload();
                   go(hrefOf());
                 })

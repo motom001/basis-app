@@ -697,6 +697,8 @@ const view = usePackages({ visible: area === "packages" });
 // page: <PackagePage view={view} texts={texts} id={id} hrefOf={(x) => areas.href("packages", x)} />
 ```
 
+Settings of a package or a connection that are not saved yet are never lost by accident: a link, the back button and closing the page ask first. The question needs `<Questions />` on the page, which the frame of the Workbench brings.
+
 A package each person connects in their own account (`code.instances: "user"`) shows no connections in its Settings tab: the admin sees who has connected it and since when, and names the **allowed hosts in the home network** (route `GET|PUT /item/<id>/users`; `personName(id)` names the people). People enter their own details under My account → Interfaces.
 
 ![Settings of the users of a package](../../docs/screenshots/workbench/packages-users-de.png)
