@@ -52,6 +52,18 @@ Ein Kommentar darf so kurz sein (auf GitHub auf Englisch):
 
 > Draft: the code is finished, but the package needs one more field for the port. Waits for #n (the port in the manifest). The thread of CustosHome goes on with it.
 
+## Eine Sicherheitskorrektur
+
+Eine Lücke, die vor ihrer Korrektur bekannt wird, hilft den Falschen. Sie geht deshalb nicht den üblichen Weg:
+
+1. **Nur vertraulich.** Sie wird über „Report a vulnerability“ gemeldet ([Sicherheitsrichtlinie](../../SECURITY.de.md#eine-sicherheitslücke-melden)). Wer das nicht darf, sagt es dem Maintainer direkt. Es gibt kein Issue, und nichts davon steht in einem Kommentar, einem Branch-Namen oder einem Bericht.
+2. **Die Korrektur und ihren Test lokal schreiben** und dort alle Prüfungen laufen lassen. Gepusht wird erst, wenn sie fertig ist.
+3. **Der Maintainer wählt den Weg nach draußen:**
+   - **Ein privater Entwurf:** ein Advisory im Entwurf mit seinem temporären privaten Fork. Er passt, wenn mehrere an der Korrektur arbeiten oder sie Tage braucht. Dort läuft keine CI, es zählen also die Prüfungen aus Schritt 2, und mergen kann nur ein Admin des Repositorys.
+   - **Ein kurzer öffentlicher Pull Request:** wenn die Korrektur vollständig ist und sofort veröffentlicht werden kann. Das ist auch der Weg, wenn der vorhandene Zugang keinen privaten Entwurf anlegen darf; dafür wird kein Zugang erweitert. Titel, Beschreibung, Commits und Test sagen wahrheitsgemäß, was der Code jetzt tut, aber nicht, welche Lücke es gab oder wie man sie ausnutzt. Er wird gleich als „Ready for review“ geöffnet, ohne Issue, gemergt, sobald die CI grün ist, und sofort veröffentlicht: Ab dem Push kann jeder die Änderung lesen.
+   - **Eine kritische Lücke ohne vollständige Korrektur** wartet auf den privaten Entwurf. Nichts halb Fertiges wird öffentlich.
+4. **Danach offen sagen.** Ist das Release draußen, nennen seine Notizen die Lücke und die Version, auf die man aktualisieren soll, und der Maintainer veröffentlicht das Advisory, falls es eines gibt.
+
 ## Issues von außen
 
 Hat jemand außerhalb des Teams das Issue gemeldet, heißt ein Merge: Es ist **gebaut**, aber noch nicht **erledigt**. Erledigt ist es, wenn es beim Ersteller funktioniert. Danach fragt der Workflow `confirmation.yml` ([CI-Anleitung](ci.de.md#beim-ersteller-nachfragen)).

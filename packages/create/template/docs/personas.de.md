@@ -6,6 +6,16 @@ Jedes Issue und jede Funktion von {{name}} geht von einer dieser Personas aus: W
 
 **Das ist ein Gerüst.** Ersetze jedes „…“ durch das, was für deine App stimmt, und benenne Personas um, ergänze oder streiche welche, bis sie passen. Drei oder vier genügen. Ändere die Labels, die Formulare und die englische Seite gleich mit.
 
+## Üblicher Gebrauch
+
+Wie viel in {{name}} liegt und wer es nutzt, damit alle für dieselbe Größe bauen und prüfen. Auch im großen Fall antwortet die App in etwa einer Sekunde.
+
+|                                          | Gewöhnlich | Groß |
+| ---------------------------------------- | ---------- | ---- |
+| Einträge der wichtigsten Art (_welche?_) | …          | …    |
+| Personen mit Konto                       | …          | …    |
+| Gleichzeitig geöffnet                    | …          | …    |
+
 ## Alex, nutzt die App · `persona:alex`
 
 Alex nutzt {{name}} jeden Tag, am Handy und am Laptop. _Wer ist Alex, und in welcher Lage öffnet Alex die App?_ …
