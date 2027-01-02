@@ -262,16 +262,24 @@ export function sqliteSource(options: SqliteSourceOptions): BackupSource {
       await copyFile(join(staged.dir, ITEM), incoming);
       await options.close?.();
       const had = !!(await stat(target).catch(() => null));
+      let swapped = false;
       try {
         if (had) await rename(target, previous);
         for (const end of ["-wal", "-shm"]) await rm(`${target}${end}`, { force: true });
         await rename(incoming, target);
+        swapped = true;
+        await options.reopen?.();
       } catch (e) {
+        // Also when the app cannot open the restored file, for example one of a newer version.
+        if (swapped) {
+          // What did not open may not close either; the file has to go back all the same.
+          await (async () => options.close?.())().catch(() => {});
+          for (const end of ["", "-wal", "-shm"]) await rm(`${target}${end}`, { force: true });
+        }
         if (had && !(await stat(target).catch(() => null))) await rename(previous, target);
         await options.reopen?.();
         throw e;
       }
-      await options.reopen?.();
       return {
         async undo() {
           await options.close?.();

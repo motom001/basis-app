@@ -114,4 +114,15 @@ Getting single files back from a backup directly isn't possible; restore it on a
 
 `@basis-app/server/backup` holds the backup alone (`Backups`, `backupRoutes`, `folderSource`, `sqliteSource`, `fromNode`, `toNode` …) and needs nothing but Node.js, so an app can ship it without accounts and passkeys. The page for it is `BackupPage` in `@basis-app/workbench`.
 
+A restore exchanges the database file while the app runs. `reopenableStore` of `@basis-app/server` makes that possible: every part of the app keeps the same store, and its calls reach the new file afterwards.
+
+```ts
+const path = "/data/app.db";
+const { store, close, reopen } = reopenableStore(() => sqliteStore({ path }));
+// … build accounts, sessions and settings on `store` as usual
+const source = sqliteSource({ path, countTables: ["accounts"], close, reopen });
+```
+
+While the file is exchanged, a call fails with `StoreClosed`; answer it with 503, "please wait". When the restored database does not open, for example because it comes from a newer version, the one before is put back. What the app keeps in memory still knows the old data, so start the app anew in `afterRestore`.
+
 An app can put its own parts into the page: `routes` (its own calls when its routes have other names), `fileEnding`, `state` (when the app holds it), `head`, `section` (draws each section, e.g. folding ones) with `top` for a jump bar, `notices`, `stateBefore` and `stateAfter`, `storageFacts`, `locationFacts`, `restore`, `offsite`, `saving` and `onOff` (its own save bar and switch for the schedules), and `list` with the columns "Content" and "Off site", more rows, room around the list and its own words after a download.

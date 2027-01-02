@@ -1,5 +1,6 @@
 export { memoryStore } from "./store/memory.js";
 export { sqliteStore, type SqliteStoreOptions } from "./store/sqlite.js";
+export { reopenableStore, StoreClosed, type ReopenableStore } from "./store/reopenable.js";
 export {
   type Account,
   type AccountPatch,

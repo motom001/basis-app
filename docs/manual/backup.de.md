@@ -114,4 +114,15 @@ Einzelne Dateien direkt aus einer Sicherung zurückzuholen geht nicht; stelle si
 
 `@basis-app/server/backup` enthält die Sicherung allein (`Backups`, `backupRoutes`, `folderSource`, `sqliteSource`, `fromNode`, `toNode` …) und braucht nur Node.js, sodass eine App sie ohne Konten und Passkeys mitliefern kann. Die Seite dazu ist `BackupPage` in `@basis-app/workbench`.
 
+Eine Wiederherstellung tauscht die Datenbankdatei aus, während die App läuft. Dafür gibt es `reopenableStore` aus `@basis-app/server`: Jeder Teil der App behält denselben Speicher, und seine Aufrufe erreichen danach die neue Datei.
+
+```ts
+const path = "/data/app.db";
+const { store, close, reopen } = reopenableStore(() => sqliteStore({ path }));
+// … Konten, Sitzungen und Einstellungen wie gewohnt auf `store` aufbauen
+const source = sqliteSource({ path, countTables: ["accounts"], close, reopen });
+```
+
+Während die Datei getauscht wird, scheitert ein Aufruf mit `StoreClosed`; beantworte ihn mit 503, „bitte warten“. Lässt sich die wiederhergestellte Datenbank nicht öffnen, etwa weil sie aus einer neueren Version stammt, kommt die vorherige zurück. Was die App im Arbeitsspeicher hält, kennt noch die alten Daten; starte sie deshalb in `afterRestore` neu.
+
 Eine App kann eigene Teile in die Seite setzen: `routes` (eigene Aufrufe, wenn ihre Routen anders heißen), `fileEnding`, `state` (wenn die App ihn selbst hält), `head`, `section` (zeichnet jeden Bereich, zum Beispiel aufklappbar) mit `top` für eine Sprungleiste, `notices`, `stateBefore` und `stateAfter`, `storageFacts`, `locationFacts`, `restore`, `offsite`, `saving` und `onOff` (eigene Speicherleiste und eigener Schalter für die Zeitpläne) und `list` mit den Spalten „Inhalt“ und „Außer Haus“, weiteren Zeilen, Platz um die Liste und eigenen Worten nach dem Herunterladen.
