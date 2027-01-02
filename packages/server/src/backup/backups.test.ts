@@ -105,7 +105,7 @@ describe("Backups", () => {
     expect(m, JSON.stringify(t.backups.currentRun())).toBeTruthy();
     expect(m.kind).toBe("manual");
     expect(m.reason).toBe("Before tidying up");
-    expect(m.startedBy).toBe("sam@example.org");
+    expect(m.startedBy).toBe("person");
     expect(m.versions).toMatchObject({ app: "1.2.0", node: process.versions.node });
     expect(m.sources.map((s) => [s.name, s.counts])).toEqual([
       ["database", { notes: 2, items: 1 }],
@@ -123,6 +123,7 @@ describe("Backups", () => {
       ),
     ) as Metadata;
     expect(json.sha256).toBe(m.sha256);
+    expect(JSON.stringify(json)).not.toContain("@");
     expect(JSON.stringify(json)).not.toContain(t.key().toString("base64url"));
 
     const paths: string[] = [];

@@ -931,7 +931,7 @@ export class Backups {
         file: `${name}${this.format.extension}`,
         versions,
         kind,
-        startedBy: actor?.email ?? "schedule",
+        startedBy: actor ? "person" : "schedule",
         start: created,
         end: iso(end),
         durationSeconds: Math.round((end - start) / 1000),
@@ -1210,6 +1210,23 @@ export class Backups {
       )
         await rm(join(this.folder, n), { recursive: true, force: true });
     await this.restorer.removeLeftovers();
+    for (const n of names)
+      if (!n.startsWith(".") && n.endsWith(".json"))
+        await this.nameNobody(n.slice(0, -5)).catch(() => {});
+  }
+
+  /** Metadata written by an earlier version: "person" instead of who started the backup. */
+  private async nameNobody(name: string) {
+    if (!NAME.test(name)) return;
+    const file = join(this.folder, `${name}.json`);
+    const content = await readFile(file, "utf8");
+    const archive = `${name}${this.format.extension}`;
+    if (!readMetadata(content, archive, this.format)?.startedBy?.includes("@")) return;
+    const change = (m: Metadata): Metadata => ({ ...m, startedBy: "person" });
+    const next = changeMetadata(content, archive, change, this.format)!;
+    const part = join(this.folder, `.${name}.json.part`);
+    await writeFile(part, next, { mode: 0o600 });
+    await rename(part, file);
   }
 
   /** Start the scheduler: look every `ms` (default one minute). */

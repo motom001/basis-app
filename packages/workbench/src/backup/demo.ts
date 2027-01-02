@@ -41,7 +41,7 @@ const metadata = (
   file: `${name}.backup`,
   versions: { app: "0.9.0", node: "22.12.0", platform: "linux x64" },
   kind,
-  startedBy: kind === "manual" ? "sam@example.org" : "schedule",
+  startedBy: kind === "manual" ? "person" : "schedule",
   start,
   end: new Date(Date.parse(start) + 94_000).toISOString(),
   durationSeconds: 94,
