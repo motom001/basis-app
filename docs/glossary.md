@@ -8,7 +8,7 @@ This page is written from [`glossary.yml`](glossary.yml) by `node scripts/glossa
 
 **Plain** rates how well Sam and Lea ([personas](personas.md)) understand the word without help: _everyday_ at once, _explain_ with one line on the screen, _technical_ only with an explanation or only for developers.
 
-Updated: 2026-12-31
+Updated: 2027-01-02
 
 ## Basics
 
@@ -57,6 +57,7 @@ Updated: 2026-12-31
 | <a id="word-secret"></a>**Secret** (Geheimnis) | A password, token or key in the settings of a connection. It is sealed when saved, never shown again and never reaches the assistant or the log; leaving the field empty keeps the stored one. Also known as: password, token, API key, credentials. → [Settings](#word-settings), [Connection](#word-connection) | explain | Sam, Dana | Credential (on screens) | `secret`, `type: secret` |
 | <a id="word-services-on-the-network"></a>**Services on the network** (Dienste im Netz) | What a package asks for outside the app, on the internet or in the home, such as an AI assistant, a language model on the NAS, a mail sending service or a lookup at an authority. Singular "service on the network". A specific service is named after its package. → [Rights](#word-rights) | explain | Sam, Dana | AI service (even when it is an AI), external service (except in the System health list "External services") |  |
 | <a id="word-suggestion"></a>**Suggestions** (Vorschläge) | Packages of the catalogue that are not installed yet but may fit what runs here, shown below the notices of the overview with the reason. "Have a look" opens the package; "Not now" puts a suggestion away for good. → [Catalogue](#word-catalogue), [Goes well with](#word-goes-with) | everyday | Sam | Recommendations (for these), Ads | `OverviewSuggestion`, `suggestPackages`, `workbench.overview.suggestion` |
+| <a id="word-test-tools"></a>**Test** (Testen) | The section on the page of a connection where you pick one of its tools, fill in what it needs, call it and see what comes back. It is a real call; a change shows first what it would do. → [Connection](#word-connection), [Tool](#word-tool), [Try out](#word-test) | everyday | Sam, Dana | Try out (for a connection), Playground |  |
 | <a id="word-trusted-certificate"></a>**Trusted certificate** (Vertrautes Zertifikat) | A certificate the admin confirmed once by its fingerprint. It counts for every connection at an address it names, so one certificate for a whole domain (`*.home.example`) is confirmed only once. The page "Certificates" under Packages lists them. Also known as: pinned certificate, wildcard certificate, self-signed certificate, certificate exception. → [Connection](#word-connection) | explain | Sam | Pinned certificate (on screens), Exception | `TrustedCertificate`, `trustedCertificates`, `CERTIFICATES_KEY`, `pins` |
 | <a id="word-test"></a>**Try out** (Ausprobieren) | The tab of a package that offers it, where you hand it a sample file, with the settings in the form even before they are saved, and see what it would do. Nothing in the app changes; the file is thrown away afterwards. → [Connection](#word-connection), [Settings](#word-settings) | everyday | Sam, Dana | Test (for this), Dry run | `code.test` |
 

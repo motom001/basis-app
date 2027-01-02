@@ -260,6 +260,8 @@ export interface PackageToolHandle {
   package: string;
   title: { en: string; de: string };
   description: string;
+  /** In German, for people; pass it on to `McpTool.descriptionDe`. */
+  descriptionDe?: string;
   kind: "read" | "write";
   level?: PackageTool["level"];
   /** Default level for AI assistants (#344); pass it on to `McpTool.assistant`. */
@@ -658,6 +660,7 @@ export class PackageRunner {
           package: id,
           title: { en: tool.title, de: tool.titleDe },
           description: tool.description,
+          ...(tool.descriptionDe ? { descriptionDe: tool.descriptionDe } : {}),
           kind: tool.kind,
           ...(tool.level ? { level: tool.level } : {}),
           ...(tool.assistant ? { assistant: tool.assistant } : {}),

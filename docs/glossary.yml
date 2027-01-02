@@ -25,7 +25,7 @@
 # says something different for the same thing, the app wins for that app, and its glossary says so.
 # A new word comes here with the pull request that brings it to a screen.
 
-updated: "2026-12-31"
+updated: "2027-01-02"
 
 terms:
   # ---------- Basics ----------
@@ -412,6 +412,20 @@ terms:
     meets: [sam, dana]
     code: [code.test]
     related: [connection, settings]
+
+  - id: test-tools
+    area: packages
+    en:
+      term: Test
+      meaning: The section on the page of a connection where you pick one of its tools, fill in what it needs, call it and see what comes back. It is a real call; a change shows first what it would do.
+      avoid: [Try out (for a connection), Playground]
+    de:
+      term: Testen
+      meaning: Der Abschnitt auf der Seite einer Verbindung, in dem man eines ihrer Werkzeuge auswählt, ausfüllt, was es braucht, es aufruft und sieht, was zurückkommt. Es ist ein echter Aufruf; eine Änderung zeigt zuerst, was sie tun würde.
+      avoid: [Ausprobieren (an einer Verbindung), Spielwiese]
+    plain: everyday
+    meets: [sam, dana]
+    related: [connection, tool, test]
 
   - id: found
     area: packages

@@ -246,6 +246,7 @@ export function App({
   // The navigation lists the packages below "Connections" on every page, so they always load.
   const connections = useConnections(packages);
   const tools = useTools({ language: texts.language, visible: area === "tools" });
+  const ownTools = useTools({ language: texts.language, visible: area === "connections" });
   const assistants = useAiAssistants({ texts, enabled: area === "ai-assistants" });
   const usersClient = useMemo(() => usersApi(), []);
   const users = useUsers(usersClient);
@@ -354,6 +355,7 @@ export function App({
                 narrow={narrow}
                 hrefOf={(e) => href("connections", e)}
                 packageHref={(p) => href("packages", p)}
+                tools={ownTools}
                 go={(to) => router.go(to)}
                 preset={connectionPresetOf(where.search)}
               />
