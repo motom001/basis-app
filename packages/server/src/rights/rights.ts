@@ -413,6 +413,14 @@ export const columnOfApp = (through: Through): RightsColumn | null =>
       ? { kind: "key", id: through.app.slice(KEY_APP_PREFIX.length) }
       : null;
 
+/** What the rights of a person go by. */
+type Holder = Pick<Account, "id" | "role" | "locked">;
+/** Somebody without rows of their own; no account has an empty id. */
+const NEWCOMER: Holder = { id: "", role: "person", locked: false };
+
+const isStart = (column: RightsColumn) =>
+  column.kind === "connection-default" || column.kind === "key-default";
+
 const isApp = (column: RightsColumn) =>
   column.kind === "connection" ||
   column.kind === "connection-default" ||
@@ -543,7 +551,7 @@ export class Rights {
 
   /** What a person may do with a tool. With `everyday`, an admin counts as the role `person`. */
   private async personGrants(
-    account: Account,
+    account: Holder,
     tool: ToolInfo,
     everyday: boolean,
   ): Promise<AllGrants> {
@@ -560,7 +568,7 @@ export class Rights {
    * What the person gives an app: where only the default of the tool asks, the app's column decides whether it does.
    */
   private async personFor(
-    account: Account,
+    account: Holder,
     tool: ToolInfo,
     column: RightsColumn | null,
   ): Promise<AllGrants> {
@@ -574,7 +582,7 @@ export class Rights {
   }
 
   /** What a row of the person or of their role says, for apps. */
-  private async chosenFor(account: Account, name: string): Promise<Grants> {
+  private async chosenFor(account: Holder, name: string): Promise<Grants> {
     const role = account.role === "admin" ? "person" : account.role;
     return {
       ...rowGrants(await this.table(ROLE_KEY(role)), name),
@@ -1268,7 +1276,9 @@ export class Rights {
           if (set && !evaluate(set, { app: appIdOf(column), tool: tool.name }, READ_TESTS).result.R)
             allowed = grantsOfLevel("none");
           held = allowed;
-          if (account) held = lowerGrants(held, await this.personFor(account, tool, column));
+          // The columns of new ones have no person yet: what an ordinary one gives stands for them.
+          const person = account ?? (isStart(column) ? NEWCOMER : null);
+          if (person) held = lowerGrants(held, await this.personFor(person, tool, column));
           if (most) held = lowerGrants(held, grantsOfLevel(most));
           if (tools && !tools.includes(tool.name)) held = grantsOfLevel("none");
         } else {

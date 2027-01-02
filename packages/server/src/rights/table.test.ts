@@ -254,6 +254,18 @@ describe("one table of rights", () => {
       expect(await decide(restart, key("k1"))).toBe("allow");
     });
 
+    it("shows in the column of new keys what a new key's call does", async () => {
+      const shown = async () =>
+        (await rights.cells(admin, [{ kind: "key-default" }]))["key-default"]![restart]!.has.X;
+      expect(await shown()).toBe("ask");
+      expect(await decide(restart, key("k3"))).toBe("confirm");
+      await set({ kind: "key-default" }, restart, "X", "yes");
+      expect(await shown()).toBe("yes");
+      expect(await decide(restart, key("k4"))).toBe("allow");
+      // One that was used before stays as it was.
+      expect(await decide(restart, key("k3"))).toBe("confirm");
+    });
+
     it("says whether it would end the questions", async () => {
       const ask = (through: Through) =>
         rights.canRunUnasked({ account: lea, tool: restart, through, args: {} });
