@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/motom001/basis-app/compare/workbench-v0.14.0...workbench-v0.14.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **server:** the readable file beside a backup says person or schedule ([#834](https://github.com/motom001/basis-app/issues/834)) ([8b5c432](https://github.com/motom001/basis-app/commit/8b5c432a66b3d79ef1115a58d7924c02c1c6c4d3))
+
 ## [0.14.0](https://github.com/motom001/basis-app/compare/workbench-v0.13.1...workbench-v0.14.0) (2027-01-02)
 
 
