@@ -1,6 +1,6 @@
 {
   "name": "@basis-app/server",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Accounts, sign-in, OAuth 2.1 for MCP connectors, rights and log shared by Ablago, DomusVox, laserlog and CustosHome",
   "license": "Apache-2.0",
   "type": "module",
