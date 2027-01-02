@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.2](https://github.com/motom001/basis-app/compare/create-v1.1.1...create-v1.1.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **ui:** ask before unsaved changes are lost within the app ([#831](https://github.com/motom001/basis-app/issues/831)) ([995db93](https://github.com/motom001/basis-app/commit/995db931d0d8c5b3404ce423a9cf82c9935a7e5d)), refs [#830](https://github.com/motom001/basis-app/issues/830)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @basis-app/server bumped from ^2.0.1 to ^2.1.0
+    * @basis-app/tooling bumped from ^1.1.1 to ^1.2.0
+    * @basis-app/ui bumped from ^0.12.1 to ^0.13.0
+    * @basis-app/workbench bumped from ^0.13.1 to ^0.14.0
+
 ## [1.1.1](https://github.com/motom001/basis-app/compare/create-v1.1.0...create-v1.1.1) (2027-01-01)
 
 

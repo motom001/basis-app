@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.14.0](https://github.com/motom001/basis-app/compare/workbench-v0.13.1...workbench-v0.14.0) (2027-01-02)
+
+
+### Features
+
+* a package links to its page in the catalogue ([#811](https://github.com/motom001/basis-app/issues/811)) ([9b7e6e4](https://github.com/motom001/basis-app/commit/9b7e6e465a8be5233599d33cdb0cd864539589e1)), refs [#810](https://github.com/motom001/basis-app/issues/810)
+* entries of a setting can be chosen from a list ([#807](https://github.com/motom001/basis-app/issues/807)) ([08e916c](https://github.com/motom001/basis-app/commit/08e916c63b2e66b2791e3177a2687b0407698bdf)), refs [#805](https://github.com/motom001/basis-app/issues/805)
+* the list of a setting is a table to sort and filter ([#817](https://github.com/motom001/basis-app/issues/817)) ([3767f0d](https://github.com/motom001/basis-app/commit/3767f0d5e95011b74469fdd0ea34746be6234d0d)), refs [#814](https://github.com/motom001/basis-app/issues/814)
+* **workbench:** set up a connection step by step in one window ([#821](https://github.com/motom001/basis-app/issues/821)) ([9793ba0](https://github.com/motom001/basis-app/commit/9793ba0349039daf90a95d3371df60676d08e0d1)), refs [#820](https://github.com/motom001/basis-app/issues/820)
+* **workbench:** test the tools of a connection on its page ([#812](https://github.com/motom001/basis-app/issues/812)) ([669606c](https://github.com/motom001/basis-app/commit/669606c660e283d9fda2bb73bc0611274dcbeb0e)), refs [#813](https://github.com/motom001/basis-app/issues/813)
+
+
+### Bug Fixes
+
+* **ui:** ask before unsaved changes are lost within the app ([#831](https://github.com/motom001/basis-app/issues/831)) ([995db93](https://github.com/motom001/basis-app/commit/995db931d0d8c5b3404ce423a9cf82c9935a7e5d)), refs [#830](https://github.com/motom001/basis-app/issues/830)
+* **workbench:** the way back takes a finger on a phone ([#829](https://github.com/motom001/basis-app/issues/829)) ([49055e4](https://github.com/motom001/basis-app/commit/49055e4746a758aa54dcb71832f1d120241ad5c0)), refs [#828](https://github.com/motom001/basis-app/issues/828)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @basis-app/packages bumped from ^0.16.1 to ^0.17.0
+    * @basis-app/ui bumped from ^0.12.1 to ^0.13.0
+
 ## [0.13.1](https://github.com/motom001/basis-app/compare/workbench-v0.13.0...workbench-v0.13.1) (2027-01-01)
 
 
