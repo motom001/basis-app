@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/motom001/basis-app/compare/ui-v0.13.0...ui-v0.14.0) (2027-01-02)
+
+
+### Features
+
+* **tooling:** one template for the manuals of all apps ([#843](https://github.com/motom001/basis-app/issues/843)) ([f6cbb55](https://github.com/motom001/basis-app/commit/f6cbb555f92059f84684ba16232c9eda8220807f))
+
 ## [0.13.0](https://github.com/motom001/basis-app/compare/ui-v0.12.1...ui-v0.13.0) (2027-01-02)
 
 
