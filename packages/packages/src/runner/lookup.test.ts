@@ -37,18 +37,26 @@ describe("the list of a setting (#805)", () => {
   it("reads columns, and leaves out cells that do not fit them", () => {
     const columns = [
       { name: "Name" },
-      { name: "Type", de: { name: "Art" }, filter: true, tags: true },
+      {
+        name: "State",
+        de: { name: "Zustand", words: { private: "privat" } },
+        filter: true,
+        tags: true,
+      },
     ];
     const entries = [
-      { value: "A x", cells: ["x", "A"], de: { cells: ["x", "A"] } },
+      { value: "A x", cells: ["x", "private,old"] },
+      { value: "b", cells: ["", "old"] },
       { value: "A y", cells: ["y"] },
       { value: "A z", cells: "z" },
     ];
     expect(readLookup(JSON.stringify({ columns, entries }))).toEqual({
       ok: true,
-      columns: [{ name: "Name" }, { name: "Type", nameDe: "Art", filter: true, tags: true }],
+      columns: [{ name: "Name" }, { name: "State", nameDe: "Zustand", filter: true, tags: true }],
       entries: [
-        { value: "A x", cells: ["x", "A"], cellsDe: ["x", "A"] },
+        { value: "A x", cells: ["x", "private,old"], cellsDe: ["x", "privat, old"] },
+        // An empty first cell stands for the value.
+        { value: "b", cells: ["b", "old"] },
         { value: "A y" },
         { value: "A z" },
       ],

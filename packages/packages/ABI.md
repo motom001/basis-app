@@ -229,16 +229,21 @@ It answers with `result`:
 ```
 
 - `value` is the line as the setting holds it, without commas, semicolons and line breaks, which part entries. `also` is another way to write the same entry by hand. `note` stands behind it, `hint` under the list.
-- `columns` (up to 6) names the columns of the table, and every entry then brings as many `cells`. The first column names the entry. `filter: true` offers the values of the column as a filter; `tags: true` shows short words as tags, several parted by a comma. Cells that read differently in German stand in `de.cells`. Without `columns` the table shows `value` and `note`; keep `note` also with them, because an app that does not know columns shows it.
+- `columns` (up to 6) names the columns of the table, and every entry then brings as many `cells`. The first column names the entry; an empty cell there stands for `value`, which keeps a long list short. `filter: true` offers the values of the column as a filter; `tags: true` shows short words as tags, several parted by a comma. `de.words` of a column says its cells in German. Without `columns` the table shows `value` and `note`; keep `note` also with them, because an app that does not know columns shows it.
 
   ```json
   {
     "columns": [
       { "name": "Name" },
-      { "name": "Type", "de": { "name": "Art" }, "filter": true, "tags": true }
+      { "name": "Type", "de": { "name": "Art" }, "filter": true, "tags": true },
+      { "name": "State", "de": { "name": "Zustand", "words": { "fixed": "fest" } }, "tags": true }
     ],
     "entries": [
-      { "value": "A home.example.org", "note": "192.0.2.20", "cells": ["home.example.org", "A"] }
+      {
+        "value": "A home.example.org",
+        "note": "192.0.2.20",
+        "cells": ["home.example.org", "A", "fixed"]
+      }
     ]
   }
   ```

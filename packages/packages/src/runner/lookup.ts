@@ -58,26 +58,44 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
-function readColumns(raw: unknown): LookupColumn[] {
+/** A column with the German words for its cells, like "private": "privat". */
+type ReadColumn = LookupColumn & { words: ReadonlyMap<string, string> };
+
+function readColumns(raw: unknown): ReadColumn[] {
   if (!Array.isArray(raw) || raw.length > COLUMNS_MAX) return [];
-  const columns = raw.map((c): LookupColumn => {
+  const columns = raw.map((c): ReadColumn => {
     const o = isObj(c) ? c : {};
-    const nameDe = isObj(o.de) ? text(o.de.name, COLUMN_MAX) : "";
+    const de = isObj(o.de) ? o.de : {};
+    const nameDe = text(de.name, COLUMN_MAX);
+    const words = isObj(de.words) ? Object.entries(de.words) : [];
     return {
       name: text(o.name, COLUMN_MAX),
       ...(nameDe ? { nameDe } : {}),
       ...(o.filter === true ? { filter: true as const } : {}),
       ...(o.tags === true ? { tags: true as const } : {}),
+      words: new Map(words.map(([word, german]) => [word, text(german, COLUMN_MAX) || word])),
     };
   });
   // The cells go by their place, so one column nobody can read drops them all.
   return columns.every((c) => c.name) ? columns : [];
 }
 
-const readCells = (raw: unknown, count: number): string[] | null =>
-  count > 0 && Array.isArray(raw) && raw.length === count
-    ? raw.map((c) => text(c, VALUE_MAX))
-    : null;
+/** The cells of an entry; an empty first one stands for its value, so that a long list stays short on the way. */
+function readCells(raw: unknown, columns: readonly ReadColumn[], value: string) {
+  if (!columns.length || !Array.isArray(raw) || raw.length !== columns.length) return null;
+  const cells = raw.map((c, i) => text(c, VALUE_MAX) || (i === 0 ? value : ""));
+  const german = (word: string, { words }: ReadColumn) => words.get(word) ?? word;
+  const cellsDe = cells.map((cell, i) => {
+    const column = columns[i]!;
+    return column.tags
+      ? cell
+          .split(",")
+          .map((word) => german(word.trim(), column))
+          .join(", ")
+      : german(cell, column);
+  });
+  return { cells, ...(cellsDe.some((c, i) => c !== cells[i]) ? { cellsDe } : {}) };
+}
 
 /** Reads the answer of the module. Entries that are empty, too long, twice or more than one line are left out. */
 export function readLookup(result: string): LookupResult {
@@ -114,15 +132,12 @@ export function readLookup(result: string): LookupResult {
     const note = text(e.note, NOTE_MAX);
     const noteDe = isObj(e.de) ? text(e.de.note, NOTE_MAX) : "";
     const also = text(e.also, VALUE_MAX);
-    const cells = readCells(e.cells, columns.length);
-    const cellsDe = cells && isObj(e.de) ? readCells(e.de.cells, columns.length) : null;
     entries.set(value, {
       value,
       ...(note ? { note } : {}),
       ...(noteDe ? { noteDe } : {}),
       ...(also ? { also } : {}),
-      ...(cells ? { cells } : {}),
-      ...(cellsDe ? { cellsDe } : {}),
+      ...readCells(e.cells, columns, value),
     });
   }
   const hint = text(o.hint, HINT_MAX);
@@ -130,7 +145,7 @@ export function readLookup(result: string): LookupResult {
   return {
     ok: true,
     entries: [...entries.values()],
-    ...(columns.length ? { columns } : {}),
+    ...(columns.length ? { columns: columns.map(({ words: _, ...column }) => column) } : {}),
     ...(more ? { more: true as const } : {}),
     ...(Number.isInteger(o.max) && (o.max as number) > 0 ? { max: o.max as number } : {}),
     ...(hint ? { hint } : {}),
