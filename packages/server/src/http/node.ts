@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Readable } from "node:stream";
+import { fromThisSite } from "./from-site.js";
 import type { Gateways } from "./address.js";
 import { type ProxyTrust, clientAddress, ownGateways, requestOrigin } from "./address.js";
 
@@ -99,7 +100,10 @@ export async function toNode(response: Response, res: ServerResponse): Promise<v
   res.end();
 }
 
-/** A listener for `http.createServer` that runs a handler. */
+/**
+ * A listener for `http.createServer` that runs a handler. A page of another site that sends a change with
+ * the person's cookie gets a 403 (`fromThisSite`).
+ */
 export function nodeListener(
   handler: Handler,
   options: NodeOptions = {},
@@ -108,6 +112,10 @@ export function nodeListener(
     void (async () => {
       try {
         const { request, info } = fromNode(req, options);
+        if (!fromThisSite(request, info)) {
+          const body = { error: "This request came from another site.", code: "other-site" };
+          return void (await toNode(Response.json(body, { status: 403 }), res));
+        }
         const answer =
           (await handler(request, info)) ??
           (options.fallback

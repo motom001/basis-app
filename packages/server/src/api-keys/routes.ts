@@ -41,6 +41,9 @@ const localeOf = (request: Request) =>
     : "en";
 
 async function body(request: Request): Promise<Record<string, unknown>> {
+  // Like the account routes: a body counts only when it says that it is JSON.
+  if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json"))
+    throw new ApiKeyError(415, "invalidRequest");
   try {
     const b: unknown = await request.json();
     if (b && typeof b === "object" && !Array.isArray(b)) return b as Record<string, unknown>;

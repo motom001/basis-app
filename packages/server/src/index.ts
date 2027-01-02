@@ -340,6 +340,7 @@ export {
   type ProxyTrust,
   isLocalClient,
 } from "./http/address.js";
+export { fromThisSite } from "./http/from-site.js";
 export {
   chain,
   fromNode,

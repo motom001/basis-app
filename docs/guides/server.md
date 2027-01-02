@@ -129,12 +129,13 @@ createServer(nodeListener(handler, { trust })).listen(3000);
 
 ```ts
 import Fastify from "fastify";
-import { fromNode, parseTrust, toNode } from "@basis-app/server";
+import { fromNode, fromThisSite, parseTrust, toNode } from "@basis-app/server";
 
 const app = Fastify();
 const { trust } = parseTrust(process.env.TRUST_PROXY);
 app.addHook("onRequest", async (request, reply) => {
   const { request: req, info } = fromNode(request.raw, { trust });
+  if (!fromThisSite(req, info)) return reply.code(403).send({ code: "other-site" });
   const res = await handler(req, info);
   if (res) {
     reply.hijack();
@@ -142,6 +143,8 @@ app.addHook("onRequest", async (request, reply) => {
   }
 });
 ```
+
+**Changes come only from pages of the app.** `nodeListener` answers 403 when a page at another address, port or subdomain sends a change with the cookie of the signed-in person. Reading, API keys and requests without a cookie are not affected. With another server, ask `fromThisSite` before your routes, as above.
 
 `TRUST_PROXY` decides whose `X-Forwarded-For` the server believes: `auto` (private networks, never the gateway of the own Docker network), `false`, `true`, or a list such as `172.18.0.0/16`. The client address feeds sign-in protection, sessions and the log.
 
