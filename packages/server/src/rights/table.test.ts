@@ -204,6 +204,67 @@ describe("one table of rights", () => {
     expect(await decide("net.hosts.block")).toBe("deny");
   });
 
+  describe("allowing an app something without asking", () => {
+    const X: RightsColumn = { kind: "key", id: "k1" };
+    const restart = "docker.containers.restart";
+    beforeEach(() => rights.moveToTable({ connections: ["g1"], keys: ["k1", "k2"] }));
+
+    it("counts where only the default of the tool asks the person", async () => {
+      expect(await decide(restart, key("k1"))).toBe("confirm");
+      expect(await set(X, restart, "X", "yes")).toMatchObject({ tools: 1, grant: "yes" });
+      expect(await decide(restart, key("k1"))).toBe("allow");
+      // Nobody else gets anything by it, and the person is asked as before.
+      expect(await decide(restart, key("k2"))).toBe("confirm");
+      expect(await decide(restart, null)).toBe("confirm");
+      const cells = await rights.cells(admin, [X], { "key:k1": { account: lea, cap: "write" } });
+      expect(cells["key:k1"]![restart]).toEqual({ has: { X: "yes" } });
+    });
+
+    it("holds for an AI assistant and a whole group, until a row below asks", async () => {
+      await set(CLAUDE, "home", "CUDX", "yes");
+      expect(await decide("home.scenes.remove")).toBe("allow");
+      await set(CLAUDE, "home.scenes", "D", "ask");
+      expect(await decide("home.scenes.remove")).toBe("confirm");
+      expect(await decide("home.scenes.add")).toBe("allow");
+      await set(CLAUDE, "home", "D", "no");
+      expect(await decide("home.scenes.remove")).toBe("deny");
+    });
+
+    it("never goes beyond a choice made for the person, the sign-in or the key", async () => {
+      await set(X, restart, "X", "yes");
+      await rights.setForPerson(admin, lea.id, restart, "confirm");
+      expect(await decide(restart, key("k1"))).toBe("confirm");
+      await rights.setForPerson(admin, lea.id, restart, "none");
+      expect(await decide(restart, key("k1"))).toBe("deny");
+      await rights.setForPerson(admin, lea.id, restart, null);
+      expect(await decide(restart, { ...key("k1"), cap: "read" })).toBe("deny");
+    });
+
+    it("needs a fresh sign-in, and can be taken back", async () => {
+      await expect(set(X, restart, "X", "yes", stale)).rejects.toThrow(NotFresh);
+      const change = await set(X, restart, "X", "yes");
+      await rights.undo(stale, change!.id);
+      expect(await decide(restart, key("k1"))).toBe("confirm");
+    });
+
+    it("does not widen what a column said before", async () => {
+      await store.settings.set("rights.key.k1", { "*": "write", docker: { X: "yes" } });
+      expect(await decide(restart, key("k1"))).toBe("confirm");
+      expect(await set(X, "docker", "X", "yes")).not.toBeNull();
+      expect(await decide(restart, key("k1"))).toBe("allow");
+    });
+
+    it("says whether it would end the questions", async () => {
+      const ask = (through: Through) =>
+        rights.canRunUnasked({ account: lea, tool: restart, through, args: {} });
+      expect(await ask(key("k1"))).toBe(true);
+      expect(await ask({ ...key("k1"), cap: "confirm" })).toBe(false);
+      expect(await ask({ scopes: [], cap: "write" })).toBe(false);
+      await rights.setForPerson(admin, lea.id, "docker", "confirm");
+      expect(await ask(key("k1"))).toBe(false);
+    });
+  });
+
   it("asks for a fresh sign-in to allow, not to take away", async () => {
     await set(CLAUDE, "docker", "R", "no", stale);
     await expect(set(CLAUDE, "docker", "R", "yes", stale)).rejects.toBeInstanceOf(NotFresh);
@@ -274,12 +335,13 @@ describe("one table of rights", () => {
   });
 
   it("shows what holds in the end, and where person or sign-in allow less", async () => {
+    await rights.setForPerson(admin, lea.id, "home.scenes.add", "confirm");
     await set(CLAUDE, "home.scenes", "CD", "yes");
     await set({ kind: "person", id: lea.id }, "home.scenes.remove", "D", "no");
     const cells = await rights.cells(admin, [CLAUDE, NEW], {
       "connection:g1": { account: lea, scopes: ["mcp:read", "mcp:write"] },
     });
-    // A person's own level for a writing tool is "ask" by default.
+    // For this person somebody chose to be asked.
     expect(cells["connection:g1"]!["home.scenes.add"]).toEqual({
       has: { C: "ask" },
       limited: ["C"],
@@ -309,6 +371,7 @@ describe("one table of rights", () => {
       by: "action",
       values: { add: ["C"], edit: ["U"], remove: ["D"] },
     });
+    await rights.setForPerson(admin, lea.id, "home.setup.change", "confirm");
     await set(CLAUDE, "home.setup.change", "C", "yes");
     expect(await cell()).toEqual({ has: { C: "ask", U: "no", D: "no" }, limited: ["C"] });
     // The others can still be allowed.

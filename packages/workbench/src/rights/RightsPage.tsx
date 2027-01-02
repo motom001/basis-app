@@ -277,6 +277,12 @@ export function RightsPage({
         <li>
           <Sign state="off" right="C" /> {t("workbench.rights.legend.off")}
         </li>
+        <li>
+          <span className="ba-rights__press--limited">
+            <Sign state="on" right="C" />
+          </span>{" "}
+          {t("workbench.rights.legend.limited")}
+        </li>
       </ul>
       <div className="ba-rights__tools">
         <SearchField
@@ -599,7 +605,11 @@ function MarkButton({
           mark.asked < mark.on ? "workbench.rights.mark.asked-part" : "workbench.rights.mark.asked",
         )
       : "",
-    mark.limited ? texts.t("workbench.rights.mark.limited") : "",
+    mark.asksByDefault
+      ? texts.t("workbench.rights.mark.asks-by-default")
+      : mark.limited
+        ? texts.t("workbench.rights.mark.limited")
+        : "",
   ].filter(Boolean);
   const name = [label, ...notes].join(", ");
   return (

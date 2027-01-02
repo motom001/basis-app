@@ -39,6 +39,7 @@ import {
   neededFor,
   sameGrants,
   sameNeeds,
+  unaskedOfRow,
 } from "./grants.js";
 
 /**
@@ -62,6 +63,10 @@ import {
  * which connected app may read its tools at all: a standard, then rules from top to bottom (`@basis-app/rules`).
  * Without R a connection does not see the tool and cannot call it. A system without a rule set is not gated.
  * R only takes away: what a connection may change still comes from the levels.
+ *
+ * Asking: nobody chose that a change of a person is asked, it is the default of the tool. So where an admin allows an app
+ * something without asking (`setGrant` with `yes`), that default gives way for this app. A row of the person or of the
+ * role that says `ask` stays, and so does everything they may not do at all.
  *
  * One table (ADR 0006, #481): a row may also set the rights C, R, U, D and X one by one (`setGrant`), at once and
  * for everything below it. `moveToTable` turns the read rules and levels of the apps into that table; from then on
@@ -364,6 +369,33 @@ function rowGrants(table: RightsTable, name: string): Grants {
   return out;
 }
 
+/** The rights the nearest row that sets them allows without asking, because an admin said so. */
+function unaskedIn(table: RightsTable, name: string): readonly Right[] {
+  return RIGHTS.filter((r) => {
+    const row = rowPath(name).find((n) => grantsOfRow(table[n])[r]);
+    return row !== undefined && unaskedOfRow(table[row]).includes(r);
+  });
+}
+
+/** A row without some of its rights; null when it sets nothing else. */
+function rowWithout(row: TableRow | undefined, rights: readonly Right[]): TableRow | null {
+  const grants = grantsOfRow(row);
+  const left = RIGHTS.filter((r) => grants[r] && !rights.includes(r));
+  return left.length ? rowOf(grants, left, unaskedOfRow(row)) : null;
+}
+
+const rowOf = (
+  grants: Grants,
+  rights: readonly Right[],
+  unasked: readonly Right[],
+): Exclude<TableRow, Level> => {
+  const free = rights.filter((r) => unasked.includes(r));
+  return {
+    ...Object.fromEntries(rights.map((r) => [r, grants[r]])),
+    ...(free.length ? { unasked: free } : {}),
+  };
+};
+
 /** What a caller with these rights may do in a call that needs `needs`. */
 function decisionOf(tool: ToolInfo, grants: AllGrants, needs: readonly Right[]): Decision {
   const grant = grantFor(grants, needs);
@@ -372,6 +404,14 @@ function decisionOf(tool: ToolInfo, grants: AllGrants, needs: readonly Right[]):
   if (tool.kind === "read" && needs.some((r) => r !== "R")) return "deny";
   return "confirm";
 }
+
+/** The column of the app a request came through; null when it has none. */
+export const columnOfApp = (through: Through): RightsColumn | null =>
+  through.connection
+    ? { kind: "connection", id: through.connection }
+    : through.app?.startsWith(KEY_APP_PREFIX)
+      ? { kind: "key", id: through.app.slice(KEY_APP_PREFIX.length) }
+      : null;
 
 const isApp = (column: RightsColumn) =>
   column.kind === "connection" ||
@@ -382,7 +422,8 @@ const isApp = (column: RightsColumn) =>
 const sameRow = (a: TableRow | null, b: TableRow | null) => {
   if (a === null || b === null) return a === b;
   const [x, y] = [grantsOfRow(a), grantsOfRow(b)];
-  return RIGHTS.every((r) => x[r] === y[r]);
+  const [free, freeToo] = [unaskedOfRow(a), unaskedOfRow(b)];
+  return RIGHTS.every((r) => x[r] === y[r] && free.includes(r) === freeToo.includes(r));
 };
 
 export function defaultScopeCap(scopes: readonly string[]): Level {
@@ -516,6 +557,53 @@ export class Rights {
   }
 
   /**
+   * What the person gives an app: where only the default of the tool asks, the app's column decides whether it does.
+   */
+  private async personFor(
+    account: Account,
+    tool: ToolInfo,
+    column: RightsColumn | null,
+  ): Promise<AllGrants> {
+    const grants = { ...(await this.personGrants(account, tool, true)) };
+    if (!column) return grants;
+    const unasked = unaskedIn(await this.rowsOf(column), tool.name);
+    if (unasked.length === 0) return grants;
+    const chosen = await this.chosenFor(account, tool.name);
+    for (const r of unasked) if (grants[r] === "ask" && !chosen[r]) grants[r] = "yes";
+    return grants;
+  }
+
+  /** What a row of the person or of their role says, for apps. */
+  private async chosenFor(account: Account, name: string): Promise<Grants> {
+    const role = account.role === "admin" ? "person" : account.role;
+    return {
+      ...rowGrants(await this.table(ROLE_KEY(role)), name),
+      ...rowGrants(await this.table(PERSON_KEY(account.id)), name),
+    };
+  }
+
+  /**
+   * Whether `setGrant` with `yes` in the column of this app would end the questions before such a call: false when a row
+   * of the person or the role asks, or when the sign-in or the key allows less.
+   */
+  async canRunUnasked(input: {
+    account: Account;
+    tool: string;
+    through: Through;
+    args?: unknown;
+  }): Promise<boolean> {
+    const tool = this.tool(input.tool);
+    const { account, through } = input;
+    if (!columnOfApp(through) || (await this.authorize(input)) === "deny") return false;
+    const most = grantsOfLevel(through.cap ?? this.scopeCap(through.scopes));
+    const person = await this.personGrants(account, tool, true);
+    const chosen = await this.chosenFor(account, tool.name);
+    return neededFor((await this.needsNow())(tool), input.args).every(
+      (r) => most[r] === "yes" && (person[r] === "yes" || (person[r] === "ask" && !chosen[r])),
+    );
+  }
+
+  /**
    * The most a column allows of a tool while no row says anything, where any row lifts the lock (`lockKeys`,
    * `groupsOpenLocked`); undefined: no such lock.
    */
@@ -639,22 +727,15 @@ export class Rights {
     tool: ToolInfo,
   ): Promise<AllGrants | null> {
     const { through } = input;
-    let grants = await this.personGrants(input.account, tool, through !== null);
-    if (through) {
-      grants = lowerGrants(grants, grantsOfLevel(through.cap ?? this.scopeCap(through.scopes)));
-      const column: RightsColumn | null = through.connection
-        ? { kind: "connection", id: through.connection }
-        : through.app?.startsWith(KEY_APP_PREFIX)
-          ? { kind: "key", id: through.app.slice(KEY_APP_PREFIX.length) }
-          : null;
-      if (column) {
-        await this.settle(column);
-        grants = lowerGrants(grants, await this.appGrants(column, tool.name));
-      }
-      if (through.tools && !through.tools.includes(tool.name)) return null;
-      const app = through.connection ?? through.app;
-      if (app && !(await this.mayRead(app, tool.name))) return null;
-    }
+    if (!through) return this.personGrants(input.account, tool, false);
+    const column = columnOfApp(through);
+    if (column) await this.settle(column);
+    let grants = await this.personFor(input.account, tool, column);
+    grants = lowerGrants(grants, grantsOfLevel(through.cap ?? this.scopeCap(through.scopes)));
+    if (column) grants = lowerGrants(grants, await this.appGrants(column, tool.name));
+    if (through.tools && !through.tools.includes(tool.name)) return null;
+    const app = through.connection ?? through.app;
+    if (app && !(await this.mayRead(app, tool.name))) return null;
     return grants;
   }
 
@@ -1187,7 +1268,7 @@ export class Rights {
           if (set && !evaluate(set, { app: appIdOf(column), tool: tool.name }, READ_TESTS).result.R)
             allowed = grantsOfLevel("none");
           held = allowed;
-          if (account) held = lowerGrants(held, await this.personGrants(account, tool, true));
+          if (account) held = lowerGrants(held, await this.personFor(account, tool, column));
           if (most) held = lowerGrants(held, grantsOfLevel(most));
           if (tools && !tools.includes(tool.name)) held = grantsOfLevel("none");
         } else {
@@ -1248,17 +1329,25 @@ export class Rights {
     return this.inTurn(async () => {
       const old = await this.rowsOf(column);
       const next: RightsTable = { ...old };
-      const own = { ...grantsOfRow(old[row]) };
+      const own: Grants = { ...grantsOfRow(old[row]) };
       for (const r of rights) own[r] = grant;
       const beside = grant !== "no" && rights.length > 1 && !this.tools.has(row);
       if (beside && rights.includes("R")) own.R = rowGrants(old, row).R === "ask" ? "ask" : "yes";
-      next[row] = own;
+      const unasked = [
+        ...unaskedOfRow(old[row]).filter((r) => !rights.includes(r)),
+        ...(grant === "yes" ? rights : []),
+      ];
+      next[row] = rowOf(
+        own,
+        RIGHTS.filter((r) => own[r]),
+        unasked.filter((r) => own[r] === "yes"),
+      );
       for (const below of Object.keys(old)) {
         if (!below.startsWith(`${row}.`)) continue;
         if (grant !== "no" && ownRowOnly && this.tools.get(below)?.assistant) continue;
-        const rest = { ...grantsOfRow(old[below]) };
-        for (const r of rights) if (!(beside && r === "R" && rest.R === "ask")) delete rest[r];
-        if (Object.keys(rest).length) next[below] = rest;
+        const asksToRead = beside && grantsOfRow(old[below]).R === "ask";
+        const rest = rowWithout(old[below], asksToRead ? rights.filter((r) => r !== "R") : rights);
+        if (rest) next[below] = rest;
         else delete next[below];
       }
       const touched = [...new Set([...Object.keys(old), ...Object.keys(next)])].filter(
@@ -1318,9 +1407,16 @@ export class Rights {
     for (const tool of this.tools.values()) {
       if (row !== ROOT && !inPath(row, tool.name)) continue;
       const [before, after] = [of(old, tool), of(next, tool)];
-      if (needs(tool).some((r) => before[r] !== after[r])) tools++;
+      const [free, freeThen] = isApp(column)
+        ? [unaskedIn(old, tool.name), unaskedIn(next, tool.name)]
+        : [[], []];
+      if (
+        needs(tool).some((r) => before[r] !== after[r] || free.includes(r) !== freeThen.includes(r))
+      )
+        tools++;
       // Each right counts, not only what the tool can use today: a later version may need less.
       if (RIGHTS.some((r) => higher(after[r], before[r]))) more = true;
+      if (freeThen.some((r) => !free.includes(r))) more = true;
     }
     for (const name of new Set([...Object.keys(old), ...Object.keys(next)])) {
       if (name === ROOT || this.tools.has(name) || sameRow(old[name] ?? null, next[name] ?? null))
@@ -1333,6 +1429,7 @@ export class Rights {
       if (!isApp(column) && [...this.tools.keys()].some((t) => inPath(name, t))) continue;
       const [before, after] = [at(old), at(next)];
       if (RIGHTS.some((r) => higher(after[r], before[r]))) more = true;
+      if (unaskedIn(next, name).some((r) => !unaskedIn(old, name).includes(r))) more = true;
     }
     if (more) requireFresh(actor);
     return tools;

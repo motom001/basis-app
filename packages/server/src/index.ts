@@ -390,6 +390,7 @@ export {
   type MatrixCell,
   columnKey,
   columnOf,
+  columnOfApp,
   lookUp as lookUpLevel,
   rowPath,
   READ_RIGHTS,

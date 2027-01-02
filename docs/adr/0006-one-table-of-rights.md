@@ -64,6 +64,12 @@ The app remembers what a tool was taken to need. If a new version says something
 
 **Why:** otherwise a package could turn "delete" into "update" with an update and would be allowed to delete.
 
+### 9. "Without asking" in the column of an app means it
+
+An app never gets more than its person. But that a change of a person is asked is only the default of the tool; nobody chose it. Where an admin allows an app something without asking, this default gives way, for this app alone. If a row of the person or their role says "ask", that stays, and what they may not do at all stays closed.
+
+**Why:** a script that runs at night has nobody to ask. If the default counted more than the click, the table would show a choice that has no effect.
+
 ## What was turned down
 
 - **Rules from top to bottom** ([ADR 0003](0003-rights-from-rules.md)): they are good at conditions, but beside a table they mean looking in two places. "Everyone but Claude" as one living sentence is missing here; it takes one click per column.
