@@ -60,6 +60,10 @@ The styles are `web.css` of `@basis-app/ui` ([classes](../../packages/ui/README.
 - **A sub-navigation**, where a page is long or has parts, looks like the one below "Website" on basis-app.de.
 - **At the end, beside the navigation, `DE | EN`** (`ba-site-language`): the current language stands out, the other one leads to the same page, not to the start page.
 
+#### Pages beside the apps
+
+**A page that belongs to no app,** such as apt.basis-app.de, counts as a part of basis-app.de: logo, "Website", "Manual" and "Showcase" lead there, "Source code" to its own repository. The chip names the part, and its own pages and sections stand in the sub-navigation. The footer says "This page belongs to the basis-app family". Only basis-app.de itself lists the apps of the family in its footer. `website()` builds both with `part`.
+
 ### Manual
 
 Whoever knows the manual of one app finds their way in the next. `buildManual` makes all of this; the app only says which page belongs to which area.

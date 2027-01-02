@@ -60,6 +60,10 @@ Die Gestaltung kommt aus `web.css` von `@basis-app/ui` ([Klassen](../../packages
 - **Eine Unternavigation** sieht dort, wo eine Seite lang ist oder Teile hat, aus wie die unter „Webseite“ auf basis-app.de.
 - **Am Ende, neben der Navigation, `DE | EN`** (`ba-site-language`): Die aktuelle Sprache ist hervorgehoben, die andere führt zur selben Seite, nicht zur Startseite.
 
+#### Nebenseiten ohne eigene App
+
+**Eine Nebenseite ohne eigene App,** etwa apt.basis-app.de, gilt als Teil von basis-app.de: Logo, „Webseite“, „Handbuch“ und „Vorführung“ führen dorthin, „Quellcode“ zum eigenen Repository. Der Chip nennt den Teil, ihre eigenen Seiten und Abschnitte stehen in der Unternavigation. Im Fuß steht „Diese Seite gehört zur Basis-App-Familie“. Nur basis-app.de selbst zählt im Fuß die Apps der Familie auf. `website()` baut beides mit `part`.
+
 ### Handbuch
 
 Wer das Handbuch einer App kennt, findet sich im nächsten zurecht. `buildManual` macht das alles; die App sagt nur, welche Seite zu welchem Bereich gehört.

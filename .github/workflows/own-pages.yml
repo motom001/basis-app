@@ -1,0 +1,31 @@
+name: Own pages
+
+# Compares the published pages of the family with its own rules once a day (scripts/own-pages.mjs) and keeps one
+# issue with what differs. A pull request only tests the script (scripts/own-pages.test.mjs, job "Check").
+on:
+  schedule:
+    - cron: "52 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Compare with the rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/own-pages.mjs
