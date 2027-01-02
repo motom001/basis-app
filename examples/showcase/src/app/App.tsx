@@ -326,6 +326,9 @@ export function App({
                 narrow={narrow}
                 hrefOf={(p) => href("packages", p)}
                 connectionHref={(e, q) => href("connections", e) + (q ?? "")}
+                cataloguePageHref={(id, language) =>
+                  `https://packages.demo.invalid/${language === "de" ? "" : "en/"}package/${id}/index.html`
+                }
               />
             </Sample>
           ),

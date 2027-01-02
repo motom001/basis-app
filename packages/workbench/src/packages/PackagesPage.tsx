@@ -763,6 +763,11 @@ export interface PackagePageProps {
    * Connections tab lists the package's connections and offers a new one.
    */
   readonly connectionHref?: (entry: string, search?: string) => string;
+  /**
+   * The public page of a package on the website of the official catalogue, in the person's language ("de", "en").
+   * With it the head of a package links there, as long as the official catalogue offers it.
+   */
+  readonly cataloguePageHref?: (id: string, language: string) => string;
 }
 
 /** The right column: a preview first, then the chosen page or package, else the start. */
@@ -803,6 +808,7 @@ export function PackagePage(props: PackagePageProps) {
         texts={texts}
         id={id}
         {...(props.connectionHref ? { connectionHref: props.connectionHref } : {})}
+        {...(props.cataloguePageHref ? { cataloguePageHref: props.cataloguePageHref } : {})}
       />
     );
   else page = <StartPage view={view} texts={texts} head={head} />;
@@ -890,11 +896,13 @@ function PackageDetail({
   texts,
   id,
   connectionHref,
+  cataloguePageHref,
 }: {
   view: PackagesView;
   texts: Texts;
   id: string;
   connectionHref?: PackagePageProps["connectionHref"];
+  cataloguePageHref?: PackagePageProps["cataloguePageHref"];
 }) {
   const t = texts.t;
   const lang = texts.language;
@@ -1045,6 +1053,20 @@ function PackageDetail({
   const head = (
     <PageHead title={name} over={t("workbench.packages.title")} texts={texts}>
       {description && <p>{description}</p>}
+      {/* Other catalogues may have no website, so only the official one is linked. */}
+      {cataloguePageHref && offered?.official && (
+        <p>
+          <a
+            className="ba-pk-catalogue-page"
+            href={cataloguePageHref(id, lang)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("workbench.packages.catalogue-page")} <span aria-hidden="true">↗</span>
+            <span className="ba-sr"> ({t("workbench.foot.new-tab")})</span>
+          </a>
+        </p>
+      )}
     </PageHead>
   );
   const buttons = (
