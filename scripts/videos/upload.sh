@@ -12,8 +12,8 @@ done
 # An empty artifact loses its folders on the way.
 mkdir -p media list pages
 # One connection and long pauses: the server turns away whoever comes too often.
-lftp --env-password -e "
-  set cmd:fail-exit true;
+# The commands begin right after the quote: lftp does not connect when a new line stands first.
+lftp --env-password -e "set cmd:fail-exit true;
   set ftp:ssl-force true; set ssl:verify-certificate true; set ftp:passive-mode true;
   set net:timeout 30; set net:max-retries 3; set net:reconnect-interval-base 20;
   mirror -R --verbose=1 --parallel=1 media videos;
